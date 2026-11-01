@@ -710,3 +710,5 @@ The churn ticket's close disclosures must carry:
 9. Rider ids: TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET (P1, next, measured on top of churn) and TCK-20261101-A-LOW-HP-VANGUARD-TAKES-ROLE-GATED-MOVES-INTO-CONTACT (P2, counts first).
 e12 and e23 are final NOT FED, and v9 NOT FED.
 The rider and lodger ticket files are on rpg-planner's local seat branch rpg-planner-seat-3, not on main yet: cite them by id.
+
+rpg-planner's amendment to item 1 of the list above (via lead-planner-u24 and lead-planner, 2026-11-01): use "t898 (traced pick; target rows from t901)", since the traced call is the primary row.
