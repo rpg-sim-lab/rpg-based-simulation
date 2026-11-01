@@ -655,3 +655,10 @@ ENGAGE-BRACKETING evidence (a finding, not a fix cause): "urban s42 churn-on-F3 
 Rule (4): by the designer's definition (a follow/REGROUP TARGET on a lodged leader) the urban s42 count is 0, so it's a GUARD with a test, not "needed now". The 193 co-presence ticks can't separate following from walking to the same inn to rest.
 Contracts: offers and accepts leak; FULFILLED with a lodged party is the term running out, allowed under (c). Ticket 1's acceptance: CREATED and OFFERED->ACTIVE with a lodged party = 0.
 When the Tier 2 pairs finish, send me the results and memory and swap figures before anything on B.
+
+### rpg-designer and rpg-planner on e23 item 1 (via lead-planner-u24 and lead-planner, 2026-11-01, word for word as relayed)
+
+e23 item 1 is CLOSED, NOT FED. All 6 hits are e17's. e17 was at distance 1 at the first BRACKETING decision (state tick 1669), and that's what the test reads, so the exact t1668 distance isn't needed. The hostile list is [17] alone, so (i) and (ii) aren't met.
+Only (iii) is open, via the running probe: [41,31] against [41,30] at t1679/1681, (A) free exit or (B) a group-member blocker on a group-branch tile.
+PRE-CHECK FIRST (rpg-planner): is AVOID_NO_ROUTE a route_search failure to a far avoid target (give the avoid target and refusal reason), or were all neighbours blocked? If it's a far-target failure with a free neighbour, the box isn't the mechanism: the verdict rests on (B), and the no-route goes to the nav family.
+B stays held on this and the 3 Tier 2 pairs. rpg-planner has no further asks on e23.
