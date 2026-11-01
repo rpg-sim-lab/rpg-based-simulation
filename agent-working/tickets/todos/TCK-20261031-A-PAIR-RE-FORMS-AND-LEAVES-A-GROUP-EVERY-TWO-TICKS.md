@@ -712,3 +712,12 @@ e12 and e23 are final NOT FED, and v9 NOT FED.
 The rider and lodger ticket files are on rpg-planner's local seat branch rpg-planner-seat-3, not on main yet: cite them by id.
 
 rpg-planner's amendment to item 1 of the list above (via lead-planner-u24 and lead-planner, 2026-11-01): use "t898 (traced pick; target rows from t901)", since the traced call is the primary row.
+
+### rpg-planner's accepted frontier disclosure after B (via lead-planner-u24 and lead-planner, 2026-11-02, word for word, then one correction)
+
+"Timing (B, ubuntu host, non-audit pinned FULL, s42 2000t, 3 paired reps; base 30307228c vs arm effd2e8fc): crowded -7.6%, urban -0.1%, frontier +6.7% median, slower in all 3 pairs (+9.8/+6.2/+7.8) but UNRESOLVED under the overlap rule (5.0 s overlap on one base run). Groups rises (0.27→0.40 ms/tick median band, under the bars) and cooperation falls net to about 0; frontier's ~8 ms/tick is not attributed (resolution_overhead +2.0, combat_engagement +1.4, advancement +0.9 shown, not explained). Host swap burst during frontier arm rep 1 reported; the other two pairs still read +6.2/+7.8. Production timing not measured; perf checkpoint (a) covers it."
+- Don't write "a real rise is expected" in the close; at most say "likely real, unresolved".
+- Visit-count (a) residual 0, with the same-tick adds named, is good.
+- The base count runs not running is a disclosure, not a gap (no sim lost).
+
+Correction agreed by lead-planner and rpg-planner-ubuntu: "0.27→0.40" is crowded's alone; the line carries crowded 0.27→0.40, frontier 0.26→0.85, urban 0.32→0.51.
