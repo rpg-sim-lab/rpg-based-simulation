@@ -662,3 +662,13 @@ e23 item 1 is CLOSED, NOT FED. All 6 hits are e17's. e17 was at distance 1 at th
 Only (iii) is open, via the running probe: [41,31] against [41,30] at t1679/1681, (A) free exit or (B) a group-member blocker on a group-branch tile.
 PRE-CHECK FIRST (rpg-planner): is AVOID_NO_ROUTE a route_search failure to a far avoid target (give the avoid target and refusal reason), or were all neighbours blocked? If it's a far-target failure with a free neighbour, the box isn't the mechanism: the verdict rests on (B), and the no-route goes to the nav family.
 B stays held on this and the 3 Tier 2 pairs. rpg-planner has no further asks on e23.
+
+### rpg-designer recasts test (A) for e23 (via lead-planner-u24 and lead-planner, 2026-11-01, word for word as relayed)
+
+Your correction is accepted and its one-tile-block inference withdrawn. (A) is recast as you proposed.
+- STRICT (A), FED (iii): with e17's ACTUAL position at the same tick (t1679 and t1681), `retreat_destination` returns non-None from [41,31] and None from [41,30]. That means the group-role bracket step decided at t1677 moved e23 from a tile where flight was possible to a cornered one: a new exposure, STOP to rpg-planner.
+- None from both tiles, or non-None from both: NOT FED. The bracket step didn't change whether e23 could flee.
+- Not computable: NOT SHOWN, disclosed; on its own it doesn't hold B.
+- (B) CONFIRMED NOT MET.
+- Also in the probe: what moved e23 at t1680 and t1681 (writer and reason). If [41,31] at t1680 gave a destination but something else moved e23 back, name that writer. A group writer is (B)-like, FED; a combat push or other non-group writer is NOT FED.
+LOW-HP-RETREAT findings, whatever the verdict (rpg-planner records them): (1) a cornered low-hp subject with no home_region holds still under an adjacent attacker and dies (e23: 6 hits, hp 32 at t1681), the same fallback gap as e9's "why no town_center"; (2) AVOID_NO_ROUTE means "no destination", so a rename row (NO_RETREAT_DESTINATION) goes on that ticket as a cheap separate fix.
