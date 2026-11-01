@@ -695,3 +695,18 @@ ONE ASK for the row: e22's fate on base (when and how it dies there, from existi
 
 "(b) Land now, disclose". Churn lands with both fix-fed deaths disclosed (e10 crowded s43; e22 frontier s45, by the letter). The rider (TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET, P1) is ordered next, measured on top of churn; then TCK-20261101-A-LOW-HP-VANGUARD-TAKES-ROLE-GATED-MOVES-INTO-CONTACT (P2, counts first). The comment also records e23 NOT FED and e10's trust of 0.8. This does NOT approve the push or merge, which stay as a separate ask.
 lead-planner's terms for B: slot go; message lead the moment the timing set actually starts, don't start until it confirms the hold; record memory and swap activity across the set; implementer runs nothing else during the set on any core; B's numbers replace the pre-F3 ones; frontier stays UNRESOLVED unless B shows otherwise; after B the push ask goes to lead with the disclosure text.
+
+### Churn close disclosure list (rpg-planner via lead-planner-u24 and lead-planner, from rpg-designer's ruling under owner (b) #715 6560083151, 2026-11-01, word for word)
+
+The churn ticket's close disclosures must carry:
+1. crowded s43 e10: FED by (i), pre-existing focus-fire group_bias. The rider is not shown to save it (bias held t894-897 only; e10 picked 27 from t901 and died anyway).
+2. frontier s45 e22: FED by the letter only (the walk into range was its own congestion redirect; it dies on base too, t1029).
+3. v17 and v24: NOT SHOWN.
+4. Per-seed rises with totals down: frontier s43 21->35, urban s42 8->10.
+5. The e30 kill cluster (frontier s43, 4 group members, untraced; ENGAGE-BRACKETING evidence).
+6. The lodged-leader seam (2.155) -> TCK-20261101-A-LODGER-OFFERS-AND-ACCEPTS-RECRUIT-CONTRACTS (+ audit TCK-20261101-A-LODGER-DECISION-PATH-AUDIT).
+7. FULFILLED with a lodged party = term expiry (exception (c)).
+8. The 2.146 rewrite as already agreed.
+9. Rider ids: TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET (P1, next, measured on top of churn) and TCK-20261101-A-LOW-HP-VANGUARD-TAKES-ROLE-GATED-MOVES-INTO-CONTACT (P2, counts first).
+e12 and e23 are final NOT FED, and v9 NOT FED.
+The rider and lodger ticket files are on rpg-planner's local seat branch rpg-planner-seat-3, not on main yet: cite them by id.
