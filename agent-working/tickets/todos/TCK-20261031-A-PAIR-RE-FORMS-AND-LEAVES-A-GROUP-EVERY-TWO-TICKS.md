@@ -682,3 +682,11 @@ crowded s43 e10 = FED under (i). The tuples in code order show group_bias decidi
 - lead-planner-u24 carries the row. The designer fills it once these land, so please send them to me: e27's positions t888-893 (ii); v34 plus the same-shape count across the 3 pairs; all-cause deaths in the 3 Tier 2 pairs vs base; e23's `retreat_destination` probe. Your base and v9 answers are already relayed.
 - If base has the same group, target and pick at t894, the designer re-rules before the row goes; your rows say it doesn't.
 B stays held until the owner answers. Please also still send the raw 7-field tuples and the trust value, since the designer's reading rests on relayed tuples.
+
+### rpg-designer on the flip and e22 (via lead-planner-u24 and lead-planner, 2026-11-01, word for word as relayed)
+
+The flip counts the NARROW shape only, so the count is 1 (e10). Option (a) holds behind a rider that wouldn't save a different-shape death.
+e22 (frontier s45) = FED by the letter of (i), with its limit disclosed (11 and 5 both at distance 12, positions unknown). Its killers weren't the bias target, so the rider wouldn't have saved it.
+The row presents 2 fix-fed deaths (1 of the rider's shape, 1 other). All-cause is down at 5 seeds, so lean (b) holds.
+e22 is the second low-hp VANGUARD BRACKETING into a fight (hp 35; e23 was hp 32), so rpg-planner files a second ENGAGE-BRACKETING child: "a VANGUARD below a hp line does not take role-gated moves (BRACKETING) into contact", counts first.
+ONE ASK for the row: e22's fate on base (when and how it dies there, from existing rows). Still pending as well: e27 t888-893 and e23's retreat probe.
