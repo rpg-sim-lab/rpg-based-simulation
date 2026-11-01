@@ -646,3 +646,12 @@ New rule (4): while a leader is lodged, it is ABSENT for following and regroupin
 ASK for the s45 and urban s42 rows: count outside-follower ticks whose follow or REGROUP target is a lodged leader's building tile or reach tile. Above 0 means (4) is needed now; 0 means it goes into the ticket as a guard with a test only.
 The ticket is filed by rpg-planner under lane F3 (2.155). Scope: rules (1)-(4); cooperation offer/accept, formation, election, follow/regroup. Evidence: the code read plus the s44/s45/urban s42 rows. Acceptance adds: outside follow targets on a lodged leader = 0.
 If s45 has already started or finished without that count, say whether it can be derived; a repeat would be a new ask. Send the counts to me for relay.
+
+### rpg-designer clears STOP victim 2 and sharpens FED (via lead-planner-u24 and lead-planner, 2026-11-01, word for word as relayed)
+
+e23 (urban s42) = NOT FED. Both STOP victims are now CLEARED; B is held only for the 3 Tier 2 pairs.
+New precise FED criterion, replacing ":351/:372" alone. A role-gated or group branch is FED only if it (i) changes the victim's or the killer's target, (ii) moves the victim into first contact with, or into range of, an attacker it wasn't already engaged with, or (iii) moves it into a hazard or onto a walk that leads to a new exposure. A reposition inside an engagement already chosen on a NOT FED pick, against the same target and the same attacker, is fight participation: NOT FED. The fix keeping a group alive makes a branch reachable; reachability is trajectory. Tier 2 marks the BRACKETING branch under the same (i)-(iii) test.
+ENGAGE-BRACKETING evidence (a finding, not a fix cause): "urban s42 churn-on-F3 e23: VANGUARD BRACKETING (tactical.py:542/:552) repositions a hp-32 vanguard around its target while hit 4 times; killed t1687; NOT FED (participation)". The branch reads role, not own hp.
+Rule (4): by the designer's definition (a follow/REGROUP TARGET on a lodged leader) the urban s42 count is 0, so it's a GUARD with a test, not "needed now". The 193 co-presence ticks can't separate following from walking to the same inn to rest.
+Contracts: offers and accepts leak; FULFILLED with a lodged party is the term running out, allowed under (c). Ticket 1's acceptance: CREATED and OFFERED->ACTIVE with a lodged party = 0.
+When the Tier 2 pairs finish, send me the results and memory and swap figures before anything on B.
