@@ -672,3 +672,13 @@ Your correction is accepted and its one-tile-block inference withdrawn. (A) is r
 - (B) CONFIRMED NOT MET.
 - Also in the probe: what moved e23 at t1680 and t1681 (writer and reason). If [41,31] at t1680 gave a destination but something else moved e23 back, name that writer. A group writer is (B)-like, FED; a combat push or other non-group writer is NOT FED.
 LOW-HP-RETREAT findings, whatever the verdict (rpg-planner records them): (1) a cornered low-hp subject with no home_region holds still under an adjacent attacker and dies (e23: 6 hits, hp 32 at t1681), the same fallback gap as e9's "why no town_center"; (2) AVOID_NO_ROUTE means "no destination", so a rename row (NO_RETREAT_DESTINATION) goes on that ticket as a cheap separate fix.
+
+### rpg-designer rules crowded s43 e10 FED (via lead-planner-u24 and lead-planner, 2026-11-01, word for word as relayed)
+
+crowded s43 e10 = FED under (i). The tuples in code order show group_bias deciding (30 at 0.1 vs 27 at 1.0); the designer is not rewriting the test after the result.
+- An OWNER ROW goes to the owner IN ANY CASE, because landing would ship a known fix-fed death. A second same-shape victim, or all-cause deaths up at the bar, only flip the designer's lean from (b) to (a):
+ (a) hold churn behind a self-defence rider, "a hostile attacking you outranks the group's shared target";
+ (b) DESIGNER'S LEAN: land churn with disclosure, with the rider ordered next as a P1 ENGAGE-BRACKETING child.
+- lead-planner-u24 carries the row. The designer fills it once these land, so please send them to me: e27's positions t888-893 (ii); v34 plus the same-shape count across the 3 pairs; all-cause deaths in the 3 Tier 2 pairs vs base; e23's `retreat_destination` probe. Your base and v9 answers are already relayed.
+- If base has the same group, target and pick at t894, the designer re-rules before the row goes; your rows say it doesn't.
+B stays held until the owner answers. Please also still send the raw 7-field tuples and the trust value, since the designer's reading rests on relayed tuples.
