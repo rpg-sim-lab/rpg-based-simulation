@@ -690,3 +690,8 @@ e22 (frontier s45) = FED by the letter of (i), with its limit disclosed (11 and 
 The row presents 2 fix-fed deaths (1 of the rider's shape, 1 other). All-cause is down at 5 seeds, so lean (b) holds.
 e22 is the second low-hp VANGUARD BRACKETING into a fight (hp 35; e23 was hp 32), so rpg-planner files a second ENGAGE-BRACKETING child: "a VANGUARD below a hp line does not take role-gated moves (BRACKETING) into contact", counts first.
 ONE ASK for the row: e22's fate on base (when and how it dies there, from existing rows). Still pending as well: e27 t888-893 and e23's retreat probe.
+
+### Owner's answer on the row: #715 6560083151 (via lead-planner-u24 and lead-planner, 2026-11-01)
+
+"(b) Land now, disclose". Churn lands with both fix-fed deaths disclosed (e10 crowded s43; e22 frontier s45, by the letter). The rider (TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET, P1) is ordered next, measured on top of churn; then TCK-20261101-A-LOW-HP-VANGUARD-TAKES-ROLE-GATED-MOVES-INTO-CONTACT (P2, counts first). The comment also records e23 NOT FED and e10's trust of 0.8. This does NOT approve the push or merge, which stay as a separate ask.
+lead-planner's terms for B: slot go; message lead the moment the timing set actually starts, don't start until it confirms the hold; record memory and swap activity across the set; implementer runs nothing else during the set on any core; B's numbers replace the pre-F3 ones; frontier stays UNRESOLVED unless B shows otherwise; after B the push ask goes to lead with the disclosure text.
