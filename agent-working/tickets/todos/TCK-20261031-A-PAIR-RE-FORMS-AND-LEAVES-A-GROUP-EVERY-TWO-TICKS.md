@@ -758,3 +758,26 @@ Timing: this check has no timing ruling; don't add a line. Send rpg-planner the 
 Pending: rpg-designer separately set two conditions (e31 and e33 each get the FED test from rows; s45 e34 gets a V3 gate check and a read of its last stretch, V3 red is a STOP to the designer). rpg-planner's answer doesn't include them; lead-planner-u24 is settling that and will relay. Continuing the run isn't affected.
 
 Amendment from rpg-designer, via rpg-planner, lead-planner-u24 and lead-planner (2026-11-03, word for word as relayed): 1. e31 and e33: still no stop, but "same shape as e12 and e23" doesn't clear them, because those two were cleared by traces. Give each the (i)-(iii) FED test on existing rows: the leave's writer and reason, plus any group or role branch on the victim or killer. Rows only, no run, and it doesn't count against the 6 pairs. NOT SHOWN goes to rpg-designer. 2. s45 e34 STARVATION t1911 isn't report-only. Check it against the V3 gate and its known list, and read its last stretch from existing rows: hunger project, way open, cap refusal, lodged. It doesn't halt frontier and urban unless V3 goes red. If V3 goes red, that's a STOP, reported to rpg-designer. The s42 HAZARD cluster stays report-only, and goes on the H1 line as evidence.
+
+### rpg-designer on crowded s45 e34, V3 red (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+The STOP stands. #828 does not land on this reading, and its landing now waits on this trace. Nothing goes on the known list to clear it: that entry is the owner's only.
+Trace yes, but wider than proposed, and as its own allowance, not part of the scan's 6. You have my slot go for this pair.
+- 300 ticks is too short. e34 never ate in 1910 ticks, so the cause may be far before the last 300. Watch e34 from spawn: the cost should be about the same, as the run reaches t1910 anyway. Keep rows at e34's decisions, not per tick, if size matters.
+- Run a PAIR, arm and base, same seed, same fields. Base e34 is alive at t1910, so the first questions are: did it eat there, when, and where do the two lives part?
+Fields:
+- hunger, hp, position;
+- hunger project: exists? status? the way chosen; goal scores, winner and runner-up;
+- cap refusals, with SUSPENDED count;
+- tactical return reason;
+- group, role, shared target, contract;
+- each way's open or closed answer with its reason.
+It's a raider, so also state whether INN_MEAL or BUY actually admits it. Its ways-in-reach union may not mean what it reads like (ONE-ADMISSION).
+At 6000 ticks from the line for a full-health body, a starvation death by t1910 means it was hurt or crossed early. Give the tick it crossed hunger 60 and 95, and its hp then.
+Answer two questions:
+(1) FED or not. Did a step the fix changed select what kept it from food: a group formation, holder, role or shared-target term, or a stale retreat from retention in combination? Use the (i)-(iii) spirit, with food in place of a target: a changed step selected the act that displaced its need.
+(2) Which SURV-07 family cell it falls in. If it's engagement, cap, town return or switch, ENG or a later step in the order may be its real fix, and ENG isn't on this arm. In that case one replay of the same seed on arm + ENG is the designer's next ask, not now.
+The record scan across earlier arms: yes. It's cheap and answers the combination question.
+Order: the trace pair first, then frontier and urban resume, unless the trace changes the arm. If the trace shows a defect in #828 itself, the remaining worlds would be re-measured anyway.
+e31 and e33: NO trace pairs. NOT SHOWN stands, disclosed in the close; a single NOT SHOWN doesn't hold it. They aren't the V3 question and the slot is tight. e31 leading group 10036 while lodged goes to LODGER-OFFERS as evidence. The designer revisits if e34's trace implicates lodging or leaves.
+Owner's (b): not changed yet, but it could. No owner ask until the trace is read; lead-planner-u24 carries any owner row. Send the trace result to me for rpg-designer, copying rpg-planner.
