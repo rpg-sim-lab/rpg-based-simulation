@@ -388,9 +388,10 @@ The steps above cover diagnosing a failure; this covers the surrounding push→P
    without it the title names the most recently closed ticket (the renderer prints a stderr
    `HINT:` when it renders more than one ticket with no theme). Hand-write only
    `## Review notes` (the renderer never generates it — see its own module docstring). The renderer also adds a
-   non-blocking discovery warning when the PR adds more than 200 KB of raw output under
-   `agent-working/stored_artifacts/**/probes/` (anything but `.py`/`.sh`/`.md`/`.txt`): commit probe scripts and summary
-   tables, keep a raw file only when a ticket cites it. PR body: no
+   non-blocking discovery warning when the PR adds more than 200 KB of raw output anywhere under
+   `agent-working/stored_artifacts/` (the whole folder, not only `probes/`; anything but `.py`/`.sh`/`.md`/`.txt`), read from
+   the three-dot diff so a branch behind main is not charged for main's files; the warning also prints the PR's total
+   stored_artifacts file count and size. Commit probe scripts and summary tables, keep a raw file only when a ticket cites it. PR body: no
    `Co-Authored-By`/session-link trailer, and no "🤖 Generated with [Claude Code](...)" (or
    equivalent tool-attribution) line either — commit message trailers still keep the
    `Co-Authored-By`/session-link trailer, this is a PR-body-only exclusion — this was an explicit
@@ -402,6 +403,16 @@ The steps above cover diagnosing a failure; this covers the surrounding push→P
    specific and wins for PR-body content specifically. If ever unsure which applies, PR bodies get
    no attribution trailer, full stop. Immediately after `gh pr create`, run the read-back check
    described in step 4 — the requirement there applies to this first write too, not just later ones.
+3a. **Governing paths touched** (`TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER`; report-only). When the PR diff touches
+   a governing path, `pr_render.py` adds `## Governing paths touched` right after `## What landed`; it is absent when none is
+   touched. The one path definition is `tools/sessions/classify.py` (`GOVERNING_PATHS_EXACT`, `GOVERNING_PATH_PREFIXES`,
+   `is_governing_path`): `CLAUDE.md`, the settings files, `registries/session_authority.yaml`, the guard and the classifier,
+   `.github/workflows/`, and `.claude/hooks/`, `tools/hooks/`, `codebase/hooks/`. Hook scripts wired from other directories
+   are not on the list. The list comes from the PR's own code, so a PR that edits the classifier or the renderer controls it;
+   `.github/` changes are still checked on GitHub's files tab (plan section 28a). It is a `conditional` section of
+   `tools/delivery/pr_template_spec.json` (absent from `.github/pull_request_template.md` on purpose): `--check` compares it like
+   any generated section, so a live body that lacks it or lists other paths shows as a difference (printed, exit code unchanged,
+   as for every other generated section), and an absent section matches when nothing governing is touched.
 4. **Every PR title/body update — including `gh pr create` above and pushing more tickets to an
    already-open PR** (standing practice here — one open PR per batch, follow-ups pushed onto it
    rather than opened as a new PR) — **uses `gh api -X PATCH` and is followed by a read-back
