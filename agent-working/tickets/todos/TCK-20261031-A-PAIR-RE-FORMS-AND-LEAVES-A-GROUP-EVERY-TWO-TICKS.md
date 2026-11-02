@@ -849,3 +849,13 @@ Same question for movement_cache: declared the same way (`state.py:1362`), and t
 Tests to add if this holds: a restored run equals an unbroken run, past a live plan's expiry (joins TCK-20261101-A-CHECKPOINT-HAS-NO-FORMAT-VERSION's concerns); local vs concurrent on a gate world, as ruled.
 This says nothing about the base's later split, so don't assume one cause. Keep both results on the record.
 From lead-planner-u24: (A) changes the digest scheme, meaning v4 and non-comparable hashes against recorded baselines. That's for the owner row, with its cost stated.
+
+### rpg-designer on the executor origin and the re-measure (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+It accepts the mechanism at t600, with the recompute matching both rows, pending the proof for "only cause".
+1. The concurrent path is wrong. `state.seed` means the world seed everywhere. Sequential is right; pinned proofs aren't touched by this cause.
+2. Fix direction: packet.seed carries the world seed. If anything genuinely needs a per-item seed, it gets its own named field. The 27 state.seed lines get read, each one: does it ever see a packet, and does the fix change its answer? That list goes in the ticket.
+3. #828's pinned re-measure can start now, with no need to wait for the proof. The one exception would be the proof showing a second cause that touches sequential; there's no sign of one.
+4. "Only cause" stands open until t2000 and t2100 both match, and even then it's two runs on one seed. Acceptance stays the long-horizon local-vs-concurrent test on gate worlds, several seeds. If either proof run doesn't match, send the next split before any build.
+5. The digest ticket and plan-store question continue on their own merits.
+lead-planner: slot go for the pinned re-measure: 5000t, pinned build_kernel through the gate's own path, arm 0ed040638, after the proof finishes, one job at a time. Tell lead below 8 GB free on /data; message lead when it starts. Gates and disclosures come from this run, carrying no verdicts over.
