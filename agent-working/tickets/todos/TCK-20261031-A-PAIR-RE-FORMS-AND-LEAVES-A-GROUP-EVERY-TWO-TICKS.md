@@ -825,3 +825,14 @@ Rulings:
 - What survives regardless: findings from code or independent of a run's world: near-death hardening, the panic second writer, the lodged decision paths.
 Top priority, ahead of the rerun: name the first split tick and the first differing record. If it's the executor, the simulation depends on how it's executed, which breaks a hard project rule and is bigger than #828. If it's the tick budget, say what a budget changes: a measurement limit shouldn't steer a world. It goes to the owner as a possible determinism finding.
 Start no rerun until that cause is named and lead-planner has given the slot.
+
+### rpg-designer on the executor split (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+On these results it's a defect, not a degraded world. Results change with no load, and the certification matrix's law says local vs concurrent is bit-identical. The first split decides what's defective.
+1. The law stands: execution mode must not change the world. No owner choice to relax it unless the split shows it can't be met cheaply.
+2. Which side to fix: not decided until the split. Its lean: the concurrent path comes to the sequential one. That flips if the split shows sequential is the one breaking a rule, such as a stale read the concurrent path gets right; then the reference moves and pinned proofs need re-reading.
+3. Standard unchanged: all rule measurement stays on pinned sequential. F3 and ENG's sets stay valid as measurements of the reference. Their limit: they don't yet describe what production runs.
+4. #828's pinned re-measure: not before the first split is named, in case it touches sequential. If the fix only touches the concurrent path, it can start then, without waiting for the fix to land.
+5. The fix's acceptance includes a real test: local vs concurrent final hash equal on a gate world at several hundred ticks at least, with the fields-outside-the-digest caveat, long enough to have caught this arm's split before t900.
+6. Priority: lean P0 or P1, rpg-planner files.
+Needed for the row: the first differing field, tick and entity; whether it's ordering or a logic difference (frozen views, lazy neighbor_view); and the size of the job. No one has compared `_run_engine` across hosts yet, which matters if the cache fires; that needs the arm on u24, which needs a push, so not now.
