@@ -810,3 +810,18 @@ It withdraws its known-entry lean and time comparison. "e34 starves on the arm" 
 3. Rider and N14 measurements are pinned only: a standing rule for its lanes, no measurement through `_run_engine` until the difference is explained.
 4. Which runner is the truth is itself a question: production code uses the defaults, and the reference doesn't. If a production-path default makes the world load-dependent, that's a real finding, ticket beside the digest one. It files on the controls' result.
 Urban stays held. Finish the three cause runs. Hold the cut-tick runs if the pinned re-measure makes them moot.
+
+### rpg-designer: the evidence standard is pinned build_kernel (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+Urban waits, the evidence standard is pinned build_kernel, and top priority is why the two runners differ.
+1. Urban waits. More `_run_engine` results would describe a world that isn't the reference.
+2. Standard: pinned build_kernel, through the gate's own path (rpg_gate_run; on u24 `tools/rpg_measure/arm_child.py`, which refuses otherwise). #828's check reruns on it. rpg-planner and lead-planner set the slot and length; its lean is the gate's 5000t, because 2000t can't show e34's fate. To save runs: the u24 base at 65d43dfa9 has the same src and data as 0e7b1030c, so verify one hash and reuse it, running arms only. If memory limits ubuntu, say so.
+Rulings:
+- V3 red: no record on the reference runner at t2000. Its #828 row draft is SUPERSEDED. A new row follows the pinned rerun, if one is needed at all.
+- "190 ticks earlier" crossed runners and is struck.
+- e34 NOT FED: not overturned, but only a statement about the `_run_engine` world. No standing verdict on the reference until pinned rows exist.
+- e10, e22, e12, e23 and the rest: same status. The FED test is re-applied only where the pinned rerun's gates call for it, with traces on that runner. Don't re-trace them all ahead of that. Your hold on the cut-tick runs is right; keep only those that help find the runner's cause.
+- The owner's (b) at 6560083151 needs re-confirming on pinned figures: in question, not overturned. The disclosed deaths may change.
+- What survives regardless: findings from code or independent of a run's world: near-death hardening, the panic second writer, the lodged decision paths.
+Top priority, ahead of the rerun: name the first split tick and the first differing record. If it's the executor, the simulation depends on how it's executed, which breaks a hard project rule and is bigger than #828. If it's the tick budget, say what a budget changes: a measurement limit shouldn't steer a world. It goes to the owner as a possible determinism finding.
+Start no rerun until that cause is named and lead-planner has given the slot.
