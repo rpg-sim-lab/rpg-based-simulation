@@ -789,3 +789,15 @@ Why NOT FED: What first displaced its need is ungrouped tactical at t1427-32: a 
 Ask 1: run base until e34 dies or t3500; slot go. Rows from the existing file: (a) the arm's final hp sequence with attacker; (b) the 205 arm and 224 base PANIC_RETREAT ticks, split by acting_threat, for memo row 88 (5).
 Ask 2, replay arm + ENG: YES, as a gate check, not as proof about e34. ENG's conforming head 039c148a8 on top of the arm; rpg-planner coordinates; don't start until that route is heard. V3 and the bar on churn + retention + ENG, crowded 5 seeds first. Report starvation records, the ENGAGEMENT tag at e34's arrival, whether e34 eats.
 Frontier and urban stay stopped until that replay is read. Owner row after the replay and those rows, carried by lead-planner-u24.
+
+### rpg-designer amends the e34 ruling (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed; replaces the matching lines above)
+
+Frontier and urban RESUME, on lead-planner's slot go, and the arm + ENG replay is WITHDRAWN.
+- NOT FED stands. It has read t1447-50 BRACKETING against (i)-(iii) on the rows relayed: a move around the target it already fought, after the need was displaced at t1427-32 by ungrouped tactical, at full hp. No new target and no new attacker are shown. "Under a winning HUNGER project" doesn't change that, since the project was already overridden before the group existed.
+- It corrects itself on ENG: "ENG covers it" stays out of the row, and so do "known entry against ENG" and "ENG first". ENG could remove the t1427 override, but row 88 (5) keeps the panic below the line, and e34 spent its last 300 ticks mostly in panic. Not seen, not claimed.
+- Arm + ENG replay: withdrawn as a requirement. If the owner wants it, it can be an option in the row, with rpg-planner's cost.
+- Base run: if you run it, until death or t3500, not t2300. If too costly, skip it; the finding is already zero meals in 2000 ticks at hunger 100, on both.
+- The two row reads stand, from the existing file: the arm's final hp by attacker, and PANIC ticks by acting True or False.
+- Frontier and urban: the owner should see the full V3 list and the bar before choosing, since a known entry can't be judged on one world. So read V3 on them too.
+- Then the owner row, which lead-planner-u24 carries, with: V3 red on e34, NOT FED and why; any other V3 reds; ENG not shown to fix it; the row 88 (5) cost if the panic split shows it.
+One at a time on the slot; do the base run after urban if you run it.
