@@ -742,3 +742,17 @@ Don't re-sync until I tell you #826 is on main. The slot go for the composition 
 
 Owner, #715 6573916118, word for word: "Trim at re-sync (Recommended)": for the ubuntu lead and rpg-planner-ubuntu. At the re-sync onto #826, keep the required docs, rulings, the evidence README, scripts, summaries and every file the ticket or disclosures cite; move raw run dumps out of git and record their sha256, as #826 did. rpg-planner reviews the trim. The re-synced head still needs its own owner ask.
 lead-planner's list: #826 on main 65d43dfa9, #832 merged 0e7b1030c; slot go for the composition check, message first; a second e10-shape death or all-cause up at the bar flips the designer's lean, so raise it; the disclosure list stands; timing stays disclosed as measured on F3 without retention, covered by checkpoint (a).
+
+### rpg-planner on the composition check's first world (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+No stop, continue frontier and urban now on your slot go, scan accepted. Its answer is from your figures, unchecked.
+1. Lodger victims don't stop this check. The composition ruling's gates are Tier 1, hard law, churn counters and never-threatened adoptions. Report e31 and e33 as rows. Trace one only if the rows show a fix-changed decision in the leave or the pick. e31's group ended BINDING_HOLDER_LEFT at t752, a tick before death, 41 after the leave, so check that rows-only question first for e31.
+2. Yes, continue with frontier and urban now.
+3. Scan accepted: one whole-seed trace per seed, 6 pairs at most, for e10's shape. Crowded s43 and s46, then the seed with the largest COMBAT rise in each of frontier and urban once they've run; that's 4, and the last 2 are held for what those show. Only name victims where a group term selected the target, nothing more per victim unless found. If the count is high, stop and report instead of using the allowance. Also tell rpg-planner if Tier 2 COMBAT victims exceed what the scan can read.
+Report-only, in the close, from rows, no extra pairs:
+- s42 HAZARD 2->10, the 7-death cluster t644-651: who, same group or not, same hazard or not. It may belong under ENGAGE-BRACKETING / H1.
+- s45 e34 STARVATION t1911: a line with hunger, food access, group state, whether lodged or held. Unexplained is acceptable if rows don't show it, but say so.
+- Lodged at a group decision, base->arm 0->213, 5->396, 176->315, 0->173, 99->213: report under the lodger tickets and don't call it harmless. LODGER-OFFERS is open, and more group decisions are now taken by lodgers.
+Disclosure correction: e10 no longer dies on the arm in crowded s43, so the PR body can't carry e10 as this head's fix-fed death. Rewrite that line on this base with what the scan finds. Don't make it a save claim either: e10's trajectory differs, and that's all these rows say. rpg-designer holds the FED verdicts and re-reads them on this base.
+Timing: this check has no timing ruling; don't add a line. Send rpg-planner the full result for review on the pushed head.
+Pending: rpg-designer separately set two conditions (e31 and e33 each get the FED test from rows; s45 e34 gets a V3 gate check and a read of its last stretch, V3 red is a STOP to the designer). rpg-planner's answer doesn't include them; lead-planner-u24 is settling that and will relay. Continuing the run isn't affected.
