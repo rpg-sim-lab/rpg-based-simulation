@@ -836,3 +836,16 @@ On these results it's a defect, not a degraded world. Results change with no loa
 5. The fix's acceptance includes a real test: local vs concurrent final hash equal on a gate world at several hundred ticks at least, with the fields-outside-the-digest caveat, long enough to have caught this arm's split before t900.
 6. Priority: lean P0 or P1, rpg-planner files.
 Needed for the row: the first differing field, tick and entity; whether it's ordering or a logic difference (frozen views, lazy neighbor_view); and the size of the job. No one has compared `_run_engine` across hosts yet, which matters if the cache fires; that needs the arm on u24, which needs a push, so not now.
+
+### rpg-designer's conditional ruling on route plans (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed; belongs on TCK-20261103-THE-CONCURRENT-AND-SEQUENTIAL-EXECUTORS-GIVE-DIFFERENT-WORLDS)
+
+A conditional ruling on the route plans, valid if the per-call log shows it fires. If the log doesn't show it firing, all of this is moot.
+The rule: the stored plan. `route_search.py`'s module text (2.128, D75): "a cheaper path is stored whole and followed while the entity stays on it; a 'greedy is as cheap' verdict is stored for the plan lifetime, so a search runs once per leg, not once per step." ROUTE_PLAN_TICKS = 10. So sequential does what's written, and the concurrent path (if it throws the store away) is off the rule, which fits its lean: concurrent comes to sequential.
+The module's other claim is then false: "A derived cache: dropping it only costs a new search, and it is outside the state hash." A plan chosen at tick N steers steps until N+10, so it's durable behaviour state, and the durable-state rule fails three ways: no typed update (`object.__setattr__` on whatever object it's given, during decision), outside the hash, and unclear on checkpoint restore.
+Fix shape, lean, not final until the test and per-field diff land:
+(A) Plans become real state: on state, in the digest, carried through checkpoint. Workers read them from the packet and return new plans through the apply path as typed updates. Sequential behaviour stays the same, the hash changes only through the digest scheme, and concurrent then agrees. Plans are per (entity, goal), so one writer each, no conflict.
+(B) Rejected unless (A) proves too costly: make the step a pure function of (start, goal, terrain). That moves the sequential world and every pinned proof, against "sequential hashes unchanged or stop", and drops 2.128's stated behaviour.
+Same question for movement_cache: declared the same way (`state.py:1362`), and the packet doesn't carry it, per the read. It gets the same read; if it steers steps, the same answer.
+Tests to add if this holds: a restored run equals an unbroken run, past a live plan's expiry (joins TCK-20261101-A-CHECKPOINT-HAS-NO-FORMAT-VERSION's concerns); local vs concurrent on a gate world, as ruled.
+This says nothing about the base's later split, so don't assume one cause. Keep both results on the record.
+From lead-planner-u24: (A) changes the digest scheme, meaning v4 and non-comparable hashes against recorded baselines. That's for the owner row, with its cost stated.
