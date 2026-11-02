@@ -801,3 +801,12 @@ Frontier and urban RESUME, on lead-planner's slot go, and the arm + ENG replay i
 - Frontier and urban: the owner should see the full V3 list and the bar before choosing, since a known entry can't be judged on one world. So read V3 on them too.
 - Then the owner row, which lead-planner-u24 carries, with: V3 red on e34, NOT FED and why; any other V3 reds; ENG not shown to fix it; the row 88 (5) cost if the panic split shows it.
 One at a time on the slot; do the base run after urban if you run it.
+
+### rpg-planner on the runner split (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed; evidence standard remains rpg-designer's)
+
+It withdraws its known-entry lean and time comparison. "e34 starves on the arm" is a `_run_engine` statement only; on the pinned arm, V3 is NOT SHOWN beyond t2000, not green. The pinned base dies at t2101, so the arm needs running past that to say.
+1. #828's evidence should be re-measured on the pinned runner before any landing ask, on the paired tool, as ENG was: roughly 3-4 h on one host for 15x2 at 5000t, or ~2 h at 2000t pairs. If the cause proves benign, the designer may narrow that, but it wouldn't take FED verdicts or the disclosure list from the unpinned world into a landing ask.
+2. #826's 2.156 table (346->351) is the same runner, already merged. Lane C's check stays queued behind ENG; a re-measure is the designer's call after it.
+3. Rider and N14 measurements are pinned only: a standing rule for its lanes, no measurement through `_run_engine` until the difference is explained.
+4. Which runner is the truth is itself a question: production code uses the defaults, and the reference doesn't. If a production-path default makes the world load-dependent, that's a real finding, ticket beside the digest one. It files on the controls' result.
+Urban stays held. Finish the three cause runs. Hold the cut-tick runs if the pinned re-measure makes them moot.
