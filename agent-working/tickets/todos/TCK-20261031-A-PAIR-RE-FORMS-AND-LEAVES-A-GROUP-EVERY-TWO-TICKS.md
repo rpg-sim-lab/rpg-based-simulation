@@ -859,3 +859,7 @@ It accepts the mechanism at t600, with the recompute matching both rows, pending
 4. "Only cause" stands open until t2000 and t2100 both match, and even then it's two runs on one seed. Acceptance stays the long-horizon local-vs-concurrent test on gate worlds, several seeds. If either proof run doesn't match, send the next split before any build.
 5. The digest ticket and plan-store question continue on their own merits.
 lead-planner: slot go for the pinned re-measure: 5000t, pinned build_kernel through the gate's own path, arm 0ed040638, after the proof finishes, one job at a time. Tell lead below 8 GB free on /data; message lead when it starts. Gates and disclosures come from this run, carrying no verdicts over.
+
+### Owner's disk answer and go for the pinned re-measure (lead-planner, #715 6593175448, 2026-11-03)
+
+effd2e8fc and 30307228c data/runs: the owner deletes them. Rolling delete: rpg-implementer-ubuntu may delete each new run's own engine output folder under groups_base/trees for this 5000t re-measure only, once its rows, V3 reading and hash are extracted and logged. Result files stay. Go for the pinned 5000t; report first pair's time and disk and set a stop rule from it.
