@@ -912,3 +912,14 @@ The two checks:
 If both hold, e36 is FED, the first FED victim in #828's pinned Tier 1, and it feeds ENGAGE-BRACKETING's REGROUP-leg evidence. Get both from J2's rows if they hold them; otherwise they ride on J1b. 1 of 8 FED doesn't settle the Tier 1 alone. J3's s43 set next.
 
 Check 1 answered by rpg-planner-ubuntu from the set's rows: on the arm 10071 [36,38] formed t2474 (cnt_recruit_36_38_2465), ended t2573 FULFILLED, alive 70 ticks at t2544; base forms no group containing e36 or e38 in t2380-2600. Check 2 rides on J1b.
+
+### rpg-designer: the changed-step rule for pre-existing group branches (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+Yes, (ii) covers it, consistently with e10. The rule, stated once so the row and the tickets carry it the same way:
+- A pre-existing group branch is a changed step when the fix's own change, the group existing or staying bound past what base allowed, is what puts the branch in play.
+- It's FED only if the branch then meets (i), (ii) or (iii) in the window.
+- Reachability alone is not FED: at e23 the branch was reachable but only repositioned inside a fight already chosen, so it met none of (i)-(iii).
+- e10 met (i): a term changed the target. e36 meets (ii) if the walk holds: a cohesion walk into an unengaged attacker's range.
+So e36 = FED, pending only J1b's nav-target and writer check for t2540-2556. Check 1 holds as you read it, with your trajectory caveat recorded.
+For the owner row: "pre-existing cohesion code, reached because #828's groups now last", the same shape as the two deaths the owner chose (b) on.
+J3b: only if J3 shows a REGROUP, cohesion or role walk ending in first contact. The victim's move reasons are per tick, so that shape is visible from J3; killer positions at decision ticks are enough to flag it, and J3b confirms the range. You have my slot go for J3b if J3 flags one.
