@@ -871,3 +871,14 @@ effd2e8fc and 30307228c data/runs: the owner deletes them. Rolling delete: rpg-i
 3. Until fixed, UNTRIED_STEP and last_meal_tick are caveated on every V3 record: e30, e37, e34's earlier one, and the known entries. A V3 fail still counts as a fail, because a starving death is a starving death; only its "why" (untried) is weakened.
 Decision 44: not an owner question yet. A -19.9 drop with no core EAT and no charge, 16 tiles from the inn, for a subject holding 195 gold, isn't what decision 44 kept: it looks like the inn's extra relief being delivered where no meal happened, a service-delivery defect. If the replay shows the writer is the inn service by design, it's a scope question for the owner. The t1071 drop beside the inn may be a different case from t1391, so name each one's writer, file:line.
 Static answers accepted: no slot leak; ENTITY_ACT with no action is a brain tick with no dispatch, fitting the presence gate stopping arrival, with the replay confirming the branch; EAT is orthogonal-adjacent only; acting_threat is row 88's definition, so t2017 stands as asked; tracing STABILIZE from t0 is fine.
+
+### rpg-designer's rulings on e30 (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+- Meals: corpse meals, so no economy defect, and decision 44 is untouched. The recorder ticket (rpg-planner's TCK-20261103-THE-STARVATION-RECORD-MISSES-MEALS-WITHOUT-AN-INTENT-RESULT, local) covers CORPSE_FOOD as SCAVENGE plus last_meal_tick for every meal. e30's last meal was t1390, about 820 ticks before death.
+- V3 for e30: stays a fail. It starved, and FORAGE was untried. Please have the implementer read the verdict function to confirm UNTRIED_STEP on FORAGE alone, cheaply; it would rather state it than infer it.
+- Row 88 (5): holds on these rows. Closed.
+- #826 against e30: NOT FED, provisional. STABILIZE dates from t10, no #826-changed step is shown, and t1390 shows no cap refusal. The last stretch is low-hp retreat under mostly acting threats, the rule working on a hurt body. Provisional until the #826 re-measure: if crowded s42 on 30307228c also lacks this death, it reads as trajectory, but the owner row will say it first shows with #826.
+- The inn reading: a further sample only from existing rows: a count of decision ticks within a tile of the inn, by tactical return line, with hostiles present and none acting. If none, the presence gate isn't e30's mechanism and it's dropped; retreat was. No new run for this alone.
+- FATIGUE beating HUNGER at hunger 59 (97.85 vs 63.97) is the same shape as e34's base (FATIGUE over HUNGER at 90-99): both go as evidence on A' (sleep vs hunger).
+
+Answered by rpg-planner-ubuntu from code and rows: verdict() returns UNTRIED_STEP on FORAGE alone (starvation_record.py:93-99); 24 logged tactical evaluations within 1 tile of the inn, 0 with a hostile present, none acting and no retreat returned, so the presence gate is dropped for e30.
