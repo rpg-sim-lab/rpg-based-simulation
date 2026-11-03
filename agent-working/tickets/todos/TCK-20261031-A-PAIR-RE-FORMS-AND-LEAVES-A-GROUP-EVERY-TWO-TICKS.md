@@ -863,3 +863,11 @@ lead-planner: slot go for the pinned re-measure: 5000t, pinned build_kernel thro
 ### Owner's disk answer and go for the pinned re-measure (lead-planner, #715 6593175448, 2026-11-03)
 
 effd2e8fc and 30307228c data/runs: the owner deletes them. Rolling delete: rpg-implementer-ubuntu may delete each new run's own engine output folder under groups_base/trees for this 5000t re-measure only, once its rows, V3 reading and hash are extracted and logged. Result files stay. Go for the pinned 5000t; report first pair's time and disk and set a stop rule from it.
+
+### rpg-designer on the starvation recorder read (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed; pending the replay naming the writer)
+
+1. Pressing-only attempts: fine by design, since V3 asks whether a pressing subject tried. But last_meal_tick must record every meal, pressing or not; as built it says "721" through later meals, a reporting defect.
+2. Meals counted only from intent results: a defect. A meal is a hunger effect, however delivered, and the recorder has to see it. Ticket for rpg-planner, covering both points.
+3. Until fixed, UNTRIED_STEP and last_meal_tick are caveated on every V3 record: e30, e37, e34's earlier one, and the known entries. A V3 fail still counts as a fail, because a starving death is a starving death; only its "why" (untried) is weakened.
+Decision 44: not an owner question yet. A -19.9 drop with no core EAT and no charge, 16 tiles from the inn, for a subject holding 195 gold, isn't what decision 44 kept: it looks like the inn's extra relief being delivered where no meal happened, a service-delivery defect. If the replay shows the writer is the inn service by design, it's a scope question for the owner. The t1071 drop beside the inn may be a different case from t1391, so name each one's writer, file:line.
+Static answers accepted: no slot leak; ENTITY_ACT with no action is a brain tick with no dispatch, fitting the presence gate stopping arrival, with the replay confirming the branch; EAT is orthogonal-adjacent only; acting_threat is row 88's definition, so t2017 stands as asked; tracing STABILIZE from t0 is fine.
