@@ -882,3 +882,15 @@ Static answers accepted: no slot leak; ENTITY_ACT with no action is a brain tick
 - FATIGUE beating HUNGER at hunger 59 (97.85 vs 63.97) is the same shape as e34's base (FATIGUE over HUNGER at 90-99): both go as evidence on A' (sleep vs hunger).
 
 Answered by rpg-planner-ubuntu from code and rows: verdict() returns UNTRIED_STEP on FORAGE alone (starvation_record.py:93-99); 24 logged tactical evaluations within 1 tile of the inn, 0 with a hostile present, none acting and no retreat returned, so the presence gate is dropped for e30.
+
+### rpg-designer on the pinned 5000t crowded Tier 1 (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+Tier 1 COMBAT on crowded (+15 against 9, up on 4 of 5) is a blocking STOP. #828 doesn't land on it as things stand. Whether it's fix-caused needs the trace; it won't rule cause from the shape.
+Trace, on my slot go, one job at a time beside the bisect: both s46 (18 to 24) and s43 (17 to 23), 12 of the 15 extra deaths. Use the e34 method:
+- which COMBAT deaths are new on the arm, by entity, tick, attacker and the attacker's kind;
+- group status at death and within 50t, for both victim and killer: group, role, shared target, contract, formation and end ticks;
+- the FED test (i)-(iii) on each, on pinned rows.
+From kept rows if they hold group status; otherwise a pinned rerun with the trace, checked against the set's end hash.
+Also trace the arm's new V3: s46 e9, guard, t3397. It's on the ARM, so it's a gate question for #828 itself. V3 is absolute, and an unowned fail on the arm blocks landing whatever the cause, unless the owner accepts an entry. Same questions as e30 (ways and their reasons, project and slots, retreat writer, corpse meals given the recorder caveat), from the kept folder.
+Order: the traces first. Then frontier and urban resume, whatever the traces show: the owner should see all three worlds.
+Owner: this goes to the owner as a question, not a disclosure, whatever the trace says. The designer writes the row when the traces and the other two worlds are in; lead-planner-u24 carries it.
