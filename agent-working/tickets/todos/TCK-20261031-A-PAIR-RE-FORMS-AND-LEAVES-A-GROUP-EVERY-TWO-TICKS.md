@@ -932,3 +932,13 @@ J3b: only if J3 shows a REGROUP, cohesion or role walk ending in first contact. 
 The unreconciled meals are noted for the recorder ticket. Then it drafts the #828 row.
 
 Answered by rpg-planner-ubuntu from rows and the trace script: (2) the J1 "doh" rows take their tick from cur["t"], set only in the apply_modifiers wrapper (trace_e9.py:32, used at :116), so they carry the last goal-selection tick; both traces log the same 364 decisions and none at t3296/3370/3376, so the candidates are the decisions at 3301/3371/3381 under a stale label. (3) Group 10080 formed t2966, ended t3064 FULFILLED; e9's 10 returns in it: 8 on :298 (en route to its own goal), 1 REST_IN_PLACE, 1 :532; no REGROUP, guard, BRACKETING or role return; shared target 30 only at t3061 on an en-route return; e9 reached (40,10) about t3331, after the group ended. So e9 is NOT FED on these rows.
+
+### rpg-designer on the executor fix's second split, crowded s42 (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed; for TCK-20261103-THE-CONCURRENT-AND-SEQUENTIAL-EXECUTORS-GIVE-DIFFERENT-WORLDS)
+
+It rules the answer now; the piece-by-piece check then says where the fault is.
+The rule, from F3 (the 2.155 text) and contract 2.1: a building is a solid obstacle, so its tile isn't walkable for anyone outside it. A lodger stands on no tile, so it neither makes the tile occupied nor makes it walkable. So for an intercept aim point on the inn tile, "not walkable" is the right answer: the state is right and the packet's "walkable" is wrong. That judges the answer, not yet the reason.
+The check must show which piece makes (40,31) unwalkable on the state:
+- If it's the static obstruction (the building), the state is right for the right reason, and the packet's path skips or mis-reads static obstruction: a packet parity bug, fix the packet, sequential unchanged.
+- If static obstruction says walkable on both and only the occupancy snapshot blocks it (for instance a lodger counted as an occupant), the state is right by accident and there are two defects: static obstruction doesn't treat the building tile as an obstacle, and the snapshot counts a lodger, against F3. Fixing those could move sequential's world elsewhere. Then it's a STOP to the designer before any build, through me, and likely the owner.
+- If the snapshot is stale, the same applies: name the tick it was built at, and which occupant it held.
+Either way, the build's allow-list line, "occupancy_snapshot absent on the packet with the same occupancy via the map", is refuted, and the build changes accordingly. Run the check at the next pair boundary, on the slot go you have.
