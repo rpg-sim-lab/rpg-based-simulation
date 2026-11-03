@@ -901,3 +901,14 @@ J1b after J3, as planned; all three are needed for the row. Two changes to J1b:
 - Start it from t0 at decision ticks only. The run reaches t3400 anyway, so it's mostly log size, and the displacement may sit far before the window you'd guess. It needs: hunger crossings (60, 95), every hunger drop and its writer (corpse meals included), group 10080's formation, end and reason, role-branch returns, and the slot holders.
 - Split all :216 returns by decision tick: hunger >=95 or not, and `_panic_holds`' own result, with which threat acted. Past the line, a fresh :216 with no acting threat breaks row 88 (5). e9 spends its whole last stretch past the line, so this is the case that can show it if anything does.
 Readings from J1 already: FATIGUE beating HUNGER on 15 of 20 decisions at hunger 100 is the core shape of A' (TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED), a cause of this V3 independent of #828; and 65 near-death grants go to the hardening ticket. The VANGUARD of 10080 is the #828-shaped item; J1b's role-branch returns decide it. Until then e9 isn't ruled.
+
+### rpg-designer on J2, crowded s46 arm (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+e36 = FED under (ii), provisional on two checks. The other 7 are accepted as read: e32 and e27/e38 participation, e2 NOT FED, e6, e11 and e38 trajectory, with the stated limits.
+Why FED: a group branch, REGROUP at `tactical.py:377` toward the group anchor, walked e36 from outside perception into e30's range within the 50t window. That's (ii). The pick being its own doesn't clear it; (ii) is about the walk. "Participation" applies to repositioning inside an engagement already chosen, and there was none before t2554. The reachability clause doesn't clear it either: as with e10, the question is whether the group a changed step relied on existed because of the fix.
+The two checks:
+1. The group: when 10071 formed, and was it still alive at t2544 past base's churn lifetime (about 9 ticks), or bound under the fix's formation rules? If 10071 is a group base would also have had at that moment, the walk isn't a changed step, and e36 is NOT FED.
+2. The walk: what moved it on the ENTITY_ACT ticks t2547-2554. Continuing the REGROUP's nav target counts as the group branch. A different writer, such as the carry-to-town errand or its own project, would make the group's part only the first 3 ticks, and it re-rules.
+If both hold, e36 is FED, the first FED victim in #828's pinned Tier 1, and it feeds ENGAGE-BRACKETING's REGROUP-leg evidence. Get both from J2's rows if they hold them; otherwise they ride on J1b. 1 of 8 FED doesn't settle the Tier 1 alone. J3's s43 set next.
+
+Check 1 answered by rpg-planner-ubuntu from the set's rows: on the arm 10071 [36,38] formed t2474 (cnt_recruit_36_38_2465), ended t2573 FULFILLED, alive 70 ticks at t2544; base forms no group containing e36 or e38 in t2380-2600. Check 2 rides on J1b.
