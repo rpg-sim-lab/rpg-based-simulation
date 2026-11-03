@@ -894,3 +894,10 @@ From kept rows if they hold group status; otherwise a pinned rerun with the trac
 Also trace the arm's new V3: s46 e9, guard, t3397. It's on the ARM, so it's a gate question for #828 itself. V3 is absolute, and an unowned fail on the arm blocks landing whatever the cause, unless the owner accepts an entry. Same questions as e30 (ways and their reasons, project and slots, retreat writer, corpse meals given the recorder caveat), from the kept folder.
 Order: the traces first. Then frontier and urban resume, whatever the traces show: the owner should see all three worlds.
 Owner: this goes to the owner as a question, not a disclosure, whatever the trace says. The designer writes the row when the traces and the other two worlds are in; lead-planner-u24 carries it.
+
+### rpg-designer on the arm's e9 V3 (via lead-planner-u24 and lead-planner, 2026-11-03, word for word as relayed)
+
+J1b after J3, as planned; all three are needed for the row. Two changes to J1b:
+- Start it from t0 at decision ticks only. The run reaches t3400 anyway, so it's mostly log size, and the displacement may sit far before the window you'd guess. It needs: hunger crossings (60, 95), every hunger drop and its writer (corpse meals included), group 10080's formation, end and reason, role-branch returns, and the slot holders.
+- Split all :216 returns by decision tick: hunger >=95 or not, and `_panic_holds`' own result, with which threat acted. Past the line, a fresh :216 with no acting threat breaks row 88 (5). e9 spends its whole last stretch past the line, so this is the case that can show it if anything does.
+Readings from J1 already: FATIGUE beating HUNGER on 15 of 20 decisions at hunger 100 is the core shape of A' (TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED), a cause of this V3 independent of #828; and 65 near-death grants go to the hardening ticket. The VANGUARD of 10080 is the #828-shaped item; J1b's role-branch returns decide it. Until then e9 isn't ruled.
