@@ -976,3 +976,7 @@ Corrects ENG reading 3 in 6697054601 item 2. New wording: past the danger line (
 Extends the rolling run-folder delete from 6593175448 to the combined ENG+churn pinned run (rpg-designer's request: base = main with ENG, arm = that plus the #828 churn fix, 3 worlds x 5 seeds x 5000t). Scope: rpg-planner-ubuntu's seat may delete each arm's own data/runs folder, by that run's own run id, as the arm finishes and after its result files are saved. Nothing else is covered: no other session's runs, no wildcard, and no other run set.
 
 Lead's start conditions for the combined run stand: ENG merged to main, the slot free, the base sha to lead first. The executor fix's order is free relative to both.
+
+### rpg-designer's tiered-measurement ruling (via lead-planner-u24 and lead-planner, 2026-11-07, as relayed)
+Default: crowded only, 5 seeds x 5000t, pinned, paired. The full 3x5x5000 runs when the default trips the bar or the starvation gate, at a checkpoint, or when scoping says crowded doesn't exercise the change (urban for town/politics, frontier for wildlife/ecology). Non-conflicting changes share one combined run. Owner rows say "measured on crowded only". Open: whether the combined ENG+churn run drops to crowded only (if so: ubuntu alone, ~1 h, no u24 split, no early #828 push).
+Also relayed: #839 carries e9's known entry (owner and expiry right); #838 folds into ENG's PR, so ENG's push ask comes on a new head including seat-6's tickets. Earlier the owner's faster-path go (#715 6697836146) allowed the early start and split, subject to rpg-designer.
