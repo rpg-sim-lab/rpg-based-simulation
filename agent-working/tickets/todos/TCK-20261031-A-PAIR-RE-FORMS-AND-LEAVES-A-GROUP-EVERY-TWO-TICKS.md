@@ -964,3 +964,15 @@ rpg-planner-ubuntu's note: origin/main 36d4fd78e has 0 src commits since 0e7b103
 
 Base: main with ENG merged; arm: that plus churn. 3 worlds x 5 seeds x 5000t, pinned build_kernel. Why: ENG presses followers out of a group's shared target, and churn makes groups and their shared targets last longer; neither measurement saw the two together. The test: the death-stop bar per cause, plus the starvation gate (e9 may not reproduce; a new starvation may appear). If it passes, the push ask goes ahead with no new owner row, since #828's own diff is still churn only. If any cause rises past the bar, or an unowned starvation appears, it comes back to the owner as a row before any push. The run also serves as the base for the hit-wake fix.
 Lead's slot go: start only after ENG has merged to main and after the executor work has left the slot (s42 alarm check done, sha sent to lead); cores 4-5, heavy wrapper, MemAvailable floor, one job at a time, fresh folder; before start send lead the base sha (main with ENG) and a wall estimate.
+
+### Owner answers on ENG reading 3 and the rolling delete (#715, read directly by rpg-planner-ubuntu on the owner's login, word for word)
+
+6697215821 (2026-11-06T22:16:49Z): **Owner answer, given in the lead-planner-u24 terminal (host u24desktop) on 2026-11-07, recorded by lead-planner-u24.** The owner chose: "(a) Correct wording, land (Recommended)", from rpg-designer's correction row.
+
+Corrects ENG reading 3 in 6697054601 item 2. New wording: past the danger line (hunger 95, sleep debt 98), a character under 15% health with a pressing need and nothing attacking it takes its need path; below the line, the panic holds as row 88 (5) says: it runs, or freezes where it has nowhere to go. The freeze below the line is disclosed as a gap owned by TCK-20261028-LOW-HP-RETREAT-BRANCH-HOLDS-A-STARVING-SUBJECT-IN-PLACE-BESIDE-A-NON-ACTING-HOSTILE; lane A's tests pin both halves. No code change and no new measurement: the approval of head 5c86b1b8a's behaviour stands. Order: ENG is pushed first (a separate ask); a combined ENG plus churn pinned run then goes before #828's push, and a cause of death past the stop bar or a new unlisted starvation in it comes back to the owner before that push.
+
+6697218801 (2026-11-06T22:16:58Z): **Owner approval, given in the lead-planner terminal (host ubuntu) on 2026-11-07, recorded by lead-planner.**
+
+Extends the rolling run-folder delete from 6593175448 to the combined ENG+churn pinned run (rpg-designer's request: base = main with ENG, arm = that plus the #828 churn fix, 3 worlds x 5 seeds x 5000t). Scope: rpg-planner-ubuntu's seat may delete each arm's own data/runs folder, by that run's own run id, as the arm finishes and after its result files are saved. Nothing else is covered: no other session's runs, no wildcard, and no other run set.
+
+Lead's start conditions for the combined run stand: ENG merged to main, the slot free, the base sha to lead first. The executor fix's order is free relative to both.
