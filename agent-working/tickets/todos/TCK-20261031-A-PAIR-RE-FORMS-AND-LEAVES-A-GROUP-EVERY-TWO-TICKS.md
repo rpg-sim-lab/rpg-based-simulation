@@ -998,3 +998,21 @@ rpg-designer: #828's STOP lifts if the --collected verdict passes, with no new o
 
 ### rpg-designer and rpg-planner: the combined result carries to main with ENG and #837 (via lead-planner-u24 and lead-planner, 2026-11-07, as relayed)
 The combined-run result carries over to "main with ENG and #837" without a re-run, on one wording condition for the run report: it must say "same sequential world, not same source", and cite #837's design (parity only, with sequential results unchanged, as the owner approved), its 4 pre-fix pins equal to fixed sequential, by case and sha, and no data/ or config change in #837. It must also state the void rule: if any later post-#837 run of a combined-run cell gives a different final_hash, the carry is void and goes back to rpg-designer.
+
+### rpg-designer: crowded Tier 2 trace scope (via lead-planner-u24 and lead-planner, 2026-11-07, as relayed)
+Scope (designer): only the crowded s45 arm cell (new 7384a28c9f3d, final_hash 2209d09642c0…).
+- Run the full starv_trace on e31 (hero) with the meal check and the FED test.
+- From the same re-run, read the s45 COMBAT victims. No second run for them.
+- The trace must MATCH 2209d09642c0, or it counts for nothing.
+- The positive control is as before.
+Not on ubuntu:
+- u24 lane C takes the s42 base/arm pair (starv_trace2: HAZARD cluster plus s42 COMBAT, reading gid/gtarget/gleader and leader/target-following = FED iii).
+- s44 is not traced: the designer rules s45 covers the largest-COMBAT-rise condition. Disclose s44's +3 COMBAT and its hazard hero as untraced.
+- Every other victim is disclosed as untraced unless s42 or s45 shows FED. If either does, s44 gets a full trace on u24.
+- Report e9 as ABSENT on the arm. Its known entry stands until it expires.
+Rules:
+- If e31 traces as an unowned starvation, that's an owner row before any #828 push, whatever the FED verdict.
+- Any FED is a STOP. Report it to me for rpg-designer, and don't act on it further.
+- The designer rules on the whole only after frontier is in.
+Slot (lead): cores 2-3, MemoryMax=2500M, MemorySwapMax=0, setsid, while frontier s46 base runs on 4-5; MemAvailable >= 6 GB before start, else wait until frontier finishes; OOM at 2.5 GB is a clean failure, re-run on 4-5 after frontier, no cap raise while frontier runs.
+rpg-planner-ubuntu: s45 arm extra COMBAT victims per percause_check (blob af87cb61): e1, e11, e12, e33, e5, e6, e7; traced ids 31 1 11 12 33 5 6 7 with starv_trace2.py (sha256 1f2429e2…, the group-field superset u24 runs). MemAvailable 5.9 GB at 11:42, so the trace waits behind a gated waiter (groups_base/s45trace/run.sh). Control: starv_trace.py's recorded control (README line 17) plus, in-run, every traced id's death row must carry the cell's own final cause.
