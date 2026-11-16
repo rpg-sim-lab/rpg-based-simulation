@@ -136,6 +136,7 @@ Testing half built 2026-10-26; see the staging investigation.md / plan.md. Contr
   - Image versions in the set: ['20261111.196.1'], a single patch. The assemble line says "cross-patch identity not exercised in this set", so identity ACROSS image patches is still UNPROVEN.
   - Cost: about 2.4 runner-hours for the 9 arm jobs (arm compute 8386 s = 2.33 h from the `run-arm` wall times, plus job set-up), under the 3 runner-hour flag in Assumptions. Per arm 4.5 to 12 minutes. The local run took 2h09m44s wall on the shared host. Peak RSS was not recorded locally; the CI cost.json carries it.
   - The evidence files are in `.claude/worktrees/testing-ac1-out/` (local) and `.../ci-43829429355/` (CI), kept until the owner's delete go.
+- 2026-11-16, portability evidence (not a gate; DET-PORT-2 unchanged, each host still measures against its own base): u24's and ubuntu's M1-base at 9c398a068, on different hosts, venvs and env8, produced identical s42 start/final hashes on all 3 gate worlds: frontier_living_world 0ce50903/07b42d12, urban_political 71587453/e2f7e779, crowded_frontier 74732d0d/e3ed046d (#715 6921350576). Together with AC1 (CI = local, 18/18), that is three environments agreeing; cross-image-patch identity on CI is still not exercised.
 
 ## Files Changed
 - .github/workflows/paired-arms.yml (new)
