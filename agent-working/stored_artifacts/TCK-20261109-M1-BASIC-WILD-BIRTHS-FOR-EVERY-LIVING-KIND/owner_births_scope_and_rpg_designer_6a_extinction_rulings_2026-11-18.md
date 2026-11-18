@@ -129,3 +129,17 @@ Note (rpg-planner-ubuntu): the approval names doc-texts sha 69c25c73, the review
 > (1) `state: partial` with code_trace is right. Each entry moves to `done` in the births PR only once the own-job's runtime instrument is in its verified block. corpse_goods_conservation stays partial even after that, until the u24 decay ticket switches _decay_corpses.
 > (2) Binding pregnancy_gestation to src/core/pregnancy.py::PregnancyState is right.
 > (3) Binding corpse_rising to src/world/risen.py::RisenService is right. Keep economy.py untouched.
+
+## 13. rpg-designer (u24) ruling on the wider S9 scope and the per-member block rule (lead-planner relay)
+> RULING from rpg-designer (u24), relayed by lead-planner. It says YES to the wider births S9 scope: every group's dissolution, plus C1-C3 for every member, head vs main 3aafdb383, urban_political s42, 2000t. Running it early is fine. A re-read is owed if the resync touches cooperation or cohesion code.
+>
+> The per-member block rule, fixed BEFORE data:
+> 1. t0 members (the eid exists at tick 0 in both arms, with the same ids): a C1, C2 or C3 hit on head that is ABSENT for the same eid on main over the same 2000 ticks BLOCKS the merge, for ANY member. If the hit shows on both arms, it's a main defect: report it, but it doesn't block births.
+> 2. Newborn members (they have no main counterpart):
+>    - C3 (starving, or reaching the starvation threshold while in a group) BLOCKS outright.
+>    - A C1 or C2 hit is a FINDING for rpg-designer to read before merge, not an automatic block. Each row carries the life stage, the group, and the mother's own C1/C2 status over the same window. If the mother is stuck too, it reads as the group's stall.
+> 3. Unchanged: W=200, BALANCE otherwise. Report every group's lifetime on both arms, all hit rows uncapped (or state the cap), and the hit counts split between t0 and newborn members.
+>
+> The perf-flag rule applies to the 15 main plain arms: like-for-like cells; flag a jump held across cells, or any single one >= 50%; give raw times and host load.
+>
+> Build the S9 spy to this, send its shas to rpg-designer-ubuntu, and then send me the record set. I record it on #715 before the run starts.
