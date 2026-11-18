@@ -150,3 +150,16 @@ Note (rpg-planner-ubuntu): the approval names doc-texts sha 69c25c73, the review
 > - The 2000t capture is WAIVED. It lapses if cell 2 shows a head-only group alive at 5000 after more than 1000 ticks of life.
 > - The trigger set is rpg-designer-ubuntu's pick, fixed before data.
 > - On your expectation note: 0 human births at 5000t would be rpg-designer-ubuntu's STOP on the cell, and a gate finding. Under rpg-designer's rule, "newborns" means any kind's newborns, and wolves and plant eaters give birth too. So the cell may still see newborns in groups, if non-human kinds form groups.
+
+## 15. Owner direction: synthetic vs natural-path coverage (#715 6971915608, relayed by lead-planner, 2026-11-18)
+> OWNER DIRECTION, relayed by lead-planner, logged on #715 6971915608 (checked), on births verification.
+> - Keep SYNTHETIC coverage (the CHILD-in-group fallback test) and NATURAL-PATH coverage explicitly separate in every report. Never report the synthetic test as full lifecycle evidence.
+> - Where practical, add a CONTROLLED NATURAL-PATH integration scenario:
+>   - start near the gestation boundary, e.g. a mother late in gestation, in or near a live group;
+>   - let the engine produce the newborn itself, so the birth and the group-join path are natural even though the start state is set up.
+>   That may be cheaper and more direct than waiting for the 5000t cell to happen to put a newborn in a group.
+> - If it doesn't fit M1's runtime budget, disclose that as a limit.
+> - The 5000t S9 cell is unchanged.
+> How a set-up start state is built (a typed PregnancyState with due tick, plus group membership) is rpg-designer-ubuntu's to rule, so it stays inside the engine's own apply path and isn't a hand patch of state. It's a new test, so it needs no owner ask. Send me its plan when you have it.
+
+Status: passed to rpg-implementer-ubuntu (informational, no build yet) and to rpg-designer-ubuntu with ruling questions Q-N1..Q-N4: pregnancy injection, group membership, pass criteria, runtime budget. Plan goes to lead-planner after the ruling.
