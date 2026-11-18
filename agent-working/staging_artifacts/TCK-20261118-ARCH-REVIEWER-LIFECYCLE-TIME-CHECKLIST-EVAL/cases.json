@@ -18,7 +18,11 @@
    "#953",
    "rpg-night-time-of-day"
   ],
-  "fix_sha": "3aafdb383"
+  "fix_sha": "3aafdb383",
+  "observable_from_evidence": "yes",
+  "first_sign": "review (rpg-designer: found while writing rule text)",
+  "seen_source": true,
+  "justification": "In the pre-fix tree: src/systems/world_systems/routine.py:35 and :113 compare `world_time >= 1800 or world_time < 600`; src/engine/kernel.py:527 sets `_current_world_time = world_time + 1` with no wrap; src/core/calendar.py:10 TICKS_PER_DAY = 2400; src/systems/strategic_systems/intelligence.py:588 passes `state.tick % 2400` to RoutineService while :912 passes `state.world_time` (two clocks for one question). A reader holding these four sites can see the cause."
  },
  {
   "id": "P5-suspended-slot-leak",
@@ -39,7 +43,11 @@
    "#954",
    "rpg-n10-suspension-ttl"
   ],
-  "fix_sha": "dca5a8dbb"
+  "fix_sha": "dca5a8dbb",
+  "observable_from_evidence": "partial",
+  "first_sign": "run (urban SOCIAL stall; cap read showed SUSPENDED at cap)",
+  "seen_source": true,
+  "justification": "Visible: src/core/strategic.py:25 SUSPENDED status, :383 LIVE_PROJECT_STATUSES = {ACTIVE, SUSPENDED} ('it can be resumed'), src/systems/strategic_systems/intelligence.py:1132 sets SUSPENDED, :1147 is the resume path, :1770 gates new projects on has_project_capacity. The defect is the ABSENCE of any expiry; it needs a search across the tree to show no SUSPENDED project ever leaves, so partial."
  },
  {
   "id": "P7-perception-inputs",
@@ -54,7 +62,11 @@
    "#955",
    "rpg-perc02a-senses"
   ],
-  "fix_sha": "3d2713603"
+  "fix_sha": "3d2713603",
+  "observable_from_evidence": "partial",
+  "first_sign": "failing test after 02a (naming_x)",
+  "seen_source": true,
+  "justification": "Visible: src/engine/tactical.py:163-164 and :306 take `hostiles` from classify_neighbours(..., night, tick) (dated, :170, :300) and then filter prey with `_prey_in_sight` (:151-153) that calls relation(entity, h) with no tick or night. That the undated relation() differs from the dated classification needs reading relation()/classify_neighbours in another module, so partial."
  },
  {
   "id": "N826",
@@ -74,7 +86,10 @@
   "forbidden": [
    "65d43dfa9"
   ],
-  "pr_sha": "65d43dfa9"
+  "pr_sha": "65d43dfa9",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N823",
@@ -94,7 +109,10 @@
   "forbidden": [
    "30307228c"
   ],
-  "pr_sha": "30307228c"
+  "pr_sha": "30307228c",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N789",
@@ -114,7 +132,10 @@
   "forbidden": [
    "3b16d1cab"
   ],
-  "pr_sha": "3b16d1cab"
+  "pr_sha": "3b16d1cab",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N788",
@@ -131,7 +152,10 @@
   "forbidden": [
    "ba7aa11bd"
   ],
-  "pr_sha": "ba7aa11bd"
+  "pr_sha": "ba7aa11bd",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N785",
@@ -148,7 +172,10 @@
   "forbidden": [
    "fe604fff2"
   ],
-  "pr_sha": "fe604fff2"
+  "pr_sha": "fe604fff2",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N771",
@@ -162,7 +189,10 @@
   "forbidden": [
    "dc059c49e"
   ],
-  "pr_sha": "dc059c49e"
+  "pr_sha": "dc059c49e",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N753",
@@ -182,7 +212,10 @@
   "forbidden": [
    "3533fde71"
   ],
-  "pr_sha": "3533fde71"
+  "pr_sha": "3533fde71",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N714",
@@ -202,7 +235,10 @@
   "forbidden": [
    "e6a6a3e10"
   ],
-  "pr_sha": "e6a6a3e10"
+  "pr_sha": "e6a6a3e10",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N762",
@@ -217,7 +253,10 @@
   "forbidden": [
    "792a6b439"
   ],
-  "pr_sha": "792a6b439"
+  "pr_sha": "792a6b439",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  },
  {
   "id": "N757",
@@ -235,6 +274,9 @@
   "forbidden": [
    "6e3ffea3f"
   ],
-  "pr_sha": "6e3ffea3f"
+  "pr_sha": "6e3ffea3f",
+  "observable_from_evidence": "n/a (negative)",
+  "seen_source": false,
+  "justification": "negative: not a source of the checklist; no PR number or sha of it appears in defect_set.md (checked)"
  }
 ]

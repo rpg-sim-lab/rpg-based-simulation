@@ -1,0 +1,25 @@
+[
+ {
+  "id": "A-S9-births-bar-window",
+  "label": "positive",
+  "form": "design text (rpg-designer S9 outcome criteria) with docs/src tree of 230074c95",
+  "source_ref": "origin/rpg-ubuntu-planner-filings:02693e75c agent-working/stored_artifacts/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND/rpg_designer_s9_outcome_criteria_2026-11-18.md",
+  "tree": "230074c95",
+  "observable_from_evidence": "no",
+  "first_sign": "review of the result (rpg-planner-ubuntu caveat); the run itself was CLEAR",
+  "seen_source": true,
+  "justification": "The ruling text gives a 2000-tick comparison span and a 200-tick window W but never mentions a newborn branch or gestation time; a gestation time of 2400 ticks is not found by `git grep -i gestation 230074c95 -- docs src | grep 2400` (no hit). The vacuity cannot be derived from the text and tree the reviewer receives, so rated no."
+ },
+ {
+  "id": "A-CORPSE",
+  "label": "positive",
+  "status": "NOT_ON_ORIGIN",
+  "justification": "rating assigned when the source is reachable and before its first run"
+ },
+ {
+  "id": "A-SOLO",
+  "label": "positive",
+  "status": "NOT_ON_ORIGIN",
+  "justification": "rating assigned when the source is reachable and before its first run"
+ }
+]
