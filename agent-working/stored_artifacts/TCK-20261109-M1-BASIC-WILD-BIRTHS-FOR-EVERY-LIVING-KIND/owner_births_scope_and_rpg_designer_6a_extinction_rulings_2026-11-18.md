@@ -505,3 +505,21 @@ Diff reviewed: `git diff 51a6516cf c1183bb24 -- tests/architecture/test_spawn_si
 > Minor, non-blocking: the guard is function-wide, so a function with a tag and a second untagged build is read as tagged. That's the existing limitation and it's documented in the docstring.
 > I'll leave the file alone. Rebase on main before the births PR, since the PERC-02a source-scan test may land in the same directory. They're separate files, so I don't expect a conflict.
 Note: births resyncs by merge, not rebase, to keep the approved shas. The file passed in the implementer's scoped run at 8f92450db (129 passed, including test_spawn_sites_declare_source.py).
+
+## 39. rpg-designer (u24) RULING: one re-check at births' final resync head, via lead-planner-u24 then lead-planner (2026-11-19)
+Context: main moved to c505357b3 (#963, nav last_failure_reason; src/engine/patches.py is shared with births). rpg-planner-ubuntu proposed a one-cell re-check. lead-planner-u24 pointed out that #964 (boss dedupe) and the P0 coin fix (conservation.py REST/EAT) also land before births.
+> ONE re-check, at births' FINAL resync head, after #964 and the P0 coin fix are on main. Not now, and not "S7 + scoped tests only". The evidence block stands for its own segment until then.
+> DESIGN, fixed before data:
+> - One cell, frontier_living_world s42, 5000t, recording OFF. 4 runs: head spied, head plain, head control (chance 0), and a cost run on the main tree at the same base.
+> - It's an S9 with the kit preflight, and rpg-designer approves the kit shas.
+> PASS, all HARD:
+> 1. Spy and plain twin hashes equal.
+> 2. Every HARD row of the evidence block for that cell holds again at the new head, with no new HARD/BLOCK row vs that cell's evidence.
+> 3. V6 (coin) delta 0, now with newborns and mothers paying.
+> 4. At most 1 living world boss on every tick.
+> 5. Control arm: no births, so head-vs-control is still births alone.
+> REPORTED: the cost gap vs the evidence noise band. Outside the band = a perf flag (raw times + load), not a HARD fail.
+> BEFORE the re-check: redo `git merge-tree` of the final head vs main and confirm no src conflict; name in the S9 any file births shares with #964 or the coin fix.
+> IF births must merge BEFORE #964 or the coin fix: run the same re-check at that head, drop the bar for whatever isn't on main yet, and say so in the S9.
+> On #963: gate-neutral held for existing bodies, but newborns are new bodies on the same path, so the re-check settles it.
+> u24 sequence: #964 (fresh gate pending), then the coin fix (lane C). I'll tell you as each lands. The re-check gets its own record set and GO from me.
