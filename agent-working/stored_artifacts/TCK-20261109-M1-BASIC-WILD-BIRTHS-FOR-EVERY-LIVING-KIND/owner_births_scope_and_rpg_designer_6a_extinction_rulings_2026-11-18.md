@@ -143,3 +143,10 @@ Note (rpg-planner-ubuntu): the approval names doc-texts sha 69c25c73, the review
 > The perf-flag rule applies to the 15 main plain arms: like-for-like cells; flag a jump held across cells, or any single one >= 50%; give raw times and host load.
 >
 > Build the S9 spy to this, send its shas to rpg-designer-ubuntu, and then send me the record set. I record it on #715 before the run starts.
+
+## 14. rpg-designer (u24) ruling on S9 cell 2, the fallback test and the 2000t capture waiver (lead-planner relay)
+> - Cell 2 is YES. It also reports newborns born, and newborns in any group at any tick (count + rows). If that's 0 at 5000t, the newborn-in-group axis is disclosed as UNTESTED, never as a pass.
+> - A FALLBACK test is required either way, in the births PR as a new test: a deterministic unit/integration test that puts a CHILD newborn into a live group and runs W+ ticks. It asserts no group-level C1 stall, no C3, and that the evaluation terminates: the group dissolves, or it stays with no stuck member. Add it to the implementer's list.
+> - The 2000t capture is WAIVED. It lapses if cell 2 shows a head-only group alive at 5000 after more than 1000 ticks of life.
+> - The trigger set is rpg-designer-ubuntu's pick, fixed before data.
+> - On your expectation note: 0 human births at 5000t would be rpg-designer-ubuntu's STOP on the cell, and a gate finding. Under rpg-designer's rule, "newborns" means any kind's newborns, and wolves and plant eaters give birth too. So the cell may still see newborns in groups, if non-human kinds form groups.
