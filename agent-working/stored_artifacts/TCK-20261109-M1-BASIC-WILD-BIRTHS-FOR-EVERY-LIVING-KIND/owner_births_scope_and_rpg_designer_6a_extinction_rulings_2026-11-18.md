@@ -244,3 +244,18 @@ Pending with rpg-designer-ubuntu (sent before its /clear; resend after relaunch 
 > - The ticket: file it now, citing cell 1, cell 2 (formation works, join-existing unseen), the 10018 accepted-no-join instance, D-09, SOC-05 (reading asked of the rule owner first) and the A-PAIR ticket.
 
 Filed: TCK-20261118-A-RECRUIT-OR-A-NEWBORN-NEVER-JOINS-AN-EXISTING-GROUP (todos/, P3 placeholder pending the SOC-05 reading).
+
+## 20. rpg-designer (u24) on S9 cell 2, via lead-planner-u24 then lead-planner, logged on #715 (2026-11-18)
+> - ack CLEAR; no objection to NO capture run.
+> - Future rule, replacing the wording "no member-set match AND aged >= 200":
+>   - TRIGGER = (i) not CLEAR, OR (iii) any head group alive at the end aged >= W=200, whatever main has.
+>   - Leg (ii) becomes REPORT-only: the count of head groups at the end with no member-set match on main, with their ages.
+>   - Reason: young head-only groups are noise for the verdict. A persistent one is caught by (iii) in a longer cell, and C1-C3 still judge every member.
+> - STILL PENDING from u24: whether a CHILD may LEAD 10192 under amended Q5. Your 2-vs-6 reconcile is pending too. Keep "newborn axis PASS" held until both are in.
+
+Reconcile (rpg-planner-ubuntu, from s9-56dd071ea-002/head.json, sent to lead-planner):
+- Newborn 31 was in 6 two-member formation groups: 10161 {24,31} t4380-4478 (leader 24), 10170 {27,31} t4557-4607 (27), 10174 {7,31} t4619-4717 (**31**), 10178 {28,31} t4720-4818 (28), 10188 {18,31} t4858-4919 (18), 10192 {2,31} t4942-5000 (**31**, alive at the end).
+- The rows match the records exactly.
+- The implementer's 2 came from the instrument's one-row-per-newborn first-group entry plus the alive-at-end list. It's an under-count, not a different definition.
+- Limits: rows are recorded only on grouped ticks, and only the leader at the end is recorded.
+- Hold: "newborn axis PASS" stays held until u24's Q5 child-leader ruling. "Axis TESTED" stands.
