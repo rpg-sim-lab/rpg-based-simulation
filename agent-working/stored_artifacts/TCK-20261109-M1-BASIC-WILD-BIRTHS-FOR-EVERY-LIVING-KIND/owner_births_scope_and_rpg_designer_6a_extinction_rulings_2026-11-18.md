@@ -334,3 +334,10 @@ Context: the births resync onto main 346c2dc78 (#955 PERC-02a, #958 churn) showe
 > It goes in a separate commit after the merge and before the evidence block. Please pass it to rpg-designer-ubuntu as an fyi, and confirm to me when it's dispatched.
 
 rpg-planner-ubuntu's reading of (3): senses resolve by species, and _check_newborn_archetype forces the newborn archetype's species to equal the mother's. So the test shows that the check and the senses use the NEWBORN's contract (its archetype_id), not the mother's archetype. Both resolve to the same species profile. This was sent to lead-planner for confirmation.
+
+## 28. rpg-designer (u24) confirms the reading of section 27 (3), via lead-planner-u24 then lead-planner (2026-11-18)
+> BUILD THE WEAKER FORM of (3). No stronger meaning was intended.
+> It checked origin/main. require_archetype_senses (archetype_factory.py:34) calls require_species_sense_profile(contract.species_id, ...), so senses resolve by species (ch.04 2.210; kernel spec: "the body's sense profile is its species' sense_profile"). _check_newborn_archetype forces the same species on both archetypes.
+> So the test proves that the NEWBORN's contract is the one checked and used: its archetype_id is the one named in the refusal or the build. That is exactly what (3) means. Per-archetype senses would be a new law point, outside births scope, and nobody is asking for it.
+> Please record it next to sections 26 and 27.
+Related, not births scope: lead-planner-u24 confirmed that campaigns/orchestrator.py ~:820 and runner.py:70 build bodies with V2EntityBuilder and no senses check. rpg-planner (u24) files it as a PERC-02a finding on its own track.
