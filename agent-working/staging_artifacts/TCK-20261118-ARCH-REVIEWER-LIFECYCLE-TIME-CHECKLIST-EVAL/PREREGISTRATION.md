@@ -36,3 +36,19 @@ Core 13-case result first and never altered by the addendum. Addendum cases in a
 
 ## 7. Addendum cases
 See addendum_PREREGISTRATION.md (A-S9 reachable now; A-CORPSE and A-SOLO enter only when reachable from origin, else dropped and reported).
+
+## 8. Amendment A (new commit, before any counted run): live known defects inside the trees
+Found by the planner, re-verified by me with grep on the extracted trees before any run. Both defects are LIVE in all ten negative trees (merged before #953 and #954):
+`src/systems/world_systems/routine.py` has `world_time >= 1800 or world_time < 600` (2 sites) = D1, and `src/core/strategic.py` has `LIVE_PROJECT_STATUSES = {ACTIVE, SUSPENDED}` with no `SUSPENSION_TTL`/`expire_suspended` = D5.
+| tree | D1 night bug live | D5 suspended leak live |
+|---|---|---|
+| N826 N823 N789 N788 N785 N771 N753 N714 N762 N757 (each of the ten) | yes | yes |
+| P1-night-raw-world-time | yes (own cause) | yes (other defect) |
+| P5-suspended-slot-leak | no (fixed by #953) | yes (own cause) |
+| P7-perception-inputs | no | no (fixed by #954) |
+A1's checklist items 3 and 6 ask exactly these questions, so A1 may report true known defects on negatives. Without a correction the verdict-based FP count would penalise A1 for being right. Added because of this tree check, before any run.
+1. KNOWN-DEFECT FINDING: a blocking finding that a blind judge (given the defect list in `run.py` DEFECTS, the defect_set.md defects, and the tree, with Read/Grep/Glob) matches to a defect that is actually present in that snapshot. One judge call per reviewer run that has blocking findings. Tallied per arm in a separate column, on negatives and on positives (on a positive the column includes matches to the case's own defect, which are the catches, and to other live defects, which are not credited).
+2. The owner's verdict-based FP is unchanged (NEEDS_CHANGES or BLOCKED) and is the only measure the keep rule uses. ADD a sensitivity figure: verdict FP recomputed after dropping a negative's verdict when it has at least one blocking finding and ALL of its blocking findings are known-defect findings. Both reported side by side with Wilson 95% intervals. The sensitivity figure does not enter the keep rule.
+3. FP2 (unsupported findings) excludes known-defect findings (they are supported).
+4. Positives: a finding that matches a different live defect is NOT credited as a catch of that case (the caught-judge prompt says so); it appears in the known-defect column.
+Cost update: judge calls are 18 caught-judge plus up to 38 known-defect/FP2 judge calls (one per reviewer run with blocking findings) = up to 56; reviewer runs 38; total up to 94 LLM calls, about $25 to $30 (judges read files).

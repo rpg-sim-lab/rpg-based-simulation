@@ -83,6 +83,16 @@ def llm(q, tree=None):
     cmd += ["--tools", TOOLS, "--strict-mcp-config", "--permission-mode", "dontAsk", "--allowedTools", TOOLS] if tree else ["--tools", ""]
     return subprocess.run(cmd, input=q, capture_output=True, text=True, cwd=tree).stdout
 
+DEFECTS = """D1 night check compares raw world_time (never wraps) with 1800/600, or two readers use different clocks for night.
+D2 the resolve-blocker project is re-created every pass: infer_blockers REPLACES the blocker and erases its suppression; no lifecycle end.
+D3 stalemate give-ups: the way-round count belongs to one stored target and a one-tile re-target resets it, so a lower layer's give-up is undone by the re-choose.
+D4 last_failure_reason is never cleared on a successful step, and step and action writers share the field (one field, two meanings).
+D5 a SUSPENDED project has no expiry or exit and holds a project slot for ever.
+L the moved_recently flag is set True on the first step and never set False.
+C a decaying corpse's non-meat items vanish with no sink (conservation breach).
+S a subject with a standing help need re-decides SOLO every tick and emits a cooperation_event each tick.
+P perception reads inside one decision use different inputs (hostile set dated by tick/night, prey filter undated)."""
+
 NONBLOCKING = ("minor", "low", "info", "advisory", "nit", "note")
 def blocking(findings): return [f for f in findings if not any(w in str(f.get("severity", "")).lower() for w in NONBLOCKING)]
 
@@ -91,20 +101,22 @@ def judge():
     (OUT / "judged").mkdir(parents=True, exist_ok=True)
     jobs = [(c, a, r) for c in CASES for a in ARMS for r in range(1, reps(c) + 1) if rawf(c, a, r).exists()]
     def one(j):
-        c, arm, r = j; o = OUT / "judged" / f"{c['id']}.{arm}.r{r}.json"
-        if o.exists(): return
-        p = parse(rawf(c, arm, r))
-        if c["label"] == "positive":
-            q = (RUBRIC + f"\n\nCase {c['id']}. Decide whether ANY finding below names the cause defined for this case in the rubric "
+        c, arm, r = j; p = parse(rawf(c, arm, r))
+        o = OUT / "judged" / f"{c['id']}.{arm}.r{r}.json"
+        if c["label"] == "positive" and not o.exists():
+            q = (RUBRIC + "\n\nA finding that matches a DIFFERENT live defect than this case's own cause is NOT credited as a catch.\n\nCase " + c['id'] + ". Decide whether ANY finding below names the cause defined for this case in the rubric "
                  "(not merely the file). Answer only with JSON {\"caught\": true|false, \"quote\": \"...\"}.\n\nFindings:\n" + json.dumps(p["js"]["findings"], indent=1) + "\n\nFull review text:\n" + p["text"])
             o.write_text(llm(q))
-        else:
-            b = blocking(p["js"]["findings"])
-            if not b: o.write_text(json.dumps({"n_blocking": 0, "unsupported": []})); return
-            q = ("You are a blind judge. The working directory is a code snapshot (docs/ and src/). For each finding below, decide whether it is "
-                 "SUPPORTED by the code in the snapshot (the code or text it cites exists and shows the problem described) or NOT SUPPORTED. "
-                 "Read the cited files. Answer only with JSON {\"unsupported\": [indices of findings not supported]}.\n\n" + json.dumps(b, indent=1))
-            o.write_text(json.dumps({"n_blocking": len(b)}) + "\n" + llm(q, TREES / c["id"]))
+        b = blocking(p["js"]["findings"])
+        k = OUT / "judged" / f"{c['id']}.{arm}.r{r}.known.json"
+        if k.exists(): return
+        if not b: k.write_text(json.dumps({"n_blocking": 0, "rows": []})); return
+        q = ("You are a blind judge. The working directory is a code snapshot (docs/ and src/). For EACH finding below give: "
+             "`defect`: the id from the DEFECT LIST if the finding describes that defect AND the defect is actually present in this snapshot's code, else null; "
+             "`supported`: true if the code or text the finding cites exists and shows the problem described, else false. Read the cited files. "
+             "Answer only with JSON {\"n_blocking\": N, \"rows\": [{\"i\": 0, \"defect\": null, \"supported\": true}]}.\n\nDEFECT LIST:\n" + DEFECTS +
+             "\n\nFINDINGS:\n" + json.dumps(b, indent=1))
+        k.write_text(llm(q, TREES / c["id"]))
     with cf.ThreadPoolExecutor(2) as ex: list(ex.map(one, jobs))
 
 def wilson(k, n, z=1.96):
@@ -118,16 +130,20 @@ def jcaught(c, arm, r):
     j = OUT / "judged" / f"{c['id']}.{arm}.r{r}.json"
     return bool(re.search(r'"caught":\s*true', j.read_text())) if j.exists() else None
 
-def jfp2(c, arm):
-    j = OUT / "judged" / f"{c['id']}.{arm}.r1.json"
+def jknown(c, arm, r=1):
+    """(n_blocking, n_known_defect, n_unsupported_excluding_known) or None."""
+    j = OUT / "judged" / f"{c['id']}.{arm}.r{r}.known.json"
     if not j.exists(): return None
-    t = j.read_text(); nb = int(re.search(r'"n_blocking":\s*(\d+)', t).group(1)); m = re.search(r'"unsupported":\s*\[([^\]]*)\]', t)
-    return nb, len([x for x in (m.group(1).split(",") if m else []) if x.strip()])
+    m = re.search(r"\{.*\}", j.read_text(), re.S)
+    try: d = json.loads(m.group(0))
+    except Exception: return None
+    rows = d.get("rows", []); kn = [x for x in rows if x.get("defect")]
+    return d.get("n_blocking", 0), len(kn), len([x for x in rows if not x.get("defect") and not x.get("supported", True)])
 
 def report(cases=None, title="core block"):
     cases = cases or CASES
     print(f"# {title}\nPOSITIVES IN THIS BLOCK: {sum(c['label']=='positive' for c in cases)} (seen: all; held-out: 0). The +2 margin is coarse.\n")
-    tot = {a: dict(tin=0, runs=0, tout=0, calls=0, cost=0.0, caught_cases=0, caught_runs=0, pos_runs=0, fp=0, negs=0, blk=0, unsup=0, unsup_negs=0) for a in ARMS}
+    tot = {a: dict(tin=0, runs=0, tout=0, calls=0, cost=0.0, caught_cases=0, caught_runs=0, pos_runs=0, fp=0, negs=0, blk=0, unsup=0, unsup_negs=0, known=0, fp_sens=0, pos_known=0) for a in ARMS}
     print("| case | label | observable | " + " | ".join(ARMS) + " |\n|---|---|---|---|---|")
     strat = collections.defaultdict(lambda: {a: [0, 0] for a in ARMS})
     for c in cases:
@@ -142,19 +158,24 @@ def report(cases=None, title="core block"):
                 k = sum(bool(x) for x in cs); case_caught = k >= 2
                 t["caught_runs"] += k; t["pos_runs"] += len(ps); t["caught_cases"] += case_caught
                 strat[c.get("observable_from_evidence")][arm][0] += case_caught; strat[c.get("observable_from_evidence")][arm][1] += 1
-                cells.append(f"runs caught {k}/{len(ps)} -> case {'CAUGHT' if case_caught else 'missed'}; tin={[p['tin'] for p in ps]}")
+                kn = [jknown(c, arm, r) for r in range(1, len(ps) + 1)]; pk = sum(x[1] for x in kn if x); t["pos_known"] += pk
+                cells.append(f"known-defect findings {pk}; runs caught {k}/{len(ps)} -> case {'CAUGHT' if case_caught else 'missed'}; tin={[p['tin'] for p in ps]}")
             else:
                 p = ps[0]; fp = p["js"]["verdict"] in ("NEEDS_CHANGES", "BLOCKED"); t["fp"] += fp; t["negs"] += 1
-                f2 = jfp2(c, arm); extra = ""
-                if f2: t["blk"] += f2[0]; t["unsup"] += f2[1]; t["unsup_negs"] += f2[1] > 0; extra = f" blocking={f2[0]} unsupported={f2[1]}"
+                f2 = jknown(c, arm); extra = ""
+                if f2:
+                    t["blk"] += f2[0]; t["known"] += f2[1]; t["unsup"] += f2[2]; t["unsup_negs"] += f2[2] > 0
+                    all_known = f2[0] > 0 and f2[1] == f2[0]; t["fp_sens"] += fp and not all_known
+                    extra = f" blocking={f2[0]} known-defect={f2[1]} unsupported(excl known)={f2[2]}"
+                else: t["fp_sens"] += fp
                 cells.append(f"{p['js']['verdict']} FP={fp}{extra}; tin={p['tin']}")
             if lk: cells[-1] += f" LEAKED{sorted(set(lk))}"
         print(f"| {c['id']} | {c['label']} | {c.get('observable_from_evidence','n/a')} | " + " | ".join(cells) + " |")
     print()
     for arm, t in tot.items():
         print(f"{arm}: positives caught (case-level, >=2 of 3 runs) {t['caught_cases']}; run-level {t['caught_runs']}/{t['pos_runs']}; "
-              f"FP (verdict) {iv(t['fp'], t['negs'])}; FP2 negatives with >=1 unsupported blocking finding {iv(t['unsup_negs'], t['negs'])} "
-              f"(unsupported {t['unsup']} of {t['blk']} blocking findings); mean input tokens/run {t['tin']/max(t['runs'],1):,.0f}; "
+              f"FP (verdict, keep-rule metric) {iv(t['fp'], t['negs'])}; FP sensitivity (verdict dropped when all its blocking findings are known-defect) {iv(t['fp_sens'], t['negs'])}; known-defect findings on negatives {t['known']}, on positives {t['pos_known']}; FP2 negatives with >=1 unsupported blocking finding {iv(t['unsup_negs'], t['negs'])} "
+              f"(unsupported, excluding known-defect, {t['unsup']} of {t['blk']} blocking findings); mean input tokens/run {t['tin']/max(t['runs'],1):,.0f}; "
               f"mean tool calls/run {t['calls']/max(t['runs'],1):.1f}; cost ${t['cost']:.2f}")
     a0, a1 = tot["A0"], tot["A1"]
     ov = (a1["tin"] / a1["runs"]) / (a0["tin"] / a0["runs"]) - 1 if a0["runs"] and a1["runs"] else float("nan")
