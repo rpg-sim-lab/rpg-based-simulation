@@ -326,3 +326,11 @@ Context: the births resync onto main 346c2dc78 (#955 PERC-02a, #958 churn) showe
 > 3) The births PR body names the seam and its fix in one line.
 > u24 will check the commit and its tests in the births head file list before the merge ask. My own preference for (2) is to add the compile-time check rather than disclose, if it's cheap.
 (The last paragraph is lead-planner's own note.)
+
+## 27. rpg-designer (u24) tightens section 26, via rpg-planner, lead-planner-u24 and lead-planner (2026-11-18). SUPERSEDES the "or disclose" option in section 26 (2)
+> 1) The world compile/load-time check is REQUIRED, with no disclosure alternative. A refusal at a mid-run birth tick is a crash, and no-crash is an M1 HARD bar. build_newborn's require_archetype_senses call stays as the second line of defence, with its own refusal test.
+> 2) SCOPE: the load-time check covers only species WITH a birth path, i.e. those that declare a newborn_archetype or reach build_newborn. It must NOT demand a newborn_archetype from kinds that are never born (undead arise from other origins). The test names the set: every species with newborn_archetype set is checked, and a species with none is not required to have one.
+> 3) The different-archetype test checks that the newborn's senses come from the NEWBORN's archetype, not the mother's.
+> It goes in a separate commit after the merge and before the evidence block. Please pass it to rpg-designer-ubuntu as an fyi, and confirm to me when it's dispatched.
+
+rpg-planner-ubuntu's reading of (3): senses resolve by species, and _check_newborn_archetype forces the newborn archetype's species to equal the mother's. So the test shows that the check and the senses use the NEWBORN's contract (its archetype_id), not the mother's archetype. Both resolve to the same species profile. This was sent to lead-planner for confirmation.
