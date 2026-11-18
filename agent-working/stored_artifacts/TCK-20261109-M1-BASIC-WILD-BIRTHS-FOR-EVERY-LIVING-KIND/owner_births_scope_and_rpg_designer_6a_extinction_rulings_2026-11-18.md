@@ -341,3 +341,19 @@ rpg-planner-ubuntu's reading of (3): senses resolve by species, and _check_newbo
 > So the test proves that the NEWBORN's contract is the one checked and used: its archetype_id is the one named in the refusal or the build. That is exactly what (3) means. Per-archetype senses would be a new law point, outside births scope, and nobody is asking for it.
 > Please record it next to sections 26 and 27.
 Related, not births scope: lead-planner-u24 confirmed that campaigns/orchestrator.py ~:820 and runner.py:70 build bodies with V2EntityBuilder and no senses check. rpg-planner (u24) files it as a PERC-02a finding on its own track.
+
+## 29. rpg-designer-ubuntu PROVISIONAL: the controlled-test pair is chosen by rule (2026-11-18, direct message)
+Context: after merge b687742cc (main 346c2dc78), crowded_frontier s42 group 10004 at t90 is [12, 33], so the pinned pair 24/26 (Q-N5 (a)) is gone and the controlled test fails in set-up. A read-only probe is running.
+> PROVISIONAL start-state ruling on the natural-path set-up. It becomes final once I've read the probe numbers. My answer: choose by RULE, not a re-pin. It replaces Q-N5 (a)'s pinned pair 24/26. Everything else in Q-N5 stays as it was.
+> Conditions on the rule:
+> 1. ELIGIBILITY IS PRODUCTION CODE. Use births' own guard predicate: the same function or the same eligibility set the hook uses, imported and called. Never a copy re-implemented in the test.
+> 2. DETERMINISTIC ORDER. Walk the check ticks from 90 in 30-tick steps up to 270. On each tick, look at live groups in ascending group id and members in ascending eid. Take the first goblin ADULT female + eligible male pair in the same group. Write that order in the docstring.
+> 3. READ-ONLY UNTIL CHOSEN. Choosing the pair reads state only. The pregnancy write happens after the choice, exactly as it does now.
+> 4. ASSERT THAT A PAIR IS FOUND, and fail with a clear message if none is. The test must REPORT what it chose: the tick, the group id and both eids. The determinism check covers the choice too.
+> 5. NO LUCK FILTERS. The rule must not prefer pairs that combat spares, or groups that last. If the newly chosen pair breaks the litter-survivor leg (at least 1 newborn alive with 201 reads), that's a FINDING you bring to me. Do not re-pick to get around it.
+> 6. Any disclosure that is set-up-specific gets rewritten from the new run: guard-leg coverage, parent deaths, BALANCE rows. Rebuild the combat control for the new pair if parents die again. The old control dir stays as history for 7a76f4a35.
+> From the probe I want:
+> - the pair the rule would choose;
+> - whether any check tick has no eligible pair;
+> - whether 609cb3015 reproduces 24/26 at t90 under the same rule, as the positive control on the selector.
+Raised back by rpg-planner-ubuntu, unanswered at the time of writing: (i) births has no sex (BirthService docstring: "no pair bond, no sex"), so condition 2's "female + male" has no production meaning; (ii) the mother guard (profile, fed line, _past_interval) is inline in process_births, not one function, so condition 1 needs either a hash-neutral extract or a stated set of called pieces.
