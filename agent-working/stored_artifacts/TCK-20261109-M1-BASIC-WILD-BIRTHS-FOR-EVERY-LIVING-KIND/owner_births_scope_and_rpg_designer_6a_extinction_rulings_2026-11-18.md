@@ -461,3 +461,12 @@ Gap ticket id, lead-planner-u24 via lead-planner (2026-11-18): TCK-20261118-CAMP
 > 4) OPEN, unchecked: whether spawner-made adults pass births' _candidates. Births' own-job read should report it.
 > HOLD the (A') build until I relay rpg-planner's OK. The (D) planted test and the backstop can proceed now.
 Note: (b) from section 33 PART 2, the different-species content-load refusal test, is part of (D) and is kept.
+
+## 35. Record: the _may_conceive extract proof (section 31), verified by rpg-planner-ubuntu (2026-11-18)
+- BEFORE 8f92450db (senses commit 1, on top of merge b687742cc). AFTER b226bcfce (the extract). Each arm ran from a frozen `git archive` tree under /data/vboxuser/births-trees/<sha>/.
+- `git diff --stat 8f92450db b226bcfce`: src/world/births.py (+7 -1) and tests/unit/world/test_births.py (+10). Shard row, on its own line: agent-working/agent-monitoring/data/2026-W47/rpg-ubuntu-wild-births-impl.tools.jsonl (+7).
+- Run: crowded_frontier s42, 600 ticks, tools/rpg_measure/births_child.py, PYTHONHASHSEED=0. Recording OFF on every arm (SIM_OBS_MODE=OFF plus the no_replay kernel flag; flags audit_mode, no_frame_pacing, no_replay). 3G scope, cores 4-5, setsid, watcher at 2990000 KiB (2.85 GiB), which never fired. One arm at a time.
+- Final hashes: BEFORE plain bc4f3cc79345b9d6508616b77954b2d1a0cebbf04239f8ca1ef1e262bdb90773, AFTER plain the same. EQUAL. The AFTER spied twin is also equal.
+- Conceptions before t600: 1. t120, mother 25, father 22, litter 1, due 1020. No birth before t600. (Source check against births' own events requested from the implementer.)
+- Births unit tests on AFTER: 70 passed.
+- Output: /data/vboxuser/births-runs/extract-proof-b226bcfce/ (SHA256SUMS OK).
