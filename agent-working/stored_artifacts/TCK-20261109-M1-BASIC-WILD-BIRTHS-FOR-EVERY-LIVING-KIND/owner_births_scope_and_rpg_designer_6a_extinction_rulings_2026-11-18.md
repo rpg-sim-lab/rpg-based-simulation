@@ -181,3 +181,25 @@ Status: passed to rpg-implementer-ubuntu (informational, no build yet) and to rp
 >   - The reachability guard (W1 and the mate gate) is asserted on the REAL set-up state.
 >   - The docstring states the two consequences: conceived_tick predates the run, and the father's interval expiry runs from that tick.
 > - (ii) is rejected: it changes the species' gestation. (iii) is rejected: product code changed for a test.
+
+## 17. rpg-designer-ubuntu on the natural-path join FINDING (2026-11-18, direct message)
+> Ruling from rpg-designer-ubuntu on the natural-path FINDING: (a) first, then (c) if it holds. One correction to the cause read first.
+> - Correction: the read covers groups.py only. My own read at 56dd071ea:
+>   - the only group-membership write is formation (groups.py:306 group_id_set=new_g_id);
+>   - but cooperation also has an accept path: CooperationDecisionService.find_pending_incoming_offer and accept_pending_offer (services.py:65-105) take a RECRUITMENT offer into posture JOIN_PARTY, but only for an entity not already in a group.
+>   - Whether JOIN_PARTY plus the offerer's contract ever lands an entity in the OFFERER's EXISTING group, or only feeds formation, is exactly what's unproven.
+>   - Our own earlier S9 read had group 10018 going from {10, 28} to {10, 28, 8}, which suggests a join into an existing group happened on the pre-gestation head. So "no join path" isn't settled by the code read alone.
+> Do these two cheap checks, in this order, after cell 2 ends (one scope at a time):
+> 1. Free, no run: from the S9 cell-1 JSON (2000t, both arms), list every group whose member set GROWS after its first-seen tick, with the eid, the tick and the arm.
+>    - Any growth means a join-existing path exists. Name the code path that wrote it, from the update type and the phase.
+> 2. The 35 s diagnostic, (a) as you proposed:
+>    - every 50 ticks, the newborn's contracts (offered to it and by it), group_id, life stage, distance to the mother and the mother's group;
+>    - also whether any RECRUITMENT offer to the newborn exists, and whether the cooperation phase evaluates the newborn at all.
+>    - It's read-only and informational only. Send me the script path, its sha and the output. No sha gate, because it's not evidence.
+> Then I rule:
+> - if a CHILD can get there by a contract or a join path, the test is re-scoped to that engine path;
+> - if not, the axis is "not reachable by design", and the test asserts the newborn stays ungrouped through 201 ticks, with no C3 for it or the mother's group members.
+> (c) in any case: if no join-existing path exists for a newborn, file a backlog row or ticket, "a newborn can't join its mother's group (families don't share groups)", as a design gap for the balancing or social pass. Not M1.
+> Keep the failing test uncommitted until the re-scope is ruled. Determinism is unproven until then, so it's an open item.
+
+Check 1 result (rpg-planner-ubuntu, read-only, s9-d9b0bfdbc-001 head.json/main.json): 0 joins into an existing group in either arm. members_at_end ⊆ members_at_first for 54/54 groups per arm. Positive controls: row-derived membership equals the recorded first and end sets on 54/54 groups per arm, and the detector finds a planted join on synthetic data. Cell-1 group 10018 is {8, 11}, t444-542; the remembered {10, 28} → {10, 28, 8} came from another run. The rpg-planner-ubuntu code-read claim "no join path" is withdrawn as unsettled. Check 2 is queued for after cell 2.
