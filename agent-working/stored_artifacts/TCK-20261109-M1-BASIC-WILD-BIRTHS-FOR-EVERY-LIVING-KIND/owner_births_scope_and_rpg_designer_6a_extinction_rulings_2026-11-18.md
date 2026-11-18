@@ -444,3 +444,8 @@ rpg-designer (u24), after a hold over rpg-planner-ubuntu's (A) lean:
 Sent by rpg-planner-ubuntu, and crossing "RULING STANDS" (so the ruling has not answered it):
 - Restore answer: no births run uses ScenarioCheckpoint.restore. Checked at b687742cc: every `.restore()` hit is a spy or shim undo.
 - FINDING against "every mother is a checked body": EntityGenerator.spawn_monster and spawn_goblin (generator.py:158-184, :218) build bodies with V2EntityBuilder and no senses check. They are called mid-run from creature_territory.py:65, boss.py:148/:260 and calamity.py:63/:82. A species entering only that way is not checked at compile.
+Gap ticket id, lead-planner-u24 via lead-planner (2026-11-18): TCK-20261118-CAMPAIGN-RUNNER-AND-RESTORED-BODIES-SKIP-THE-BUILD-TIME-SENSES-CHECK.
+- P2, required before any M1 measurement that uses a campaign, the scenario runner or a restore.
+- Local on u24's rpg-planner-tickets-3 (e6874f6fc). It rides rpg-planner's next PR.
+- Scope: the campaign/runner sites; a restore-time check with a content A/B refusal test; a source-scan test over the non-test V2EntityBuilder sites with an allowlist; Bible/2.210/STRAT-352.
+- It was filed before the spawner finding. The EntityGenerator.spawn_* scope goes on it or on a sibling, depending on rpg-designer (u24)'s (A') vs (D') ruling. u24 confirms the final id and scope. The condition-1 tests stay held until then.
