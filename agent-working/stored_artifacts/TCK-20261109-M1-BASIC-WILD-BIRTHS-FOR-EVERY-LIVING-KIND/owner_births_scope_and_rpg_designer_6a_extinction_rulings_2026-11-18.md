@@ -470,3 +470,13 @@ Note: (b) from section 33 PART 2, the different-species content-load refusal tes
 - Conceptions before t600: 1. t120, mother 25, father 22, litter 1, due 1020. No birth before t600. (Source check against births' own events requested from the implementer.)
 - Births unit tests on AFTER: 70 passed.
 - Output: /data/vboxuser/births-runs/extract-proof-b226bcfce/ (SHA256SUMS OK).
+
+## 36. rpg-planner (u24) OKs the (A') species_senses split, via lead-planner-u24 then lead-planner (2026-11-18)
+> "OK on those terms" for the (A') split of src/content/species_senses.py into src/content/sense_resolution.py. UNHOLD the (A') build.
+> Terms: a pure, unchanged move; species_senses re-exports, so no 02a caller changes; test_perc02a_senses_signals_night (43) and the review file (15) pass unchanged; no behaviour change; STRAT-352 path refs updated.
+> ONE amendment: the births PR body calls the move "structural, no behaviour change" and gives the two test pass lines.
+> Ticket ids:
+> - restore/campaign/runner: TCK-20261118-CAMPAIGN-RUNNER-AND-RESTORED-BODIES-SKIP-THE-BUILD-TIME-SENSES-CHECK (P2). The births disclosure keeps only this restore line, citing this id.
+> - spawners: TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK (P1, HARD before Phase-3). It does not gate births once (A') lands.
+> Both are local on u24 rpg-planner-tickets-3 (f7d90f3a0) and not yet on origin.
+> Conflict watch: births' sense_resolution.py and rpg-planner's later spawner fix both touch the senses code, so whoever lands second resyncs. Before any merge ask I send u24 the births head file list.
