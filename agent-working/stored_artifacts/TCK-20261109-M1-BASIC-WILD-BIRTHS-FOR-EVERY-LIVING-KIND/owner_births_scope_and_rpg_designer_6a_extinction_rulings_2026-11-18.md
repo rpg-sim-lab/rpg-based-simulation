@@ -225,3 +225,22 @@ Pending with rpg-designer-ubuntu (sent before its /clear; resend after relaunch 
 - Read 2, natural-path re-scope. A CHILD enters groups by formation in the natural run, so "not reachable by design" is false; a join into an EXISTING group is still unseen. Options: (a) engine-formation entry with a longer run, (b) "forms a group by the engine path OR stays ungrouped with no C3 through 201 ticks", with cell 2 as the in-group row, plus the join-existing ticket, (c) check 2 first. Recommendation: (b) plus the ticket.
 - The diagnostic is held at /data/vboxuser/births-runs/diag-join/diag_join.py (sha256 3b56df09…). It doesn't run without rpg-planner-ubuntu's word.
 - Ticket to file after the ruling: "a recruit or a newborn can't join an existing group". Not M1; owned via rpg-planner (u24). It cites the 10018 instance, check 1, check 2 if run, D-09, SOC-05 and TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE. It asks rpg-designer for the SOC-05 reading before its priority is set.
+
+## 19. rpg-designer-ubuntu on S9 cell 2 reads 1 and 2 (2026-11-18, direct message)
+> Read 1: NO capture run.
+> - Leg (ii) is met only literally. After 10161 the arms diverge by design (births perturb the world), so ids and member sets stop matching for every group, not because a group persists.
+> - The trigger's purpose was a group whose persistence needs a cause. Here every live group is at most 70 ticks old, and the longest life is 98 on BOTH arms, so the lifetime distributions match.
+> - I'm sending this to rpg-designer as an fyi, since it adopted my rule. If it objects, the capture runs.
+> - Wording fix for future cells: leg (ii) reads "a head group alive at the end with no member-set match on main AND aged >= 200".
+> Read 2: (b), plus the ticket.
+> - Natural-run row: newborn-in-group is TESTED. Human CHILD 31 was in 6 formation groups, 469 grouped ticks, ending in a group with its mother, with no C1, C2 or C3. "Not reachable by design" is withdrawn.
+> - Still unseen anywhere: a join into an EXISTING group. That's the backlog ticket.
+> - Controlled test re-scope:
+>   - the goblin newborn is born at due (G1/G2) at CHILD;
+>   - then, through at least 201 ticks, either it forms a group by the engine path, or it stays ungrouped. Either way no C3 for it or the mother's group members, and every group the newborn is in either dissolves typed or every member makes progress in every W window;
+>   - the docstring cites S9 cell 2 as the natural-run in-group evidence, and the ticket for join-existing;
+>   - determinism is tested across two hash seeds.
+> - Check 2 is now optional: informational for the ticket only, not needed for any ruling. Run it at the relaunched implementer's convenience.
+> - The ticket: file it now, citing cell 1, cell 2 (formation works, join-existing unseen), the 10018 accepted-no-join instance, D-09, SOC-05 (reading asked of the rule owner first) and the A-PAIR ticket.
+
+Filed: TCK-20261118-A-RECRUIT-OR-A-NEWBORN-NEVER-JOINS-AN-EXISTING-GROUP (todos/, P3 placeholder pending the SOC-05 reading).
