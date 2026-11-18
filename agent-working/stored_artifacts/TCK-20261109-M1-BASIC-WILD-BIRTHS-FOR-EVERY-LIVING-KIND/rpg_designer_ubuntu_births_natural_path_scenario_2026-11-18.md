@@ -49,3 +49,18 @@ tags: []
 - An integration test in the births PR, beside the fallback test.
 - **Budget:** under 60 s at -n 1, measured and stated in the test's docstring. If it can't fit, it is marked slow, and the step report discloses the limit, with the runtime it needs.
 - **It is a test, not a tool run**, so no sha approval is needed. It does need my design review in the PR: the set-up builder, the reachability guard and the detector import.
+
+## Q-N1 amendment (2026-11-18): the gap in births.py::_conceive, option (i)
+- `_conceive` keys `conceived_tick`, `due_tick` and the litter draw on `state.tick`. The pregnancy is therefore built by calling `_conceive` on `dataclasses.replace(state, tick=setup + N - gestation_ticks)`, a read-only view used only as its input.
+- The returned typed update is applied unmodified through `ApplyPath.apply_generation` at the real set-up tick, with an assert that the applied PregnancyState equals the returned one field for field.
+- **"The litter drawn at the set-up tick" is replaced by "drawn at conceived_tick, as at a natural conception".**
+- The W1 and mate-gate guard is asserted on the real set-up state. The docstring states that conceived_tick and the father's interval expiry predate the run.
+- (ii) is rejected: it changes the species' gestation. (iii) is rejected: product code changed for a test.
+
+## Q-N5 and Q-N6 (2026-11-18): the bond gate makes humans unreachable at set-up
+- **Q-N5: (a).** The required arm uses the goblin pair 24/26 in crowded_frontier group 10004 (mate_gate none; both ADULT, fed, in range, no intervals pending; passes_mate_gate True at the set-up tick). The newborn is a goblin CHILD. That fits the newborn-in-group axis, which is about any kind.
+  - Disclosed: "the controlled natural-path test does not cover human newborns in groups: no human pair's mutual SocialBond reaches the mate gate (FRIEND, 0.8) within the set-up window (best 0.2 at t120 in the read-only probes). The S9 5000t cell is the natural-run row for humans."
+  - (b) is rejected for budget: about 1770 ticks of set-up.
+- **Q-N6: expected by design, not a defect.** The owner ruled that people need marriage or high mutual affection, and the design predicted 0-3 human births per world × seed at 5000t, with 0 plausible.
+  - BALANCE, report-only: the own-job reports the human first-conception tick per world × seed and the count of human same-species pairs in groups blocked only by the gate. A backlog row goes on TCK-20261118-BIRTHS-BALANCING-PASS: "humans in groups can't mate for 1000+ ticks; bond growth rate vs the FRIEND gate".
+  - It isn't a finding for rpg-designer unless the own-job shows 0 human conceptions in EVERY world × seed. Then it is a disclosure line in the PR body: "the bond gate gave no human conception in any run".
