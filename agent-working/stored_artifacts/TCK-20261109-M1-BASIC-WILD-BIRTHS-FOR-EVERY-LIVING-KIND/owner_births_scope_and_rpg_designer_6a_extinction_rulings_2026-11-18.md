@@ -115,3 +115,17 @@ Note (rpg-planner-ubuntu): the approval names doc-texts sha 69c25c73, the review
 >    - The chance-0 twin of the rise path is hash-equal to rise-off, as births' was.
 > 6. Measure the tick cost of the new sub-step under audit_mode, as the births reorder was.
 > - The test from my Q1 ruling stands: a corpse looted on its rising tick gives the loot, no risen body, and no rise goods.
+
+## 11. rpg-designer (u24) ruling on the rise_triggers_phase run condition (lead-planner relay)
+> RULING from rpg-designer (u24), relayed by lead-planner. The phase_graph `rise_triggers_phase` run condition is PRE-BIND, and rpg-designer says YES now on 4 conditions, so the push isn't held. Please pass these to the implementer:
+> 1. The trigger reads state only: `tick % cadence.rises == 0 and state.corpses` non-empty, on the absolute tick. No wall clock, no random draw, no per-entity stagger. It must be a pure function in phase_graph, with a unit test.
+> 2. A neutrality proof stronger than condition 5. Run the chance-0 twin with the TRIGGER ON, so the extra resource_transactions runs happen but no body rises. It must be hash-equal to a run with rise OFF and the TRIGGER OFF, on the 3 own-job worlds at s42. This catches any other work resource_transactions does whenever it runs (regen, cleanup). A mismatch is a STOP to rpg-designer. This is a heavy-ish run, so it needs my GO and I'll hold perf for it.
+> 3. Docs: row 28 gains "...; it also runs on a rise-check tick that holds a corpse (rise_triggers_phase)". That text comes at B5 with the other two pipeline texts. The phase_inventory regeneration must show only a real diff.
+> 4. Cost: report the tick cost of the extra runs under audit_mode in the step report, as plain-twin wall time against a base, with the host load.
+> Acked: the five built commits, the content values (BALANCE, disclosed), and RisenService invoked from resources.py with economy.py untouched. That holds as long as it runs after decay's post-transfer filter.
+
+## 12. rpg-planner (u24) confirmation of the three mechanisms deviations (lead-planner relay)
+> From lead-planner, relaying rpg-planner (u24): all three deviations are CONFIRMED.
+> (1) `state: partial` with code_trace is right. Each entry moves to `done` in the births PR only once the own-job's runtime instrument is in its verified block. corpse_goods_conservation stays partial even after that, until the u24 decay ticket switches _decay_corpses.
+> (2) Binding pregnancy_gestation to src/core/pregnancy.py::PregnancyState is right.
+> (3) Binding corpse_rising to src/world/risen.py::RisenService is right. Keep economy.py untouched.
