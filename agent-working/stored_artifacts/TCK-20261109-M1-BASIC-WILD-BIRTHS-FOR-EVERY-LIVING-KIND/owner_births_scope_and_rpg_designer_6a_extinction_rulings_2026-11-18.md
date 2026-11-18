@@ -493,3 +493,15 @@ Context: the rule picks t90, group 10001, mother 25, mate 27. Outcome FORMED_GRO
 > - The control dir passes SHA256SUMS (3 OK).
 > - Arm A, with no newborns: 25 dies at t132 (killer 33) and 27 at t195 (killer 17). Arm B: 25 dies at t131 (killer 33) and 27 at t178 (killer 14). That matches your account: the mother's death is world combat, and the father's is shifted by the divergence.
 > One addition for the step report: say that on this head only the FORMED_GROUP branch is exercised in-engine. The ungrouped branch's in-engine example is historical only (7a76f4a35, newborn 39 ungrouped, 201 reads). Write it as "both branches have been seen in-engine; the current head exercises formed-group only". Do not imply that both run now.
+
+## 38. testing-planner review of the births change to tests/architecture/test_spawn_sites_declare_source.py (2026-11-18, direct message; owner decision #715 6984999951 asked for the brief)
+Diff reviewed: `git diff 51a6516cf c1183bb24 -- tests/architecture/test_spawn_sites_declare_source.py`.
+> (a) Items 1-4 keep the guard's intent. No change needed, and nothing blocking.
+> - 1: The widened match is right. Births and risen bodies are mid-run adds, and they're now covered.
+> - 2: The two tagged-site tests (births.py `_birth_at_term`, risen.py `process_rises`) are correct and positive-controlled. They fail if the site disappears or loses its tag.
+> - 3: Removing the camp OffSite is right, because the paths and their flags are retired. The ratchet only shrinks. Check that the stale-entry test stays green with no entry left.
+> - 4: Moving the three flag-mechanics tests to ENABLE_WORLD_BOSS_SPAWN is fine. Their assertions are unchanged and the flag is still an OffSite. One small risk: if world-boss is ever retired, these tests break again. A fixture OffSite would decouple them, but that's non-blocking.
+> (b) Match by method name only. I prefer that to checking the receiver. The call sites are `ArchetypeEntityFactory().build_newborn(...)`, so the receiver is a Call node. A receiver check would miss that, and would miss any aliased factory. A false positive needs another src/ method with the same name. On c1183bb24 there are only the two intended call sites, so there's none today. If one appears, it fails loudly and gets an entry. Keep name-only.
+> Minor, non-blocking: the guard is function-wide, so a function with a tag and a second untagged build is read as tagged. That's the existing limitation and it's documented in the docstring.
+> I'll leave the file alone. Rebase on main before the births PR, since the PERC-02a source-scan test may land in the same directory. They're separate files, so I don't expect a conflict.
+Note: births resyncs by merge, not rebase, to keep the approved shas. The file passed in the implementer's scoped run at 8f92450db (129 passed, including test_spawn_sites_declare_source.py).
