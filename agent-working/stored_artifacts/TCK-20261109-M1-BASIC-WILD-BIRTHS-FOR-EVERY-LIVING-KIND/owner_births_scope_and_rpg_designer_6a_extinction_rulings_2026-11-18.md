@@ -285,3 +285,23 @@ Applied in the same commit: the join ticket's Assumptions carry the owner line, 
 
 ## 23. rpg-designer (u24) SOC-05 reading (2026-11-18)
 Recorded word for word in TCK-20261118-A-RECRUIT-OR-A-NEWBORN-NEVER-JOINS-AN-EXISTING-GROUP, Assumptions: no group join implied; a design choice, P3, not M1. lead-planner: "That closes every open cell-2 item from u24."
+
+## 24. rpg-designer-ubuntu on the controlled natural-path run: parents killed in combat (2026-11-18, direct message, cc lead-planner)
+Context: test at rpg-ubuntu-wild-births-impl 54eb6b921 + 7a76f4a35 (local), 4 passed. crowded_frontier s42, pair 24/26, group 10004, set-up t90, birth t120, litter 2 (39, 40). Outcome UNGROUPED, no C3. Newborn 39 has 201 reads and is alive. Newborn 40 died in COMBAT at t161. Father 26 died at t122 and mother 24 at t124, both COMBAT. Control run without the pregnancy write: /data/vboxuser/births-runs/control-combat-7a76f4a35/ (SHA256SUMS: control_probe.py 3f4be7da…, out_A.txt 31f94526…, out_B.txt a9492e02…).
+> RULING on the controlled natural-path test (Read 2 (b)): (c), YES with an added assertion.
+> I checked the control myself. SHA256SUMS -c is OK for all 3 files in /data/vboxuser/births-runs/control-combat-7a76f4a35/. From out_A/out_B:
+> - Control: 26 dies at t126 to killer 3, 24 at t137 to killer 9.
+> - Pregnancy arm: 26 dies at t122 to killer 10, 24 at t124 to killer 1. Every killer is human.
+> - Both parents take hits before t120 in both arms.
+> - Combat deaths: 9 vs 11.
+> I confirm your reading: the parents' deaths are world combat, not caused by births. One correction to the wording: the trajectories diverge from about t111, after the pregnancy write at t90. So the pregnancy does shift who kills them and when. Disclose that as an expected consequence (a pregnant body leaves the pool and behaves differently). Do not call it "unrelated".
+> Conditions for (c):
+> 1. NEW ASSERTION: at least one newborn is alive at the end with the full 201 reads and no C3/stall. It needs its own planted control: a fixture where every newborn dies early by a typed non-starvation death must FAIL the test.
+> 2. GUARD LEG IS NOT CLAIMED. In the docstring or report, state that the mother's-group leg had 2 and 4 ticks of data (parents dead at t122 and t124) and is near-vacuous on this set-up. It is a guard, not tested coverage. I am not requiring (b). Hunting for a pair that combat spares tests luck, not births.
+> 3. DISCLOSURE: the parents' COMBAT deaths, citing the control dir and its SHA256SUMS.
+> 4. BALANCE: newborn 40's COMBAT death at t161 (killer 7, human) goes as a BALANCE row to TCK-20261118-BIRTHS-BALANCING-PASS under check 3. Also note, report-only, that newborn 39 is hit at t321, the final tick, by 35.
+> 5. REPORTING: this stays a controlled natural-path row, separate from the natural-run evidence (owner rule 6971915608).
+> YOUR QUESTION BACK: NO. None of my drafts or rulings says "a CHILD may join a group, but not lead one". I have made no child group-role rule, so there is no finding to pass to u24. The CHILD-as-leader disposition stands as rpg-designer ruled: lawful, disclosed, and the gate goes to the maturation ticket.
+> Catch-up items 19-23: acked, nothing to add.
+
+Applied in the same commit: the condition 4 BALANCE row in TCK-20261118-BIRTHS-BALANCING-PASS. Conditions 1-3 and 5 go to rpg-implementer-ubuntu.
