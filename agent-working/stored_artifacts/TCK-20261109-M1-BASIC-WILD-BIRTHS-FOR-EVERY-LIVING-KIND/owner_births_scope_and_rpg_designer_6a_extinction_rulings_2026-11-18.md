@@ -357,3 +357,29 @@ Context: after merge b687742cc (main 346c2dc78), crowded_frontier s42 group 1000
 > - whether any check tick has no eligible pair;
 > - whether 609cb3015 reproduces 24/26 at t90 under the same rule, as the positive control on the selector.
 Raised back by rpg-planner-ubuntu, unanswered at the time of writing: (i) births has no sex (BirthService docstring: "no pair bond, no sex"), so condition 2's "female + male" has no production meaning; (ii) the mother guard (profile, fed line, _past_interval) is inline in process_births, not one function, so condition 1 needs either a hash-neutral extract or a stated set of called pieces.
+
+## 30. rpg-designer-ubuntu AMENDED selector ruling, replacing section 29 conditions 1-2 (2026-11-18, direct message). Still provisional until the probe numbers are read
+> AMENDED selector ruling. This replaces conditions 1-2 of section 29. Conditions 3-6 stand. It is still provisional until I've read the probe numbers.
+> I checked both snags myself at b687742cc:
+> - The BirthService docstring says "no pair bond, no sex".
+> - The mother condition is inline at births.py:64: `used`, profile, hunger > fed_line, then _past_interval.
+> - The draw comes after it.
+> Both snags are real. "female + male" was my error.
+> (i) ORDER, which mirrors the hook:
+> - Walk the check ticks from 90 in 30-tick steps up to 270.
+> - On each tick, look at live groups in ascending group id, then members in ascending eid.
+> - The MOTHER is the first member who is in births' own _candidates and passes the mother guard.
+> - The MATE is exactly what _find_mate returns for her.
+> - If _find_mate returns None, or a mate outside her group, skip that member and go on to the next. Don't hunt for an in-group mate that production wouldn't pick.
+> - Report the chosen tick, group id, mother eid and mate eid.
+> (ii) Option (a) is ACCEPTED: the hash-neutral extract `births._may_conceive(mother, profile, tick)`. Conditions:
+> - It is pure and read-only, with the same boolean in the same order: profile is None, hunger > fed_line, then _past_interval.
+> - The per-check `used` set stays in process_births, because it is per-call state. The test calls the function with nothing used.
+> - process_births calls it, and no inline copy remains.
+> - Proof, in the commit body:
+>   - the births unit tests pass;
+>   - the twin final hash is unchanged against the cost probe's recorded plain hash at 5000t frontier s42. Use the same recording mode as that recorded hash and name it.
+> - Run the mechanism-registry changed-code advisory. Whether the births entry needs a look is your call.
+> - It is a src change on your lane, so dispatch it through your normal route. It lands before the evidence block.
+> DRAW EXCLUDED: agreed. The test writes the pregnancy itself, so the keyed draw stays out of the selector. Say so in the docstring.
+Raised back by rpg-planner-ubuntu: the cost probe's recorded hash (4a10539c…) was made BEFORE the merge with main 346c2dc78. Churn and PERC-02a change the world, so no post-merge head can reproduce it, refactor or not. The neutrality proof has to be a before/after pair on the same post-merge base. A 5000t pair is a heavy run and needs lead's GO.
