@@ -61,6 +61,10 @@ Also in milestone 1's scope, and tracked by their own tickets: the repairs that 
 
 ## Acceptance Criteria
 - Every child is closed, or moved out by owner ruling, and the record ticket's done items hold (§12.5).
+- PERFORMANCE is a first-class non-functional requirement (owner #715 6968328816, 2026-11-18):
+  - REGRESSION RULE, for every M1 PR: a significant performance regression the PR introduces is investigated, then either explicitly accepted by the owner or fixed before merge. It is never auto-deferred to a backlog ticket. The PR review checks a before/after cost read of the changed phases whenever the PR changes a per-tick or per-entity path. A regression is significant against perf-planner's quiet-host baseline, once that exists.
+  - PERF BUDGETS: the two M1 items that replace measured hot reads each carry a perf budget plus a before/after profile in their own acceptance. TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY replaces nearest_town_tile. PERC-02b, the perceived_neighbours migration under TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS, replaces the nearby_entities reads. The budget numbers wait for perf-planner's quiet-host baseline; no quantitative target is set before it.
+  - Temporal scaling (TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS) is a separate question from execution cost per tick.
 
 ## Related Tickets
 - TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD
@@ -96,7 +100,24 @@ See the child tickets.
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-11-16 (rpg-planner): M1-base RECORDED at 9c398a068 (#715 6912633288); gate reference re-baselined to v2 from main run 43895014837 (memo row 97; owner 6920465555, 6920528237). Item order on u24 (rpg-designer, under the M1 pace rules, owner 6912138476): kind=species (dispatched, owner 6920334481; step 2 proven neutral, owner GO 6921470279) → coarse bands and the appraisal → honest perception defaults → places from perception and memory → activity period (A' folded in) → hero-as-work. Name-branch retirement in stages: camp tether after places, faction hostility after ubuntu's why-it-fights, hero role after hero-as-work. Ubuntu lane (owner 6916732562): N10, births (code after kind=species step 2 is on main, species read only through species_of()), why-it-fights after kind=species.
 None yet.
+
+- 2026-11-17, MEASUREMENT PLAN (owner rulings on #715): 6936783692 (3 batches) and 6936842047 (5 domain runs) are superseded by 6936893143 (3 PHASES).
+  - Phase 1: implement every item; each PR merges on CI + the hard checks + its own job. The extinction line + liveness are read on the host at each domain boundary (6937306315; S9 scope 6937352120).
+  - Phase 2: RPG-first lifts.
+  - Phase 3: each boundary is measured against the previous one (3x5x5000), then the strict M1 record + the content-alone probe.
+  - Slow corpus grade pins: rule (a), 6941107808.
+- PHASE 1 BOUNDARY LIST. Rules: a boundary is recorded before every domain switch; no ping-pong; neutral steps are their own segments; docs-, ticket- and registry-only PRs ride the open segment.
+  - B0 = bb26e4e5f: main at the start of Phase 1, after #948.
+  - B1 = efba7d95c: #949, kind=species step 3, a NEUTRAL segment B0→B1 (K4 IDENTICAL).
+  - Open segment after B1: none yet. #950 (doc-only) rides it.
+
+- 2026-11-18, OWNER #715 6971915608:
+  - CLOCK REVIEW LINE for every M1 PR, starting now (wording by rpg-designer):
+    > **Clock rule (M1 review line, until docs/engine/time_semantics.md lands).** Every read of time names its clock. Domain-time meaning (calendar dates and conversions, day vs night, time of day, ages, and biological or social durations such as gestation, maturity, hunger or sleep) is read ONLY through the authoritative calendar helpers (`src/core/calendar`: is_night, the day bands, the tick-per-day constants). No raw `world_time` arithmetic or copied constants outside them. Explicitly tick-based operations stay valid when their unit and intent are stated where they're used: cadences (`tick % cadence`), keyed draws, cooldowns, windows and timeouts counted in kernel ticks, all on the absolute kernel tick (`state.tick`), never on `world_time` or a wrapped or derived time. A reviewer flags: a domain-time meaning computed from raw ticks or `world_time`; a tick-based rule whose unit isn't named; and two readers of the same meaning using different clocks. This isn't a ban on tick arithmetic, only on competing readings of time.
+  - BOUNDARY PERF: the run-1 / Phase 1 boundary read (15 plain runs) also reports wall time and peak RSS per cell against the previous boundary: same config, sequential, pinned, report-only. Flag a median move larger than that boundary's own run-to-run spread. No new runs.
+  - EVIDENCE LABELS in every S9 packet: inspected / executable / executed / validated. Kit preflight: TCK-20261118-A-DIAGNOSTIC-KIT-PREFLIGHT-CHECKS-EACH-KIT-ON-BOTH-FROZEN-TREES-BEFORE-ITS-RUN.
 
 ## Test Summary
 

@@ -724,6 +724,7 @@ class ApplyPath:
         object.__setattr__(res, "properties", id_comp.properties)
         object.__setattr__(res, "latest_intent_results", latest_intent_results)
         object.__setattr__(res, "_canonical_cache", None)
+        object.__setattr__(res, "occupation", id_comp.occupation)  # M1 step 2: a hand-copied record must carry every slot
         return res
 
     @staticmethod
@@ -744,7 +745,7 @@ class ApplyPath:
         object.__setattr__(res, "chase_ticks", nav.chase_ticks)
         object.__setattr__(res, "max_chase_ticks", nav.max_chase_ticks)
         object.__setattr__(res, "returning_home", nav.returning_home)
-        for name in ("place_id", "step_ready_tick", "lodged_in"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
+        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
             object.__setattr__(res, name, getattr(nav, name))
         return res
 

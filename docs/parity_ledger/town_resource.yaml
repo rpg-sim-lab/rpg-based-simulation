@@ -2529,7 +2529,7 @@
     scavenging a carcass (eating where it lies, a CORPSE_FOOD transfer keyed by the corpse id) or hunting a creature it appraises as prey. Wild land
     carries plant cover (memo row 59): a biome declares a fertility band and cover patches (nodes of a `regrow` kind that wait bare once emptied and regrow
     from zero) that only a diet with the food class `graze` eats.'
-  status: verified
+  status: divergent
   priority: P1
   legacy_evidence: null
   v2_evidence: '`src/engine/carcass.py` (`body_meat`), `src/engine/apply_plan.py` (corpse creation), `src/core/conservation.py` (`_corpse_food_result`),
@@ -2540,7 +2540,8 @@
     re-adds), with `tests/unit/engine/test_meat_decay_record_and_whole_loot.py` and `tests/unit/engine/test_no_meat_decay_record_for_a_readded_carcass.py`'
   proof_type: parity
   test_path: tests/mechanic_scenarios/test_hunting_kill_to_meat.py
-  divergence_note: 'Intentional divergence 2.107 (Intentional Gameplay Change).'
+  divergence_note: 'Intentional divergence 2.107 (Intentional Gameplay Change). Divergent since 2026-11-16 (TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION-OF-ITS-KILL-THEN-WALKS-OFF-TO-AN-UNRELATED-PROJECT):
+    a hungry hunter eats one portion of its own fresh kill and then walks off to an unrelated project (region_stabilization outranks the available scavenge step); tests/mechanic_scenarios/test_hunting_kill_to_meat.py is xfail(strict) until that ticket lands. The first portion is eaten with and without the fix; on main the rest of the meal came only from the HOLD bug''s stray step (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP), which is why the test passed there. The rest of decision 44 (corpse meat, diet gates, raw vs prepared, the hunt way, grazing) is unaffected.'
   support_boundary: 'Held out: cooking (a cooked equivalent of raw meat), people hunting for sale, and individual births of game (ECOL-03).'
 - id: TOWN-206
   text: 'A sale at a shop and a wage at an inn pay a tenth of the proceeds, rounded down per transaction, to the treasury of the faction holding the building''s region, in the same transaction; there is no periodic levy.'
@@ -2592,3 +2593,13 @@
   test_path: tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
   divergence_note: 'Intentional divergence 2.117 (Intentional Gameplay Change).'
   support_boundary: 'The need, the purse and the treasury are checked as the tick stands so far, in entity-id order, so simultaneous finishers are exact; intents inside one group_id do not see each other''s staged purse, and no wage uses a group today. People only (decisions 42 and 43).'
+- id: TOWN-211
+  text: 'A decaying corpse conserves its goods: when the decay step removes a body, its coin becomes a ground purse (TOWN-208, ruling 61), its raw meat leaves through the typed MEAT_DECAYED / CORPSE_DECAY sink (ch. 03), and every other item it holds becomes a ground item at its tile with source entity and tick.'
+  status: divergent
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: '`src/engine/world_dynamics.py` (`WorldDynamicsSystem._decay_corpses` moves only gold to a purse; `_meat_decayed_events` sinks raw meat; other corpse items are removed with the body and no record)'
+  proof_type: parity
+  test_path: tests/unit/resource/test_rewards_repair_and_fees.py
+  divergence_note: 'Defect, not an intentional divergence: items other than gold and raw meat leave the world at corpse decay with no sink (TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK). The ruled fix makes them ground items through the shared ground-item helper. The entry returns to verified when that ticket lands.'
+  support_boundary: 'Gold and raw meat at decay are conserved today; only the other items are lost.'
