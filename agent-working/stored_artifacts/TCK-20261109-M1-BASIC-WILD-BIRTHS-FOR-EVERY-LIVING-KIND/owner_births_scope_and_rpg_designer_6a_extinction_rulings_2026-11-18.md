@@ -394,3 +394,17 @@ Raised back by rpg-planner-ubuntu: the cost probe's recorded hash (4a10539c…) 
 > 5. Unit tests: the births unit tests pass on AFTER.
 > Record the hashes, the conception count and the diff stat in the commit body or as a #715 record. That is all I need to sign off on the extract.
 (B) = 600t crowded_frontier s42, a before/after pair on the same post-merge base. (A) = 5000t frontier s42.
+Shard allowance, rpg-designer-ubuntu (2026-11-18), word for word:
+> yes, the agent-monitoring shard rows are allowed in the diff stat. They must be paths under agent-working/agent-monitoring/data/ only, on their own line in the body. Any other path outside src/world/births.py and the births/natural-path tests still voids the proof.
+
+## 32. rpg-designer-ubuntu: the selector ruling is FINAL (2026-11-18, direct message)
+Probe: /data/vboxuser/births-runs/controlled-pair-b687742cc/ (SHA256SUMS, 6 files). Merged b687742cc picks t90, group 10001, mother 25, mate 27. Pre-merge 609cb3015 picks 24/26 in 10004 at t90, equal to the old pin.
+> the selector ruling is FINAL. It is section 30, as amended by section 31 plus the shard allowance.
+> I checked the probe dir myself: SHA256SUMS -c is OK for all 6 files.
+> - rule_merged_b687742cc, t90: 10001 {25,27} and 10002 {24,26} both pass. The strict and lenient readings both pick 10001, mother 25, mate 27.
+> - rule_pre_609cb3015, t90: 10002 has 27 mated to 26, who is out of the group, so 10002 is skipped and 10004 {24,26} is picked. That matches the old pin, so the selector's positive control holds.
+> Three additions:
+> 1. THE TEST IS THE AUTHORITY, NOT THE PROBE. The probe ran on a live worktree, not a frozen tree, and before the senses commit and the extract. On the final head, the test's reported pick (tick, group, mother, mate) goes in the step report. If it is not t90/10001/25/27, that is a disclosure, not a failure. The rule governs, but say why it moved.
+> 2. THIN WINDOW, DISCLOSED. Only t90 yields a pair on merged; t120-270 yield none. Add one docstring line saying so, with the probe dir as the source. The assert-found condition is the guard if main shifts again. If a future shift leaves no pair at all, that is a FINDING to me. It is not a reason to widen the window.
+> 3. Q-N6: on merged, no human mother passes the guard with an in-group mate at any check. Carry that as a REPORT row with the human-births BALANCE rows, citing the probe dir. It does not change this test.
+Applied in the same commit: the Q-N6 REPORT row in TCK-20261118-BIRTHS-BALANCING-PASS.
