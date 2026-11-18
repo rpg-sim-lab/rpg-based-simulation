@@ -145,3 +145,19 @@ Fixed criteria for the S9 run (i). W = 200 consecutive ticks, per member of 1001
 5. **The cause-(ii) condition:** for 10, 28 and 8, the candidate ids with life_stage, occupation and newborn flag, plus the pending-offer sender, so that "no newborn involved" is shown, not assumed.
 6. **The runner computes C1, C2 and C3 mechanically** with W = 200 and prints, per eid and arm, the longest qualifying window. No hand judgement.
 7. **Output:** the dissolve tick or "alive at 2000", and every group's lifetime in both arms.
+
+## S9 checklist additions (rpg-designer, wider scope YES, relayed by lead-planner, 2026-11-18). Fixed before data.
+- **Scope:** every group and every member, on both arms. This widens checklist items 3-5 from entities 10/28/8 to all members.
+- **The block rule, computed mechanically by the runner:**
+  - **t0 members:** a C1, C2 or C3 hit on head that is absent for the same eid on main BLOCKS. If the same eid hits on both arms, it is a main defect: reported, not a block. The comparison is keyed by eid, not by group id.
+  - **Newborns:** a C3 hit BLOCKS outright. C1 and C2 hits are FINDINGs for rpg-designer to read before merge. Each newborn row carries its life stage, its group and the mother's C1/C2 status.
+- **Unchanged:**
+  - W = 200;
+  - BALANCE otherwise;
+  - every group's lifetime reported on both arms;
+  - hit rows uncapped;
+  - counts split into t0 and newborn members.
+- **Checks I add at sha approval:**
+  - the runner prints the verdict per eid as BLOCK, MAIN-DEFECT, FINDING or none;
+  - unit positive controls for each verdict class (a head-only t0 hit, a both-arm hit, a newborn C3, a newborn C1);
+  - no cap on the hit rows.
