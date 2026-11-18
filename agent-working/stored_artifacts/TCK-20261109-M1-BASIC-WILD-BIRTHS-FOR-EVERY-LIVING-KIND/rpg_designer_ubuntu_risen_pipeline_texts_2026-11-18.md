@@ -24,7 +24,7 @@ tags: []
 ```
 **After:**
 ```
-| 28 | `resource_transactions` | Enforces resource conservation and atomic transaction integrity, and, after the decay filter, raises declared risen bodies from corpses (ECOL-07). |
+| 28 | `resource_transactions` | Enforces resource conservation and atomic transaction integrity, and, after the decay filter, raises declared risen bodies from corpses (ECOL-07); it also runs on a rise-check tick that holds a corpse (rise_triggers_phase). |
 ```
 
 ## 2. New "Rising" bullet, inserted directly after the Births Law bullet
@@ -47,3 +47,8 @@ tags: []
   - (b) a category of its own.
   - The conservation reader treats both as the same sink. R2 counts the meat against that record.
 - rpg-designer checks the 5 B5 conditions against the code at B5.
+- **Row 28 amended (rpg-designer, PRE-BIND YES on `rise_triggers_phase`, relayed by lead-planner):** the clause "; it also runs on a rise-check tick that holds a corpse (rise_triggers_phase)" is added above. Its conditions:
+  1. the trigger is a pure state read: `tick % cadence.rises == 0` and corpses non-empty;
+  2. **neutrality, a HARD proof:** on the 3 own-job worlds, the chance-0 twin with the trigger ON is hash-equal to rise and trigger OFF;
+  3. this row text;
+  4. the tick cost is reported.
