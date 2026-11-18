@@ -54,6 +54,8 @@ Rule work comes first, for every item. rpg-designer and rpg-designer-ubuntu deci
   - the per-tick SOLO re-decision (TCK-20261118-A-SUBJECT-WITH-A-STANDING-HELP-NEED-RE-DECIDES-SOLO-EVERY-TICK, rpg-planner);
   - the scorer side (TCK-20261118-QUALITY-SCORES-REWARD-SILENCE-OVER-LATE-ACTIVITY).
 
+- **Body count next to tick cost (report-only).** The pass's runs report body count over time beside tick cost, because cost per tick grows super-linearly with population: perf R4 measured an exponent of about 1.45-1.65. Requested by rpg-designer (u24), relayed by lead-planner, 2026-11-18.
+
 ## Out of Scope
 - Any M1 item, including the M1 HARD set.
 - The maturation clock itself (TCK-20261117-A-NEWBORN-NEVER-GROWS-UP-INSIDE-A-RUN-NEEDS-A-MATURATION-CLOCK). It is a related input to this pass, not part of it.
