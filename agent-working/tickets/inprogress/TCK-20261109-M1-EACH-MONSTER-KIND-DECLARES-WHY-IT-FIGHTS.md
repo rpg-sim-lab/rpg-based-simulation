@@ -47,6 +47,12 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 - Each declared fight reason has a test.
 - Tests for the new behaviour, plus the parity ledger and Bible updates in the same change.
 
+- REQUIRED proofs in the code step, before the removal lands (rpg-designer (u24) via lead-planner, 2026-11-19):
+  - (i) route hostility.py:67: a test that a wild wolf/human pair returns False, with a spy or assertion that the species step is never entered;
+  - (ii) route legality :59/:265: a test that the verdict (upgraded to threat by wolf_to_human today) doesn't change attack_allowed for a wild pair (decision 47);
+  - (iii) the NON-wild case, named: a camp-offspring wolf or spider (monster_horde, invader) WOULD reach the step. That's reachable only under ENABLE_CAMP_NEST_SPREAD, ON only in camp_maturity_calibration_pilot, and births retires it. The proof states: dead in every gate world, live only in that profile until births lands, with any change there disclosed in the divergence text.
+  If (i) or (ii) fails, the code step STOPS and goes back to rpg-designer for (b) or (c).
+
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 - TCK-20261107-A-COMBAT-ENGAGE-PROJECT-TARGETS-A-BODY-TACTICAL-NEVER-SEES-AS-HOSTILE (deferred; one hostility predicate is its fix lean)

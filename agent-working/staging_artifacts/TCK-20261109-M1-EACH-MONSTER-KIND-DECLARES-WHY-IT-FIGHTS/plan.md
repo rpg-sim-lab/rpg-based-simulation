@@ -78,5 +78,11 @@ Branch from main 51a6516cf+; no defaulted night or tick; species only through `s
 
 **Q8 rule form (rpg-designer (u24)).** For any pair where EITHER side is a non-people kind, the declared reason is the ONLY hostility source. `species_relations.yaml` keeps people-people pairs only; a load-time check refuses an entry naming a non-people kind; the existing monster entries are removed in the same change, each listed in the ticket with its current effect.
 
+REQUIRED proofs in the code step, before the removal lands (rpg-designer (u24) via lead-planner, 2026-11-19):
+- (i) route hostility.py:67: a test that a wild wolf/human pair returns False, with a spy or assertion that the species step is never entered;
+- (ii) route legality :59/:265: a test that the verdict (upgraded to threat by wolf_to_human today) doesn't change attack_allowed for a wild pair (decision 47);
+- (iii) the NON-wild case, named: a camp-offspring wolf or spider (monster_horde, invader) WOULD reach the step. That's reachable only under ENABLE_CAMP_NEST_SPREAD, ON only in camp_maturity_calibration_pilot, and births retires it. The proof states: dead in every gate world, live only in that profile until births lands, with any change there disclosed in the divergence text.
+If (i) or (ii) fails, the code step STOPS and goes back to rpg-designer for (b) or (c).
+
 **Lifecycle (T3).** The home tile is durable state: see the ticket's `## Durable state, lifecycle and clocks`.
 
