@@ -86,7 +86,7 @@ src/systems/world_systems/groups.py, src/domains/cooperation/services.py, src/do
 ## Assumptions / Open Questions
 - The priority (P3) is a placeholder, not a judgement. It is set from rpg-designer's SOC-05 reading, per rpg-designer-ubuntu: "Don't presume either way."
 - An optional read-only diagnostic of a newborn's contracts and offers is held at /data/vboxuser/births-runs/diag-join/diag_join.py (sha256 3b56df09…). It is informational for this ticket only.
-- Ownership: RPG social logic, via rpg-planner (u24).
+- owner: rpg-planner (u24) after landing (lead-planner-u24, relayed by lead-planner, 2026-11-18). After it lands on main, u24 links it to TCK-20261118-A-SUBJECT-WITH-A-STANDING-HELP-NEED-RE-DECIDES-SOLO-EVERY-TICK. u24 expects the gap on the same cooperation path: phase.py JOIN_PARTY promotes an OFFERED contract, then GroupSystem.update_groups forms a NEW group from it. It is not M1 unless rpg-designer rules it HARD.
 
 ## Implementation Notes
 None yet.
