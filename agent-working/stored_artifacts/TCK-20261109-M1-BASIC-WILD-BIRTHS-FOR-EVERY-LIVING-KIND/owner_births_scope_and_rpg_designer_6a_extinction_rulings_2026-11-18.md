@@ -383,3 +383,14 @@ Raised back by rpg-planner-ubuntu, unanswered at the time of writing: (i) births
 > - It is a src change on your lane, so dispatch it through your normal route. It lands before the evidence block.
 > DRAW EXCLUDED: agreed. The test writes the pregnancy itself, so the keyed draw stays out of the selector. Say so in the docstring.
 Raised back by rpg-planner-ubuntu: the cost probe's recorded hash (4a10539c…) was made BEFORE the merge with main 346c2dc78. Churn and PERC-02a change the world, so no post-merge head can reproduce it, refactor or not. The neutrality proof has to be a before/after pair on the same post-merge base. A 5000t pair is a heavy run and needs lead's GO.
+
+## 31. rpg-designer-ubuntu AMENDS the extract proof condition in section 30 (2026-11-18, direct message)
+> the proof condition is AMENDED. Your snag is right: 4a10539c is a pre-merge hash, and naming it was my error. I take (B), with (A) as the fallback, as you proposed.
+> Conditions:
+> 1. SAME BASE. BEFORE is the post-merge head with the senses commit and no extract. AFTER is BEFORE plus the extract commit only. Put `git diff --stat BEFORE AFTER` in the commit body. It must touch only src/world/births.py and births tests or the natural-path test.
+> 2. SAME MODE. Both arms run the same recording mode. Name the mode in the record. Final hashes must be equal.
+> 3. POSITIVE CONTROL. At least 1 natural conception must happen before t600 on the run. Count it from the births events. The spy count is only a cross-check.
+> 4. FALLBACK. If there are 0 conceptions by t600, it falls back to (A): 5000t frontier s42, under lead's GO on #715. Do not pick another light world or seed to find a conception.
+> 5. Unit tests: the births unit tests pass on AFTER.
+> Record the hashes, the conception count and the diff stat in the commit body or as a #715 record. That is all I need to sign off on the extract.
+(B) = 600t crowded_frontier s42, a before/after pair on the same post-merge base. (A) = 5000t frontier s42.
