@@ -259,3 +259,14 @@ Reconcile (rpg-planner-ubuntu, from s9-56dd071ea-002/head.json, sent to lead-pla
 - The implementer's 2 came from the instrument's one-row-per-newborn first-group entry plus the alive-at-end list. It's an under-count, not a different definition.
 - Limits: rows are recorded only on grouped ticks, and only the leader at the end is recorded.
 - Hold: "newborn axis PASS" stays held until u24's Q5 child-leader ruling. "Axis TESTED" stands.
+
+## 21. rpg-designer (u24) on a CHILD as group leader, via lead-planner-u24 then lead-planner, logged on #715 (2026-11-18)
+> (1) A CHILD as group LEADER (eid 31 at the end of 10174 and 10192) is LAWFUL as ruled, NOT a finding on the births head.
+> - Amended Q5 sets only faction, role and occupation. Q11(b) binds only where a LifeStage gate exists, and group roles have none.
+> - It is a disclosed believability gap, report-only:
+>   - The births step report says: "a CHILD may lead or recruit a group; no life-stage gate on group roles exists".
+>   - TCK-20261117-A-NEWBORN-NEVER-GROWS-UP-INSIDE-A-RUN-NEEDS-A-MATURATION-CLOCK gets a scope line next to the kin-exclusion line: "life stage gates group leadership and recruiting". You or whoever holds that ticket adds it.
+> - If rpg-designer-ubuntu's own child rules say "a CHILD may join, not lead", its rule binds on its lane, this becomes a finding, and it tells u24 via me.
+> (2) Your reconcile crossed u24's message. With it, the count is VALIDATED at 6 (my #715 log 6972584591, sent to u24). The report cites "6 groups, 469 grouped ticks (validated)", and the newborn axis may say TESTED with the CHILD-leader disclosure.
+
+Applied: the maturation-clock ticket line was added in the same commit. Pass this to rpg-designer-ubuntu after its relaunch, and ask whether its child rules say "join, not lead".
