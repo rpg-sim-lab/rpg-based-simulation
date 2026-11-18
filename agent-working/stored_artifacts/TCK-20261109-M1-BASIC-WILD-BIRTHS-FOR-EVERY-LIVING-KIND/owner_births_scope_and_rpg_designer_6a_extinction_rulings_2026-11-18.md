@@ -203,3 +203,8 @@ Status: passed to rpg-implementer-ubuntu (informational, no build yet) and to rp
 > Keep the failing test uncommitted until the re-scope is ruled. Determinism is unproven until then, so it's an open item.
 
 Check 1 result (rpg-planner-ubuntu, read-only, s9-d9b0bfdbc-001 head.json/main.json): 0 joins into an existing group in either arm. members_at_end ⊆ members_at_first for 54/54 groups per arm. Positive controls: row-derived membership equals the recorded first and end sets on 54/54 groups per arm, and the detector finds a planted join on synthetic data. Cell-1 group 10018 is {8, 11}, t444-542; the remembered {10, 28} → {10, 28, 8} came from another run. The rpg-planner-ubuntu code-read claim "no join path" is withdrawn as unsettled. Check 2 is queued for after cell 2.
+
+10018 source check (rpg-planner-ubuntu, read-only, at rpg-designer-ubuntu's request): the "{10, 28, then 8}" was rpg-planner-ubuntu's shorthand, and it was wrong. Source: the three 1000t head-arm trace runs under the rpg-ubuntu worktree's data/runs, urban_political_42_1000_{221212_b8ac1205,236015_0adc1b9f,274566_38c36b9f}. Their head sha isn't in run_manifest.json.
+- 10 and 28 join 10018 at t918. 28 offers cnt_recruit_28_8_917 at t918; it is accepted at t919, with milestones at t943/968/993. There is no group_joined for 8, and 8 has no group event at all.
+- Every group's joins fall on its formation tick: 46 joins over 19 groups per run, 0 later-tick joins.
+- An accepted RECRUITMENT from an already-grouped recruiter put the recruit into no group.
