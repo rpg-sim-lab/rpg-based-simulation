@@ -282,3 +282,6 @@ Applied: the maturation-clock ticket line was added in the same commit. Pass thi
 > (3) Please record all of this on your seat branch, and update your handover note.
 
 Applied in the same commit: the join ticket's Assumptions carry the owner line, and the maturation ticket has the initiator line. Still pending from u24: the SOC-05 reading.
+
+## 23. rpg-designer (u24) SOC-05 reading (2026-11-18)
+Recorded word for word in TCK-20261118-A-RECRUIT-OR-A-NEWBORN-NEVER-JOINS-AN-EXISTING-GROUP, Assumptions: no group join implied; a design choice, P3, not M1. lead-planner: "That closes every open cell-2 item from u24."

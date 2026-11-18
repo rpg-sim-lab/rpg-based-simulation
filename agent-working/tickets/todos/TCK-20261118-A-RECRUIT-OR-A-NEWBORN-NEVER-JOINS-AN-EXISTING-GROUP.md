@@ -21,13 +21,13 @@ OPEN
 standard
 
 ## Type
-bug
+feature
 
 ## Priority
 P3
 
 ## Request Summary
-This is backlog, not M1. rpg-designer-ubuntu ruled on 2026-11-18 that it should be filed, during the births natural-path work (TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND). The priority is a placeholder until the rule owner reads SOC-05. See Assumptions.
+This is backlog, not M1. rpg-designer-ubuntu ruled on 2026-11-18 that it should be filed, during the births natural-path work (TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND). rpg-designer (u24) read SOC-05 on 2026-11-18 and found no rule breach: this is a DESIGN CHOICE, P3. See Assumptions.
 
 `GroupSystem.update_groups` (src/systems/world_systems/groups.py) writes group membership in two ways:
 - For an existing group, it keeps or drops members (alive, active, cohesion radius × 2). It never adds one.
@@ -49,7 +49,7 @@ Evidence, all on urban_political s42 unless stated:
 4. **The controlled natural-path births test** (crowded_frontier s42, a goblin newborn of a mother in live group 10004): over 400 ticks the newborn never entered its mother's group.
 
 ## Scope
-1. Rule first. Ask rpg-designer, the world-rules owner, for the reading of SOC-05 (docs/world_rules/social-lineage/social-relations.md: "the helper joins the requester's task"). Does an accepted helper join the requester's group when the requester is in one?
+1. DONE 2026-11-18: rpg-designer's reading of SOC-05 is recorded under Assumptions. It is a design choice, not a world-rule gap. What remains is the design question: should an accepted recruitment extend the recruiter's existing group, and should a newborn be able to join its mother's group? Any yes needs its own rule text first. Original ask: the reading of SOC-05 (docs/world_rules/social-lineage/social-relations.md: "the helper joins the requester's task"). Does an accepted helper join the requester's group when the requester is in one?
    - If yes, a recruit that lands in no group breaks an accepted world rule. Raise the priority, and the fix is a join path.
    - If no, record why, and whether a family join, a newborn into its mother's group, is wanted as a separate design item.
 2. Count, on the gate worlds: accepted RECRUITMENT offers whose recruiter is grouped, and the share whose acceptor enters any group within the contract's life.
@@ -61,7 +61,7 @@ Evidence, all on urban_political s42 unless stated:
 - How many ACTIVE recruit contracts a pair holds: TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE.
 
 ## Acceptance Criteria
-1. rpg-designer's SOC-05 reading is recorded word for word, and the priority is set from it.
+1. rpg-designer's SOC-05 reading is recorded word for word, and the priority is set from it (done 2026-11-18: P3, design choice).
 2. The counts in Scope 2 are in investigation.md with run, seed and commit.
 3. If a join path is ruled in, a test shows an accepted recruit joining a grouped recruiter's group through the engine path. The Mechanics Bible ch07 and the parity ledger match.
 
@@ -84,7 +84,11 @@ Evidence, all on urban_political s42 unless stated:
 src/systems/world_systems/groups.py, src/domains/cooperation/services.py, src/domains/cooperation/phase.py
 
 ## Assumptions / Open Questions
-- The priority (P3) is a placeholder, not a judgement. It is set from rpg-designer's SOC-05 reading, per rpg-designer-ubuntu: "Don't presume either way."
+- SOC-05 reading, rpg-designer (u24) via lead-planner-u24 then lead-planner, 2026-11-18, word for word:
+  > NO, SOC-05 does not imply a group join. The ticket is a DESIGN CHOICE: priority P3, not M1, owner rpg-planner (u24) after landing.
+  > - SOC-05 (social-relations.md:141-147) binds the helper to the requester's TASK: it adopts the objective and goes where the job is. That's about work, not membership. Its cross-link at :425-426 points to ORG-02, "employment is not membership".
+  > - The membership law is SOC-160, "party formation CAN be driven by accepted social contract". It is permissive and doesn't require adding a recruit to a grouped recruiter's group.
+  > - So the ungrouped recruit in 10018 breaks no rule. Whether an accepted recruitment should extend the recruiter's group is a future design question for this ticket, with its own rule text when it's picked up.
 - An optional read-only diagnostic of a newborn's contracts and offers is held at /data/vboxuser/births-runs/diag-join/diag_join.py (sha256 3b56df09…). It is informational for this ticket only.
 - owner: rpg-planner (u24) after landing (lead-planner-u24, relayed by lead-planner, 2026-11-18). After it lands on main, u24 links it to TCK-20261118-A-SUBJECT-WITH-A-STANDING-HELP-NEED-RE-DECIDES-SOLO-EVERY-TICK. u24 expects the gap on the same cooperation path: phase.py JOIN_PARTY promotes an OFFERED contract, then GroupSystem.update_groups forms a NEW group from it. It is not M1 unless rpg-designer rules it HARD.
 
