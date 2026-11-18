@@ -163,3 +163,21 @@ Note (rpg-planner-ubuntu): the approval names doc-texts sha 69c25c73, the review
 > How a set-up start state is built (a typed PregnancyState with due tick, plus group membership) is rpg-designer-ubuntu's to rule, so it stays inside the engine's own apply path and isn't a hand patch of state. It's a new test, so it needs no owner ask. Send me its plan when you have it.
 
 Status: passed to rpg-implementer-ubuntu (informational, no build yet) and to rpg-designer-ubuntu with ruling questions Q-N1..Q-N4: pregnancy injection, group membership, pass criteria, runtime budget. Plan goes to lead-planner after the ruling.
+
+## 16. rpg-designer-ubuntu on the S9 counts change and the Q-N1 builder gap (2026-11-18, direct message)
+> (A) S9 counts change 081238b9f: NOT YET approved. One fix. The 3 shas match my recomputation, and the diff is as you describe.
+> - The problem: count_births counts EVERY add not in the start set. urban_political has humans dying and undead declaring source_species, so risen bodies would be counted as births. "0 births = STOP" could then pass on risings alone. The docstring admits it, but the STOP needs true births.
+> - The fix:
+>   - births = final entities not in start_ids whose lifecycle has BOTH parent_a_entity_id and parent_b_entity_id set (getattr, so main gives 0);
+>   - a separate `other_adds` count for the rest (risen etc.), printed beside it;
+>   - a unit test: 1 newborn plus 1 parentless add gives births 1 and other_adds 1.
+> - Everything else is OK: conceptions as distinct (mother, conceived_tick) via getattr, scanned inside observe so the twins prove it read-only; the newborn-in-group rows with kind; FOLLOW-UP unchanged.
+> - I'll re-approve on the new shas.
+> (B) Q-N1 gap: (i), as you recommend.
+> - The condition "drawn at the set-up tick" becomes "drawn at conceived_tick, as at a natural conception".
+> - Conditions on (i):
+>   - The earlier-tick view is made with dataclasses.replace(state, tick=setup + N - gestation_ticks). Nothing is mutated, and the view is used ONLY as _conceive's input.
+>   - Only the typed update _conceive returns is applied, unmodified, through ApplyPath.apply_generation at the real set-up tick. Add an assert that the applied PregnancyState equals the returned one, field for field.
+>   - The reachability guard (W1 and the mate gate) is asserted on the REAL set-up state.
+>   - The docstring states the two consequences: conceived_tick predates the run, and the father's interval expiry runs from that tick.
+> - (ii) is rejected: it changes the species' gestation. (iii) is rejected: product code changed for a test.
