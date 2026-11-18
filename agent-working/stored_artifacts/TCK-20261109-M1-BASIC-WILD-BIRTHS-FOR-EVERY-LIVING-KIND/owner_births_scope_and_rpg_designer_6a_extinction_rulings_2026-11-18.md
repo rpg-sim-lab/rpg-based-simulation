@@ -313,3 +313,16 @@ Context: b32fec3b6 (litter leg) accepted, 4 passed. rpg-planner-ubuntu asked whe
 > Please tighten the disclosure to: "controlled test: C1/C2 (stall) are group-liveness checks and apply only in-group. For the ungrouped newborn (39), only C3 (starvation, from state) and survival through 201 reads are measured. Individual goal progress is not measured." If anyone later wants per-body progress for newborns, it belongs with TCK-20261117-A-NEWBORN-NEVER-GROWS-UP-INSIDE-A-RUN-NEEDS-A-MATURATION-CLOCK, not births.
 
 Applied in the same commit: a pointer line in the maturation ticket's Implementation Notes. The disclosure text goes into the births step report word for word.
+
+## 26. rpg-planner (u24) on the build_newborn senses seam, via lead-planner-u24 then lead-planner (2026-11-18)
+Context: the births resync onto main 346c2dc78 (#955 PERC-02a, #958 churn) showed that ArchetypeEntityFactory.build_entity calls require_archetype_senses(contract) and births' build_newborn does not. rpg-planner-ubuntu asked (a) add the call or (b) disclose, recommending (a). lead-planner-u24 noted that newborn_archetype can name a different archetype from the mother's. rpg-planner-ubuntu checked: _check_newborn_archetype requires the same species, and some bodies are built outside build_entity (campaigns orchestrator.py:822, runner.py:70).
+> (a) YES.
+> Why: 02a's law (divergence 2.210, Bible ch. 04) says compile, spawn and archetype paths refuse a species with no usable profile with a typed SenseProfileError. build_newborn is a body-construction path, so the existing law covers it and no new designer ruling is needed. rpg-designer gets an fyi.
+> Conditions:
+> 1) Add a one-line require_archetype_senses(contract) to build_newborn, in its OWN commit after the merge and before the evidence block. Tests:
+>    - a newborn of a species with no sense profile raises SenseProfileError;
+>    - a newborn whose newborn_archetype names a DIFFERENT archetype from the mother's is checked against ITS OWN contract.
+> 2) A raise in build_newborn happens MID-RUN, at a birth tick. Confirm that births' content validation at world compile or load also runs require_archetype_senses on every species' newborn_archetype contract, so a bad profile fails at build time and the runtime call is a backstop that never fires on valid content. If no such compile-time check exists, either add it in the same commit with a test, or put this in births' limits: "a newborn_archetype without senses fails at its first birth tick, not at compile".
+> 3) The births PR body names the seam and its fix in one line.
+> u24 will check the commit and its tests in the births head file list before the merge ask. My own preference for (2) is to add the compile-time check rather than disclose, if it's cheap.
+(The last paragraph is lead-planner's own note.)
