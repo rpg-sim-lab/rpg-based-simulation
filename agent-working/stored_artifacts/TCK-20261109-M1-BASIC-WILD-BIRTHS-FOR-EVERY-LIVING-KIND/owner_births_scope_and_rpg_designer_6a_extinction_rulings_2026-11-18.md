@@ -208,3 +208,20 @@ Check 1 result (rpg-planner-ubuntu, read-only, s9-d9b0bfdbc-001 head.json/main.j
 - 10 and 28 join 10018 at t918. 28 offers cnt_recruit_28_8_917 at t918; it is accepted at t919, with milestones at t943/968/993. There is no group_joined for 8, and 8 has no group event at all.
 - Every group's joins fall on its formation tick: 46 joins over 19 groups per run, 0 later-tick joins.
 - An accepted RECRUITMENT from an already-grouped recruiter put the recruit into no group.
+
+## 18. S9 cell 2 result and reads pending with rpg-designer-ubuntu (2026-11-18)
+S9 cell 2, GO #715 6972046387. OUT /data/vboxuser/births-runs/s9-56dd071ea-002, tree 56dd071ea vs main 3aafdb383, urban_political s42 5000t, recording ON. Verified by rpg-planner-ubuntu from s9_report.json, head.json and main.json.
+- VERDICT CLEAR, exit 0.
+- Twins equal: head a22b580d…, main 5857a507…. 0 hits of any class.
+- births head 1 / main 0; other_adds 0 / 0; conceptions 4 / 0.
+- newborn-in-group: 1, so the axis is TESTED on the natural run.
+  - Human eid 31 (mother 2), CHILD throughout. It was in 6 contract-formed groups (10161 from t4380, 10170, 10174, 10178, 10188, 10192), with 469 grouped ticks.
+  - It ends in 10192 = {2, 31}, with its mother, alive at 5000.
+  - No C1/C2/C3.
+- 162 groups identical up to 10160, diverging from 10161. Longest life 98 ticks on both arms.
+- Alive at the end: head 10191/10192/10194/10195/10196 (ages 70/58/55/14/3), main 10188/10189/10191/10192.
+Pending with rpg-designer-ubuntu (sent before its /clear; resend after relaunch if its handover doesn't list them):
+- Read 1, capture trigger. The "head-only group alive at the end" leg is ambiguous after the id divergence at 10161. By member set, no head-alive group matches a main-alive one, and all are under 70 ticks old. Recommendation: no capture.
+- Read 2, natural-path re-scope. A CHILD enters groups by formation in the natural run, so "not reachable by design" is false; a join into an EXISTING group is still unseen. Options: (a) engine-formation entry with a longer run, (b) "forms a group by the engine path OR stays ungrouped with no C3 through 201 ticks", with cell 2 as the in-group row, plus the join-existing ticket, (c) check 2 first. Recommendation: (b) plus the ticket.
+- The diagnostic is held at /data/vboxuser/births-runs/diag-join/diag_join.py (sha256 3b56df09…). It doesn't run without rpg-planner-ubuntu's word.
+- Ticket to file after the ruling: "a recruit or a newborn can't join an existing group". Not M1; owned via rpg-planner (u24). It cites the 10018 instance, check 1, check 2 if run, D-09, SOC-05 and TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE. It asks rpg-designer for the SOC-05 reading before its priority is set.
