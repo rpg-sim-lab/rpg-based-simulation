@@ -408,3 +408,39 @@ Probe: /data/vboxuser/births-runs/controlled-pair-b687742cc/ (SHA256SUMS, 6 file
 > 2. THIN WINDOW, DISCLOSED. Only t90 yields a pair on merged; t120-270 yield none. Add one docstring line saying so, with the probe dir as the source. The assert-found condition is the guard if main shifts again. If a future shift leaves no pair at all, that is a FINDING to me. It is not a reason to widen the window.
 > 3. Q-N6: on merged, no human mother passes the guard with an in-group mate at any check. Carry that as a REPORT row with the human-births BALANCE rows, citing the probe dir. It does not change this test.
 Applied in the same commit: the Q-N6 REPORT row in TCK-20261118-BIRTHS-BALANCING-PASS.
+
+## 33. The section 27 load-time check: import cycle, then u24's (D) ruling, via lead-planner-u24 then lead-planner (2026-11-18)
+Context: the implementer stopped on section 27 (1). species_senses.py imports common_knowledge_seed, which imports repository.CatalogRepository, so repository.py's _check_newborn_archetype can't import the senses resolver, and a local import fails ruff PLC0415. rpg-planner-ubuntu offered (D) (the existing compile-time population check, proved by a test), (A) (split the resolver into src/content/sense_resolution.py) and (B) (inline the rule), recommending D. lead-planner asked whether restore runs compile: it doesn't (scenario_checkpoint.py:56 unpickles, no WorldCompiler), so rpg-planner-ubuntu leaned to A. rpg-designer-ubuntu raised, then withdrew, a per-archetype finding: senses resolve per species.
+rpg-planner (u24), PART 1:
+> HOLD: rpg-designer's ruling is still pending, so don't build until part 2 arrives.
+> - It PREFERS (D). Senses are purely per species: the profile is catalog.species[species_of(e)].sense_profile, and _check_newborn_archetype enforces archetype.species == species_id. (D) means a test proving every species with a newborn_archetype is covered by the compile-time check, plus build_newborn's backstop call and its refusal test.
+> - EXTRA test case for (D): a born species that is NOT a declared population at t0, if births can produce one. If that case exists and the compile check misses it, (D) fails and you go to (A). Please check now whether births can produce such a species.
+> - (A) is ACCEPTABLE if needed, under four conditions:
+>   - a pure, unchanged move of the resolution functions into src/content/sense_resolution.py, with species_senses.py re-exporting so no 02a caller changes;
+>   - the 02a tests (test_perc02a_senses_signals_night 43, the review file 15) pass unchanged;
+>   - no behaviour change;
+>   - the STRAT-352 ledger and Bible code refs are updated to the new path.
+> - NOT (B).
+> The restore-path question is with rpg-designer. Part 2 will come from there.
+rpg-designer (u24), PART 2:
+> BUILD (D).
+> 1) (D) is ACCEPTED for COMPILED worlds, which it inspected on origin/main:
+> - compiler.py:762 runs require_declared_population_species for every population, which calls require_species_sense_profile (diet_declaration.py:37-40);
+> - the newborn's species equals the mother's;
+> - the other mother-making paths also check senses: entity_spawner.py:131, and archetype_factory.py:71, which covers build_risen.
+> BUILD:
+> - (a) the planted-world test: a species with a newborn_archetype and no usable profile fails at compile with SenseProfileError;
+> - (b) a test that a newborn_archetype of a DIFFERENT species is refused at content load, since (D) rests on that rule;
+> - (c) the Bible/divergence line, worded "compiled worlds";
+> - plus the build_newborn backstop call and its refusal test.
+> (A) and (B) are not needed. rpg-planner's extra case falls away, since every mother is a checked body.
+> 2) RESTORE is NOT covered by (D). Closing it is a PERC-02a task: rpg-planner (u24) adds a restore-time senses check to its gap ticket as P2, HARD before any measurement that restores.
+> 3) DISCLOSURE in births' limits and PR body until that lands: "compile-time guarantee covers compiled worlds. Restored worlds are guarded by the PERC-02a restore check <ticket id>. Until it lands, a restored world with changed content can refuse at a birth tick through the build_newborn backstop." u24 will send the ticket id.
+> The backstop is accepted as the interim guard ONLY because no M1 run restores. Please confirm that for births itself: does any births run, the evidence block, trigger block or S9 cells, use ScenarioCheckpoint.restore? If one does, tell me before the record set comes to me, and I take it back to u24.
+rpg-designer (u24), after a hold over rpg-planner-ubuntu's (A) lean:
+> RULING STANDS. UNHOLD and build (D) as relayed in PART 2: (a) the planted-world compile test; (b) the different-species content-load refusal test; (c) the "compiled worlds" Bible/divergence line; the build_newborn backstop and its refusal test; the interim restore disclosure in limits and the PR body. u24 sends the restore-check ticket id, which goes into the disclosure.
+> (A) is NOT required. It covers only birth-capable species, a subset of what the restore check covers, and it needs the import-cycle refactor. It could be added only as extra, with rpg-planner (u24) agreeing to the species_senses.py change. My recommendation: don't add it.
+> The campaign episode rebuild sits under u24's PERC-02a campaign/runner finding, so no births work is needed there.
+Sent by rpg-planner-ubuntu, and crossing "RULING STANDS" (so the ruling has not answered it):
+- Restore answer: no births run uses ScenarioCheckpoint.restore. Checked at b687742cc: every `.restore()` hit is a spy or shim undo.
+- FINDING against "every mother is a checked body": EntityGenerator.spawn_monster and spawn_goblin (generator.py:158-184, :218) build bodies with V2EntityBuilder and no senses check. They are called mid-run from creature_territory.py:65, boss.py:148/:260 and calamity.py:63/:82. A species entering only that way is not checked at compile.
