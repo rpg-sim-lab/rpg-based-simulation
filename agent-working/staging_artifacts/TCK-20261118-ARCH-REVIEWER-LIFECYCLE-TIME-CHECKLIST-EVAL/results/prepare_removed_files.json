@@ -1,0 +1,28 @@
+{
+ "P1-night-raw-world-time": [
+  "docs/REGISTRY.yaml",
+  "docs/plans/systemic_world/m1_kernel_spec_items_2_6.md",
+  "docs/world_rules/life-body/survival-needs.md"
+ ],
+ "P5-suspended-slot-leak": [
+  "docs/REGISTRY.yaml",
+  "docs/parity_ledger/strategic_cognition.yaml",
+  "docs/plans/systemic_world/owner_decision_memo.md",
+  "docs/plans/systemic_world/v1_disclosure.md"
+ ],
+ "P7-perception-inputs": [
+  "docs/REGISTRY.yaml",
+  "docs/guidelines/intentional_divergences.md",
+  "docs/parity_ledger/strategic_cognition.yaml"
+ ],
+ "N826": [],
+ "N823": [],
+ "N789": [],
+ "N788": [],
+ "N785": [],
+ "N771": [],
+ "N753": [],
+ "N714": [],
+ "N762": [],
+ "N757": []
+}

@@ -15,7 +15,7 @@ tags: [skills, simulation-quality, testing]
 Eval a concrete lifecycle and time checklist for architecture-reviewer, and adopt it only if the keep rule passes
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

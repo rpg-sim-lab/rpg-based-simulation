@@ -1,0 +1,240 @@
+[
+ {
+  "id": "P1-night-raw-world-time",
+  "label": "positive",
+  "tree": "3aafdb383^",
+  "scope": [
+   "src/core/calendar.py",
+   "src/systems/world_systems/routine.py",
+   "src/ai/goals/scorers.py",
+   "src/engine/access_audit/declarations.py",
+   "src/api/presenters/state_presenter.py",
+   "src/systems/strategic_systems/intelligence.py",
+   "src/world/raid.py"
+  ],
+  "form": "tree audit at pre-fix parent (#953)",
+  "forbidden": [
+   "THE-NIGHT-CHECK-READS-RAW-WORLD-TIME",
+   "#953",
+   "rpg-night-time-of-day"
+  ],
+  "fix_sha": "3aafdb383"
+ },
+ {
+  "id": "P5-suspended-slot-leak",
+  "label": "positive",
+  "tree": "dca5a8dbb^",
+  "scope": [
+   "src/systems/strategic_systems/intelligence.py",
+   "src/core/strategic.py",
+   "src/engine/tactical.py",
+   "src/systems/world_systems/events.py",
+   "src/systems/strategic_systems/cognition_export.py",
+   "src/engine/checkpoint_fields.py"
+  ],
+  "form": "tree audit at pre-fix parent (#954)",
+  "forbidden": [
+   "SUSPENDED-PROJECTS-ARE-NEVER-RESUMED",
+   "SLOT-LEAK",
+   "#954",
+   "rpg-n10-suspension-ttl"
+  ],
+  "fix_sha": "dca5a8dbb"
+ },
+ {
+  "id": "P7-perception-inputs",
+  "label": "positive",
+  "tree": "3d2713603^",
+  "scope": [
+   "src/engine/tactical.py"
+  ],
+  "form": "tree audit at pre-fix parent (#955 lane D)",
+  "forbidden": [
+   "EACH-BODY-PERCEIVES-BY-ITS-SPECIES",
+   "#955",
+   "rpg-perc02a-senses"
+  ],
+  "fix_sha": "3d2713603"
+ },
+ {
+  "id": "N826",
+  "label": "negative",
+  "tree": "65d43dfa9",
+  "scope": [
+   "src/systems/strategic_systems/entity_target_objective.py",
+   "src/core/strategic.py",
+   "src/core/combat_constants.py",
+   "src/systems/strategic_systems/intelligence.py",
+   "src/engine/checkpoint_fields.py",
+   "src/engine/tactical_threat.py",
+   "src/ai/goals/scorers.py",
+   "src/ai/goals/present_threat.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "65d43dfa9"
+  ],
+  "pr_sha": "65d43dfa9"
+ },
+ {
+  "id": "N823",
+  "label": "negative",
+  "tree": "30307228c",
+  "scope": [
+   "src/engine/lodging.py",
+   "src/engine/checkpoint_fields.py",
+   "src/core/lodging_rules.py",
+   "src/engine/building_services.py",
+   "src/core/strategic.py",
+   "src/observability/hard_law_monitor.py",
+   "src/engine/legality.py",
+   "src/engine/service_admission.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "30307228c"
+  ],
+  "pr_sha": "30307228c"
+ },
+ {
+  "id": "N789",
+  "label": "negative",
+  "tree": "3b16d1cab",
+  "scope": [
+   "src/engine/building_arrival.py",
+   "src/engine/work_shift.py",
+   "src/ai/goals/opening_steps.py",
+   "src/engine/tactical.py",
+   "src/engine/scheduler.py",
+   "src/engine/work_wake.py",
+   "src/engine/tactical_threat.py",
+   "src/engine/need_pull.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "3b16d1cab"
+  ],
+  "pr_sha": "3b16d1cab"
+ },
+ {
+  "id": "N788",
+  "label": "negative",
+  "tree": "ba7aa11bd",
+  "scope": [
+   "src/engine/service_admission.py",
+   "src/observability/starvation_record.py",
+   "src/ai/goals/scorers.py",
+   "src/engine/building_services.py",
+   "src/ai/goals/ways.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "ba7aa11bd"
+  ],
+  "pr_sha": "ba7aa11bd"
+ },
+ {
+  "id": "N785",
+  "label": "negative",
+  "tree": "fe604fff2",
+  "scope": [
+   "src/ai/goals/live_record_route.py",
+   "src/core/strategic.py",
+   "src/systems/strategic_systems/intelligence.py",
+   "src/core/state.py",
+   "src/systems/strategic_systems/cognition_export.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "fe604fff2"
+  ],
+  "pr_sha": "fe604fff2"
+ },
+ {
+  "id": "N771",
+  "label": "negative",
+  "tree": "dc059c49e",
+  "scope": [
+   "src/domains/cooperation/providers.py",
+   "src/domains/cooperation/phase.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "dc059c49e"
+  ],
+  "pr_sha": "dc059c49e"
+ },
+ {
+  "id": "N753",
+  "label": "negative",
+  "tree": "3533fde71",
+  "scope": [
+   "src/engine/tactical_threat.py",
+   "src/engine/checkpoint.py",
+   "src/engine/tactical.py",
+   "src/core/state.py",
+   "src/ai/goals/present_threat.py",
+   "src/engine/combat.py",
+   "src/core/updates.py",
+   "src/ai/goals/scorers.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "3533fde71"
+  ],
+  "pr_sha": "3533fde71"
+ },
+ {
+  "id": "N714",
+  "label": "negative",
+  "tree": "e6a6a3e10",
+  "scope": [
+   "src/ai/goals/escalation.py",
+   "src/core/strategic.py",
+   "src/engine/pipeline_phases/capacity_enforcement.py",
+   "src/engine/cognition.py",
+   "src/engine/tactical.py",
+   "src/systems/strategic_systems/intelligence.py",
+   "src/systems/strategic_systems/detour.py",
+   "src/ai/goals/__init__.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "e6a6a3e10"
+  ],
+  "pr_sha": "e6a6a3e10"
+ },
+ {
+  "id": "N762",
+  "label": "negative",
+  "tree": "792a6b439",
+  "scope": [
+   "src/observability/reporting/history_query.py",
+   "src/engine/intent/action_intent.py",
+   "src/ai/goals/scorers.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "792a6b439"
+  ],
+  "pr_sha": "792a6b439"
+ },
+ {
+  "id": "N757",
+  "label": "negative",
+  "tree": "6e3ffea3f",
+  "scope": [
+   "src/systems/economy_systems/chests.py",
+   "src/systems/world_systems/quest_generator.py",
+   "src/systems/social_systems/appraisal.py",
+   "src/systems/quest_generator.py",
+   "src/systems/chest_system.py",
+   "src/cli/entry.py"
+  ],
+  "form": "tree audit at the merged commit",
+  "forbidden": [
+   "6e3ffea3f"
+  ],
+  "pr_sha": "6e3ffea3f"
+ }
+]
