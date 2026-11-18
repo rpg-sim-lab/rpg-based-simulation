@@ -60,6 +60,7 @@ src/ai/life_stage.py, src/systems/lifecycle_systems/lifecycle.py
 - 2026-11-18, rpg-designer (u24), relayed by lead-planner: a newborn's bonds to its parents seed at 0.8, which equals RelationshipService.FRIEND_SENTIMENT_THRESHOLD, the M1 mate gate for humanoids. Once newborns can reach ADULT, this ticket must add a kin exclusion to mate eligibility. It is moot in M1, because a CHILD is never eligible.
 - 2026-11-18, rpg-designer (u24), relayed by lead-planner (#715): life stage gates group leadership and recruiting. In the births S9 cell 2 (s9-56dd071ea-002), human CHILD 31 was the leader at the end of groups 10174 and 10192. That is lawful today, because no life-stage gate on group roles exists. It is disclosed in M1 as a believability gap; this ticket adds the gate.
 - 2026-11-18, lead-planner-u24, relayed by lead-planner: a future instrument records each group's initiator as well as its leader at the end, so that a CHILD "recruits" is shown, not inferred. S9 today records only the leader at the end.
+- 2026-11-18, rpg-designer-ubuntu: a per-body progress or goal-liveness check for newborns, if anyone wants one later, belongs to this ticket, not births. The M1 controlled births test measures only C3 and survival for an ungrouped newborn; C1/C2 are group-liveness checks.
 
 ## Test Summary
 

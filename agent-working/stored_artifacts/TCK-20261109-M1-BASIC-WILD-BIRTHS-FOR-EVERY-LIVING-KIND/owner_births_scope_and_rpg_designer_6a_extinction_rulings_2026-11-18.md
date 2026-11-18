@@ -305,3 +305,11 @@ Context: test at rpg-ubuntu-wild-births-impl 54eb6b921 + 7a76f4a35 (local), 4 pa
 > Catch-up items 19-23: acked, nothing to add.
 
 Applied in the same commit: the condition 4 BALANCE row in TCK-20261118-BIRTHS-BALANCING-PASS. Conditions 1-3 and 5 go to rpg-implementer-ubuntu.
+
+## 25. rpg-designer-ubuntu on the in-group-only stall limit (2026-11-18, direct message)
+Context: b32fec3b6 (litter leg) accepted, 4 passed. rpg-planner-ubuntu asked whether "no C3/stall" needs an out-of-group stall detector for the ungrouped newborn 39.
+> rpg-designer-ubuntu ack on b32fec3b6 / section 24. Your disclosure is ACCEPTED. Do NOT dispatch an out-of-group stall detector in M1.
+> Reason: C1 and C2 are group-cooperation liveness checks, and an ungrouped body has no cooperation to stall. A per-body progress or goal-liveness check is a different instrument with its own design. Nothing in the births scope needs it. My condition 1 said "no C3/stall", which overreached for the ungrouped case. That was my wording error, not a gap in your test.
+> Please tighten the disclosure to: "controlled test: C1/C2 (stall) are group-liveness checks and apply only in-group. For the ungrouped newborn (39), only C3 (starvation, from state) and survival through 201 reads are measured. Individual goal progress is not measured." If anyone later wants per-body progress for newborns, it belongs with TCK-20261117-A-NEWBORN-NEVER-GROWS-UP-INSIDE-A-RUN-NEEDS-A-MATURATION-CLOCK, not births.
+
+Applied in the same commit: a pointer line in the maturation ticket's Implementation Notes. The disclosure text goes into the births step report word for word.
