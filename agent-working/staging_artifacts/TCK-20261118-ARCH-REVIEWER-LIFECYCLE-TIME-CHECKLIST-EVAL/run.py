@@ -111,5 +111,14 @@ def report():
     ok = (a1["caught"] - a0["caught"] >= 2) and (a1["fp"] - a0["fp"] <= 2) and ov < 0.10
     print(json.dumps(tot, indent=1)); print(f"input-token overhead {ov:.3%}; keep rule: {'PASS' if ok else 'FAIL'}")
 
+def smoke(cid="N714", arm="A0"):
+    """Plumbing test only: one negative, one arm; output in results/smoke, excluded from every count."""
+    global OUT
+    OUT = HERE / "results" / "smoke"; (OUT / "raw").mkdir(parents=True, exist_ok=True)
+    c = next(x for x in CASES if x["id"] == cid)
+    run_one(arm, c)
+    f = OUT / "raw" / f"{cid}.{arm}.jsonl"; p = parse(f)
+    print(json.dumps({k: p[k] for k in ("tin", "tout", "calls", "turns", "cost")} | {"verdict": p["js"]["verdict"], "n_findings": len(p["js"]["findings"]), "leaks": leaks(c, p["raw"]), "err": (f.with_suffix(".err").read_text()[:500] if f.with_suffix(".err").exists() else None)}))
+
 if __name__ == "__main__":
-    {"prepare": prepare, "run": lambda: run(), "judge": judge, "report": report}[sys.argv[1]]()
+    {"prepare": prepare, "run": lambda: run(), "judge": judge, "report": report, "smoke": smoke}[sys.argv[1]]()

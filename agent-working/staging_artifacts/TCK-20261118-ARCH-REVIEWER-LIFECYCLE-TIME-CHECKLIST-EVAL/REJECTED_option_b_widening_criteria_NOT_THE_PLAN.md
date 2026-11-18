@@ -1,4 +1,4 @@
-# Draft selection criteria for option (b), widening positives. NOT APPLIED; needs owner approval first.
+# REJECTED OPTION (b): never applied, owner chose option (d). Kept only as a record. Not the plan.
 Qualifying commit: on origin/main, a merged PR whose subject names a defect fix in src/ (words fix, no longer, never, stale,
 leak, stall, loops), that closes a ticket describing a defect found AFTER an earlier merge, and where a single earlier PR can
 be named as the introducer from the ticket text itself (not from my reading of the code).
