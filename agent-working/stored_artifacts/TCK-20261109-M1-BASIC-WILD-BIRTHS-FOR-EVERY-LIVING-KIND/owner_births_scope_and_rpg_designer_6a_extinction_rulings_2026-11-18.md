@@ -449,3 +449,15 @@ Gap ticket id, lead-planner-u24 via lead-planner (2026-11-18): TCK-20261118-CAMP
 - Local on u24's rpg-planner-tickets-3 (e6874f6fc). It rides rpg-planner's next PR.
 - Scope: the campaign/runner sites; a restore-time check with a content A/B refusal test; a source-scan test over the non-test V2EntityBuilder sites with an allowlist; Bible/2.210/STRAT-352.
 - It was filed before the spawner finding. The EntityGenerator.spawn_* scope goes on it or on a sibling, depending on rpg-designer (u24)'s (A') vs (D') ruling. u24 confirms the final id and scope. The condition-1 tests stay held until then.
+
+## 34. rpg-designer (u24) AMENDS the section 33 condition-1 ruling after the spawner finding, via lead-planner-u24 then lead-planner (2026-11-18)
+> Your finding holds. It confirmed on 346c2dc78 that generator.py spawn_hero :140, spawn_monster :166, spawn_natural_creature_offspring :205, spawn_magical_demonic_entity :239 and spawn_humanoid_offspring :285 all build through V2EntityBuilder with no senses check, and that their callers run in M1 cells.
+> 1) Births takes (A'), REQUIRED before births merges:
+> - At content load, every species with a newborn_archetype must resolve a usable sense profile, or loading refuses with SenseProfileError. It fails before tick 0 in every process, however the mother came.
+> - KEEP the (D) compile-time planted test and the build_newborn backstop too.
+> - The resolver split needs rpg-planner (u24)'s OK on species_senses.py. lead-planner-u24 is asking for it now. Conditions already stated: a pure, unchanged move into src/content/sense_resolution.py; species_senses re-exports so no 02a caller changes; 02a tests (43 + 15) pass unchanged; no behaviour change; STRAT-352 path refs updated. Registry pins move with it, under sense_gated_detection.
+> 2) The spawn_* sites go on u24's PERC-02a gap ticket as a P1 law gap, HARD before Phase-3 measurement. They do NOT gate births once (A') lands.
+> 3) Disclosure: once (A') lands, NO spawner caveat. Keep only the restore line, citing TCK-20261118-CAMPAIGN-RUNNER-AND-RESTORED-BODIES-SKIP-THE-BUILD-TIME-SENSES-CHECK.
+> 4) OPEN, unchecked: whether spawner-made adults pass births' _candidates. Births' own-job read should report it.
+> HOLD the (A') build until I relay rpg-planner's OK. The (D) planted test and the backstop can proceed now.
+Note: (b) from section 33 PART 2, the different-species content-load refusal test, is part of (D) and is kept.
