@@ -523,3 +523,19 @@ Context: main moved to c505357b3 (#963, nav last_failure_reason; src/engine/patc
 > IF births must merge BEFORE #964 or the coin fix: run the same re-check at that head, drop the bar for whatever isn't on main yet, and say so in the S9.
 > On #963: gate-neutral held for existing bodies, but newborns are new bodies on the same path, so the re-check settles it.
 > u24 sequence: #964 (fresh gate pending), then the coin fix (lane C). I'll tell you as each lands. The re-check gets its own record set and GO from me.
+
+## 40. rpg-designer (u24) RULINGS on the re-check asks (1)-(3), via lead-planner-u24 then lead-planner (2026-11-19)
+Context: the GO 1 evidence block PASS is recorded on #715 6989160086. The approved kit has no V3/V6 rows and no coin or boss counter. Seed 42 adds a repeat pair, so the cell is 6 runs. Bar 4 is vacuous in frontier s42 (ENABLE_WORLD_BOSS_SPAWN is OFF outside ph9).
+> (1) Gate harness on the births PR head: ACCEPTED, with two conditions. The gate run's head must have the SAME TREE as the re-check head; name both shas and verify the tree hash. If births are OFF by default in the gate config, the gate rows show only that births don't break main; the births-on coin side comes from the counter in (3). Together they suffice.
+> (2) 6 runs: ACCEPTED, no kit edit. The s42 repeat pair joins the twins bar: each repeat hash must equal its first-run twin (HARD).
+> (3) New additive counter file: APPROVED IN PRINCIPLE. rpg-designer reads it in full and approves it at a sha before use. Requirements:
+>   a. Read-only: spied end hash == plain end hash in every cell.
+>   b. Total coin per tick = entity + building + corpse + ground + treasury (the RunLedger/conservation.py partition). V6 = coin_last - coin_first - declared, with declared taken FROM RunLedger, not recomputed. Plus a per-tick count of unexplained deltas, with rows.
+>   c. Boss count per tick both ways, side by side: boss.py's own check (post-#964) AND an independent state count (species == world_boss and alive). A disagreement is a finding.
+>   d. Positive controls before use, output kept: an injected +N coin -> V6 reads N; a state with 2 living bosses -> both counts read 2.
+>   e. Root-handler logging_errors with rows, the PINNED manifest check, the shared busy gate.
+>   f. Not vacuous: at least 1 coin-moving tick per cell.
+> BAR 4 (<= 1 living boss) is DROPPED from the births re-check. Record it as "vacuous, boss spawn OFF; at most 1 boss is #964's own-job bar on ph9". The counter still reports both boss counts: expect 0/0; any non-zero is a finding.
+> Cost flag (combat_engagement s42 +0.371 vs noise 0.023): REPORT-ONLY. It goes in the PR's limits list; if it persists at the final head, it becomes a perf ticket naming births as the cause.
+> ORDER, unchanged: #964 -> coin fix -> final resync head -> re-check (6 runs + counter) + gate harness on the same tree -> rpg-designer's recount.
+lead-planner: the counter file may be built now on the births branch, with no heavy runs. The positive controls (d) run only with lead's GO for the slot. The counter sha goes to lead, who relays it to u24 for rpg-designer's read.
