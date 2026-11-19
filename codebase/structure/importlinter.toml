@@ -152,6 +152,7 @@ ignore_imports = [
     "src.engine.pipeline_phases.guild_visit -> src.town.guild",
     "src.engine.pipeline_phases.lead_contradiction -> src.observability.events",
     "src.engine.pipeline_phases.paid_information -> src.systems.social_systems.appraisal",
+    "src.engine.pipeline_phases.resources -> src.world.risen",
     "src.engine.replay_manager -> src.certification.artifact_budget",
     "src.engine.scenario_runtime -> src.observability.event_recorder",
     "src.engine.scenario_runtime -> src.observability.events",
