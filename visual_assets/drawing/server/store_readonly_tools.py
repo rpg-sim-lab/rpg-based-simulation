@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from mcp.server.mcpserver.exceptions import ToolError
+
 from visual_assets.drawing import handoff
 from visual_assets.drawing.errors import AdapterError
 from visual_assets.drawing.server.app import mcp
@@ -31,7 +33,7 @@ def _safe(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
     except (AdapterError, StoreError) as exc:
-        raise ValueError(str(exc)) from None
+        raise ToolError(str(exc)) from None
 
 
 def _submit(handoff_id: str) -> dict:

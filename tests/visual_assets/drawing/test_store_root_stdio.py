@@ -36,7 +36,7 @@ def test_submit_candidate_stages_into_the_named_worktree_and_not_into_the_checko
     handoff_id = make_handoff(world)
     real_before = snapshot(store_config.QUARANTINE_ROOT) if store_config.QUARANTINE_ROOT.exists() else None
     result = call_served(world, "submit_candidate", {"handoff_id": handoff_id})
-    assert not result.isError
+    assert not result.is_error
     body = data(result)
     assert body["verdict"] == "PASSED" and (world.quarantine / f"{body['intake_id']}").exists()  # staged in the named worktree
     assert not (store_config.QUARANTINE_ROOT / body["intake_id"]).exists()  # and not in the real checkout's quarantine
@@ -48,7 +48,7 @@ def test_submit_candidate_stages_into_the_named_worktree_and_not_into_the_checko
 def test_every_store_tool_result_carries_the_root_label(world):
     for name, args in (("store_list", {"kind": "source"}), ("store_show", {"kind": "source", "id": "terrain_forest/r0001"})):
         result = call_served(world, name, args)
-        assert not result.isError, name
+        assert not result.is_error, name
         assert data(result)["store_root"]["source"] == "env" and data(result)["store_root"]["branch"] == "the-worktree-branch", name
 
 

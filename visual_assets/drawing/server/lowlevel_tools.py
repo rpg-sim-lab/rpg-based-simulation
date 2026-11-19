@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mcp.server.fastmcp.utilities.types import Image
+from mcp.server.mcpserver.utilities.types import Image
 
 from visual_assets.drawing import api
 from visual_assets.drawing.server.app import call, mcp

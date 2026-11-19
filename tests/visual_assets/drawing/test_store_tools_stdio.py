@@ -74,7 +74,7 @@ def test_submitting_a_handoff_gives_a_verdict_and_writes_only_the_quarantine(wor
     handoff_id = make_handoff(world)
     before = snapshot(world.catalog)
     result = call(world, "submit_candidate", {"handoff_id": handoff_id})
-    assert not result.isError
+    assert not result.is_error
     out = data(result)
     assert out["verdict"] == "PASSED" and out["findings"] == [] and out["handoff_id"] == handoff_id and out["intake_id"].startswith("in-")
     assert "human" in out["note"] and "/" not in "".join(v for v in out.values() if isinstance(v, str) and v is not out["note"])
@@ -95,7 +95,7 @@ def test_submitting_twice_returns_the_same_intake_and_writes_nothing_more(world)
 def test_a_tampered_handoff_is_quarantined_with_findings(world):
     result = call(world, "submit_candidate", {"handoff_id": make_handoff(world, tamper=True)})
     out = data(result)
-    assert not result.isError and out["verdict"] == "QUARANTINED"
+    assert not result.is_error and out["verdict"] == "QUARANTINED"
     codes = {f["code"] for f in out["findings"]}
     assert "SOURCE_HASH_MISMATCH" in codes and all(f["detail"] for f in out["findings"])
 
@@ -108,7 +108,7 @@ def test_a_tampered_handoff_is_quarantined_with_findings(world):
 def test_an_unknown_path_like_or_bare_id_is_refused_and_writes_nothing(world, bad):
     before = snapshot(world.catalog)
     result = call(world, "submit_candidate", {"handoff_id": bad})
-    assert result.isError and "/home/" not in text(result) and "/tmp/" not in text(result)
+    assert result.is_error and "/home/" not in text(result) and "/tmp/" not in text(result)
     assert snapshot(world.catalog) == before and not world.quarantine.exists()
 
 
@@ -116,7 +116,7 @@ def test_a_bare_candidate_id_is_refused_even_when_that_handoff_exists(world):
     handoff_id = make_handoff(world)
     candidate = handoff_id.split("--")[0]
     result = call(world, "submit_candidate", {"handoff_id": candidate})
-    assert result.isError and "handoff id" in text(result) and not world.quarantine.exists()
+    assert result.is_error and "handoff id" in text(result) and not world.quarantine.exists()
 
 
 def test_a_symlinked_handoff_directory_is_refused(world):
@@ -126,7 +126,7 @@ def test_a_symlinked_handoff_directory_is_refused(world):
     real.rename(moved)
     real.symlink_to(moved, target_is_directory=True)
     result = call(world, "submit_candidate", {"handoff_id": handoff_id})
-    assert result.isError and not world.quarantine.exists()
+    assert result.is_error and not world.quarantine.exists()
 
 
 def test_store_list_and_show_read_the_store_and_change_nothing(world):
@@ -136,7 +136,7 @@ def test_store_list_and_show_read_the_store_and_change_nothing(world):
     results = call(world, None, many=[("store_list", {"kind": "intake"}), ("store_list", {"kind": "source", "limit": 200}), ("store_list", {"kind": "artifact", "limit": 200}),
                                       ("store_list", {"kind": "release"}), ("store_show", {"kind": "intake", "id": intake_id}),
                                       ("store_list", {"kind": "intake", "limit": 1})])
-    assert all(not r.isError for r in results)
+    assert all(not r.is_error for r in results)
     listed, sources, artifacts, releases, shown, limited = (data(r) for r in results)
     assert [i["intake_id"] for i in listed["items"]] == [intake_id] and sources["count"] == af.REVISION_COUNT and artifacts["count"] == len(af.GENERATED) and releases["count"] == len(af.RELEASE_CANDIDATES)
     # the owner adopted terrain-v1 on 2026-10-05T18:17:03Z (34 sources with the forest's three: 22 terrain tiles + 9 border masks) and icons-key-v1 on 2026-10-06T15:21:47Z (14 icon sources) and icons-v2 on 2026-10-08T00:40:15Z (22 icon sources): 70 sources (more than the tool's default listing of 50, so the test asks for limit 200); the listing counts revisions, so the owner's seven r0002 revisions of 2026-10-08 make it 77; `build` covered only the 34 terrain-era ones, so 34 artifacts and `pilot/rc-0005` (the user approved both on 2026-10-06) joined rc-0001 to rc-0004 (5 candidates)
@@ -153,7 +153,7 @@ def test_store_tools_refuse_bad_kinds_ids_and_limits(world):
         ("store_show", {"kind": "intake", "id": "../x"}), ("store_show", {"kind": "source", "id": "ghost/r0001"}),
         ("store_show", {"kind": "release", "id": "main/latest"}), ("store_show", {"kind": "secrets", "id": "x"}),
     ])
-    assert all(r.isError for r in results)
+    assert all(r.is_error for r in results)
     assert not world.quarantine.exists()
 
 
@@ -165,14 +165,15 @@ def test_a_listing_is_bounded_even_with_many_intakes(world):
     assert json.dumps(page).count("in-") >= 3
 
 
-def test_tool_failures_are_plain_value_errors_carrying_the_coded_path_free_message():
-    """The helper's contract (the same convention as the drawing tools' `call`): a store or drawing refusal reaches the agent as a ValueError, not an internal exception."""
+def test_tool_failures_are_tool_errors_carrying_the_coded_path_free_message():
+    """The helper's contract (the same convention as the drawing tools' `call`): a store or drawing refusal reaches the agent as a ToolError (mcp 2.x hides the message of any other exception), not an internal exception."""
+    from mcp.server.mcpserver.exceptions import ToolError
     from visual_assets.drawing.server import store_readonly_tools as tools
     from visual_assets.store.errors import StoreError
 
     for fn, args, fragment in ((tools.store_show, ("intake", "../x"), "invalid_id"), (tools.store_list, ("adopt",), "unknown_kind"),
                                (tools.submit_candidate, ("..",), "handoff id looks like")):
-        with pytest.raises(ValueError) as err:
+        with pytest.raises(ToolError) as err:
             fn(*args)
         assert not isinstance(err.value, StoreError) and fragment in str(err.value)
         assert "/home/" not in str(err.value) and "Traceback" not in str(err.value)

@@ -364,7 +364,7 @@ def _run_test_mode() -> int:
 
 def _run_mcp_server() -> int:
     try:
-        from mcp.server.fastmcp import FastMCP
+        from mcp.server.mcpserver import MCPServer
     except ImportError:
         print(
             "ERROR: mcp package not installed.\n"
@@ -374,7 +374,7 @@ def _run_mcp_server() -> int:
         )
         return 1
 
-    server = FastMCP("knowledge-search")
+    server = MCPServer("knowledge-search")
 
     @server.tool()
     def search_docs(

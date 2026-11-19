@@ -66,7 +66,7 @@ def data(result) -> dict:
 
 
 def png_size(item):
-    assert item.type == "image" and item.mimeType == "image/png"
+    assert item.type == "image" and item.mime_type == "image/png"
     raw = base64.b64decode(item.data)
     assert raw[:8] == b"\x89PNG\r\n\x1a\n"
     return struct.unpack(">II", raw[16:24])

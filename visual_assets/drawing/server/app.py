@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from visual_assets.drawing.errors import AdapterError
 
-mcp = FastMCP(
+mcp = MCPServer(
     "aseprite-pixel-art",
     instructions=(
         "Draw small RGB pixel-art sprites (max 128x128). Every edit takes the sprite's current "
@@ -24,4 +25,4 @@ def call(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
     except AdapterError as exc:
-        raise ValueError(str(exc)) from None
+        raise ToolError(str(exc)) from None

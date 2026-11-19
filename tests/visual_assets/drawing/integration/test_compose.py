@@ -208,8 +208,8 @@ def test_lint_and_ascii_view_on_a_real_sprite(ws):
 
 @pytest.mark.needs_aseprite
 def test_register_exposes_exactly_the_documented_tools(ws):
-    from mcp.server.fastmcp import FastMCP
-    srv = FastMCP("t")
+    from mcp.server.mcpserver import MCPServer
+    srv = MCPServer("t")
     register(srv)
     assert set(srv._tool_manager._tools) == {
         "make_ramp", "shade", "dither", "stroke", "auto_outline", "remap_palette", "lint_sprite", "ascii_view"}

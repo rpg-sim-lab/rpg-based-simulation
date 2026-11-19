@@ -21,7 +21,7 @@ def test_exact_tool_list(tmp_path):
         for gate in ("adopt", "revoke", "build", "release", "gc", "verify", "activate", "delete", "approve", "publish"):
             assert gate not in name, name
     for name, tool in tools.items():  # and no tool takes a human decision as an argument
-        parameters = set(tool.inputSchema.get("properties", {}))
+        parameters = set(tool.input_schema.get("properties", {}))
         assert not parameters & {"approver", "approver_role", "confirm", "decided_at", "source_asset_id", "visual_key"}, (name, parameters)
     assert "NOT an adoption" in tools["export_handoff"].description
     desc = tools["apply_ops"].description
@@ -38,9 +38,9 @@ def test_bad_call_is_a_tool_error_carrying_the_adapter_message(tmp_path):
             return bad_name, bad_dim, missing
 
     bad_name, bad_dim, missing = run(go())
-    assert bad_name.isError and "name must match [a-z0-9][a-z0-9_-]{0,31}" in text(bad_name)
-    assert bad_dim.isError and "width must be an integer in [1, 128]" in text(bad_dim)
-    assert missing.isError and "no such sprite: ghost" in text(missing)
+    assert bad_name.is_error and "name must match [a-z0-9][a-z0-9_-]{0,31}" in text(bad_name)
+    assert bad_dim.is_error and "width must be an integer in [1, 128]" in text(bad_dim)
+    assert missing.is_error and "no such sprite: ghost" in text(missing)
     assert not (tmp_path / "ws" / "sprites" / "evil").exists()
 
 
@@ -54,5 +54,5 @@ def test_export_handoff_rejects_bad_requests_without_writing(tmp_path):
             ]
 
     for result in run(go()):
-        assert result.isError
+        assert result.is_error
     assert not (tmp_path / "ws" / "handoffs").exists()

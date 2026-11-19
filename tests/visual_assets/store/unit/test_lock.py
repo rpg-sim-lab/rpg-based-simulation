@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 
 from tests.visual_assets.store.unit.conftest import snapshot
 from visual_assets.store import cli, lock
@@ -232,7 +233,7 @@ def test_the_mcp_submit_takes_the_lock(env, monkeypatch):
         raise GateError("stop", "stop here")
 
     monkeypatch.setattr(tools.intake_api, "intake", fake_intake)
-    with pytest.raises(ValueError):
+    with pytest.raises(ToolError):
         tools.submit_candidate.fn("hf-x") if hasattr(tools.submit_candidate, "fn") else tools.submit_candidate("hf-x")
     assert seen == {"free": False}
 

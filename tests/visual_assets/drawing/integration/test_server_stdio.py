@@ -20,11 +20,11 @@ def test_stale_base_revision_is_a_tool_error(tmp_path):
             return created, first, stale, listed
 
     created, first, stale, listed = run(go())
-    assert not created.isError and data(created)["revision"] == "r0001"
-    assert not first.isError and data(first)["revision"] == "r0002"
-    assert stale.isError
+    assert not created.is_error and data(created)["revision"] == "r0001"
+    assert not first.is_error and data(first)["revision"] == "r0002"
+    assert stale.is_error
     assert "stale base_revision r0001; latest is r0002" in text(stale)
-    assert not listed.isError and "r0002" in text(listed)
+    assert not listed.is_error and "r0002" in text(listed)
 
 
 def test_preview_and_filmstrip_return_png_images_of_the_expected_size(tmp_path):
@@ -39,9 +39,9 @@ def test_preview_and_filmstrip_return_png_images_of_the_expected_size(tmp_path):
             return prev, film, bad
 
     prev, film, bad = run(go())
-    assert not prev.isError and len(prev.content) == 1 and png_size(prev.content[0]) == (64, 32)
-    assert not film.isError and len(film.content) == 1 and png_size(film.content[0]) == (3 * 16 * 2, 16)
-    assert bad.isError and "no such frame: 9" in text(bad)
+    assert not prev.is_error and len(prev.content) == 1 and png_size(prev.content[0]) == (64, 32)
+    assert not film.is_error and len(film.content) == 1 and png_size(film.content[0]) == (3 * 16 * 2, 16)
+    assert bad.is_error and "no such frame: 9" in text(bad)
 
 
 def test_new_structural_ops_work_over_the_protocol(tmp_path):
@@ -55,8 +55,8 @@ def test_new_structural_ops_work_over_the_protocol(tmp_path):
             return ok, last
 
     ok, last = run(go())
-    assert not ok.isError and (data(ok)["width"], data(ok)["height"]) == (8, 6)
-    assert last.isError and "cannot delete the last layer" in text(last)
+    assert not ok.is_error and (data(ok)["width"], data(ok)["height"]) == (8, 6)
+    assert last.is_error and "cannot delete the last layer" in text(last)
 
 
 def test_high_level_tools_work_over_the_protocol(tmp_path):
@@ -71,11 +71,11 @@ def test_high_level_tools_work_over_the_protocol(tmp_path):
             return ramp, bad, lint
 
     ramp, bad, lint = run(go())
-    assert not ramp.isError
+    assert not ramp.is_error
     body = text(ramp)
     assert "#808080" in body  # the base colour is kept in the ramp
-    assert bad.isError and text(bad)
-    assert not lint.isError and text(lint)
+    assert bad.is_error and text(bad)
+    assert not lint.is_error and text(lint)
 
 
 def test_export_handoff_over_stdio_writes_a_candidate_directory_and_nothing_else(tmp_path):
@@ -91,7 +91,7 @@ def test_export_handoff_over_stdio_writes_a_candidate_directory_and_nothing_else
             return ok, again
 
     ok, again = run(go())
-    assert not ok.isError and data(ok) == data(again)
+    assert not ok.is_error and data(ok) == data(again)
     result = data(ok)
     directory = tmp_path / "ws" / "handoffs" / result["handoff_id"]
     assert sorted(p.name for p in directory.iterdir()) == ["package.json", "preview.png", "source.aseprite"]
@@ -119,7 +119,7 @@ def test_export_handoff_then_submit_candidate_over_stdio_for_a_real_revision(tmp
             return exported, submitted
 
     exported, submitted = run(go())
-    assert not exported.isError and not submitted.isError
+    assert not exported.is_error and not submitted.is_error
     out = data(submitted)
     assert out["verdict"] == "PASSED" and out["findings"] == [] and out["handoff_id"] == data(exported)["handoff_id"]
     assert (catalog / ".quarantine" / out["intake_id"] / "intake_result.json").is_file()
@@ -134,7 +134,7 @@ def test_export_handoff_then_submit_candidate_over_stdio_for_a_real_revision(tmp
 
     tampered, listing = run(again())
     bad = data(tampered)
-    assert not tampered.isError and bad["verdict"] == "QUARANTINED" and bad["intake_id"] != out["intake_id"]
+    assert not tampered.is_error and bad["verdict"] == "QUARANTINED" and bad["intake_id"] != out["intake_id"]
     assert "SOURCE_HASH_MISMATCH" in {f["code"] for f in bad["findings"]}
     assert {i["intake_id"] for i in data(listing)["items"]} == {out["intake_id"], bad["intake_id"]}
     after = snapshot(catalog)
