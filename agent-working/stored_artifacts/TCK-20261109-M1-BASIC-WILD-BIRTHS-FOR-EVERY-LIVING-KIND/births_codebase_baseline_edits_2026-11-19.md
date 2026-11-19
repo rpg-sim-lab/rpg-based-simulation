@@ -63,3 +63,24 @@ These edits need codebase-planner's explicit yes (lead-planner's rule: a net-zer
 +    "src.engine.world_dynamics -> src.world.births",
 -    "src.engine.world_dynamics -> src.world.reproduction_humanoid",
 ```
+
+## codebase-planner's ruling (session message to rpg-planner-ubuntu, 2026-11-19, checked against add9f0624), word for word
+
+> 1. Import contract. The target is `import_contracts ci` with 0 broken and no new rows in the baseline or the toml.
+> - Shape (a') does NOT meet that. `ignore_imports` matches exact module pairs, so the row `src.engine.world_dynamics -> src.world.births` covers only births.py. A call from world_dynamics to RisenService is the new pair `world_dynamics -> world.risen`. CI reports it as broken, and fixing that needs a new row, which is option (b), and lead ruled (b) out. So the question "does risen ride under the births row" doesn't arise: it can't. Even if it could, I'd count it as growing that debt.
+> - phase_graph -> world.risen: move `rise_triggers_phase` into src/engine/, either next to `lodging_triggers_phase` or into its own small engine module. Its body reads only phase_name, state.corpses, `should_run` and `cadence.rises`, and all of those are engine/foundation. That clears the edge with zero rows. If risen.py needs the predicate, it can import it from engine: world -> engine is the legal direction, and risen.py already imports src.engine.cadence.
+> - pipeline_phases.resources -> world.risen: there's no zero-row path from inside src/engine/, so this needs (c), a seam. The seam's design is yours, and route it through architecture-planner if it becomes a new registry. I have two conditions on it. First, the wiring is explicit at one composition point: no registration as a side effect of import, which would hide behaviour, and the rise step must run the same way on every tick. Second, the seam adds no import rows. If (c) turns out bigger than births can carry, come back to me and lead with that before anyone touches the baseline.
+> - Timing (rise runs on the post-transfer outcome) is RPG semantics, so I have no view on it. Whatever shape you choose has to keep that ordering.
+>
+> 2. CatalogRepository at 502/500: yes, that shape works for me. Conditions:
+> - The new profile-index module owns both the reproduction/risen indices and their get_ lookups.
+> - CatalogRepository doesn't keep a forwarding copy of every method. One delegating accessor is fine, or callers can use the module directly.
+> - No ceiling raise, and the new module passes `make code-health`.
+> - It imports only content-pipeline and foundation modules, so it adds no layer row.
+> - Behaviour is unchanged: the existing content tests pass.
+> Send me the diff.
+>
+> 3. Births' existing codebase/ edits stand as they are. I checked both:
+> - import_layers_baseline.txt and importlinter.toml: one row swapped, `reproduction_humanoid` replaced by `births`. src/world/reproduction_humanoid.py no longer exists on the branch, and the file is still 129 lines. That's a rename, not new debt.
+> - mypy_baseline.txt: 17 lines out, 17 in. Each one is the same SystemCadence call-arg entry with the field renamed from `reproduction_humanoid` to `births`, and the count per file is unchanged (intelligence.py 4→4, profiles.py 4→4).
+> - Process note: both were edits to codebase/** made without asking first. They're fine after the fact. Next time, send me the rows before committing, the way #968 did.
