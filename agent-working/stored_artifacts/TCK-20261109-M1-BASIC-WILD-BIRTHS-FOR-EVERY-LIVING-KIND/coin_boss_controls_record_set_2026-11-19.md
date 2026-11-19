@@ -4,6 +4,7 @@ layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
+artifact_type: investigation
 phase: open
 date: 2026-11-19
 tags: []
