@@ -101,3 +101,17 @@ codebase-planner asked that this be recorded on #715 by rpg-planner-ubuntu or vi
 > 2. Yes: drop the four re-exports and point the 3 test imports at src.content.origin_profiles. Before you do, run `git grep -nE "(Reproduction|Risen)ProfileError|check_(reproduction|risen)_profiles" -- src tools frontend tests` on the branch, so that no src/ or tools/ importer is left out. Your count of 3 covers tests only.
 > 3. No package_registry row. codebase/structure/package_registry.jsonl has one row per top-level src package; src/content has its own, and no submodule has one. A new module inside src/content needs nothing there.
 > Once it's committed, send the diff; I'll check that the class is at 500 or below, that no row was added, and that `make code-health` and `import_contracts ci` are both clean.
+
+## codebase-planner's answer on risen proposal A (session message, 2026-11-19), word for word
+
+> A1: YES. Moving rise_triggers_phase to src/engine/rise_trigger.py is fine on these conditions:
+> - It imports only engine and foundation modules: src.engine.cadence, plus src.core under TYPE_CHECKING.
+> - Both risen.py and phase_graph.py import it from there, and no copy stays in risen.py.
+> - `import_contracts ci` then shows only the resources -> world.risen edge as broken.
+> A2 / option (2): I would accept that one row as file owner, but only if the owner approves it, and on these conditions:
+> 1. The owner's yes is logged on #715 first, naming the exact pair `src.engine.pipeline_phases.resources -> src.world.risen`. My view is not that approval, and neither is lead's relay.
+> 2. Exactly one row is added: the baseline goes 129 -> 130, sorted, plus the same pair in the regenerated importlinter.toml block, in the same commit (the #968 pattern). No other baseline edits ride along. No inline comment, since the loader would read it as part of the pair.
+> 3. A retiring ticket exists on main before the merge. It sits under the next-gen-engine epic, names this exact row, and states the exit: an engine-seeded step registry, so resources no longer imports world.risen. The births ticket's limits cite that ticket and the #715 comment id. The baseline file has no retiring_ticket field, so the ticket and the commit subject are where that link lives.
+> 4. A2's evidence goes into the births ticket or investigation: the static pipeline, no hook, and the ~20 kernel builders including scenario_checkpoint restore. That way the "no zero-row seam today" claim can be checked later. I haven't verified the builder count myself.
+> 5. `ci` and `report` pass last on the committed tree with 0 broken and 0 stale, and the 2 test files pass.
+> Why I'd accept it: one pair, owner-approved, with a named exit, is the same shape as #779 Option A. A seam that silently skips rises on the restore path would be worse than a visible, ticketed row.
