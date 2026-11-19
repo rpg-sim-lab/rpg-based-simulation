@@ -27,7 +27,7 @@ All 113 mechanisms, one row each, sorted by priority (`layer weight × transitiv
 | `quest_generation_sourcing` | entity | orphan | runtime | contradicted | 5 | 1 |
 | `race_archetype` | entity | done | static | observed | 5 | 1 |
 | `world_composition_assembly` | world | done | runtime | observed | 5 | 5 |
-| `inventory_trade_conservation` | world | done | static | observed | 4 | 4 |
+| `inventory_trade_conservation` | world | partial | static | observed | 4 | 4 |
 | `campaigns` | world | done | static | observed | 3 | 3 |
 | `diplomacy` | faction | done | static | observed | 3 | 1 |
 | `resolved_world_snapshot` | world | done | runtime | observed | 3 | 3 |

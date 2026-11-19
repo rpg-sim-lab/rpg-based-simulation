@@ -348,7 +348,7 @@ demographic signal, and this path already never *reads* the population-pressure 
 
 ## 6. Calamities & World Threats
 When the global `Maturity` and regional `Trauma` scores are sufficiently high, the simulation triggers "Macro Events."
-*   **Boss Spawns**: Unique, high-threat entities appear in traumatized regions. **Inert while the feature is deferred** (owner decision 14, 2026-10-05): all three branches (`BossService.check_for_boss_spawn`, `BossService.check_for_lair_spawn`, and the calamity boss in `CalamityService.process_world_dynamics`) spawn only when `ENABLE_WORLD_BOSS_SPAWN` is `ON` (default `OFF`). The code, gates and thresholds are unchanged; the calamity trigger still advances `last_calamity_tick` either way. Current play: calamity_intensity has no producer (ENV-06 not built) and is 0.0 in every region, so this does not trigger in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
+*   **Boss Spawns**: Unique, high-threat entities appear in traumatized regions. **Inert while the feature is deferred** (owner decision 14, 2026-10-05): all three branches (`BossService.check_for_boss_spawn`, `BossService.check_for_lair_spawn`, and the calamity boss in `CalamityService.process_world_dynamics`) spawn only when `ENABLE_WORLD_BOSS_SPAWN` is `ON` (default `OFF`). The code, gates and thresholds are unchanged; the calamity trigger still advances `last_calamity_tick` either way. Current play: calamity_intensity has no producer (ENV-06 not built) and is 0.0 in every region, so this does not trigger in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES). Every reader that looks for a world boss reads its SPECIES (`species_of(entity) == "world_boss"`), never its occupation: `BossService` spawns species `world_boss` with occupation `ancient_sentinel`, the calamity boss spawns species `world_boss` with occupation `world_boss`, and both are found by the threat decay's boss check (`ThreatService.process_threat_evolution`: a living, active boss keeps a region from calming) and by the flow-field fallback toward a WORLD_BOSS target (TCK-20261119-OCCUPATION-READS-COMPARED-WITH-A-NON-LIVING-SPECIES-ID-MISS-THE-WORLD-BOSS; before it, both readers matched the occupation `world_boss` and so missed a boss.py-spawned boss). Latent while the feature is OFF.
 *   **Raids**: Faction-based attacks on town centers or resource hubs.
 *   **Threat Evolution**: Monsters in high-hazard regions evolve to higher `Evolution Levels`, becoming deadlier and granting better rewards.
 
@@ -587,7 +587,7 @@ only social reads in births (Q18 is lifted for them alone); role, kind and occup
 read. **Current play:** nothing in play issues PROPOSE_MARRIAGE (07, Contract Kinds, Current
 play), so the marriage arm is never reached and the sentiment arm decides. This reverses the
 2026-08-29 decoupling of Marriage (idea 33) from Reproduction (idea 32); see
-`docs/guidelines/intentional_divergences.md` 2.215.
+`docs/guidelines/intentional_divergences.md` 2.250.
 
 **Closes the population-pressure feedback loop:** on a successful pairing, this path also nudges
 the birth region's `young`-bracket count by `+1` via `WorldUpdate.population_young_births_delta` —
