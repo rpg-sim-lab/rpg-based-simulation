@@ -570,3 +570,21 @@ Context: 25ca25400 (coin_boss_spy.py sha256 f6ecd68b…06e7, test d9c5c2be…f03
 > - The tests' asserts keep their meaning; update the test file only where it read private fields.
 > B: transport is an S2 backup push of rpg-ubuntu-wild-births-impl, with no PR. rpg-designer fetches the post-A commit, checks both sha256s itself, reads it, then approves at that NEW sha or asks for changes. After approval: the positive controls (coin:N, boss:K, and a never-fires control -> exit 6). rpg-designer reads their output before any real cell, and the controls also need my slot GO.
 lead-planner: do NOT push 25ca25400. Its S2 on #715 (6997236290) is marked superseded. Send lead the post-A sha, both file sums and the grep showing no RunLedger._* reads. Lead checks it and writes a fresh S2/S10 record on #715. The implementer then pushes exactly that sha: git push origin <sha>:refs/heads/rpg-ubuntu-wild-births-impl.
+
+## 43. rpg-designer (u24) RULINGS on the counter bundle (mode guard, runner, summarizer, coin-control criterion), via lead-planner-u24 then lead-planner (2026-11-19)
+Context: the counter was approved at 0746d078e. Mode answer: the kernel's run mode is the global ObservabilityConfig.get_mode(), read every tick (kernel.py:944-956), so the two cannot differ under build_kernel; the airtight form re-asserts OFF on every apply and at finish() (accepted). Bundle under review: 24c41fcd1 plus 5e83609a8 (summarizer same_cell and not_a_control). rpg-planner-ubuntu raised that the literal coin-control criterion ("exactly one unexplained row at the last tick == N") fails when the real run has its own unexplained rows, and proposed a relative form.
+> It ACCEPTS the RELATIVE coin-control criterion as a pre-data correction. It is stricter, not lower, and the controls stay on the same world as the real cells. ONE MUST-FIX comes with it:
+> TRUNCATION: the spy reports unexplained_rows[:200], the FIRST 200. If a real run has more than 200 unexplained rows, the last-tick row drops out of both lists, and a per-tick compare proves nothing. Fix with either:
+> - (i) in control mode, write the UNCAPPED unexplained_rows; or
+> - (ii) add last_tick_unexplained (the sum of unexplained at the last observed tick) to EVERY report, real and control.
+> FINAL coin:N PASS, all HARD:
+> - a. exit 0, and control_applied_count >= 1;
+> - b. control.final_hash == real.final_hash, same world, seed and ticks;
+> - c. control.v6 - real.v6 == N exactly;
+> - d. control.last_tick_unexplained - real.last_tick_unexplained == N exactly;
+> - e. control.unexplained_total_count - real.unexplained_total_count == (0 if the real run has a row at the last tick, else 1);
+> - f. rows before the last tick are equal: uncapped lists with (i), or capped lists only when both counts <= 200 with (ii). If capped and >200, c-e carry the proof and the summary says "per-tick compare capped".
+> boss:K stays as ruled, with exit 0.
+> BUNDLE EXTRAS: all accepted. --control-tick must NEVER be on a real run: the summarizer's "real file isn't a control's output" check must also refuse a real file with control_tick set. Exit 0 on controls: good. Spy/plain sharing world/seed/ticks: good, HARD.
+> rpg-designer reviews the final bundle sha in one pass: the spy diff against 0746d078e, then the runner and summarizer in full.
+lead-planner: bring the final sha, sums and line counts for S2/S10.
