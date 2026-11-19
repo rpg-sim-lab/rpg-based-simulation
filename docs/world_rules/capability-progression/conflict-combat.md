@@ -127,8 +127,8 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
     applying decision 47, no new ruling), which discloses its effect on attacks on people.
   - **Scope of the change, by milestone (decided by the owner directly, 2026-10-11; row 62 of the memo; completed in milestone 1 by CONFLICT-05).** In the
     hunting batch, only a kind with a diet in a faction declared wild dropped faction hostility and went by the appraisal. In milestone 1,
-    every non-people kind goes by its declared reason to fight (CONFLICT-05): the undead hate the living, a spirit guards a place, a troll
-    or dragonkin hunts by its diet and the appraisal. Faction is a reason to fight only between people-kinds (a species with the trait `keeps_coin_and_trades`, 2.103).
+    every non-people kind goes by its declared reason to fight (CONFLICT-05): the undead hate the living, a spirit or a dragonkin guards a place, a troll
+    hunts by its diet and the appraisal (a dragonkin declares no hunger, so it cannot hunt by its diet). Faction is a reason to fight only between people-kinds (a species with the trait `keeps_coin_and_trades`, 2.103).
     **Alternatives not taken:** every non-people kind at once in the hunting batch (the undead, slimes and spirits had no diet
     and would have ignored people until a drive existed); wild animals only, for good (monsters would stay enemies by a label).
 
