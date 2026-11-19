@@ -58,3 +58,30 @@ Drafted by rpg-planner-ubuntu, 2026-11-19, on lead-planner's request after S2 ch
 ## Deliverable
 - SHA256SUMS over the output, summary_controls.json, finish_trees.log and watcher.log.
 - rpg-designer reads the output before any real cell runs.
+
+## Result (run 2026-11-19, slot GO #715 6997699673; period n/a: planted)
+- Approvals:
+  - the spy and runner at 1f2ac1a7d (#715 6997586604);
+  - the record set as drafted (same record);
+  - the summarizer at 3d1a14a00, relayed by lead-planner.
+- Run: 09:54:23 to 09:55:42 (79 s). No watcher kill. RUNNER EXIT 0, FINISH_TREE EXIT 0.
+  - finish_tree.log: "CLEAN: /data/vboxuser/births-trees/1f2ac1a7d equals git archive 1f2ac1a7d4fbe759fed6383817577f59189b680a".
+  - Returncodes: real 0, control_coin_5 0, control_boss_2 0, control_never_fire 6.
+- Output dir: /data/vboxuser/births-runs/coin-boss-controls-1f2ac1a7d/controls/
+- Seals:
+  - SHA256SUMS: its self-line FAILED (the launch script hashed the file while it was being written, so the line is the empty-file hash); the other 9 files OK.
+  - SHA256SUMS.v2: added afterwards, excluding itself; all OK.
+  - rpg-designer accepted this as handled. The re-check script's find excludes SHA256SUMS*.
+- Summary: approved summarizer 3d1a14a00 (sha256 4e04e6b4…), run over a COPY of the 9 raw files in .../summary-3d1a14a00/, so the original seals stay untouched.
+  - verdict PASS (exit 0); void_reasons []; real_findings unexplained_total_count 0, boss_max 0/0/0.
+  - control_coin_5 PASS (f compared in full).
+  - control_boss_2 PASS.
+  - control_never_fire PASS.
+  - summary_controls.json sha256 be653f8dcfa1628eb1c40eb0e12d5d4dcbf0b283a15fda7ee15eaed2859f6e55, with its own SHA256SUMS (all OK).
+- rpg-planner-ubuntu's raw recount agrees:
+  - real: v6 0.0, 15 coin-moving ticks, 500 applies = 500 ticks.
+  - coin:5: v6 5.0, last-tick unexplained 5.0, count 1, same hash 8a04b8ac….
+  - boss:2: 2/2/2.
+  - never-fire: exit 6, applied 0.
+- LIMIT, accepted by rpg-designer: ledger_declared is 0.0 in every run (frontier s42's first birth is at t1410), so the declared-add path is not exercised by the controls. The 5000t real cell is its first live exercise, and a fault there errs to FAIL. The real-cell report gives ledger_declared and the count of entities_add with gold > 0. If newborns carry 0 coin, the record says "declared-add path not exercised live (newborn purses 0)", and that is not a fail.
+- rpg-designer recounts the controls from the raw files (sent by lead-planner over the bridge) before the real cells run.
