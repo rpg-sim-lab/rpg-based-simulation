@@ -51,6 +51,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
+- TCK-20261119-AN-ENGINE-STEP-REGISTRY-RETIRES-THE-PIPELINE-IMPORT-OF-THE-RISEN-SYSTEM (retires the one import-contract baseline row `src.engine.pipeline_phases.resources -> src.world.risen`; owner approval #715 7013039035; evidence in the investigation)
 
 ## Related Docs
 - docs/plans/systemic_world/roadmap.md (§12.3 milestone 1, §12.5 done criteria)
