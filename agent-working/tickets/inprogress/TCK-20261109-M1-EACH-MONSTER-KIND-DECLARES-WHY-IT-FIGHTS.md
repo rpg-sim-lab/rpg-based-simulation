@@ -84,6 +84,7 @@ Owner answers, #715 6985558474 (lead-planner, 2026-11-19), the recommended optio
 - Q7 (A): the same species is never a target, as relation does today.
 - Q8 (A): REPLACE. For any pair where either side is a non-people kind, the declared reason is the only hostility source; species_relations keeps people-people pairs only; a load-time check refuses a non-people entry; the monster entries are removed in the same change, each listed in the ticket with its current effect.
 - slime (wild_beast_pack, diet []): faction-judged until the code step (row 62 scope, 2.107 INTERIM); after it, no declared reason, so it only fights back (CONFLICT-05). Runtime camp slimes (spawn_monster) are covered the same way. A future slime archetype must declare a reason (load check).
+- OPEN, blocks the content step (rpg-designer FINDING, 2026-11-19, via rpg-planner (u24)): the owner-accepted text (conflict-combat.md:135) says 'a troll or dragonkin hunts by its diet', but dragonkin's need profile is elemental_stability (species.yaml:248; need_profiles.yaml:56-63, hunger 'none'). hunts_by_diet needs PREDATION, which needs hunger, so it can never fire; a dragonkin with only hunts_by_diet would only fight back. Options: guards_place (boss.py:260 spawns it as a place occupant) or a hunger need for dragonkin. Either may need the owner, since it touches owner-accepted text. rpg-designer rules before content.
 
 ## Durable state, lifecycle and clocks
 - Durable field: a guard's home tile (`guards_place` only), a coordinate on the body.
@@ -117,6 +118,7 @@ For a wolf or spider (and a wild troll) the entry is already moot on the `factio
 
 - 2026-11-19, rpg-designer via rpg-planner (u24): slime is the same rule at two times. Before the code step it is faction-judged (wild_beast_pack, amorphous_body diet [], row 62 and CONFLICT-03). After it, it declares no reason and only fights back (CONFLICT-05). The earlier "declare its reason to fight" wording was withdrawn by rpg-designer on 2026-11-19, via rpg-planner (u24).
 
+- 2026-11-19, rpg-designer via rpg-planner (u24): After step 5 (#965), the certification goblin (scenarios.py:74, fixture only) has keeps_coin True (species.yaml:63), so it is a people-kind under 2.103 for CONFLICT-05's people/non-people split. Step 5 gives runtime spawn_monster bodies their species profile, as compiled bodies already had (divergence 2.216, flag-gated or fixture-only).
 - 2026-11-19, cross-ticket dependency agreed by rpg-planner (u24) and rpg-planner-ubuntu: src/domains/cooperation/providers.py:111 (the are_entities_hostile call in get_candidates, ~23% of samples in perf-planner's SOLO before-profile, mixed 400, c505357b3) is owned by TCK-20261118-A-SUBJECT-WITH-A-STANDING-HELP-NEED-RE-DECIDES-SOLO-EVERY-TICK. SOLO lands first. Its scope guard keeps :111 as one are_entities_hostile call with the same RelationContext arguments and results, and inlines no faction or species logic there. The extraction rebases onto SOLO, and in the direct-faction-site list :111 becomes 'already a seam call; no change'.
 
 
