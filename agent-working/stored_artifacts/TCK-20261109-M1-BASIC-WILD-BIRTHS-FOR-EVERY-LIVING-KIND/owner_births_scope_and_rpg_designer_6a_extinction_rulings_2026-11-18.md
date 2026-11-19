@@ -539,3 +539,22 @@ Context: the GO 1 evidence block PASS is recorded on #715 6989160086. The approv
 > Cost flag (combat_engagement s42 +0.371 vs noise 0.023): REPORT-ONLY. It goes in the PR's limits list; if it persists at the final head, it becomes a perf ticket naming births as the cause.
 > ORDER, unchanged: #964 -> coin fix -> final resync head -> re-check (6 runs + counter) + gate harness on the same tree -> rpg-designer's recount.
 lead-planner: the counter file may be built now on the births branch, with no heavy runs. The positive controls (d) run only with lead's GO for the slot. The counter sha goes to lead, who relays it to u24 for rpg-designer's read.
+
+## 41. rpg-designer (u24) RULINGS on counter Q1 (RunLedger under OFF) and Q2 (boss columns), via lead-planner-u24 then lead-planner (2026-11-19)
+Context: RunLedger.observe runs only when recording is not OFF (event_recorder.py:426-427). boss.py's predicate is nested (boss.py:83-87). rpg-planner-ubuntu's claim that the boss columns were independent was withdrawn: spawn writes species="world_boss" and occupation="ancient_sentinel" (6e7d76ef2 boss.py:151-152), and #964 (1c5b0f074 boss.py:84-89) keys on species_of. Checked against origin/main c505357b3 (event_recorder.py:425-428, run_ledger.py:233-242, treasury.py:75) and 1c5b0f074 (boss.py:84-89). The coin partition is treasury.total_coin.
+> Q1: (A), on the SPIED arm only. (B) is rejected because it uses a private method and skips observe's live guard. (C) is rejected because it breaks the recording-OFF match. Conditions:
+> - The spy calls RunLedger.reset_run_state() + configure(True) ONCE at run start, in its own process only.
+> - It calls the REAL RunLedger.observe(prior, current, update) on each applied update, with exactly the kernel's objects, after application.
+> - The events observe returns are DISCARDED and never reach the recorder or the run's output.
+> - Spied end hash == plain end hash stays HARD.
+> - V6 = ledger coin_last - coin_first - declared, read at the end.
+> - CROSS-CHECK: the counter's own treasury.total_coin at the first and last tick must equal the ledger's coin_first and coin_last. A mismatch means the wiring is wrong and the cell doesn't count.
+> - Positive controls: +N coin injected gives the ledger V6 = N; a 2-boss state reads 2 in both boss columns.
+> - The spied arm is the non-cost arm; plain, control and main stay clean.
+> Q2: the cheap form, report-only, expected 0/0.
+> - Column 1: a VERBATIM copy of the post-#964 predicate, citing 1c5b0f074 boss.py:84-89 (species_of == "world_boss" and lifecycle.active and combat.alive). If #964's final head exposes a named check, import it instead and cite it.
+> - Column 2: a raw scan of state.entities, kind == "world_boss" and combat.alive, ignoring lifecycle.
+> - The record states: "the columns differ only on lifecycle.active; both read entity.kind, so not independent of the species field".
+> - OPTIONAL, recommended: column 3 = occupation == "ancient_sentinel" and combat.alive. It's the only count not reading kind, so it catches a kind-drifted boss. Report-only.
+> The withdrawal is accepted. The implementer writes the counter now, with NO runs. rpg-designer reads and approves it at a sha before the positive controls run, and those also need my slot GO.
+lead-planner: bring the counter sha to lead when it is ready.
