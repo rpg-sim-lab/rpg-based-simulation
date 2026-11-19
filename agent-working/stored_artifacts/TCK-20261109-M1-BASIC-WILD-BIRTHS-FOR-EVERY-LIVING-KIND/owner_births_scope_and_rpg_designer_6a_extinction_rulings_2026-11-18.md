@@ -558,3 +558,15 @@ Context: RunLedger.observe runs only when recording is not OFF (event_recorder.p
 > - OPTIONAL, recommended: column 3 = occupation == "ancient_sentinel" and combat.alive. It's the only count not reading kind, so it catches a kind-drifted boss. Report-only.
 > The withdrawal is accepted. The implementer writes the counter now, with NO runs. rpg-designer reads and approves it at a sha before the positive controls run, and those also need my slot GO.
 lead-planner: bring the counter sha to lead when it is ready.
+
+## 42. rpg-designer (u24) RULINGS on the counter at 25ca25400, via lead-planner-u24 then lead-planner (2026-11-19)
+Context: 25ca25400 (coin_boss_spy.py sha256 f6ecd68b…06e7, test d9c5c2be…f03) reads RunLedger's private _coin_first, _coin_last and _declared_coin. rpg-planner-ubuntu checked that tally_event is the same at the births base 6e7d76ef2 as at origin/main (run_ledger.py:357).
+> A: USE tally_event(). rpg-designer checked origin/main run_ledger.py:355-366: tally_event only builds a payload from the class fields and mutates nothing, and its timestamp doesn't matter because the event is discarded.
+> - The END read (coin_first, coin_last, declared_coin) comes from tally_event().payload.
+> - Per-apply declared = tally_event() before and after each observe: payload["declared_coin"] after minus before.
+> - Cost note: tally_event copies the per-tick population dict on every call, so its cost grows quadratically over 5000t. That is acceptable on the spied (non-cost) arm. If a pilot is too slow, come back to rpg-designer; don't silently switch back to private fields.
+> - ADDED HARD cross-check (exit-5 class): the sum of per-apply declared deltas == the end declared_coin.
+> - No RunLedger._* reads may remain: grep the file before sending the sha.
+> - The tests' asserts keep their meaning; update the test file only where it read private fields.
+> B: transport is an S2 backup push of rpg-ubuntu-wild-births-impl, with no PR. rpg-designer fetches the post-A commit, checks both sha256s itself, reads it, then approves at that NEW sha or asks for changes. After approval: the positive controls (coin:N, boss:K, and a never-fires control -> exit 6). rpg-designer reads their output before any real cell, and the controls also need my slot GO.
+lead-planner: do NOT push 25ca25400. Its S2 on #715 (6997236290) is marked superseded. Send lead the post-A sha, both file sums and the grep showing no RunLedger._* reads. Lead checks it and writes a fresh S2/S10 record on #715. The implementer then pushes exactly that sha: git push origin <sha>:refs/heads/rpg-ubuntu-wild-births-impl.
