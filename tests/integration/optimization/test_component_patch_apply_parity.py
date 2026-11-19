@@ -3,7 +3,7 @@ import pytest
 from src.core.state import (
     AuthoritativeState, EntityState, NavigationComponent, CombatComponent,
     BiologicalComponent, LifecycleComponent, StaminaComponent, StrategicComponent,
-    AttributeComponent, IdentityComponent, InventoryComponent, LifeStage
+    AttributeComponent, IdentityComponent, InventoryComponent, LifeStage, SocialBond, SocialComponent
 )
 from src.core.self_model import SelfModelBundle, KnowledgeModelComponent, KnowledgeFact, UnknownFact
 from src.core.updates import (
@@ -12,6 +12,7 @@ from src.core.updates import (
 from src.engine.cadence import SystemCadence
 from src.engine.apply import ApplyPath
 from src.engine.pipeline import AuthoritativeApplyPipeline
+from src.systems.social_systems.relationships import RelationshipService
 from src.engine.patches import extract_patches, NavigationPatch, CombatPatch, AttributePatch, IdentityPatch, SelfModelPatch
 
 def test_component_patch_apply_parity():
@@ -188,13 +189,15 @@ def test_parent_bond_updates_for_birth_apply_through_authoritative_path():
 
 
 def test_birth_commits_through_authoritative_apply_path(monkeypatch):
-    """The full StateUpdate produced by BirthService.process_births() -- new child entity plus both
-    parents' cooldown and reciprocal SocialBond updates -- must survive a full
-    ApplyPath.apply_generation() round-trip in a single tick (birth chance forced to 1)."""
+    """A birth is two applied updates: the conception at the check (the mother's PregnancyState, the father's cooldown) and, exactly at term, the newborn in
+    `entities_add` with both parents' cooldown and reciprocal SocialBond updates. Both must survive a full ApplyPath.apply_generation() round-trip. The chance is forced to 1
+    through a test profile value (never RNG patching); the shipped mate gate stays on and the pair has the friend leg (mutual sentiment at the imported FRIEND_SENTIMENT_THRESHOLD);
+    the term tick and the intervals are read from the profile, never a literal."""
     from src.systems.world_systems.generator import EntityGenerator
     from src.world import births
 
     real = births.get_catalog()
+    profile = real.get_reproduction_profile(real.species["human"].reproduction_profile)
 
     class _CertainCatalog:
         def get_reproduction_profile(self, profile_id):
@@ -205,42 +208,47 @@ def test_birth_commits_through_authoritative_apply_path(monkeypatch):
 
     monkeypatch.setattr(births, "get_catalog", lambda: _CertainCatalog())
 
-    parent_a = EntityState(
-        id=101, kind="human",
-        navigation=NavigationComponent(position=(10.0, 10.0)),
-        combat=CombatComponent(hp=100, max_hp=100, alive=True),
-        identity=IdentityComponent(role="CITIZEN", life_stage=LifeStage.ADULT),
-        lifecycle=LifecycleComponent(age_ticks=5000, max_age_ticks=20000, active=True),
-    )
-    parent_b = EntityState(
-        id=102, kind="human",
-        navigation=NavigationComponent(position=(10.5, 10.5)),
-        combat=CombatComponent(hp=100, max_hp=100, alive=True),
-        identity=IdentityComponent(role="CITIZEN", life_stage=LifeStage.ADULT),
-        lifecycle=LifecycleComponent(age_ticks=5000, max_age_ticks=20000, active=True),
-    )
-    state = AuthoritativeState(tick=100, seed=42, world_time=1000, entities={101: parent_a, 102: parent_b})
+    def adult(entity_id, position, friend_id):
+        return EntityState(
+            id=entity_id, kind="human",
+            navigation=NavigationComponent(position=position),
+            combat=CombatComponent(hp=100, max_hp=100, alive=True),
+            identity=IdentityComponent(role="CITIZEN", life_stage=LifeStage.ADULT),
+            lifecycle=LifecycleComponent(age_ticks=5000, max_age_ticks=20000, active=True),
+            social=SocialComponent(bonds={friend_id: SocialBond(target_id=friend_id, sentiment=RelationshipService.FRIEND_SENTIMENT_THRESHOLD)}),
+        )
 
-    generator = EntityGenerator(seed=42)
-    update = births.BirthService.process_births(state, generator)
+    check_tick = 90
+    state = AuthoritativeState(tick=check_tick, seed=42, world_time=1000, entities={101: adult(101, (10.0, 10.0), 102), 102: adult(102, (10.5, 10.5), 101)})
 
+    # The check: a conception, no newborn yet, applied through the authoritative path.
+    conception = births.BirthService.process_births(state, EntityGenerator(seed=42))
+    assert not conception.entities_add
+    (mother_id,) = [i for i, u in conception.entity_updates.items() if u.lifecycle and u.lifecycle.pregnancy_set]
+    father_id = 102 if mother_id == 101 else 101
+    conceived = ApplyPath.apply_generation(state, conception, next_tick=check_tick + 1, cadence=SystemCadence())
+    pregnancy = conceived.entities[mother_id].lifecycle.pregnancy
+    due = check_tick + profile.gestation_ticks
+    assert pregnancy.father_entity_id == father_id and pregnancy.conceived_tick == check_tick and pregnancy.due_tick == due
+    assert conceived.entities[father_id].lifecycle.reproduction_cooldowns[mother_id] == check_tick + profile.min_birth_interval_ticks
+
+    # The term: the newborn is in entities_add exactly at the due tick and commits through the same path.
+    at_term = AuthoritativeState(tick=due, seed=42, world_time=1000, entities=conceived.entities, next_entity_id=conceived.next_entity_id)
+    update = births.BirthService.process_births(at_term, EntityGenerator.for_state(at_term))
     assert len(update.entities_add) == 1
     child = update.entities_add[0]
-
-    new_state = ApplyPath.apply_generation(state, update, next_tick=101, cadence=SystemCadence())
+    new_state = ApplyPath.apply_generation(at_term, update, next_tick=due + 1, cadence=SystemCadence())
 
     result_child = new_state.entities[child.id]
     assert result_child.kind == "human"
-    assert result_child.lifecycle.parent_a_entity_id == 101
-    assert result_child.lifecycle.parent_b_entity_id == 102
-    assert result_child.lifecycle.birth_tick == 100
+    assert result_child.lifecycle.parent_a_entity_id == mother_id
+    assert result_child.lifecycle.parent_b_entity_id == father_id
+    assert result_child.lifecycle.birth_tick == due
     assert result_child.identity.life_stage == LifeStage.CHILD
+    assert new_state.entities[mother_id].lifecycle.pregnancy is None
+    assert new_state.entities[mother_id].lifecycle.reproduction_cooldowns[father_id] == due + profile.min_birth_interval_ticks
 
-    expiry = 100 + 12000
-    assert new_state.entities[101].lifecycle.reproduction_cooldowns[102] == expiry
-    assert new_state.entities[102].lifecycle.reproduction_cooldowns[101] == expiry
-
-    for parent_id in (101, 102):
+    for parent_id in (mother_id, father_id):
         bond = new_state.entities[parent_id].social.bonds[child.id]
         assert bond.familiarity == 0.8
         assert bond.sentiment == 0.8
