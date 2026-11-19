@@ -313,7 +313,8 @@ def test_wider_scope_numbers_pinned():
     # Merged at origin/main 346c2dc78: both moves apply, 372 + 2 (PERC-02a) + 4 (births) = 378, pinned from the check's own output.
     # 378 -> 379 on 2026-11-18 (TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND, senses (A')): +src/content/sense_resolution.py (the pure species_sense_profile resolver moved out of species_senses.py to break the load-time import cycle), cited under `sense_gated_detection`, from the check's own output.
     # Merged at origin/main 025be2faf: main moved 374 -> 376 (#968, +2); births adds 5 (+4 reproduction modules, +1 src/content/sense_resolution.py): 376 + 5 = 381, pinned from the check's own output.
-    assert wider["scope_files"] == 381
+    # 381 -> 383 on 2026-11-19 (TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND, births import-contract and CatalogRepository length rulings): +src/engine/rise_trigger.py (rise_triggers_phase moved out of src/world/risen.py), +src/content/origin_profiles.py (reproduction/risen typed errors and load checks moved out of repository.py); pinned from the check's own output.
+    assert wider["scope_files"] == 383
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -387,7 +388,8 @@ def test_wider_scope_numbers_pinned():
     # 265 -> 264 on 2026-11-18 (TCK-20261117-EACH-BODY-PERCEIVES-BY-ITS-SPECIES-SENSES-AND-SIGNALS-FOLLOW-THE-BODY, rpg-planner ok, S8, from the check's own output): src/engine/tile_distance.py is now bound (chebyshev_tile_distance, under `sense_gated_detection`).
     # 265 -> 264 on 2026-11-18 (TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND, from the check's own output): the check's own output after the four new modules were added and bound; the one-file drop was not decomposed further.
     # Merged at origin/main 346c2dc78: each side moved 265 -> 264 (births: 264 on its head; PERC-02a: 264 on main), the merged value is 263, pinned from the check's own output.
-    assert wider["unbound_files"] == 263
+    # 263 -> 264 on 2026-11-19 (TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND): src/content/origin_profiles.py is unbound (typed errors and load checks; no mechanism of its own); src/engine/rise_trigger.py is bound through corpse_rising; pinned from the check's own output.
+    assert wider["unbound_files"] == 264
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
