@@ -24,7 +24,8 @@ from src.engine.world_dynamics import _meat_decayed_events
 from src.observability.run_ledger import RunLedger
 from src.world import risen
 from src.world.corpse_goods import corpse_remains
-from src.world.risen import RisenService, rise_triggers_phase
+from src.engine.rise_trigger import rise_triggers_phase
+from src.world.risen import RisenService
 
 TICK = 60
 GOODS = [ItemStack(item_id="raw_meat", quantity=3), ItemStack(item_id="iron_sword", quantity=1), ItemStack(item_id="potion", quantity=2)]
