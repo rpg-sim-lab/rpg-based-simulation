@@ -131,12 +131,7 @@ def test_makefile_wires_mechanism_state_caller_check_target():
 
 def test_real_registry_findings_pinned():
     """[Load-bearing] Pins today's known finding set against the real, committed registry so any
-    drift is visible in CI. `genetics_aptitude`'s own `gated_without_flag_context` is a known,
-    understood low-confidence false positive: the real `ENABLE_REPRODUCTION_HUMANOID_PATH` flag
-    check happens several call-frames up (`engine/world_dynamics.py`), not within the 5-line text
-    window of the direct `GeneticsSystem` reference in `reproduction_humanoid.py` -- the check's
-    own textual-proximity heuristic has a real, expected blind spot for flag checks made at a
-    different layer than the call site. See agent-working/stored_artifacts/TCK-20260916-MECHANISM-ORPHAN-STATE-
+    drift is visible in CI. See agent-working/stored_artifacts/TCK-20260916-MECHANISM-ORPHAN-STATE-
     BATCH-VERIFICATION/investigation.md for the full disposition of every finding in that batch.
 
     2026-09-19: `trauma` briefly carried a same-day, same-session `orphan_with_callers` finding
@@ -247,7 +242,6 @@ def test_real_registry_findings_pinned():
     report = build_report(data)
     finding_keys = {(f.mechanism_id, f.check) for f in report.findings}
     assert finding_keys == {
-        ("genetics_aptitude", "gated_without_flag_context"),
         ("knowledge_model", "gated_without_flag_context"),
         ("opportunity_rumor_seeds", "gated_without_flag_context"),
         ("temporal_pressure", "gated_without_flag_context"),
