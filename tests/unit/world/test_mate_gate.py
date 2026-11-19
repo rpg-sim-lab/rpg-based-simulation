@@ -75,7 +75,7 @@ def test_a_none_gate_reads_no_social_state():
 def test_bond_needs_a_named_line_and_none_has_none_and_an_unknown_name_is_refused():
     with pytest.raises(Exception, match="friend|input"):
         _BOND.model_copy(update={"min_mutual_sentiment": "loyal"}).model_validate({**_BOND.model_dump(), "min_mutual_sentiment": "loyal"})
-    from src.content.repository import ReproductionProfileError, _check_gestation_and_litter
+    from src.content.origin_profiles import ReproductionProfileError, _check_gestation_and_litter
     with pytest.raises(ReproductionProfileError, match="disagree"):
         _check_gestation_and_litter("t", _BOND.model_copy(update={"min_mutual_sentiment": None}))
     with pytest.raises(ReproductionProfileError, match="disagree"):

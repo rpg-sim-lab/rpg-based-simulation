@@ -8,7 +8,8 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from src.content.repository import CatalogRepository, ReproductionProfileError
+from src.content.origin_profiles import ReproductionProfileError
+from src.content.repository import CatalogRepository
 from src.content.schema import ReproductionProfileDefinition
 
 _PROFILE = {

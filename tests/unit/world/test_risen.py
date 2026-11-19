@@ -9,7 +9,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from src.content.repository import CatalogRepository, RisenProfileError
+from src.content.origin_profiles import RisenProfileError
+from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
@@ -248,7 +249,7 @@ def test_the_shipped_content_declares_undead_rising_from_people_shaped_corpses()
 
 
 def test_the_content_refuses_a_species_that_declares_both_origins():
-    from src.content.repository import check_risen_profiles
+    from src.content.origin_profiles import check_risen_profiles
     repo = CatalogRepository()
     repo.load_all()
     repo.species["undead"] = repo.species["undead"].model_copy(update={"reproduction_profile": "humanoid_births"})
