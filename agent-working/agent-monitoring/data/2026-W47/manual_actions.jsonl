@@ -1,2 +1,3 @@
 {"ts":"2026-11-17T00:32:26.068695Z","category":"handover_recovery","source":"sample","session_id":"be7642cd-2801-45a3-b0ce-25b167f35adf","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-11-17T02:53:52.965431Z","category":"handover_recovery","source":"sample","session_id":"25b13793-fcb4-4015-946a-5358015207b8","session_role":"rpg-planner","batch":null,"count":1}
+{"ts":"2026-11-19T07:06:29.991947Z","category":"handover_recovery","source":"sample","session_id":"b2b91735-3c75-46b9-acdd-8f41f401b50a","session_role":"rpg-planner-ubuntu","batch":null,"count":1}
