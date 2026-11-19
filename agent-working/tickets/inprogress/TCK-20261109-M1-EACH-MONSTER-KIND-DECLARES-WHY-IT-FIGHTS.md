@@ -83,7 +83,7 @@ Owner answers, #715 6985558474 (lead-planner, 2026-11-19), the recommended optio
 - Q6 (A): attack permission is symmetric whenever either side's reason names the other (extends CONFLICT-03).
 - Q7 (A): the same species is never a target, as relation does today.
 - Q8 (A): REPLACE. For any pair where either side is a non-people kind, the declared reason is the only hostility source; species_relations keeps people-people pairs only; a load-time check refuses a non-people entry; the monster entries are removed in the same change, each listed in the ticket with its current effect.
-- slime: declare its reason to fight (wild_beast_pack, no diet).
+- slime (wild_beast_pack, diet []): faction-judged until the code step (row 62 scope, 2.107 INTERIM); after it, no declared reason, so it only fights back (CONFLICT-05). Runtime camp slimes (spawn_monster) are covered the same way. A future slime archetype must declare a reason (load check).
 
 ## Durable state, lifecycle and clocks
 - Durable field: a guard's home tile (`guards_place` only), a coordinate on the body.
@@ -115,7 +115,7 @@ Phase 1 (rule text) is accepted; see the owner answers under Assumptions. The co
 
 For a wolf or spider (and a wild troll) the entry is already moot on the `faction_hostile` path, which returns before the context is built (`hostility.py:63`); it still applies in `LegalityServiceV2._attack_permitted`. The code step re-lists each entry's effect measured, if the tier requires it.
 
-- 2026-11-19, rpg-designer via rpg-planner (u24): slime is an intended interim. It is in wild_beast_pack, but amorphous_body has diet [], so it stays faction-judged per owner row 62 and CONFLICT-03 until it declares a reason.
+- 2026-11-19, rpg-designer via rpg-planner (u24): slime is the same rule at two times. Before the code step it is faction-judged (wild_beast_pack, amorphous_body diet [], row 62 and CONFLICT-03). After it, it declares no reason and only fights back (CONFLICT-05). The earlier "declare its reason to fight" wording was withdrawn by rpg-designer on 2026-11-19, via rpg-planner (u24).
 
 - 2026-11-19, cross-ticket dependency agreed by rpg-planner (u24) and rpg-planner-ubuntu: src/domains/cooperation/providers.py:111 (the are_entities_hostile call in get_candidates, ~23% of samples in perf-planner's SOLO before-profile, mixed 400, c505357b3) is owned by TCK-20261118-A-SUBJECT-WITH-A-STANDING-HELP-NEED-RE-DECIDES-SOLO-EVERY-TICK. SOLO lands first. Its scope guard keeps :111 as one are_entities_hostile call with the same RelationContext arguments and results, and inlines no faction or species logic there. The extraction rebases onto SOLO, and in the direct-faction-site list :111 becomes 'already a seam call; no change'.
 

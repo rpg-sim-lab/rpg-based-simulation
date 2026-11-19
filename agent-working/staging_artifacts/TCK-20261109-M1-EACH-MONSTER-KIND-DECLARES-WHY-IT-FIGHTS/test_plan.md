@@ -19,6 +19,7 @@ Phase 1 is docs only: no test runs needed. The list below is for the code step (
 - Faction independence: the same monster in two different factions behaves identically (no faction label read). Property-only fixtures.
 - People side: people-kinds keep faction hostility among themselves (human vs bandit unchanged); a people-kind regards an aggressor monster per Q5.
 - Symmetric legality (CONFLICT-03): permitted both ways when either reason names the other; refused when neither does.
+- Runtime slime: A runtime-spawned slime (spawn_monster) next to a hero, neither targeting the other: hostility is False in both directions. After the hero strikes the slime, the slime may strike back.
 - Content load: a kind that declares no reason fails the check or is explicit about it; unknown reason value rejected.
 - Source scans: no production caller passes a defaulted night or tick; no call site outside the extracted hostility module asks the faction question for a monster (pins the 13 sites in investigation.md section 2).
 - Determinism: twin run hash spread 0.
