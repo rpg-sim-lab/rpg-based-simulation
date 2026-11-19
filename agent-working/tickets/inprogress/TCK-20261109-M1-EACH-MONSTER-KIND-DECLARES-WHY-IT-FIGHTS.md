@@ -114,6 +114,8 @@ Phase 1 (rule text) is accepted; see the owner answers under Assumptions. The co
 
 For a wolf or spider (and a wild troll) the entry is already moot on the `faction_hostile` path, which returns before the context is built (`hostility.py:63`); it still applies in `LegalityServiceV2._attack_permitted`. The code step re-lists each entry's effect measured, if the tier requires it.
 
+- 2026-11-19, cross-ticket dependency agreed by rpg-planner (u24) and rpg-planner-ubuntu: src/domains/cooperation/providers.py:111 (the are_entities_hostile call in get_candidates, ~23% of samples in perf-planner's SOLO before-profile, mixed 400, c505357b3) is owned by TCK-20261118-A-SUBJECT-WITH-A-STANDING-HELP-NEED-RE-DECIDES-SOLO-EVERY-TICK. SOLO lands first. Its scope guard keeps :111 as one are_entities_hostile call with the same RelationContext arguments and results, and inlines no faction or species logic there. The extraction rebases onto SOLO, and in the direct-faction-site list :111 becomes 'already a seam call; no change'.
+
 
 ## Test Summary
 
