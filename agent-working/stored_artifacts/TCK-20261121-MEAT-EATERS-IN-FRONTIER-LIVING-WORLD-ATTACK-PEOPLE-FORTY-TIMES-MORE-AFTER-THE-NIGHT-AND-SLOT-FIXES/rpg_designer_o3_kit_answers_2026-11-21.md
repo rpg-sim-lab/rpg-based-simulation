@@ -52,3 +52,13 @@ relay (lead-planner) of the designer's group-scope ruling, via lead-planner-u24.
 - WIRING PROOF required in the rerun preflight: the REAL RunLedger counter must EQUAL the spy's count of hits on people, PER GROUP.
 My attribution check, sent to u24: across all 20 saved gate reports and v2, the ONLY O3 row in any world is FLW `meat` (tied to #953/#954). So the extension has no member today, and the verdict is `meat` only. The per-group ledger-equals-spy proof is the test of my earlier finding that the m+p+p "non-person" label is suspect.
 ----- END -----
+
+## Follow-up: wiring-proof amendment (relayed 2026-11-21, word for word)
+
+----- RELAY -----
+relay (lead-planner) of the designer's amendment, via lead-planner-u24. It probably crossed your type-bug finding, which I've passed to u24.
+- The fixed spy keys every hit by the LEDGER's own key (attacker kind_group, attacker_person, victim_person, outcome), built with the SAME functions the ledger uses, not re-derived.
+- Rerun preflight proof: RunLedger count == spy count for EVERY key, in both arms. A key present on one side only is a wiring FAIL.
+- The kit also reports the preflight's m+p+p attackers by id with their person flag, so the conflict is explained before the heavy run. Your type-bug finding (int 1 vs "1"; human/goblin persons) answers that; put it in the kit note with the ids.
+- Then the final head and shas go through me to the designer for approval. I'll S2-push the final head.
+----- END -----
