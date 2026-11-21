@@ -28,3 +28,14 @@ Question (rpg-planner-ubuntu's reading, sent for confirmation): below 10%, the u
 ----- RELAY -----
 relay (lead-planner), the designer's answer via lead-planner-u24: YES, your reading is confirmed. Below 10% not-assessable, the share is REPORTED with the species named, and R5 decides on the assessed engagements only (>= 90% of them inside the active period). At >= 10% not-assessable, the seed is NOT CLEARED.
 ----- END -----
+
+## Follow-up: per-seed applicability of R1-R7 (pre-data ruling, relayed 2026-11-21, word for word)
+Relayed by lead-planner via lead-planner-u24; it only tightens. The group-scope question (judge `meat` only, or every O3 group) was sent to the designer at the same time and is NOT answered here.
+
+----- RELAY -----
+3) The designer's pre-data ruling (via lead-planner-u24; it only tightens):
+- A seed below 10 engagements is NOT exempt. R3 (<= 3 engagements per attacker per day), R4 (pair < 5), R6 (at >= 10 HITS) and R7 (always) are judged in EVERY seed, at any engagement count.
+- R2 and R5 are share rules and read NOT EVALUATED below 10 engagements. R1 holds by construction (diet grouping).
+- Run line: R1-R5 judged where they apply. If no NEW seed reaches 10, that part reads "R2/R5 NOT EVALUATED (n<10)".
+- Rebaseline: O3 is CLEARED only if R3, R4, R6 and R7 hold in every seed AND R2 and R5 hold wherever evaluated. Any miss = a bug candidate (attributed or pre-existing per the BASE rule), rows HELD. Not-assessable at >= 10% = NOT CLEARED, held.
+----- END -----
