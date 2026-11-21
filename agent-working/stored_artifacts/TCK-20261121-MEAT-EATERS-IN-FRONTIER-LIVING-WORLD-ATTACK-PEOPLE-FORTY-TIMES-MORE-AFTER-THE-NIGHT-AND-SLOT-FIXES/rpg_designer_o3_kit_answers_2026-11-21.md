@@ -21,3 +21,10 @@ Provenance: rpg-designer (u24) -> lead-planner-u24 -> lead-planner -> rpg-planne
 - Kit shas: to me, then to rpg-planner (u24) and the designer, before approval.
 - Ticket alignment to the brief: rpg-planner (u24) does it at its next edit.
 ----- END -----
+
+## Follow-up: R5 below the 10% threshold (relayed 2026-11-21, word for word)
+Question (rpg-planner-ubuntu's reading, sent for confirmation): below 10%, the unassessable share is reported and R5 decides on the assessed rest.
+
+----- RELAY -----
+relay (lead-planner), the designer's answer via lead-planner-u24: YES, your reading is confirmed. Below 10% not-assessable, the share is REPORTED with the species named, and R5 decides on the assessed engagements only (>= 90% of them inside the active period). At >= 10% not-assessable, the seed is NOT CLEARED.
+----- END -----
