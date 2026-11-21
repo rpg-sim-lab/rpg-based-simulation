@@ -15,7 +15,7 @@ tags: [testing]
 Lower the complexipy ceilings that the 8.3.0 rescore left with slack, and record that every complexipy bump needs a two-version score diff
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -64,8 +64,13 @@ Dependabot #981 bumps complexipy 8.0.1 -> 8.3.0, a minor version, so the major-o
 No simulation state. code_health_exceptions.jsonl is written only by `codebase.health` (registry.py).
 
 ## Implementation Notes
+- 2026-11-21, owner one-off (#715, via lead-planner): codebase-planner implements this by hand. The shared .venv carries complexipy 8.0.1 and ruff 0.17.0, so tighten/check ran from a scratch venv at the locked versions (complexipy 8.3.0, ruff 0.17.5, ast-grep-cli 0.51.3), pinned to cores 0-3.
+- `tighten` applies all accumulated slack, not only the rescore: on main 1708ba481 that is 107 rows lowered (complexipy 29, line_count 48, ruff 29, jscpd 1) and 26 rows deleted as gone (the gone rows counted on 11-20). There are 0 increases, 0 new rows, and no other field changes. Rows: 3543 -> 3517.
+- HOLD: the births branch (d3401ba43, behind main) would fail 2 of the lowered rows because it uses their current slack: `CatalogRepository.load_all` 161 > 158, and `src/core/state.py` module 1660 > 1653. RPG-first, so the push waits until births merges, and then `tighten` is re-run on that main; this commit is superseded then.
+- Doc note added to docs/guidelines/python_code_standard.md (two-version diff for every complexipy or ruff bump).
 
 ## Test Summary
+- `codebase.health check`: OK (0 new or worse among blocking rows; 4 report-only jscpd rows on main). `import_contracts ci`: 17 kept, 0 broken. tests/codebase -m "not slow": 546 passed (with basetemp outside the repo: a basetemp inside the worktree fails test_non_git_root_falls_back_to_directories, an environment artefact).
 
 ## Files Changed
 

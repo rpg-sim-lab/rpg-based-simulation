@@ -72,6 +72,13 @@ tighten` lowers ceilings and removes rows for debt you paid, `delete` removes on
 complexipy version bump needs `seed --force` (which keeps each surviving row's `reviewed`, `retiring_ticket` and `added_date`). The match key for each tool is documented in
 `codebase/health/findings.py`.
 
+Every complexipy or ruff bump, minor and patch included, is checked before it merges. Score `src/` with
+the old and the new version and diff the results per function or per file. A bump can change scores
+without changing the code: complexipy 8.0.1 to 8.3.0 lowered 9 functions (#981). A score that goes up
+blocks the bump until it is re-baselined with a stated reason. A score that goes down is followed by
+`tighten`, so the ceiling never sits above the code
+(TCK-20261121-TIGHTEN-COMPLEXIPY-CEILINGS-AFTER-THE-8-3-0-RESCORE).
+
 Where a rule allows a justified exception and also names a tool (E2, M1), the tool cannot read a
 plain comment. In new or changed code the exception is written as `# noqa: <code>` followed by the
 reason on the same line. This applies only to code you are writing; existing violations in `src/`
