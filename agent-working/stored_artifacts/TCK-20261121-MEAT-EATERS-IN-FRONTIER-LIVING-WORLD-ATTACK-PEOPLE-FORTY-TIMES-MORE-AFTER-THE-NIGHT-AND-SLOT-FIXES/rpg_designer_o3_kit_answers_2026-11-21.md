@@ -39,3 +39,16 @@ Relayed by lead-planner via lead-planner-u24; it only tightens. The group-scope 
 - Run line: R1-R5 judged where they apply. If no NEW seed reaches 10, that part reads "R2/R5 NOT EVALUATED (n<10)".
 - Rebaseline: O3 is CLEARED only if R3, R4, R6 and R7 hold in every seed AND R2 and R5 hold wherever evaluated. Any miss = a bug candidate (attributed or pre-existing per the BASE rule), rows HELD. Not-assessable at >= 10% = NOT CLEARED, held.
 ----- END -----
+
+## Follow-up: group scope (ruled, relayed 2026-11-21, word for word)
+Question (rpg-planner-ubuntu): judge `meat` only, or every O3 group?
+
+----- RELAY -----
+relay (lead-planner) of the designer's group-scope ruling, via lead-planner-u24. The designer inspected rpg_gate_metrics.py:396-411 at 87792e3e8: O3 rows are keyed by the EXACT attacker kind_group.
+- R1-R7 and the verdict apply to group exactly `meat`.
+- EXTENSION: any other O3 group whose row the attribution ties to #953/#954 gets the same R1-R7 verdict, judged separately per group; R1 then reads "every counted attacker is in that exact group". Untied groups are context only, with no verdict.
+- Until the attribution check lands, the kit reports EVERY O3 group in full.
+- The designer waits for the fixed head and does no 40-control run on e831b5d44.
+- WIRING PROOF required in the rerun preflight: the REAL RunLedger counter must EQUAL the spy's count of hits on people, PER GROUP.
+My attribution check, sent to u24: across all 20 saved gate reports and v2, the ONLY O3 row in any world is FLW `meat` (tied to #953/#954). So the extension has no member today, and the verdict is `meat` only. The per-group ledger-equals-spy proof is the test of my earlier finding that the m+p+p "non-person" label is suspect.
+----- END -----
