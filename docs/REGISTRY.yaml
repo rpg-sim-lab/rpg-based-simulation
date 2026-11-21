@@ -7986,6 +7986,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261121-TIGHTEN-COMPLEXIPY-CEILINGS-AFTER-THE-8-3-0-RESCORE.md
+  ticket_id: TCK-20261121-TIGHTEN-COMPLEXIPY-CEILINGS-AFTER-THE-8-3-0-RESCORE
+  title: Lower the complexipy ceilings that the 8.3.0 rescore left with slack, and
+    record that every complexipy bump needs a two-version score diff
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-21'
+  related_code_areas:
+  - codebase/baselines/code_health_exceptions.jsonl
+  - tighten
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261120-SUBJECT-LINK-DOES-NOT-LIFT-A-TICKET-THE-BRANCH-ALSO-EDITS-IN-TODOS.md
   ticket_id: TCK-20261120-SUBJECT-LINK-DOES-NOT-LIFT-A-TICKET-THE-BRANCH-ALSO-EDITS-IN-TODOS
   title: A ticket worked on a branch that also edits its todos/ file reads To do,
@@ -8013,6 +8027,39 @@
     src/systems/strategic_systems/intelligence.py (project completion)
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261120-CODE-HEALTH-MOVE-CARRIES-RENAMED-SYMBOLS-AND-PARTIAL-ROW-SETS.md
+  ticket_id: TCK-20261120-CODE-HEALTH-MOVE-CARRIES-RENAMED-SYMBOLS-AND-PARTIAL-ROW-SETS
+  title: '`codebase.health move` re-keys a symbol whose name changed, and moves the
+    rows whose findings moved when only some of a file''s rows did'
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-20'
+  related_code_areas:
+  - move_rows
+  - LikelyMove
+  - codebase/health/__main__.py
+  - tests/codebase/
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP.md
+  ticket_id: TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP
+  title: 'Twenty pyrefly errors on main are not in pyrefly_baseline.json: confirm
+    the 1.4.1 bump as the cause, then re-baseline with a reason per group or fix the
+    real ones'
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-11-20'
+  related_code_areas:
+  - codebase/baselines/pyrefly_baseline.json
+  - .github/workflows/test.yml (pyrefly step, report-only; testing's file, not edited
+    here)
+  artifact_files: []
+  tags:
+  - testing
+  - regression
 - type: ticket
   path: agent-working/tickets/done/TCK-20261119-DEPENDABOT-813-CI-FAST-LANES-EXIT-2-CAUSE.md
   ticket_id: TCK-20261119-DEPENDABOT-813-CI-FAST-LANES-EXIT-2-CAUSE
