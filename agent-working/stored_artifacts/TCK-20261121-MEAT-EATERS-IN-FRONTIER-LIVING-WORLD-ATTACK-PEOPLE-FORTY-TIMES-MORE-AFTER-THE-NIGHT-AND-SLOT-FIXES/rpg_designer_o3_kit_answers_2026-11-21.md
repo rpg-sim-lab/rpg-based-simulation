@@ -62,3 +62,9 @@ relay (lead-planner) of the designer's amendment, via lead-planner-u24. It proba
 - The kit also reports the preflight's m+p+p attackers by id with their person flag, so the conflict is explained before the heavy run. Your type-bug finding (int 1 vs "1"; human/goblin persons) answers that; put it in the kit note with the ids.
 - Then the final head and shas go through me to the designer for approval. I'll S2-push the final head.
 ----- END -----
+
+## Follow-up: person-flag normalisation controls (relayed 2026-11-21, word for word)
+
+----- RELAY -----
+relay (lead-planner), the designer's addition via lead-planner-u24, for the planted controls: a person attacker whose flag arrives as INT 1, and one as str "1", must BOTH be REJECTED as O3 by the KIT's own call path. Main's _is_wild_meat_eater(group, person) alone would ACCEPT int 1 (1 != "1"), so the control must go through the kit path, which normalises to the ledger key's string field before calling it. That proves the normalisation, so a refactor that brings the int back can't pass. The per-key ledger == spy proof in the rerun preflight stays the wiring proof. The designer waits for the committed head and the final shas.
+----- END -----
