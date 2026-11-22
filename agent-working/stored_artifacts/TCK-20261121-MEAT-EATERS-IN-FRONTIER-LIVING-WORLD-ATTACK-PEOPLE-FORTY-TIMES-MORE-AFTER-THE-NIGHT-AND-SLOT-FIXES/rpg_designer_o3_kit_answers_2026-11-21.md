@@ -270,3 +270,39 @@ STAGE 2: CHANGES (subject_trace_spy, subject_trace_run and their test only; no s
 
 impl-1 may build S1/S2 now on a new head, without running anything. Then: S2 push via me, shas to the designer, a stage-2-only diff review. If the designer's answer to (b) adds motive fields to stage 1, the stage-1 approval reopens.
 ----- END -----
+
+## rpg-designer withdraws the stage-1 approval: motive per engagement (M1/M2) and rules (c) (relayed 2026-11-22, word for word)
+
+Provenance: rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22. The governing draft is u24's `.claude/handover/drafts/rpg-designer-attack-motive-rows.md` (sha256 18ba3f60…, as relayed); this seat has the relay only.
+
+----- RELAY -----
+relay (lead-planner, rpg-designer via u24, governing draft .claude/handover/drafts/rpg-designer-attack-motive-rows.md on u24, sha256 18ba3f60…). The designer WITHDRAWS its stage-1 approval of bb32b19b2; nothing ran. Stage 1 must record motive. S1/S2 for stage 2 still stand and can ride the same new head. All smokes stay held until the M1/M2 head reaches the designer through me.
+
+Motive per ENGAGEMENT, first match, read on the PRIOR state of its first attack:
+1. DEFEND: the victim hit the attacker recently (tactical_threat.attacked_me_recently).
+2. OBJECTIVE: the attacker's active objective targets the victim.
+3. HUNT: hostility.relation(...) == PREDATION.
+4. HOSTILE: relation == FACTION_HOSTILE.
+5. UNCLASSED: none apply, reported with its inputs.
+No engine change and no stored motive field.
+
+M1 (person_attack_spy), on every attack row, raw inputs from the PRIOR state:
+- relation both ways (night = is_night(world_time), with that tick);
+- attacked_me_recently both ways;
+- the attacker's objective id, kind and target, and its project kind;
+- the task action and reason;
+- its movement mode before.
+M2 (person_attack_summary): a pure engagement_motive(first_row). Per motive and both arms: hits, engagements, kills, and the eaten share for HUNT. For EVERY group including 'none' as context, plus a motive x group table.
+Controls:
+- each class fires on a planted row;
+- DEFEND before HUNT: a prey that struck first gives DEFEND, one that struck back later stays HUNT;
+- UNCLASSED when none apply;
+- the Relation enum serialises by value;
+- twin hash equality with the spy calling relation() on the smoke. relation() reaches the perception gate, so this is the main non-perturbation risk; make that control strong.
+Rules (c):
+- TIED_GROUPS ("meat",) stays only as the trace's moved population.
+- Every rule result is also split by motive.
+- R1 becomes MOTIVE CONSISTENCY: every judged engagement has a motive, and a HUNT needs the attacker's diet able to eat the victim; a non-meat HUNT is a defect.
+- R2-R7 unchanged. All fixed before data.
+Path: build M1/M2 + S1/S2 on one new head, no run, then S2 via me, then the shas to the designer, then new smoke record sets and GOs, then the designer's review. The smoke1/run rename (a move to run-aborted-7074481677) is approved for when smokes resume.
+----- END -----
