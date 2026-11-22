@@ -72,6 +72,7 @@ O3 run is unaffected: its trees were EQUAL at its start and the file postdates i
   this ticket removes the reliance on that habit.
 
 ## Implementation Notes
+- Also fold into the same next-kit change (found in smoke 2 of kit 39859549b, 2026-11-22): `subject_trace_launch.sh:124` logs each process's END `wall=` as `now - T0` (the run's start), not the process's own time, so the second process reads wall=170s against 85.6 s in run_times.log. Cosmetic; the stop rules use T0 on purpose and are unaffected.
 
 ## Test Summary
 
