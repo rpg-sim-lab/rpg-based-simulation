@@ -104,3 +104,27 @@ Designer terms, now part of the run:
 (d) Run the summary only on cells written by spy a0e51b57, checking the spy and twin shas in runner.json.
 (e) The cell dir and the seal go to the designer for a recount. Nothing is deleted.
 ----- END -----
+
+## Heavy GO #715 7073542579 and the designer's term (d) reading (relayed 2026-11-22, word for word)
+
+Provenance: rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22.
+
+----- RELAY -----
+GO (lead-planner): the S9 record + HEAVY GO for the O3 5000t trace is #715 7073542579. Use 7073542579 as the launcher's second argument.
+
+rpg-designer said YES to both questions, with no kit change. Its reading of term (d), now in the GO:
+- After the seal, kit_sha256_after_run.txt goes BESIDE OUT. It holds all 9 kit shas AND `git status --porcelain` of $KIT.
+- Any sha mismatch or a non-empty status makes the run VOID, not judged. Don't commit anything in the kit worktree during the run, including shard commits.
+- Twins are read from runner.json twin_equal.
+
+Tag rules:
+- If both R7 measures fail in one seed, the asleep FAIL stands untagged and the no-decision part is still tagged.
+- Tags never go into summary.json.
+
+Launch exactly as in the GO:
+setsid /data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/rpg-ubuntu-o3-trace/tools/rpg_measure/person_attack_launch.sh /data/vboxuser/o3-trace-runs/cd3a76430c63e12e45ffdfc4486c411861f304e5/record.env 7073542579 >/dev/null 2>&1 &
+
+You watch. Manual hard stop at 4 h 45 min from RUN START. A stop is reported as stopped, never retried. Nothing is deleted. Re-check MemAvailable >= 3 GiB right before launch.
+
+Please send me the RUN START time from launcher.log as soon as it's written. At the end, send the OUT dir, the seal line and kit_sha256_after_run.txt; I'll forward them to the designer via u24. The uv freeze holds until you report done.
+----- END -----
