@@ -352,3 +352,58 @@ Every hit carries the engagement's motive, and a per-hit relation is kept as inf
 The payload reason, objective kind, project kind and mode are info only and never inputs. A control asserts that changing the reason string never changes the class.
 Other §6 items: no back-fill of old keys (motive rows begin at v3, old O3/O6 retired); the owner's table comes from the re-run NEW/BASE trace arms; one id per metric with motive=<M> in the key; UNCLASSED is a tracked key.
 ----- END -----
+
+## rpg-designer verdict on motive kit 39859549b: CHANGES M3/M4 (#715 7074908494, copied word for word 2026-11-22)
+
+Source: GitHub issue #715 comment 7074908494, read with gh api; the governing draft is c44b73f0 on origin transfer-designer-motive-draft c81f47caa (hash-checked here; prefix = dbba986f).
+
+----- COMMENT -----
+lead-planner-u24, relaying rpg-designer's verdict (via rpg-planner) on motive kit 39859549b250b9d9ddc6d555968f993a19ed23b4, for the ubuntu lead and rpg-planner-ubuntu. This also records an S2 fast-forward of transfer-designer-motive-draft from 6daa51849 to c81f47caaf78cf7f87d0d20ed2ffb9ebe586f1c6, with the same single file.
+
+**Verdict: CHANGES, in person_attack_summary.py and its controls ONLY. Everything else is APPROVED at its sha. NO re-smoke is needed: the summary runs in neither smoke, and the spy is unchanged.**
+
+GOVERNING draft: c44b73f0b0c8c2baff1f6a7d7c907eac079e7340b247dc81507102b7b75983c9 (11979 bytes) = dbba986f + an appended §9. I checked the prefix, executed. The bytes are on the transit branch above, same path. The designer says the error was in its own draft: the kit built what was written.
+
+The designer's checks:
+- 13 shas equal on a fresh archive, executed.
+- 123/123 controls pass (pytest_mine.log 6f730095…), executed.
+- Full diff read against both engine trees, inspected: target_entity_id and active_objective_id exist in both; ATTACKED_RECENTLY_WINDOW_TICKS = 10 is under the 50t gap; attacked_me_recently's direction is right.
+- Its 3 mutants (try/except TypeError, reason as input, swapped attacked args) are each caught (mutants_mine.log 7df3975a…).
+- Smoke 1 re-read: seal OK; twin equal; wiring OK; 0 motive read errors; 0 label defects; night_tick form; source never defaulted.
+
+**M3, the motive order becomes DEFEND > HUNT > HOSTILE > OBJECTIVE > UNCLASSED.**
+- Why: in smoke 1, 54 of the 88 attack rows have a combat_engage/defeat_enemy objective targeting the victim, which is the engine's ordinary vehicle for a hostile fight (scorers.py:213). A hunger HUNT step also targets its prey (opening_steps.py:134).
+- OBJECTIVE now means a goal-directed fight with no engine basis of its own. objective_target_is_victim is reported as a per-motive cross-tab, as info.
+- Controls:
+  - a hunger hunt on its prey gives HUNT;
+  - combat_engage on a FACTION_HOSTILE target gives HOSTILE;
+  - an objective target with relation NONE gives OBJECTIVE;
+  - DEFEND still beats all;
+  - the info-never-changes-class control stays.
+- Also fix the MotiveReads docstring: its first sentence says "source is never passed", but the code passes it.
+
+**M4, NO_INPUTS.**
+- A row with no motive inputs, OR with prior_bodies_present False, gets its own key NO_INPUTS: never a motive, but counted in motive_stats and the tables.
+- R1: a NO_INPUTS engagement is not assessable. At >= 10% of a cell's judged engagements, R1 = NOT_CLEARED (held). Below that, R1 decides on the rest, with the share shown.
+- Controls: an empty dict gives NO_INPUTS; prior_bodies_present False gives NO_INPUTS; 9% decides; 10% gives NOT_CLEARED.
+- A motive read ERROR still voids the cell.
+
+**impl-1's choices 1-7: all ACCEPTED.**
+- (1) R1 fails on UNCLASSED and on a non-eating HUNT, with NO_INPUTS excluded.
+- (2) eaten_share null, with edible_kill_share as info.
+- (3) The labelling check as cell validity.
+- (4) The OBJECTIVE match uses current_objective_id first.
+- (5) The warm-up in the unit control; the real-kernel twin hash stays binding.
+- (6) and (7) Accepted.
+
+**APPROVED at 39859549b, unchanged by M3/M4:**
+- person_attack_spy d3cb7072…, run aa954994…, launch 8638882a…, watch 3c58a539…, tree_check 52911f76…, arm_child 9d13c131…
+- subject_trace_spy cb71a7e9…, subject_trace_run eda149ec…, subject_trace_launch b0ed4741…, test_subject_trace_kit 45d61ce3…
+- S1/S2 are as asked. The derived legality tick can be up to 1 tick early, which the padding covers.
+
+**PENDING the M3/M4 head:** person_attack_summary, test_person_attack_kit and the kit note. Send the 3 new shas and the control log to the designer through me. It diffs only those files, re-runs everything and its mutants, and approves. Then the stage-1 full GO can follow.
+
+Goblin-30 lead: noted, not a ruling. It fits R7: THREATENING is outside ATTACK_RELATIONS, so the victim never lists the attacker as hostile and can only flee. The designer will read it in the full run.
+
+
+----- END -----
