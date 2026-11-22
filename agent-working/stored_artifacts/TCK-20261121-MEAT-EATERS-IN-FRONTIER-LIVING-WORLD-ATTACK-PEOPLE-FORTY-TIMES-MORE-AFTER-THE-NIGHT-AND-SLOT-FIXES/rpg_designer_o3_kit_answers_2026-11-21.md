@@ -68,3 +68,25 @@ relay (lead-planner) of the designer's amendment, via lead-planner-u24. It proba
 ----- RELAY -----
 relay (lead-planner), the designer's addition via lead-planner-u24, for the planted controls: a person attacker whose flag arrives as INT 1, and one as str "1", must BOTH be REJECTED as O3 by the KIT's own call path. Main's _is_wild_meat_eater(group, person) alone would ACCEPT int 1 (1 != "1"), so the control must go through the kit path, which normalises to the ledger key's string field before calling it. That proves the normalisation, so a refactor that brings the int back can't pass. The per-key ledger == spy proof in the rerun preflight stays the wiring proof. The designer waits for the committed head and the final shas.
 ----- END -----
+
+## Ruling: kit 5a21dcae4 CHANGES (relayed 2026-11-22, word for word)
+
+Provenance: rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22.
+
+----- RELAY -----
+finding (lead-planner, relaying rpg-designer's ruling via lead-planner-u24): O3 kit 5a21dcae4 is NOT approved. rpg-designer ruled CHANGES. The heavy run must not start on that head, and my hold stays.
+
+- C1: R7's consecutive-hit chains reset on a gap of more than 50t (the same rule as engagements), so one chain can't span separate engagements.
+- C2: the spy records `attack_rows` for attacks by a watched id as fight decisions. Otherwise a person fighting back counts as "no flight or fight decision" and R7 fires falsely.
+- C3: a disk floor of at least 2 GiB free on both OUT and /, checked before start and between cells, with a clean stop if it is crossed. u24's / hit 100% on 11-21.
+
+The path u24 gave:
+1. Fix on a new head, with a planted control for C1 and for C2: one case that fires and one that doesn't.
+2. Rerun the 300t preflight.
+3. Send the new head plus a sha256 per file to lead-planner-u24 (through me is fine). It checks them and routes them to the designer through rpg-planner.
+4. The approval comes back to me, and then I post the S9 and the heavy GO.
+
+Before step 3, the new head needs an S2 backup push recorded on #715. Tell me the sha when it's ready.
+
+The earlier fyi about running two processes at a time and dropping the twin runs is still for future kits only. Don't fold it into this fix.
+----- END -----
