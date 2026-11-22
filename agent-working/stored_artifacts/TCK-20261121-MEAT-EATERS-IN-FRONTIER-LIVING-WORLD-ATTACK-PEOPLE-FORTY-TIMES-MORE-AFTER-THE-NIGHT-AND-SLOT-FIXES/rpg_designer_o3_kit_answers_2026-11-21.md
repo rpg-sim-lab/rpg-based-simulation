@@ -245,3 +245,28 @@ relay (lead-planner, rpg-designer's amendment via u24). It settles the PENDING i
 - The attackers stay subjects for the whole padded window. A NEW victim engaged inside the padding is recorded as a row of that attacker but is NOT added as a subject. Subjects come only from derive_subjects on the stage-1 cells.
 - 14d74f9fa (spy dda1718a…) is a local step only. The designer approves only the final combined head, at its own shas.
 ----- END -----
+
+## rpg-designer's verdict on combined kit bb32b19b2: stage 1 APPROVED (conditional), stage 2 CHANGES (relayed 2026-11-22, word for word)
+
+Provenance: rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22. It may predate the owner's motive direction #715 7074514233.
+
+----- RELAY -----
+relay (lead-planner, rpg-designer's verdict on bb32b19b2 via u24). It may PREDATE the owner's motive direction, so the smokes stay HELD until the designer answers question (b).
+
+STAGE 1: APPROVED at the current shas (spy e920a5fe, summary 87a0f9e6, run aa954994, launch 8638882a, watch/tree_check/arm_child unchanged, note 06c85285, test b694450e), subject to the designer reading smoke 1. Designer evidence: 13 shas equal, 99/99 controls (log 555513f8…), its own stage-1 mutants all caught (fc2b5754…).
+- Gate for the stage-1 FULL GO: smoke 1's OUT is copied to a new u24 dir (a transit branch is fine) and the designer checks plain == spy hash, wiring OK, and rows on at least one non-person victim. If none occur in 300t, a statement saying so is enough, and the 5000t run is the reach.
+- Recount rule fixed now: on every stage-1 spy row, in_o3_group == (attacker_group == "meat") == (attacker_diet is exactly ["meat"]). A mismatch means a labelling defect: the cell is not judged and goes to testing. Make sure rows carry attacker_diet.
+
+STAGE 2: CHANGES (subject_trace_spy, subject_trace_run and their test only; no stage-1 file):
+- S1, the legality tick. A call whose context has no .tick is stored with in_window null, so it counts for every tick and meets reach falsely (the key site is combat_actions.py:56).
+  - Fix: tick = context.tick if present, else world_time + the offset (state.tick - state.world_time) from the apply wrapper's latest state. Record tick_source and the raw world_time, and filter on the tick. A non-constant offset → offset_drift, cell void. Reach counts only rows with a known in-window tick.
+  - Controls: the derived tick is right and dropped out of window; neither present raises inside the original call; out-of-window calls don't meet reach; drift voids the cell.
+- S2, every qualifying chain. hit_chains returns only the worst chain per victim (the designer's probe lost a 5-hit chain at t1000-1020 next to a 6-hit one at t3000).
+  - Fix: a pure helper listing EVERY no-decision run >= 5 and every asleep/lodged run >= 3 per victim (same gap > 50 reset), each with its own padded window and attackers.
+  - Controls: the two-chain case gives both windows and wolves; a 4-hit run gives nothing; a 51t gap makes two chains, a 50t gap one; the helper's maximum agrees with hit_chains.
+- impl-1's choices 1-3, 5 and 7 are accepted.
+  - 4: accepted as a wiring smoke only. Add a launcher preflight assert that the sealed run's kit_sha256_after_run.txt names spy e920a5fe… unless KIND=smoke. The smoke reports its own plain vs spy hash.
+  - 6: accepted, with a doc fix: attack_rows are attacks BY watched ids.
+
+impl-1 may build S1/S2 now on a new head, without running anything. Then: S2 push via me, shas to the designer, a stage-2-only diff review. If the designer's answer to (b) adds motive fields to stage 1, the stage-1 approval reopens.
+----- END -----
