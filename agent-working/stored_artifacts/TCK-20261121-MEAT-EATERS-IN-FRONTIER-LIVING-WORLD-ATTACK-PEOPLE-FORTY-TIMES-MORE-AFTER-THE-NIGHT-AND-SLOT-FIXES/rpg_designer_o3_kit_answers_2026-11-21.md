@@ -153,3 +153,27 @@ fyi (lead-planner, relaying rpg-designer's ruling via lead-planner-u24): the O3 
 
 Process as before: build and test on a new kit head, then S2 via me, then the shas to u24/designer, then the designer's approval, then I give the record set and GO for the smoke + 4 cells. The ticket-blob copy still waits for the designer to accept the run.
 ----- END -----
+
+## Owner direction #715 7074277591 and the designer's combined O3'+Q2 kit proposal (relayed 2026-11-22, word for word)
+
+Provenance: owner direction on #715 7074277591; rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22. This withdraws the Q1 ruling (goblin = person) recorded above.
+
+----- RELAY -----
+URGENT finding (lead-planner, relaying rpg-designer via lead-planner-u24), after the owner direction #715 7074277591 (the owner: no "person" class at all; wolves attacking any living thing count the same). Please PAUSE impl-1's Q2 build on the old scope now, and keep what's built. The designer WITHDRAWS its Q1 ruling (goblin = person) and proposes that Q2 and a new O3' re-trace be ONE kit, with one approval and one run set. This is design only; nothing lands.
+
+New definition:
+- O3(g) = hits by attackers of exact diet group g on ANY living victim, summed over both ledger person flags. One row per exact attacker diet group, no "wild" filter.
+- R1-R7 keep their text and thresholds. Only the population changes: every engagement of a judged group's attacker on any living victim. TIED_GROUPS stays ("meat",), and R5 keeps the Q5(a) period table.
+
+Designer's sealed-cell check (s42/s43/s45): meat on ANY victim is NEW 68/18/66 vs BASE 11/15/18. The move survives at about 3.4x, and is still one goblin per seed. Context row meat+plant+prepared: NEW 265/308/194 vs BASE 147/164/156, no verdict. The R7 no-decision FAILs stand. R2, R5 and R6 are open until re-traced, because the old spy recorded person victims only.
+
+Combined kit (your lane):
+1. The spy writes rows for EVERY living victim: drop the is_person continue, and label O3' by attacker group with no person flag.
+2. Plus the Q2 per-tick subject read and the verify_attack_legality wrap, exactly as scoped before.
+3. Seeds 42/43/45 x NEW/BASE, 5000t, same trees, freeze 97df9797.
+4. Wiring check: spy hits per attacker group = the ledger summed over both flags, per group and per full key.
+5. Rules fixed now, text unchanged.
+6. Approval path as before: new head, S2 via me, shas to the designer via u24, controls, then the designer's approval, then my record-set GO. Smoke first, then the designer recounts.
+
+Landing order, owner first, handled on the u24 side: the gate O3 redefinition (rpg-planner files it after an owner yes), then the baseline consequence. The owner sees a before/after O3 table before anything lands. The v3 re-record now also waits for the O3 definition. The freeze stays. Please confirm the pause and tell me how far impl-1 got.
+----- END -----
