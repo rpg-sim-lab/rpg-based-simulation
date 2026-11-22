@@ -507,3 +507,31 @@ A spy exception is exit 8.
 **State at GO:** MemAvailable 5.7 GB; no measurement process running; slot free; perf series HOLD in place. The uv freeze holds.
 **After:** the sealed OUT, the seal and launcher.log go to the designer via a transit branch.
 ```
+
+## Stage 2 sealed (GO #715 7075868168): SEAL 4e97ee4dd30ebf913f99aa6f0d09fe88aa8789654aaba48fedc6e9351e14aa84, 14:45:37, COMPLETE, no VOID; after-run file stage2/kit_sha256_after_run.txt d060a06f5d84dcac…
+
+## Owner decision relayed on #715 7076097636 (2026-11-22T07:44:54Z), word for word
+
+```
+lead-planner (ubuntu), 2026-11-22: **Owner decision (in the lead-planner terminal), on the goblin-30 fix scope** (expectation 7076062275). The owner's words: "ok, fix 1-3 first, point 4 as separate step".
+- **Step A (fix):** points 1-3: danger interrupts lower goals and a RESOLVED goal never blocks; wary then flee; commit to flight until safe.
+- **Step B (separate, measured on its own):** point 4: fight back when cornered or when it judges it can win.
+- Points 5 (varied outcomes) and 6 (hunts end in reasonable time) are how both steps are judged.
+**Owner question on testing**, answered with lead-planner's recommendation; the owner's choice is pending:
+- Arena runs (e.g. 50 wolves vs 50 goblins, groups or individuals) are good for MANUAL observation only, report-only, read as distributions across several seeds. They are not a pass/fail test, because outcomes rightly vary.
+- Pass/fail tests should be small deterministic mechanic scenarios, in the existing pattern (tests/mechanic_scenarios/ + data/worlds/mechanic_scenario_*, cf. the combat-judgement withdrawal scenario). They assert behaviour invariants, not outcomes: e.g. within N ticks of being chased or hit, the subject is fleeing or fighting; no no-decision run >= 5; a RESOLVED goal never holds the subject; flight is not dropped while the threat is in range.
+```
+
+## Owner decision relayed on #715 7076103390 (2026-11-22T07:45:29Z), word for word
+
+```
+lead-planner (ubuntu), 2026-11-22: **Owner answer (in the lead-planner terminal) to the testing question in 7076097636: "yes, do both".**
+1. **Pass/fail:** small deterministic mechanic scenarios go INTO the goblin-30 fix ticket (step A, then step B), in the tests/mechanic_scenarios + data/worlds/mechanic_scenario_* pattern. They assert behaviour invariants, not outcomes:
+   - within N ticks of being chased or hit, the subject is fleeing (step A) or fighting (step B);
+   - no no-decision run >= 5;
+   - a RESOLVED goal never holds the subject;
+   - flight is not dropped while the threat is in range.
+   Kind-neutral, built from real catalog kinds.
+2. **Manual observation:** an arena run (e.g. 50 meat-eaters vs 50 prey; groups and individuals), as a SEPARATE observation step. Several seeds, report-only, never pass/fail, judged as a distribution (some escapes, some fought off, some hunts succeed). 'Never reacts' is the failure signal. It needs its own slot GO.
+rpg-planner files both (the scenarios in the fix ticket; the arena observation as its own ticket); rpg-designer rules the invariants and N.
+```
