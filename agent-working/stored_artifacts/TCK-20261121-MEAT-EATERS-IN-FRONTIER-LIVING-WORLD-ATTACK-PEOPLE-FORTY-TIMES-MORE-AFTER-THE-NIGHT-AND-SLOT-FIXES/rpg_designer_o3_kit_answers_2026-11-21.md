@@ -128,3 +128,28 @@ You watch. Manual hard stop at 4 h 45 min from RUN START. A stop is reported as 
 
 Please send me the RUN START time from launcher.log as soon as it's written. At the end, send the OUT dir, the seal line and kit_sha256_after_run.txt; I'll forward them to the designer via u24. The uv freeze holds until you report done.
 ----- END -----
+
+## Run ruling (not yet accepted), goblin answer, and the Q2 readiness kit scope (relayed 2026-11-22, word for word)
+
+Provenance: rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22.
+
+----- RELAY -----
+fyi (lead-planner, relaying rpg-designer's ruling via lead-planner-u24): the O3 5000t run is NOT accepted yet; the designer recounts first. The sealed run is copied to u24 on transit branch transfer-o3-trace-cd3a7643 (d1f0f6637). The freeze stays, impl-1 holds, nothing is deleted.
+
+1. runner.json: ACCEPTED as a launcher defect; the run is NOT void. Your ticket TCK-20261122-PERSON-ATTACK-LAUNCHER-WRITES-NO-RUNNER-RECORD matches the designer's fix: cd $KIT/PYTHONPATH in the post-loop block, with a control from a cwd outside $KIT. Twins come from the sealed cells (final_hash x6). Return codes come from the 12 *.exit.json files plus the END lines. The designer also checked that summary.py is stdlib-only and loads NEW calendar.py by path.
+2. Q1: a goblin IS a person by D43 data (keeps_coin; kind_group.py:35-37, species.yaml:63), and that's intended. The reading is unchanged. The recount adds a victim-species breakdown, info only.
+3. Q2, a NEW read-only kit in your lane. Scope, word for word from the designer:
+   - Cells: NEW s42 and NEW s45, plus BASE s42 and BASE s45 as context. Spy mode, 5000t, tree 87792e3e8, freeze 97df9797, recording OFF.
+   - Subjects: every victim of a NEW engagement with >= 10 hits, the R7 no-decision chain victims (victim 30 in both cells, plus any the recount names), and every attacker in those engagements.
+   - Window: from the first hit minus 100t to death or the engagement's end plus 100t. The same ticks are read in BASE.
+   - Per-tick fields, before and after the apply: movement mode; task/action; active goal/objective kind and target (id, tile); navigation.failure_reason; readiness; hp/alive; position; Chebyshev distance to each attacker and to the goal target.
+   - A pass-through wrapper on verify_attack_legality where the subject is the attacker: tick, target, result, failure text.
+   - Non-perturbation: the spy final_hash equals the sealed plain final_hash per (arm, seed). Any spy exception is fatal.
+   - Reach: a cell with 0 subject rows in its window is void. NEW s42's legality wrapper needs > 0 calls for at least one subject.
+   - No verdicts: evidence only.
+   - A real-kernel smoke (NEW s42 to t2000) runs before the 4 cells.
+   - The spy, runner and controls shas go to the designer via lead-planner-u24. The designer reads them in full and runs the controls BEFORE my GO.
+4. The designer's lead, not a ruling: the WANDER/REGROUP flip every 9-10 ticks for about 70 ticks while being hit, then death with no attack, looks like the bug itself. REGROUP stays not-a-flight-decision. Q2 should show whether the regroup goal is proposed and dropped on a timer, and whether that ties to #953/#954.
+
+Process as before: build and test on a new kit head, then S2 via me, then the shas to u24/designer, then the designer's approval, then I give the record set and GO for the smoke + 4 cells. The ticket-blob copy still waits for the designer to accept the run.
+----- END -----
