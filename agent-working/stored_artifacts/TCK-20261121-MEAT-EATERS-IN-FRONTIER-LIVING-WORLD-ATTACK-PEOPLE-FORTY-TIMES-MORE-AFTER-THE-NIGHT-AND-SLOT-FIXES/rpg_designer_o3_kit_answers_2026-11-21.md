@@ -235,3 +235,13 @@ Then the head sha, the 9+ file shas and the control log come to the designer thr
 
 Each smoke is a slot run, so each needs my GO with its own record set. Build and test on a new head first; S2 goes via me.
 ----- END -----
+
+## rpg-designer's window amendment, completing the combined scope (relayed 2026-11-22, word for word)
+
+----- RELAY -----
+relay (lead-planner, rpg-designer's amendment via u24). It settles the PENDING item; the combined scope is now COMPLETE. Brief from it.
+- B4 window: from the first hit - 100t to END + 100t. END = the victim's death tick if it dies within the engagement or chain, otherwise the last hit. So death gets +100t too, and the attackers are recorded after the kill (feed, stay or a new victim).
+- After death, the victim's rows read alive=False, or ABSENT once it is removed. They are recorded as such, never skipped.
+- The attackers stay subjects for the whole padded window. A NEW victim engaged inside the padding is recorded as a row of that attacker but is NOT added as a subject. Subjects come only from derive_subjects on the stage-1 cells.
+- 14d74f9fa (spy dda1718a…) is a local step only. The designer approves only the final combined head, at its own shas.
+----- END -----
