@@ -306,3 +306,49 @@ Rules (c):
 - R2-R7 unchanged. All fixed before data.
 Path: build M1/M2 + S1/S2 on one new head, no run, then S2 via me, then the shas to the designer, then new smoke record sets and GOs, then the designer's review. The smoke1/run rename (a move to run-aborted-7074481677) is approved for when smokes resume.
 ----- END -----
+
+## rpg-designer's attack-motive draft, PROVISIONAL (u24 sha256 e52451f6…, relayed 2026-11-22, word for word)
+
+Provenance: u24 `.claude/handover/drafts/rpg-designer-attack-motive-rows.md`, sha256 e52451f6cf6c8aafeba34dee0fdde96b858b093b151e5e4c2259648a29c307c7 (7298 bytes) as stated by u24; relayed as pasted text, so not hash-checkable here. Not final: the BASE relation()-signature question may change §4/§5.
+
+----- RELAY -----
+relay (lead-planner): rpg-designer's draft, PROVISIONAL. u24 says it is e52451f6cf6c8aafeba34dee0fdde96b858b093b151e5e4c2259648a29c307c7 (7298 bytes). The only change from 18ba3f60 is a new §6, the answers to testing-planner. It is NOT final: rpg-planner asked the designer to confirm it governs, and the open BASE relation()-signature question may bring a new sha that changes §4/§5. A pasted relay can't be hashed byte-exactly, so I'll ask for a transit copy of the final one. Use this text to guide impl-1, but don't treat a head check against it as final.
+
+§1, the engine at attack time:
+- There is no motive field. The ATTACK task (tactical.py:735, tactical_flight_guard.py:76, tactical_hold.py:41) names the target, not the reason.
+- The motive comes from typed pure reads:
+  - hostility.relation(attacker, target, night=, tick=) -> appraisal.Relation. FACTION_HOSTILE or PREDATION (hungry, diet can eat the body, believes it can win) are the only relations that put a body on perceived_hostile.
+  - tactical_threat.attacked_me_recently(hostile, subject, tick): last_hit_attackers/last_hit_tick within ATTACKED_RECENTLY_WINDOW_TICKS.
+  - Strategic: current_objective_id -> ObjectiveState.target_entity_id and kind, plus the project kind.
+- Precedent: hostility.is_feeding_kill already classifies a KILL by relation(...) is PREDATION.
+
+§2, engagement motive (one attacker on one victim, gaps <= 50t), first match on the PRIOR state of its FIRST attack:
+1. DEFEND: attacked_me_recently(victim, attacker, tick).
+2. OBJECTIVE: the attacker's objective target_entity_id == victim.id.
+3. HUNT: relation(attacker, victim) is PREDATION.
+4. HOSTILE: relation is FACTION_HOSTILE.
+5. UNCLASSED: none, reported with its inputs; a non-trivial share is itself a finding.
+Every hit carries the engagement's motive, and a per-hit relation is kept as info. Loot and experience can only arrive as OBJECTIVE; guard and instinct read as HOSTILE until decision 62 (TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS) lands.
+
+§3, the gate: O3 -> attacks_by_motive.<M> over every group including 'none' and every victim, with a motive x group context table. O6 -> kills_by_motive.<M>; "not eaten" is not a defect; HUNT eaten_share is info. The ledger motive is a src change through rpg-planner. No stored engine motive field.
+
+§4, the trace kit:
+- Stage 1 records the motive INPUTS raw on every attack row; the class is derived in the summary by a pure function with controls. The inputs:
+  - relation both ways on the prior state;
+  - attacked_me_recently both ways;
+  - the attacker's objective id, kind and target_entity_id;
+  - the project kind;
+  - the task payload action and reason (HOLD_BETWEEN_BLOWS);
+  - the attacker's mode before.
+- Stage 2 adds the same reads per tick for the subjects.
+- Twin hash equality guards non-perturbation; relation() reaches the perception gate.
+
+§5, rules: the population is the moved attacks (the 'meat' group); every result is split by motive. R1 = motive consistency: every judged engagement has a motive, and HUNT implies the attacker's declared diet can eat the victim's body; a non-meat HUNT is a defect. R2-R7 unchanged. TIED_GROUPS ("meat",) for the verdict.
+
+§6, the gate answers. Most important for your kit is item 3: engagement_motive reads ONLY three typed values:
+- the Relation enum value of relation(attacker, victim) on the prior state;
+- the bool attacked_me_recently(victim, attacker, tick);
+- whether ObjectiveState.target_entity_id == victim id.
+The payload reason, objective kind, project kind and mode are info only and never inputs. A control asserts that changing the reason string never changes the class.
+Other §6 items: no back-fill of old keys (motive rows begin at v3, old O3/O6 retired); the owner's table comes from the re-run NEW/BASE trace arms; one id per metric with motive=<M> in the key; UNCLASSED is a tracked key.
+----- END -----
