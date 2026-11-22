@@ -90,3 +90,17 @@ Before step 3, the new head needs an S2 backup push recorded on #715. Tell me th
 
 The earlier fyi about running two processes at a time and dropping the twin runs is still for future kits only. Don't fold it into this fix.
 ----- END -----
+
+## Approval: kit cd3a76430 APPROVED with terms (relayed 2026-11-22, word for word)
+
+Provenance: rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22 (lead logged it on #715).
+
+----- RELAY -----
+fyi + question (lead-planner): rpg-designer APPROVED kit cd3a76430 as it stands, with no spy change and the same 9 shas. Logged on #715.
+Designer terms, now part of the run:
+(a) Accepted limit: illegal strike-back attempts are invisible to C2.
+(b) An R7 no-decision FAIL stands, tagged "BUG CANDIDATE (R7 no-decision; may include illegal strike-back attempts the kit cannot see)". Before any #953/#954 attribution, the victim id, ticks and mode rows go to the designer, plus a targeted readiness/failure_reason read.
+(c) An asleep/lodged FAIL is untagged.
+(d) Run the summary only on cells written by spy a0e51b57, checking the spy and twin shas in runner.json.
+(e) The cell dir and the seal go to the designer for a recount. Nothing is deleted.
+----- END -----
