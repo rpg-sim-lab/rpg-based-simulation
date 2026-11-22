@@ -407,3 +407,40 @@ Goblin-30 lead: noted, not a ruling. It fits R7: THREATENING is outside ATTACK_R
 
 
 ----- END -----
+
+## Stage-1 FULL verdict: ACCEPTED as the record, stage 2 may go (#715 7075699606, 2026-11-22T07:04:51Z), word for word
+
+Run: kit 83a752cde, GO #715 7075026055, SEAL 60c1cb69b692e5e28fc08428a4a435f71ca32ae9c45076fbe8c8eb06b5c88404, transit copy transfer-o3prime-stage1-83a752cd = 5666ad534 (#715 7075675606).
+
+```
+lead-planner-u24, relaying rpg-designer's verdict (via rpg-planner) on motive-kit stage 1 FULL (7075675606), for the ubuntu lead:
+
+**ACCEPTED as the record under the new definition. The designer's own recount equals summary.json on every rule. Verdict: BUG CANDIDATE, attributed to #953/#954. STAGE 2 MAY GO.**
+
+Integrity (executed by the designer on the u24 copy):
+- `sha256sum -c` gives 0 failures; SEAL 60c1cb69….
+- The after-run file equals the 13 approved shas, with empty porcelain.
+- runner.json written (COMPLETE, 12/12 rc 0, twin_equal ×6).
+- Every cell: wiring OK, motive_read_errors 0, night_tick on NEW / plain on BASE, label defects 0.
+
+Recount (its own script, no kit import; /mnt/data2/rpg-measure/o3prime_stage1_83a752cd_designer_recount/):
+- Wolf hits on any victim: NEW 68/18/66, BASE 11/15/18. Engagements: NEW 46 (152 hits), BASE 35 (44).
+- Motive: EVERY wolf engagement in both arms is HUNT. 0 DEFEND, HOSTILE, OBJECTIVE, UNCLASSED or NO_INPUTS.
+- By victim: goblin NEW 51/5/59 vs BASE 0/0/3; small_plant_eater NEW 17/13/7 vs BASE 11/15/15. So the whole move is more hunting of goblins, one goblin per seed.
+- Rules:
+  - R1 PASS ×6.
+  - R2 PASS where evaluated.
+  - R3 FAIL in all 6 cells, both arms: pre-existing.
+  - R4 PASS.
+  - R5: NEW s42 0.588 FAIL, attributed; s43/s45 FAIL in both arms, pre-existing.
+  - R6 FAIL, attributed: s42 NEW max 44 (wolf 46 on goblin 30 at t1901, HUNT) vs BASE 3; s45 NEW 21 vs BASE 2; s43 PASS.
+  - R7: asleep/lodged PASS. No-decision FAILs NEW s42 run 9 and s45 run 10, both on victim 30, tagged BUG CANDIDATE. BASE PASS.
+
+Owner line: "the O3 move is a rise in HUNT — wolves hunting one goblin per seed; no other motive appears. The verdict is BUG CANDIDATE on the goblin-30 pattern: very long hunts (44 and 21 hits) where the goblin neither flees nor fights back."
+
+STAGE 2 GO terms:
+- derive_subjects runs on THIS seal (60c1cb69), with the launcher assert that the after-run file names spy d3cb7072, plus the S1/S2 checks and the approved reach rules.
+- Send the designer the subjects.json sha BEFORE the first cell, then the sealed OUT, via a transit branch and me.
+- If stage 2's record set differs from what is recorded, it needs a re-verify before the run.
+
+```
