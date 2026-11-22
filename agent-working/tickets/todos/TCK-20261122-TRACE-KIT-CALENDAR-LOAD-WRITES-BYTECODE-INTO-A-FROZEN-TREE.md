@@ -74,6 +74,7 @@ O3 run is unaffected: its trees were EQUAL at its start and the file postdates i
 ## Implementation Notes
 - Also fold into the same next-kit change (found in smoke 2 of kit 39859549b, 2026-11-22): `subject_trace_launch.sh:124` logs each process's END `wall=` as `now - T0` (the run's start), not the process's own time, so the second process reads wall=170s against 85.6 s in run_times.log. Cosmetic; the stop rules use T0 on purpose and are unaffected.
 - Also fold in (rpg-designer's answer (b), relayed by lead-planner 2026-11-22): the `MotiveReads` class docstring in `tools/rpg_measure/person_attack_spy.py` (spy d3cb7072 at 39859549b, lines 90-93) says "``source`` is never passed", but the code passes `source_identity(entity)` and records it per row as `relation_source` / `relation_source_default`. Docstring-only; it stays as it is in the approved spy and is corrected in the next kit.
+- Also fold in (found 2026-11-22 before stage 2, lead-planner asked): the launchers' heavy-process check (`subject_trace_launch.sh:59-68` `heavy_running` / `HEAVY_WORDS`, and the same list in `person_attack_launch.sh`) names only RPG-measure modules, so it does not catch perf-planner's `/data/vboxuser/perf_runs/obs_kit/obs_cost_arm.py` on cpus 4-5 (its own regex tested on live pids 973826/973827: NOT caught). Next kit: also refuse when any other process is pinned to the measurement cpus, or add the perf kit's scripts to the list. Stage 2 relies on the GO's "no obs_cost_arm process" condition instead.
 
 ## Test Summary
 
