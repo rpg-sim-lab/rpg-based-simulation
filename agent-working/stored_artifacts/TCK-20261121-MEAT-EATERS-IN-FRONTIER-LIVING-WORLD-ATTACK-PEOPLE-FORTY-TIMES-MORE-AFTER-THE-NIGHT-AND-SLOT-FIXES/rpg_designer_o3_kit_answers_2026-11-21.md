@@ -177,3 +177,61 @@ Combined kit (your lane):
 
 Landing order, owner first, handled on the u24 side: the gate O3 redefinition (rpg-planner files it after an owner yes), then the baseline consequence. The owner sees a before/after O3 table before anything lands. The v3 re-record now also waits for the O3 definition. The freeze stays. Please confirm the pause and tell me how far impl-1 got.
 ----- END -----
+
+## rpg-designer's FINAL combined O3-prime + Q2 scope (relayed 2026-11-22, word for word)
+
+Provenance: rpg-designer -> lead-planner-u24 -> lead-planner -> rpg-planner-ubuntu, session message 2026-11-22.
+
+----- RELAY -----
+relay (lead-planner, rpg-designer's FINAL combined scope via lead-planner-u24). Record it and brief from it. ONE item is pending: whether the window end gets death +100t. I'll forward that one-word answer. Gate part A is for testing-planner and the owner, not your kit. C: verdict 7074244442 stays as evidence under the old definition; the stage-1 verdict becomes the verdict of record for O3'. The freeze stays, nothing is deleted.
+
+B. MEASUREMENT KIT: one head, one designer approval, two stages and two GOs, option (C).
+B1. Spy changes from cd3a76430:
+- rows for EVERY living victim (drop the is_person continue);
+- an O3' label = attacker_group in TIED_GROUPS, with no person flag read on either side;
+- the per-full-key spy == ledger check stays;
+- a new wiring check: O3' hits per attacker group == the ledger summed over both flags;
+- attack_rows and its truncation as before;
+- the legality docstring fix (combat_actions.py:56, combat.py:444).
+B2. Rules: R1-R7 text and thresholds UNCHANGED, TIED_GROUPS = ("meat",).
+- The population is every meat-attacker engagement on any living victim.
+- R5 uses the Q5(a) per-kind table, and the R7 no-decision tag is applied at read time.
+- All fixed before data.
+B3. STAGE 1, the O3' run:
+- 12 processes: NEW/BASE x s42/s43/s45 x plain/spy, 5000t, the same trees and freeze 97df9797, recording OFF.
+- The after-run kit sha file and the seal as before; the designer gives the verdict and recount.
+- This head also fixes the runner.json defect (cd $KIT + PYTHONPATH), with a control that runs the block from outside $KIT.
+B4. STAGE 2, the Q2 per-tick read:
+- Subjects come from the stage-1 SEALED cells through a pure derive_subjects(cells) in the kit, with controls.
+- A subject is a victim of a NEW meat engagement with >= 10 hits or of a NEW R7 chain (no-decision run >= 5 or asleep/lodged run >= 3), plus every attacker in those engagements or chains.
+- Windows: the first hit - 100t to death or end + 100t; the death padding is PENDING.
+- Cells: for each seed with >= 1 subject, the NEW spy cell plus the same-seed BASE cell, reading the same ids.
+- Stage 2 refuses to start unless sha256(stage-1 SHA256SUMS) == its seal. subjects.json is written and hashed before the first stage-2 process.
+- Fields:
+  - mode;
+  - task/action;
+  - active goal/objective kind and target (id, tile);
+  - navigation.failure_reason;
+  - readiness;
+  - hp and alive;
+  - position, plus Chebyshev distance to each attacker and to the goal target;
+  - plus every verify_attack_legality call with a subject as attacker (tick, target, result, failure text), passing the return through unchanged.
+- Non-perturbation: each stage-2 spy final_hash equals the stage-1 sealed plain final_hash per (arm, seed). Any spy exception is fatal.
+- Reach: a cell with 0 subject rows in its windows is void. In NEW s42 the legality-call count for subjects must be > 0.
+- Stage 2 gives no verdict; it is evidence only.
+B5. Controls:
+- a non-person victim row is recorded;
+- the label is identical for int 1, str "1" and an absent person flag;
+- the per-group wiring sum works in both arms;
+- derive_subjects on a planted set: a 9-hit engagement is NOT a subject, a 10-hit one is;
+- stage 2 aborts on a seal mismatch;
+- the legality wrap passes through True, False and an exception unchanged;
+- the runner.json block runs from outside $KIT;
+- all 66 existing controls, with any changed person-filter control named.
+B6. Before either GO:
+- a real-kernel 300t smoke of a stage-1 spy cell (NEW s42);
+- then a stage-2 smoke on NEW s42 to t2000, which reaches the t1901 chain.
+Then the head sha, the 9+ file shas and the control log come to the designer through me. It reads every changed file in full, runs the controls and its own mutants, and approves at a sha.
+
+Each smoke is a slot run, so each needs my GO with its own record set. Build and test on a new head first; S2 goes via me.
+----- END -----
