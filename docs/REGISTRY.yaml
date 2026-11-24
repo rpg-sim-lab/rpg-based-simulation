@@ -6772,6 +6772,17 @@
   - performance
   - architecture
 - type: doc
+  path: docs/plans/design_enhancement/performance_optimization/replay_write_path_design.md
+  title: 'Replay write path: where the 71.5 ms per tick is, and what can move off
+    the tick thread'
+  status: active
+  layer: performance
+  authority: P2
+  audience: developer
+  tags:
+  - performance
+  - observability
+- type: doc
   path: docs/plans/design_enhancement/performance_optimization/rpg_core_handoff.md
   title: Handoff — Performance track to the RPG-core sessions
   status: active
