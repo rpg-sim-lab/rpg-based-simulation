@@ -8,7 +8,7 @@ tags: [performance, observability]
 
 # Replay write path: where the 71.5 ms per tick is, and what can move off the tick thread
 
-**Status: DESIGN, for review. No `src/` change, no run made for this document.** It is read-only analysis of `main` 494098c9d. Baseline: the D4 result (replay on costs about 71.5 ms per tick, 2.8 times; #715 7077235935; ticket `TCK-20261122-WHAT-OBSERVABILITY-COSTS-THE-TICK-RECORDING-ON-VS-OFF-ON-MAIN`, "loaded host, pinned cpus 4-5", provisional).
+**Status: DESIGN. No `src/` change. Section 2 was measured on 2026-11-24 (section 2a); the hypothesis below holds.** It is read-only analysis of `main` 494098c9d. Baseline: the D4 result (replay on costs about 71.5 ms per tick, 2.8 times; #715 7077235935; ticket `TCK-20261122-WHAT-OBSERVABILITY-COSTS-THE-TICK-RECORDING-ON-VS-OFF-ON-MAIN`, "loaded host, pinned cpus 4-5", provisional).
 
 ## 1. The premise needs correcting before any design
 
@@ -42,6 +42,10 @@ One measurement, under kit v2, same conditions as D4 (the D4 world, seed 42, PRO
 - Remainder, C minus D, is event construction plus GIL contention from the worker.
 
 These arms **do not change replay bytes in the product**; they only attribute cost in an instrumented kit, so the determinism rule is not engaged by the measurement. A `py-spy` callee split of the replay-on arm is the cross-check (also needs a GO). Decision rule: if digest plus fingerprint are under about 60 percent of the 71.5 ms, the worker-side path (section 4, option C) matters; otherwise sections 3 and 4 options A and B matter.
+
+## 2a. Result of step 0 (2026-11-24; loaded host, pinned cpus 4-5, PROVISIONAL)
+
+7 arms, 2000 ticks, seed 42, final hashes all equal; result file `obs_attr_result.md` (kit v3). Replay on 178.4 ms; digest stubbed 104.1; digest and fingerprint stubbed 99.2; replay off 86.5. **The digest is about 74 ms (81 %) of the 92 ms replay cost; the fingerprint about 5 ms (noise); the remainder about 13 ms.** Hypothesis H holds for the digest and fails for the fingerprint. The cost growth over the run is the digest. Sections 3 and 4 below are read with that: the worker-side item W matters at most for the remaining 13 ms.
 
 ## 3. What would have to be true to move the digest and fingerprint off the tick thread
 
