@@ -22,9 +22,11 @@ Entities evaluate multiple "Concerns" and select the one with the highest calcul
 | **Tier 3: Social** | `social`, `grudge`, `bond` | Protecting allies or seeking revenge. |
 | **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle. |
 
+A completed or resolved objective carries no pull and never holds a subject against a present threat (owner point 1, #715 7076062275; AGENCY-07 and its 2026-11-22 amendments in `docs/world_rules/knowledge-agency/agency-decision.md`). Limits: this does not yet hold in code. A resolved objective can still pull a fleeing subject back toward it, and a need step's route can take a subject next to a present threat (two strict xfails on the free-meal branch); TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT fixes both.
+
 Night is the night half of the time of day (`calendar.is_night`: ticks 1800-2399 and 0-599 of each 2400-tick day); the sleep bias in `SleepScorer` and the routine sleep urgency read it, not the never-wrapping `world_time` (SURV-08 clock amendment, memo row 98 Q1; divergence 2.209).
 
-Perception is by the body's own senses (PERC-02): the perception gate reads the sense profile of the observer's species, scores it against what the observed body gives off (`emitted_signals`: visibility by size band; noise and vibration medium while moving (a move within the last `MOVING_WINDOW` = 3 ticks: any position change by the movement apply path, i.e. a step, a swap or a yield displacement, read from `navigation.last_moved_tick`), low while still, very_low while asleep or lodged; scent and life for a living body, none of life for undead and spirit bodies), and at night counts the observer's vision two levels lower unless its profile declares `night_vision`. A gate error is not perception. (divergence 2.210.)
+Perception is by the body's own senses (PERC-02): the perception gate reads the sense profile of the observer's species, scores it against what the observed body gives off (`emitted_signals`: visibility by size band; noise and vibration medium while moving (a move within the last `MOVING_WINDOW` = 3 ticks: any position change by the movement apply path, i.e. a step, a swap or a yield displacement, read from `navigation.last_moved_tick`), low while still, very_low while asleep or lodged; scent and life for a living body, none of life for undead and spirit bodies), and at night counts the observer's vision two levels lower unless its profile declares `night_vision`. A gate error is not perception. Every path that puts a body into a world refuses a body whose species has no usable sense profile with a typed `SenseProfileError`, before any tick: compile, spawn and archetype build, and checkpoint restore (`RestoredBodySenseProfileError`, with the `SenseProfileError` as its cause; it refuses an unknown species too, which at restore means content drift). The campaign episode and scenario-runner sites refuse a species in content with no usable profile; an unknown kind perceives with the baseline (2.210 item 3, fixtures); mid-run spawners are not yet checked (TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK). (divergence 2.210.)
 
 - Touch: every bodily kind feels a body that is next to it (distance 1 or less). This needs no light, no movement and no keen sense, and it is a sense and a signal like the others, not an exception to the gate.
 
@@ -165,7 +167,7 @@ status.
 ### Blockers (Problems)
 A `Blocker` is a reason why a goal cannot be achieved. The `BlockerKind` enum (`src/core/strategic.py`) defines the authoritative set of blocker kinds:
 
-*   **`access`**: A path is blocked, a location is unreachable, or navigation is oscillating. Congestion (too many entities in an area) is also reported as `kind="access"` with `subject="congestion"`.
+*   **`access`**: A path is blocked, a location is unreachable, or navigation is oscillating. Congestion (too many entities in an area) is also reported as `kind="access"` with `subject="congestion"`. Navigation failures reach blocker inference through `NavigationComponent.last_failure_reason`. Any action writer may set a failure code; ONLY a successful movement step clears it (`NavigationUpdate.failure_reason_clear`); an update with neither leaves it unchanged. A stale failure therefore never re-files an access blocker after the subject has moved on (TCK-20261117-A-NAVIGATION-FAILURE-REASON-IS-NEVER-CLEARED-AND-KEEPS-FEEDING-BLOCKER-INFERENCE). A move of any kind (the subject's own step, a swap, a yield displacement) leaves the reason clear; `InformationBeliefPhase` reads a non-None reason as a failed search for the lead whose subject the actor's objective targets, so a body that has just moved no longer emits `claim_failed_search`.
 *   **`material`**: Missing items, resource node unavailable, out-of-stock, or liquidity exhausted.
 *   **`inventory`**: No more physical space (slot or weight capacity exceeded).
 *   **`capability`**: Action or navigation is blocked due to entity capability limits (e.g., entity cannot perform the required action type).
@@ -413,7 +415,7 @@ future imitation-driven behavior.
   overtaken by a better candidate, is implicitly replaced (or cleared to `None`) on the next
   reconsideration.
 - **Imitation fidelity**: `RoleModelImitationService.compute_imitation_fidelity()`
-  (`src/strategy/role_model_imitation.py`) reads `entity.identity.properties["species_id"]` →
+  (`src/strategy/role_model_imitation.py`) reads the entity's species with `species_of(entity)` (= `kind`; the `properties["species_id"]` mirror was removed in M1 step 5) →
   `SpeciesDefinition.intelligence_tier` (landed by `TCK-20260831-SPECIES-INTELLIGENCE-TIER`) and maps
   `"high"` → `1.0`, `"low"` (or an unresolved species/tier) → `0.5`. Deliberately kept as a separate
   service rather than folded into `CapacityService.derive_profile` — see the Anti-Drift Notes in

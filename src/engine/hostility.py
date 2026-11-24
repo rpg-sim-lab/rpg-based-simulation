@@ -10,12 +10,13 @@ from typing import TYPE_CHECKING, Optional, Tuple
 from src.content_semantics.faction import (
     get_faction_id_str,
     get_faction_semantics_service,
-    get_species_id_str,
 )
 from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
+from src.core.species import species_of
 from src.engine.appraisal import Relation, appraise, perceives
 from src.engine.behavior_consumers import get_kind_properties
+from src.engine.tactical_threat import attacked_me_recently
 from src.engine.tile_distance import manhattan_tile_distance
 from src.entities.identity_resolver import (
     EntityIdentityResolver,
@@ -44,11 +45,17 @@ def is_engaged(entity: "EntityState", other: "EntityState") -> bool:
     return entity.task.payload.get("target_id") == other.id or other.task.payload.get("target_id") == entity.id
 
 
+def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[int]) -> bool:
+    """True when either hit the other within ``ATTACKED_RECENTLY_WINDOW_TICKS`` (``attacked_me_recently``, read both ways, so a fed attacker repositioning between blows still counts).
+    The victim's typed hit record only: no task is read, because an attempted attack always names its own target and would permit itself. A caller with no tick reads nothing."""
+    return tick is not None and (attacked_me_recently(entity, other, tick) or attacked_me_recently(other, entity, tick))
+
+
 def is_wild_creature(entity: "EntityState") -> bool:
     """True for a creature that eats and belongs to a faction of the wild alignment (an animal, not a people or a monster).
 
     Properties only: a body diet and the faction's alignment bucket, read from content; no kind list and no predator label."""
-    _, body = get_kind_properties(get_species_id_str(entity))
+    _, body = get_kind_properties(species_of(entity))
     if body is None or not body.diet:
         return False
     return get_faction_semantics_service().get_alignment_bucket(source_identity(entity)[0]) == WILD_ALIGNMENT
@@ -67,8 +74,8 @@ def faction_hostile(entity: "EntityState", other: "EntityState", source: Optiona
     context = RelationContext(
         distance=float(dist),
         combat_engaged=is_engaged(entity, other),
-        source_species=get_species_id_str(entity),
-        target_species=get_species_id_str(other),
+        source_species=species_of(entity),
+        target_species=species_of(other),
     )
     source_faction = (source or source_identity(entity))[0]
     try:
@@ -84,7 +91,7 @@ def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple
     "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, THREATENING, WARY or NONE."""
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
-    if get_species_id_str(entity) == get_species_id_str(other):
+    if species_of(entity) == species_of(other):
         return Relation.NONE  # a kind regards its own as neither prey nor danger (no cannibalism in M0)
     appraised = appraise(entity, other, night=night, tick=tick)
     if appraised is Relation.PREDATION and get_faction_id_str(entity) == get_faction_id_str(other):
@@ -107,11 +114,13 @@ def is_feeding_kill(state: "AuthoritativeState", attacker_id: Optional[int], vic
 
 
 def attack_allowed(attacker: "EntityState", target: "EntityState", faction_verdict: bool, *, night: bool, tick: Optional[int]) -> bool:
-    """Decisions 44 and 47: an attack the factions refuse (``faction_verdict`` False) is still permitted when the attacker is hunting the target
-    (PREDATION), or when the target is attacking the attacker and holds an attack relation to it (a creature may fight back against whatever
-    is hunting it). ``night`` (the caller's ``is_night(state.world_time)``) and ``tick`` (the caller's tick, which dates the signals the perception gate reads: a body that just moved reads moving) are required, so the legality of an attack judges perception by the same clock as the decision."""
+    """Decisions 44 and 47, CONFLICT-03: permission to attack is a fact about the PAIR and holds both ways. An attack the factions refuse (``faction_verdict`` False) is still
+    permitted when either party hit the other within the recent-hit window (a typed record read both ways, never a task) or EITHER party appraises the other as PREDATION: the hunter may strike what it hunts, and what is hunted may strike its hunter. The target's current task
+    never decides permission (a predator between blows carries no target, and its prey must still be allowed to hit back); whether the prey CHOOSES to strike is the decision
+    layer's. ``night`` (the caller's ``is_night(state.world_time)``) and ``tick`` (the caller's tick, which dates the signals the perception gate reads: a body that just moved reads
+    moving) are required, so the legality of an attack judges perception by the same clock as the decision."""
     if is_wild_creature(attacker) or is_wild_creature(target):
         faction_verdict = False  # decision 47: appraisal decides alone when a wild creature is on either side
-    if faction_verdict or relation(attacker, target, night=night, tick=tick) is Relation.PREDATION:
-        return True
-    return target.task.payload.get("target_id") == attacker.id and relation(target, attacker, night=night, tick=tick) in ATTACK_RELATIONS
+    if faction_verdict or recently_fought(attacker, target, tick):
+        return True  # a recent hit either way is a fact about the pair, the same from both sides
+    return Relation.PREDATION in (relation(attacker, target, night=night, tick=tick), relation(target, attacker, night=night, tick=tick))

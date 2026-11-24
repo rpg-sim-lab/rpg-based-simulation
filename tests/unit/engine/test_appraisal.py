@@ -19,6 +19,7 @@ from src.engine.hostility import perceived_hostile as _perceived_hostile, relati
 from src.engine.legality import LegalityServiceV2
 from src.content.common_knowledge_seed import seeded_knowledge
 from src.core.self_model import SelfModelBundle
+from src.core.species import species_of
 
 HUNGRY, SATED = 99.0, 0.0
 
@@ -54,7 +55,7 @@ def _entity(eid, species, pos, *, hunger=SATED, faction=None, payload=None, last
     # Two distinct, mutually non-hostile factions by default, so only the appraisal speaks (a faction never hunts its own).
     faction = faction or (Faction.NEUTRAL if eid == 1 else Faction.TOWN_COUNCIL)
     catalog = behavior_consumers._catalog
-    builder = (V2EntityBuilder(eid).kind("monster").location(*pos)
+    builder = (V2EntityBuilder(eid).kind(species).location(*pos)
                .identity(role=EntityRole.MONSTER, faction=faction, properties={"species_id": species})
                .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True)
                .lifecycle(active=True).biological(hunger=hunger)
@@ -163,7 +164,7 @@ def test_a_kind_never_hunts_its_own_species_whatever_its_faction():
     assert relation(hungry, same_kind) is Relation.NONE
 
 
-def test_prey_may_fight_back_against_what_is_hunting_it_but_not_start_a_fight():
+def test_prey_and_hunter_are_each_permitted_to_strike_the_other_whether_or_not_it_is_hunting():
     from src.content_semantics.relation import RelationContext
     context = RelationContext(combat_engaged=True)
     hunter = _entity(1, "meat_eater_medium", (10.0, 10.0), hunger=HUNGRY, payload={"target_id": 2})
@@ -171,7 +172,7 @@ def test_prey_may_fight_back_against_what_is_hunting_it_but_not_start_a_fight():
     assert _attack_allowed(hunter, prey, context) is True
     assert _attack_allowed(prey, hunter, context) is True  # counter-attack against its hunter
     idle = replace(hunter, task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
-    assert _attack_allowed(prey, idle, context) is False  # no un-engaged first strike
+    assert _attack_allowed(prey, idle, context) is True  # permitted: whether it strikes first is the decision layer's choice (Step B: only if it judges it can win), not a permission rule (CONFLICT-03)
 
 
 def test_a_hungry_wolf_gets_predation_on_the_plant_eater_as_compiled_from_content():
@@ -180,8 +181,8 @@ def test_a_hungry_wolf_gets_predation_on_the_plant_eater_as_compiled_from_conten
     from tests.helpers.scenario import compile_world
 
     state = compile_world("frontier_living_world", 42)
-    wolf = next(e for e in state.entities.values() if (e.identity.properties or {}).get("species_id") == "wolf")
-    eater = next(e for e in state.entities.values() if (e.identity.properties or {}).get("species_id") == "small_plant_eater")
+    wolf = next(e for e in state.entities.values() if species_of(e) == "wolf")
+    eater = next(e for e in state.entities.values() if species_of(e) == "small_plant_eater")
     x, y = wolf.navigation.position
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=HUNGRY))
     eater = replace(eater, navigation=replace(eater.navigation, position=(x + 2.0, y)))
