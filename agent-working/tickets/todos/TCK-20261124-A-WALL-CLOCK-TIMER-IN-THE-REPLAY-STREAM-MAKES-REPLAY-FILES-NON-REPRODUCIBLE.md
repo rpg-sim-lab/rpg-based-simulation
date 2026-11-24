@@ -63,6 +63,7 @@ Found by lead-planner while reviewing the AC2 record set of TCK-20261124-THE-PER
 - Not verified yet: whether perf or a dashboard reads cooperation_phase_ms from the replay. AC3 answers it before the change.
 
 ## Implementation Notes
+- 2026-11-24, from the replay-digest AC2 key scan (BASE 36a7e2089 smoke, #715 7132066246, proven complete by a second smoke): a SECOND wall-clock field is in every REFINED_UPDATE: `payload.update.sub_phase_costs.<23 phase names>` (src/core/updates.py:359 `sub_phase_costs: Dict[str, float]`, per-phase durations such as combat_engagement 17.316701). It is not named *_ms and is not in metric_counters. Scope covers it too: both timer groups leave the replayed payload. Frozen list: tools/rpg_measure/replay_digest_wall_clock_keys.jsonl on rpg-ubuntu-replay-digest.
 
 ## Test Summary
 
