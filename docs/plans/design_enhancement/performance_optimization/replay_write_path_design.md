@@ -47,6 +47,10 @@ These arms **do not change replay bytes in the product**; they only attribute co
 
 7 arms, 2000 ticks, seed 42, final hashes all equal; result file `obs_attr_result.md` (kit v3). Replay on 178.4 ms; digest stubbed 104.1; digest and fingerprint stubbed 99.2; replay off 86.5. **The digest is about 74 ms (81 %) of the 92 ms replay cost; the fingerprint about 5 ms (noise); the remainder about 13 ms.** Hypothesis H holds for the digest and fails for the fingerprint. The cost growth over the run is the digest. Sections 3 and 4 below are read with that: the worker-side item W matters at most for the remaining 13 ms.
 
+## 2b. Result of AC5, the replay-digest memo (2026-11-24; loaded host, pinned cpus 4-5, steal 0, swap 0, PROVISIONAL)
+
+Before tree 4f2f284cb, after tree 2adee5a6c (kernel-owned `CanonicalFragmentMemo`, strategic and social strata), series B1 A1 N1 N2 A2 B2 (N = after tree with the memo audit stubbed in the kit), replay on, seed 42, 2020 ticks including warmup; result file `obs_ac5_result.md`. **All six final hashes are equal (a218d9de3c7c): the memo is byte-neutral in this mode.** Mean ms per tick: B 186.6 and 266.6, A 163.3 and 171.7, N 157.0 and 158.5. **The gain is not resolved on this host**: the two before arms are the same tree and differ by 43 %, so a 12 % pair gain and a 6 to 13 ms audit share are inside the noise floor and are not claims. The cost growth over the run is smaller after (10 to 23 %) than in the clean before arm (58 %), a shape only. A direct timer around the digest and the audit call (kit v5) is the proposed way to settle it.
+
 ## 3. What would have to be true to move the digest and fingerprint off the tick thread
 
 Both read the whole state at tick N while tick N+1 mutates it, so a background computation needs a **consistent snapshot**. Options:
