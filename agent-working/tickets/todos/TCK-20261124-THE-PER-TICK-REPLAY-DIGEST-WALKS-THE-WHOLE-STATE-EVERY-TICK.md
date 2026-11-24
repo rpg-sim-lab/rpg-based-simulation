@@ -87,6 +87,7 @@ The evidence is perf step 0 (GO 7122627318; result /data/vboxuser/perf_runs/obs_
 - The 74.3 ms figure is provisional (one world, one seed, a loaded host). The share (81 %) is the actionable number.
 
 ## Implementation Notes
+- 2026-11-24, lead-planner agreed (session message): the scheme is v5 (the brief's v4 was a relay error); AC2 is the merge-base comparison under one GO, with c12afb16a10d as context only; dirty-set coverage is proven first or the dirty set is not used. The design doc is readable now through the shared object store: `git show fbb531a2b:docs/plans/design_enhancement/performance_optimization/replay_write_path_design.md` (committed, unpushed).
 
 ## Test Summary
 
