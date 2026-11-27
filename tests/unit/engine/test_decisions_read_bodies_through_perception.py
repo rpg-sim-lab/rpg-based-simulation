@@ -57,11 +57,11 @@ ALLOWED: Dict[str, Allowed] = {
     "src/systems/strategic_systems/blocker_lifecycle.py": Allowed("A8", "own-entity pass"),
     "src/systems/strategic_systems/redirection.py": Allowed("A8", "own-entity pass"),
     "src/systems/strategic_systems/entity_target_objective.py": Allowed("D21", "reads the held target only to ask `perceives` about it"),
-    "src/domains/combat_engagement/phase.py": Allowed("D22/K4", "deferred: the risk-belief scan sits below the engine layer (a follow-up passes the perceived list in from pipeline.py:323); witnesses stay (K4, limits line)"),
-    "src/strategy/role_model_phase.py": Allowed("D24", "deferred: below the engine layer (follow-up, as D22)"),
-    "src/domains/cooperation/providers.py": Allowed("D25", "deferred: the trust memory path and a cell-grid radius (follow-up, as D22)"),
-    "src/domains/cooperation/phase.py": Allowed("D25", "deferred, as providers.py"),
-    "src/domains/cooperation/services.py": Allowed("D25", "deferred, as providers.py"),
+    "src/domains/combat_engagement/phase.py": Allowed("D22/K4", "DEFERRED K-row (designer ruling b): the risk-belief scan sits below the engine layer; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES (D22 first); witnesses stay (K4, limits line)"),
+    "src/strategy/role_model_phase.py": Allowed("D24", "DEFERRED K-row (designer ruling b): below the engine layer; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
+    "src/domains/cooperation/providers.py": Allowed("D25", "DEFERRED K-row (designer ruling b): trust memory path plus a cell-grid radius; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
+    "src/domains/cooperation/phase.py": Allowed("D25", "DEFERRED K-row, as providers.py; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
+    "src/domains/cooperation/services.py": Allowed("D25", "DEFERRED K-row, as providers.py; follow-up TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"),
     "src/observability/run_ledger.py": Allowed("A9", "tallies over every body for the report; the perception sample goes through perceived_hostiles"),
 }
 del ALLOWED["src/entities_placeholder"]
@@ -143,3 +143,13 @@ def test_the_checker_catches_a_planted_read(tmp_path):
     planted.write_text("def decide(state, me):\n    return SimulationDomainLogic.get_neighbor_view(state, me, radius=10.0)\n\ndef census(state):\n    return [e for e in state.entities.values()]\n")
     got = {(f, w) for f, _, w in findings(planted)}
     assert got == {("decide", "get_neighbor_view"), ("census", ".entities")}
+
+
+DEFERRED_FOLLOW_UP = "TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES"
+
+
+def test_the_deferred_domain_phase_rows_are_named_and_cite_their_follow_up():
+    """P1 is reported as "0 unlisted, 3 deferred (D22, D24, D25; <follow-up>)": the deferred rows are exactly these, each citing the follow-up."""
+    deferred = {rel: e for rel, e in ALLOWED.items() if e.reason.startswith("DEFERRED")}
+    assert {e.item.split("/")[0] for e in deferred.values()} == {"D22", "D24", "D25"}
+    assert all(DEFERRED_FOLLOW_UP in e.reason for e in deferred.values())
