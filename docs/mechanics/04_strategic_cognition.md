@@ -30,6 +30,8 @@ Perception is by the body's own senses (PERC-02): the perception gate reads the 
 
 - Touch: every bodily kind feels a body that is next to it (distance 1 or less). This needs no light, no movement and no keen sense, and it is a sense and a signal like the others, not an exception to the gate.
 
+A decision sees another body only through `perceived_neighbours` (`src/engine/perceived_neighbours.py`): the radius pre-filter, then the sense gate, then the saliency cap, so a body no sense of the subject reaches never takes a slot (PERC-02b; divergence 2.211). A body lying in reach is seen through the same gate (the salience scan asks for it with `include_dead`). A subject never reads another body's intent: "coming for me" is the other's last step having closed the distance to the subject, or its having hit the subject within the hit window; the other's task, target and movement mode are not read. A held entity target ends when the subject no longer perceives it, and nothing reads that body's true position after that. Limits: a still adjacent hostile, or an archer that has not hit yet, is not a threat until it closes or strikes, and prey may strike back only after that (owner #715 7208765626; `docs/engine/known_limitations.md` 1.3).
+
 ---
 
 ### Standing Needs Escalate (TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07)

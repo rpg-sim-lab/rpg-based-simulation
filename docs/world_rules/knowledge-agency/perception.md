@@ -140,6 +140,7 @@ gate formula stays an implementation choice (the scope boundary below).
 - **Amendment, night lowers sight (decided by the owner, 2026-11-17, Q2(a), owner answers #715 6937049127 (recommended option on every question)).** At night
   (one `time_of_day` helper, SURV-08), vision counts two levels lower unless the kind's senses
   declare night sight; other senses are unchanged.
+- **Implementation note (PERC-02b, divergence 2.211, STRAT-353; TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION).** One query, `perceived_neighbours` (radius, sense gate, saliency cap; `include_dead` for a body lying in reach), is how a decision sees another body; "coming for me" is a closing step or a hit within the window, never the other's task. Not yet on the query: the combat risk scan, the role model and the cooperation radius (TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES), the group channel (Item 5), combat witnesses, the whole-world censuses (Item 4), grief from memory (Item 4/5); a held target lost from sight is not searched for (TCK-20261127-A-HERO-WHO-LOSES-SIGHT-OF-A-HELD-TARGET-SEARCHES-ITS-LAST-SEEN-PLACE).
 - **Repository evidence: CONFLICTING (2026-11-17, main bb26e4e5f).** Senses are declared
   (`data/content/living/sense_profiles.yaml`) but compiled worlds never wire them
   (`sense_profile_id` is set only by `ArchetypeEntityFactory`), so every measured body perceives
