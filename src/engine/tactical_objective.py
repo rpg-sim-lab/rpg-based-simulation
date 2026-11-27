@@ -29,6 +29,8 @@ from src.core.updates import (
     TaskUpdate,
 )
 from src.domains.adventure.resolver import ObjectiveIntentResolver
+from src.core.calendar import is_night
+from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 from src.engine.lodging import rest_would_lodge
@@ -122,6 +124,16 @@ def _other_objective_step(state: "AuthoritativeState", entity: "EntityState", ob
     return updates.get(entity.id, EntityUpdate(entity_id=entity.id))
 
 
+def _held_target_unperceived(state: "AuthoritativeState", entity: "EntityState", obj: "ObjectiveState") -> bool:
+    """True when the objective names a body (typed ``target_entity_id``) the subject does not perceive now (PERC-02: a decision acts on another body only if it perceives it).
+    The step then reads no position of that body; the subject's navigation target (the tile it was last walking to, set while the body was perceived) stands until the
+    strategic pass ends the objective (``entity_target_outcome``). A body lying in reach counts as perceived (the same gate; only the alive requirement is skipped)."""
+    if obj.target_entity_id is None:
+        return False
+    target = state.entities.get(obj.target_entity_id)
+    return target is not None and not perceives(entity, target, night=is_night(state.world_time), tick=state.tick, include_dead=True)
+
+
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,
                      hostiles: Sequence["EntityState"] = ()) -> Optional[EntityUpdate]:
     """The step toward the current objective, or None when the objective gives no step (DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` is passed only by the
@@ -137,6 +149,8 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
         return None
     if obj.kind == "reach_location":
         if not obj.target:
+            return None
+        if _held_target_unperceived(state, entity, obj):
             return None
         if _fatigue_arrival_waits(state, entity, obj, resolve, hostiles):
             return EntityUpdate(entity_id=entity.id)
