@@ -129,7 +129,7 @@ def test_a_pressing_follower_takes_no_part_in_the_groups_target_unless_it_is_act
     from src.core.state import GroupRecord
 
     for task, eats in ((None, True), (ATTACKS_THE_HERO, False)):
-        state, hero = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 26.0), hostile_task=task)
+        state, hero = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 27.0), hostile_task=task)  # 27, not 26: the closing step acts only within THREAT_RANGE (4) of the hero at y=31
         hero = replace(hero, identity=replace(hero.identity, group_id=7))
         leader = (V2EntityBuilder(3).kind("HERO").location(38.0, 26.0).identity(faction=Faction.HERO_GUILD)
                   .combat(hp=85, max_hp=85, atk=10, def_stat=5, alive=True, readiness=100.0).lifecycle(active=True).build())
@@ -271,8 +271,8 @@ def test_rest_in_place_a_hostile_targeting_by_payload_alone_is_neither_acting_no
     state = _rest_state(hero, targeting)
     assert not acting_threat_to(hero, state)
     assert _rests(rest_in_place_update(state, hero, [targeting]))
-    closing = replace(targeting, navigation=replace(targeting.navigation, last_position=(10.0, 0.0)))
-    assert rest_in_place_update(_rest_state(hero, closing), hero, [closing]) is None
+    near = replace(_hostile((4, 0)), navigation=replace(_hostile((4, 0)).navigation, last_position=(5.0, 0.0)))  # closing within THREAT_RANGE
+    assert rest_in_place_update(_rest_state(hero, near), hero, [near]) is None
 
 
 # ---- site 3: tactical_rest eat carried food -----------------------------------------------------------------------------------------------------------------

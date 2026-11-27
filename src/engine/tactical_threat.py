@@ -107,12 +107,14 @@ def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState
 
 
 def closed_the_distance(other: EntityState, subject: EntityState) -> bool:
-    """True when ``other``'s last step closed the distance to ``subject`` (typed ``last_position``; what any observer sees of a body coming closer). It reads no task, target or mode of
+    """True when ``other``'s last step closed the distance to ``subject`` and it stands within ``THREAT_RANGE`` (typed ``last_position``; what any observer sees of a body coming closer; the
+    same bound as the CLOSING term, so a passer-by far off is not coming for the subject). It reads no task, target or mode of
     ``other``: a body's intent is not observable (PERC-02)."""
     previous = other.navigation.last_position
     if previous is None:
         return False
-    return _distance(subject, other.navigation.position) < _distance(subject, previous)
+    distance_now = _distance(subject, other.navigation.position)
+    return distance_now <= THREAT_RANGE and distance_now < _distance(subject, previous)
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:

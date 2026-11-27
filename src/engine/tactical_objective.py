@@ -63,7 +63,7 @@ def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", o
     target_pos, _, building_id = resolve(state, obj)
     if not target_pos or building_id is None or not has_arrived(entity.navigation.position, target_pos):
         return False
-    return not rest_would_lodge(state, entity, state.buildings.get(building_id)) and in_danger(entity, hostiles)
+    return not rest_would_lodge(state, entity, state.buildings.get(building_id)) and in_danger(entity, hostiles, state.tick)
 
 
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:

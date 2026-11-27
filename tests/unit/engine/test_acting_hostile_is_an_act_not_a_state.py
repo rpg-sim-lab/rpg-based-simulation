@@ -84,6 +84,12 @@ def test_a_bare_target_id_on_watching_guarding_kiting_cover_or_holds_is_not_an_a
     assert not _acts(_hostile(task, mode=mode))
 
 
+def test_a_hostile_closing_from_beyond_threat_range_does_not_act():
+    """Designer ruling (PERC-02b risk 1): the closing step acts only within THREAT_RANGE, the bound the CLOSING term already has; a passer-by one step closer does not make a need yield."""
+    assert not _acts(_closing(_hostile(at=(6.0, 0.0)), (7.0, 0.0)))
+    assert _acts(_closing(_hostile(at=(4.0, 0.0)), (5.0, 0.0)))
+
+
 def test_a_hostile_that_steps_away_does_not_act():
     assert not _acts(_closing(_hostile(at=(4.0, 0.0)), (3.0, 0.0)))
 
@@ -145,9 +151,9 @@ def test_past_the_starving_line_a_hit_by_an_adjacent_hitter_acts():
 
 
 def test_past_the_starving_line_a_hitter_out_of_reach_that_is_closing_on_the_subject_acts_through_its_step():
-    pursuing = _closing(_hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=MovementMode.PURSUE, at=(5.0, 0.0)), (6.0, 0.0))
+    pursuing = _closing(_hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=MovementMode.PURSUE, at=(4.0, 0.0)), (5.0, 0.0))
     assert _acts(pursuing, _hit_subject(100.0))
-    still = _hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=MovementMode.PURSUE, at=(5.0, 0.0))
+    still = _hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=MovementMode.PURSUE, at=(4.0, 0.0))
     assert not _acts(still, _hit_subject(100.0))  # PERC-02b: its pursue task and mode alone are intent, not read
 
 

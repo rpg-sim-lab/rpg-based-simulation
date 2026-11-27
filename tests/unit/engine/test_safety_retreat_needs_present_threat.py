@@ -77,9 +77,14 @@ def test_a_cautious_subject_at_full_health_does_not_flee_a_distant_untargeting_h
     assert reason != "SAFETY_PRESSURE_RETREAT"
 
 
-def test_the_same_subject_does_flee_once_that_distant_hostile_comes_for_it():
-    """Positive control: the hostile is perceived and the branch is reachable at this distance. PERC-02b: 'comes for it' is a closing step, not the hostile's task."""
-    assert _reason(_cautious(), _hostile((8.0, 0.0), last_position=(9.0, 0.0))) == "SAFETY_PRESSURE_RETREAT"
+def _struck(subject, tick=1):
+    """The subject felt a hit from hostile 2 at ``tick`` (the typed hit record: observable, unlike the hostile's task)."""
+    return replace(subject, combat=replace(subject.combat, last_hit_tick=tick, last_hit_attackers=(2,)))
+
+
+def test_the_same_subject_does_flee_once_that_distant_hostile_has_struck_it():
+    """Positive control: the hostile is perceived and the branch is reachable at this distance. PERC-02b: 'coming for it' is a hit it felt or a closing step within THREAT_RANGE, not the hostile's task."""
+    assert _reason(_struck(_cautious()), _hostile((8.0, 0.0))) == "SAFETY_PRESSURE_RETREAT"
 
 
 def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subject_does_not_flee_it():
@@ -90,7 +95,7 @@ def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subje
 @pytest.mark.parametrize("name,subject,hostile", [
     ("wounded", _cautious(hp=60), _hostile((8.0, 0.0))),
     ("adjacent", _cautious(), _hostile((1.0, 0.0))),
-    ("targeted", _cautious(), _hostile((8.0, 0.0), last_position=(9.0, 0.0))),
+    ("targeted", _struck(_cautious()), _hostile((8.0, 0.0))),
     ("closing", _cautious(), _hostile((4.0, 0.0), last_position=(6.0, 0.0))),
     ("outmatched", _cautious(), _hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)),
 ])
@@ -107,11 +112,11 @@ def test_no_term_holds_for_a_healthy_subject_and_a_distant_untargeting_hostile()
 def test_each_term_is_reported_by_name():
     assert present_threat_terms(_cautious(hp=60), [_hostile((8.0, 0.0))]) == [ThreatTerm.WOUNDED]
     assert present_threat_terms(_cautious(), [_hostile((1.0, 0.0))])[0] == ThreatTerm.ADJACENT
-    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), last_position=(9.0, 0.0))]) == [ThreatTerm.TARGETED]
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), last_position=(9.0, 0.0))]) == []  # closing, but beyond THREAT_RANGE: not coming for the subject
     struck = replace(_cautious(), combat=replace(_cautious().combat, last_hit_tick=5, last_hit_attackers=(2,)))
     assert present_threat_terms(struck, [_hostile((8.0, 0.0))], 6) == [ThreatTerm.TARGETED]  # it struck the subject within the window
     assert present_threat_terms(struck, [_hostile((8.0, 0.0))]) == []  # no tick: only the closing half reads
-    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))]) == [ThreatTerm.CLOSING]
+    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))]) == [ThreatTerm.TARGETED, ThreatTerm.CLOSING]  # one observable, two terms inside the range
     assert ThreatTerm.OUTMATCHED in present_threat_terms(_cautious(), [_hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)])
 
 

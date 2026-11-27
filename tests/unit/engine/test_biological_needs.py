@@ -213,7 +213,7 @@ def test_a_hungry_subject_carrying_food_eats_it_with_no_building():
 
 def test_a_present_threat_outranks_eating_carried_food(monkeypatch):
     import src.engine.tactical_rest as tactical_rest
-    monkeypatch.setattr(tactical_rest, "present_threat_terms", lambda entity, hostiles: ["threat"])
+    monkeypatch.setattr(tactical_rest, "present_threat_terms", lambda entity, hostiles, tick=None: ["threat"])
     assert tactical_rest.eat_carried_update(_forager(90.0, berries=1), [object()]) is None
 
 
