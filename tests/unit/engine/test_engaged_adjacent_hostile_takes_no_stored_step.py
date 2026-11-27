@@ -47,9 +47,14 @@ def _walker(task_kind="ENTITY_ACT", payload=None):
                    task=TaskComponent(work_kind=task_kind, payload=dict(payload or {})))
 
 
-def _hostile(pos=(10.0, 11.0), targets_walker=True):
+def _hostile(pos=(10.0, 11.0), targets_walker=True, closing=True):
+    """The hostile. PERC-02b (divergence 2.211): an engagement is read from observables, not from this hostile's task. ``targets_walker`` still gives it the attack task naming the walker, and
+    ``closing`` (with it) gives it the step that just brought it onto the walker (its previous tile one further away), which is what makes the pair engaged; ``closing=False`` is the still targeter."""
     m = _fighter(2, pos, Faction.MONSTER_HORDE)
-    return replace(m, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1} if targets_walker else {}))
+    m = replace(m, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1} if targets_walker else {}))
+    if targets_walker and closing:
+        m = replace(m, navigation=replace(m.navigation, last_position=(pos[0], pos[1] + 1.0)))
+    return m
 
 
 def _target(walker, hostile, update=None):
@@ -76,6 +81,11 @@ def test_the_executors_bare_reaffirm_and_a_strategic_seed_are_not_decisions():
     held = _walker("ENTITY_MOVE", {"target_position": STORED, "reason": "REGROUP"})
     assert _target(held, _hostile(), REAFFIRM) is None
     assert _target(_walker(), _hostile(), STRATEGIC_SEED) is None
+
+
+def test_an_adjacent_hostile_that_names_the_walker_but_neither_closed_nor_hit_does_not_hold_its_stored_step():
+    """Divergence 2.89 as amended by 2.211: a still targeter is unengaged, so the walker takes its stored step."""
+    assert _target(_walker(), _hostile(closing=False)) == STORED
 
 
 def test_a_decision_this_tick_still_steps():

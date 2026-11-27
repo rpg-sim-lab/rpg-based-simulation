@@ -88,7 +88,7 @@ from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry, escalated_need_wins
-from src.engine.perceived_neighbours import perceived_neighbours
+from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_ids
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
@@ -155,7 +155,7 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
             combat_engaged=True,
         ))
-        for e in perceived_neighbours(hero, state, 10.0)
+        for e in perceived_nearby(hero, state, 10.0)
     )
     return not has_hostile
 
@@ -306,7 +306,7 @@ class StrategicIntelligenceSystem:
                         dist = ((px - coords[0])**2 + (py - coords[1])**2)**0.5
                         if dist < 1.0:
                             hostiles = [
-                                n for n in perceived_neighbours(entity, state, 10.0)
+                                n for n in perceived_nearby(entity, state, 10.0)
                                 if are_entities_hostile(entity, n, RelationContext(
                                     distance=abs(px - n.navigation.position[0]) + abs(py - n.navigation.position[1]),
                                     combat_engaged=True))
@@ -447,7 +447,7 @@ class StrategicIntelligenceSystem:
                 )
                 
                 # Salience reads only what the subject perceives within reach (PERC-02): the dead too (a body lying in reach is seen), through the same gate.
-                neighbors = [(n.id, n) for n in perceived_neighbours(entity, state, 3.0, include_dead=True)]
+                neighbors = perceived_nearby_with_ids(entity, state, 3.0, include_dead=True)
                 salience_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
                 
                 existing_concern_ids = set(entity.strategic.concerns.keys()) | {c.id for c in concerns_to_add}
@@ -619,7 +619,7 @@ class StrategicIntelligenceSystem:
             env_concerns = RoutineService.evaluate_environmental_concerns(entity)
             
             # 2. External Salience Concerns (Phase 9 Hardening)
-            neighbors = [(n.id, n) for n in perceived_neighbours(entity, state, 3.0, include_dead=True)]
+            neighbors = perceived_nearby_with_ids(entity, state, 3.0, include_dead=True)
             salient_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
             
             concerns.extend(anchored_concerns)

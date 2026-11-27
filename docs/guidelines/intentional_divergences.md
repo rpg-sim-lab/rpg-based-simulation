@@ -3046,6 +3046,7 @@ The following legacy behaviors have been intentionally omitted or retired.
 - **Re-baseline, disclosed**: fights and walks resolve differently on every world with contact, so trajectories and SimQ pillars reading combat, movement or survival can move.
 - **Rationale**: **Bug Fix** (CONFLICT-04 applied at the movement layer: leaving an engagement is a decision, and a stored or reaffirmed target is not).
 - **Verification**: `tests/unit/engine/test_engaged_adjacent_hostile_takes_no_stored_step.py` (the rule, the flight exemption, the shared release condition, and the two dispatchers releasing or keeping a blocked held move identically); kernel scenario with a control arm and the invariants in `tests/mechanic_scenarios/test_conflict04_movement_layer.py`; parity entry `COMB-342`.
+- **Amended by 2.211 (PERC-02b)**: Since PERC-02b (2.211), 'engaged' is read from observables: a hit either way within the hit window, the subject's own target, or the other coming at the subject (it closed the distance within THREAT_RANGE on its last step); the other's task is no longer read. An adjacent hostile that has neither closed nor hit does not hold the subject's stored step.
 
 ### 2.90 A Chokepoint Hold Is a Typed Success That Ends Its Task, Not an UNSUPPORTED_ACTION (TCK-20261008-CHOKEPOINT-HOLD-HAS-NO-ROUTER-HANDLER-AND-ENDS-AS-UNSUPPORTED-ACTION)
 

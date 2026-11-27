@@ -310,7 +310,7 @@ class TacticalDecisionSystem:
         strat_up = None if (need_first and _serves_a_need(entity)) or (hunt_prey and _hunt_project_names_prey(entity, hunt_prey)) else _suspend_project_for_threat(entity, hostiles, state.tick)
 
         # Safety pressure (AGENCY-07): a cautious entity retreats from a present threat, never from a hostile merely seen
-        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure):
+        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure, state.tick):
             purpose = purpose_of(entity, None, MovementMode.RETREAT)
             retreat_dest = retreat_destination(state, entity, hostiles, purpose)
             retreat_to = _destination_or_hold(entity, retreat_dest)

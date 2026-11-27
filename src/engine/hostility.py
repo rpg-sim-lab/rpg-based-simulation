@@ -16,7 +16,7 @@ from src.core.calendar import is_night
 from src.core.species import species_of
 from src.engine.appraisal import Relation, appraise, perceives
 from src.engine.behavior_consumers import get_kind_properties
-from src.engine.tactical_threat import attacked_me_recently
+from src.engine.tactical_threat import attacked_me_recently, coming_for
 from src.engine.tile_distance import manhattan_tile_distance
 from src.entities.identity_resolver import (
     EntityIdentityResolver,
@@ -41,9 +41,10 @@ def source_identity(entity: "EntityState") -> Tuple[str, str]:
 
 
 def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] = None) -> bool:
-    """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within the window (``recently_fought``, the typed hit record both ways). The OTHER's task
-    is never read (PERC-02b: a body's intent is not observable). With no ``tick`` only the subject's own task reads."""
-    return entity.task.payload.get("target_id") == other.id or recently_fought(entity, other, tick)
+    """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within the window (``recently_fought``, the typed hit record both ways), or ``other`` is coming
+    for ``entity`` (``coming_for``: its last step closed the distance within THREAT_RANGE, or it hit within the window). The OTHER's task is never read (PERC-02b: a body's intent is not
+    observable); a hostile that just came up beside the subject still holds the subject's stored step (CONFLICT-04, divergence 2.89). With no ``tick`` only the closing half of ``coming_for`` reads."""
+    return entity.task.payload.get("target_id") == other.id or recently_fought(entity, other, tick) or coming_for(other, entity, tick)
 
 
 def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[int]) -> bool:

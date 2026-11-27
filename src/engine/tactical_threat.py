@@ -101,9 +101,9 @@ def present_threats(entity: EntityState, hostiles: Sequence[EntityState], tick: 
     return list(hostiles) if hostiles and present_threat_terms(entity, hostiles, tick) else []
 
 
-def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float) -> bool:
+def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float, tick: Optional[int] = None) -> bool:
     """A cautious subject retreats only from a present threat; it never retreats from a hostile merely seen."""
-    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles))
+    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles, tick))
 
 
 def closed_the_distance(other: EntityState, subject: EntityState) -> bool:

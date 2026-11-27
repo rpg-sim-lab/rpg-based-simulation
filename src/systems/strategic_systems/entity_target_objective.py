@@ -13,14 +13,13 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
+from src.ai.goals.perceived_view import held_target_perceived
 from src.ai.goals.present_threat import present_threat_to
-from src.core.calendar import is_night
 from src.core.combat_constants import (
     CLEAR_TICKS,
     ENTITY_TARGET_PERCEPTION_RADIUS,
     RETREAT_ARRIVAL_RADIUS,
 )
-from src.engine.appraisal import perceives
 from src.core.strategic import (
     ContractStatus,
     GoalKind,
@@ -53,7 +52,7 @@ def entity_target_outcome(
         return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     hx, hy = hero.navigation.position
     tx, ty = target.navigation.position
-    if abs(tx - hx) + abs(ty - hy) > ENTITY_TARGET_PERCEPTION_RADIUS or not perceives(hero, target, night=is_night(state.world_time), tick=state.tick, include_dead=True):
+    if abs(tx - hx) + abs(ty - hy) > ENTITY_TARGET_PERCEPTION_RADIUS or not held_target_perceived(hero, state, target):
         return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     if not target.combat.alive:
         return ObjectiveStatus.RESOLVED, ProjectStatus.COMPLETED

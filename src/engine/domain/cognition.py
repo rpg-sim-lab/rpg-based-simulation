@@ -6,6 +6,7 @@ from dataclasses import replace
 from src.core.updates import EntityUpdate, StrategicUpdate
 from src.core.enums import ReasonCode
 from src.engine.lodging import suppress_stayer_movement
+from src.engine.perceived_neighbours import perceived_neighbours
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -55,7 +56,6 @@ class CognitionDomain:
         pos = entity.navigation.position
         readonly_state = state.to_readonly()
         from src.engine.domain.view import DomainView
-        from src.engine.perceived_neighbours import perceived_neighbours
         salient_neighbors = perceived_neighbours(entity, readonly_state, 10.0)
         
         if not salient_neighbors and not has_project and is_idle and not force and not is_cadence_tick:

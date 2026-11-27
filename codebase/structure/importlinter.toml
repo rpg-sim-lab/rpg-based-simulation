@@ -285,9 +285,7 @@ unmatched_ignore_imports_alerting = "warn"
 ignore_imports = [
     # phase18 pins: nine systems modules may import the named engine modules
     "src.systems.strategic_systems.intelligence -> src.engine.policy",
-    "src.systems.strategic_systems.intelligence -> src.engine.spatial_query",
     "src.systems.strategic_systems.intelligence -> src.engine.cadence",
-    "src.systems.strategic_systems.intelligence -> src.engine.domain_logic",
     "src.systems.strategic_systems.intelligence -> src.engine.cognition",
     "src.systems.strategic_systems.detour -> src.engine.domain.lead_routing",
     "src.systems.strategic_systems.redirection -> src.engine.cadence",

@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 
 from src.core.arrival import has_arrived
+from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
 from src.core.strategic import (
@@ -29,7 +30,6 @@ from src.core.updates import (
     TaskUpdate,
 )
 from src.domains.adventure.resolver import ObjectiveIntentResolver
-from src.core.calendar import is_night
 from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
