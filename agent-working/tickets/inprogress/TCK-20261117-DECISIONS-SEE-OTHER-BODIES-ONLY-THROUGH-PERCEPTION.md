@@ -15,7 +15,7 @@ tags: []
 Decisions see other bodies only through perception, and 'coming for me' reads observable intent only (PERC-02b)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
