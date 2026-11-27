@@ -27,11 +27,11 @@ chore
 P3
 
 ## Request Summary
-Owner ruling #715 7207679037 (via lead-planner-u24, 2026-11-27):
-- A one-off measurement kit lands with its fix.
-- After its ticket closes and its result is recorded, the kit and its tests/tools test are deleted from main. The ticket's stored artifacts note the merge sha to recover it from.
+Owner rulings (via lead-planner-u24, 2026-11-27): #715 7207679037, and #715 7207747219, which supersedes its "land with the fix" half.
+- One-off measurement kits NEVER go into main. Each is pushed to its own never-merged branch `evidence/<ticket-scope>-kit`, and the PR body and S9 records cite that branch's sha and SUMS. PRs carry only the fix and its regression tests.
+- The K2/K3 kits already landed on main before this rule, so this ticket removes them. Each one's stored artifacts note where to recover it (an evidence branch at the kit sha, or the merge sha).
 - Shared tooling stays: paired, arm_child, env_digest, kit_preflight, stats, replay_digest_*, subject_trace_*.
-- The DEATH-CLOSES and births kits retire when M1 closes (not in this ticket).
+- The DEATH-CLOSES kit is already off its PR (#1018) and on evidence/death-closes-project-kit @ 18f7b53c7. The births kit goes to an evidence branch, not into the births PR. Neither is in this ticket.
 Filed by rpg-planner. It rides the next rpg PR under the ride-along rule.
 
 Import check (inspected, git grep on origin/main 4af5ef2a3, origin/rpg-death-closes-projects 26c0bf7c2 and rpg-u24-wild-births-2, 2026-11-27):
@@ -50,9 +50,9 @@ Import check (inspected, git grep on origin/main 4af5ef2a3, origin/rpg-death-clo
 
 ## Scope
 1. Delete from main the four K2/K3 kits (every tools/rpg_measure/<name>_* file) and their tests (tests/tools/test_<name>_kit.py). Change the example names in test_file_names_carry_meaning.py:265/:277 to kit names that stay (e.g. subject_trace_spy.py, death_closes_project_spy.py), with the assertions unchanged (SETUP).
-2. In each K2/K3 ticket's stored artifacts, add a "kit retired; recover from <merge sha>" line: K2 = #1015 merge 0ba291224; K3 = #1016 merge 4af5ef2a3. need_project_cleared_trace: name its ticket and merge sha from git log.
+2. Push each K2/K3 kit to its own evidence branch at the last kit sha on main before deletion (e.g. `evidence/service-refusal-and-need-switch-count-kit`, `evidence/inn-refusal-blocker-ownjob-kit`, `evidence/need-project-cleared-trace-kit`, `evidence/escalated-need-switch-ownjob-kit`; the pushes need rpg-planner's S10-style record). In each K2/K3 ticket's stored artifacts, add a "kit retired; on evidence/<name> @ <sha>; merged in <merge sha>" line: K2 = #1015 merge 0ba291224; K3 = #1016 merge 4af5ef2a3. need_project_cleared_trace: name its ticket and merge sha from git log.
 3. person_attack_*: do NOT delete in this ticket. Either (a) list it as shared tooling in the README, or (b) a follow-up moves its shared parts (LoggingErrors, inject_no_replay_if_recording_off, MotiveReads, the tree check, move_tree_runs, hit_states) into a shared module, after which person_attack's one-off parts retire. rpg-planner picks (a) for now; (b) is filed as a follow-up only if the lead wants it.
-4. Add to tools/rpg_measure/README the retirement rule (the owner's ruling, with its comment id), the shared-tooling list (with person_attack_* marked shared-by-use), and the recovery-by-merge-sha note. Update the old→new name map if it lists the retired kits.
+4. Add to tools/rpg_measure/README the rule (one-off kits live on never-merged `evidence/<ticket-scope>-kit` branches and never enter main; PRs and S9 records cite the branch sha and SUMS; owner #715 7207747219), the shared-tooling list (with person_attack_* marked shared-by-use), and the recovery-by-merge-sha note. Update the old→new name map if it lists the retired kits.
 
 ## Out of Scope
 - The DEATH-CLOSES and births kits (they retire when M1 closes).
