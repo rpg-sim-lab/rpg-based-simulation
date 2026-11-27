@@ -75,7 +75,6 @@ from src.core.strategic import (
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
     CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps
 )
-from src.engine.spatial_query import SpatialQueryService
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
@@ -88,8 +87,8 @@ from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
-from src.engine.domain_logic import SimulationDomainLogic
 from src.ai.goals import GoalRegistry, escalated_need_wins
+from src.engine.perceived_neighbours import perceived_neighbours
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
@@ -141,7 +140,7 @@ def _score_scale_max(kind) -> float:
 def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     """
     Return True when the triggering threat for a survival lock is no longer active:
-    entity HP has recovered above 80% AND no hostile entity is within interaction radius.
+    entity HP has recovered above 80% AND the hero perceives no hostile entity within interaction radius.
 
     Used as an early-release condition inside evaluate_project_switch()'s locked-branch gate
     so that entities are not held idle in a project lock after the threat passes. Relocated
@@ -151,16 +150,12 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     hp_ratio = hero.combat.hp / max(1, hero.combat.max_hp)
     if hp_ratio <= 0.8:
         return False
-    nearby_ids = SpatialQueryService.nearby_entities(state, hero.navigation.position, radius=10.0)
     has_hostile = any(
-        eid != hero.id
-        and (e := state.entities.get(eid)) is not None
-        and e.combat.alive
-        and are_entities_hostile(hero, e, RelationContext(
+        are_entities_hostile(hero, e, RelationContext(
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
             combat_engaged=True,
         ))
-        for eid in nearby_ids
+        for e in perceived_neighbours(hero, state, 10.0)
     )
     return not has_hostile
 
@@ -221,30 +216,6 @@ class StrategicIntelligenceSystem:
                     if sqty >= quantity:
                         return True
             return False
-
-        has_hostiles_or_dead = getattr(state, "_has_hostiles_or_dead_cache", None)
-        if has_hostiles_or_dead is None:
-            # Kept consistent with src/core/state.py's own __post_init__ computation of the same
-            # cache field (TCK-20260919-COMBAT-ENGAGED-HOSTILES-UNIFY-CATALOG-SEMANTICS): compare
-            # the real content faction_id first, falling back to the raw legacy enum only when
-            # absent, so this recomputation path can't reintroduce the same false-negative
-            # collapse the state.py fix corrected.
-            first_fac = None
-            has_diff = False
-            has_dead = False
-            for ent in state.entities.values():
-                if not ent.combat.alive:
-                    has_dead = True
-                fac_key = ent.identity.properties.get("faction_id") or ent.identity.faction
-                if first_fac is None:
-                    first_fac = fac_key
-                elif fac_key != first_fac:
-                    has_diff = True
-                if has_dead and has_diff:
-                    break
-            has_hostiles_or_dead = (has_diff or has_dead)
-            try: object.__setattr__(state, "_has_hostiles_or_dead_cache", has_hostiles_or_dead)
-            except (AttributeError, TypeError) as cache_ex: logger.debug(f"[Tick {state.tick}] fused pass: hostiles/dead cache not stored on this state: {cache_ex}")
 
         # Evaluation of routine blockers and concerns must run across candidate entities
         # Logic ID: PERF-006 (Dirty Entity Tracking for specific sub-phases, but routine pass is global)
@@ -334,11 +305,10 @@ class StrategicIntelligenceSystem:
                         px, py = entity.navigation.position
                         dist = ((px - coords[0])**2 + (py - coords[1])**2)**0.5
                         if dist < 1.0:
-                            raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0)
                             hostiles = [
-                                n[1] for n in raw_neighbors
-                                if n[1].combat.alive and are_entities_hostile(entity, n[1], RelationContext(
-                                    distance=abs(px - n[1].navigation.position[0]) + abs(py - n[1].navigation.position[1]),
+                                n for n in perceived_neighbours(entity, state, 10.0)
+                                if are_entities_hostile(entity, n, RelationContext(
+                                    distance=abs(px - n.navigation.position[0]) + abs(py - n.navigation.position[1]),
                                     combat_engaged=True))
                             ]
 
@@ -476,11 +446,9 @@ class StrategicIntelligenceSystem:
                     RoutineService.evaluate_anchored_behavior(entity, state)
                 )
                 
-                # Optimization: only evaluate salience if we have neighbors
-                salience_concerns = []
-                if has_hostiles_or_dead or entity.biological.hunger > 60.0:
-                    neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=3.0)
-                    salience_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
+                # Salience reads only what the subject perceives within reach (PERC-02): the dead too (a body lying in reach is seen), through the same gate.
+                neighbors = [(n.id, n) for n in perceived_neighbours(entity, state, 3.0, include_dead=True)]
+                salience_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
                 
                 existing_concern_ids = set(entity.strategic.concerns.keys()) | {c.id for c in concerns_to_add}
                 for c in routine_concerns + salience_concerns:
@@ -619,7 +587,6 @@ class StrategicIntelligenceSystem:
         """
         from src.systems.routine import RoutineService
         from src.systems.intake import ConcernIntakeSystem
-        from src.engine.domain_logic import SimulationDomainLogic
         
         refined_entity_updates = dict(update.entity_updates)
         
@@ -652,7 +619,7 @@ class StrategicIntelligenceSystem:
             env_concerns = RoutineService.evaluate_environmental_concerns(entity)
             
             # 2. External Salience Concerns (Phase 9 Hardening)
-            neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=3.0)
+            neighbors = [(n.id, n) for n in perceived_neighbours(entity, state, 3.0, include_dead=True)]
             salient_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
             
             concerns.extend(anchored_concerns)

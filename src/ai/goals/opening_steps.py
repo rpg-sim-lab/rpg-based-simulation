@@ -31,10 +31,10 @@ from src.core.state import (
 from src.core.strategic import SEEK_WORK_TARGET_ID
 from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
+from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.serves import keeps_coin
 from src.engine.shop_sale import nearest_sale
-from src.engine.spatial_query import SpatialQueryService
 from src.engine.work_shift import (
     SHIFT_TICKS,
     meal_position_after,
@@ -123,10 +123,7 @@ def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     """Decision 44: the nearest living creature the subject appraises as PREDATION. Nothing is stored: the objective ends with its target, and the
     relation is read again at every decision, so a subject that is fed or no longer perceives the target stops hunting."""
     best, best_distance = None, 0.0
-    for other_id in sorted(SpatialQueryService.nearby_entities(state, entity.navigation.position, HUNT_RADIUS)):
-        other = state.entities.get(other_id)
-        if other is None or other.id == entity.id or not other.combat.alive:
-            continue
+    for other in perceived_neighbours(entity, state, HUNT_RADIUS):
         if relation(entity, other, night=is_night(state.world_time), tick=state.tick) is not Relation.PREDATION:
             continue
         distance = _within(entity, other.navigation.position, HUNT_RADIUS)
