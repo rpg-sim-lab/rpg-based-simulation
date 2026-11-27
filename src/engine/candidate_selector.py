@@ -125,7 +125,7 @@ class MovementCandidateSelector:
         for tile in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             for other_id in index.get(tile, ()):
                 other = entities.get(other_id)
-                if other is not None and other.id != entity.id and is_engaged(entity, other) is engaged and perceived_hostile(entity, other, night=when[0], tick=when[1]):
+                if other is not None and other.id != entity.id and is_engaged(entity, other, when[1]) is engaged and perceived_hostile(entity, other, night=when[0], tick=when[1]):
                     return True
         return False
 

@@ -40,9 +40,10 @@ def source_identity(entity: "EntityState") -> Tuple[str, str]:
         return get_faction_id_str(entity), "legacy_fallback"
 
 
-def is_engaged(entity: "EntityState", other: "EntityState") -> bool:
-    """True when either names the other as its target (the combat-engaged state the relation context reads)."""
-    return entity.task.payload.get("target_id") == other.id or other.task.payload.get("target_id") == entity.id
+def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] = None) -> bool:
+    """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within the window (``recently_fought``, the typed hit record both ways). The OTHER's task
+    is never read (PERC-02b: a body's intent is not observable). With no ``tick`` only the subject's own task reads."""
+    return entity.task.payload.get("target_id") == other.id or recently_fought(entity, other, tick)
 
 
 def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[int]) -> bool:
@@ -73,7 +74,7 @@ def faction_hostile(entity: "EntityState", other: "EntityState", source: Optiona
     # `intruding` is left unset (None): see the note in LegalityServiceV2.verify_attack_legality (engine/legality.py).
     context = RelationContext(
         distance=float(dist),
-        combat_engaged=is_engaged(entity, other),
+        combat_engaged=is_engaged(entity, other, tick),
         source_species=species_of(entity),
         target_species=species_of(other),
     )

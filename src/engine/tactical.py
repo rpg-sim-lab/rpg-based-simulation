@@ -264,7 +264,7 @@ class TacticalDecisionSystem:
             social_context=entity.social
         )
         
-        threats = present_threats(entity, perceived_threats(entity, neighbors))  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
+        threats = present_threats(entity, perceived_threats(entity, neighbors), state.tick)  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
         purpose = purpose_of(entity, None, MovementMode.RETREAT)
         panic_destination = retreat_destination(state, entity, threats, purpose) if (emotion.is_fleeing and threats) else None
         # A flight with no destination is not flight (designer ruling, V3): a panic that resolves to the subject's own tile is not taken, and the tick

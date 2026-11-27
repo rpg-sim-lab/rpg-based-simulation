@@ -13,4 +13,4 @@ def held_work_is_threatened(entity: EntityState, state: AuthoritativeState) -> b
     """True when a perceived hostile makes a present threat to the subject of a held shift (the brain then re-decides; the wage is forfeited)."""
     neighbors = perceived_neighbours(entity, state, 10.0)  # as the tactical pass
     hostiles = perceived_threats(entity, neighbors)
-    return bool(hostiles) and bool(present_threat_terms(entity, hostiles))
+    return bool(hostiles) and bool(present_threat_terms(entity, hostiles, state.tick))
