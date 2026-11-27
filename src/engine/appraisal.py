@@ -44,10 +44,11 @@ class Relation(str, Enum):
     NONE = "NONE"
 
 
-def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int]) -> bool:
+def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int], include_dead: bool = False) -> bool:
     """True when ``entity`` perceives the living ``other`` through the perception gate. ``night`` (the caller's ``is_night(state.world_time)``) lowers vision two levels
-    for a kind whose senses do not declare night vision (PERC-02). A gate error is NOT perception: it is logged at ERROR and the other is not perceived."""
-    if not other.combat.alive:
+    for a kind whose senses do not declare night vision (PERC-02). A gate error is NOT perception: it is logged at ERROR and the other is not perceived.
+    ``include_dead`` (default False) skips only the alive requirement, for the sites that read a body lying in reach (grief, danger salience): the gate is the same."""
+    if not include_dead and not other.combat.alive:
         return False
     if entity.navigation.lodged_in is not None or other.navigation.lodged_in is not None:
         return False  # F3 (divergence 2.155): a lodger sees no one outside and is seen by no one outside
