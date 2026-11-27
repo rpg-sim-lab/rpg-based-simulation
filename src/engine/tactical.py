@@ -249,10 +249,8 @@ class TacticalDecisionSystem:
 
         # 2. Context retrieval
         if neighbors is None:
-             from src.engine.domain_logic import SimulationDomainLogic
-             from src.engine.cognition import SensoryFilter
-             raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0)
-             neighbors = SensoryFilter.filter_saliency(entity, raw_neighbors, max_targets=5)
+             from src.engine.perceived_neighbours import perceived_neighbours
+             neighbors = perceived_neighbours(entity, state, 10.0)
         
         if region_trauma is None:
              from src.engine.domain_logic import SimulationDomainLogic

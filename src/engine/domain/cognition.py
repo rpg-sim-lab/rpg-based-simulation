@@ -38,7 +38,7 @@ class CognitionDomain:
         Determines tactical intent and emotional appraisals.
         Optimized v2.4: early-exit for idle/isolated entities and reduced object pressure.
         """
-        from src.engine.cognition import SensoryFilter, AppraisalSystem
+        from src.engine.cognition import AppraisalSystem
         from src.engine.tactical import TacticalDecisionSystem
         from src.engine.domain.cognition_extras import InformationNeedDetector
         
@@ -55,12 +55,12 @@ class CognitionDomain:
         pos = entity.navigation.position
         readonly_state = state.to_readonly()
         from src.engine.domain.view import DomainView
-        neighbors = DomainView.get_neighbor_view(readonly_state, entity, radius=10.0)
+        from src.engine.perceived_neighbours import perceived_neighbours
+        salient_neighbors = perceived_neighbours(entity, readonly_state, 10.0)
         
-        if not neighbors and not has_project and is_idle and not force and not is_cadence_tick:
+        if not salient_neighbors and not has_project and is_idle and not force and not is_cadence_tick:
              return {entity.id: EntityUpdate(entity_id=entity.id)}
 
-        salient_neighbors = SensoryFilter.filter_saliency(entity, neighbors)
         trauma = DomainView.get_region_trauma(readonly_state, pos)
         
         # 1. Emotional Appraisal

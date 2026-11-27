@@ -5,13 +5,12 @@ threat (``tactical_threat.present_threat_terms``). Hunger is not asked: a shift 
 from __future__ import annotations
 
 from src.core.state import AuthoritativeState, EntityState
-from src.engine.cognition import SensoryFilter
-from src.engine.domain_logic import SimulationDomainLogic
+from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.tactical_threat import perceived_threats, present_threat_terms
 
 
 def held_work_is_threatened(entity: EntityState, state: AuthoritativeState) -> bool:
     """True when a perceived hostile makes a present threat to the subject of a held shift (the brain then re-decides; the wage is forfeited)."""
-    neighbors = SensoryFilter.filter_saliency(entity, SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0), max_targets=5)  # as the tactical pass
+    neighbors = perceived_neighbours(entity, state, 10.0)  # as the tactical pass
     hostiles = perceived_threats(entity, neighbors)
     return bool(hostiles) and bool(present_threat_terms(entity, hostiles))
