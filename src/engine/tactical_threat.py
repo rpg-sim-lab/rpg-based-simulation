@@ -137,12 +137,13 @@ def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
 ATTACKED_RECENTLY_WINDOW_TICKS = 10
 
 
-def attacked_me_recently(hostile: EntityState, subject: EntityState, tick: int, window: int = ATTACKED_RECENTLY_WINDOW_TICKS) -> bool:
+def attacked_me_recently(hostile: EntityState, subject: EntityState, tick: int, window: Optional[int] = None) -> bool:
     """True when `hostile` is one of the bodies that took hp from `subject` in its last hit and that hit is within ATTACKED_RECENTLY_WINDOW_TICKS (target_score's self-defence term).
 
     Reads the typed hit record (`last_hit_attackers`, `last_hit_tick`); a hostile that targets the subject but has not hit it does not count."""
     hit_tick = subject.combat.last_hit_tick
-    return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= window
+    limit = ATTACKED_RECENTLY_WINDOW_TICKS if window is None else window  # read at call time: the named constant stays the one tuning point (a test changes it)
+    return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= limit
 
 
 def hostile_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
