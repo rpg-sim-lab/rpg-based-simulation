@@ -27,10 +27,10 @@ chore
 P2
 
 ## Request Summary
-Filed by rpg-planner on 2026-11-28, deferred, from rpg-designer's births run v3 read (.claude/handover/drafts/rpg-designer-births-run3-read.md, sha256 5bdb2625). The births own-job (GO #715 7234406943) measured frontier_living_world s42 over 5000 ticks. That cell had 0 deaths and 0 corpses at t0, so no rising source could exist, and R1-R4 were NOT MEASURED ("not exercised here"; the kit's mechanical bar_status STOP, births_run.py:133). The births bars passed, and owner 7186989213 accepts a works signal plus a follow-up. This ticket is that follow-up.
+Filed by rpg-planner on 2026-11-28, deferred, from rpg-designer's births run v3 read (.claude/handover/drafts/rpg-designer-births-run3-read-v2.md, sha256 65d179f7, which corrects 5bdb2625's death and rising lines). The births own-job (GO #715 7234406943) measured frontier_living_world s42 over 5000 ticks. 34 of 62 bodies died (29 of them source-species corpses), yet risings were 0, which is expected by content (see Scope), not a defect. R1-R4 were NOT MEASURED ("not exercised here"; the kit's mechanical bar_status STOP, births_run.py:133). The births bars passed, and owner 7186989213 accepts a works signal plus a follow-up. This ticket is that follow-up.
 
 ## Scope
-- Pick a cell (world, seed, ticks) that has a rising source: deaths or corpses, plus a kind that rises (corpse, dark magic or graveyard origins).
+- Preferred (rpg-designer read v2, 65d179f7): a FORCED rise, the way coin/boss forces boss:K, so R1-R4 are exercised without waiting on chance. By content a natural rising is rare: undead_rising rise_chance_per_check 0.002 per 30-tick check, and a corpse decays 100 ticks after death (apply_plan.py _body_of), so each corpse gets 3-4 checks. The v3 cell had 29 source corpses (human 20, goblin 9), so about 0.17-0.23 expected risings and P(0) of about 0.8.
 - Run the births kit's R1-R4 there under its own S9 record.
 
 ## Out of Scope
@@ -55,13 +55,13 @@ Filed by rpg-planner on 2026-11-28, deferred, from rpg-designer's births run v3 
 - tools/rpg_measure/births_run.py (bar_status, the R1-R4 bars); the rising path in src lifecycle
 
 ## Assumptions / Open Questions
-- Which gate world and seed has a rising source: the designer picks it.
+- The forced-rise shape and the cell: the designer picks them.
 
 ## Durable state, lifecycle and clocks
 - None (measurement only).
 
 ## Implementation Notes
-- Not started. SKIPPABLE kit note from the designer: give births_run a run-root redirect (like the calibration kit's) so it stops writing data/runs into the frozen tree.
+- Not started. SKIPPABLE kit note from the designer: give births_run a run-root redirect (like the calibration kit's) so it stops writing data/runs into the frozen tree. Also fix the kit's DeathWatch.after_tick tick-equality filter (it dropped every death in v3, so check 3 was NOT MEASURED), with a test on a real kernel step where a body dies (SKIPPABLE, evidence branch).
 
 ## Test Summary
 - None.
