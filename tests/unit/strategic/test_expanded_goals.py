@@ -7,6 +7,7 @@ from src.core.state import (
 )
 from src.core.strategic import BlockerState, LeadState, GoalKind, ObjectiveKind
 from src.core.enums import Faction
+from tests.helpers.clock import DAY_WORLD_TIME
 from src.core.builder import V2EntityBuilder
 from src.core.updates import StrategicUpdate, EntityUpdate
 from src.systems.strategic import StrategicIntelligenceSystem
@@ -32,8 +33,6 @@ def test_combat_engage_scorer_no_threat(base_state):
     assert score.utility == 0.0
 
 
-@pytest.mark.xfail(strict=True, reason="TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT: the gate does not reach a still small body two tiles off by day (PERC-02b / 02a calibration); flips when the calibration lands")
-@pytest.mark.xfail(strict=True, reason="a still small goblin is not perceived by a baseline observer, day or night; flips to pass when the perception gate calibration lands (TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT); owner 2026-11-28 #715 7237767905")
 def test_combat_engage_scorer_threat_and_bravery_bias(base_state):
     # Setup state with threat
     hostile = (V2EntityBuilder(2)
@@ -58,7 +57,9 @@ def test_combat_engage_scorer_threat_and_bravery_bias(base_state):
                      .build())
 
     # Add hostile and entities to state
-    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity})
+    # Day clock (rpg-designer ruling ba60c385): the gate scores Manhattan distance, the goblin at (2,2) is Manhattan 4 from the hero, and the night reach of a still small body is 2 tiles,
+    # so by night it is unseen; by day the calibrated gate reaches it (divergence 2.229).
+    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, world_time=DAY_WORLD_TIME)
     
     scorer = CombatEngageScorer()
     
@@ -85,8 +86,6 @@ def test_combat_engage_scorer_ignores_raw_enum_different_but_catalog_friendly_ta
     assert score.target_id is None
 
 
-@pytest.mark.xfail(strict=True, reason="TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT: the gate does not reach a still small body two tiles off by day (PERC-02b / 02a calibration); flips when the calibration lands")
-@pytest.mark.xfail(strict=True, reason="a still small goblin is not perceived by a baseline observer, day or night; flips to pass when the perception gate calibration lands (TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT); owner 2026-11-28 #715 7237767905")
 def test_combat_retreat_scorer(base_state):
     # Full HP, no threat -> 0 retreat utility
     entity_healthy = (V2EntityBuilder(1)
@@ -119,7 +118,9 @@ def test_combat_retreat_scorer(base_state):
                      .identity(personality=PersonalityComponent(bravery=-1.0))
                      .build())
 
-    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, town_center=(0.0, 0.0))
+    # Day clock (rpg-designer ruling ba60c385): the gate scores Manhattan distance, the goblin at (2,2) is Manhattan 4 from the hero, and the night reach of a still small body is 2 tiles,
+    # so by night it is unseen; by day the calibrated gate reaches it (divergence 2.229).
+    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, town_center=(0.0, 0.0), world_time=DAY_WORLD_TIME)
     
     score_brave = scorer.score(brave_entity, state)
     score_coward = scorer.score(coward_entity, state)
