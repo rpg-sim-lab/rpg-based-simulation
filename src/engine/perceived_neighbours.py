@@ -4,6 +4,9 @@
 perceives the body now, through a sense its kind has, against a signal the body gives off; a gate error is not perception) -> the saliency top-k
 (``SensoryFilter.filter_saliency``). Saliency runs AFTER the gate, so a body no sense reaches never takes a slot. Read-only; nothing here reaches the state.
 
+A body that hit the subject within the hit window (``attacked_me_recently``) counts as perceived for that window, whatever the gate says: pain locates it. Its position is read for that window only.
+It is still inside the radius pre-filter, still not lodged, and alive unless ``include_dead``.
+
 ``include_dead`` skips only the alive requirement (the gate is the same): the salience sites that read a body lying in reach (grief, danger) pass it; every other
 decision keeps the default, because the dead are never targets or threats.
 """
@@ -15,6 +18,7 @@ from src.core.calendar import is_night
 from src.engine.appraisal import perceives
 from src.engine.cognition import SensoryFilter
 from src.engine.domain_logic import SimulationDomainLogic
+from src.engine.tactical_threat import attacked_me_recently
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -37,6 +41,13 @@ def perceived_neighbours(
     seen = [
         (eid, other)
         for eid, other in SimulationDomainLogic.get_neighbor_view(state, subject, radius=radius)
-        if perceives(subject, other, night=night, tick=tick, include_dead=include_dead)
+        if _felt_hit(subject, other, tick, include_dead) or perceives(subject, other, night=night, tick=tick, include_dead=include_dead)
     ]
     return SensoryFilter.filter_saliency(subject, seen, max_targets=max_targets)
+
+
+def _felt_hit(subject: "EntityState", other: "EntityState", tick: int, include_dead: bool) -> bool:
+    """True when ``other`` hit ``subject`` within the hit window: the subject knows what hurt it and where the blow came from (the same lodged and alive rules as the gate)."""
+    if other.navigation.lodged_in is not None or (not include_dead and not other.combat.alive):
+        return False
+    return attacked_me_recently(other, subject, tick)

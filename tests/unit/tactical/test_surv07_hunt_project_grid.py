@@ -170,10 +170,25 @@ def test_a_hostile_acting_on_a_hungry_hunter_takes_the_normal_path_unchanged(wor
     hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
     gob = _at(_species(world, "goblin"), 31.0, 30.0)
     gob = replace(gob, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hunter.id}))
+    # PERC-02b (divergence 2.211): the goblin ACTS on the hunter by the blow it landed, not by its task; the hunter felt a hit from it this tick.
+    hunter = replace(hunter, combat=replace(hunter.combat, last_attacker_id=gob.id, last_hit_attackers=(gob.id,), last_hit_tick=world.tick + 1))
     state = replace(world, entities={hunter.id: hunter, gob.id: gob}, tick=world.tick + 1)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
     payload = (update.task.payload_set if update.task is not None else None) or {}
     assert payload.get("action") == "ATTACK" and payload.get("target_id") == gob.id, f"got {payload}"
+
+
+def test_a_hostile_whose_task_names_a_hungry_hunter_but_has_not_hit_or_closed_does_not_take_the_exemption_away(world):
+    """PERC-02b changed expectation: the same scene with the goblin's ATTACK as a task only (no blow, no closing step) is not an act, so `need_yields` is false and the hunter stays on its way."""
+    from src.core.state import TaskComponent
+    base = _species(world, "human")
+    hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
+    gob = _at(_species(world, "goblin"), 31.0, 30.0)
+    gob = replace(gob, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hunter.id}))
+    state = replace(world, entities={hunter.id: hunter, gob.id: gob}, tick=world.tick + 1)
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
+    payload = (update.task.payload_set if update.task is not None else None) or {}
+    assert payload.get("action") != "ATTACK", f"got {payload}"
 
 
 # ---- the hunt project is not suspended by its own prey, and it ends with its target (designer's condition on the exemption) ------------------------------------

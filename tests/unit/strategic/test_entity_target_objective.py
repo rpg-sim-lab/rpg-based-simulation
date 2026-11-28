@@ -16,6 +16,9 @@ from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.systems.strategic_systems.entity_target_objective import entity_target_outcome as _entity_target_outcome
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
+from tests.helpers.clock import DAY_WORLD_TIME
+
+NIGHT_WORLD_TIME = 0  # tick 0 of the day: night (0-599)
 
 
 def _entity(eid, faction, pos, hp=100):
@@ -63,8 +66,8 @@ def _with_combat_project(hero, target_entity_id, *, target="2", target_position=
     return replace(hero, strategic=strat), proj, obj
 
 
-def _state(*entities, tick=50):
-    return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities})
+def _state(*entities, tick=50, world_time=None):
+    return AuthoritativeState(tick=tick, seed=42, world_time=tick if world_time is None else world_time, entities={e.id: e for e in entities})
 
 
 class TestScorerAndObjectiveCreation:
@@ -117,10 +120,19 @@ class TestEntityTargetOutcome:
         assert _entity_target_outcome(hero, _state(hero, foe), obj) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
 
     def test_target_exactly_at_radius_still_holds(self):
+        """By day the gate reaches a still medium body at the radius (PERC-02b: the hold is a perception test, not a radius test alone)."""
         hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))
         foe = _entity(2, Faction.MONSTER_HORDE, (10.0 + ENTITY_TARGET_PERCEPTION_RADIUS, 10.0))
         hero, _, obj = _with_combat_project(hero, 2)
-        assert _entity_target_outcome(hero, _state(hero, foe), obj) is None
+        assert _entity_target_outcome(hero, _state(hero, foe, world_time=DAY_WORLD_TIME), obj) is None
+
+    def test_target_the_gate_does_not_reach_ends_the_objective_even_inside_the_radius(self):
+        """PERC-02b changed expectation (divergence 2.211, the held-target rule): at night a still body two steps away is beyond a baseline subject's sight, so the objective ends FAILED / ABANDONED."""
+        hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))
+        foe = _entity(2, Faction.MONSTER_HORDE, (14.0, 10.0))
+        hero, _, obj = _with_combat_project(hero, 2)
+        assert _entity_target_outcome(hero, _state(hero, foe, world_time=NIGHT_WORLD_TIME), obj) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+        assert _entity_target_outcome(hero, _state(hero, foe, world_time=DAY_WORLD_TIME), obj) is None  # the same pair by day: perceived, so it holds
 
     def test_place_objective_is_never_touched(self):
         hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))

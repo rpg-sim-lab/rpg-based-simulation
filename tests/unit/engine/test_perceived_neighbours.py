@@ -12,7 +12,7 @@ from src.engine import perceived_neighbours as pn
 def _body(eid, x, *, alive=True):
     return SimpleNamespace(
         id=eid,
-        combat=SimpleNamespace(alive=alive),
+        combat=SimpleNamespace(alive=alive, last_hit_tick=None, last_hit_attackers=()),
         navigation=SimpleNamespace(position=(float(x), 0.0), lodged_in=None),
         social=SimpleNamespace(nemesis_ids=(), grudge_history={}),
         task=SimpleNamespace(payload={}),
@@ -72,6 +72,40 @@ def test_include_dead_still_applies_the_gate(world):
     world.view = [_body(1, 1, alive=False)]
     world.unseen = {1}
     assert pn.perceived_neighbours(world.subject, world.state, include_dead=True) == []
+
+
+def _struck(subject, attacker_id, tick):
+    subject.combat.last_hit_tick = tick
+    subject.combat.last_hit_attackers = (attacker_id,)
+
+
+def test_a_body_that_hit_the_subject_within_the_window_is_perceived_whatever_the_gate_says(world):
+    world.view = [_body(1, 5), _body(2, 6)]
+    world.unseen = {1, 2}
+    _struck(world.subject, 1, world.state.tick - 3)  # pain locates body 1
+    assert [b.id for b in pn.perceived_neighbours(world.subject, world.state)] == [1]
+
+
+def test_a_hit_older_than_the_window_or_by_another_body_does_not_make_it_perceived(world):
+    from src.engine.tactical_threat import ATTACKED_RECENTLY_WINDOW_TICKS
+
+    world.view = [_body(1, 5)]
+    world.unseen = {1}
+    _struck(world.subject, 1, world.state.tick - ATTACKED_RECENTLY_WINDOW_TICKS - 1)
+    assert pn.perceived_neighbours(world.subject, world.state) == []
+    _struck(world.subject, 99, world.state.tick)
+    assert pn.perceived_neighbours(world.subject, world.state) == []
+
+
+def test_a_felt_hitter_outside_the_radius_view_is_not_added_and_a_dead_one_needs_include_dead(world):
+    world.view = []  # the radius pre-filter returns nothing: the hitter is out of the query radius
+    _struck(world.subject, 1, world.state.tick)
+    assert pn.perceived_neighbours(world.subject, world.state) == []
+    dead = _body(1, 2, alive=False)
+    world.view = [dead]
+    world.unseen = {1}
+    assert pn.perceived_neighbours(world.subject, world.state) == []
+    assert [b.id for b in pn.perceived_neighbours(world.subject, world.state, include_dead=True)] == [1]
 
 
 def test_the_gate_gets_the_states_tick_and_night(world):
