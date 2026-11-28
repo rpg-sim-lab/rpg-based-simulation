@@ -1,7 +1,7 @@
 ---
 status: active
 layer: simulation
-authority: P3
+authority: P2
 audience: agent
 ticket_id: TCK-20261128-ATTRIBUTE-THE-CROWDED-FRONTIER-ENGAGEMENT-DROP-AFTER-THE-PERCEPTION-CALIBRATION
 phase: open
