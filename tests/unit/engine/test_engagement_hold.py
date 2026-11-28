@@ -17,10 +17,10 @@ import yaml
 from src.content.repository import CatalogRepository
 from src.content.schema import EngagementSettingsDefinition
 from src.core.builder import V2EntityBuilder
-from src.core.combat_constants import ATTACK_READINESS_COST, DEFAULT_READINESS_SPEED
+from src.core.combat_constants import ATTACK_READINESS_COST
 from src.core.enums import Faction
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
-from src.engine.engagement_hold import MIN_RECOVERY_SCALE, EngagementHoldError, engagement_hold_ticks, longest_default_attack_interval
+from src.engine.engagement_hold import DEFAULT_READINESS_SPEED, MIN_RECOVERY_SCALE, EngagementHoldError, engagement_hold_ticks, longest_default_attack_interval
 from src.engine.hostility import is_engaged
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
@@ -52,6 +52,13 @@ def _content_with(tmp_path, name="c", **values):
 def _load(root):
     repo = CatalogRepository(str(root))
     return repo, repo.load_all()
+
+
+def test_the_named_default_speed_is_the_default_of_the_field_the_apply_path_regenerates():
+    from src.core.combat_constants import DEFAULT_READINESS_SPEED as NAMED
+    from src.core.state import CombatComponent
+
+    assert CombatComponent().readiness_speed == NAMED == DEFAULT_READINESS_SPEED
 
 
 def test_the_longest_default_interval_is_computed_from_the_constants_the_apply_path_uses():

@@ -8,16 +8,20 @@ value is refused with the constants named. A slower attacker (levelled with agil
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 from typing import Any, Optional
 
 from src.content.common_knowledge_seed import warmed_catalog
-from src.core.combat_constants import ATTACK_READINESS_COST, DEFAULT_READINESS_SPEED
+from src.core.combat_constants import ATTACK_READINESS_COST
+from src.core.state import CombatComponent
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
 
 ENGAGEMENT_SETTINGS_FILE = "data/content/strategy/engagement_settings.yaml"
 ENGAGEMENT_SETTINGS_ID = "engagement_settings"
+# the default speed of a body: the default of the field the apply path regenerates readiness from (src/core/state.py)
+DEFAULT_READINESS_SPEED = next(f.default for f in dataclasses.fields(CombatComponent) if f.name == "readiness_speed")
 MIN_RECOVERY_SCALE = min(STARVATION.recovery_scale, SLEEP_DEBT.recovery_scale)
 
 
