@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from src.domains.culture.model import CultureState
     from src.domains.fame.legend import LegendFact
     from src.domains.belief_institution.model import BeliefInstitution
+from src.core.combat_constants import DEFAULT_READINESS_SPEED
 from src.core.strategic import StrategicComponent
 from src.core.navigation_component import NavigationComponent as NavigationComponent
 from src.core.group_record import GroupBindingError, GroupRecord  # noqa: F401  (re-exported: pickles name src.core.state.GroupRecord)
@@ -426,7 +427,7 @@ class CombatComponent:
     action_style: int = 0 # ActionStyle.BALANCED
     alive: bool = True
     readiness: float = 0.0
-    readiness_speed: float = 10.0
+    readiness_speed: float = DEFAULT_READINESS_SPEED
     wounds: List[WoundState] = field(default_factory=list)
     scars: List[ScarState] = field(default_factory=list)
     status_effects: List[StatusEffectState] = field(default_factory=list)

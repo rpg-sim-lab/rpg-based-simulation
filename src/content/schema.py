@@ -442,6 +442,12 @@ class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):
     occupied_review_delay: int = Field(..., ge=1, strict=True, description="Ticks after an OCCUPIED give-up (other bodies at the place: waiting, not failure) before the place is due for another try; an integer >= 1")
 
 
+class EngagementSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the engagement hold (PERC-02b, divergence 2.89 as amended by 2.211): a one-record family like `navigation_experience_settings`, so the value is part of the catalog fingerprint (the run's identity).
+    The value is range-checked here (an integer >= 1) and checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
+    engagement_hold_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a hit between two bodies that the pair still counts as engaged (the held stored step beside an adjacent hostile); an integer >= 1, at least the longest default attack interval")
+
+
 class WayroundSettingsDefinition(CatalogBaseDefinition):
     """Schema for the way-round law's two numbers (F1, divergence 2.213): a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). Both are integers >= 1; there is no cross-check between them (one counts steps, the other ticks)."""
     wayround_limit: int = Field(..., ge=1, strict=True, description="Way-round steps allowed on one target with no net progress before the oscillation replan is the real one; an integer >= 1")

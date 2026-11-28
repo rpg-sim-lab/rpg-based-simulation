@@ -26,6 +26,15 @@ def configure_behavior_consumers(catalog: Any) -> None:
     _catalog = catalog
     _perception_gate = PerceptionGate(catalog)
     _pressure_resolver = MotivationPressureResolver(catalog)
+    _validate_engagement_hold(catalog)
+
+
+def _validate_engagement_hold(catalog: Any) -> None:
+    """Load-time check of the engagement hold against the attack-interval constants (PERC-02b): a catalog that carries the record with a value that is too short is refused here, naming the
+    constants. A catalog with no engagement record (a test fixture catalog) is not refused here: the accessor refuses when the hold is read."""
+    from src.engine.engagement_hold import ENGAGEMENT_SETTINGS_ID, engagement_hold_ticks
+    if getattr(catalog, "engagement_settings", {}).get(ENGAGEMENT_SETTINGS_ID) is not None:
+        engagement_hold_ticks(catalog)
 
 
 def reset_behavior_consumers() -> None:
@@ -83,6 +92,7 @@ def _auto_init() -> None:
     _catalog.load_all()
     _perception_gate = PerceptionGate(_catalog)
     _pressure_resolver = MotivationPressureResolver(_catalog)
+    _validate_engagement_hold(_catalog)
 
 
 def get_entity_signals(entity: Any, tick: Optional[int] = None) -> Dict[str, str]:
