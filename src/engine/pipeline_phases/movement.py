@@ -4,7 +4,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
-from src.core.calendar import is_night
 from src.core.lodging_rules import is_lodged, outside_entity
 from src.core.movement_modes import MovementMode
 from src.core.strategic import ContractKind, ContractStatus
@@ -256,7 +255,7 @@ class MovementPhase:
             # snapshot of an earlier decision: it is live-refreshed for an entity-tracking move (TCK-20260809-COMBAT-PURSUIT-PER-
             # TICK-TRACE, TCK-20260810-COMBAT-PURSUIT-STALE-TARGET-SNAPSHOT-NEVER-RETARGETS) and ignored for an entity holding an
             # action task, which moves only on a tick that sets a target. MovementCandidateSelector.select uses the same rule.
-            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, position_index, (is_night(state.world_time), state.tick))
+            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, position_index, MovementCandidateSelector.clock_of(state))
 
             if not nav_target or entity.navigation.position == nav_target:
                 continue

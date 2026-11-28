@@ -131,6 +131,11 @@ class MovementCandidateSelector:
         return False
 
     @staticmethod
+    def clock_of(state: "AuthoritativeState") -> Tuple[bool, int]:
+        """``(is_night, tick)`` of ``state``: the ``when`` the movement layer's engaged test reads (the perception gate's clock and the hit window; PERC-02b)."""
+        return is_night(state.world_time), state.tick
+
+    @staticmethod
     def engaged_adjacent_hostile(
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
@@ -355,7 +360,7 @@ class MovementCandidateSelector:
                 continue
 
             # Check effective target and movement mode
-            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index, (is_night(state.world_time), state.tick))
+            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index, MovementCandidateSelector.clock_of(state))
             nav_upd = ent_upd.navigation if ent_upd else None
             mode = nav_upd.movement_mode_set if (nav_upd and nav_upd.movement_mode_set is not None) else entity.navigation.movement_mode
 
