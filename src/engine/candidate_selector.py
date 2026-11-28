@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Iterable, Mapping, Optional, Tuple
 
+from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.hostility import is_engaged, perceived_hostile
@@ -134,10 +135,12 @@ class MovementCandidateSelector:
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
+        when: Tuple[bool, Optional[int]] = (False, None),
     ) -> bool:
         """CONFLICT-04 at the movement layer: an engaged, perceived, hostile entity orthogonally adjacent (the predicate the hold between
-        blows uses). The movement rule takes no stored-target step for such an entity."""
-        return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True)
+        blows uses). The movement rule takes no stored-target step for such an entity. ``when`` is (is_night, the caller's tick): the perception gate and the hit window both read it
+        (PERC-02b: a hit the subject felt within the window engages the pair; the default reads day and no hit)."""
+        return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True, when)
 
     @staticmethod
     def unengaged_adjacent_hostile(
@@ -157,6 +160,7 @@ class MovementCandidateSelector:
         ent_upd: Optional[EntityUpdate],
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
+        when: Tuple[bool, Optional[int]] = (False, None),
     ) -> Optional[tuple[float, float]]:
         """Where ``entity`` is walking this tick: the target this tick's update sets, else the stored navigation target, live-refreshed
         for an entity-tracking move (see ``resolve_live_tracking_target``), or None for an entity holding an action task that sets no
@@ -181,7 +185,7 @@ class MovementCandidateSelector:
         else:
             target = MovementCandidateSelector.resolve_live_tracking_target(entity, entities, entity.navigation.target)
         if (target is not None and not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index)):
+                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, when)):
             return None
         return target
 
@@ -212,6 +216,7 @@ class MovementCandidateSelector:
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
+        when: Tuple[bool, Optional[int]] = (False, None),
     ) -> bool:
         """True when a held ``ENTITY_MOVE`` ends this tick and hands the entity back to the brain: a tracked combat move that has done
         its job or lost its target (``tracked_move_complete``), or a move that is not a decided flight beside an engaged, perceived,
@@ -228,7 +233,7 @@ class MovementCandidateSelector:
         if MovementCandidateSelector.arrived_in_area(entity):
             return True  # a move ends on arriving in its area, not on its exact tile (divergence 2.113)
         return (not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index))
+                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, when))
 
     @staticmethod
     def holds_action_task(entity: "EntityState") -> bool:
@@ -333,6 +338,7 @@ class MovementCandidateSelector:
         scan_policy: ScanPolicy = ScanPolicy.FULL,
     ) -> tuple[int, ...]:
         index = MovementCandidateSelector.position_index(state.entities)
+        when = (is_night(state.world_time), state.tick)  # the perception gate and the hit window read the clock (PERC-02b)
         urgent_selected: set[int] = set()
         normal_selected: list[int] = []
 
@@ -350,7 +356,7 @@ class MovementCandidateSelector:
                 continue
 
             # Check effective target and movement mode
-            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index)
+            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index, when)
             nav_upd = ent_upd.navigation if ent_upd else None
             mode = nav_upd.movement_mode_set if (nav_upd and nav_upd.movement_mode_set is not None) else entity.navigation.movement_mode
 
