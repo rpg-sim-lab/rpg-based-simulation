@@ -1625,7 +1625,7 @@ mechanisms:
         claim, not an accident of staging.
   - id: goal_hierarchy
     layer: entity
-    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept."
+    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211)."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -1902,7 +1902,7 @@ mechanisms:
         surface, per this batch's own explicit instruction.
   - id: strategic_intelligence_core
     layer: entity
-    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue."
+    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211)."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
