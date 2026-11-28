@@ -338,7 +338,6 @@ class MovementCandidateSelector:
         scan_policy: ScanPolicy = ScanPolicy.FULL,
     ) -> tuple[int, ...]:
         index = MovementCandidateSelector.position_index(state.entities)
-        when = (is_night(state.world_time), state.tick)  # the perception gate and the hit window read the clock (PERC-02b)
         urgent_selected: set[int] = set()
         normal_selected: list[int] = []
 
@@ -356,7 +355,7 @@ class MovementCandidateSelector:
                 continue
 
             # Check effective target and movement mode
-            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index, when)
+            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index, (is_night(state.world_time), state.tick))
             nav_upd = ent_upd.navigation if ent_upd else None
             mode = nav_upd.movement_mode_set if (nav_upd and nav_upd.movement_mode_set is not None) else entity.navigation.movement_mode
 

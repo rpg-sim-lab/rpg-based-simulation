@@ -101,11 +101,11 @@ def _disable_pending_target_clear(monkeypatch):
 
     original = MovementCandidateSelector.movement_target
 
-    def without_the_pending_clear(entity, ent_upd, entities, index=None):
+    def without_the_pending_clear(entity, ent_upd, entities, index=None, when=(False, None)):
         nav = ent_upd.navigation if ent_upd else None
         if nav is not None and nav.target_set is None and nav.target_clear:
             ent_upd = replace(ent_upd, navigation=replace(nav, target_clear=False))
-        return original(entity, ent_upd, entities, index)
+        return original(entity, ent_upd, entities, index, when)
 
     monkeypatch.setattr(MovementCandidateSelector, "movement_target", staticmethod(without_the_pending_clear))
 
