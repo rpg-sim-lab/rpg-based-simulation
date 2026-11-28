@@ -127,12 +127,19 @@ class TestEntityTargetOutcome:
         assert _entity_target_outcome(hero, _state(hero, foe, world_time=DAY_WORLD_TIME), obj) is None
 
     def test_target_the_gate_does_not_reach_ends_the_objective_even_inside_the_radius(self):
-        """PERC-02b changed expectation (divergence 2.211, the held-target rule): at night a still body two steps away is beyond a baseline subject's sight, so the objective ends FAILED / ABANDONED."""
+        """PERC-02b changed expectation (divergence 2.211, the held-target rule): at night a still body four tiles away is beyond a baseline subject's sight, so the objective ends FAILED / ABANDONED."""
         hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))
         foe = _entity(2, Faction.MONSTER_HORDE, (14.0, 10.0))
         hero, _, obj = _with_combat_project(hero, 2)
         assert _entity_target_outcome(hero, _state(hero, foe, world_time=NIGHT_WORLD_TIME), obj) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
         assert _entity_target_outcome(hero, _state(hero, foe, world_time=DAY_WORLD_TIME), obj) is None  # the same pair by day: perceived, so it holds
+
+    def test_a_dead_target_the_hero_does_not_perceive_ends_abandoned_not_resolved(self):
+        """PERC-02b changed expectation (divergence 2.211): the hero cannot know a body died out of its sight, so an unperceived dead target ends FAILED / ABANDONED, no longer RESOLVED / COMPLETED."""
+        hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))
+        foe = _entity(2, Faction.MONSTER_HORDE, (14.0, 10.0), hp=0)
+        hero, _, obj = _with_combat_project(hero, 2)
+        assert _entity_target_outcome(hero, _state(hero, foe, world_time=NIGHT_WORLD_TIME), obj) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
 
     def test_place_objective_is_never_touched(self):
         hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0))
