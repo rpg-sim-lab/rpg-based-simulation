@@ -32,6 +32,8 @@ Perception is by the body's own senses (PERC-02): the perception gate reads the 
 
 A decision sees another body only through `perceived_neighbours` (`src/engine/perceived_neighbours.py`): the radius pre-filter, then the sense gate, then the saliency cap, so a body no sense of the subject reaches never takes a slot (PERC-02b; divergence 2.211). A body lying in reach is seen through the same gate (the salience scan asks for it with `include_dead`). A subject never reads another body's intent: "coming for me" is the other's last step having closed the distance to the subject while it stands within `THREAT_RANGE` (4 tiles), or its having hit the subject within the hit window; the other's task, target and movement mode are not read. A held entity target ends when the subject no longer perceives it, and nothing reads that body's true position after that. Limits: a still adjacent hostile, or an archer that has not hit yet, is not a threat until it closes or strikes, and prey may strike back only after that (owner #715 7208765626; `docs/engine/known_limitations.md` 1.3).
 
+The gate's calibration is data (`data/content/perception/perception_settings.yaml`, PERC 3a, divergence 2.229): a channel is perceived when `sense x signal x distance factor x terrain x (0.5 + 0.5 alertness)` reaches the threshold (0.15); the distance factor is `max(0.05, 1 - 0.04 d)`; at night vision drops two ladder rungs; a body's visibility follows its size (small medium_high, medium high, large very_high; an undeclared size gives off the medium entry). A baseline observer sees a still small body to 13 Manhattan tiles by day, a medium one to 15, a large one to 16; at night medium to 6, small to 2. A still body is never heard or smelled by a baseline observer (the threshold is load-checked to stay above that ceiling, 0.135, at the default alertness). Limit: the margin holds only at alertness 0.5 (a guard test fails if a src caller passes `alertness`).
+
 ---
 
 ### Standing Needs Escalate (TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07)
@@ -1111,7 +1113,7 @@ Marriage is a propose/accept relationship contract following the same `ContractK
 `SocialAppraisalSystem` pattern §Social Systems Contract already documents for `TEACH` and
 `TEAM_UP` -- it is not a scoring function and does not add a new tier-5 project kind.
 
-> **Current play.** Nothing in play issues PROPOSE_MARRIAGE, so this law does not run in play and no `MarriageState` is written (see 07, Contract Kinds, Current play).
+> **Current play.** Nothing in play issues PROPOSE_MARRIAGE, so this law does not run in play and no `MarriageState` is written (see 07, Contract Kinds, Current play). An ACCEPTED `MarriageState` is one arm of the reproduction mate gate (05, Births Law, Mate gate); that arm is unreached until something issues PROPOSE_MARRIAGE.
 
 **Gate.** `ContractKind.MARRIAGE` routes through `SocialAppraisalSystem.appraise_contract()`'s
 shared trust prelude exactly like every other contract kind, with no marriage-specific

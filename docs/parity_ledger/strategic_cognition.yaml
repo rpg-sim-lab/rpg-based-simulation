@@ -4822,3 +4822,13 @@
   test_path: tests/unit/engine/test_perceived_neighbours.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.211.
   support_boundary: 'NOT RUN; own-job NOT MEASURED. Status is missing (not yet evidenced) until close: it flips to verified only with the test paths green (tests/unit/engine/test_perceived_neighbours.py, test_decisions_read_bodies_through_perception.py (P1: 0 unlisted, 3 deferred D22/D24/D25), test_coming_for_reads_only_observables.py, and the re-driven rows of test_appraisal.py, test_safety_retreat_needs_present_threat.py, test_acting_hostile_is_an_act_not_a_state.py, tests/unit/tactical/test_surv07_precedence_grid.py) and the own-job result (P1, P4, PN, PH, PI, H1).'
+- id: STRAT-360
+  text: 'TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT (ch04 perception; PERC-02): the perception gate''s threshold (0.15), fall-off (0.04, floor 0.05), night vision steps (2) and size visibility (small medium_high, medium high, large very_high) are the one data record data/content/perception/perception_settings.yaml, calibrated so a baseline observer sees a still small body to 13 Manhattan tiles by day, medium 15, large 16, and at night medium 6, small 2; a still body is never heard or smelled (the threshold is load-checked above the still-body ceiling 0.135). Limit: the margin holds only at the default alertness.'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/content/perception_settings.py, src/world/perception/gate.py (validate_perception_settings, still_body_ceiling), src/engine/perception_signals.py, data/content/perception/perception_settings.yaml, docs/guidelines/intentional_divergences.md Section 2.229.'
+  proof_type: regression
+  test_path: tests/unit/world/test_perception_calibration.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.229.
+  support_boundary: 'NOT RUN; own-job NOT MEASURED. Status is missing (not yet evidenced) until the test paths are green (tests/unit/world/test_perception_calibration.py, test_perc02a_senses_signals_night.py) and the own-job result is in.'
