@@ -8007,6 +8007,23 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK.md
+  ticket_id: TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK
+  title: 'A resolved kill is lost when the victim also has an action that same tick:
+    the victim''s failed-legality write overwrites the merged defender update'
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/pipeline_phases/actions.py (:236-:290, :355-:372), src/engine/legality.py:194-195
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES.md
   ticket_id: TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES
   title: Retire the three population_stability flaky entries in slow_known_reds.yaml
