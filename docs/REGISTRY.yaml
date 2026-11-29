@@ -8017,7 +8017,10 @@
   related_code_areas:
   - src/engine/pipeline_phases/movement.py (:245-247, :285-297), src/engine/movement.py
     (:530-550), src/core/conservation.py (:205-216)
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/test_plan.md
   tags:
   - combat
   - lifecycle
