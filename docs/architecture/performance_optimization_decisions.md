@@ -633,8 +633,12 @@ Each follows §3.1 and is intentionally empty.
     measured. It is now measured, PROVISIONALLY (one world, one seed, replay on, one loaded host, two runs a side): the
     per-tick digest, with the memo, takes 41.7 and 42.6 ms of ticks of 102.6 and 105.7 ms (#715
     issuecomment-7251012045; `docs/plans/design_enhancement/performance_optimization/replay_write_path_design.md`
-    section 2c). The owner takes this decision directly; it is not a Gate A result. A 2026-11-29 search of `src/`,
-    `tools/`, the frontends and the CI workflows found no consumer of the per-tick values; tests do pin them.
+    section 2c). Correction 2026-11-29: that series was recorded with swap-out 0, which is wrong, because the kit's swap
+    check was faulty. Its vmstat files show no swap-out in the run that gave 41.7 ms, and swap-out in 7 of 108 samples
+    (up to 70986 KiB/s) in the run that gave 42.6 ms. The label is wrong and the values are unchanged but not
+    re-established; whether the swapping affected them is not known. The owner takes this decision directly; it is not a
+    Gate A result. A 2026-11-29 search of `src/`, `tools/`, the frontends and the CI workflows found no consumer of the
+    per-tick values; tests do pin them.
   - **Trade-offs.** Without the switch, two runs are compared by replay content and by the hashes at the cadence ticks, so
     a hash first shows a divergence up to 100 ticks after it starts, and a live run has no intermediate hash. To find the
     tick, rerun with the switch on; this depends on the divergence reproducing. About 22 state classes keep their
@@ -647,10 +651,14 @@ Each follows §3.1 and is intentionally empty.
   - **Verification (conditions of approval).** (a) Final hashes of the same world and seed are equal before and after,
     and with the switch off and on. (b) With the switch on, the hash at each tick equals the pre-change value. (c) Every
     affected document, parity-ledger entry and test is updated in the same PR. (d) The saving is measured, with its own
-    run approval. (e) The PR shows, by running it, one gate cell (for example `crowded_frontier` seed 46, audit mode)
-    with byte-identical gate metrics and final hash, base against new; without that, the post-3b gate run lands first.
-    The cell needs its own run approval (#715 issuecomment-7251403989). The saving is **not** known from the figures above: they are the cost of the per-tick digest, and the
-    cost of the sparse cadence and any saving on a gate run are unmeasured.
+    run approval. Relaxed by the owner on 2026-11-29 (#715 issuecomment-7258239465): the change lands without a saving
+    figure, and none is claimed. Two timing attempts, each with its own run approval, gave no valid result: the first
+    stopped on its swap-out rule, and the second was invalid because the kit's swap check was faulty. The measurement is
+    to be repeated after the merge, with a corrected check and a swap rule written before the run. (e) The PR shows, by
+    running it, one gate cell (for example `crowded_frontier` seed 46, audit mode) with byte-identical gate metrics and
+    final hash, base against new; without that, the post-3b gate run lands first. The cell needs its own run approval
+    (#715 issuecomment-7251403989). The saving is **not** known from the figures above: they are the cost of the
+    per-tick digest, and the cost of the sparse cadence and any saving on a gate run are unmeasured.
   - **Revisit condition added:** a consumer of per-tick digests appears, or a divergence cannot be localised by a rerun
     with the switch on.
 
