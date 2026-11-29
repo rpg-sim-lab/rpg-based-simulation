@@ -588,8 +588,14 @@ def compress_modes(modes: Iterable[str]) -> Tuple[ModeRun, ...]:
 
 
 def profile_hash(profile: RuntimeProfile) -> str:
-    """sha256 of the resolved profile fields (sorted JSON), so any field that changes behaviour changes the hash."""
-    payload = json.dumps(profile.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    """sha256 of the resolved profile fields (sorted JSON), so any field that changes behaviour changes the hash. One exception:
+    `replay_digest_every_tick` is left out while it is False; replay-on records carry it in `identity.config.flags` (`collect_identity`)."""
+    fields_for_hash = profile.model_dump(mode="json")
+    # TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE: only this named field, only when False, so the hashes recorded before it existed
+    # still match. Code changes are tracked by `engine.commit`, not by this hash. This is not a rule for other fields that hold their default.
+    if fields_for_hash["replay_digest_every_tick"] is False:
+        del fields_for_hash["replay_digest_every_tick"]
+    payload = json.dumps(fields_for_hash, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -683,12 +689,15 @@ def collect_identity(profile: RuntimeProfile, subject: RunSubject, options: Reco
     """Fill every identity field that has a source today; the rest hold ``UNKNOWN`` (see the module docstring)."""
     commit, dirty_src = git_state(repo_root)
     workers = profile.max_worker_count
+    flags = dict(subject.flags)  # the record's own copy: the kernel's flags never gain a key
+    if not flags.get("no_replay"):  # replay on (the test `observer_level` uses): runs of different replay hash cadences must not compare
+        flags["replay_digest_every_tick"] = profile.replay_digest_every_tick
     return Identity(
         scenario=Scenario(id=subject.scenario_id, builder=subject.builder),
         workload=Workload(entity_count=subject.entity_count, region_count=subject.region_count),
         engine=Engine(commit=commit, dirty_src=dirty_src),
         content=Content(world_id=subject.world_id),
-        config=Config(profile_name=profile.name, profile_hash=profile_hash(profile), flags=dict(subject.flags)),
+        config=Config(profile_name=profile.name, profile_hash=profile_hash(profile), flags=flags),
         rng=Rng(seed=subject.seed),
         runtime=collect_runtime(declared_hardware_class=profile.hardware_class.value),
         contract=Contract(signal_contract=profile.signal_contract, work_model_version=WORK_MODEL_VERSION),
