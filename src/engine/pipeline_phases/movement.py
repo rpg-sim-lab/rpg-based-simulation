@@ -61,6 +61,22 @@ def _already_settled_this_tick(ent_upd: EntityUpdate | None) -> bool:
     return ent_upd.moved_this_tick or bool(nav and nav.target_clear and nav.target_set is None)
 
 
+def _killed_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> bool:
+    """True when the update merged for this body earlier in the tick (the actions phase) leaves it dead: the body with that
+    update applied, by the one apply rule (``ApplyPath._apply_entity_update``, the call ``ActionRoutingPhase`` makes for its
+    working entities), is not alive or not active. The loop's own liveness test reads the tick-start snapshot, which still says
+    alive, so without this a body killed this tick took its queued step, the opportunity attack of that step killed it again,
+    and the killer was paid a second KILL_REWARD (TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN)."""
+    # Short-circuit: an update with no combat and no lifecycle part cannot change liveness, so the tick-start snapshot's answer stands and
+    # the apply below (run per movement candidate per tick) is skipped for almost every mover.
+    if ent_upd is None or (ent_upd.combat is None and ent_upd.lifecycle is None):
+        return False
+    from src.engine.apply import ApplyPath  # local: apply imports the pipeline
+
+    after = ApplyPath._apply_entity_update(entity, ent_upd)
+    return not after.combat.alive or not after.lifecycle.active
+
+
 class MovementPhase:
     """
     Resolves position swap and movement routing.
@@ -246,6 +262,8 @@ class MovementPhase:
             entity = state.entities.get(e_id)
             if not entity or not entity.lifecycle.active:
                 continue
+            if _killed_this_tick(entity, ent_upd):
+                continue  # killed earlier this tick: no move, so no second opportunity-attack kill and no second reward
             
             # Already moved by a prior phase or position swap, or its walk ends this tick?
             if _already_settled_this_tick(ent_upd):
