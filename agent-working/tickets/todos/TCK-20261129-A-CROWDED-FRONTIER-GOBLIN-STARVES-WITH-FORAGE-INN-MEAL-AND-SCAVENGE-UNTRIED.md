@@ -89,13 +89,14 @@ No existing ticket covers it (designer's overlap scan, confirmed by rpg-planner;
 - src/ai/goals/ways.py, src/ai/goals/opening_steps.py (_forage_step, _scavenge_step), src/engine/service_admission.py, src/observability/starvation_record.py
 
 ## Assumptions / Open Questions
-- Is the M1 status HARD in M1? The designer rules it HARD under SURV-06, and owner 7157496515 keeps HARD items in M1. The lead confirms this with the owner.
+- M1 status, settled: HARD M1 (owner #715 7250880175, "Both in M1"). It's queued after 3b and the newborn-flee HARD, and the final classification comes from the post-3b gate run.
 - The gate documents carry no project or step fields, so the cause can't be read from the gate alone. That's why step 2 needs a trace.
 
 ## Durable state, lifecycle and clocks
 - To be stated at plan time.
 
 ## Implementation Notes
+- 2026-11-29, the LMM is confirmed (ubuntu lead, #715 7250877059): run 46024149444's V3 rows were computed from its own ac759e0ba shards, and only the confirming rerun was skipped. V3 ran on all 15 cells: 13 pass, 2 fail (CF/46 e25 and CF/45 e30). e25's stability comes from the 4af5ef2a3 rerun (0 unstable).
 
 ## Test Summary
 
