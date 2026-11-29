@@ -8007,6 +8007,21 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
+  ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
+  title: A body killed in the actions phase still takes its move in the same tick,
+    so an opportunity attack kills it a second time and the killer is paid twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/pipeline_phases/movement.py (:245-247, :285-297), src/engine/movement.py
+    (:530-550), src/core/conservation.py (:205-216)
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK.md
   ticket_id: TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK
   title: 'A resolved kill is lost when the victim also has an action that same tick:
@@ -8070,21 +8085,6 @@
   tags:
   - testing
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
-  ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
-  title: A body killed in the actions phase still takes its move in the same tick,
-    so an opportunity attack kills it a second time and the killer is paid twice
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-29'
-  related_code_areas:
-  - src/engine/pipeline_phases/movement.py (:245-247, :285-297), src/engine/movement.py
-    (:530-550), src/core/conservation.py (:205-216)
-  artifact_files: []
-  tags:
-  - combat
-  - lifecycle
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN.md
   ticket_id: TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN
   title: A body killed earlier in the actions pass takes no turn and records no rejection
@@ -8093,21 +8093,6 @@
   date: '2026-11-29'
   related_code_areas:
   - src/engine/pipeline_phases/actions.py (:236-:290)
-  artifact_files: []
-  tags:
-  - combat
-  - lifecycle
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
-  ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
-  title: A body killed in the actions phase still takes its move in the same tick,
-    so an opportunity attack kills it a second time and the killer is paid twice
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-29'
-  related_code_areas:
-  - src/engine/pipeline_phases/movement.py (:245-247, :285-297), src/engine/movement.py
-    (:530-550), src/core/conservation.py (:205-216)
   artifact_files: []
   tags:
   - combat

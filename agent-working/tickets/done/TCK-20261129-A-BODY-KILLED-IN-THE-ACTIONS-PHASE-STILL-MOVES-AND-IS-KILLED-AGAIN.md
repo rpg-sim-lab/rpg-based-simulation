@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
-phase: open
+phase: done
 date: 2026-11-29
 tags: [combat, lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 A body killed in the actions phase still takes its move in the same tick, so an opportunity attack kills it a second time and the killer is paid twice
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -108,7 +108,16 @@ Overlap scan:
 - 2026-11-29: the owner chose X1, HARD M1 (#715 7256876041). Lane C fixes it on its own branch off main 937a8af59, before 3b merges. The S10 needs full unit, integration, architecture and tests/mechanic_scenarios, and reports the kernel pins and gate-world sensitivity. Scope 2 goes to the designer in parallel; the default is movement only, plus the list of other snapshot readers.
 
 ## Test Summary
+Executed (rpg-implementer-3, 2026-11-30), S10 filter "not slow and not extra_slow":
+- New unit file: red without the fix 2 failed / 2 passed (with a no-op guard stub, since the test imports the guard), green 4 passed.
+- XP file on lane A's 3b head 5d0fb3f10: red without the patch (got 20 vs 10; got 0 vs 50), green with it (3 passed).
+- tests/mechanic_scenarios 144 passed, 2 xfailed; tests/unit 11815 passed, 1 failed (test_live_anomaly_worker::test_worker_lifecycle_in_process, passes alone 9 passed; known TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN); tests/integration 1148 passed; tests/architecture 262 passed; tests/unit/engine checkpoint+digest 279 passed; mypy rc 0; import contracts 17 kept.
+- Gap: no gate world was run; the gate-world read comes from the planned post-3b gate run.
 
 ## Files Changed
+- src/engine/pipeline_phases/movement.py
+- tests/unit/movement/test_body_killed_this_tick_does_not_move.py
+- docs/mechanics/02_combat_laws.md, docs/guidelines/intentional_divergences.md (2.231), docs/parity_ledger/combat_movement.yaml (COMB-362)
 
 ## Completion Summary
+A body killed earlier in the tick no longer takes its queued move, so no second opportunity-attack kill and no second kill reward. Movement only; the five later phases are tagged in Implementation Notes (A: interaction_routing, paid_information get their own reproduce tickets after merge).
