@@ -67,6 +67,8 @@ No role is exempt from death. When combat takes a defender to 0 HP the outcome i
 ### A Kill Is Final Within The Tick
 Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: that action is rejected (`TARGET_INVALID` on the dead body) and recorded, and the rejection changes only the victim's task, never the hp, death, last-hit or reward already merged for it (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). Who strikes first (lowest id) and whether a body killed in the pass still takes its turn are not changed by this rule.
 
+A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual. Only the movement phase enforces this today: a body whose update already merged for this tick leaves it dead takes no move, so the opportunity attack of a step cannot kill it a second time and its killer is paid the kill reward once (`intentional_divergences.md` §2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). The other phases that read the tick-start liveness are listed in §2.231 and not yet covered. A living body with the same move still steps and pays its opportunity attack.
+
 ---
 
 ## 5. Wound Infliction
