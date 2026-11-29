@@ -51,6 +51,7 @@ No assertion is removed or loosened. Each edit is listed for approval.
 | test_kernel_digest_via_scheduler.py | the two computed-at-tick-1 tests set the switch on |
 | test_replay_chunks_are_reproducible.py | `_Run` sets the switch on; assert no null in `tick_end_hashes`. Add one switch-off pair: byte-equal chunks, each with one computed RUN_START |
 | test_hash_scheduler.py | no edit expected (passed under the emulation); re-checked on the real change |
+| tests/tools/test_hash_callsite_inventory.py:208 | approved: expect `replay_digest` in `Kernel._phase_persistence` and `run_start_digest` in `Kernel._emit_run_start`; shutdown and fingerprint asserts unchanged. It is a 17th existing-test red that the emulation could not show (it kept the direct call); named so in the PR. Plus one new prefilter test |
 
 ## 3. Executed evidence, not a unit test
 

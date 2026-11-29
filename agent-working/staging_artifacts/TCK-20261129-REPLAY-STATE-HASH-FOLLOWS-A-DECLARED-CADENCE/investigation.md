@@ -32,6 +32,8 @@ Extra replay readers: tests/unit/replay, tests/cli/test_observability.py, tests/
 
 JUnit compare over all six sets: the same 2324 test ids in both arms, 16 changed from passed to failure, no other change. The baseline's own reds exist without the edit: `test_cert_long_run_stability.py` (`test_long_run_pure_stability`, `test_long_run_runtime_stability`, `test_long_run_determinism_parity`) and `test_world_compile_determinism.py::test_compile_report_contents` (error).
 
+**Correction (planner, confirmed in both JUnit files):** all three long-run failures are the 600 s per-test limit (`TimeoutError`, 600.0 s in both arms), so "same test for test" shows nothing about them. `determinism_parity` and `pure_stability` run with `no_replay`, which the cadence cannot reach. `runtime_stability` runs live with replay on and is **not tested** by either arm (a shorter throwaway run on the real change is planned, plan G). The compile-report error is a teardown thread-leak check, the same in both arms.
+
 The 16 new reds:
 
 - `tests/unit/engine/test_canonical_digest_equals_reference.py` (14): `test_every_tick_of_a_real_world_digests_to_the_reference_warm_and_cold[2 worlds]`, `test_the_kernels_own_tick_end_digest_is_the_reference_digest`, `test_an_in_place_write_into_a_memoized_component_is_found_by_the_audit[2 worlds]`, `test_a_poisoned_memo_entry_and_a_caller_editing_the_returned_dict_are_found[2 worlds]`, `test_a_new_kernel_starts_with_an_empty_memo_and_the_memo_is_per_kernel`, `test_a_restore_that_fills_a_strategic_field_starts_with_an_empty_memo_and_digests_to_the_reference`, `test_the_grief_flush_on_a_warm_kernel_digests_to_the_reference`, `test_a_planted_in_place_write_raises_on_an_audit_tick_under_audit_mode`, `test_the_same_plant_without_audit_mode_raises_nothing_and_that_is_the_stated_limit`, `test_a_tick_that_is_not_a_multiple_of_the_period_runs_no_audit_and_the_audit_changes_nothing`, `test_a_poisoned_memo_entry_never_reaches_the_plain_final_digest_nor_an_entity_cache`.
@@ -85,7 +87,6 @@ To change in this PR:
 | docs/engine/kernel.md | 192-198 |
 | docs/engine/known_limitations.md | 128-149, 154, 192 |
 | docs/engine/state_update_compaction.md | 100 (check) |
-| docs/engine/contracts/regression_and_verification.md | 19 (replay.json "tick-by-tick ... world state hashes") |
 | docs/architecture/distributed_workers_adr.md | 71 (lead's text) |
 | docs/architecture/next_generation_engine_adr.md | 102 (lead's text) |
 | docs/architecture/performance_optimization_decisions.md | perf's commits |
@@ -103,6 +104,7 @@ The last three ledger rows are **beyond the ticket's list**: they say "per-tick 
 
 Report only, no edit proposed:
 
+- docs/engine/contracts/regression_and_verification.md:19 (replay.json "tick-by-tick ... world state hashes"): the runner it describes is not in the tree. A pre-existing stale line (planner ruling).
 - docs/architecture/rollout_flag_decisions_m1.md:379: a dated code snippet (lead's file).
 - docs/performance/optimization/baseline_invalidation_ledger.md:36: history, perf's lane. wall_clock_inventory.md:506 is about `on_tick_end`, not the hash.
 - docs/guidelines/intentional_divergences.md 3630, 3667, 3858 and docs/audits D06:307: history.

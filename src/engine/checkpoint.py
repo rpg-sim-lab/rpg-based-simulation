@@ -6,7 +6,7 @@ import dataclasses
 import hashlib
 import json
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from src.core.protocol_validator import ProtocolViolationError
 from src.core.state import (
@@ -15,6 +15,9 @@ from src.core.state import (
     social_canonical_dict,
     strategic_canonical_dict,
 )
+
+if TYPE_CHECKING:
+    from src.engine.policy import GovernorPolicy
 
 # PERF-D5 point 2: the proof digest is named and versioned. A stored or emitted digest of a
 # different scheme is never compared with this one.
@@ -26,7 +29,11 @@ from src.core.state import (
 # v5 (TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER): v4 plus `CombatComponent.last_hit_attackers` and `last_hit_damages`; nothing else changed, so a v5 digest is not comparable with a v4 one.
 PROOF_DIGEST_SCHEME = "flat-sha256-v5"
 
-# Under audit_mode the kernel audits the per-tick digest memo every this many ticks (the tick number, never the wall clock): one audit costs about one cold rebuild of the strategic and
+# With `replay_digest_every_tick` off, an audit_mode run hashes the state at tick 0 (`RUN_START`) and at every multiple of this many ticks; a live run hashes only at the end
+# (PERF-D5 amendment 2026-11-29). Counted in tick numbers, never the wall clock. TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.
+REPLAY_DIGEST_CADENCE_TICKS = 100
+
+# Under audit_mode with the per-tick switch on, the kernel audits the per-tick digest memo every this many ticks (the tick number, never the wall clock): one audit costs about one cold rebuild of the strategic and
 # social strata of every entity (10 to 20 ms in the two real worlds), so 100 keeps it near 0.1 to 0.2 ms per tick. TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK.
 CANONICAL_MEMO_AUDIT_PERIOD = 100
 
@@ -36,6 +43,7 @@ class DigestStatus(str, Enum):
     COMPUTED = "computed"
     NOT_COMPUTED_UNSANCTIONED_BOUNDARY = "not_computed_unsanctioned_boundary"
     NOT_COMPUTED_LIVE_POLICY = "not_computed_live_policy"  # the kernel's replay-richness skip
+    NOT_COMPUTED_CADENCE = "not_computed_cadence"  # the declared cadence does not hash this tick
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -58,6 +66,10 @@ class ProofDigest:
         if self.value is None:
             raise ValueError(f"proof digest at tick {self.tick} was not computed ({self.status.value})")
         return self.value
+
+    def replay_payload(self) -> Dict[str, Optional[str]]:
+        """The payload of the replay events that carry a digest (`RUN_START`, `TICK_END`)."""
+        return {"hash": self.value, "scheme": self.scheme, "digest_status": self.status.value}
 
 
 class HashScheduleViolation(RuntimeError):
@@ -109,6 +121,7 @@ def _canonical_owed(state: AuthoritativeState) -> Dict[str, Any]:
 
 class CanonicalFragmentMemo:
     """The canonical dicts of the strategic and social strata, kept across ticks for the kernel's per-tick replay digest (TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK).
+    It is filled and audited only with `RuntimeProfile.replay_digest_every_tick` on; the cadence digests of a run with the switch off are taken without it.
 
     Why: every entity object is replaced every tick, so the entity's own memo never hits, but about 72 % of an entity's components are the same objects as last tick. Building a strategic
     stratum's dict (`dataclasses.asdict` over every record) is the dominant cold cost, and an unchanged component gives the same dict.
@@ -338,8 +351,32 @@ class CanonicalHashScheduler:
 
     @staticmethod
     def not_computed_by_policy(tick: int) -> ProofDigest:
-        """The digest record for a tick whose live policy does not hash (PERF-D5 point 4: the cadence is unchanged)."""
+        """The digest record for a tick whose replay policy does not hash: replay is off, or the run is not in audit_mode and its richness is not FULL."""
         return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.NOT_COMPUTED_LIVE_POLICY)
+
+    def replay_digest(
+        self, state: AuthoritativeState, tick: int, *, policy: GovernorPolicy, audit_mode: bool, every_tick: bool,
+        memo: CanonicalFragmentMemo,
+    ) -> ProofDigest:
+        """The digest record of one tick's `TICK_END`: the whole replay hash cadence (PERF-D5 amendment 2026-11-29).
+
+        With `every_tick` (the profile's `replay_digest_every_tick`), every tick the policy hashes is computed with the memo. Without it, an
+        audit_mode run computes the multiples of REPLAY_DIGEST_CADENCE_TICKS without the memo, and a live run computes none. A skipped tick
+        does not call `compute_digest`.
+        """
+        if not (policy.replay_allowed and (audit_mode or policy.replay_richness == "FULL")):
+            return self.not_computed_by_policy(tick)
+        if every_tick:
+            return self.compute_digest(state, tick, reason="replay", memo=memo)
+        if audit_mode and tick % REPLAY_DIGEST_CADENCE_TICKS == 0:
+            return self.compute_digest(state, tick, reason="replay")
+        return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.NOT_COMPUTED_CADENCE)
+
+    def run_start_digest(self, state: AuthoritativeState, *, policy: GovernorPolicy, audit_mode: bool) -> Optional[ProofDigest]:
+        """The tick-0 digest of the `RUN_START` replay event, or None when the run emits none. It does not depend on the per-tick switch."""
+        if not (audit_mode and policy.replay_allowed and state.tick == 0):
+            return None
+        return self.compute_digest(state, state.tick, reason="replay")
 
     def compute_digest(self, state: AuthoritativeState, tick: int, reason: str = "", memo: Optional[CanonicalFragmentMemo] = None) -> ProofDigest:
         """Return the proof digest of *state* with its scheme, tick and status.

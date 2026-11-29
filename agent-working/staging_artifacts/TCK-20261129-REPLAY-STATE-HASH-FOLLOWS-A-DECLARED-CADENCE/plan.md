@@ -72,3 +72,24 @@ Stage 1. No src code until rpg-planner-ubuntu approves. Authority: #715 72513810
 
 ## E. Scope guards
 No digest value, scheme or baseline change. The memo and its audit are not deleted. CLAUDE.md's determinism rule is untouched. No cadence hash with replay off. No new durable state. No sealed run dir or sealed kit evidence is edited. No perf saving is claimed (perf measures under its own GO).
+
+## F. Planner rulings, 2026-11-29 (plan approved; these replace anything above that differs)
+- Approved: test_plan section 2, including the 13-against-12 edit (filter on `TICK_END`, keep `== 12`, assert exactly one RUN_START equal to the tick-0 reference, keep the status and hash asserts on both).
+- Kit (replaces A4(b)): the arm document records whether the tree's `RuntimeProfile` has the field. The compare expects 1 RUN_START when it does and 0 when it does not. Any other count, or any null `TICK_END` hash, voids the cell. A chunk boundary shifted by RUN_START voids the cell with that reason. The RUN_START hash is compared when both arms have it. One test per rule. Lead requires the per-arm count check.
+- intentional_divergences: one Bounded entry in 2.250-2.299, the first free number on origin/main at commit time; cite deterministic_execution.md, #715 7251381014 and the cadence tests; no Bible claim.
+- regression_and_verification.md:19: no edit.
+- requirement_traceability.md:80 (released, lead #715 7253019674): "... identical hash at every tick where it is computed across independent runs", then the PERF-D5 cadence and the switch for a per-tick check. It must not read as weaker about the state itself. event_type_coverage.md:396: one RUN_START row beside TICK_END.
+- COMB-320, SOC-263, STRAT-268: text to final-hash and declared-cadence only, stale kernel lines refreshed, no status change. RUN_START and the cadence go into an INFRA entry where they fit; a new entry only if none does.
+- known_limitations states the one-item-buffer RUN_START eviction, and that a first tick raising before advancement would emit RUN_START again on retry.
+- An executed check that the switch survives the profile rebuild at src/certification/harness.py:296.
+- Merge origin/main (8bf2d56e6 at the ruling; merge, never rebase) before the pre-push set, not earlier.
+
+### A6 (perf-planner's ack)
+- tools/perf/hash_callsite_inventory.py: add `replay_digest` and `run_start_digest` to `MECHANISM_CLASSES` with label descriptions, and add `compute_digest`, `replay_digest`, `run_start_digest` to `_PREFILTER`. One small test.
+- K4 (replaces "update the K4 text"): the dated 2026-10-03 lines stay; append a dated "Update 2026-11-29" paragraph under K4. Regenerate the generated block and the json from the committed tree.
+
+### Order (replaces section D steps 2-4)
+New tests, then src and the inventory tool, then the six sets **plus tests/tools** on the real code. Any red beyond the 16 and the inventory assert goes to the planner before any existing test is edited. Then the existing-test edits and the kit.
+
+## G. Long-run live path (planner and lead)
+On the real change, a throwaway copy of `test_long_run_runtime_stability` with fewer ticks, base and branch, one at a time, 3G, under about 10 minutes per arm; the test and its limit are not edited. Report tick count, completion and outcome per arm; a timing difference is not a verdict. If it does not fit, the PR says it was not exercised.
