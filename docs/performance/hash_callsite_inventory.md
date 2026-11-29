@@ -219,6 +219,8 @@ commit; the generated tables above are the source for them after later merges.
 - Scheme: flat. A `"SKIPPED"` sentinel sits in the same field, so a consumer sees two kinds of value.
 - Stale: no cache of the hash. The per-component canonical dicts it serialises are cached (§4.3).
 
+**Update 2026-11-29 (`TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE`, PERF-D5 amendment).** K4 above is the 2026-10-03 reading and is left as it was written. Since this change, `Kernel._phase_persistence` asks `CanonicalHashScheduler.replay_digest` for the `TICK_END` record, and `Kernel._emit_run_start` asks `run_start_digest` for a tick-0 `RUN_START` event. With the profile switch `replay_digest_every_tick` off (the default), an `audit_mode` run hashes at tick 0, at every multiple of 100 and at the end, and a live run only at the end; a skipped tick has a `null` hash with a typed status. With the switch on, `TICK_END` is computed where K4's condition held. The full rule is in `docs/engine/deterministic_execution.md` ("When it is computed"). Two notes on the generated block: (a) its three unresolved candidates are the scheduler's own delegations (`self.compute_digest` inside `replay_digest`, twice, and inside `run_start_digest`), listed only because the scanner does not resolve `self.`; (b) it shows the `replay_digest` and `run_start_digest` call sites as unguarded because the scanner reports only guards in the calling function. The conditions are in the scheduler, so unguarded does not mean the kernel hashes every tick.
+
 **K5 `Kernel.shutdown`, flat hash (always).**
 - Runs: once per kernel, at shutdown, with no guard (`kernel.py:1254-1255`). Not gated on mode,
   richness or audit.
