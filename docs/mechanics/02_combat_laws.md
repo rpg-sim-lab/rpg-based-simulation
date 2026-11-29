@@ -64,6 +64,9 @@ Rewards are granted to the attacker (or their group) based on the target's level
 ### Death (No Role Is Exempt)
 No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning.
 
+### A Kill Is Final Within The Tick
+Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: that action is rejected (`TARGET_INVALID` on the dead body) and recorded, and the rejection changes only the victim's task, never the hp, death, last-hit or reward already merged for it (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). Who strikes first (lowest id) and whether a body killed in the pass still takes its turn are not changed by this rule.
+
 ---
 
 ## 5. Wound Infliction
