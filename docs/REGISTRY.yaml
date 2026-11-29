@@ -8135,6 +8135,21 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS.md
+  ticket_id: TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS
+  title: steal_report accepts negative and zero-wall inputs, and a failed run's final
+    steal and swap counters are never recorded
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-11-24'
+  related_code_areas:
+  - steal_report
+  - cmd_record
+  - tests/unit/perf/test_quiet_gate.py
+  artifact_files: []
+  tags:
+  - performance
+- type: ticket
   path: agent-working/tickets/done/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK.md
   ticket_id: TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK
   title: 'The per-tick replay digest rebuilds and re-sorts the whole canonical state
@@ -8203,21 +8218,6 @@
   - .github/workflows/test.yml (Frontend job)
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS.md
-  ticket_id: TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS
-  title: steal_report accepts negative and zero-wall inputs, and a failed run's final
-    steal and swap counters are never recorded
-  tier: hotfix
-  ticket_type: repair
-  date: '2026-11-24'
-  related_code_areas:
-  - steal_report
-  - cmd_record
-  - tests/unit/perf/test_quiet_gate.py
-  artifact_files: []
-  tags:
-  - performance
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261124-THE-STARVING-AND-SLEEP-NEED-LINES-COME-FROM-DATA.md
   ticket_id: TCK-20261124-THE-STARVING-AND-SLEEP-NEED-LINES-COME-FROM-DATA

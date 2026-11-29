@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS
-phase: open
+phase: done
 date: 2026-11-24
 tags: [performance]
 ---
@@ -15,7 +15,7 @@ tags: [performance]
 steal_report accepts negative and zero-wall inputs, and a failed run's final steal and swap counters are never recorded
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -39,9 +39,9 @@ Owner direction (#715, newest lead-planner comment, on #1010): #1010 merges as i
 Detecting CPU-set changes or missing CPUs (already handled and tested). Persisting counters in the baseline lifecycle (later, if ever). Any `src/` change. Any timing run.
 
 ## Acceptance Criteria
-- [ ] `steal_report` returns the unavailable form with a warning for a negative per-CPU delta, a negative aggregate delta, and `wall_s <= 0`; it never returns a negative `jiffies`, `pct` or `aggregate_jiffies`.
-- [ ] A failed or output-less measure run attempts `finish()`; the run is still invalid, no candidate is written, the exit code is unchanged, and a `finish()` error does not mask the original failure.
-- [ ] New unit tests for all four cases pass; `tests/unit/perf` passes; `mypy_gate` rc 0.
+- [x] `steal_report` returns the unavailable form with a warning for a negative per-CPU delta, a negative aggregate delta, and `wall_s <= 0`; it never returns a negative `jiffies`, `pct` or `aggregate_jiffies`.
+- [x] A failed or output-less measure run attempts `finish()`; the run is still invalid, no candidate is written, the exit code is unchanged, and a `finish()` error does not mask the original failure.
+- [x] New unit tests for all four cases pass; `tests/unit/perf` passes; `mypy_gate` rc 0.
 
 ## Related Tickets
 - TCK-20261118-CPU-STEAL-AND-SWAP-COUNTERS-IN-EVERY-TIMING-RECORD (the work being fixed, in #1010)
@@ -66,10 +66,13 @@ None.
 N/A: tooling only. No durable state, no `src/` change; the counters are read from `/proc` and live for one run.
 
 ## Implementation Notes
-Not started. Written against `bf703c234` (the lines cited by lead as :252, :254, :256 and :479-481 sit one or two lines apart in that tree).
+Done 2026-11-29, hand-orchestrated by perf-planner (the perf-implementer seat is closed). `steal_report` builds its unavailable form through `_steal_unavailable`, with one warning per cause. `cmd_record` calls `_report_failed_run_counters`, which closes the watch, catches `GateError` (`SwapMovedError` is a subclass) and prints `watch.fields` to stderr. `perf_baseline_policy.md` section 2.2 states both behaviours. The docs search also named the invalidation ledger, the identity schema, the clause inventory, tick_cost_growth.md and parity_ledger/infrastructure.yaml by file path only; none describes the changed behaviour, so none was edited.
 
 ## Test Summary
+`pytest tests/unit/perf`: 450 passed (includes 4 unavailable-report cases and 6 failed-run cases). `codebase.gates.mypy_gate` rc 0. `codebase.health check`: OK; its new and worse rows are all report-only duplicate blocks under `src/`.
 
 ## Files Changed
+`tools/perf/quiet_gate.py`, `tools/perf/rerun_baselines.py`, `tests/unit/perf/test_quiet_gate.py`, `docs/performance/perf_baseline_policy.md`.
 
 ## Completion Summary
+A steal report with a counter that went backwards or a non-positive wall time is now unavailable with a warning, and a failed measure run prints its steal and swap counters. No exit code, candidate or `src/` behaviour changed; no timing run.
