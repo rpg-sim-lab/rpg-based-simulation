@@ -552,7 +552,7 @@ def test_main_fails_on_a_lint_problem_in_the_known_reds_file(tmp_path, capsys):
         "generated_frontier_3_42_extended_population_stability",
     ],
 )
-def test_real_file_gives_each_population_stability_test_its_own_entry_before_the_catch_all(test_id):
+def test_real_file_no_longer_owns_a_population_stability_test(test_id):
+    # Retired after expiring on 2026-11-04 (TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES): a new failure reports as UNOWNED.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
-    entry = srr.owner_of(f"{CORPUS}{test_id}", known)
-    assert entry["ticket"] == "TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2" and entry["kind"] == "flaky" and not entry["match"].endswith("*")
+    assert srr.owner_of(f"{CORPUS}{test_id}", known) is None

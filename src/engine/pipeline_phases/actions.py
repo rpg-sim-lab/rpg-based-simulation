@@ -257,7 +257,7 @@ class ActionRoutingPhase:
             if not legal:
                 reason_value = reason.value if hasattr(reason, "value") else str(reason)
                 failed_task = replace(task_upd, payload_set={**payload, "outcome": "FAILURE", "reason": reason_value})
-                refined_entity_updates[eid] = replace(ent_upd, task=failed_task)
+                refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=failed_task)  # keep what earlier actors merged for this body this pass (a kill), change only its task
 
                 new_rejection_events = list(update.rejection_events)
                 new_rejections_delta = dict(update.rejections_delta)
@@ -284,7 +284,7 @@ class ActionRoutingPhase:
                     # A queued action waiting for readiness is a wait, not a capability gap: the task is kept and the swing lands
                     # at readiness 100, so no blocker is written (it was never resolved and fed RESOLVE_BLOCKER;
                     # verify_readiness has no other failure reason, so this was the only blocker write in the phase).
-                    refined_entity_updates[eid] = replace(ent_upd, task=failed_task)
+                    refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=failed_task)  # keep what earlier actors merged for this body this pass (a kill), change only its task
                     update = replace(update, entity_updates=refined_entity_updates, rejection_events=new_rejection_events, rejections_delta=new_rejections_delta, world_events_add=new_world_events_add)
                     continue
 
@@ -380,7 +380,7 @@ class ActionRoutingPhase:
                         pass
 
             if eid not in action_updates:
-                refined_entity_updates[eid] = replace(ent_upd, task=annotated_task)
+                refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=annotated_task)  # same rule: keep what earlier actors merged for this body
 
             update = replace(update, entity_updates=refined_entity_updates, world_events_add=new_world_events_add)
 
