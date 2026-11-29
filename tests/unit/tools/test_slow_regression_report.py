@@ -229,11 +229,10 @@ HELD_V1_KEYS = {
 
 
 @pytest.mark.parametrize("test_name, key", [(t, k) for t, keys in HELD_V1_KEYS.items() for k in keys])
-def test_real_file_owns_each_held_v1_anchor_key_under_the_held_rows_ticket(test_name, key):
+def test_real_file_no_longer_owns_a_held_v1_anchor_band_key(test_name, key):
+    # Retired at their 2026-11-29 expiry (TCK-20261123-RETIRE-THE-HELD-ROW-ENTRIES-THAT-OWN-ONLY-SKIPPED-ANCHOR-BAND-TESTS): these tests never run in the slow job.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
-    entry = srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[{key}]", known)
-    assert entry is not None and entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and entry["kind"] == "broken"
-    assert srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[some_other_key_200t]", known) is None
+    assert srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[{key}]", known) is None
 
 
 def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id():
