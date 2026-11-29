@@ -99,6 +99,7 @@ Overlap scan:
 - No new state. The guard reads the existing merged EntityUpdate or the working entity.
 
 ## Implementation Notes
+- 2026-11-29: the owner chose X1, HARD M1 (#715 7256876041). Lane C fixes it on its own branch off main 937a8af59, before 3b merges. The S10 needs full unit, integration, architecture and tests/mechanic_scenarios, and reports the kernel pins and gate-world sensitivity. Scope 2 goes to the designer in parallel; the default is movement only, plus the list of other snapshot readers.
 
 ## Test Summary
 
