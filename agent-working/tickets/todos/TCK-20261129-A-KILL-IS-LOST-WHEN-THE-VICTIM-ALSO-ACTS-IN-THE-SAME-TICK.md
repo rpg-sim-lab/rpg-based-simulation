@@ -77,6 +77,7 @@ Facts:
 - No new state. The fix keeps the existing typed EntityUpdate merge.
 
 ## Implementation Notes
+- 2026-11-29: the owner ruled HARD M1, option A1 (#715 7254824036). Lane C fixes it on its own branch off main, before 3b merges. The S10 needs full unit, integration, architecture and tests/mechanic_scenarios. Moved kernel pins or gate worlds are an owner ask. Scope 2 (whether a same-tick-dead actor still takes its turn) stays open for the designer and isn't part of this fix.
 
 ## Test Summary
 
