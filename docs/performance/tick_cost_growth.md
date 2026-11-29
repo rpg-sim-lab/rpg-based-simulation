@@ -173,6 +173,26 @@ Cross-check: the pass's share of the tick (19 to 26 %) is close to `resolution_o
 
 **Host limit: every figure here is from a loaded host.** A births pytest ran throughout (load 1.0 to 1.9, MemAvailable 5.0 GB), against load 0.06 to 0.82 in section 9. Swap-out was logged per run; a run with `so` above 100 pages/s is marked N. Idle seats are not fenced off the CPUs (TCK-20261116-TIMING-RUNS-SHARE-THEIR-CPUS-WITH-IDLE-SEATS), the steal counter read 0 on every run (it cannot see host-side stalls). No figure below is a quiet-host number.
 
+**Correction 2026-11-29 (swap labels and unit in section 10).** Two things are wrong in the swap readings below. No figure is changed.
+
+1. **Unit.** Every "pages/s" is the `so` column of `vmstat` with no unit option, which is **KiB/s**. The "100 pages/s" line was in effect a 100 KiB/s line, and "118 pages/s (about 236 pages)" is 118 KiB/s (about 236 KiB).
+2. **Zeros.** The per-run maximum was taken by a faulty command. `vmstat` repeats its header about every 22 samples (about 44 s at `vmstat 2`), and after the first repeat the command printed 0 whatever the later rows held. A non-zero value, or a zero from a run that ended before the repeat, can be right; a zero from a longer run shows nothing. The raw files are gone. The header position is inferred from later logs on the same host. The table in 10.5 shows the effect: its four rows of 38.4 s of ticks or less read 51 (consistent with the since-boot line of `vmstat` being included), and its four of 44.1 s or more read 0.
+
+| reading | standing |
+|---|---|
+| quiet-gate "swap-out 0" and the `pswpout` counter readings (section 9) | not affected (`/proc/vmstat` counters) |
+| 10.1 values 1942, 306, 1830 and "none"; the "4 of 21 R1 to R3 runs" count; 10.4, including 32034 | stand, in KiB/s (short runs; the R1 script was not tied to its table) |
+| 10.1b, 200-tick runs; the urban and crowded 1000-tick runs | stand |
+| 10.1b, `frontier_living_world` 1000-tick runs | not confirmed (32 to 34 s of ticks plus start-up; wall time not kept) |
+| 10.5 rows reading 51 | no sample above 51; the run's own maximum is not known |
+| 10.5 rows reading 0 (`frontier_extended`, `mixed` 100, 200, 400) | label not established |
+| 10.5b `urban_political` 118 and `crowded_frontier` 0 | stand |
+| 10.5b `frontier_living_world`, `frontier_extended`, `simq_scale_stress_seed42` 0 | not confirmed (32 to 35 s of ticks plus start-up) |
+| 10.5b `mixed` 100, 200, 400 0 | label not established |
+| 10.8 py-spy at `mixed` 400 (476 s), "swap-out 0" | label not established |
+
+Where a label is not established, the values beside it are unchanged and the absence of swapping is not re-established. The steal readings do not come from this command.
+
 ### 10.1 Per-phase ms (R1: 3 runs per gate world, unprofiled)
 
 | world | mean tick, runs 1/2/3 (ms) | spread | noisy runs (swap) | resolution_overhead | advancement | combat_engagement |
@@ -262,6 +282,8 @@ Every scenario is 2 to 3.5 times cheaper than in October (the Oct figures are on
 
 (`so` is the highest vmstat swap-out in pages/s during the run; none is above the 100 pages/s line, so no R4 run is marked N for swap.) All eight ran on a host with a births pytest up (load 1.7 to 2.3) and a births heavy process was seen at the `mixed_200` gate (the script waited until it ended); the mean ticks are still **NOISY** until a quiet-host rerun.
 
+Correction 2026-11-29: the unit is KiB/s, and the zeros of the runs from 44.1 s up are not established (see the correction at the top of section 10).
+
 What the table says:
 - **Corpus worlds: no growth with run length.** The 1000-tick means (22 to 44 ms) are at or below the 200-tick means of section 10.1 (22 to 50 ms) for the same worlds; the cost follows the entity count (55 to 74 entities: 36 to 44 ms), not the tick number.
 - **`mixed` scales faster than linear but not quadratic.** 100 to 200 entities: tick x3.1 (exponent 1.65); 200 to 400: x2.7 (exponent 1.45). Peak RSS grows slowly: 108, 141, 220 MB, about 0.3 to 0.4 MB per entity, so memory is not the constraint at these sizes.
@@ -284,6 +306,8 @@ Caveats: each figure comes from one noisy run on a loaded host; the exponents ar
 #### 10.5b Rerun of R4 on loaded host, pinned cpus 4-5, steal/swap recorded (2026-11-19, tree `99a83adc9`, one run each, 1000 ticks after 20 warmup, `/data/vboxuser/perf_runs/r7`)
 
 Same gates and settings as 10.1b. Steal 0 jiffies on cpus 4 and 5 in all 8 runs. `urban_political` is **swap-touched**: one 2-second vmstat interval showed swap-out 118 pages/s (about 236 pages) near the end of the run, over the 100 pages/s mark. The other seven runs show 0. Likely cause, unverified: the kernel paging out an idle seat (the guest had 3.0 of 8 GB swap in use), since the timed process has `MemorySwapMax=0`. Its tick (19.8 ms) matches the 10.1b urban reads (18.8 to 20.2 ms).
+
+Correction 2026-11-29: the unit is KiB/s; "the other seven runs show 0" is not established for `mixed` 100, 200 and 400 and not confirmed for three others (see the correction at the top of section 10).
 
 | run | mean tick ms (original R4) | p95 ms | peak RSS MB | change from original |
 |---|---|---|---|---|
@@ -321,6 +345,9 @@ None of them touches the per-tick commit sort (`kernel.py:593`) or exact replay.
 
 - Done: the reruns of R1 and R4 (10.1b, 10.5b) and the py-spy runs below. All are on loaded host, pinned cpus 4-5, steal/swap recorded; none is a quiet-host baseline.
 - **py-spy at `mixed` 400 (before-profile for rpg-planner's SOLO cooperation ticket).** Tree `c505357b3` (origin/main), `PROD_LARGE`, seed 42, `--contract pinned`, warmup 20, 1000 ticks, 250 Hz, cpus 4-5, `MemoryMax=1G`; wall 476 s, peak RSS 224.5 MB, steal 0, swap-out 0; data `/data/vboxuser/perf_runs/r5/mixed_400_pyspy`. Mean tick 467.7 ms (py-spy inflates it; read shares). `cooperation` is 35.0 % of the tick and 33.7 % of all samples sit under `CooperationPhase.execute`: **about 23 % at `get_candidates` (`cooperation/providers.py:111`)**, 3.4 % at `:148`, every other callee under 1 %. The after run must use the same command, seed and host conditions (tree: the SOLO branch's base).
+
+  Correction 2026-11-29: "swap-out 0" for this 476 s run is not established (see the correction at the top of section 10).
+
 - **`providers.py:111` is also one of the 13 direct faction-hostility sites** that the why-it-fights code step moves into one extracted module. Whoever changes that line should read both tickets (SOLO cooperation and why-it-fights).
 - py-spy on the 3 gate worlds (`c505357b3`, 200 ticks, `/data/vboxuser/perf_runs/r5/*_pyspy`): cooperation 6.5 % (`urban_political`), 5.7 % (`crowded_frontier`), 8.6 % (`frontier_living_world`); combat_engagement 16.1 to 16.3 %; resolution_overhead 29.2, 22.9, 26.6 %. These are the SOLO ticket's before-profile for the gate worlds.
 - Still owed: a quiet-host reading (needs the timing-host choice in `TCK-20261116-TIMING-RUNS-SHARE-THEIR-CPUS-WITH-IDLE-SEATS`), and the same profiles at 500 entities.
