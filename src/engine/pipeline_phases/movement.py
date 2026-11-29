@@ -14,6 +14,7 @@ from src.core.updates import (
     StrategicUpdate,
     StaminaUpdate,
 )
+from src.engine.apply import ApplyPath
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.movement import MovementSystem
 from src.engine.policy import GovernorPolicy
@@ -71,7 +72,6 @@ def _killed_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> bool
     # the apply below (run per movement candidate per tick) is skipped for almost every mover.
     if ent_upd is None or (ent_upd.combat is None and ent_upd.lifecycle is None):
         return False
-    from src.engine.apply import ApplyPath  # local: apply imports the pipeline
 
     after = ApplyPath._apply_entity_update(entity, ent_upd)
     return not after.combat.alive or not after.lifecycle.active
