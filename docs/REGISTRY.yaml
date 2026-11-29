@@ -3362,6 +3362,16 @@
   - documentation
   - schema
 - type: doc
+  path: docs/plans/systemic_world/experience_memory_design.md
+  title: 'Navigation experience memory: design v2 (rework of PR #996 under decision
+    56)'
+  status: active
+  layer: strategy
+  authority: P1
+  audience: agent
+  tags: []
+  last_verified: '2026-11-23'
+- type: doc
   path: docs/plans/systemic_world/m1_kernel_spec_items_2_6.md
   title: 'Milestone 1 kernel spec: items 2-6'
   status: active
@@ -7997,6 +8007,263 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT.md
+  ticket_id: TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT
+  title: 'An ordinary observer can''t see a still small body at any distance, or a
+    still medium one at night beyond touch: calibrate the perception gate (PERC 3a).'
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-28'
+  related_code_areas:
+  - src/world/perception/gate.py, perception_signals, src/engine/appraisal.py (perceives)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT/test_plan.md
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST.md
+  ticket_id: TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST
+  title: Rename the `test_phase<N>_*` files (and the other bare-code file names) to
+    names that say what they test
+  tier: standard
+  ticket_type: chore
+  date: '2026-11-26'
+  related_code_areas:
+  - tests/ and tools/ (file names only); tests/tools/test_file_names_carry_meaning.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261125-A-BODY-THAT-CANNOT-AFFORD-ITS-NEXT-MEAL-STARTS-EARNING-WHEN-ITS-COIN-DROPS-BELOW-A-MEAL-PRICE.md
+  ticket_id: TCK-20261125-A-BODY-THAT-CANNOT-AFFORD-ITS-NEXT-MEAL-STARTS-EARNING-WHEN-ITS-COIN-DROPS-BELOW-A-MEAL-PRICE
+  title: A body that cannot afford its next meal starts earning when its coin drops
+    below a meal's price, not when hunger presses
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-25'
+  related_code_areas:
+  - src/ai/goals/ (the hunger need project's EARN step), src/engine/work_shift.py,
+    src/engine/tactical_objective.py, src/engine/scheduler.py (l.74, the need wake).
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261125-A-COHORT-IN-FRONTIER-NEVER-SLEEPS-FOR-ABOUT-2000-TICKS.md
+  ticket_id: TCK-20261125-A-COHORT-IN-FRONTIER-NEVER-SLEEPS-FOR-ABOUT-2000-TICKS
+  title: A cohort in frontier_living_world never sleeps for about 2,000 ticks, and
+    what refused bodies do after the K2 fix's WAY_CLOSED is unread.
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-25'
+  related_code_areas:
+  - src/ai/goals/scorers.py (SleepScorer), src/systems/strategic_systems/intelligence.py
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261125-THE-STALEMATE-WANDER-FAMILY-LEFT-AFTER-996-COUNTS-TEST-AND-PAIRED-RUN.md
+  ticket_id: TCK-20261125-THE-STALEMATE-WANDER-FAMILY-LEFT-AFTER-996-COUNTS-TEST-AND-PAIRED-RUN
+  title: 'What F1 left unmeasured after #996: the stalemate/wander counts table, a
+    test for the s44 p1 shape, and an F1 paired run.'
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-25'
+  related_code_areas:
+  - 'src/engine movement and nav (the oscillation replan ladder from #996)'
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261125-TWO-INFER-BLOCKERS-BRANCHES-COMPARE-LOWERCASE-REASON-CODES-WITH-UPPERCASE-STRINGS.md
+  ticket_id: TCK-20261125-TWO-INFER-BLOCKERS-BRANCHES-COMPARE-LOWERCASE-REASON-CODES-WITH-UPPERCASE-STRINGS
+  title: 'Two infer_blockers branches can never fire: lowercase ReasonCode values
+    are compared with uppercase strings.'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-25'
+  related_code_areas:
+  - infer_blockers (src/systems/strategic_systems/), src/core ReasonCode
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261124-A-WALL-CLOCK-TIMER-IN-THE-REPLAY-STREAM-MAKES-REPLAY-FILES-NON-REPRODUCIBLE.md
+  ticket_id: TCK-20261124-A-WALL-CLOCK-TIMER-IN-THE-REPLAY-STREAM-MAKES-REPLAY-FILES-NON-REPRODUCIBLE
+  title: A wall-clock timer inside every replay update makes replay files differ byte
+    for byte between two runs of the same world and seed
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-24'
+  related_code_areas:
+  - src/domains/cooperation/phase.py
+  - src/core/updates.py (metric_counters)
+  - src/engine/kernel.py (_metrics)
+  - src/engine/replay_manager.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261124-A-WALL-CLOCK-TIMER-IN-THE-REPLAY-STREAM-MAKES-REPLAY-FILES-NON-REPRODUCIBLE/approach_note.md
+  - agent-working/stored_artifacts/TCK-20261124-A-WALL-CLOCK-TIMER-IN-THE-REPLAY-STREAM-MAKES-REPLAY-FILES-NON-REPRODUCIBLE/pr_notes.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261124-NAVIGATION-STATE-MOVES-OUT-OF-STATE-PY.md
+  ticket_id: TCK-20261124-NAVIGATION-STATE-MOVES-OUT-OF-STATE-PY
+  title: NavigationComponent moves out of src/core/state.py into its own core module,
+    retiring the one-line size raise
+  tier: standard
+  ticket_type: refactor
+  date: '2026-11-24'
+  related_code_areas:
+  - src/core/state.py, codebase/baselines/code_health_exceptions.jsonl
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261124-STATE-DIGEST-PROBE-SKIPS-A-SYNTHESIZED-RECORD-WHOSE-ID-WAS-REUSED.md
+  ticket_id: TCK-20261124-STATE-DIGEST-PROBE-SKIPS-A-SYNTHESIZED-RECORD-WHOSE-ID-WAS-REUSED
+  title: The state-digest probe's visited set holds ids of freed synthesized records,
+    so a new record that reuses an id is skipped and its field paths vanish from one
+    run to the next
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-24'
+  related_code_areas:
+  - probe_state
+  - tests/architecture/test_state_digest_covers_every_field.py
+  - tests/architecture/state_digest_allowlist.yaml (read only)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261124-STATE-DIGEST-PROBE-SKIPS-A-SYNTHESIZED-RECORD-WHOSE-ID-WAS-REUSED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261124-STATE-DIGEST-PROBE-SKIPS-A-SYNTHESIZED-RECORD-WHOSE-ID-WAS-REUSED/plan.md
+  - agent-working/stored_artifacts/TCK-20261124-STATE-DIGEST-PROBE-SKIPS-A-SYNTHESIZED-RECORD-WHOSE-ID-WAS-REUSED/test_plan.md
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK.md
+  ticket_id: TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK
+  title: 'The per-tick replay digest rebuilds and re-sorts the whole canonical state
+    every tick: make it cheaper with byte-identical digests'
+  tier: standard
+  ticket_type: refactor
+  date: '2026-11-24'
+  related_code_areas:
+  - src/engine/checkpoint.py (CanonicalStateHasher, CanonicalHashScheduler)
+  - src/engine/kernel.py (_phase_persistence, line ~1113)
+  - src/core/dirty.py, src/core/state.py (to_canonical_dict producers)
+  - tests/unit/engine (hash tests)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK/investigation.md
+  - agent-working/stored_artifacts/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK/owner_decision_2026-11-24.md
+  - agent-working/stored_artifacts/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK/plan.md
+  - agent-working/stored_artifacts/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK/pr_notes.md
+  - agent-working/stored_artifacts/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE.md
+  ticket_id: TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE
+  title: 'A crowded place keeps a real queue: order and places in line, not only a
+    recheck'
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-24'
+  related_code_areas:
+  - src/engine/movement.py, src/core/navigation_experience.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE.md
+  ticket_id: TCK-20261124-A-WAITING-BODY-TRIES-ANOTHER-PLACE
+  title: A body waiting on an occupied place can try another place that serves the
+    same purpose
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-24'
+  related_code_areas:
+  - src/strategy/, src/systems/strategic_systems/intelligence.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261124-BUILDINGS-AND-FACTIONS-START-WITH-GOLD.md
+  ticket_id: TCK-20261124-BUILDINGS-AND-FACTIONS-START-WITH-GOLD
+  title: Wage-paying buildings and factions start with declared gold, so the money
+    loop does not run dry at the start
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-24'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261124-FRONTEND-LINT-IS-RED-ON-MAIN-AND-CI-DOES-NOT-RUN-IT.md
+  ticket_id: TCK-20261124-FRONTEND-LINT-IS-RED-ON-MAIN-AND-CI-DOES-NOT-RUN-IT
+  title: Frontend lint is red on main (17 errors, 4 warnings), and CI's Frontend job
+    does not run it
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-11-24'
+  related_code_areas:
+  - frontend/src/components/GameCanvas.tsx, InspectPanel.tsx, Sidebar.tsx
+  - frontend/src/hooks/useCanvas.ts, useSimulation.ts
+  - .github/workflows/test.yml (Frontend job)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS.md
+  ticket_id: TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS
+  title: steal_report accepts negative and zero-wall inputs, and a failed run's final
+    steal and swap counters are never recorded
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-11-24'
+  related_code_areas:
+  - steal_report
+  - cmd_record
+  - tests/unit/perf/test_quiet_gate.py
+  artifact_files: []
+  tags:
+  - performance
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261124-THE-STARVING-AND-SLEEP-NEED-LINES-COME-FROM-DATA.md
+  ticket_id: TCK-20261124-THE-STARVING-AND-SLEEP-NEED-LINES-COME-FROM-DATA
+  title: The starving line and the sleep line come from a data file, not from code
+    constants
+  tier: standard
+  ticket_type: refactor
+  date: '2026-11-24'
+  related_code_areas:
+  - 'src/core/need_lines.py (after #996), the StarvationTable defaults, src/strategy/experience_due.py
+    HUNGER_LINE, need_services_at'
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS.md
+  ticket_id: TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS
+  title: 'The three corpus re-pins withheld from #995 (urban SOCIAL, hero COGNITION,
+    unit ECONOMY) are re-pinned once guard (ii) is clean'
+  tier: standard
+  ticket_type: chore
+  date: '2026-11-24'
+  related_code_areas:
+  - tests/ corpus diversity pins (exact ids recorded by lane A at planning)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON.md
+  ticket_id: TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON
+  title: 'A subject remembers why a place failed it, for what purpose, and reconsiders
+    it by that reason (the #996 rework: an entity-owned navigation experience memory)'
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-23'
+  related_code_areas:
+  - src/core/giveup_records.py, src/strategy/destination_suppression.py
+  - src/engine/movement.py (_oscillation_replan, _find_way_round_loop, _find_sidestep),
+    src/engine/legality.py
+  - src/systems/strategic_systems/blocker_lifecycle.py, intelligence.py, work_queue.py
+  - src/core/state.py (NavigationState, MemoryModel), checkpoint FIELD_RULES
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON/external_review_architecture_v2.md
+  - agent-working/stored_artifacts/TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON/investigation.md
+  - agent-working/stored_artifacts/TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON/plan.md
+  - agent-working/stored_artifacts/TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261123-FOUR-CORPUS-GRADE-STABILITY-GUARDS-PASS-AND-FAIL-ON-THE-SAME-SHA-GET-FLAKY-ENTRIES.md
   ticket_id: TCK-20261123-FOUR-CORPUS-GRADE-STABILITY-GUARDS-PASS-AND-FAIL-ON-THE-SAME-SHA-GET-FLAKY-ENTRIES
   title: Four corpus grade-stability guards that pass and fail on the same sha in
@@ -8030,6 +8297,38 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261123-STATE-DIGEST-PROBE-SET-PERTURBATION-MUST-CHANGE-THE-SET.md
+  ticket_id: TCK-20261123-STATE-DIGEST-PROBE-SET-PERTURBATION-MUST-CHANGE-THE-SET
+  title: The state-digest probe changes a set or frozenset field by a union that can
+    equal the original, so a hashed enum-set field reads as unhashed
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-23'
+  related_code_areas:
+  - tests/architecture/state_digest_probe.py
+  - tests/architecture/test_state_digest_probe_perturb.py
+  - tests/architecture/test_state_digest_covers_every_field.py
+  - tests/architecture/state_digest_allowlist.yaml (read only)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261123-STATE-DIGEST-PROBE-SET-PERTURBATION-MUST-CHANGE-THE-SET/investigation.md
+  - agent-working/stored_artifacts/TCK-20261123-STATE-DIGEST-PROBE-SET-PERTURBATION-MUST-CHANGE-THE-SET/plan.md
+  - agent-working/stored_artifacts/TCK-20261123-STATE-DIGEST-PROBE-SET-PERTURBATION-MUST-CHANGE-THE-SET/test_plan.md
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261123-A-BODY-KEEPS-ITS-FOOD-AND-SELLS-ONLY-FOR-A-PURPOSE-IT-HAS-FOR-THE-COIN.md
+  ticket_id: TCK-20261123-A-BODY-KEEPS-ITS-FOOD-AND-SELLS-ONLY-FOR-A-PURPOSE-IT-HAS-FOR-THE-COIN
+  title: A body keeps its food for eating and sells food only when it has a purpose
+    for the coin
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-23'
+  related_code_areas:
+  - src/engine/shop_sale.py; src/ai/goals/opening_steps.py (SELL / EARN_THEN_BUY);
+    src/engine/shop.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261123-A-BROKE-BODY-CAN-EARN-BY-TAKING-A-QUEST.md
   ticket_id: TCK-20261123-A-BROKE-BODY-CAN-EARN-BY-TAKING-A-QUEST
   title: A broke body that can take quests earns money by taking one at a guild or
@@ -8041,6 +8340,83 @@
   - src/ai/goals/ways.py, src/ai/goals/opening_steps.py, src/ai/goals/scorers.py,
     src/quests/,
   - src/engine/quests.py, src/engine/service_admission.py (keeps_coin)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE.md
+  ticket_id: TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE
+  title: A kill's corpse carries resources from body properties beside its meat, and
+    a quest-evidence category is defined for the quest ticket
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-23'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261123-A-LARGE-PLANT-EATER-AND-AN-OMNIVORE-JOIN-THE-WILD-KINDS-BY-PROPERTIES.md
+  ticket_id: TCK-20261123-A-LARGE-PLANT-EATER-AND-AN-OMNIVORE-JOIN-THE-WILD-KINDS-BY-PROPERTIES
+  title: A large generic plant-eater and a generic omnivore join the wild kinds, declared
+    by properties only
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-23'
+  related_code_areas:
+  - data/content/living/species.yaml (small_plant_eater, l.307), body_models.yaml,
+    items.yaml
+  - data/content/world/ecologies.yaml, data/content/entities/populations.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261123-A-NEED-PROJECT-ENDED-AT-A-BUILDING-THAT-CANNOT-SERVE-IT-IS-RECORDED-AS-COMPLETED.md
+  ticket_id: TCK-20261123-A-NEED-PROJECT-ENDED-AT-A-BUILDING-THAT-CANNOT-SERVE-IT-IS-RECORDED-AS-COMPLETED
+  title: A need project ended at a building that cannot serve it now is recorded as
+    COMPLETED while the need is still unmet
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-23'
+  related_code_areas:
+  - src/engine/building_arrival.py (_end_project, _hunger_arrival, the fatigue branch),
+    src/engine/work_shift.py (repoint_to_consume)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261123-A-SECOND-WORKER-STARTS-A-MAINTENANCE-SHIFT-ANOTHER-ALREADY-HOLDS-AND-LOSES-IT-UNPAID.md
+  ticket_id: TCK-20261123-A-SECOND-WORKER-STARTS-A-MAINTENANCE-SHIFT-ANOTHER-ALREADY-HOLDS-AND-LOSES-IT-UNPAID
+  title: A second worker starts a maintenance shift that another worker already holds,
+    and loses it unpaid when the other finishes first
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-23'
+  related_code_areas:
+  - src/engine/work_shift.py (shift_startable, can_pay_shift, work_update:146-147);
+    src/engine/serves.py; src/core/state.py (BuildingState); the apply step
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261123-AN-ENTITY-ITINERARY-IS-READ-FROM-A-RUNS-REPLAY-CHUNKS-EVENTS-AND-DEATH-LEDGER.md
+  ticket_id: TCK-20261123-AN-ENTITY-ITINERARY-IS-READ-FROM-A-RUNS-REPLAY-CHUNKS-EVENTS-AND-DEATH-LEDGER
+  title: An entity's itinerary (its key moments) and its full route (every tick) are
+    read from a finished run's replay chunks, events and death ledger
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-23'
+  related_code_areas:
+  - src/observability/reporting/ (history_query.py, run_report.py, run_determinism.py);
+    src/cli/entry.py; src/core/updates.py; src/engine/kernel.py; src/worldbuilding/compiler.py;
+    the replay manager
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE.md
+  ticket_id: TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE
+  title: An exhausted body with no bed way never chooses to sleep; it sleeps only
+    by collapsing
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-23'
+  related_code_areas:
+  - src/ai/goals/ (the fatigue goal); the tactical collapse sleep; the bed admission
   artifact_files: []
   tags: []
 - type: ticket
@@ -8517,6 +8893,19 @@
   - create-tickets
   - ticket-scoper
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261119-FRONTEND-MAJORS-FROM-THE-CLOSED-DEPENDABOT-811-MOVE-ONE-AT-A-TIME.md
+  ticket_id: TCK-20261119-FRONTEND-MAJORS-FROM-THE-CLOSED-DEPENDABOT-811-MOVE-ONE-AT-A-TIME
+  title: 'Move the frontend majors from the closed Dependabot #811 one at a time,
+    holding TypeScript at 5.9 until typescript-eslint supports 7'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-19'
+  related_code_areas:
+  - frontend/package.json, frontend/package-lock.json
+  artifact_files: []
+  tags:
+  - security
+- type: ticket
   path: agent-working/tickets/done/TCK-20261119-OCCUPATION-READS-COMPARED-WITH-A-NON-LIVING-SPECIES-ID-MISS-THE-WORLD-BOSS.md
   ticket_id: TCK-20261119-OCCUPATION-READS-COMPARED-WITH-A-NON-LIVING-SPECIES-ID-MISS-THE-WORLD-BOSS
   title: 'navigation.py and threat.py compare the occupation with "world_boss", but
@@ -8762,19 +9151,6 @@
     (the apply clamp), src/engine/action_intent.py:217
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261119-FRONTEND-MAJORS-FROM-THE-CLOSED-DEPENDABOT-811-MOVE-ONE-AT-A-TIME.md
-  ticket_id: TCK-20261119-FRONTEND-MAJORS-FROM-THE-CLOSED-DEPENDABOT-811-MOVE-ONE-AT-A-TIME
-  title: 'Move the frontend majors from the closed Dependabot #811 one at a time,
-    holding TypeScript at 5.9 until typescript-eslint supports 7'
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-11-19'
-  related_code_areas:
-  - frontend/package.json, frontend/package-lock.json
-  artifact_files: []
-  tags:
-  - security
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION.md
   ticket_id: TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION
@@ -9264,6 +9640,23 @@
   - agent-working/stored_artifacts/TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON.md
+  ticket_id: TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON
+  title: After a way-round give-up, the target choice picks the same target again
+    within 200 ticks; add a typed give-up memory that target choice respects (F2)
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas:
+  - src/engine/patches.py (navigation apply), resolve_move, the target-choice path
+    (to be located in the design)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON/external_review_experience_memory.md
+  - agent-working/stored_artifacts/TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON/investigation.md
+  - agent-working/stored_artifacts/TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON/plan.md
+  - agent-working/stored_artifacts/TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261117-AN-ENTITY-CARRIES-ITS-OCCUPATION-LABEL-AND-ONE-SPECIES-READ-SPECIES-OF.md
   ticket_id: TCK-20261117-AN-ENTITY-CARRIES-ITS-OCCUPATION-LABEL-AND-ONE-SPECIES-READ-SPECIES-OF
   title: An entity carries its occupation label as its own field, and `species_of`
@@ -9409,19 +9802,6 @@
   date: '2026-11-17'
   related_code_areas:
   - src/core/species.py, src/world/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON.md
-  ticket_id: TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON
-  title: After a way-round give-up, the target choice picks the same target again
-    within 200 ticks; add a typed give-up memory that target choice respects (F2)
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas:
-  - src/engine/patches.py (navigation apply), resolve_move, the target-choice path
-    (to be located in the design)
   artifact_files: []
   tags: []
 - type: ticket
@@ -11893,6 +12273,37 @@
   - testing
   - regression
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND.md
+  ticket_id: TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
+  title: A well-fed creature with a mate of its kind nearby has young at a declared
+    rate, for every living kind, and camps no longer spawn members from nothing (decisions
+    67, 70)
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND/investigation.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND/newborn_archetype_table.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND/placement_packet.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND/plan.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD.md
+  ticket_id: TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD
+  title: '`kind` always means species, and occupation is a separate field'
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas:
+  - src/core/ (entity identity), content schemas
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD/plan.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261109-M1-NO-NAME-CHECKS-PROBE-AND-CONTENT-ALONE-KIND-PROBE.md
   ticket_id: TCK-20261109-M1-NO-NAME-CHECKS-PROBE-AND-CONTENT-ALONE-KIND-PROBE
   title: 'Milestone 1''s name-check probe: no role, kind or faction name switch left
@@ -12033,17 +12444,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD.md
-  ticket_id: TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD
-  title: '`kind` always means species, and occupation is a separate field'
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas:
-  - src/core/ (entity identity), content schemas
-  artifact_files: []
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261109-A-CROWDED-HERO-STARVES-WITH-NO-WAY-TRIED-AFTER-ITS-LAST-MEAL.md
   ticket_id: TCK-20261109-A-CROWDED-HERO-STARVES-WITH-NO-WAY-TRIED-AFTER-ITS-LAST-MEAL
   title: Crowded_frontier s45 hero 31 starves at t2439 with no way tried after its
@@ -12079,18 +12479,6 @@
   date: '2026-11-09'
   related_code_areas:
   - content schemas, src/strategy/, hazard handling
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND.md
-  ticket_id: TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
-  title: A well-fed creature with a mate of its kind nearby has young at a declared
-    rate, for every living kind, and camps no longer spawn members from nothing (decisions
-    67, 70)
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas: []
   artifact_files: []
   tags: []
 - type: ticket
@@ -13303,6 +13691,22 @@
   - agent-working/stored_artifacts/TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261031-DEATH-CLOSES-NO-PROJECT.md
+  ticket_id: TCK-20261031-DEATH-CLOSES-NO-PROJECT
+  title: 'Death closes no project: a dead entity keeps ACTIVE and SUSPENDED project
+    records'
+  tier: standard
+  ticket_type: bug
+  date: '2026-10-31'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py (project lifecycle, :1610 path);
+    the death apply path (to locate)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261031-DEATH-CLOSES-NO-PROJECT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261031-DEATH-CLOSES-NO-PROJECT/plan.md
+  - agent-working/stored_artifacts/TCK-20261031-DEATH-CLOSES-NO-PROJECT/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER.md
   ticket_id: TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER
   title: 'Show the owner when governing files are edited: one path definition, a list
@@ -13560,19 +13964,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261031-DEATH-CLOSES-NO-PROJECT.md
-  ticket_id: TCK-20261031-DEATH-CLOSES-NO-PROJECT
-  title: 'Death closes no project: a dead entity keeps ACTIVE and SUSPENDED project
-    records'
-  tier: standard
-  ticket_type: bug
-  date: '2026-10-31'
-  related_code_areas:
-  - src/systems/strategic_systems/intelligence.py (project lifecycle, :1610 path);
-    the death apply path (to locate)
-  artifact_files: []
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261031-FACTION-TENSION-FROM-REAL-ACTS.md
   ticket_id: TCK-20261031-FACTION-TENSION-FROM-REAL-ACTS
   title: Faction tension comes from real acts between factions (pairwise_tension),
@@ -13718,6 +14109,23 @@
   - ai
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK.md
+  ticket_id: TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK
+  title: The stalemate breaker replaces a project's move with a one-tile wander every
+    tick on a move that reports no failure ("LEGAL", path length 0), so the subject
+    oscillates between two tiles and never reaches its target
+  tier: standard
+  ticket_type: bug
+  date: '2026-10-30'
+  related_code_areas:
+  - the stalemate breaker and its stall/oscillation counters, navigation last_failure_reason,
+    the tactical move path
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK/investigation.md
+  - agent-working/stored_artifacts/TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK/plan.md
+  - agent-working/stored_artifacts/TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261030-WORLD-GENERATOR-RESOURCE-TYPE-PICK-FOLLOWS-PYTHONHASHSEED.md
   ticket_id: TCK-20261030-WORLD-GENERATOR-RESOURCE-TYPE-PICK-FOLLOWS-PYTHONHASHSEED
   title: The intent-driven world generator picks each node's resource type with the
@@ -13766,20 +14174,6 @@
   related_code_areas:
   - src/ai/goals/scorers.py (SleepScorer, EatScorer), src/engine/need_wake.py, the
     scheduler's hunger wake, src/engine/starvation.py, src/engine/sleep_debt.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK.md
-  ticket_id: TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK
-  title: The stalemate breaker replaces a project's move with a one-tile wander every
-    tick on a move that reports no failure ("LEGAL", path length 0), so the subject
-    oscillates between two tiles and never reaches its target
-  tier: standard
-  ticket_type: bug
-  date: '2026-10-30'
-  related_code_areas:
-  - the stalemate breaker and its stall/oscillation counters, navigation last_failure_reason,
-    the tactical move path
   artifact_files: []
   tags: []
 - type: ticket
@@ -13833,6 +14227,44 @@
   - agent-working/stored_artifacts/TCK-20261029-A-PRICED-WAY-IS-OPEN-ONLY-TO-A-SUBJECT-THAT-CAN-PAY/investigation.md
   - agent-working/stored_artifacts/TCK-20261029-A-PRICED-WAY-IS-OPEN-ONLY-TO-A-SUBJECT-THAT-CAN-PAY/plan.md
   - agent-working/stored_artifacts/TCK-20261029-A-PRICED-WAY-IS-OPEN-ONLY-TO-A-SUBJECT-THAT-CAN-PAY/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER.md
+  ticket_id: TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER
+  title: A dispatch that fails the same way more than 1100 times (EAT at a non-serving
+    building, SOURCE_MISSING) never becomes a blocker, so the subject loops in place
+    until it dies
+  tier: standard
+  ticket_type: bug
+  date: '2026-10-29'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py (infer_blockers)
+  - src/engine/domain/action_router.py (_hold_in_place)
+  - src/core/strategic.py (BlockerState)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER/investigation.md
+  - agent-working/stored_artifacts/TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER/plan.md
+  - agent-working/stored_artifacts/TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH.md
+  ticket_id: TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH
+  title: An escalated hunger or fatigue goal that has already won scoring still loses
+    evaluate_project_switch to the lock or retention margin of an ordinary current
+    project
+  tier: standard
+  ticket_type: bug
+  date: '2026-10-29'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py (evaluate_project_switch, the project
+    lookup and switch path)
+  - src/ai/goals/escalation.py (escalated_need_wins)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH/investigation.md
+  - agent-working/stored_artifacts/TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH/plan.md
+  - agent-working/stored_artifacts/TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH/plan_v2.md
+  - agent-working/stored_artifacts/TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH/test_plan.md
+  - agent-working/stored_artifacts/TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH/test_plan_v2.md
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261029-EVENT-EMIT-ORDER-FOLLOWS-PYTHONHASHSEED.md
@@ -13906,36 +14338,6 @@
   - agent-working/stored_artifacts/TCK-20261029-STATE-SET-ORDER-FOLLOWS-PYTHONHASHSEED/test_plan.md
   tags:
   - determinism
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER.md
-  ticket_id: TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER
-  title: A dispatch that fails the same way more than 1100 times (EAT at a non-serving
-    building, SOURCE_MISSING) never becomes a blocker, so the subject loops in place
-    until it dies
-  tier: standard
-  ticket_type: bug
-  date: '2026-10-29'
-  related_code_areas:
-  - src/systems/strategic_systems/intelligence.py (infer_blockers)
-  - src/engine/domain/action_router.py (_hold_in_place)
-  - src/core/strategic.py (BlockerState)
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH.md
-  ticket_id: TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH
-  title: An escalated hunger or fatigue goal that has already won scoring still loses
-    evaluate_project_switch to the lock or retention margin of an ordinary current
-    project
-  tier: standard
-  ticket_type: bug
-  date: '2026-10-29'
-  related_code_areas:
-  - src/systems/strategic_systems/intelligence.py (evaluate_project_switch, the project
-    lookup and switch path)
-  - src/ai/goals/escalation.py (escalated_need_wins)
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261029-HUNGER-SIDE-WAYS-HAVE-NO-DISTANCE-BOUND.md
   ticket_id: TCK-20261029-HUNGER-SIDE-WAYS-HAVE-NO-DISTANCE-BOUND
@@ -15000,6 +15402,21 @@
   - agent-working/stored_artifacts/TCK-20261023-FOUR-TESTS-FAIL-ONLY-IN-A-WIDE-SCOPED-RUN-ORDER-DEPENDENT/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1.md
+  ticket_id: TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1
+  title: Remove the free meal for every kind (decision 73) as its own measured step
+    against v1, before milestone 1
+  tier: standard
+  ticket_type: feature
+  date: '2026-10-23'
+  related_code_areas:
+  - src/systems (building_services, conservation, inventory); src/ai need_pull
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1/investigation.md
+  - agent-working/stored_artifacts/TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1/plan.md
+  - agent-working/stored_artifacts/TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261023-M1-DONE-CRITERIA-AND-FREEZE-RULE.md
   ticket_id: TCK-20261023-M1-DONE-CRITERIA-AND-FREEZE-RULE
   title: Record the owner-approved milestone 1 done criteria and freeze rule as roadmap
@@ -15147,18 +15564,6 @@
   date: '2026-10-23'
   related_code_areas:
   - the lead-certainty enum (src/ai or src/cognition; locate at work time)
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1.md
-  ticket_id: TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1
-  title: Remove the free meal for every kind (decision 73) as its own measured step
-    against v1, before milestone 1
-  tier: standard
-  ticket_type: feature
-  date: '2026-10-23'
-  related_code_areas:
-  - src/systems (building_services, conservation, inventory); src/ai need_pull
   artifact_files: []
   tags: []
 - type: ticket
