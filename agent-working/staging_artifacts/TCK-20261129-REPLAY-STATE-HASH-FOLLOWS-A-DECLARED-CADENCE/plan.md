@@ -97,3 +97,6 @@ On the real change, a throwaway copy of `test_long_run_runtime_stability` with f
 ## H. Implementation change to B1 (pre-push, 2026-11-29)
 `replay_digest` takes no `tick` argument: it reads `state.tick`, as `run_start_digest` does. The code-health gate rejected the six-argument form (ruff PLR0913, limit 5) and the argument was redundant; no limit or baseline was changed.
 
+## I. docs/plans/architecture (replaces the "not edited" line in section C)
+Owner ruling #715 7255089341: lead drafts one dated note, and the same block is inserted after the H1 in conformance_suite_design.md, distributed_workers_experiment_design.md, next_generation_engine_feasibility_review.md and engine_execution_modes_proposal.md. Source: main checkout .claude/handover/drafts/lead-planner-hash-cadence-arch-plan-notes.md, sha256 141cac89a8bf7282f5c6fe2fde07cb6f31a4939202273735018c0bb15fa90966. Nothing else in those files changes. architecture-planner may revise later.
+
