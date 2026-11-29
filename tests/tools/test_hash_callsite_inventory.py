@@ -218,7 +218,8 @@ class TestRealSource:
         for s in kernel:
             by_fn.setdefault(s["enclosing_function"], set()).add(s["mechanism"])
         # PERF-M1-T03b: the kernel's digests go through the scheduler, not a direct `get_hash` call.
-        assert "CanonicalHashScheduler.compute_digest" in by_fn.get("Kernel._phase_persistence", set())
+        assert "CanonicalHashScheduler.replay_digest" in by_fn.get("Kernel._phase_persistence", set())
+        assert "CanonicalHashScheduler.run_start_digest" in by_fn.get("Kernel._emit_run_start", set())
         assert "CanonicalHashScheduler.compute_digest" in by_fn.get("Kernel.shutdown", set())
         assert "AuthoritativeState.fingerprint" in by_fn.get("Kernel._guard_stability", set())
 
