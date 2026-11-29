@@ -48,7 +48,7 @@ what the scan and the reading could not establish.
 
 <!-- BEGIN GENERATED: tools/perf/hash_callsite_inventory.py -->
 
-Generated from commit `d0adf4f87a8c5585440287423e84697361cfbc9a` by `tools/perf/hash_callsite_inventory.py`. Regenerate this block with:
+Generated from commit `8213711fc2a2d24094e2967c276efaf5be378b42` by `tools/perf/hash_callsite_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/hash_callsite_inventory.py --update-doc docs/performance/hash_callsite_inventory.md
