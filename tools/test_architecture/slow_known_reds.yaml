@@ -58,27 +58,6 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first red run 37682076933 at a514e2025 (range 6e7ef56ec..a514e2025 incl. #407); cause not attributed"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_population_stability?frontier_marches?"
-    ticket: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-    owner: testing-implementer
-    added_on: "2026-10-11"
-    expires_on: "2026-11-04"
-    kind: flaky
-    note: "population_stability measures the throttled kernel by design (not an anchor, out of scope of the audit_mode ticket), plus the same-second run-dir collision: see TCK-20261011-DEFAULT-RUN-ID-CANNOT-COLLIDE-ACROSS-SAME-SEED-PROCESSES"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_population_stability?urban_political?"
-    ticket: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-    owner: testing-implementer
-    added_on: "2026-10-11"
-    expires_on: "2026-11-04"
-    kind: flaky
-    note: "population_stability measures the throttled kernel by design (not an anchor, out of scope of the audit_mode ticket), plus the same-second run-dir collision: see TCK-20261011-DEFAULT-RUN-ID-CANNOT-COLLIDE-ACROSS-SAME-SEED-PROCESSES"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_generated_frontier_3_42_extended_population_stability"
-    ticket: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-    owner: testing-implementer
-    added_on: "2026-10-11"
-    expires_on: "2026-11-04"
-    kind: flaky
-    note: "population_stability measures the throttled kernel by design (not an anchor, out of scope of the audit_mode ticket), plus the same-second run-dir collision: see TCK-20261011-DEFAULT-RUN-ID-CANNOT-COLLIDE-ACROSS-SAME-SEED-PROCESSES"
   - match: "tests.integration.certification.test_catalog_arena_smoke::test_catalog_arena_small_can_tick"
     ticket: TCK-20261019-CATALOG-ARENA-SMOKE-TICK-3-BUDGET-OVERRUN-AFTER-645
     owner: rpg-planner

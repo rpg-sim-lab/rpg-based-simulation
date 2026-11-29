@@ -247,12 +247,22 @@ class RunWatch:
         }
 
 
+def _steal_unavailable(cpus: Set[int], wall_s: float, warning: str) -> Dict[str, Any]:
+    """The form of a steal report that has no values: every count is ``None`` and ``warning`` names the cause."""
+    return {"jiffies": None, "pct": None, "aggregate_jiffies": None, "per_cpu_jiffies": None, "cpus": sorted(cpus), "wall_s": round(wall_s, 3), "warning": warning}
+
+
 def steal_report(before: Optional[Tuple[int, Dict[int, int]]], after: Optional[Tuple[int, Dict[int, int]]], cpus: Set[int], wall_s: float) -> Dict[str, Any]:
-    """Steal over a run: ``jiffies`` and ``pct`` (of ``len(cpus) * wall_s``) on ``cpus`` (the allowed CPUs of a pinned run, else every CPU), ``aggregate_jiffies`` (the ``cpu`` line), ``per_cpu_jiffies``, and a ``warning`` above ``MAX_STEAL_PCT`` or when a field is unreadable."""
+    """Steal over a run: ``jiffies`` and ``pct`` (of ``len(cpus) * wall_s``) on ``cpus`` (the allowed CPUs of a pinned run, else every CPU), ``aggregate_jiffies`` (the ``cpu`` line), ``per_cpu_jiffies``, and a ``warning`` above ``MAX_STEAL_PCT`` or when the values are unavailable (a field is unreadable, a counter went backwards, or ``wall_s`` is not positive)."""
     if before is None or after is None or not cpus or not (cpus <= set(before[1]) and cpus <= set(after[1])):
-        return {"jiffies": None, "pct": None, "aggregate_jiffies": None, "per_cpu_jiffies": None, "cpus": sorted(cpus), "wall_s": round(wall_s, 3), "warning": "steal field of /proc/stat unreadable"}
+        return _steal_unavailable(cpus, wall_s, "steal field of /proc/stat unreadable")
     per_cpu = {c: after[1][c] - before[1][c] for c in sorted(cpus)}
+    aggregate = after[0] - before[0]
+    if aggregate < 0 or any(delta < 0 for delta in per_cpu.values()):
+        return _steal_unavailable(cpus, wall_s, "a steal counter of /proc/stat went backwards")
+    if wall_s <= 0:
+        return _steal_unavailable(cpus, wall_s, "the run's wall time is not positive")
     jiffies = sum(per_cpu.values())
     pct = round(100.0 * jiffies / USER_HZ / (len(cpus) * wall_s), 3)
     warning = f"steal {pct} % of the run's CPU time is above {MAX_STEAL_PCT} %" if pct > MAX_STEAL_PCT else None
-    return {"jiffies": jiffies, "pct": pct, "aggregate_jiffies": after[0] - before[0], "per_cpu_jiffies": per_cpu, "cpus": sorted(cpus), "wall_s": round(wall_s, 3), "warning": warning}
+    return {"jiffies": jiffies, "pct": pct, "aggregate_jiffies": aggregate, "per_cpu_jiffies": per_cpu, "cpus": sorted(cpus), "wall_s": round(wall_s, 3), "warning": warning}

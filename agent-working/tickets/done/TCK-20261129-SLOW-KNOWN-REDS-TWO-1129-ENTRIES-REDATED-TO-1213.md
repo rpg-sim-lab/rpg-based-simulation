@@ -69,11 +69,11 @@ Applied /data/vboxuser/testing-planner-notes/redate_two_entries_on_top.diff exac
 ## Test Summary
 test_slow_regression_report.py, test_slow_regression_report_golden.py and test_known_reds.py (tests/unit/tools) on taskset -c 0-3, --basetemp on /data: 130 passed.
 
-AC1 and AC2 are met. AC3 is still pending: no owner yes naming the pushed sha and the changed literal is logged on #715 yet. 7250856410 does not name the literal. No push happens before that yes.
+AC1, AC2 and AC3 are met. AC3: the owner approved the push of 4bdf6114c and the changed literal before the push (#715 7250934993). PR #1021 merged as ccdef91aa.
 
 ## Files Changed
 - tools/test_architecture/slow_known_reds.yaml (2 entries: expires_on and note)
 - tests/unit/tools/test_slow_regression_report.py (1 pinned date literal)
 
 ## Completion Summary
-The two remaining 2026-11-29 entries are re-dated to 2026-12-13. Closed with AC3 pending: the owner's yes for the push, naming the sha and the changed literal, must be logged on #715 first.
+The two remaining 2026-11-29 entries are re-dated to 2026-12-13. AC3 was satisfied after this ticket closed, by #715 7250934993 (push of 4bdf6114c and the literal); merged in #1021.

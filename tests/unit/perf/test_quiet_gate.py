@@ -365,3 +365,47 @@ def test_a_swap_move_still_stops_the_run_and_the_pages_are_in_the_fields() -> No
     with pytest.raises(qg.SwapMovedError):
         w.finish()
     assert (w.fields["swap_in_pages"], w.fields["swap_out_pages"]) == (3, 1)
+
+
+@pytest.mark.parametrize(
+    "before, after, wall, cause",
+    [
+        ((10, {4: 8, 5: 3}), (40, {4: 7, 5: 13}), 10.0, "backwards"),  # one CPU's counter went down, the aggregate did not
+        ((40, {4: 2, 5: 3}), (10, {4: 12, 5: 13}), 10.0, "backwards"),  # the aggregate went down, no CPU did
+        ((10, {4: 2, 5: 3}), (40, {4: 12, 5: 13}), 0.0, "wall time"),
+        ((10, {4: 2, 5: 3}), (40, {4: 12, 5: 13}), -1.0, "wall time"),
+    ],
+)
+def test_a_steal_report_that_cannot_be_computed_is_unavailable_with_a_warning(before, after, wall: float, cause: str) -> None:
+    report = qg.steal_report(before, after, {4, 5}, wall)
+    assert [report[k] for k in ("jiffies", "pct", "aggregate_jiffies", "per_cpu_jiffies")] == [None] * 4
+    assert cause in report["warning"] and report["cpus"] == [4, 5]
+
+
+class FailedRunWatch(FakeWatch):
+    def __init__(self, error: Exception | None = None) -> None:
+        super().__init__([0.0])
+        self.finished, self._error = 0, error
+
+    def finish(self):
+        self.finished += 1
+        if self._error is not None:
+            raise self._error
+        return super().finish()
+
+
+@pytest.mark.parametrize("returncode", [0, 3])  # 0: the child exited cleanly but wrote no output
+@pytest.mark.parametrize("error", [None, qg.GateError("no cpu.stat"), qg.SwapMovedError(2, 5)])
+def test_a_failed_measure_run_still_closes_the_watch_and_keeps_its_own_failure(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture, returncode: int, error
+) -> None:
+    watch_obj = FailedRunWatch(error)
+    monkeypatch.setattr(rr, "wait_for_quiet_window", lambda *a, **k: (True, "quiet"))
+    monkeypatch.setattr(rr, "new_run_watch", lambda: watch_obj)
+    monkeypatch.setattr(rr.subprocess, "run", lambda argv, env=None, check=False, **kw: subprocess.CompletedProcess(argv, returncode))
+    assert rr.cmd_record("resource_100_local", tmp_path, CAUSE) == 1
+    err = capsys.readouterr().err
+    assert watch_obj.finished == 1
+    assert f"run 1 of resource_100_local exited {returncode}" in err and '"swap_out_pages": 0' in err
+    assert ("the in-run check also failed" in err) == (error is not None)
+    assert not list(tmp_path.rglob("candidate.json")) and not list(tmp_path.rglob("summary.json"))
