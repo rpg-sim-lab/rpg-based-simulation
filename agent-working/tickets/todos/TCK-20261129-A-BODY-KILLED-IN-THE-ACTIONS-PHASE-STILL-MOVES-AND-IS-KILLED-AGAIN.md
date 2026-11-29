@@ -101,6 +101,13 @@ Overlap scan:
 ## Implementation Notes
 - 2026-11-29: the owner chose X1, HARD M1 (#715 7256876041). Lane C fixes it on its own branch off main 937a8af59, before 3b merges. The S10 needs full unit, integration, architecture and tests/mechanic_scenarios, and reports the kernel pins and gate-world sensitivity. Scope 2 goes to the designer in parallel; the default is movement only, plus the list of other snapshot readers.
 
+- 2026-11-29, the designer's ruling (drafts/rpg-designer-kill-final-within-tick-ruling.md, 18ce869c). The law for Bible ch02 §4, written with this fix: "A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual."
+- Q1: the law holds in every phase, but the M1 fix is movement only. Tag each later phase on the inspected list (only the phases after the first phase that can kill):
+  - (A) can double a death, kill reward, XP or transfer: HARD M1, one ticket per phase, a fix only on an executed repro;
+  - (B) harmless living-body effects: post-M1, one line here;
+  - (C) presumes dead and is correct: nothing to do.
+- Q2 is TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN. Q3 is TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD.
+
 ## Test Summary
 
 ## Files Changed
