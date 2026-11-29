@@ -595,11 +595,18 @@ Each follows §3.1 and is intentionally empty.
   outcomes (fates, counters) do not. The step-B exclusion of `last_hit_tick` (ruling (ii)) is removed. Every
   digest-bearing baseline is invalidated by the scheme (`baseline_invalidation_ledger.md`), and the v1 base is
   re-recorded under v3 before any M1 paired or gate comparison uses it (roadmap section 12.5). Owner sign-off: recorded in this PR.
-- **Amendment 2026-11-29, replay hash cadence (DRAFT).** Drafted by `perf-planner`. The repository owner accepted the
-  cadence as a PERF-D5 amendment on 2026-11-29 (#715 issuecomment-7251381014); **this text is not yet reviewed or
-  approved**, and nothing in it is built. It replaces the cadence sentences of point 4 ("Canonical-contract runs ...
-  today is every tick" and "The cadence for Live runs is not changed by this decision ... Gate A decides"). The first
-  sentences of point 4 (the schedule is declared, not inferred from replay richness) stand. All other points stand.
+- **Amendment 2026-11-29, replay hash cadence (approved).** Drafted by `perf-planner`. On 2026-11-29 the repository
+  owner accepted, as a PERF-D5 amendment (#715 issuecomment-7251381014): the cadence; per-tick hashing as a switch, off
+  by default; a typed null for a skipped tick, never an old value; that events, decision traces, the per-tick update
+  records and the in-tick mutation guards stay; and that the replay memo and its audit stay with the switch. A rule
+  letting a performance change alter outcomes was **not** approved there. The tick-0 `RUN_START` event, the field and
+  status names, and taking cadence digests without the memo were settled afterwards and were not part of that acceptance
+  (the memo-free reading is in #715 issuecomment-7251403989, which records no new owner decision). **The owner approved
+  this amendment text, those later points included, on 2026-11-29** (#715 issuecomment-7258518321). The change that
+  carries it builds the cadence, the switch `replay_digest_every_tick` (default off), the `RUN_START` event and the
+  `not_computed_cadence` status. It replaces the cadence sentences of point 4 ("Canonical-contract runs ... today is
+  every tick" and "The cadence for Live runs is not changed by this decision ... Gate A decides"). The first sentences
+  of point 4 (the schedule is declared, not inferred from replay richness) stand. All other points stand.
   1. **Cadence.** An audit or gate run takes the proof digest at tick 0, at every tick that is a multiple of 100, and at
      the end of the run. A live run takes it only at the end of the run, not at tick 0. The kernel's `audit_mode` flag
      decides which cadence applies; gate runs pin `audit_mode`. A run under the `CANONICAL` signal contract without
