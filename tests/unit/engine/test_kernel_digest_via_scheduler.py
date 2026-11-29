@@ -44,9 +44,10 @@ def _state() -> AuthoritativeState:
     )
 
 
-def _tick_end_payload(mode: RuntimeMode, **flags) -> tuple[dict, str]:
+def _tick_end_payload(mode: RuntimeMode, every_tick: bool = False, **flags) -> tuple[dict, str]:
     state = _state()
-    kernel = Kernel(_profile(), state, DeterministicRNG(state.seed), flags=flags or None)
+    profile = _profile().model_copy(update={"replay_digest_every_tick": every_tick})
+    kernel = Kernel(profile, state, DeterministicRNG(state.seed), flags=flags or None)
     kernel._current_policy = GovernorPolicy.from_mode(mode)
     emitted = []
     with patch.object(kernel._replay, "emit", side_effect=lambda event, policy: emitted.append(event)):
@@ -58,7 +59,7 @@ def _tick_end_payload(mode: RuntimeMode, **flags) -> tuple[dict, str]:
 
 
 def test_computed_tick_digest_is_typed_and_equals_the_flat_hash():
-    payload, expected = _tick_end_payload(RuntimeMode.NORMAL)
+    payload, expected = _tick_end_payload(RuntimeMode.NORMAL, every_tick=True)
     assert payload == {"hash": expected, "scheme": PROOF_DIGEST_SCHEME, "digest_status": DigestStatus.COMPUTED.value}
 
 
@@ -71,7 +72,7 @@ def test_policy_that_does_not_hash_reports_a_typed_status_not_a_string():
 
 
 def test_audit_mode_still_forces_the_digest_when_replay_is_allowed():
-    payload, expected = _tick_end_payload(RuntimeMode.DEGRADED, audit_mode=True)
+    payload, expected = _tick_end_payload(RuntimeMode.DEGRADED, every_tick=True, audit_mode=True)
     assert payload["hash"] == expected
     assert payload["digest_status"] == DigestStatus.COMPUTED.value
 

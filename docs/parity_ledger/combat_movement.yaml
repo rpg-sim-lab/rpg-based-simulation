@@ -4339,8 +4339,7 @@
     + src/engine/checkpoint.py:63-93 (CanonicalStateHasher.to_canonical_data(), the
     real consumer -- NOT world_compile_report.json's state_hash, which comes from
     the separate, already-lightweight StateFingerprinter.get_fingerprint(), src/replay/fingerprint.py)
-    + src/engine/kernel.py:1161-1162,1230-1231 (per-tick and final hash computation
-    call sites, same consumer chain as the parallel STRAT-268/SOC-263 fixes) + src/engine/apply.py:556-574
+    + src/engine/kernel.py:1121,1193 (the replay-cadence digest in Kernel._phase_persistence and the final digest in Kernel.shutdown, same consumer chain as the parallel STRAT-268/SOC-263 fixes) + src/engine/apply.py:556-574
     (_fast_replace_navigation, confirmed already copies all 16 real fields correctly
     -- no matching bug here, unlike the place_id gap TCK-20260902-PLACE-SCHEMA-MIGRATION
     found and fixed in that same method)

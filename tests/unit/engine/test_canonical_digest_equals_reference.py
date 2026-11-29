@@ -42,11 +42,13 @@ def _run_dir(run_id: str) -> Path:
 
 
 class _Run:
-    """A real kernel run that keeps the kernel until `close`: the per-tick digest memo is the kernel's own."""
+    """A real kernel run that keeps the kernel until `close`: the per-tick digest memo is the kernel's own. The per-tick digest (and with it the memo and its
+    audit) runs only with `replay_digest_every_tick` on, so every run here turns it on."""
 
     def __init__(self, world: str, seed: int = 42, **extra_flags: Any) -> None:
         self.run_id = f"digest_memo_{world}_{seed}_{id(self)}"
         self.kernel = build_kernel(world, seed, self.run_id)
+        self.kernel._profile = self.kernel._profile.model_copy(update={"replay_digest_every_tick": True})
         if extra_flags:
             self.kernel._force_full_scan = bool(extra_flags.get("force_full_scan", False))
 
@@ -123,12 +125,15 @@ def test_the_kernels_own_tick_end_digest_is_the_reference_digest():
     run = _Run("frontier_living_world")
     kernel, seen = run.kernel, []
     try:
-        with patch.object(kernel._replay, "emit", side_effect=lambda event, policy: seen.append((event.payload, reference_digest(kernel.state)))):
+        start_reference = reference_digest(kernel.state)
+        with patch.object(kernel._replay, "emit", side_effect=lambda event, policy: seen.append((event, reference_digest(kernel.state)))):
             for _ in range(12):
                 kernel.tick_once()
-        digests = [(p, ref) for p, ref in seen if isinstance(p, dict) and "digest_status" in p]
+        digests = [(e.payload, ref) for e, ref in seen if e.event_type == "TICK_END"]
+        starts = [(e.payload, ref) for e, ref in seen if e.event_type == "RUN_START"]
         assert len(digests) == 12
-        for payload, ref in digests:
+        assert len(starts) == 1 and starts[0][1] == start_reference
+        for payload, ref in starts + digests:
             assert payload["digest_status"] == DigestStatus.COMPUTED.value
             assert payload["hash"] == ref
         assert kernel._canonical_memo.hits > 0
