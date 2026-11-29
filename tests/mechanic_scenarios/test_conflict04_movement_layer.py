@@ -178,8 +178,8 @@ def test_invariant_no_entity_stays_blocked_by_the_rule_for_more_than_one_brain_c
     orig_brain = StrategicIntelligenceSystem.evaluate_strategic_intent
     kernel_ref: Dict[str, Kernel] = {}
 
-    def spy(entity, entities, index=None):
-        r = orig(entity, entities, index)
+    def spy(entity, entities, index=None, when=(False, None)):
+        r = orig(entity, entities, index, when)
         if r:
             ticks = blocked.setdefault(entity.id, [])
             t = kernel_ref["k"].state.tick
