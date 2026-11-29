@@ -48,7 +48,7 @@ what the scan and the reading could not establish.
 
 <!-- BEGIN GENERATED: tools/perf/hash_callsite_inventory.py -->
 
-Generated from commit `1fb6f4f2b6225c1ebf28d36ccdd22d21e4dd5cd2` by `tools/perf/hash_callsite_inventory.py`. Regenerate this block with:
+Generated from commit `35ca9800f96cf6b3db9c9740f945cb59c9d54eb4` by `tools/perf/hash_callsite_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/hash_callsite_inventory.py --update-doc docs/performance/hash_callsite_inventory.md
@@ -61,26 +61,27 @@ python3 tools/perf/hash_callsite_inventory.py --check docs/performance/hash_call
 | # | File | Line | Enclosing function | Mechanism | Kind | Guards in the function |
 |---|---|---|---|---|---|---|
 | 1 | `src/certification/harness.py` | 238 | `CertificationHarness._certification_digest` | CanonicalHashScheduler.compute_digest | caller | none in this function |
-| 2 | `src/core/state.py` | 1603 | `AuthoritativeState.fingerprint` | StateFingerprinter.get_fingerprint | delegation inside a mechanism | none in this function |
-| 3 | `src/engine/checkpoint.py` | 247 | `CanonicalHashScheduler.compute_digest` | CanonicalStateHasher.get_hash | delegation inside a mechanism | none in this function |
-| 4 | `src/engine/checkpoint.py` | 266 | `CanonicalHashScheduler.compute_hash` | CanonicalStateHasher.get_hash | delegation inside a mechanism | none in this function |
-| 5 | `src/engine/kernel.py` | 422 | `Kernel._tick_once_inner` | AuthoritativeState.fingerprint | caller | if self._audit_mode |
-| 6 | `src/engine/kernel.py` | 667 | `Kernel._phase_resolution` | AuthoritativeState.fingerprint | caller | if self._current_policy.replay_allowed |
-| 7 | `src/engine/kernel.py` | 1091 | `Kernel._guard_stability` | AuthoritativeState.fingerprint | caller | none in this function |
-| 8 | `src/engine/kernel.py` | 1126 | `Kernel._phase_persistence` | CanonicalHashScheduler.compute_digest | caller | if self._current_policy.replay_allowed and (self._audit_mode or self._current_policy.replay_richness == 'FULL') |
-| 9 | `src/engine/kernel.py` | 1197 | `Kernel.shutdown` | CanonicalHashScheduler.compute_digest | caller | none in this function |
-| 10 | `src/worldbuilding/compiler.py` | 913 | `WorldCompiler.compile` | StateFingerprinter.get_fingerprint | caller | none in this function |
-| 11 | `src/worldbuilding/compiler.py` | 924 | `WorldCompiler.compile` | CanonicalStateHasher.get_hash | caller | none in this function |
+| 2 | `src/core/state.py` | 1536 | `AuthoritativeState.fingerprint` | StateFingerprinter.get_fingerprint | delegation inside a mechanism | none in this function |
+| 3 | `src/engine/checkpoint.py` | 392 | `CanonicalHashScheduler.compute_digest` | CanonicalStateHasher.get_hash | delegation inside a mechanism | none in this function |
+| 4 | `src/engine/checkpoint.py` | 411 | `CanonicalHashScheduler.compute_hash` | CanonicalStateHasher.get_hash | delegation inside a mechanism | none in this function |
+| 5 | `src/engine/kernel.py` | 402 | `Kernel._emit_run_start` | CanonicalHashScheduler.run_start_digest | caller | none in this function |
+| 6 | `src/engine/kernel.py` | 418 | `Kernel._tick_once_inner` | AuthoritativeState.fingerprint | caller | if self._audit_mode |
+| 7 | `src/engine/kernel.py` | 663 | `Kernel._phase_resolution` | AuthoritativeState.fingerprint | caller | if self._current_policy.replay_allowed |
+| 8 | `src/engine/kernel.py` | 1087 | `Kernel._guard_stability` | AuthoritativeState.fingerprint | caller | none in this function |
+| 9 | `src/engine/kernel.py` | 1121 | `Kernel._phase_persistence` | CanonicalHashScheduler.replay_digest | caller | none in this function |
+| 10 | `src/engine/kernel.py` | 1193 | `Kernel.shutdown` | CanonicalHashScheduler.compute_digest | caller | none in this function |
+| 11 | `src/worldbuilding/compiler.py` | 926 | `WorldCompiler.compile` | StateFingerprinter.get_fingerprint | caller | none in this function |
+| 12 | `src/worldbuilding/compiler.py` | 937 | `WorldCompiler.compile` | CanonicalStateHasher.get_hash | caller | none in this function |
 
 ### G2. Functions that produce a digest or delegate to a mechanism
 
 | File | Line | Function | hashlib algorithms | Delegates to |
 |---|---|---|---|---|
-| `src/core/state.py` | 1597 | `AuthoritativeState.fingerprint` | - | StateFingerprinter.get_fingerprint |
-| `src/engine/checkpoint.py` | 94 | `CanonicalStateHasher.get_hash` | sha256 | - |
-| `src/engine/checkpoint.py` | 240 | `CanonicalHashScheduler.compute_digest` | - | CanonicalStateHasher.get_hash |
-| `src/engine/checkpoint.py` | 249 | `CanonicalHashScheduler.compute_hash` | - | CanonicalStateHasher.get_hash |
-| `src/replay/fingerprint.py` | 33 | `StateFingerprinter.get_fingerprint` | md5 | - |
+| `src/core/state.py` | 1530 | `AuthoritativeState.fingerprint` | - | StateFingerprinter.get_fingerprint |
+| `src/engine/checkpoint.py` | 202 | `CanonicalStateHasher.get_hash` | sha256 | - |
+| `src/engine/checkpoint.py` | 385 | `CanonicalHashScheduler.compute_digest` | - | CanonicalStateHasher.get_hash |
+| `src/engine/checkpoint.py` | 394 | `CanonicalHashScheduler.compute_hash` | - | CanonicalStateHasher.get_hash |
+| `src/replay/fingerprint.py` | 59 | `StateFingerprinter.get_fingerprint` | md5 | - |
 
 ### G3. Schemes
 
@@ -89,20 +90,27 @@ python3 tools/perf/hash_callsite_inventory.py --check docs/performance/hash_call
 | CanonicalStateHasher.get_hash | flat SHA-256 over compact canonical JSON of the whole state |
 | CanonicalHashScheduler.compute_hash | same flat SHA-256 (flat-sha256-v3) at a sanctioned boundary; raises elsewhere |
 | CanonicalHashScheduler.compute_digest | same flat SHA-256 as a typed record (scheme, tick, status, value); reports 'not computed' elsewhere |
+| CanonicalHashScheduler.replay_digest | same typed record for a tick's TICK_END: computed where the replay hash cadence (or the per-tick switch) says, else 'not computed' |
+| CanonicalHashScheduler.run_start_digest | same typed record for the tick-0 RUN_START event of an audit_mode run with replay, else no record |
 | StateFingerprinter.get_fingerprint | dict whose 'state_hash' is an MD5 over a hand-built string of selected state domains |
 | AuthoritativeState.fingerprint | delegates to StateFingerprinter.get_fingerprint (same dict, MD5 state_hash) |
 | hashlib digest of canonical state data | hashlib digest computed by the caller itself, not through CanonicalStateHasher.get_hash |
 
 ### G4. Calls whose receiver the scanner could not resolve by name
 
-None.
+| File | Line | Enclosing function | Call |
+|---|---|---|---|
+| `src/engine/checkpoint.py` | 374 | `CanonicalHashScheduler.replay_digest` | `self.compute_digest` |
+| `src/engine/checkpoint.py` | 376 | `CanonicalHashScheduler.replay_digest` | `self.compute_digest` |
+| `src/engine/checkpoint.py` | 383 | `CanonicalHashScheduler.run_start_digest` | `self.compute_digest` |
 
 ### G5. References from `tests/` (consumers; lines listed per file and mechanism)
 
 | File | Mechanism | Lines |
 |---|---|---|
+| `tests/architecture/state_digest_probe.py` | CanonicalStateHasher.get_hash | 313 |
 | `tests/certification/test_event_observability_parity.py` | CanonicalStateHasher.get_hash | 55 |
-| `tests/certification/test_evidence_levels.py` | CanonicalStateHasher.get_hash | 396 |
+| `tests/certification/test_evidence_levels.py` | CanonicalStateHasher.get_hash | 407 |
 | `tests/helpers/replay_diff.py` | CanonicalStateHasher.get_hash | 85 |
 | `tests/helpers/scenario.py` | CanonicalStateHasher.get_hash | 90 |
 | `tests/integration/campaigns/test_phase9_campaign_runner.py` | CanonicalStateHasher.get_hash | 82, 82 |
@@ -112,47 +120,80 @@ None.
 | `tests/integration/kernel/test_determinism_suite.py` | CanonicalStateHasher.get_hash | 46, 60, 61, 82, 83, 120, 129 |
 | `tests/integration/kernel/test_executor_determinism.py` | AuthoritativeState.fingerprint | 90, 100 |
 | `tests/integration/kernel/test_executor_determinism.py` | CanonicalStateHasher.get_hash | 61, 72 |
+| `tests/integration/kernel/test_executor_equivalence_long.py` | CanonicalStateHasher.get_hash | 128 |
 | `tests/integration/kernel/test_kernel_boundaries.py` | CanonicalStateHasher.get_hash | 85, 92 |
 | `tests/integration/kernel/test_long_run_determinism.py` | CanonicalStateHasher.get_hash | 51, 61 |
 | `tests/integration/kernel/test_p1_replay_fidelity.py` | StateFingerprinter.get_fingerprint | 503, 504 |
+| `tests/integration/kernel/test_read_models_do_not_move_the_run.py` | CanonicalStateHasher.get_hash | 31 |
 | `tests/integration/kernel/test_replay_fidelity.py` | AuthoritativeState.fingerprint | 21, 29, 42, 50, 106, 106, 113, 121 |
 | `tests/integration/kernel/test_replay_fidelity.py` | CanonicalStateHasher.get_hash | 138, 139, 145 |
 | `tests/integration/kernel/test_seed_stability.py` | CanonicalStateHasher.get_hash | 68, 79, 97, 105 |
 | `tests/integration/kernel/test_snapshot_integrity.py` | CanonicalStateHasher.get_hash | 19, 20 |
-| `tests/integration/kernel/test_tied_worker_result_order.py` | CanonicalStateHasher.get_hash | 139 |
+| `tests/integration/kernel/test_tied_worker_result_order.py` | CanonicalStateHasher.get_hash | 144 |
 | `tests/integration/observability/test_cognition_snapshot_artifact.py` | CanonicalStateHasher.get_hash | 172, 178 |
 | `tests/integration/observability/test_phase28_observability_determinism.py` | CanonicalStateHasher.get_hash | 56 |
 | `tests/integration/pipeline/test_governance_isolation.py` | CanonicalStateHasher.get_hash | 13, 23 |
 | `tests/integration/pipeline/test_no_hidden_mutation.py` | CanonicalStateHasher.get_hash | 81, 82 |
-| `tests/integration/scenarios/test_scenario_runtime_service.py` | CanonicalStateHasher.get_hash | 354, 369 |
+| `tests/integration/scenarios/test_scenario_runtime_service.py` | CanonicalStateHasher.get_hash | 357, 372, 414 |
+| `tests/integration/world/test_controlled_natural_path_newborn_in_a_group.py` | CanonicalStateHasher.get_hash | 221 |
 | `tests/integration/world/test_long_run_stability.py` | CanonicalStateHasher.get_hash | 90 |
 | `tests/integrity/test_logic_guards.py` | AuthoritativeState.fingerprint | 151, 152, 153, 261 |
 | `tests/perf/test_apply_compaction_perf.py` | CanonicalStateHasher.get_hash | 77, 77 |
 | `tests/perf/test_concurrency_parity.py` | CanonicalStateHasher.get_hash | 32, 49 |
 | `tests/perf/test_dirty_parity.py` | CanonicalStateHasher.get_hash | 77, 84 |
+| `tests/tools/test_perf_scenarios_placement.py` | CanonicalHashScheduler.compute_digest | 32, 32, 88, 88 |
 | `tests/unit/core/test_engine_integrity.py` | AuthoritativeState.fingerprint | 161 |
 | `tests/unit/core/test_engine_integrity.py` | CanonicalStateHasher.get_hash | 86, 87 |
 | `tests/unit/core/test_entity_integrity.py` | CanonicalStateHasher.get_hash | 93, 93, 153, 154, 189, 189, 337, 337, 387, 387, 460, 460 |
 | `tests/unit/core/test_entity_integrity.py` | StateFingerprinter.get_fingerprint | 359, 360 |
-| `tests/unit/core/test_operational_flags.py` | CanonicalStateHasher.get_hash | 82, 85, 120 |
+| `tests/unit/core/test_operational_flags.py` | CanonicalStateHasher.get_hash | 82, 85, 122 |
 | `tests/unit/core/test_place_state.py` | CanonicalStateHasher.get_hash | 91, 92, 146, 147 |
 | `tests/unit/domains/optimization/test_semantic_entity_index.py` | CanonicalStateHasher.get_hash | 224, 228 |
 | `tests/unit/domains/optimization/test_state_update_compactor.py` | CanonicalStateHasher.get_hash | 90, 90 |
 | `tests/unit/domains/progression/test_progression_decision_canonical_hash.py` | CanonicalStateHasher.get_hash | 64 |
 | `tests/unit/economy/test_economy_health_monitor.py` | AuthoritativeState.fingerprint | 188, 190 |
-| `tests/unit/engine/test_acting_hostile_is_an_act_not_a_state.py` | CanonicalStateHasher.get_hash | 147 |
+| `tests/unit/engine/access_audit/test_audit_flag_and_equivalence.py` | CanonicalStateHasher.get_hash | 30 |
+| `tests/unit/engine/test_acting_hostile_is_an_act_not_a_state.py` | CanonicalStateHasher.get_hash | 209 |
+| `tests/unit/engine/test_beds_survive_a_checkpoint_restore.py` | CanonicalStateHasher.get_hash | 24, 29 |
 | `tests/unit/engine/test_campaign_bridge_fields_state_hash_coverage.py` | CanonicalStateHasher.get_hash | 33, 34, 39, 40, 47, 48, 58, 59, 69, 70, 103, 103, 107, 108, 125, 126 |
+| `tests/unit/engine/test_canonical_digest_equals_reference.py` | AuthoritativeState.fingerprint | 304, 306 |
+| `tests/unit/engine/test_canonical_digest_equals_reference.py` | CanonicalHashScheduler.compute_digest | 152, 153, 154, 543 |
+| `tests/unit/engine/test_canonical_digest_equals_reference.py` | CanonicalStateHasher.get_hash | 75, 76, 111, 238, 238, 284, 285, 305, 308, 374, 375, 406, 411, 414, 506, 509, 540, 545, 583 |
+| `tests/unit/engine/test_canonical_hash_covers_world_components.py` | CanonicalHashScheduler.compute_digest | 51 |
+| `tests/unit/engine/test_canonical_hash_covers_world_components.py` | CanonicalStateHasher.get_hash | 41, 41, 46, 46, 52, 59, 59, 62, 62 |
+| `tests/unit/engine/test_default_run_id_cannot_collide.py` | CanonicalHashScheduler.compute_digest | 92 |
+| `tests/unit/engine/test_group_hit_records_every_attacker.py` | CanonicalStateHasher.get_hash | 132 |
 | `tests/unit/engine/test_hash_scheduler.py` | CanonicalHashScheduler.compute_digest | 126, 136, 137 |
 | `tests/unit/engine/test_hash_scheduler.py` | CanonicalHashScheduler.compute_hash | 36, 46, 56, 66, 76, 86, 95, 104, 111 |
-| `tests/unit/engine/test_kernel_digest_via_scheduler.py` | CanonicalStateHasher.get_hash | 54, 88, 117 |
-| `tests/unit/engine/test_proof_digest_contract.py` | CanonicalStateHasher.get_hash | 102, 125, 152, 152, 185, 244, 252 |
+| `tests/unit/engine/test_kernel_digest_via_scheduler.py` | CanonicalStateHasher.get_hash | 55, 89, 118 |
+| `tests/unit/engine/test_last_hit_damage.py` | CanonicalStateHasher.get_hash | 76, 76 |
+| `tests/unit/engine/test_lodged_in_stays_in_the_apply_path.py` | StateFingerprinter.get_fingerprint | 32, 36, 38 |
+| `tests/unit/engine/test_proof_digest_contract.py` | CanonicalStateHasher.get_hash | 106, 112, 118, 157, 191, 191, 224, 283, 291 |
+| `tests/unit/engine/test_replay_chunks_are_reproducible.py` | CanonicalStateHasher.get_hash | 55 |
+| `tests/unit/engine/test_replay_digest_cadence.py` | CanonicalHashScheduler.replay_digest | 110 |
+| `tests/unit/engine/test_replay_digest_cadence.py` | CanonicalHashScheduler.run_start_digest | 144 |
+| `tests/unit/engine/test_replay_digest_cadence.py` | CanonicalStateHasher.get_hash | 125, 146, 174, 197, 201, 282, 311 |
+| `tests/unit/engine/test_restored_body_senses.py` | CanonicalStateHasher.get_hash | 92, 102 |
+| `tests/unit/kernel/test_run_conditions_record.py` | CanonicalStateHasher.get_hash | 49, 232 |
 | `tests/unit/kernel/test_worker_equivalence.py` | CanonicalStateHasher.get_hash | 60, 61, 85, 85 |
+| `tests/unit/movement/test_giveup_records.py` | CanonicalStateHasher.get_hash | 136, 136 |
+| `tests/unit/movement/test_giveup_records.py` | StateFingerprinter.get_fingerprint | 112, 113, 116 |
+| `tests/unit/movement/test_osc_replan_ladder.py` | CanonicalStateHasher.get_hash | 299, 299 |
+| `tests/unit/movement/test_osc_replan_ladder.py` | StateFingerprinter.get_fingerprint | 227, 300, 300 |
+| `tests/unit/perf/test_proof_digest_populated_parity.py` | CanonicalStateHasher.get_hash | 107, 107 |
 | `tests/unit/progression/test_death_record_projection.py` | CanonicalStateHasher.get_hash | 21, 21 |
 | `tests/unit/progression/test_species_base_stats_preserved.py` | CanonicalStateHasher.get_hash | 261, 262 |
 | `tests/unit/replay/test_fingerprint_identity_coverage.py` | StateFingerprinter.get_fingerprint | 42, 43, 56, 57 |
 | `tests/unit/resource/test_durable_records_round_trip.py` | CanonicalStateHasher.get_hash | 19, 19, 25, 25, 32, 32, 47, 47, 48, 48 |
+| `tests/unit/strategic/test_death_ends_live_projects.py` | CanonicalStateHasher.get_hash | 131, 131 |
+| `tests/unit/strategic/test_giveup_record_digest.py` | CanonicalStateHasher.get_hash | 15, 31 |
+| `tests/unit/strategic/test_navigation_experience.py` | CanonicalStateHasher.get_hash | 99, 127 |
+| `tests/unit/strategic/test_project_end_record.py` | CanonicalStateHasher.get_hash | 56, 56, 63, 63 |
+| `tests/unit/strategic/test_project_lookup_live_record_first.py` | CanonicalStateHasher.get_hash | 190, 190, 199, 199, 201, 201 |
+| `tests/unit/strategic/test_service_refusal_blocker.py` | CanonicalStateHasher.get_hash | 117, 117, 117 |
+| `tests/unit/strategic/test_target_purpose.py` | CanonicalStateHasher.get_hash | 122 |
 | `tests/unit/worldassembly/test_world_build_helper_matches_the_gate.py` | CanonicalStateHasher.get_hash | 22, 22 |
-| `tests/unit/worldbuilding/test_place_wiring.py` | CanonicalStateHasher.get_hash | 118, 119, 322, 323 |
+| `tests/unit/worldbuilding/test_place_wiring.py` | CanonicalStateHasher.get_hash | 118, 119, 319, 320 |
 | `tests/unit/worldbuilding/test_world_compiler.py` | CanonicalStateHasher.get_hash | 166, 1151, 1152 |
 
 <!-- END GENERATED -->
