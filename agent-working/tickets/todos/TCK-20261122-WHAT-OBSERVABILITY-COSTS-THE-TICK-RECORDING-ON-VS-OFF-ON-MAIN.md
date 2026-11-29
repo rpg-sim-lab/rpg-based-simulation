@@ -98,6 +98,16 @@ N/A: measurement only; no durable engine state.
 ## Implementation Notes
 Run records and GO are on #715 (lead-planner). Run 1 (kit v1) was stopped at HOLD after arm 1_OFF and is not a result; see the finding above. HOLD file stays in place until lead says O3 stage 2 has sealed.
 
+## Attribution of the replay cost, 2026-11-24
+
+Loaded host, pinned cpus 4-5, steal 0 and swap-out 0, PROVISIONAL. Kit v3 (obs_cost_arm.py b7dcce6d13197bd03170c0e02c507c1e1902b68724c30a3ec105c52fe1a5f5cb), main 613a8365b, frontier_living_world, seed 42, 2000 ticks, replay on, observability OFF, audit_mode; 7 arms (A B C floor C B A), output obs_out_613a8365bcd1_s42_attr, result file obs_attr_result.md (sha256 5b06fd294766184ef48c5035fbf7a28a1e266735ef6f967c28f94771c6b314cb). The stubs live in the kit; `src/` is unchanged.
+
+- Unstubbed replay A 178.4 ms (pair 179.0 and 177.8), digest stubbed B 104.1 ms, digest and fingerprint stubbed C 99.2 ms, replay off 86.5 ms (one arm). All seven final hashes equal.
+- The per-tick whole-state canonical digest is about 74 ms of the 92 ms replay cost (81 %). The REFINED_UPDATE fingerprint is about 5 ms, not distinguishable from noise. The remainder is about 13 ms.
+- The replay cost's growth over the run is the digest: unstubbed arms rise about 23 % from first to second half, stubbed arms are flat.
+- Chunk serialization and writing are already on a worker thread, and they are not the cost. Design: docs/plans/design_enhancement/performance_optimization/replay_write_path_design.md.
+- Absolute ms are about 2x the 5000-tick D4 series (host slower today); read the shares and pairs.
+
 ## Test Summary
 
 ## Files Changed
