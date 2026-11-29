@@ -8009,6 +8009,20 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES.md
+  ticket_id: TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES
+  title: Retire the three population_stability flaky entries in slow_known_reds.yaml
+    that expired on 2026-11-04
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-29'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  - tests/unit/tools/test_slow_regression_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT.md
   ticket_id: TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT
   title: 'An ordinary observer can''t see a still small body at any distance, or a
