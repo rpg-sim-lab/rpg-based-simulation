@@ -240,7 +240,7 @@ def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_i
     test_id = f"{CORPUS}hero_guild_routing_seed42_1000t_cognition_grade_stability"
     entry = srr.owner_of(test_id, known)
     assert entry is not None and entry["match"] == test_id and entry["kind"] == "broken"
-    assert entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and str(entry["expires_on"]) == "2026-11-29"
+    assert entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and str(entry["expires_on"]) == "2026-12-13"
     # the other two former catch-all keys read re-anchored COGNITION rows and stay unowned
     for other in ("simq_routing_test_seed42_500t", "simq_routing_test_seed42_1000t"):
         assert srr.owner_of(f"{CORPUS}{other}_cognition_grade_stability", known) is None

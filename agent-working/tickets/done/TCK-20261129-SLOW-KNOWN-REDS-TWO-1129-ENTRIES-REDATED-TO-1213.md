@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261129-SLOW-KNOWN-REDS-TWO-1129-ENTRIES-REDATED-TO-1213
-phase: open
+phase: done
 date: 2026-11-29
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Re-date the two remaining 2026-11-29 slow known-red entries to 2026-12-13
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -64,13 +64,16 @@ None.
 Both entries expire after 2026-12-13.
 
 ## Implementation Notes
-Pytest on taskset -c 0-3, --basetemp on /data. A perf series runs on cpus 4-5: start nothing heavy.
+Applied /data/vboxuser/testing-planner-notes/redate_two_entries_on_top.diff exactly (sha256 6482ac1983eae5d36e950050eb1f87825bbc2f2454cc9a25d61f2bdd44fa3bc1) as its own commit after the 12-entry removal. Both entries read expires_on 2026-12-13 with an appended note citing #715 7250856410, and the one pinned literal in test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id moved from 2026-11-29 to 2026-12-13. Docs search: no required doc.
 
 ## Test Summary
-Draft run by testing-planner on 001ba6538 plus the removal diff: 130 passed. To be re-run on the commit.
+test_slow_regression_report.py, test_slow_regression_report_golden.py and test_known_reds.py (tests/unit/tools) on taskset -c 0-3, --basetemp on /data: 130 passed.
+
+AC1 and AC2 are met. AC3 is still pending: no owner yes naming the pushed sha and the changed literal is logged on #715 yet. 7250856410 does not name the literal. No push happens before that yes.
 
 ## Files Changed
-None yet.
+- tools/test_architecture/slow_known_reds.yaml (2 entries: expires_on and note)
+- tests/unit/tools/test_slow_regression_report.py (1 pinned date literal)
 
 ## Completion Summary
-Open.
+The two remaining 2026-11-29 entries are re-dated to 2026-12-13. Closed with AC3 pending: the owner's yes for the push, naming the sha and the changed literal, must be logged on #715 first.
