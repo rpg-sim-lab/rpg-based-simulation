@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
-phase: inprogress
+phase: done
 date: 2026-11-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The replay state hash follows a declared cadence: audit runs at tick 0, every 100 ticks and the end; live runs at the end only; every tick is a switch, off by default
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -76,6 +76,7 @@ Today `Kernel._phase_persistence` (src/engine/kernel.py:1112-1131 at 13a648fd0) 
 - TCK-20261124-A-WALL-CLOCK-TIMER-IN-THE-REPLAY-STREAM-MAKES-REPLAY-FILES-NON-REPRODUCIBLE (#1014)
 - TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER
 - TCK-20261023-PAIRED-ARMS-RUN-WITHOUT-THE-PER-TICK-REPLAY-DIGEST
+- TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE (the cause of the gate cell's STOP; filed in todos/ by this change, not fixed here)
 
 ## Related Docs
 - docs/architecture/performance_optimization_decisions.md (PERF-D5)
@@ -105,10 +106,32 @@ Today `Kernel._phase_persistence` (src/engine/kernel.py:1112-1131 at 13a648fd0) 
 No new durable state. The switch is a frozen profile field read every tick. `RUN_START` is one replay event per run. The cadence reads the tick number only, never the wall clock.
 
 ## Implementation Notes
-Stage 1 (plan only), 2026-11-29: investigation.md, plan.md and test_plan.md are in agent-working/staging_artifacts/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE/. No src change until rpg-planner-ubuntu approves the plan.
+- The rule lives in `CanonicalHashScheduler` (`replay_digest`, `run_start_digest`, `REPLAY_DIGEST_CADENCE_TICKS`, `DigestStatus.NOT_COMPUTED_CADENCE`); the kernel asks it. `replay_digest` reads the tick from the state (plan.md section H).
+- Switch: `RuntimeProfile.replay_digest_every_tick`, default False. `profile_hash` leaves out only this key and only when False; a replay-on benchmark record carries the key in its own copy of `identity.config.flags`.
+- Intentional divergence 2.250 (Bounded). No digest value, scheme or baseline changed.
+- Planner rulings and where they differ from Scope 7: plan.md sections F to I. `docs/engine/contracts/regression_and_verification.md:19` was not edited and `docs/engine/state_update_compaction.md:100` was check-only; both lines were stale before this change. The four docs/plans/architecture files carry lead's dated note (owner #715 7255089341) in place of line edits.
+- Resync onto main 937a8af59 (#1025) by merge: both divergence entries kept (2.230 from main, 2.250 from this ticket), unchanged; the parsed combat ledger differs from main only in COMB-320.
+- In the same change, on lead's approval: perf's correction of the 2026-11-29 timing series and the relaxed saving condition in the PERF-D5 cadence amendment (`docs/architecture/performance_optimization_decisions.md`).
+- Saving (owner #715 7258239465): the "saving is measured" condition of 7251381014 is relaxed. This change lands without a saving figure and claims none. Two attempts gave no valid result: the first stopped on its swap-out rule (a correct stop), the second was invalid (faulty swap check; one arm had swapped). perf retries after the merge.
+- Hand-orchestration docs search (`tools/gate_checks/docs_search.py`) over the changed source and tool files: among its hits, every unchanged line that mentions both a hash or digest and a per-tick frequency is in a proposal, a plan, a brainstorm page or a measurement history, not in a rule or contract doc.
 
 ## Test Summary
+- AC1: `test_replay_digest_cadence.py` (`..._hashes_tick_0_and_every_100th_tick_only`, `test_run_start_is_in_the_written_replay_chunk`).
+- AC2 and AC6: the same file (`test_a_live_run_hashes_nothing_inside_a_tick`, `test_a_live_run_status_per_mode_with_the_switch_off`, the scheduler table over mode, audit and switch).
+- AC3 and AC4: probe after the resync, base tree at 937a8af59 against this branch at 8f8c01bcd (no later commit touches src, tests or tools), frontier_living_world and crowded_frontier, seed 42, 201 ticks. One final-hash value per world over base, switch off and switch on, four readings each (12775c8f..., 2f6718f6...). Switch on: TICK_END equals base at 201 of 201 ticks. Switch off: RUN_START, 100 and 200 computed, 100 and 200 equal base, every other tick not_computed_cadence; memo empty; no stale cached dict.
+- AC5: edits to existing tests were approved before they were made (plan.md section F, test_plan.md section 2); no assertion was removed or loosened. Without the switch change, 16 existing tests turned red as listed before, plus one in the inventory test.
+- AC7: Gate cell (#715 GO 7256536379, crowded_frontier s46, 5000 ticks, 4c571d2e6 against 8bf2d56e6): STOP on one replay-stream difference (chunk_0041 event 60, REFINED_UPDATE tick 4170). A (gate metrics, equal apart from sha) and B (final hash) equal. u24's lead ruled (#715 7256823050) that condition 7251403989 is met by A + B. Base-against-base control (#715 GO 7256884160): PASS on a frozen prediction, the same single leaf. The cell stays STOP.
+- AC8: profile-hash pins in `test_replay_switch_identity.py`; `hash_callsite_inventory.py --check` passes; Scope 7 documents updated, with the differences listed under Implementation Notes.
+- Before the resync, at 4c571d2e6, the six test sets showed no change against their baseline except new passing tests. Not passing there: 4 knowledge_search tests (also red on a base tree on this host); 3 certification long-run tests at their 600 s limit and 1 thread-leak teardown error, as in the baseline.
+- Long run, limit of the evidence: a shortened throwaway copy (300 ticks after a 50-tick warmup) completed on base and branch with the same final_state_hash; the live replay path ran on 6 ticks. It does not stand in for the long-run test, so `runtime_stability` is not tested by this ticket.
+- The pre-push set and gates are run again on the closed head; their results are reported in the PR body, not here.
 
 ## Files Changed
+- src: config/profiles.py, core/state.py (docstring), engine/checkpoint.py, engine/kernel.py, perf/benchmark_record.py
+- tools: perf/_profiling_common.py (docstring), perf/hash_callsite_inventory.py, rpg_measure/replay_digest_arm.py, rpg_measure/replay_digest_compare.py
+- tests: new unit/engine/test_replay_digest_cadence.py, unit/perf/test_replay_switch_identity.py; edited tools/test_hash_callsite_inventory.py, tools/test_replay_digest_kit.py, unit/engine/test_canonical_digest_equals_reference.py, unit/engine/test_kernel_digest_via_scheduler.py, unit/engine/test_replay_chunks_are_reproducible.py
+- docs: engine/deterministic_execution.md, engine/kernel.md, engine/known_limitations.md; architecture/performance_optimization_decisions.md, distributed_workers_adr.md, next_generation_engine_adr.md; four files in plans/architecture; parity_ledger combat_movement, infrastructure, social_narrative, strategic_cognition; guidelines/intentional_divergences.md; performance/benchmark_identity_schema.md, hash_callsite_inventory.md and .json; simulation_quality/event_type_coverage.md; testing/requirement_traceability.md; REGISTRY.yaml
+- agent-working: the linked ticket in todos/
 
 ## Completion Summary
+The replay state hash now follows the declared cadence, with per-tick hashing behind a switch that is off by default. Final hashes were equal wherever compared. The gate cell's result is STOP and stays so; AC7's condition is met by the ruling quoted above, and the cause of the STOP has its own open ticket. No saving is claimed. Outside audit mode, faster ticks can change when the governor lowers the runtime mode, so ordinary runs can differ.
