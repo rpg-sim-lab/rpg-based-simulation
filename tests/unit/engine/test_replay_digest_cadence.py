@@ -108,7 +108,7 @@ def test_the_scheduler_decides_the_replay_digest(tick: int, mode: RuntimeMode, a
 
     with patch.object(CanonicalHashScheduler, "compute_digest", spy):
         digest = CanonicalHashScheduler().replay_digest(
-            _state(), tick, policy=policy, audit_mode=audit, every_tick=every_tick, memo=memo)
+            _state(tick), policy=policy, audit_mode=audit, every_tick=every_tick, memo=memo)
 
     if not policy.replay_allowed or not (audit or policy.replay_richness == "FULL"):
         expected, used_memo = SKIPPED_BY_POLICY, None
@@ -122,7 +122,7 @@ def test_the_scheduler_decides_the_replay_digest(tick: int, mode: RuntimeMode, a
     assert (digest.status.value, digest.tick, digest.scheme) == (expected, tick, PROOF_DIGEST_SCHEME)
     if expected == COMPUTED:
         assert [c["reason"] for c in calls] == ["replay"] and calls[0]["memo"] is used_memo
-        assert digest.value == CanonicalStateHasher.get_hash(_state())
+        assert digest.value == CanonicalStateHasher.get_hash(_state(tick))
     else:
         assert calls == [] and digest.value is None
 
@@ -377,9 +377,9 @@ def test_the_switch_survives_the_certification_baseline_profile_rebuild(tmp_path
     seen: List[bool] = []
     original = CanonicalHashScheduler.replay_digest
 
-    def spy(self, state, tick, **kwargs):
+    def spy(self, state, **kwargs):
         seen.append(kwargs["every_tick"])
-        return original(self, state, tick, **kwargs)
+        return original(self, state, **kwargs)
 
     with patch.object(CanonicalHashScheduler, "replay_digest", spy):
         harness._get_baseline_hash(_state(1), 2)

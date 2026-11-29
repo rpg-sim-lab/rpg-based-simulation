@@ -93,3 +93,7 @@ New tests, then src and the inventory tool, then the six sets **plus tests/tools
 
 ## G. Long-run live path (planner and lead)
 On the real change, a throwaway copy of `test_long_run_runtime_stability` with fewer ticks, base and branch, one at a time, 3G, under about 10 minutes per arm; the test and its limit are not edited. Report tick count, completion and outcome per arm; a timing difference is not a verdict. If it does not fit, the PR says it was not exercised.
+
+## H. Implementation change to B1 (pre-push, 2026-11-29)
+`replay_digest` takes no `tick` argument: it reads `state.tick`, as `run_start_digest` does. The code-health gate rejected the six-argument form (ruff PLR0913, limit 5) and the argument was redundant; no limit or baseline was changed.
+

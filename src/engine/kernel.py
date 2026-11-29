@@ -1119,7 +1119,7 @@ class Kernel:
         tick = self._state.tick
         every_tick = self._profile.replay_digest_every_tick
         digest = CanonicalHashScheduler().replay_digest(
-            self._state, tick, policy=self._current_policy, audit_mode=self._audit_mode, every_tick=every_tick, memo=self._canonical_memo)
+            self._state, policy=self._current_policy, audit_mode=self._audit_mode, every_tick=every_tick, memo=self._canonical_memo)
 
         if self._audit_mode and every_tick:
             self._canonical_memo.raise_if_stale(tick, CANONICAL_MEMO_AUDIT_PERIOD)

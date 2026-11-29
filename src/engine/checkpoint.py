@@ -359,8 +359,7 @@ class CanonicalHashScheduler:
         return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.NOT_COMPUTED_LIVE_POLICY)
 
     def replay_digest(
-        self, state: AuthoritativeState, tick: int, *, policy: GovernorPolicy, audit_mode: bool, every_tick: bool,
-        memo: CanonicalFragmentMemo,
+        self, state: AuthoritativeState, *, policy: GovernorPolicy, audit_mode: bool, every_tick: bool, memo: CanonicalFragmentMemo,
     ) -> ProofDigest:
         """The digest record of one tick's `TICK_END`: the whole replay hash cadence (PERF-D5 amendment 2026-11-29).
 
@@ -368,6 +367,7 @@ class CanonicalHashScheduler:
         audit_mode run computes the multiples of REPLAY_DIGEST_CADENCE_TICKS without the memo, and a live run computes none. A skipped tick
         does not call `compute_digest`.
         """
+        tick = state.tick
         if not (policy.replay_allowed and (audit_mode or policy.replay_richness == "FULL")):
             return self.not_computed_by_policy(tick)
         if every_tick:
