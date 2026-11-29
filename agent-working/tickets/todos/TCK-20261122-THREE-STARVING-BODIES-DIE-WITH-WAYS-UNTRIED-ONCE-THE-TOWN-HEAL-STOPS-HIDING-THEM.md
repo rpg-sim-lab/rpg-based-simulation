@@ -90,6 +90,8 @@ None.
 
 ## Implementation Notes
 - 2026-11-22, rpg-designer's read of the #781 v4 stage-2 trace (trace_full_v4_designer_read/read_notes.txt): at a SHOP, `_hunger_arrival` ends the project as a finished sell visit before the meal and work branches (src/engine/building_arrival.py:43-66), so a broke subject never gets its takeable shift and loops. That is a CANDIDATE for FLW/45 human 5 (untried includes WORK_SHIFT and BUY). It is NOT for FLW/42 goblin 30 (untried FORAGE, INN_MEAL, no work), whose candidate stays Step A. The rows merge only if the post-fix gate run removes them.
+- 2026-11-29, rpg-planner, from rpg-designer's #995 gate read (drafts/rpg-designer-995-gate-v3-k4-k5-read.md, sha 1554f002, pre-registered 7e4630ad, #715 7250818004; data #715 7250790998): CF/45 e30 is still on the latest measured main (run 46024149444 ac759e0ba, or 45849541788 4af5ef2a3), now dying at t4012 with CARRIED_FOOD and SCAVENGE untried, not the t3618 FORAGE/INN_MEAL/SCAVENGE in the known entry. It's the same row (world, seed, id), so this ticket still covers it. HARD pending stability: as a known fail it wasn't rerun, so the post-3b gate run must rerun it. The known entry in tools/test_architecture/rpg_gate_known.yaml should record the new tick and untried set (testing-planner).
+- 2026-11-29, owner #715 7250880175: HARD M1 ("Both in M1"), queued after 3b and the newborn-flee HARD; the final classification comes from the post-3b gate run. LMM confirmed: 46024149444 on ac759e0ba, V3 on all 15 cells (#715 7250877059).
 
 ## Test Summary
 

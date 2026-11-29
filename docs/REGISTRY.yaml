@@ -8007,6 +8007,24 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
+  ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
+  title: A body killed in the actions phase still takes its move in the same tick,
+    so an opportunity attack kills it a second time and the killer is paid twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/pipeline_phases/movement.py (:245-247, :285-297), src/engine/movement.py
+    (:530-550), src/core/conservation.py (:205-216)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK.md
   ticket_id: TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK
   title: 'A resolved kill is lost when the victim also has an action that same tick:
@@ -8070,6 +8088,63 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN.md
+  ticket_id: TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN
+  title: A body killed earlier in the actions pass takes no turn and records no rejection
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/pipeline_phases/actions.py (:236-:290)
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED.md
+  ticket_id: TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED
+  title: A goblin in crowded_frontier (seed 46, entity 25) starves at t2635 with FORAGE,
+    INN_MEAL and SCAVENGE untried; the cause is unread
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/ai/goals/ways.py, src/ai/goals/opening_steps.py (_forage_step, _scavenge_step),
+    src/engine/service_admission.py, src/observability/starvation_record.py
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD.md
+  ticket_id: TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD
+  title: A hard-law flag fires on a second death transition or a second kill reward
+    for the same victim
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/observability/hard_law_monitor.py, src/core/conservation.py (:205-216), src/engine/kernel.py
+    (post-commit)
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS.md
+  ticket_id: TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS
+  title: A newborn that sees hostiles stands still for its first ten ticks instead
+    of fleeing, and once it flees it often doesn't get away.
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/tactical_threat.py (safety_retreat_warranted), src/ai/goals/present_threat.py,
+    src/engine/tactical_avoid.py (_retreat), src/engine/tactical.py, src/world/births.py
+  artifact_files: []
+  tags:
+  - lifecycle
+  - combat
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE.md
   ticket_id: TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE
   title: 'The replay of a run that adds an entity is not byte-reproducible: the added
@@ -8089,6 +8164,20 @@
   - determinism
   - observability
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG.md
+  ticket_id: TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG
+  title: Parents of kinds that care for their young stay near them and defend them.
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/tactical.py (Guarding Logic 581-612), src/core/strategic.py (ObjectiveKind.PROTECT),
+    src/ai/coming_of_age.py, src/world/births.py, src/content (kind/profile data)
+  artifact_files: []
+  tags:
+  - cognition
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT.md
   ticket_id: TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT
   title: 'An ordinary observer can''t see a still small body at any distance, or a
@@ -8105,6 +8194,189 @@
   tags:
   - cognition
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261128-AN-ENGAGEMENT-HOLDS-FOR-THE-HITTERS-OBSERVED-BLOW-INTERVAL.md
+  ticket_id: TCK-20261128-AN-ENGAGEMENT-HOLDS-FOR-THE-HITTERS-OBSERVED-BLOW-INTERVAL
+  title: An engagement holds for the interval between the hitter's last two blows,
+    not a fixed hold.
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-28'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261128-ATTRIBUTE-THE-CROWDED-FRONTIER-ENGAGEMENT-DROP-AFTER-THE-PERCEPTION-CALIBRATION.md
+  ticket_id: TCK-20261128-ATTRIBUTE-THE-CROWDED-FRONTIER-ENGAGEMENT-DROP-AFTER-THE-PERCEPTION-CALIBRATION
+  title: Attribute the crowded_frontier engagement drop after the perception calibration
+    (gate effect or path divergence).
+  tier: standard
+  ticket_type: chore
+  date: '2026-11-28'
+  related_code_areas:
+  - tools/rpg_measure perception calibration kit (evidence/perception-gate-calibration-kit
+    @ 9622465db)
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261128-MEASURE-UNDEAD-RISINGS-ON-A-CELL-THAT-HAS-A-RISING-SOURCE.md
+  ticket_id: TCK-20261128-MEASURE-UNDEAD-RISINGS-ON-A-CELL-THAT-HAS-A-RISING-SOURCE
+  title: Measure the births kit's risings bars (R1-R4) on a cell that has a rising
+    source.
+  tier: standard
+  ticket_type: chore
+  date: '2026-11-28'
+  related_code_areas:
+  - tools/rpg_measure/births_run.py (bar_status, the R1-R4 bars); the rising path
+    in src lifecycle
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261128-SPECIES-AGILITY-BANDS-ARE-NEVER-APPLIED-TO-COMPILED-BODIES.md
+  ticket_id: TCK-20261128-SPECIES-AGILITY-BANDS-ARE-NEVER-APPLIED-TO-COMPILED-BODIES
+  title: Species agility bands and stat_profiles attribute_bias are declared in content
+    but never applied to compiled bodies.
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-28'
+  related_code_areas:
+  - src/worldbuilding/compiler.py, src/entities/archetype_factory.py, src/progression/leveling.py
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261128-TACTICAL-THREAT-RANGES-AND-COMBAT-READINESS-CONSTANTS-MOVE-TO-DATA.md
+  ticket_id: TCK-20261128-TACTICAL-THREAT-RANGES-AND-COMBAT-READINESS-CONSTANTS-MOVE-TO-DATA
+  title: THREAT_RANGE, ADJACENT_DISTANCE and the readiness constants (attack cost,
+    default speed) move from src into data/.
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-28'
+  related_code_areas:
+  - src/engine/tactical_threat.py, src/engine/domain/combat_actions.py, src/core/state.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261127-A-HERO-WHO-LOSES-SIGHT-OF-A-HELD-TARGET-SEARCHES-ITS-LAST-SEEN-PLACE.md
+  ticket_id: TCK-20261127-A-HERO-WHO-LOSES-SIGHT-OF-A-HELD-TARGET-SEARCHES-ITS-LAST-SEEN-PLACE
+  title: A hero who loses sight of a held target goes to search its last-seen place
+    before giving up.
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-27'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS.md
+  ticket_id: TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS
+  title: A body's archetype_id and population_id become typed identity fields, not
+    free-form properties; plus the stale resolver comment.
+  tier: standard
+  ticket_type: refactor
+  date: '2026-11-27'
+  related_code_areas:
+  - src/entities/identity_resolver.py, src/worldbuilding/compiler.py, src/entities/archetype_factory.py
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA.md
+  ticket_id: TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA
+  title: The life-stage age boundaries move from src/ai/life_stage.py into data/.
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-27'
+  related_code_areas:
+  - src/ai/life_stage.py
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES.md
+  ticket_id: TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES
+  title: Pass perceived neighbours into the domain phases (combat risk first), so
+    they stop reading bodies they don't perceive.
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-27'
+  related_code_areas:
+  - src/engine/pipeline.py, src/domains/combat_engagement/phase.py, src/strategy/role_model_phase.py,
+    src/domains/cooperation/phase.py, src/engine/access_audit/declarations.py
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN.md
+  ticket_id: TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN
+  title: Retire the one-off K2/K3 measurement kits from main, and write the kit-retirement
+    rule into tools/rpg_measure/README.
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-27'
+  related_code_areas:
+  - tools/rpg_measure/, tests/tools/
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261127-STATE-ENTITIES-KEY-EQUALS-THE-BODY-ID-IS-NOT-ENFORCED.md
+  ticket_id: TCK-20261127-STATE-ENTITIES-KEY-EQUALS-THE-BODY-ID-IS-NOT-ENFORCED
+  title: Nothing enforces that a body's key in state.entities equals its id.
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-27'
+  related_code_areas:
+  - src/engine/apply.py, src/observability (hard laws)
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261126-A-GROWN-MONSTER-CHILDS-OWN-NEWBORN-DEFAULTS-TO-CITIZEN.md
+  ticket_id: TCK-20261126-A-GROWN-MONSTER-CHILDS-OWN-NEWBORN-DEFAULTS-TO-CITIZEN
+  title: 'A grown MONSTER child has no archetype, so its own newborn falls back to
+    CITIZEN: carry a child''s community as a typed membership.'
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-26'
+  related_code_areas:
+  - src/entities/archetype_factory.py (_newborn_properties, build_newborn), src/world/births.py,
+    src/ai/coming_of_age.py, src/systems/lifecycle_systems/lifecycle.py
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261126-A-MATERIALIZED-NEED-INTENTION-TAKES-THE-SWITCH-LIKE-A-LIVE-NEED-TEST-AND-LEDGER-LINE.md
+  ticket_id: TCK-20261126-A-MATERIALIZED-NEED-INTENTION-TAKES-THE-SWITCH-LIKE-A-LIVE-NEED-TEST-AND-LEDGER-LINE
+  title: 'A materialized hunger/fatigue intention at onset takes the project switch
+    like a live need candidate: pin it with a unit row, and cite STRAT-359 in STRAT-186/187.'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-26'
+  related_code_areas:
+  - src/systems/strategic_systems/project_switch_rules.py, intelligence.py:113 (_COMMITTED_INTENTION_ELIGIBLE_KINDS)
+  artifact_files: []
+  tags:
+  - cognition
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261126-CAPACITY-ENFORCEMENT-REWRITES-DEAD-BODIES-CONTRACTS.md
+  ticket_id: TCK-20261126-CAPACITY-ENFORCEMENT-REWRITES-DEAD-BODIES-CONTRACTS
+  title: Capacity enforcement keeps rewriting a dead body's contracts every few ticks.
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-26'
+  related_code_areas:
+  - CapacityEnforcementPhase.enforce (src/systems/strategic_systems/)
+  artifact_files: []
+  tags:
+  - cognition
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST.md
   ticket_id: TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST
   title: Rename the `test_phase<N>_*` files (and the other bare-code file names) to
@@ -8116,6 +8388,34 @@
   - tests/ and tools/ (file names only); tests/tools/test_file_names_carry_meaning.py
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261126-STRATEGIC-REDIRECTION-SYSTEM-IS-NEVER-CALLED-YET-DIVERGENCE-2-5-DESCRIBES-IT.md
+  ticket_id: TCK-20261126-STRATEGIC-REDIRECTION-SYSTEM-IS-NEVER-CALLED-YET-DIVERGENCE-2-5-DESCRIBES-IT
+  title: StrategicRedirectionSystem is never called by the pipeline, yet intentional
+    divergence 2.5 describes it as live behaviour.
+  tier: standard
+  ticket_type: chore
+  date: '2026-11-26'
+  related_code_areas:
+  - StrategicRedirectionSystem (src/systems/strategic_systems/), intelligence.py:518,
+    dirty.py
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE.md
+  ticket_id: TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE
+  title: The legacy guard spawn path gives its bodies no archetype, so their newborns
+    take the CITIZEN default instead of a declaration.
+  tier: standard
+  ticket_type: refactor
+  date: '2026-11-26'
+  related_code_areas:
+  - src/worldassembly/entity_spawner.py (_spawn_legacy_guard), src/worldassembly/resolver.py,
+    data/worlds/*/world.yaml
+  artifact_files: []
+  tags:
+  - lifecycle
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261125-A-BODY-THAT-CANNOT-AFFORD-ITS-NEXT-MEAL-STARTS-EARNING-WHEN-ITS-COIN-DROPS-BELOW-A-MEAL-PRICE.md
   ticket_id: TCK-20261125-A-BODY-THAT-CANNOT-AFFORD-ITS-NEXT-MEAL-STARTS-EARNING-WHEN-ITS-COIN-DROPS-BELOW-A-MEAL-PRICE
