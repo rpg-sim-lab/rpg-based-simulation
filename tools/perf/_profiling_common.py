@@ -438,7 +438,8 @@ def contract_kernel_args(profile: Any, contract: str, replay: bool = False) -> T
     """The ``(profile, governor, flags)`` a kernel is built with under ``contract``. No ``src/`` edit: every variant is a ``Kernel`` argument.
 
     ``replay=True`` turns ``no_replay`` off (TCK-20260914-STATE-FINGERPRINT-COST-OBSERVED), so the replay-only work (the per-tick REFINED_UPDATE
-    fingerprint, the phase-7 digest and the replay writer) runs whenever the governor policy allows replay. The default keeps every existing caller unchanged.
+    fingerprint, the phase-7 digest record and the replay writer) runs whenever the governor policy allows replay. The phase-7 record holds a hash
+    only where the replay hash cadence computes one, so replay=True no longer means a digest every tick (this does not set `replay_digest_every_tick`). The default keeps every existing caller unchanged.
     """
     flags: Dict[str, Any] = {"no_replay": not replay, "no_frame_pacing": True, "audit_mode": False}
     governor = None

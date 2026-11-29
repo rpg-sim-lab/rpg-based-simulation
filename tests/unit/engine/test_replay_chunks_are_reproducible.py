@@ -26,13 +26,15 @@ EMERGENCE_ON = {"ENABLE_WORLD_EMERGENCE": FeatureMode.ON}
 
 
 class _Run:
-    """One real kernel run with replay on; keeps the chunks, the kernel's in-memory timers and the per-tick hashes."""
+    """One real kernel run with replay on; keeps the chunks, the kernel's in-memory timers and the per-tick hashes. `replay_digest_every_tick` is on by default,
+    so the chunks and `tick_end_hashes` carry a state hash at every tick."""
 
-    def __init__(self, tag: str, flags: Optional[Dict[str, Any]] = None, seed: int = 42) -> None:
+    def __init__(self, tag: str, flags: Optional[Dict[str, Any]] = None, seed: int = 42, every_tick: bool = True) -> None:
         run_id = f"replay_repro_{tag}_{seed}"
         run_dir = Path("data") / "runs" / run_id
         shutil.rmtree(run_dir, ignore_errors=True)
         kernel = build_kernel(WORLD, seed, run_id)
+        kernel._profile = kernel._profile.model_copy(update={"replay_digest_every_tick": every_tick})
         if flags:
             kernel._state = replace(kernel._state, feature_flags={**kernel._state.feature_flags, **flags})
         self.tick_end_hashes: List[str] = []
@@ -137,9 +139,20 @@ def test_replay_form_does_not_change_the_final_hash_or_any_tick_end_hash(run_a, 
     monkeypatch.setattr(StateUpdate, "replay_form", lambda self: self)
     old_emit = _Run("old")
     assert old_emit.tick_end_hashes == run_a.tick_end_hashes and len(run_a.tick_end_hashes) == TICKS
+    assert all(run_a.tick_end_hashes), "a null hash would make the equality above compare nothing"
     assert old_emit.final_digest == run_a.final_digest
     old_leaves = {leaf for upd in old_emit.updates() for leaf in _timer_leaves({"update": upd}, "payload")}
     assert old_leaves, "the old emit does carry the timers: this is the control for the equality above"
+
+
+def test_two_runs_with_the_per_tick_digest_off_write_byte_equal_chunks_with_one_computed_run_start():
+    first, second = _Run("off_a", every_tick=False), _Run("off_b", every_tick=False)
+    assert first.chunks.keys() == second.chunks.keys()
+    assert [n for n in first.chunks if first.chunks[n] != second.chunks[n]] == []
+    assert first.tick_end_hashes == [None] * TICKS
+    for run in (first, second):
+        starts = [e for raw in run.chunks.values() for e in json.loads(raw) if e["event_type"] == "RUN_START"]
+        assert len(starts) == 1 and starts[0]["payload"]["hash"] and starts[0]["payload"]["digest_status"] == "computed"
 
 
 # --- StateUpdate.replay_form / WALL_CLOCK_METRIC_KEYS -------------------------------------------------------------------------------

@@ -40,6 +40,8 @@ MECHANISM_CLASSES: Dict[str, Dict[str, str]] = {
     "CanonicalHashScheduler": {
         "compute_hash": "CanonicalHashScheduler.compute_hash",
         "compute_digest": "CanonicalHashScheduler.compute_digest",
+        "replay_digest": "CanonicalHashScheduler.replay_digest",
+        "run_start_digest": "CanonicalHashScheduler.run_start_digest",
     },
     "StateFingerprinter": {"get_fingerprint": "StateFingerprinter.get_fingerprint"},
 }
@@ -51,6 +53,8 @@ SCHEMES: Dict[str, str] = {
     "CanonicalStateHasher.get_hash": "flat SHA-256 over compact canonical JSON of the whole state",
     "CanonicalHashScheduler.compute_hash": "same flat SHA-256 (flat-sha256-v3) at a sanctioned boundary; raises elsewhere",
     "CanonicalHashScheduler.compute_digest": "same flat SHA-256 as a typed record (scheme, tick, status, value); reports 'not computed' elsewhere",
+    "CanonicalHashScheduler.replay_digest": "same typed record for a tick's TICK_END: computed where the replay hash cadence (or the per-tick switch) says, else 'not computed'",
+    "CanonicalHashScheduler.run_start_digest": "same typed record for the tick-0 RUN_START event of an audit_mode run with replay, else no record",
     "StateFingerprinter.get_fingerprint": "dict whose 'state_hash' is an MD5 over a hand-built string of selected state domains",
     FINGERPRINT_MECHANISM: "delegates to StateFingerprinter.get_fingerprint (same dict, MD5 state_hash)",
     DIRECT_DIGEST_MECHANISM: "hashlib digest computed by the caller itself, not through CanonicalStateHasher.get_hash",
@@ -245,7 +249,7 @@ def _guards(node: ast.AST, parents: Dict[ast.AST, ast.AST]) -> List[str]:
 
 # A module can contain a hash call, an unresolved candidate or a direct digest only if its text has one
 # of these substrings, so everything else is skipped without parsing (a superset test, never a miss).
-_PREFILTER = ("get_hash", "compute_hash", "get_fingerprint", "fingerprint", "to_canonical_data", "to_canonical_json")
+_PREFILTER = ("get_hash", "compute_hash", "compute_digest", "replay_digest", "run_start_digest", "get_fingerprint", "fingerprint", "to_canonical_data", "to_canonical_json")
 
 
 def scan_source(source: str, rel_path: str, tree: Optional[ast.AST] = None) -> Dict[str, List[Dict[str, Any]]]:

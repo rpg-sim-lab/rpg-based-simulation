@@ -3,5 +3,8 @@
 {"ts":"2026-11-24T19:40:53.967547Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/rpg-gate-report.yml","basis":"mention","attempt":true}
 {"ts":"2026-11-25T15:36:31.423153Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-11-25T15:36:39.364785Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-24T14:52:15.598484Z","event":"governing_edit_attempt","seat":"rpg-planner-ubuntu","path":".github/workflows/pr-body-lint.yml","basis":"mention","attempt":true}
 {"ts":"2026-11-29T05:01:45.878059Z","event":"governing_edit_attempt","seat":"testing-planner","path":"tools/sessions/guard.py","basis":"mention","attempt":true}
 {"ts":"2026-11-29T05:01:45.878059Z","event":"governing_edit_attempt","seat":"testing-planner","path":"registries/session_authority.yaml","basis":"mention","attempt":true}
+{"ts":"2026-11-29T11:22:31.024512Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-29T13:11:51.626607Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/rpg-gate-report.yml","basis":"mention","attempt":true}

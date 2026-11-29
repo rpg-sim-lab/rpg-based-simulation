@@ -534,7 +534,7 @@ Each follows §3.1 and is intentionally empty.
      copy is replaced by a call. `BudgetedCanonicalHasher` and `HashMode.LIGHT` are retired: a
      proof digest is either computed for the current state or reported as not computed, never
      served stale.
-  4. **Schedule is declared, not inferred.** When the proof digest is computed is a declared
+  4. **Schedule is declared, not inferred.** *(Cadence sentences amended: see "Amendment 2026-11-29" below. Kept here as approved on 2026-10-03.)* When the proof digest is computed is a declared
      field of the runtime profile and of the PERF-D1 contract in force, not a side effect of
      replay richness. Canonical-contract runs compute it at the cadence their purpose needs,
      which today is every tick. The cadence for Live runs is **not changed by this decision**:
@@ -595,6 +595,79 @@ Each follows §3.1 and is intentionally empty.
   outcomes (fates, counters) do not. The step-B exclusion of `last_hit_tick` (ruling (ii)) is removed. Every
   digest-bearing baseline is invalidated by the scheme (`baseline_invalidation_ledger.md`), and the v1 base is
   re-recorded under v3 before any M1 paired or gate comparison uses it (roadmap section 12.5). Owner sign-off: recorded in this PR.
+- **Amendment 2026-11-29, replay hash cadence (approved).** Drafted by `perf-planner`. On 2026-11-29 the repository
+  owner accepted, as a PERF-D5 amendment (#715 issuecomment-7251381014): the cadence; per-tick hashing as a switch, off
+  by default; a typed null for a skipped tick, never an old value; that events, decision traces, the per-tick update
+  records and the in-tick mutation guards stay; and that the replay memo and its audit stay with the switch. A rule
+  letting a performance change alter outcomes was **not** approved there. The tick-0 `RUN_START` event, the field and
+  status names, and taking cadence digests without the memo were settled afterwards and were not part of that acceptance
+  (the memo-free reading is in #715 issuecomment-7251403989, which records no new owner decision). **The owner approved
+  this amendment text, those later points included, on 2026-11-29** (#715 issuecomment-7258518321). The change that
+  carries it builds the cadence, the switch `replay_digest_every_tick` (default off), the `RUN_START` event and the
+  `not_computed_cadence` status. It replaces the cadence sentences of point 4 ("Canonical-contract runs ... today is
+  every tick" and "The cadence for Live runs is not changed by this decision ... Gate A decides"). The first sentences
+  of point 4 (the schedule is declared, not inferred from replay richness) stand. All other points stand.
+  1. **Cadence.** An audit or gate run takes the proof digest at tick 0, at every tick that is a multiple of 100, and at
+     the end of the run. A live run takes it only at the end of the run, not at tick 0. The kernel's `audit_mode` flag
+     decides which cadence applies; gate runs pin `audit_mode`. A run under the `CANONICAL` signal contract without
+     `audit_mode` is a live run: this replaces point 4's statement that Canonical-contract runs hash every tick. A pinned
+     governor or zeroed signals alone do not select the audit cadence.
+  - **Tick 0.** The tick-0 digest is carried by a new replay event, `RUN_START` (system `KERNEL`, tick 0, the same
+     payload keys as `TICK_END`). It is emitted once, before the first tick's phases and outside the phase timers, only
+     when `audit_mode` is on, replay is allowed and the state's tick is 0. A kernel started from a checkpoint emits none.
+     It is not a `TICK_END`.
+  - **Where the end digest is recorded.** `Kernel.shutdown` computes it, returns it as `ShutdownResult.final_hash` and,
+     when the run has an artifact repository and a run id, writes it as the run manifest's `state_hash`. A clean
+     shutdown of such a run therefore records the end digest. A killed run has none. This amendment adds no replay record
+     for it.
+  - **Replay off.** No per-tick record exists when replay is not allowed, and none is added.
+  2. **Per-tick switch.** Hashing every tick is a declared switch, off by default. Replay richness no longer turns
+     per-tick hashing on. The switch is the declared runtime-profile field `replay_digest_every_tick` (default
+     false), which is point 4's declared field. With it on, per-tick hashing behaves as before this amendment.
+  3. **Skipped ticks.** A tick that the cadence does not hash records `hash: null` with a typed `digest_status` that
+     says the cadence skipped it. It never records an earlier value. It is distinct from `computed`, and a reader never
+     counts a `null` hash as equal evidence. The status is `not_computed_cadence`. A tick that the earlier policy would
+     not have hashed either (no `audit_mode` and replay richness below full) keeps `not_computed_live_policy`.
+  4. **Memo and audit.** The `CanonicalFragmentMemo` of `TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK`
+     and its audit stay with the per-tick switch. With the switch off, the cadence digests are taken without the memo, as
+     the final digest is, and the memo audit does not run. Removing the memo or its audit would be a separate decision.
+  5. **What stays.** Events, decision traces, the per-tick update records (`REFINED_UPDATE`) and the in-tick mutation
+     guards are unchanged.
+  6. **What is not changed.** No digest value, scheme or baseline changes, and the final hash of a run must be the same
+     as before. PERF-D2 is unchanged. A rule that would let a performance change alter outcomes if it says so was
+     proposed with this change and is **not approved**.
+  - **Context added.** The 2026-10-03 reason for keeping per-tick hashing in normal play was that its cost was not
+    measured. It is now measured, PROVISIONALLY (one world, one seed, replay on, one loaded host, two runs a side): the
+    per-tick digest, with the memo, takes 41.7 and 42.6 ms of ticks of 102.6 and 105.7 ms (#715
+    issuecomment-7251012045; `docs/plans/design_enhancement/performance_optimization/replay_write_path_design.md`
+    section 2c). Correction 2026-11-29: that series was recorded with swap-out 0, which is wrong, because the kit's swap
+    check was faulty. Its vmstat files show no swap-out in the run that gave 41.7 ms, and swap-out in 7 of 108 samples
+    (up to 70986 KiB/s) in the run that gave 42.6 ms. The label is wrong and the values are unchanged but not
+    re-established; whether the swapping affected them is not known. The owner takes this decision directly; it is not a
+    Gate A result. A 2026-11-29 search of `src/`, `tools/`, the frontends and the CI workflows found no consumer of the
+    per-tick values; tests do pin them.
+  - **Trade-offs.** Without the switch, two runs are compared by replay content and by the hashes at the cadence ticks, so
+    a hash first shows a divergence up to 100 ticks after it starts, and a live run has no intermediate hash. To find the
+    tick, rerun with the switch on; this depends on the divergence reproducing. About 22 state classes keep their
+    `_canonical_cache` for the object's life, so hashing at fewer ticks fills those caches at different ticks; the
+    final-hash equality checks in (a) are what cover an in-place mutation made after caching.
+  - **Compatibility.** Final hashes and `flat-sha256-v5` are unchanged. The `TICK_END` payload keeps its shape; most ticks
+    now carry `null`, and the status set gains the skipped value. Replays recorded before the change keep a digest on
+    every tick that computed one. Outside `audit_mode`, a faster tick can change when the governor lowers the runtime
+    mode, so ordinary runs can differ from before; the PR that builds this states it.
+  - **Verification (conditions of approval).** (a) Final hashes of the same world and seed are equal before and after,
+    and with the switch off and on. (b) With the switch on, the hash at each tick equals the pre-change value. (c) Every
+    affected document, parity-ledger entry and test is updated in the same PR. (d) The saving is measured, with its own
+    run approval. Relaxed by the owner on 2026-11-29 (#715 issuecomment-7258239465): the change lands without a saving
+    figure, and none is claimed. Two timing attempts, each with its own run approval, gave no valid result: the first
+    stopped on its swap-out rule, and the second was invalid because the kit's swap check was faulty. The measurement is
+    to be repeated after the merge, with a corrected check and a swap rule written before the run. (e) The PR shows, by
+    running it, one gate cell (for example `crowded_frontier` seed 46, audit mode) with byte-identical gate metrics and
+    final hash, base against new; without that, the post-3b gate run lands first. The cell needs its own run approval
+    (#715 issuecomment-7251403989). The saving is **not** known from the figures above: they are the cost of the
+    per-tick digest, and the cost of the sparse cadence and any saving on a gate run are unmeasured.
+  - **Revisit condition added:** a consumer of per-tick digests appears, or a divergence cannot be localised by a rerun
+    with the switch on.
 
 #### PERF-D6 — Phase-catalog authority
 
