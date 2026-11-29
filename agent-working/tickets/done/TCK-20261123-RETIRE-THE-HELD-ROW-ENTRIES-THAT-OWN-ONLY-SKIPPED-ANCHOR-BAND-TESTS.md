@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261123-RETIRE-THE-HELD-ROW-ENTRIES-THAT-OWN-ONLY-SKIPPED-ANCHOR-BAND-TESTS
-phase: open
+phase: done
 date: 2026-11-23
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The twelve held-row slow known-red entries for test_grade_regression anchor-band tests own tests that never run in the slow job, so they are retired at their 2026-11-29 expiry
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -65,13 +65,16 @@ None.
 Due on or after 2026-11-29 (the entries' expiry).
 
 ## Implementation Notes
-Pytest on taskset -c 0-3, --basetemp on /data.
+Applied /data/vboxuser/testing-planner-notes/retire_held_rows_proposed.diff exactly (sha256 b269e15fd7b4e84cfb36ce32bc2d7409ebdf403a2ec53bd7495372201f15575d), approved by the owner in #715 7250851511, on origin/main 001ba6538. The 12 entries are removed. The per-key pin test now asserts those keys are unowned (test_real_file_no_longer_owns_a_held_v1_anchor_band_key). The corpus hero_guild cognition entry and its pin test are unchanged by this commit. Pytest ran on taskset -c 0-3 with --basetemp on /data. Docs search: no required doc; the two candidates only name the file path and stay correct.
 
 ## Test Summary
-Not run yet.
+test_slow_regression_report.py, test_slow_regression_report_golden.py and test_known_reds.py (tests/unit/tools): 130 passed.
+
+Evidence for the PR notes: in runs 46189810344, 45990089653 and 45807737357 all 18 long_run params skipped with "Calibration report not found", and the junit has no 200t or 500t params. This is NOT a sign those tests pass: push drift job 141177884381 on 001ba6538 shows all 9 band tests failing, and the 3 long_run keys have no CI measurement.
 
 ## Files Changed
-None yet.
+- tools/test_architecture/slow_known_reds.yaml (12 entries removed)
+- tests/unit/tools/test_slow_regression_report.py (the held-key pin test now asserts unowned)
 
 ## Completion Summary
-Open.
+Retired the 12 anchor-band entries that own only tests the slow job never runs. The slow job does not measure these keys, so their grade drift is visible only in the informational drift job. The held-rows cause work stays open with rpg.
