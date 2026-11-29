@@ -8067,6 +8067,25 @@
   - agent-working/stored_artifacts/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE/owner_decision_2026-11-29.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE.md
+  ticket_id: TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE
+  title: 'The replay of a run that adds an entity is not byte-reproducible: the added
+    entity''s live timeline (random event id, wall-clock times) is written into the
+    chunk'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/core/updates.py (StateUpdate.replay_form)
+  - src/core/state.py (EntityState.timeline)
+  - src/engine/kernel.py, src/engine/replay_manager.py, src/engine/replay_sink.py
+  - src/observability/events.py, src/observability/entity_timeline.py
+  - tests/unit/engine/test_replay_chunks_are_reproducible.py
+  artifact_files: []
+  tags:
+  - determinism
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT.md
   ticket_id: TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT
   title: 'An ordinary observer can''t see a still small body at any distance, or a
