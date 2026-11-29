@@ -334,6 +334,10 @@ class CanonicalHashScheduler:
     All other full-hash attempts raise HashScheduleViolation (`compute_hash`) or are reported as
     not computed (`compute_digest`). A digest is computed for the current state or reported as not
     computed; it is never served stale (PERF-D5 point 3).
+
+    It also owns the replay hash cadence (PERF-D5 amendment 2026-11-29): `replay_digest` decides each
+    tick's `TICK_END` record and `run_start_digest` the tick-0 `RUN_START` one. Callers hold no copy of
+    that rule, and a tick it skips does not reach `compute_digest`.
     """
 
     def __init__(self, run_end_tick: int = -1) -> None:
