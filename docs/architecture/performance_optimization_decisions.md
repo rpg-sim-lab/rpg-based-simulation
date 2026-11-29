@@ -602,17 +602,25 @@ Each follows §3.1 and is intentionally empty.
   sentences of point 4 (the schedule is declared, not inferred from replay richness) stand. All other points stand.
   1. **Cadence.** An audit or gate run takes the proof digest at tick 0, at every tick that is a multiple of 100, and at
      the end of the run. A live run takes it only at the end of the run, not at tick 0. The kernel's `audit_mode` flag
-     decides which cadence applies; gate runs pin `audit_mode`.
+     decides which cadence applies; gate runs pin `audit_mode`. A run under the `CANONICAL` signal contract without
+     `audit_mode` is a live run: this replaces point 4's statement that Canonical-contract runs hash every tick. A pinned
+     governor or zeroed signals alone do not select the audit cadence.
+  - **Tick 0.** The tick-0 digest is carried by a new replay event, `RUN_START` (system `KERNEL`, tick 0, the same
+     payload keys as `TICK_END`). It is emitted once, before the first tick's phases and outside the phase timers, only
+     when `audit_mode` is on, replay is allowed and the state's tick is 0. A kernel started from a checkpoint emits none.
+     It is not a `TICK_END`.
   - **Where the end digest is recorded.** `Kernel.shutdown` computes it, returns it as `ShutdownResult.final_hash` and,
      when the run has an artifact repository and a run id, writes it as the run manifest's `state_hash`. A clean
      shutdown of such a run therefore records the end digest. A killed run has none. This amendment adds no replay record
      for it.
   - **Replay off.** No per-tick record exists when replay is not allowed, and none is added.
   2. **Per-tick switch.** Hashing every tick is a declared switch, off by default. Replay richness no longer turns
-     per-tick hashing on.
+     per-tick hashing on. The switch is the declared runtime-profile field `replay_digest_every_tick` (default
+     false), which is point 4's declared field. With it on, per-tick hashing behaves as before this amendment.
   3. **Skipped ticks.** A tick that the cadence does not hash records `hash: null` with a typed `digest_status` that
      says the cadence skipped it. It never records an earlier value. It is distinct from `computed`, and a reader never
-     counts a `null` hash as equal evidence.
+     counts a `null` hash as equal evidence. The status is `not_computed_cadence`. A tick that the earlier policy would
+     not have hashed either (no `audit_mode` and replay richness below full) keeps `not_computed_live_policy`.
   4. **Memo and audit.** The `CanonicalFragmentMemo` of `TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK`
      and its audit stay with the per-tick switch. With the switch off, the cadence digests are taken without the memo, as
      the final digest is, and the memo audit does not run. Removing the memo or its audit would be a separate decision.
@@ -629,7 +637,9 @@ Each follows §3.1 and is intentionally empty.
     `tools/`, the frontends and the CI workflows found no consumer of the per-tick values; tests do pin them.
   - **Trade-offs.** Without the switch, two runs are compared by replay content and by the hashes at the cadence ticks, so
     a hash first shows a divergence up to 100 ticks after it starts, and a live run has no intermediate hash. To find the
-    tick, rerun with the switch on; this depends on the divergence reproducing.
+    tick, rerun with the switch on; this depends on the divergence reproducing. About 22 state classes keep their
+    `_canonical_cache` for the object's life, so hashing at fewer ticks fills those caches at different ticks; the
+    final-hash equality checks in (a) are what cover an in-place mutation made after caching.
   - **Compatibility.** Final hashes and `flat-sha256-v5` are unchanged. The `TICK_END` payload keeps its shape; most ticks
     now carry `null`, and the status set gains the skipped value. Replays recorded before the change keep a digest on
     every tick that computed one. Outside `audit_mode`, a faster tick can change when the governor lowers the runtime
@@ -641,9 +651,6 @@ Each follows §3.1 and is intentionally empty.
     with byte-identical gate metrics and final hash, base against new; without that, the post-3b gate run lands first.
     The cell needs its own run approval (#715 issuecomment-7251403989). The saving is **not** known from the figures above: they are the cost of the per-tick digest, and the
     cost of the sparse cadence and any saving on a gate run are unmeasured.
-  - **Open point, to settle with the `src/` writer before approval: tick 0.** `_phase_persistence` runs after the tick
-    advances, so no `TICK_END` record exists for tick 0 today. The tick-0 digest of an audit or gate run needs its own
-    record; its form is a design question for the `src/` change. Dropping the tick-0 digest would need the owner.
   - **Revisit condition added:** a consumer of per-tick digests appears, or a divergence cannot be localised by a rerun
     with the switch on.
 
