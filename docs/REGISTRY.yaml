@@ -8020,7 +8020,7 @@
   tags:
   - testing
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.md
+  path: agent-working/tickets/inprogress/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.md
   ticket_id: TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
   title: 'The replay state hash follows a declared cadence: audit runs at tick 0,
     every 100 ticks and the end; live runs at the end only; every tick is a switch,

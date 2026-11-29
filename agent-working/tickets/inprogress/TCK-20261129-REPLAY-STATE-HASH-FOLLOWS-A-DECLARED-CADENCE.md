@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
-phase: open
+phase: inprogress
 date: 2026-11-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The replay state hash follows a declared cadence: audit runs at tick 0, every 100 ticks and the end; live runs at the end only; every tick is a switch, off by default
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -105,6 +105,7 @@ Today `Kernel._phase_persistence` (src/engine/kernel.py:1112-1131 at 13a648fd0) 
 No new durable state. The switch is a frozen profile field read every tick. `RUN_START` is one replay event per run. The cadence reads the tick number only, never the wall clock.
 
 ## Implementation Notes
+Stage 1 (plan only), 2026-11-29: investigation.md, plan.md and test_plan.md are in agent-working/staging_artifacts/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE/. No src change until rpg-planner-ubuntu approves the plan.
 
 ## Test Summary
 
