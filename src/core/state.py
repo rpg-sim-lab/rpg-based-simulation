@@ -915,7 +915,7 @@ class EntityState:
     timeline: Any = field(default=None, init=False, repr=False, compare=False)
 
     def to_canonical_dict(self, memo: Any = None) -> Dict[str, Any]:
-        """The canonical dict. `memo` (a CanonicalFragmentMemo, from the kernel's per-tick replay digest only) supplies the strategic and social blocks of components it has already
+        """The canonical dict. `memo` (a CanonicalFragmentMemo, from the kernel's per-tick replay digest only, which runs with `replay_digest_every_tick` on) supplies the strategic and social blocks of components it has already
         built; None is the plain path. The value is the same either way. A memo-path build is NOT stored in `_canonical_cache` (it would carry the memo's dicts into every later memo-free
         call on this entity, the final digest included); an existing cache, which only a plain build can have set, is still read."""
         if self._canonical_cache is not None:

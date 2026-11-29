@@ -394,6 +394,7 @@ Events emitted by the engine that are deliberately NOT routed to any scorer. No 
 | `REFINED_UPDATE` | engine/kernel | Kernel internal; pipeline phase marker |
 | `GovernorModeChanged` | engine/kernel | Kernel internal; governance state change. Kernel tick-alignment fix (INFRA-258, TCK-20260703-SIMQ-INFORMATION-BELIEF-TRIGGER) fixed a comparison bug (`kernel.py:836`) that made this unreachable through the real `Kernel.tick_once()` loop; confirmed firing naturally (63-73 occurrences) in each of the existing `dungeon_crawl_seed{42,123,456}_2000t` / `sandbox_world_seed42_2000t` calibration baselines post-fix. Not scored by any SimQ pillar — infrastructure telemetry only. |
 | `TICK_END` | engine/kernel | Kernel internal; tick lifecycle marker |
+| `RUN_START` | engine/kernel | Kernel internal; one replay event carrying the tick-0 state hash of an `audit_mode` run with replay |
 | `InvariantViolation` (unknown law) | engine/kernel | Falls through conditional translator; unknown law ID has no contract type |
 | `belief_contradiction` | engine/pipeline_phases/lead_contradiction | Not yet wired to quality scoring |
 | `plan_revision` | campaigns/plan_revision | Campaign planning artifact; not a simulation quality signal |

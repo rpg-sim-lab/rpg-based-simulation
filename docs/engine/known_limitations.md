@@ -134,27 +134,26 @@ digest, `flat-sha256-v5`; see `docs/engine/deterministic_execution.md`) or not c
 `digest_status`) depends on the active `GovernorPolicy`, and on `audit_mode`. Replays recorded before
 `TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER` carry the string `"SKIPPED"` instead; see the `TICK_END` schema note in `deterministic_execution.md`:
 
-| RuntimeMode | `replay_richness` | `replay_allowed` | TICK_END `hash` value |
-|---|---|---|---|
-| NORMAL | "FULL" | True | SHA-256 canonical hash |
-| CONSTRAINED | "FULL" | True | SHA-256 canonical hash |
-| DEGRADED | "MINIMAL" | True | `null` (`digest_status` `not_computed_live_policy`), unless `audit_mode` is on (audit mode forces the SHA-256 hash in every mode that allows replay) |
-| SURVIVAL | "OFF" | False | no TICK_END event emitted |
+Whether a tick's `TICK_END` carries a hash is the replay hash cadence (PERF-D5 amendment 2026-11-29, `TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE`; the full rule is in `deterministic_execution.md`, "When it is computed"). With the profile switch `replay_digest_every_tick` **off** (the default):
 
-In **NORMAL** and **CONSTRAINED** modes — the two most common runtime configurations —
-`replay_richness == "FULL"`, so the proof digest is computed on every tick (`CanonicalHashScheduler.compute_digest`)
-and the canonical SHA-256 is present in every `TICK_END` event.
+| RuntimeMode | `replay_richness` | `replay_allowed` | live run: TICK_END `hash` | `audit_mode` run: TICK_END `hash` |
+|---|---|---|---|---|
+| NORMAL, CONSTRAINED | "FULL" | True | `null` (`not_computed_cadence`) | SHA-256 at multiples of 100, else `null` (`not_computed_cadence`) |
+| DEGRADED | "MINIMAL" | True | `null` (`not_computed_live_policy`) | as in NORMAL |
+| SURVIVAL | "OFF" | False | no TICK_END event emitted | no TICK_END event emitted |
 
-In **DEGRADED** mode, `replay_richness` drops to `"MINIMAL"` to shed hashing overhead.
-The `TICK_END` event is still emitted, but `hash` is `null` and `digest_status` is `not_computed_live_policy`.
-Consumers inspecting TICK_END sequences in DEGRADED-mode runs must treat that as "not computed", never as a match.
+With the switch **on**, every tick in `NORMAL` and `CONSTRAINED` carries the SHA-256; `DEGRADED` carries it only under `audit_mode`.
 
-In **SURVIVAL** mode, `replay_allowed = False`: no TICK_END event is emitted at all.
+**Limits of the cadence.**
+- A live run has no intermediate hash; a killed live run has no end hash either. An `audit_mode` run first shows a divergence at the next multiple of 100 or at the end. Finding the tick means rerunning with the switch on, which works only if the divergence reproduces.
+- A consumer of a `TICK_END` sequence must treat every `null` as "not computed", never as a match.
+- The `RUN_START` event lives in the same bounded replay buffer as other events: with a one-item buffer (`max_replay_buffer_kb = 0`) it is evicted before the first chunk is written.
+- `RUN_START` is emitted whenever the state is still at tick 0, so a first tick that raises before the tick advances would emit it again if the same kernel were ticked again.
 
 The **final canonical hash** (`CanonicalHashScheduler.compute_digest` at the run-end boundary in `Kernel.shutdown()`)
-is always computed regardless of mode — it is not gated on `replay_richness`.
+is always computed regardless of mode — it is not gated on `replay_richness`. A clean shutdown records it (`ShutdownResult.final_hash`, and the run manifest `state_hash` when the run has an artifact repository and a run id).
 
-**Limit (`TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK`): the per-tick digest memoizes the strategic and social strata.** The kernel's per-tick replay digest reuses the canonical dict of a strategic or social component it has already built (`CanonicalFragmentMemo`). A component whose container (a dict, list or set inside the frozen record) is mutated in place keeps its old dict for as long as that component object lives, so that change is invisible to the per-tick digest. No such write exists in `src/` today (an AST scan of every write to a field of the two components found none); The rule that components are rebuilt with `replace()` is the first guard. Under `audit_mode` the kernel also runs `CanonicalFragmentMemo.audit()` every `CANONICAL_MEMO_AUDIT_PERIOD` ticks (100) and raises `ProtocolViolationError` on a stale entry, so the write is detected within that many ticks; outside `audit_mode` it is not detected, and a component mutated in place and replaced within one period is not seen. The final digest is called without the memo argument.
+**Limit (`TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK`): the per-tick digest memoizes the strategic and social strata.** With `replay_digest_every_tick` on, the kernel's per-tick replay digest reuses the canonical dict of a strategic or social component it has already built (`CanonicalFragmentMemo`). A component whose container (a dict, list or set inside the frozen record) is mutated in place keeps its old dict for as long as that component object lives, so that change is invisible to the per-tick digest. No such write exists in `src/` today (an AST scan of every write to a field of the two components found none); the rule that components are rebuilt with `replace()` is the first guard. Under `audit_mode` with the switch on the kernel also runs `CanonicalFragmentMemo.audit()` every `CANONICAL_MEMO_AUDIT_PERIOD` ticks (100) and raises `ProtocolViolationError` on a stale entry, so the write is detected within that many ticks; outside `audit_mode` it is not detected, and a component mutated in place and replaced within one period is not seen. The final digest, and the cadence digests of a run with the switch off, are taken without the memo argument.
 
 #### Lightweight fingerprint (`StateFingerprinter`)
 
@@ -169,8 +168,8 @@ This fingerprint covers the following domains:
 - Global resources, resource nodes, regions, local scars, groups, macro world state
 
 The fingerprint uses **MD5** (not SHA-256). It is a broad-coverage dirty signal, not a
-cryptographic determinism proof. It is the primary per-tick observability signal in
-DEGRADED mode, where the canonical hash is skipped.
+cryptographic determinism proof. It is the primary per-tick observability signal wherever the canonical
+hash is not computed (every tick outside the cadence, and DEGRADED mode).
 
 **Fields present in `CanonicalStateHasher` but absent from `StateFingerprinter`:**
 buildings, corpses, ground\_items, chests, home\_storage, camps, blocked\_tiles, town\_tiles,
@@ -186,8 +185,8 @@ Source: D09 Finding 6 (Risk 8/15). Ticket: TCK-20260627-P2F-CANON-HASH-DOC.
 The conditional gates described above (the Tier-2 `audit_mode` fingerprint gate in §2.3
 and the DEGRADED/SURVIVAL canonical-hash gate above) remain deliberately conditional —
 they are not made unconditionally always-on. Instead, a run's outputs carry an explicit,
-truthful `verification_level` label so a consumer of the run's results knows whether the
-strongest per-tick proof was available throughout the run.
+truthful `verification_level` label so a consumer of the run's results knows whether the run
+stayed throughout in the modes that allow the strongest per-tick evidence (it does not say that a hash was recorded at every tick: that is the cadence above).
 
 `RuntimeStatus.max_mode_reached` (`src/engine/runtime_status.py`) tracks the **worst**
 `RuntimeMode` reached at any point during the run — updated unconditionally inside

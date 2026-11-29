@@ -4173,8 +4173,7 @@
     why. source_trust (SourceTrustEntry) is confirmed behaviorally live (a real, live
     input to detour selection''s source_trust_bonus term, belief_and_detour_contract.md),
     so a same-seed divergence confined to that field would previously have gone completely
-    undetected by CanonicalStateHasher -- the hash src/engine/kernel.py uses for its
-    per-tick and final-run determinism checks. All 9 fields are now included. profile
+    undetected by CanonicalStateHasher -- the hash src/engine/kernel.py uses for its replay-cadence and final-run determinism checks. All 9 fields are now included. profile
     (CognitionProfile) remains intentionally excluded, documented inline: it is derived
     from already-covered attributes (WIS/INT/level/archetype), so a divergence there
     cannot be independent of already-detected state.'
@@ -4186,8 +4185,7 @@
     field definitions) + src/engine/checkpoint.py:63-93 (CanonicalStateHasher.to_canonical_data(),
     the real consumer -- NOT world_compile_report.json's state_hash, which comes from
     the separate, already-lightweight StateFingerprinter.get_fingerprint(), src/replay/fingerprint.py)
-    + src/engine/kernel.py:1161-1162,1230-1231 (per-tick and final hash computation
-    call sites)
+    + src/engine/kernel.py:1121,1193 (the replay-cadence digest in Kernel._phase_persistence and the final digest in Kernel.shutdown)
   proof_type: parity
   test_path: tests/unit/core/test_entity_integrity.py::test_strategic_source_trust_participates_in_canonical_hash,
     tests/unit/core/test_entity_integrity.py::test_strategic_all_nine_newly_covered_fields_participate_in_canonical_hash,
@@ -4199,9 +4197,7 @@
     2.2) found 6 missing fields and cited world_compile_report.json's state_hash as
     the consumer; both were corrected on pickup -- the real gap was 9 fields (M3's
     merge added coverage for beliefs/marriages between the investigation and pickup),
-    and the real consumer is CanonicalStateHasher via src/engine/kernel.py's per-tick
-    audit hash, which makes this a higher-frequency check than the original framing
-    implied, not a lower one.
+    and the real consumer is CanonicalStateHasher via src/engine/kernel.py's replay digest (computed every tick when this entry was written, on the declared cadence since TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE) and its final digest, so the consumer was a more frequent check than the original framing implied, not a rarer one.
   support_boundary: Canonical-hash coverage only -- no change to source_trust's own
     scoring formula, source_trust_bonus behavior, or any other field's runtime semantics.
     Adding these fields changes CanonicalStateHasher.get_hash() output for any AuthoritativeState

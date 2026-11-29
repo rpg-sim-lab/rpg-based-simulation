@@ -3950,8 +3950,7 @@
     + src/engine/checkpoint.py:63-93 (CanonicalStateHasher.to_canonical_data(), the
     real consumer -- NOT world_compile_report.json's state_hash, which comes from
     the separate, already-lightweight StateFingerprinter.get_fingerprint(), src/replay/fingerprint.py)
-    + src/engine/kernel.py:1161-1162,1230-1231 (per-tick and final hash computation
-    call sites, same consumer chain as the parallel STRAT-268 fix)
+    + src/engine/kernel.py:1121,1193 (the replay-cadence digest in Kernel._phase_persistence and the final digest in Kernel.shutdown, same consumer chain as the parallel STRAT-268 fix)
   proof_type: parity
   test_path: tests/unit/core/test_entity_integrity.py::test_social_seven_newly_covered_fields_participate_in_canonical_hash,
     tests/unit/core/test_entity_integrity.py::test_social_nemesis_ids_participates_in_canonical_hash_end_to_end

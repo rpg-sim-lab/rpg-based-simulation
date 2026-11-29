@@ -24,7 +24,7 @@ from src.engine.run_identity import create_run_directory, new_run_id
 from src.engine.executor import IWorkExecutor, LocalSequentialExecutor, ConcurrentExecutionAdapter
 from src.engine.cache_registry import CacheRegistry, CacheBudgetPolicy
 from src.engine.cadence import should_run
-from src.engine.checkpoint import CANONICAL_MEMO_AUDIT_PERIOD, CanonicalFragmentMemo
+from src.engine.checkpoint import CANONICAL_MEMO_AUDIT_PERIOD, CanonicalFragmentMemo, CanonicalHashScheduler
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from src.engine.starvation import STARVING_LINE
 
@@ -393,9 +393,15 @@ class Kernel:
         from src.content.repository import _tick_context_active
         _tick_context_active.active = True
         try:
+            self._emit_run_start()  # before the first tick's phases, outside every phase timer
             self._tick_once_inner()
         finally:
             _tick_context_active.active = False
+
+    def _emit_run_start(self) -> None:
+        digest = CanonicalHashScheduler().run_start_digest(self._state, policy=self._current_policy, audit_mode=self._audit_mode)
+        if digest is not None:
+            self._replay.emit(TraceEvent(tick=0, system="KERNEL", event_type="RUN_START", payload=digest.replay_payload()), self._current_policy)
 
     def _tick_once_inner(self) -> None:
         """Inner tick body — never call directly, use tick_once()."""
@@ -1110,14 +1116,12 @@ class Kernel:
             )
 
     def _phase_persistence(self) -> None:
-        from src.engine.checkpoint import CanonicalHashScheduler
         tick = self._state.tick
-        if self._current_policy.replay_allowed and (self._audit_mode or self._current_policy.replay_richness == "FULL"):
-            digest = CanonicalHashScheduler().compute_digest(self._state, tick, reason="replay", memo=self._canonical_memo)
-        else:
-            digest = CanonicalHashScheduler.not_computed_by_policy(tick)
+        every_tick = self._profile.replay_digest_every_tick
+        digest = CanonicalHashScheduler().replay_digest(
+            self._state, policy=self._current_policy, audit_mode=self._audit_mode, every_tick=every_tick, memo=self._canonical_memo)
 
-        if self._audit_mode:
+        if self._audit_mode and every_tick:
             self._canonical_memo.raise_if_stale(tick, CANONICAL_MEMO_AUDIT_PERIOD)
 
         if self._current_policy.replay_allowed:
@@ -1125,7 +1129,7 @@ class Kernel:
                 tick=tick,
                 system="KERNEL",
                 event_type="TICK_END",
-                payload={"hash": digest.value, "scheme": digest.scheme, "digest_status": digest.status.value}
+                payload=digest.replay_payload()
             ), self._current_policy)
             
         self._replay.on_tick_end(self._state.tick)
@@ -1186,7 +1190,6 @@ class Kernel:
                     report.warnings.append(f"behavior-normalization-worker did not stop within 1s")
                     report.outcome = "PARTIAL"
 
-        from src.engine.checkpoint import CanonicalHashScheduler
         final_hash = CanonicalHashScheduler(self._state.tick).compute_digest(self._state, self._state.tick).require_value()
         logger.info(f"Final Auth Hash: {final_hash}")
         replay_outcome = self._replay.finalize(timeout_s=timeout_s)

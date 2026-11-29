@@ -2832,33 +2832,13 @@
   divergence_note: null
   support_boundary: null
 - id: INFRA-223
-  text: "_phase_persistence() sets TICK_END.hash conditionally: SHA-256 canonical\
-    \ hash when replay_allowed AND (audit_mode OR replay_richness==\"FULL\"); sentinel\
-    \ string \"SKIPPED\" when replay_allowed=True but replay_richness!=\"FULL\" and\
-    \ audit_mode=False (DEGRADED mode); no TICK_END event at all when replay_allowed=False\
-    \ (SURVIVAL mode). NORMAL and CONSTRAINED modes use replay_richness=\"FULL\" and\
-    \ therefore compute the canonical hash every tick. StateFingerprinter (MD5) is\
-    \ emitted in REFINED_UPDATE events whenever replay_allowed=True but covers a narrower\
-    \ domain than CanonicalStateHasher (excludes buildings, corpses, ground_items,\
-    \ chests, home_storage, camps, tile indices, work_debt, rng_checkpoint). Shutdown\
-    \ always emits the final canonical SHA-256 regardless of mode. Documented in docs/engine/known_limitations.md\
-    \ \xA72.4 and docs/engine/kernel.md.\n"
+  text: "TICK_END.hash and the tick-0 RUN_START event follow the replay hash cadence (PERF-D5 amendment 2026-11-29, TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE), decided only by CanonicalHashScheduler (replay_digest, run_start_digest). With the profile switch replay_digest_every_tick off (default): an audit_mode run with replay allowed hashes at tick 0 (RUN_START), at every multiple of 100 (without the memo) and at the end; a live run hashes only at the end. A skipped tick has hash null with digest_status not_computed_cadence, or not_computed_live_policy where the run is not in audit_mode and replay_richness is not FULL (DEGRADED); never an earlier value. With the switch on: SHA-256 at every tick where replay_allowed AND (audit_mode OR replay_richness==\"FULL\"), else not_computed_live_policy. RUN_START is emitted once when audit_mode, replay allowed and state.tick==0, with the switch off or on. No TICK_END event when replay_allowed=False (SURVIVAL). StateFingerprinter (MD5) is emitted in REFINED_UPDATE events whenever replay_allowed=True but covers a narrower domain than CanonicalStateHasher (excludes buildings, corpses, ground_items, chests, home_storage, camps, tile indices, work_debt, rng_checkpoint). Shutdown always emits the final canonical SHA-256 regardless of mode. Documented in docs/engine/known_limitations.md §2.4 and docs/engine/kernel.md.\n"
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: "src/engine/kernel.py::Kernel._phase_persistence (tick_hash gate) +\
-    \ src/engine/policy.py::GovernorPolicy.from_mode (replay_richness by mode) + src/replay/fingerprint.py::StateFingerprinter\
-    \ + docs/engine/known_limitations.md \xA72.4 (TCK-20260627-P2F-CANON-HASH-DOC).\
-    \ This conditional gate itself remains unchanged; DEGRADED/SURVIVAL run outputs\
-    \ are now explicitly flagged as reduced-verification via ShutdownResult.verification_level\
-    \ / RunManifest.verification_level / run_report metadata.verification_level \u2014\
-    \ see INFRA-363 (TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC). The per-tick value
-    \ is the payload key hash of a TICK_END TraceEvent (no warehouse field named tick_hash
-    \ exists). Naming and coverage caveats (proof digest flat-sha256-v5 since TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER, flat-sha256-v4 since TCK-20261109-A-FLIGHT-WEIGHS-THE-FREE-SWING-IT-WOULD-TAKE, flat-sha256-v3 since TCK-20261024-PROOF-DIGEST-HASHES-THE-CARRIED-STATE-IT-OMITS, flat-sha256-v2 since TCK-20261004-WORK-DEBT-RETIRE-STEP2-CODE; the MD5 fingerprint
-    \ is a stability check, not proof; pressure_signals is outside the proof digest)
-    \ are in docs/engine/deterministic_execution.md (PERF-D5, TCK-20261003-PERF-M0-T09-P1-DOC-ALIGNMENT).\n"
+  v2_evidence: "src/engine/checkpoint.py::CanonicalHashScheduler.replay_digest/run_start_digest (the cadence) + src/engine/kernel.py::Kernel._phase_persistence/_emit_run_start (they ask it) + src/engine/policy.py::GovernorPolicy.from_mode (replay_richness by mode) + src/replay/fingerprint.py::StateFingerprinter + docs/engine/known_limitations.md §2.4 (TCK-20260627-P2F-CANON-HASH-DOC). Since that ticket the policy condition is unchanged and the cadence sits on top of it; DEGRADED/SURVIVAL run outputs are now explicitly flagged as reduced-verification via ShutdownResult.verification_level / RunManifest.verification_level / run_report metadata.verification_level — see INFRA-363 (TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC). The per-tick value  is the payload key hash of a TICK_END TraceEvent (no warehouse field named tick_hash  exists). Naming and coverage caveats (proof digest flat-sha256-v5 since TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER, flat-sha256-v4 since TCK-20261109-A-FLIGHT-WEIGHS-THE-FREE-SWING-IT-WOULD-TAKE, flat-sha256-v3 since TCK-20261024-PROOF-DIGEST-HASHES-THE-CARRIED-STATE-IT-OMITS, flat-sha256-v2 since TCK-20261004-WORK-DEBT-RETIRE-STEP2-CODE; the MD5 fingerprint  is a stability check, not proof; pressure_signals is outside the proof digest)  are in docs/engine/deterministic_execution.md (PERF-D5, TCK-20261003-PERF-M0-T09-P1-DOC-ALIGNMENT).\n"
   proof_type: null
-  test_path: tests/integration/kernel/test_determinism_suite.py
+  test_path: "tests/unit/engine/test_replay_digest_cadence.py, tests/integration/kernel/test_determinism_suite.py"
   divergence_note: null
   support_boundary: null
 - id: INFRA-224
@@ -12805,23 +12785,15 @@
     runs with audit_mode off stay host-dependent through it. Overrun telemetry is not yet surfaced in
     engine_manager, the live snapshot or Prometheus.
 - id: INFRA-424
-  text: 'TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER: the kernel takes its per-tick and shutdown proof digests through
-    CanonicalHashScheduler.compute_digest. The TICK_END payload is {"hash": value-or-null,
-    "scheme": "flat-sha256-v1", "digest_status": "computed" | "not_computed_live_policy" |
-    "not_computed_unsanctioned_boundary"}; the string "SKIPPED" is gone, and a policy that does not
-    hash reports NOT_COMPUTED_LIVE_POLICY. When Live runs hash is unchanged (PERF-D5 point 4), and the
-    hash values are unchanged: the computed value equals CanonicalStateHasher.get_hash of the same
-    state. The certification harness calls the scheduler instead of holding a hand-written copy.'
+  text: "TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER: the kernel takes its per-tick and shutdown proof digests through CanonicalHashScheduler.compute_digest. The TICK_END payload is {\"hash\": value-or-null, \"scheme\": PROOF_DIGEST_SCHEME, \"digest_status\": \"computed\" | \"not_computed_live_policy\" | \"not_computed_cadence\" | \"not_computed_unsanctioned_boundary\"} (the tick-0 RUN_START event has the same three keys); the string \"SKIPPED\" is gone, and a policy that does not hash reports NOT_COMPUTED_LIVE_POLICY. Which ticks compute a digest is the replay hash cadence (INFRA-223; since TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE, CanonicalHashScheduler.replay_digest and run_start_digest call compute_digest). The hash values are unchanged: the computed value equals CanonicalStateHasher.get_hash of the same state. The certification harness calls the scheduler instead of holding a hand-written copy."
   status: verified
   priority: P1
   legacy_evidence: null
   v2_evidence: src/engine/kernel.py (Kernel._phase_persistence, Kernel.shutdown); src/certification/harness.py (CertificationHarness._certification_digest); src/engine/checkpoint.py (ProofDigest.require_value)
   proof_type: contract
-  test_path: tests/unit/engine/test_kernel_digest_via_scheduler.py
+  test_path: "tests/unit/engine/test_kernel_digest_via_scheduler.py, tests/unit/engine/test_replay_digest_cadence.py"
   divergence_note: null
-  support_boundary: Replays recorded before this ticket carry the string "SKIPPED" with no scheme or status; no
-    reader in src/ compares the TICK_END hash, so none needed changing. When Live runs hash is not decided here.
-
+  support_boundary: "Replays recorded before this ticket carry the string \"SKIPPED\" with no scheme or status; no reader in src/ compares the TICK_END hash, so none needed changing."
 - id: INFRA-425
   text: 'TCK-20261008-PERF-KERNEL-RESOLUTION-OVERHEAD-DOUBLE-COUNTS-SUB-PHASES: the sum of the kernel''s per-phase costs equals
     the tick''s cost. resolution_overhead is the resolution wall time minus every sub-phase cost the refinement
