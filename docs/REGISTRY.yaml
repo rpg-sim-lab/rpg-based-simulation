@@ -6782,6 +6782,17 @@
   - performance
   - architecture
 - type: doc
+  path: docs/plans/design_enhancement/performance_optimization/replay_write_path_design.md
+  title: 'Replay write path: where the 71.5 ms per tick is, and what can move off
+    the tick thread'
+  status: active
+  layer: performance
+  authority: P2
+  audience: developer
+  tags:
+  - performance
+  - observability
+- type: doc
   path: docs/plans/design_enhancement/performance_optimization/rpg_core_handoff.md
   title: Handoff — Performance track to the RPG-core sessions
   status: active
@@ -8136,6 +8147,21 @@
   - agent-working/stored_artifacts/TCK-20261124-STATE-DIGEST-PROBE-SKIPS-A-SYNTHESIZED-RECORD-WHOSE-ID-WAS-REUSED/test_plan.md
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS.md
+  ticket_id: TCK-20261124-STEAL-REPORT-NEGATIVE-DELTAS-AND-THE-FAILED-RUN-COUNTERS
+  title: steal_report accepts negative and zero-wall inputs, and a failed run's final
+    steal and swap counters are never recorded
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-11-24'
+  related_code_areas:
+  - steal_report
+  - cmd_record
+  - tests/unit/perf/test_quiet_gate.py
+  artifact_files: []
+  tags:
+  - performance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK.md
   ticket_id: TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK
