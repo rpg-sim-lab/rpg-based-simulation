@@ -154,3 +154,15 @@ So AC3 and AC4 held for the emulation. They must be run again on the real change
 - `hash_callsite_inventory.py --check docs/performance/hash_callsite_inventory.json` exits 0 on the clean tree. The tool marks every call inside checkpoint.py as "delegation inside a mechanism" and knows only `compute_hash` and `compute_digest`. If the cadence moves behind new scheduler methods, the kernel's replay caller row vanishes unless `MECHANISM_CLASSES` learns them.
 - `test_kernel_digest_via_scheduler.py` spies on `compute_digest`; a scheduler method that calls `self.compute_digest` stays visible to it.
 - route.py: tools/perf/** and docs/performance/** are perf-planner's; src/perf/benchmark_record.py is split rpg/perf.
+
+## 7. The six sets on the real change (executed, 2f7b23e13, existing tests not yet adapted)
+
+Compared test for test with the section 1 baseline; same limits. Results: /data/vboxuser/hc-redlist/real_full/.
+
+- unit/engine: the same 16 reds as the emulation (same names); 123 new tests pass.
+- extra replay readers: 1 new red, `test_hash_callsite_inventory.py::TestRealSource::test_known_kernel_call_sites_are_found_by_mechanism_not_line` (the 17th, predicted; the emulation kept the direct call); 3 new tests pass.
+- unit/perf: 12 new tests pass. unit/kernel, integration/kernel, certification: unchanged test for test. The 3 long-run timeouts and the compile-report teardown error are as in the baseline. No test was removed.
+- tests/tools as one process: no result (INTERNALERROR MemoryError). It is rerun in separate processes.
+- AC3/AC4 on the real change: /data/vboxuser/hc-redlist/real/compare.txt (final hash one value per world across base, off and on; switch-on `TICK_END` equal at all 201 ticks).
+- Import contracts on the committed tree: 17 kept, 0 broken (lint-imports 2.17 from the main checkout's .venv, `src` resolving to this worktree).
+

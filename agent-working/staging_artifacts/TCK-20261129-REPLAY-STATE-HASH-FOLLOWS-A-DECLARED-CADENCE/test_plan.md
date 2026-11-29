@@ -29,7 +29,7 @@ Tests set the switch with `kernel._profile = kernel._profile.model_copy(update={
 | 1 | kernel started at tick > 0 under audit | no RUN_START |
 | 1 | audit with replay not allowed | no RUN_START |
 | 1 | RUN_START with the switch on | also emitted once |
-| 5 | memo under switch off with a planted in-place write at an audit tick | memo stays empty and no memo audit runs (today's detection is covered by the switch-on tests) |
+| 5 | no separate planted-write test with the switch off (planner, 2026-11-29): the 201-tick audit run asserts memo length 0 and zero `raise_if_stale` calls, which covers it | the memo stays empty and no memo audit runs (today's detection is covered by the switch-on tests) |
 | 4 | final hash, switch off against on, 2 real worlds | equal; also equal with all canonical caches cleared, and equal to `ShutdownResult.final_hash` |
 | 8 | tests/unit/perf: four PROD literals and `make_perf_profile` with the class fixed to CLASS_B | equal to the 13a648fd0 values |
 | 8 | switch True | a different profile hash |
