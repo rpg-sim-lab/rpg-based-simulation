@@ -74,11 +74,12 @@ def _walk(state: AuthoritativeState, ticks: int) -> Dict[str, Any]:
         CombatResolutionSystem.resolve_multi_attack = staticmethod(orig)
 
 
-def is_step_without_a_decision(entity, decided_this_tick, entities) -> bool:
+def is_step_without_a_decision(entity, decided_this_tick, entities, when=(False, None)) -> bool:
     """True for a step the CONFLICT-04 movement rule forbids: an engaged hostile adjacent, no decision this tick, and not a decided flight.
-    A decided flight steps and pays the opportunity attack (CONFLICT-04, divergence 2.89): the same predicate the rule uses."""
+    A decided flight steps and pays the opportunity attack (CONFLICT-04, divergence 2.89): the same predicate the rule uses. ``when`` is (is_night, tick), the clock the rule reads
+    (PERC-02b, divergence 2.211: a hit the entity felt inside the window engages the pair; the default clock has no tick, so only the closing half of the engaged test reads)."""
     return (not decided_this_tick and not MovementCandidateSelector.is_decided_flight(entity)
-            and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities))
+            and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, None, when))
 
 
 def test_the_invariant_predicate_exempts_a_held_decided_flight_and_counts_every_other_undecided_step():
@@ -91,11 +92,13 @@ def test_the_invariant_predicate_exempts_a_held_decided_flight_and_counts_every_
         return (V2EntityBuilder(eid).kind("hero" if role == EntityRole.HERO else "monster").location(*pos).identity(role=role, faction=faction)
                 .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True).lifecycle(active=True).build())
 
-    hostile = _replace(fighter(2, (10.0, 11.0), Faction.MONSTER_HORDE), task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1}))
+    hostile = fighter(2, (10.0, 11.0), Faction.MONSTER_HORDE)  # engaged by an observable fact (divergence 2.211): its blow was felt inside the engagement window, not by its task
+    tick = 5
 
     def held(reason):
-        return _replace(fighter(1, (10.0, 10.0), Faction.HERO_GUILD),
-                        task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (40.0, 40.0), "reason": reason}))
+        felt = fighter(1, (10.0, 10.0), Faction.HERO_GUILD)
+        felt = _replace(felt, combat=_replace(felt.combat, last_attacker_id=2, last_hit_tick=tick, last_hit_damage=1, last_hit_attackers=(2,), last_hit_damages=(1,)))
+        return _replace(felt, task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (40.0, 40.0), "reason": reason}))
 
     from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
     from src.content.repository import CatalogRepository
@@ -106,10 +109,10 @@ def test_the_invariant_predicate_exempts_a_held_decided_flight_and_counts_every_
     try:
         for reason in ("PANIC_RETREAT", "SAFETY_PRESSURE_RETREAT", "LEASH_RETURN", "AVOID_HOSTILE"):
             e = held(reason)
-            assert is_step_without_a_decision(e, False, {1: e, 2: hostile}) is False   # a decided flight steps and pays the opportunity attack
+            assert is_step_without_a_decision(e, False, {1: e, 2: hostile}, (False, tick)) is False   # a decided flight steps and pays the opportunity attack
         e = held("REGROUP")
-        assert is_step_without_a_decision(e, False, {1: e, 2: hostile}) is True        # any other undecided step beside an engaged hostile counts
-        assert is_step_without_a_decision(e, True, {1: e, 2: hostile}) is False        # a decision this tick is allowed
+        assert is_step_without_a_decision(e, False, {1: e, 2: hostile}, (False, tick)) is True        # any other undecided step beside an engaged hostile counts
+        assert is_step_without_a_decision(e, True, {1: e, 2: hostile}, (False, tick)) is False        # a decision this tick is allowed
     finally:
         reset_behavior_consumers()
 
