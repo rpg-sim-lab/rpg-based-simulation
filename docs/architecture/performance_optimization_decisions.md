@@ -601,14 +601,21 @@ Each follows §3.1 and is intentionally empty.
   today is every tick" and "The cadence for Live runs is not changed by this decision ... Gate A decides"). The first
   sentences of point 4 (the schedule is declared, not inferred from replay richness) stand. All other points stand.
   1. **Cadence.** An audit or gate run takes the proof digest at tick 0, at every tick that is a multiple of 100, and at
-     the end of the run. A live run takes it only at the end of the run.
+     the end of the run. A live run takes it only at the end of the run, not at tick 0. The kernel's `audit_mode` flag
+     decides which cadence applies; gate runs pin `audit_mode`.
+  - **Where the end digest is recorded.** `Kernel.shutdown` computes it, returns it as `ShutdownResult.final_hash` and,
+     when the run has an artifact repository and a run id, writes it as the run manifest's `state_hash`. A clean
+     shutdown of such a run therefore records the end digest. A killed run has none. This amendment adds no replay record
+     for it.
+  - **Replay off.** No per-tick record exists when replay is not allowed, and none is added.
   2. **Per-tick switch.** Hashing every tick is a declared switch, off by default. Replay richness no longer turns
      per-tick hashing on.
   3. **Skipped ticks.** A tick that the cadence does not hash records `hash: null` with a typed `digest_status` that
      says the cadence skipped it. It never records an earlier value. It is distinct from `computed`, and a reader never
      counts a `null` hash as equal evidence.
   4. **Memo and audit.** The `CanonicalFragmentMemo` of `TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK`
-     and its audit stay with the per-tick switch. Removing them would be a separate decision.
+     and its audit stay with the per-tick switch. With the switch off, the cadence digests are taken without the memo, as
+     the final digest is, and the memo audit does not run. Removing the memo or its audit would be a separate decision.
   5. **What stays.** Events, decision traces, the per-tick update records (`REFINED_UPDATE`) and the in-tick mutation
      guards are unchanged.
   6. **What is not changed.** No digest value, scheme or baseline changes, and the final hash of a run must be the same
@@ -630,19 +637,13 @@ Each follows §3.1 and is intentionally empty.
   - **Verification (conditions of approval).** (a) Final hashes of the same world and seed are equal before and after,
     and with the switch off and on. (b) With the switch on, the hash at each tick equals the pre-change value. (c) Every
     affected document, parity-ledger entry and test is updated in the same PR. (d) The saving is measured, with its own
-    run approval. The saving is **not** known from the figures above: they are the cost of the per-tick digest, and the
+    run approval. (e) The PR shows, by running it, one gate cell (for example `crowded_frontier` seed 46, audit mode)
+    with byte-identical gate metrics and final hash, base against new; without that, the post-3b gate run lands first.
+    The cell needs its own run approval (#715 issuecomment-7251403989). The saving is **not** known from the figures above: they are the cost of the per-tick digest, and the
     cost of the sparse cadence and any saving on a gate run are unmeasured.
-  - **Open points, to settle with the `src/` writer before approval.**
-    (i) *Which runs are "audit and gate".* The kernel has an `audit_mode` flag and no "gate run" marker. Proposed: the
-    cadence follows `audit_mode`, and every gate run must set it.
-    (ii) *Tick 0.* `_phase_persistence` runs after the tick advances, so no `TICK_END` record exists for tick 0 today.
-    Where the tick-0 digest is recorded is not decided.
-    (iii) *End of run.* The shutdown digest is computed and logged, and is not written to the replay. A live run's only
-    digest therefore exists in the log unless the change records it.
-    (iv) *Replay off.* No `TICK_END` record is emitted when replay is not allowed. Where an audit run without replay
-    records its cadence hashes is not decided.
-    (v) *Memo at cadence ticks.* Proposed: with the switch off, cadence digests are taken without the memo, as the final
-    digest is, and the memo audit does not run.
+  - **Open point, to settle with the `src/` writer before approval: tick 0.** `_phase_persistence` runs after the tick
+    advances, so no `TICK_END` record exists for tick 0 today. The tick-0 digest of an audit or gate run needs its own
+    record; its form is a design question for the `src/` change. Dropping the tick-0 digest would need the owner.
   - **Revisit condition added:** a consumer of per-tick digests appears, or a divergence cannot be localised by a rerun
     with the switch on.
 
