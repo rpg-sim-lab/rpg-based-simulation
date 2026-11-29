@@ -65,6 +65,11 @@ def get_kind_properties(species_id: Optional[str]) -> Tuple[Any, Any]:
     return species, (catalog.get_body_model(species.body_model) if species else None)
 
 
+def get_catalog() -> Any:
+    """The warmed catalog singleton (auto-initialising), for readers that need more than one definition of it."""
+    return _seeding_catalog()
+
+
 def get_role_definition(role_id: str):
     """Return the named RoleDefinition via the warmed catalog singleton."""
     global _catalog
@@ -88,7 +93,7 @@ def _auto_init() -> None:
 def get_entity_signals(entity: Any, tick: Optional[int] = None) -> Dict[str, str]:
     """The signals `entity` gives off for perception checks (PERC-02: they follow the body; see ``src.world.perception.signals.emitted_signals``)."""
     _, body = get_kind_properties(species_of(entity))
-    return emitted_signals(entity, body, tick)
+    return emitted_signals(entity, body, tick, get_perception_gate().settings.size_visibility)
 
 
 def _seeding_catalog() -> Any:

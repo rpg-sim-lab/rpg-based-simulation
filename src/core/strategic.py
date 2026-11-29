@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
 from typing import Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING
+from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
 
 if TYPE_CHECKING:
@@ -42,6 +43,7 @@ class ProjectEnd(str, Enum):
       `BLOCKER_TIMEOUT` (ABANDONED): a resolve_blocker project that ran for the 50-tick window without its blocker resolving (divergence 2.214).
       `BLOCKER_CLEARED` (COMPLETED): a resolve_blocker project whose blocker was removed after a quiet spell (divergence 2.214).
       `DESTINATION_GIVEN_UP` (ABANDONED): the subject gave up reaching this project's destination ACCESS_GIVEUP_LIMIT times (give-up-filed ACCESS blocker, F2, divergence 2.220); every project kind.
+      `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -50,6 +52,7 @@ class ProjectEnd(str, Enum):
     BLOCKER_TIMEOUT = "BLOCKER_TIMEOUT"
     BLOCKER_CLEARED = "BLOCKER_CLEARED"
     DESTINATION_GIVEN_UP = "DESTINATION_GIVEN_UP"
+    DEATH = "DEATH"
 
 
 class ObjectiveStatus(str, Enum):
@@ -359,13 +362,13 @@ def merge_inferred_blocker(stored: Optional[BlockerState], inferred: BlockerStat
 
 
 def quiet_blockers(blockers: Mapping[str, BlockerState], projects: Mapping[str, "ProjectState"], tick: int) -> List[str]:
-    """The ids of the congestion blockers to remove at ``tick``: `BLOCKER_QUIET_SPELL_TICKS` of observable quiet, i.e. tick >= max(last_seen_tick, suppression_until_tick, last_project_end_tick) + the spell,
+    """The ids of the congestion and the service-refusal blockers to remove at ``tick``: `BLOCKER_QUIET_SPELL_TICKS` of observable quiet, i.e. tick >= max(last_seen_tick, suppression_until_tick, last_project_end_tick) + the spell,
     and never while a live (ACTIVE or SUSPENDED) resolve_blocker project names it. A congestion blocker with no last-seen tick (a checkpoint from before the field) is not removed here; the caller stamps
     it on first sight."""
     live = {p.objectives[0].target for p in projects.values()
             if p.kind == "resolve_blocker" and p.status in (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED) and p.objectives}
     return [b.id for b in blockers.values()
-            if b.id == CONGESTION_BLOCKER_ID and b.id not in live and b.last_seen_tick is not None
+            if (b.id == CONGESTION_BLOCKER_ID or b.id.startswith(SERVICE_BLOCKER_PREFIX)) and b.id not in live and b.last_seen_tick is not None
             and tick >= max(b.last_seen_tick, b.suppression_until_tick, b.last_project_end_tick or 0) + BLOCKER_QUIET_SPELL_TICKS]
 
 
@@ -564,6 +567,18 @@ def expire_suspended(projects: Mapping[str, ProjectState], tick: int) -> List[Pr
         elif tick - project.suspended_since >= SUSPENSION_TTL_TICKS:
             out.append(end_record(project, ProjectStatus.ABANDONED, ProjectEnd.SUSPENSION_EXPIRED, tick))
     return out
+
+
+def end_live_on_death(projects: Mapping[str, ProjectState], staged: Iterable[ProjectState], removed: Iterable[str], tick: int) -> List[ProjectState]:
+    """The records to write when the subject dies at ``tick`` (divergence 2.226): every LIVE project (ACTIVE or SUSPENDED) ends ABANDONED / `DEATH` through `end_record`. The projects are the stored ones overlaid
+    with the ones ``staged`` this tick (a staged record wins by id) minus the ids ``removed`` this tick, so a record this tick's strategic update already ended, or removes, is not ended again. A COMPLETED or ABANDONED record is a
+    record and yields nothing. Records are kept, never deleted. Reads only; the caller writes."""
+    effective = dict(projects)
+    for project in staged:
+        effective[project.id] = project
+    for project_id in removed:
+        effective.pop(project_id, None)
+    return [end_record(p, ProjectStatus.ABANDONED, ProjectEnd.DEATH, tick) for p in effective.values() if is_live_project(p) and p.ended_by is None]
 
 
 def supersede_record(project: ProjectState, tick: Optional[int] = None) -> ProjectState:

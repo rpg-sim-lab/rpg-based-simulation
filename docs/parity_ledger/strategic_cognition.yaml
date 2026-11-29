@@ -2092,7 +2092,7 @@
     \ under TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG. The 27 pre-existing\
     \ direct test call sites (state=None default) reach this block unconditionally,\
     \ byte-identical to before; only callers passing a real state can short-circuit\
-    \ past it via the STRAT-236 threat-resolved check."
+    \ past it via the STRAT-236 threat-resolved check. Exception for an escalated hunger/fatigue winner with no present threat: STRAT-359 / 2.228."
   proof_type: parity
   test_path: tests/unit/strategic/test_score_normalization.py::test_locked_system_a_current_interrupted_by_high_urgency_system_b_candidate
   divergence_note: null
@@ -2112,7 +2112,7 @@
     \ left this blocking behavior intact. Reservation priority is now conditional\
     \ on the STRAT-236 threat-resolved gate not having already released the lock \u2014\
     \ the 27 pre-existing direct test call sites (state=None default) are unaffected,\
-    \ byte-identical to before."
+    \ byte-identical to before. Exception for an escalated hunger/fatigue winner with no present threat: STRAT-359 / 2.228."
   proof_type: parity
   test_path: tests/unit/strategic/test_score_normalization.py::test_locked_system_a_current_still_blocks_low_urgency_system_b_candidate
   divergence_note: null
@@ -4782,3 +4782,43 @@
   test_path: tests/unit/strategic/test_giveup_clear_and_service.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.220.
   support_boundary: 'Unit rows: tests/unit/strategic/test_propose_target.py (the staged record forbids the tile, a staged experience upsert does not, a staged review lifts the refusal, the blocker fingerprint is the pre-F2 string), test_destination_suppression.py (the experience window, purpose scoping, the latch) and test_giveup_filing.py (no-project filing, per place and purpose project_giveups, the project end at the limit, a restart under another project). v2.2a A'' + C rows: tests/unit/strategic/test_giveup_clear_and_service.py (the give-up clear beats a same-update set near its own anchor, a far set stands, no record no rule, another anchor decides nothing, the fast path and the work-queue tier for a pending record, each with a failing control). Paired effect NOT MEASURED yet (the F1+F2 own-job with the v10 spy; the smoke reruns on the new head).'
+- id: STRAT-357
+  text: 'TCK-20261031-DEATH-CLOSES-NO-PROJECT (ch04 project lifecycle): when a subject dies, every live project of the body (ACTIVE and SUSPENDED, counting what the same tick staged) ends ABANDONED with ended_by DEATH through end_record in one typed StrategicUpdate staged in LifecycleSystem.resolve_lifecycle''s death block, a resolve_blocker end stamps its blocker as at any other end, the current project and objective are cleared, and records are kept. An old-age body (combat.alive stays True) is covered. Limits: a passive HP death lags one tick; a quest project ends ABANDONED while quest_status is unchanged.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/strategic.py (ProjectEnd.DEATH, end_live_on_death), src/systems/lifecycle_systems/lifecycle.py (_end_projects_on_death in the death block), docs/mechanics/04_strategic_cognition.md (Death Ends Every Live Project Of The Dead Body), docs/guidelines/intentional_divergences.md Section 2.226, evidence/death-closes-project-kit @ 18f7b53c7, SUMS 05d688a9 (the own-job kit; not in main).'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_death_ends_live_projects.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.226.
+  support_boundary: 'Unit rows: ACTIVE and SUSPENDED end, records kept, current cleared, old-age body, already-ended and removed this tick, a staged new project, blocker stamp, typed round trip and hash, the capacity_enforcement and redirection checks on the death tick. Measured in a run (executed; S9 #715 7185997232, rpg-designer read WORKS recorded as #715 7187444028, kit 18f7b53c7 SUMS 05d688a9, summary sha256 e83078e8; three gate worlds, s42, 5000 t, BASE 4af5ef2a3 against FIX f5a520daf): dead-with-live-project 0 at every tick (BASE 32 / 30 / 15 bodies held one at death), DEATH ends 61 / 68 / 26 equal to the extra ended transitions, living projection and event stream equal to BASE. Not measured: the redirection effect (never called by the pipeline) and SimQ project_abandoned (recording off).'
+- id: STRAT-358
+  text: 'TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER (STRAT-191-194, F3 / 2.155): (A) one shared predicate service_admission.no_bed_for (no free bed OR, in finds_no_bed''s own scope by the coin trait, the bed cannot be paid) is asked by the fatigue arrival and the first REST execution; a broke subject at a lodging inn ends its fatigue project WAY_CLOSED. (B) an EAT or REST refused for payment adds a typed ServiceRefusal to the subject''s navigation (cleared when that way is delivered); service_refusal_limit (4) consecutive refusals of one way within service_refusal_window (20) with a counted reason (INSUFFICIENT_GOLD) file ONE access blocker (subject the building id, severity 0.5) through infer_blockers; it leaves by the existing quiet spell. All four values are data (blocker_settings.yaml). Counting sets no failure reason and ends no REST. Limits: the blocker closes the way softly (the existing x0.1 with a 0.2 need floor); untyped refusals are not counted.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/service_admission.py (no_bed_for), src/engine/building_arrival.py, src/engine/building_services.py (no_bed_in_reach, with_service, _rest_refusal, _refusal_clear), src/engine/domain/action_router.py (_survival_action), src/core/service_refusals.py, src/core/navigation_component.py (service_refusals), src/engine/patches.py, src/systems/strategic_systems/blocker_lifecycle.py (infer_blockers), src/core/strategic.py (quiet_blockers), src/content/blocker_settings.py (service_refusal_settings), data/content/strategy/blocker_settings.yaml, docs/mechanics/04_strategic_cognition.md (A Service That Keeps Being Refused For Payment Files A Blocker For That Way), docs/guidelines/intentional_divergences.md Section 2.227.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_no_bed_for_purse.py, tests/unit/strategic/test_service_refusal_blocker.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.227.
+  support_boundary: 'Unit and real-kernel rows: the predicate (free bed, purse half, trait scope, bedless building, CLAMP), the arrival and first-execution paths, the typed refusal for REST and EAT, the clear on delivery, the streak (N, window, uncounted reason, lapse), the patch (add, clear, cap), the canonical omission and round trip, the blocker effect and the quiet-spell removal, the real kernel (N refusals file the blocker, N-1 file nothing, a delivered meal files nothing). Not measured in a run: the hash, the firing counts and the K2 re-count on the fix tree (the S9 measurement).'
+- id: STRAT-359
+  text: 'TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH (SURV-07, STRAT-186 / 2.228): an escalated HUNGER or FATIGUE winner (`escalated_need_wins`) with no present threat (`present_threat_to`) takes the project switch past the lock and the retention margin when the current ACTIVE project is not of a need kind (kind identity); the current is suspended and the need project becomes current in the same update. Need against need, a non-escalated winner, a present threat and a call with no state keep the ordinary lock-and-margin decision (`ordinary_switch_allows`, moved out of `evaluate_project_switch` unchanged); `detour` keeps its own bypass.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/systems/strategic_systems/project_switch_rules.py (escalated_need_takes_switch, ordinary_switch_allows), src/systems/strategic_systems/intelligence.py (evaluate_project_switch calls them), src/ai/goals/escalation.py (is_need_kind)'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_escalated_need_takes_the_project_switch.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.228.
+  support_boundary: 'Unit rows: the switch from a locked town_return and a resolve_blocker, the present threat, a non-escalated winner, need against need by kind identity (four rows), a fatigue winner, detour, no state and no current, the same update as the ordinary path, and the pre-refactor oracle over 360 combinations with the rule off. Not measured in a run: the K3 count on the fix tree and the hash (the S9 measurement).'
+- id: STRAT-360
+  text: 'TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT (ch04 perception; PERC-02): the perception gate''s threshold (0.15), fall-off (0.04, floor 0.05), night vision steps (2) and size visibility (small medium_high, medium high, large very_high) are the one data record data/content/perception/perception_settings.yaml, calibrated so a baseline observer sees a still small body to 13 Manhattan tiles by day, medium 15, large 16, and at night medium 6, small 2; a still body is never heard or smelled (the threshold is load-checked above the still-body ceiling 0.135). Limit: the margin holds only at the default alertness.'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/content/perception_settings.py, src/world/perception/gate.py (validate_perception_settings, still_body_ceiling), src/engine/perception_signals.py, data/content/perception/perception_settings.yaml, docs/guidelines/intentional_divergences.md Section 2.229.'
+  proof_type: regression
+  test_path: tests/unit/world/test_perception_calibration.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.229.
+  support_boundary: 'NOT RUN; own-job NOT MEASURED. Status is missing (not yet evidenced) until the test paths are green (tests/unit/world/test_perception_calibration.py, test_perc02a_senses_signals_night.py) and the own-job result is in.'
