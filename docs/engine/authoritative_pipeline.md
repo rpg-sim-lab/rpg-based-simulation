@@ -86,6 +86,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 **File**: `src/engine/pipeline_phases/actions.py`  
 **Responsibility**: Routes combat intents through `SimulationDomainLogic`.
 - **Causal Rule**: Uses "Sliding State". If Actor A kills Target T in this tick, Actor B (later in the queue) will see T as dead and cannot receive a kill reward.
+- **Rejection Keeps The Merge**: A rejected action (failed legality or readiness) or an action with no update for its own actor changes only that actor's task; every update already merged for it earlier in the pass (a kill, a hit) is kept (`intentional_divergences.md` §2.230).
 
 ## 🏃 Locomotion Routing
 **Logic ID**: `COMB-046`  

@@ -5134,4 +5134,13 @@
   test_path: tests/unit/engine/test_attack_permission_is_symmetric.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.222 (this change) and DEV-016 (the faction-verdict symmetry).
   support_boundary: "Permission reads the victim's last hit record (10-tick window) and appraisal, never a task; limits are disclosed in 2.222. Choosing to strike back is the decision layer's (Step B)."
-
+- id: COMB-361
+  text: "TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK: a rejected action (failed legality, failed readiness) or an action with no self-update keeps every update already merged for that actor earlier in the same actions pass and changes only its task, so a kill resolved earlier in the pass is not lost when the victim also acts."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/pipeline_phases/actions.py (ActionRoutingPhase.route: the failed-legality, failed-readiness and no-self-update writes use refined_entity_updates.get(eid, ent_upd))."
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_same_tick_kill_survives_victim_action.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.230.
+  support_boundary: "Turn order and the pre-phase-snapshot guard are unchanged; whether a body killed earlier in the pass takes its turn stays an open designer question. A lethal hit cannot reach the readiness branch; that branch is tested with a non-lethal hit at the phase."
