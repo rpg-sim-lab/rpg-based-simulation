@@ -22,3 +22,7 @@ Written by rpg-implementer, 2026-12-01; NOTHING RUN for this plan. See plan.md f
 
 ## UPDATE after the designer's rulings (8adecba1)
 Rows added to the mechanic scenario file: C1, C2, C3, E (see plan.md); D 0.0; S1 stamina read at state tick 5; AOE drains 10.0 once. P5 HARD joins the measure. V1 and V2 run on main first (scripts in /mnt/data2/rpg-measure/wear_quest/, S9 pending).
+
+
+## AMENDMENT rows (designer): I1, I2, B1 and the mutant
+I1 stunned gatherer reset; I2 gatherer hit for >= 10 reset; mutant None-instead-of-empty fails I1; B1 decision-tick +2 by reading (ticket only if it reproduces); P6 as in plan.md. Main-first scripts: wear_quest_interaction_repro.py (S9 pending).
