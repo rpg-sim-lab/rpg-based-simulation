@@ -105,6 +105,6 @@ Revert evidence: origin/main c6a437959's pr_render.py and template in a scratch 
 - tests/tools/test_delivery_pr_render.py
 
 ## Completion Summary
-Every known gap now renders as its own line outside Verification's 3-line cap, so a gap or a FAIL can no longer drop out of a PR body.
+Every known gap now renders as its own line outside Verification's 3-line cap, so a gap, including a failure line, can no longer drop out of a PR body.
 
-A gap is hidden only when it equals the Result line as rendered, and a long gap line is cut to 160 characters without losing its FAIL. A long Result can no longer drop the Record line. Uncapped gap lines have no upper bound, as the owner chose.
+A gap is hidden only when it equals the Result line as rendered, and a long gap line is cut to 160 characters without losing its failure marker. A long Result can no longer drop the Record line. Uncapped gap lines have no upper bound, as the owner chose.
