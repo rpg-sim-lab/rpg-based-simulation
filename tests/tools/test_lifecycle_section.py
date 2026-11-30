@@ -157,7 +157,10 @@ def test_src_change_with_a_ticket_lacking_the_section_says_so(tmp_path):
 def test_ticketless_body_carries_the_line_and_passes_the_lint(tmp_path):
     body = pr_render.render_ticketless_body("theme", "why", ["docs/x.md"], pr_render.load_template(), [])
     assert f"{pr_body_lint.LIFECYCLE_LINE} {pr_render.NO_TICKET_NA}" in body
-    assert pr_body_lint.find_missing_lifecycle(body) is None
+    dated = body.replace("(none: this PR closes no ticket)", "| TCK-20261201-X | s | t |")  # inside the body's own ## Tickets
+    assert dated != body and pr_body_lint.find_missing_lifecycle(dated) is None
+    without = "\n".join(line for line in dated.splitlines() if not line.startswith(pr_body_lint.LIFECYCLE_LINE))
+    assert pr_body_lint.find_missing_lifecycle(without) is not None
 
 
 def test_the_lifecycle_line_belongs_to_the_behaviour_change_section_of_the_template():
