@@ -70,11 +70,18 @@ def _killed_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> bool
     and the killer was paid a second KILL_REWARD (TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN)."""
     # Short-circuit: an update with no combat and no lifecycle part cannot change liveness, so the tick-start snapshot's answer stands and
     # the apply below (run per movement candidate per tick) is skipped for almost every mover.
-    if ent_upd is None or (ent_upd.combat is None and ent_upd.lifecycle is None):
-        return False
+    after = _applied_this_tick(entity, ent_upd)
+    return after is not entity and (not after.combat.alive or not after.lifecycle.active)
 
-    after = ApplyPath._apply_entity_update(entity, ent_upd)
-    return not after.combat.alive or not after.lifecycle.active
+
+def _applied_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> EntityState:
+    """The body with the update merged for it earlier in the tick applied (by the one apply rule, ``ApplyPath._apply_entity_update``), or ``entity``
+    itself when that update has no combat and no lifecycle part and so cannot change its health or liveness (the short-circuit that keeps the apply off
+    almost every mover). Its ``combat.hp`` is the health the body has left after the hits already resolved this tick: the opportunity attack of the
+    body's own step is judged against it (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-...)."""
+    if ent_upd is None or (ent_upd.combat is None and ent_upd.lifecycle is None):
+        return entity
+    return ApplyPath._apply_entity_update(entity, ent_upd)
 
 
 class MovementPhase:
@@ -255,6 +262,10 @@ class MovementPhase:
         metric_counters = dict(update.metric_counters) if getattr(update, "metric_counters", None) is not None else {}
         metric_counters["movement_candidates"] = len(selected_ids)
         
+        # The bodies this tick's merged updates already leave dead: an opportunity attack never comes from one of them. LIVE: a mover
+        # killed by its own step earlier in this pass is added below, so a later mover that was adjacent to it is not struck by the dead body.
+        dead_this_tick: set[int] = {u_id for u_id, u_upd in refined_entity_updates.items()
+                                    if (u_body := state.entities.get(u_id)) is not None and _killed_this_tick(u_body, u_upd)}
         movement_codes: dict[int, tuple[Any, Any]] = {}  # per body: the code THIS phase last wrote, and the code it carried before the phase's first write
         # Unified Pass over selected candidate IDs
         for e_id in selected_ids:
@@ -262,7 +273,8 @@ class MovementPhase:
             entity = state.entities.get(e_id)
             if not entity or not entity.lifecycle.active:
                 continue
-            if _killed_this_tick(entity, ent_upd):
+            applied = _applied_this_tick(entity, ent_upd)
+            if applied is not entity and (not applied.combat.alive or not applied.lifecycle.active):
                 continue  # killed earlier this tick: no move, so no second opportunity-attack kill and no second reward
             
             # Already moved by a prior phase or position swap, or its walk ends this tick?
@@ -300,7 +312,7 @@ class MovementPhase:
             if base_cognition is not entity.cognition:
                 entity = replace(entity, cognition=base_cognition)
 
-            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode)
+            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, defender=None if applied is entity else applied, dead_this_tick=frozenset(dead_this_tick))
             for u_id, u_upd in move_updates.items():
                 existing = refined_entity_updates.get(u_id)
                 if existing is not None and existing.new_position is not None and u_upd.new_position is not None:
@@ -313,6 +325,9 @@ class MovementPhase:
                             live_claims.discard(prev_new_pos)
 
                 refined_entity_updates[u_id] = _merge_move_update(existing, u_upd, movement_codes)
+                u_body = state.entities.get(u_id)
+                if u_body is not None and u_id not in dead_this_tick and _killed_this_tick(u_body, refined_entity_updates[u_id]):
+                    dead_this_tick.add(u_id)  # killed by this step (or its group): it strikes nobody later in this pass
 
                 if u_upd.new_position is not None:
                     u_ent = state.entities.get(u_id)

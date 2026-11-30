@@ -376,12 +376,14 @@ class MovementSystem:
         state_or_context: Any,
         entity: EntityState,
         target_pos: Tuple[float, float],
-        mode: MovementMode = MovementMode.WANDER
+        mode: MovementMode = MovementMode.WANDER,
+        defender: Optional[EntityState] = None,
+        dead_this_tick: frozenset = frozenset(),
     ) -> Dict[int, EntityUpdate]:
         """Evaluate a move intent (`_resolve_move_ladder`) and note, in the same update, that the body is ARRIVED at its stored target (ruling 476631fe, owner #715 7130852946: "arrived this attempt").
         The arrival is measured from the position the body holds BEFORE the step (never from the proposed step: occupancy can reject the move yet keep the navigation update), against the walk's own nav target
         (`has_arrived`, `src/core/arrival.py`), and only while the flag is not already set; the navigation patch stores it with the target it keeps and clears it with any other target."""
-        result = MovementSystem._resolve_move_ladder(state_or_context, entity, target_pos, mode)
+        result = MovementSystem._resolve_move_ladder(state_or_context, entity, target_pos, mode, defender=defender, dead_this_tick=dead_this_tick)
         nav = entity.navigation
         if not entity.lifecycle.active or nav.target is None or nav.arrived_this_attempt or tuple(nav.target) != tuple(target_pos) or not has_arrived(nav.position, target_pos):
             return result
@@ -394,7 +396,9 @@ class MovementSystem:
         state_or_context: Any,
         entity: EntityState,
         target_pos: Tuple[float, float],
-        mode: MovementMode = MovementMode.WANDER
+        mode: MovementMode = MovementMode.WANDER,
+        defender: Optional[EntityState] = None,
+        dead_this_tick: frozenset = frozenset(),
     ) -> Dict[int, EntityUpdate]:
         """
         Evaluate a move intent and produce an authoritative update dictionary.
@@ -538,11 +542,16 @@ class MovementSystem:
             attackers = []
             for eid in engaged_hostiles:
                 attacker = entities.get(eid)
-                if attacker: attackers.append(attacker)
+                # A body this tick's merged updates already left dead strikes nobody (ch02: no move, no attack; "A kill is final within the tick").
+                # `engaged_hostiles` itself stays the tick-start list: the evasive flight and the felt-lethal hold read it as it is.
+                if attacker and attacker.id not in dead_this_tick: attackers.append(attacker)
             
             if attackers:
+                # The mover is judged on the health it has left after the hits already resolved this tick (its tick-start body with its merged
+                # update applied, `defender`), so two hits that are only lethal together end it here as a DEFEAT with one reward to the group's
+                # primary attacker, not as a body at hp 0 that is still alive. Everything else in this method reads the tick-start `entity`.
                 combat_update = CombatResolutionSystem.resolve_multi_attack(
-                    attackers, entity, state_or_context, is_opportunity_attack=True, is_lethal=False
+                    attackers, defender if defender is not None else entity, state_or_context, is_opportunity_attack=True, is_lethal=False
                 )
                 # No lifecycle update is lifted here: a terminal DEFEAT (is_lethal=False) is classified
                 # and recorded by resolve_lifecycle from the persisted outcome_kind, which

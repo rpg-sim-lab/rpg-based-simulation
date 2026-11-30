@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 A body at 0 hp stays alive and acts when two non-lethal hits in one tick together take its last hp
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -78,3 +78,4 @@ Filed by rpg-planner on 2026-11-30, "to reproduce", HARD in kind (death authorit
 ## Test Summary
 ## Files Changed
 ## Completion Summary
+
