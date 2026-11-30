@@ -4828,3 +4828,13 @@
   test_path: tests/unit/world/test_perception_calibration.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.229.
   support_boundary: 'NOT RUN; own-job NOT MEASURED. Status is missing (not yet evidenced) until the test paths are green (tests/unit/world/test_perception_calibration.py, test_perc02a_senses_signals_night.py) and the own-job result is in.'
+- id: STRAT-361
+  text: 'TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS (ch04 scheduling; AGENCY-07): a body born into the world makes its first decision on the first tick it exists (the scheduler wakes a body at birth_tick + 1 that has a parent, past the brain cadence); from then on it decides on its cadence. It changes when the first decision runs, never what it decides. Limit: risen, raid and spawned bodies keep the wait; a later threat can still wait up to nine ticks.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/scheduler.py (_is_first_decision_of_a_born_body, _critical_item), docs/guidelines/intentional_divergences.md Section 2.251, docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_born_body_decides_on_its_first_tick.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.251.
+  support_boundary: 'Executed 2026-11-30: tests/unit/engine/test_born_body_decides_on_its_first_tick.py (48 passed) and tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py (5 passed); the kernel read on the controlled natural-path scenario moves newborn 40 first flight from state 131 to 122. Limits: risen, raid and spawned bodies keep the wait (TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION); a later threat can still wait up to nine ticks.'
