@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, Optional, Tuple
 from src.core.updates import StateUpdate, EntityUpdate, IdentityUpdate
 from src.core.enums import EntityRole
+from src.core.spawn_errors import NoFreeSpawnTileError
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -15,14 +16,15 @@ def _crossing_mob_and_delta(entity: EntityState, generator: EntityGenerator, sta
 
     Spawned: the delta resets the maturity to exactly 0.0 (not merely capped at the threshold). No tile to stand on within the search radius: no mob, and no growth either. Growing
     past the threshold would stop the crossing test (current < threshold) from ever firing again and lose the mob; a zero delta leaves it just below, so the next tick retries."""
-    mob = generator.try_spawn_monster(
-        entity.navigation.position,
-        state=state,
-        species=entity.kind,
-        occupation=entity.identity.occupation,
-        difficulty_tier=1,
-    )
-    if mob is None:
+    try:
+        mob = generator.spawn_monster(
+            entity.navigation.position,
+            state=state,
+            species=entity.kind,
+            occupation=entity.identity.occupation,
+            difficulty_tier=1,
+        )
+    except NoFreeSpawnTileError:
         return None, 0.0
     return mob, -entity.identity.territory_maturity
 
