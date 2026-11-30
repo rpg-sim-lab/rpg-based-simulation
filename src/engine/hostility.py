@@ -43,8 +43,8 @@ def source_identity(entity: "EntityState") -> Tuple[str, str]:
 
 def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] = None) -> bool:
     """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within ``engagement_hold_ticks`` (the typed hit record both ways; data, at least the longest default attack interval), or ``other`` is coming
-    for ``entity`` (``coming_for``: its last step closed the distance within THREAT_RANGE, or it hit within the window). The OTHER's task is never read (PERC-02b: a body's intent is not
-    observable); a hostile that just came up beside the subject still holds the subject's stored step (CONFLICT-04, divergence 2.89). With no ``tick`` only the closing half of ``coming_for`` reads."""
+    for ``entity`` (``coming_for``: its last step closed the distance within THREAT_RANGE and within ``closing_recent_ticks`` of the tick, or it hit within the window). The OTHER's task is never read (PERC-02b: a body's intent is not
+    observable); a hostile that just came up beside the subject still holds the subject's stored step (CONFLICT-04, divergence 2.89). With no ``tick`` only the entity's own target reads (``coming_for`` is False without a tick)."""
     if entity.task.payload.get("target_id") == other.id:
         return True
     if tick is not None:

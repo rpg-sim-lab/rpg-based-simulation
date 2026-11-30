@@ -4838,3 +4838,14 @@
   test_path: tests/unit/engine/test_born_body_decides_on_its_first_tick.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.251.
   support_boundary: 'Executed 2026-11-30: tests/unit/engine/test_born_body_decides_on_its_first_tick.py (48 passed) and tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py (5 passed); the kernel read on the controlled natural-path scenario moves newborn 40 first flight from state 131 to 122. Limits: risen, raid and spawned bodies keep the wait (TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION); a later threat can still wait up to nine ticks.'
+- id: STRAT-362
+  text: 'TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP (ch04 §Tier 2 Biological; SURV-07 row 88; AGENCY-07): a closing step is an act only while recent. `closed_the_distance(other, subject, tick)` is true only when the last step closed the distance within THREAT_RANGE AND the other moved within `closing_recent_ticks` (data, 10) of the tick; a hostile that closed and then stands still or sleeps stops acting, engaging and targeting (need_yields, is_engaged, the TARGETED term and the THREATENING appraisal read the one function). A hit inside its window still acts. Limits: a hostile that only misses for more than 10 ticks stops acting; a restored body with no last_moved_tick reads not closing; the CLOSING flight term stays sticky.'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/tactical_threat.py (closed_the_distance), src/engine/engagement_hold.py (closing_recent_ticks), src/content/schema.py (EngagementSettingsDefinition), data/content/strategy/engagement_settings.yaml, src/engine/behavior_consumers.py, docs/guidelines/intentional_divergences.md Section 2.252.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_closing_is_an_act_only_while_recent.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.252.
+  support_boundary: 'NOT RUN: file work only at this head (py_compile). Status is missing (not yet evidenced) until tests/unit/engine/test_closing_is_an_act_only_while_recent.py, test_appraisal.py, test_engagement_hold.py and the re-stamped fixture files are green and the own-job result (FC-1 rows 0, H1 and the other bars as before, need_yields True > 0) is in.'
+

@@ -55,9 +55,12 @@ def test_p4_static_the_checker_catches_a_planted_task_read():
     assert any(isinstance(n, ast.Attribute) and n.attr == "task" for n in ast.walk(tree))
 
 
-def _body(eid, pos, last=None):
-    return (V2EntityBuilder(eid).kind("monster").location(*pos).identity(faction=Faction.MONSTER_HORDE)
+def _body(eid, pos, last=None, moved=None):
+    """A monster at ``pos``; ``last`` is where its last step began. A step is dated: ``moved`` is its ``last_moved_tick``, by default the tick before the 10 these tests read at (closing is an act only while recent)."""
+    body = (V2EntityBuilder(eid).kind("monster").location(*pos).identity(faction=Faction.MONSTER_HORDE)
             .combat(hp=100, max_hp=100, alive=True, readiness=100.0).navigation(last_position=last).lifecycle(active=True).build())
+    stamp = (9 if moved is None else moved) if last is not None else moved
+    return replace(body, navigation=replace(body.navigation, last_moved_tick=stamp)) if stamp is not None else body
 
 
 def _struck(entity, attacker_id, tick):
@@ -69,7 +72,7 @@ ME = _body(1, (0.0, 0.0))
 
 def test_a_step_that_closed_the_distance_is_coming_for_me():
     assert coming_for(_body(2, (3.0, 0.0), last=(4.0, 0.0)), ME, 10)
-    assert closed_the_distance(_body(2, (3.0, 0.0), last=(4.0, 0.0)), ME)
+    assert closed_the_distance(_body(2, (3.0, 0.0), last=(4.0, 0.0)), ME, 10)
 
 
 def test_a_step_away_or_no_step_is_not():
@@ -82,9 +85,16 @@ def test_a_hit_within_the_window_is_coming_for_me_and_an_older_one_is_not():
     assert coming_for(other, _struck(ME, 2, 10 - ATTACKED_RECENTLY_WINDOW_TICKS), 10)
     assert not coming_for(other, _struck(ME, 2, 10 - ATTACKED_RECENTLY_WINDOW_TICKS - 1), 10)
     assert not coming_for(other, _struck(ME, 99, 10), 10)  # a hit by another body
-    assert not coming_for(other, _struck(ME, 2, 10), None)  # no tick: only the closing half reads
+    assert not coming_for(other, _struck(ME, 2, 10), None)  # no tick: neither half reads
 
 
 def test_a_still_targeter_is_not_coming_for_me():
     other = replace(_body(2, (1.0, 0.0)), task=replace(_body(2, (1.0, 0.0)).task, payload={"target_id": 1}))
     assert not coming_for(other, ME, 10)
+
+
+def test_no_tick_reads_no_closing_even_on_a_body_that_just_closed():
+    closer = _body(2, (3.0, 0.0), last=(4.0, 0.0))
+    assert coming_for(closer, ME, 10)
+    assert not coming_for(closer, ME, None)
+    assert not closed_the_distance(closer, ME, None)

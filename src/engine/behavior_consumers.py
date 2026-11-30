@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from src.content.common_knowledge_seed import install_warm_catalog_provider
 from src.core.species import species_of
-from src.engine.engagement_hold import ENGAGEMENT_SETTINGS_ID, engagement_hold_ticks
+from src.engine.engagement_hold import ENGAGEMENT_SETTINGS_ID, closing_recent_ticks, engagement_hold_ticks
 from src.engine.perception_signals import emitted_signals
 
 _perception_gate = None
@@ -32,9 +32,10 @@ def configure_behavior_consumers(catalog: Any) -> None:
 
 def _validate_engagement_hold(catalog: Any) -> None:
     """Load-time check of the engagement hold against the attack-interval constants (PERC-02b): a catalog that carries the record with a value that is too short is refused here, naming the
-    constants. A catalog with no engagement record (a test fixture catalog) is not refused here: the accessor refuses when the hold is read."""
+    constants; `closing_recent_ticks` is read the same way, so a missing or sub-1 value refuses at load. A catalog with no engagement record (a test fixture catalog) is not refused here: the accessor refuses when the hold is read."""
     if getattr(catalog, "engagement_settings", {}).get(ENGAGEMENT_SETTINGS_ID) is not None:
         engagement_hold_ticks(catalog)
+        closing_recent_ticks(catalog)
 
 
 def reset_behavior_consumers() -> None:

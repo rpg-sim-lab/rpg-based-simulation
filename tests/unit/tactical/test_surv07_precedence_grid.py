@@ -68,7 +68,7 @@ def _with_task(monster, task):
     monster = replace(monster, task=task)
     if task is ATTACKS_THE_HERO:
         x, y = monster.navigation.position
-        monster = replace(monster, navigation=replace(monster.navigation, last_position=(x, y - 1.0)))
+        monster = replace(monster, navigation=replace(monster.navigation, last_position=(x, y - 1.0), last_moved_tick=0))  # the step was made at tick 0: recent at the tick 1 these states read (closing is an act only while recent)
     return monster
 
 
@@ -271,7 +271,7 @@ def test_rest_in_place_a_hostile_targeting_by_payload_alone_is_neither_acting_no
     state = _rest_state(hero, targeting)
     assert not acting_threat_to(hero, state)
     assert _rests(rest_in_place_update(state, hero, [targeting]))
-    near = replace(_hostile((4, 0)), navigation=replace(_hostile((4, 0)).navigation, last_position=(5.0, 0.0)))  # closing within THREAT_RANGE
+    near = replace(_hostile((4, 0)), navigation=replace(_hostile((4, 0)).navigation, last_position=(5.0, 0.0), last_moved_tick=499))  # closing within THREAT_RANGE
     assert rest_in_place_update(_rest_state(hero, near), hero, [near]) is None
 
 

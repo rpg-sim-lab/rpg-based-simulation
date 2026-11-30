@@ -20,7 +20,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.combat_constants import ATTACK_READINESS_COST
 from src.core.enums import Faction
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
-from src.engine.engagement_hold import DEFAULT_READINESS_SPEED, MIN_RECOVERY_SCALE, EngagementHoldError, engagement_hold_ticks, longest_default_attack_interval
+from src.engine.engagement_hold import DEFAULT_READINESS_SPEED, MIN_RECOVERY_SCALE, EngagementHoldError, closing_recent_ticks, engagement_hold_ticks, longest_default_attack_interval
 from src.engine.hostility import is_engaged
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVATION
@@ -75,7 +75,7 @@ def test_the_shipped_catalog_says_21_and_loads_without_a_schema_error():
 @pytest.mark.parametrize("bad", ["21", 21.0, None, True, [21], 0, -1])
 def test_a_value_that_is_not_an_integer_of_at_least_one_is_refused_by_the_schema(bad):
     with pytest.raises(ValueError):
-        EngagementSettingsDefinition(id="engagement_settings", engagement_hold_ticks=bad)
+        EngagementSettingsDefinition(id="engagement_settings", engagement_hold_ticks=bad, closing_recent_ticks=10)
 
 
 def test_a_hold_below_the_longest_default_attack_interval_is_refused_naming_the_constants(tmp_path):
@@ -130,3 +130,34 @@ def test_the_ten_tick_window_alone_would_have_released_the_pair_inside_the_hold(
     foe = _body(2, (10.0, 11.0), Faction.MONSTER_HORDE)
     gap = ATTACKED_RECENTLY_WINDOW_TICKS + 1  # an attack interval of 11 (default speed, not weakened)
     assert is_engaged(_struck(me, 2, now - gap), foe, now) is True
+
+
+# ---- closing_recent_ticks: how long after its last move a closing step still counts as an act (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP) ----
+
+def test_the_shipped_catalog_says_ten_closing_ticks_beside_the_hold():
+    repo, report = _load(REAL)
+    assert FILE not in report.schema_errors
+    assert closing_recent_ticks(repo) == 10 == ATTACKED_RECENTLY_WINDOW_TICKS
+
+
+@pytest.mark.parametrize("bad", ["10", 10.0, None, True, [10], 0, -1])
+def test_a_closing_window_that_is_not_an_integer_of_at_least_one_is_refused_by_the_schema(bad):
+    with pytest.raises(ValueError):
+        EngagementSettingsDefinition(id="engagement_settings", engagement_hold_ticks=21, closing_recent_ticks=bad)
+
+
+def test_a_record_without_the_closing_window_is_a_schema_error_not_a_default(tmp_path):
+    root = _content_with(tmp_path)
+    path = root / "strategy" / "engagement_settings.yaml"
+    records = yaml.safe_load(path.read_text())
+    del records[0]["closing_recent_ticks"]
+    path.write_text(yaml.safe_dump(records))
+    _, report = _load(root)
+    assert FILE in report.schema_errors
+
+
+def test_changing_the_closing_window_changes_the_catalog_fingerprint(tmp_path):
+    a, _ = _load(_content_with(tmp_path, "a"))
+    b, _ = _load(_content_with(tmp_path, "b", closing_recent_ticks=12))
+    assert a.fingerprint != b.fingerprint
+    assert closing_recent_ticks(b) == 12
