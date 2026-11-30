@@ -37,6 +37,7 @@ Built on main after the gaps hotfix merges. Items in build order.
    - `_normalise_lines` calls it after `_strip_fences`, so a capped section can never cut a comment open. A `<!--` inside a fence is already gone by then.
    - A field that holds only comments counts as missing: the Problem, Approach and Revert Path fillers fall back as for an empty field, and `check_pr_fields` reports it as empty.
 2. F1, the pointer: when a Test Summary has more than one nonblank line and none is a `Result:` line, Verification shows `… (full text: <ticket path> ## Test Summary)` after the Record line and before the gap lines. It shows once: not when `cap_lines` already added it. Built in Verification's `uncapped` function from the gaps hotfix. No pointer when a `Result:` line exists or the summary is one line.
+   Empty-line edge (lead, #715 7274189444 limit 4): `_verification_gaps` skips a gap only when its key is not empty, so an empty `Known gap:` line next to an empty `Result:` line renders as `- Known gap:` instead of vanishing.
 3. F1, the card: one line in `.claude/agents/implementer.md`, after "Before Verify, fill ...": start `## Test Summary` with one line `Result: <counts, including every failure>`.
 4. F6: `Filler.keep_tail` becomes the prefix of the line to keep (`Leaves out:` for approach, `- Record:` for verification, none by default). `_ticket_block` passes `cap_lines` its bool only when the last line starts with that prefix. `cap_lines`'s signature does not change.
 5. F4: `_ROOT_CAUSE_HEADING_RE` needs level 2 or deeper, so a "root cause" H1 title no longer pulls in the whole investigation.
@@ -58,15 +59,16 @@ Built on main after the gaps hotfix merges. Items in build order.
 - AC1: a section whose field holds a multi-line line-start comment longer than its cap renders with no `<!--`, and the following sections are intact. A mid-line `<!--` in prose is unchanged. A fenced `<!--` still gives only the code placeholder.
 - AC2: comment-only Problem falls back to the investigation root cause, or `(none recorded)`; comment-only Approach and Revert Path render `(none recorded)`; `check_pr_fields` fails each for a ticket dated on or after `PR_FIELDS_REQUIRED_FROM`.
 - AC3: a Test Summary with 3 lines and no `Result:` line shows the first line as Result, the Record line and exactly one pointer, then any gap lines. The same when the first line is over the cap (one pointer, not two). A summary with a `Result:` line that fits, and a one-line summary, show no pointer.
+- AC3b: an empty `Result:` line plus an empty `Known gap:` line renders a `- Known gap:` line.
 - AC4: a long Approach with no Out of Scope bullets is cut with the pointer last and does not join its last source line; with bullets, the Leaves out line is kept as today. The Record line is still kept (gaps hotfix AC5).
 - AC5: an investigation whose only "root cause" heading is the H1 gives `(none recorded)`; an H2 and an H3 still work.
 - AC6: `render_lifecycle_lines`, `discover_changed_files` and the `files` parameter are gone; a ticketless render makes no two-dot diff call and its body is unchanged.
 - AC7: each F8 test fails against a mutant made for it: T14 and its counterpart with the lifecycle line dropped from the ticketless body; T13 with a cap not applied; the known-gap test with gap lines not rendered; the result-shape test with `matches` always true.
 - AC8: the card line is one line; the docs and card checks in the scoped tests pass.
-- AC9: the 6 scoped tests/tools files from TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE pass, in a slot from rpg-planner. Revert evidence: the new AC1-AC5 tests run against origin/main's `pr_render.py` and `ticket_field_values.py` in a scratch copy outside the repo and off the root disk (no `git stash`, no committed loader); the line says which fail.
+- AC9: the 6 scoped tests/tools files from TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE pass, in a slot from rpg-planner, each run's output teed to a `.out` file cited in the Record line. Revert evidence: the new AC1-AC5 and AC3b tests run against origin/main's `pr_render.py` and `ticket_field_values.py` in a scratch copy outside the repo and off the root disk (no `git stash`, no committed loader); the line says which fail.
 
 ## Related Tickets
-- TCK-20261130-PR-BODY-DROPS-KNOWN-GAPS-PAST-THE-VERIFICATION-CAP (must merge first; same functions).
+- TCK-20261130-PR-BODY-DROPS-KNOWN-GAPS-PAST-THE-VERIFICATION-CAP (merged as #1033 = db86097db; same functions).
 - TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE (#1028, introduced these).
 
 ## Related Docs
