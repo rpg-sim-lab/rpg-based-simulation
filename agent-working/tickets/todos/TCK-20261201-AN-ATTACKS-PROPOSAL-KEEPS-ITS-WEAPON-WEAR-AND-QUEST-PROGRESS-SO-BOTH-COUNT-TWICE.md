@@ -66,6 +66,7 @@ None.
 ## Approach
 ## Revert Path
 ## Implementation Notes
+- 2026-12-01: rpg-designer's ruling (drafts/rpg-designer-act-proposal-applied-twice-ruling.md, 8020e8fb). One law, RPG-AUTH-001 (a proposal keeps only task, navigation, interaction intents), one cause. Class: a SKILL that can't land is a HARD candidate, recommended for M1 if rows S1', S2', C' hold (row S: the proposal's own cooldown makes the routing refuse SKILL_ON_COOLDOWN, so a skill may never land); wear -2.0 and HUNT +2 are correctness bugs fixed by the same change. Corrections to the rows above: R didn't exercise a refused swing (attacker 2 was out of range), M isn't a control, S isn't failed-skill wear. Fix: an allowlist strip in trust.py for ENTITY_ACT only (task, navigation, interaction, unblocked transfers); before code a per-action field table; a reader of a dropped field = STOP. Tests 6, measure P1-P4 + L1, pins and revert are in the file. Owner ask after S1', S2', C'.
 - 2026-12-01: REPRODUCED (executed by lane A, S9 #715 7286311994; script e9031669, tree bb1e4a661, out_wear_quest.json 79ec3982; recounted by rpg-planner). Kill: durability -2.0, quest +2.0. Landed non-kill: -2.0. Refused swing: attacker 1 -2.0 and +2, attacker 2 (refused) 0.0. AOE kill: durability 0.0, quest +2.0. Skill: NOT PRODUCED (no hp lost; durability -1.0). Miss control didn't miss (evasion 1.0 still lost hp), so it's no control. One seed, bare state. Classification and fix: the owner, via rpg-designer.
 ## Test Summary
 ## Files Changed

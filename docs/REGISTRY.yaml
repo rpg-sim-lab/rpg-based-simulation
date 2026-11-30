@@ -8007,6 +8007,30 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT.md
+  ticket_id: TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT
+  title: A kill by a skill does not advance a HUNT quest
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/domain/aoe_actions.py, src/engine/domain/skill_actions.py, src/engine/combat.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON.md
+  ticket_id: TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON
+  title: An AOE attack wears no weapon
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/domain/aoe_actions.py, src/engine/domain/skill_actions.py, src/engine/combat.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE.md
   ticket_id: TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
   title: An attack's proposal keeps its weapon wear and quest progress, so both may
