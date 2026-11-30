@@ -65,6 +65,7 @@ Overlap scan: search_docs (per-tick cost, perceived neighbours, perf) found TCK-
 - N/A.
 
 ## Implementation Notes
+- 2026-11-30, from the ubuntu lead through lead-planner-u24 (#715 7275368054, executed there; owner choice 7275439822): a sampled profile at 6cfa69591, audit mode only, provisional, one sampled and one unsampled run per world (frontier s42, crowded s46), loaded host. Perception files are in 4.1% and 5.5% of tick samples. With no before/after run, that neither explains nor rules out the +18% here. The profile's main cost was the state fingerprint in audit mode (41.8% and 38.6% of the tick), filed separately as TCK-20261130-STATE-FINGERPRINT-COSTS-40-PERCENT-OF-THE-AUDIT-TICK.
 
 ## Test Summary
 
