@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261130-PR-BODY-SHOWS-ONE-TEST-SUMMARY-LINE-WITH-NO-SIGN-OF-MORE
-phase: open
+phase: done
 date: 2026-11-30
 tags: [delivery, ai]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, ai]
 The rendered PR body shows one Test Summary line with no sign that more exists, plus the low findings of the #1028 read
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -97,13 +97,33 @@ N/A: no src change. Tooling, docs and one agent card.
 `_verification_filler` (tools/delivery/pr_render.py:687) shows one Test Summary line, a `Result:` line or else the first nonblank one, and the pointer appears only when that line itself is over the cap. The body before #1028 printed the whole summary, so a later failure line now leaves no trace.
 
 ## Approach
+A pointer to the Test Summary now follows the Record line when the shown Result does not cover the summary: no valued first `Result:` line, or a later "N failed" count that no gap line carries.
+Line-start HTML comments are stripped before any cut, and a comment-only field counts as missing. The other low findings are small fixes and stronger tests.
 
 ## Revert Path
+Revert the PR's merge commit. It changes only how a PR body is rendered and how one advisory check reads a field; no data or state is written.
 
 ## Implementation Notes
+- `strip_block_comments` lives in `ticket_field_values.py` and is imported in both of `pr_render.py`'s import branches. An unterminated line-start `<!--` loses only its marker. `extract_known_gaps` still reads the raw text.
+- Summary: block comments are stripped from the whole Completion Summary before its first paragraph is taken (confirmed by the planner).
+- The pointer is judged on the first `Result:` line, the one shown (planner, after the code read); a later "N failed" means any line other than the one shown.
+- F7 is narrowed by the lead's ruling: only `render_lifecycle_lines` is removed. A grep of tools, tests, docs and .claude shows one reference before (its definition) and none after. `discover_changed_files` and the ticketless `files` parameter are unchanged.
+- T13 (AC7): the original fixture could not exceed any cap (uncut counted lines per section: 2/2, 1/4, 2/4, 3/3, 2/3, 1/2), so a "cap not applied" mutant survived it. By the planner's ruling its appended `## Problem` is now four lines that count as five. Its assertions are unchanged apart from D4's sum.
+- With `-k test_more_`, the revert run also selects 4 older tests whose names start `test_more_than_the_threshold`; they are not part of the evidence.
 
 ## Test Summary
+Result: 420 passed in the 6 scoped tests/tools files on f6fa06fb6, 0 failed (slot from rpg-planner); no other tests were run.
+Record: this ticket; outputs under /mnt/data2/tmp-u24/result_pointer/: six_files_close.out, revert_named.out, m1_no_lifecycle_in_ticketless.out, m2_sum.out, m2_old_count_note.out, m3_no_gap_lines.out, m4_matches_always_true.out.
+Revert evidence: db86097db's pr_render.py, template and ticket_field_values.py in a scratch copy off the root disk, loaded by a plugin kept outside the repo: 12 of the 16 selected new test cases FAIL there (AC1 three, AC2 two, AC3, AC3a, AC3b, AC3c, AC4, the H1 case of AC5, the comment-only check_pr_fields test); the other 4 keep behaviour and pass (mid-line and fenced comment, no pointer for a covered summary, the H2 and H3 root-cause cases).
+Revert evidence, mutants (AC7): no lifecycle line in the ticketless body, 2 tests FAIL (T14 and its counterpart); no gap lines, 1 FAIL; matches always true, 1 FAIL; cap not applied, T13 FAILs with the counted-line sum (5 over 4) and passes with the old physical-line count (scratch copy, note only).
 
 ## Files Changed
+- tools/delivery/pr_render.py, tools/ticket_field_values.py
+- .claude/agents/implementer.md (one line)
+- docs/guides/delivery_process.md (caps paragraph)
+- tests/tools/test_delivery_pr_render.py, tests/tools/test_lifecycle_section.py, tests/tools/test_ticket_field_values.py
 
 ## Completion Summary
+A PR body now says when the one Test Summary line it shows is not the whole story, with a pointer to the full text.
+
+A hidden HTML comment can no longer cut away the rest of a body, and a field holding only comments counts as empty. Known limit: a `Result:` line that wraps onto a second source line shows its first line only.
