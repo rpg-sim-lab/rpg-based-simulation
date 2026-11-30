@@ -92,5 +92,5 @@ src/engine/movement.py (SlidingTick, _resolve_opportunity_group, resolve_move/_r
 
 ## Completion Summary
 The own job is recorded in the Test Summary above: Z1 1 body-state on BASE and 0 on FIX in frontier, NOT EXERCISED elsewhere; the frontier pin moved and its cause read is a blocker for the merge.
-Result: DONE on the branch, not pushed. Every failure: (1) the known live-worker flake; (2)+(3) the two order-dependent navigation tests, red on main in the same chunk. No row moved; no repin. Own job Z1 to Z3 (joint spy with the dead-body branch) is its own S9 after this; the dead-body-heals defect (H1) is TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN. Observation not fixed here: nothing.
+Result: DONE on the branch, not pushed. Every failure: (1) the known live-worker flake; (2)+(3) the two order-dependent navigation tests, red on main in the same chunk. No repo-pinned test row moved; the own job ran (below): the frontier world's state hash moved, as expected, and its per-tick cause read is pending.
 
