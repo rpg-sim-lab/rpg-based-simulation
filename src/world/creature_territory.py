@@ -1,32 +1,14 @@
 # Compliance IDs: WORLD-118, WORLD-119
 # src/world/creature_territory.py
 from __future__ import annotations
-from typing import TYPE_CHECKING, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Optional
 from src.core.updates import StateUpdate, EntityUpdate, IdentityUpdate
 from src.core.enums import EntityRole
 from src.core.spawn_errors import NoFreeSpawnTileError
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
+    from src.core.state import AuthoritativeState
     from src.systems.world_systems.generator import EntityGenerator
-
-
-def _crossing_mob_and_delta(entity: EntityState, generator: EntityGenerator, state: AuthoritativeState) -> Tuple[Optional[EntityState], float]:
-    """The mob an anchored creature spawns on the tick its territory maturity crosses the threshold, and the maturity delta of that tick.
-
-    Spawned: the delta resets the maturity to exactly 0.0 (not merely capped at the threshold). No tile to stand on within the search radius: no mob, and no growth either. Growing
-    past the threshold would stop the crossing test (current < threshold) from ever firing again and lose the mob; a zero delta leaves it just below, so the next tick retries."""
-    try:
-        mob = generator.spawn_monster(
-            entity.navigation.position,
-            state=state,
-            species=entity.kind,
-            occupation=entity.identity.occupation,
-            difficulty_tier=1,
-        )
-    except NoFreeSpawnTileError:
-        return None, 0.0
-    return mob, -entity.identity.territory_maturity
 
 
 class CreatureTerritoryService:
@@ -81,9 +63,23 @@ class CreatureTerritoryService:
 
                 if (new_maturity >= CreatureTerritoryService.TERRITORY_MATURITY_THRESHOLD
                         and current_maturity < CreatureTerritoryService.TERRITORY_MATURITY_THRESHOLD):
-                    mob, delta = _crossing_mob_and_delta(entity, generator, state)
-                    if mob is not None:
+                    try:
+                        mob = generator.spawn_monster(
+                            entity.navigation.position,
+                            state=state,
+                            species=entity.kind,
+                            occupation=entity.identity.occupation,
+                            difficulty_tier=1,
+                        )
+                    except NoFreeSpawnTileError:
+                        # No tile to stand on: no mob, and no growth either. Growing past the threshold would stop the crossing test
+                        # (current < threshold) from ever firing again and lose the mob; a zero delta leaves it just below, so the next tick retries.
+                        delta = 0.0
+                    else:
                         entities_add.append(mob)
+                        # Reset overrides growth on the crossing tick -- brings post-apply
+                        # maturity to exactly 0.0, not merely capped at the threshold.
+                        delta = -current_maturity
 
                 entity_updates[entity.id] = EntityUpdate(
                     entity_id=entity.id,
