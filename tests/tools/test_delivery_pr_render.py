@@ -1478,7 +1478,7 @@ def test_t4_caps_cut_a_long_section_with_a_pointer_and_leave_a_short_one_alone(t
     assert problem[4] == f"… (full text: {posix(path)} ## Problem)"
     revert = _section(body, "## Revert path").strip()
     assert revert == "one\ntwo" and "full text" not in revert
-    assert len(pr_render.cap_lines("word " * 60, 4, "p")) == 2  # a 300-character line wraps at 160, so counts as 2 lines
+    assert pr_render._line_cost(" ".join(["word"] * 60)) == 2  # a 300-character line wraps at 160, so counts as 2 lines (written as one)
 
 
 def test_t5_a_fenced_block_becomes_a_placeholder_and_change_has_no_file_list(tmp_path):
@@ -1610,3 +1610,38 @@ def test_the_spec_flag_is_gone_with_a_pointer(capsys):
     with pytest.raises(SystemExit):
         pr_render.main(["--spec", "x.json"])
     assert "--template" in capsys.readouterr().err
+
+
+def test_c1_a_long_line_is_counted_as_wrapped_but_written_as_one_physical_line(tmp_path):
+    long = "word " * 20 + "- 1 failed " + "word " * 40  # about 330 characters with a mid-line " - 1 failed"
+    lines = pr_render.cap_lines(long, 4, "p")
+    assert len(lines) == 1 and lines[0] == " ".join(long.split())
+    assert pr_render._line_cost(lines[0]) == 2
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, Problem=long + "\nsecond line")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    problem = _section(body, "## Problem").strip().splitlines()
+    assert len(problem) == 2 and problem[0] == " ".join(long.split())  # 2 + 1 lines counted, 2 physical lines written
+    for heading in ("## Problem", "## Change", "## Revert path"):
+        assert not [l for l in _section(body, heading).splitlines() if l.startswith(("- ", "1. ", "| ", "> "))]
+
+
+def test_c1_a_cap_that_falls_inside_a_line_shortens_that_line_and_adds_the_pointer():
+    long = " ".join(f"w{i}" for i in range(200))  # well over 2 x 160 characters
+    out = pr_render.cap_lines("first\n" + long + "\nlast", 3, "P")
+    assert out[0] == "first" and out[1].endswith("\u2026") and pr_render._line_cost(out[1]) <= 2
+    assert out[-1] == "\u2026 (full text: P)" and "last" not in out
+    kept = pr_render.cap_lines("first\n" + long + "\nlast line", 3, "P", keep_tail=True)
+    assert kept[0] == "first" and "last line" in kept and kept[-1] == "\u2026 (full text: P)"
+
+
+def test_c2_a_long_lifecycle_section_still_leaves_room_for_src_and_the_ledger_ids(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, extra="", **{
+        "Durable state, lifecycle and clocks": "durable " * 120,
+        "Files Changed": "- docs/parity_ledger/x.yaml: COMB-001 and COMB-002; docs/guidelines/intentional_divergences.md"})
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["src/a.py"])["body"]
+    behaviour = _section(body, "## Behaviour change").strip().splitlines()
+    assert len(behaviour) == 3 and "full text" not in " ".join(behaviour)
+    assert behaviour[0].startswith("- Durable state, lifecycle and clocks:") and behaviour[0].endswith("\u2026")
+    assert behaviour[1] == "- src: yes" and "COMB-001, COMB-002" in behaviour[2] and "divergence" in behaviour[2]

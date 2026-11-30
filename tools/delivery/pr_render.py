@@ -556,22 +556,51 @@ def _strip_fences(text: str) -> str:
 
 
 def _normalise_lines(text: str) -> list:
-    """Fences stripped, whitespace collapsed inside each line, blank lines dropped, each line wrapped at WRAP_WIDTH."""
+    """The logical lines of `text`: fences stripped, whitespace collapsed inside each line, blank lines dropped. Lines are
+    never re-wrapped in the output (a wrapped continuation could start with `- `, `1. `, `| ` or `> ` and corrupt the markdown);
+    `_line_cost` only counts how many `WRAP_WIDTH` lines one would take."""
     lines = []
     for raw in _strip_fences(text).splitlines():
         line = re.sub(r"[ \t]+", " ", raw.strip())
         if line:
-            lines.extend(textwrap.wrap(line, WRAP_WIDTH, break_long_words=False, break_on_hyphens=False) or [line])
+            lines.append(line)
     return lines
 
 
+def _line_cost(line: str) -> int:
+    """How many lines `line` counts as against a cap: its length wrapped at WRAP_WIDTH."""
+    return max(1, len(textwrap.wrap(line, WRAP_WIDTH, break_long_words=False, break_on_hyphens=False)))
+
+
+def _fit(line: str, cost: int) -> str:
+    """`line` itself when it fits `cost` lines, else cut at a word boundary to `cost` lines' width, ending in an ellipsis."""
+    return line if _line_cost(line) <= cost else textwrap.shorten(line, cost * WRAP_WIDTH, placeholder="\u2026")
+
+
 def cap_lines(text: str, cap: Optional[int], pointer: str, keep_tail: bool = False) -> list:
-    """The rendered lines of `text`, cut to `cap` with a full-text pointer line when over it (never cut silently)."""
+    """The logical lines of `text`, whole while their wrapped count fits `cap`; a cut ends with a full-text pointer line
+    (never cut silently). The line the cap falls inside is shortened, not wrapped. With `keep_tail` the last line is
+    reserved room and kept."""
     lines = _normalise_lines(text)
-    if cap is None or len(lines) <= cap:
+    costs = [_line_cost(line) for line in lines]
+    if cap is None or sum(costs) <= cap:
         return lines
-    kept = lines[: cap - 1] + lines[-1:] if keep_tail and cap > 1 else lines[:cap]
-    return kept + [f"… (full text: {pointer})"]
+    tail = []
+    budget = cap
+    if keep_tail and len(lines) > 1 and cap > 1:
+        tail_cost = min(costs[-1], cap - 1)
+        tail, budget = [_fit(lines[-1], tail_cost)], cap - tail_cost
+        lines, costs = lines[:-1], costs[:-1]
+    kept = []
+    for line, cost in zip(lines, costs):
+        if cost <= budget:
+            kept.append(line)
+            budget -= cost
+            continue
+        if budget > 0:
+            kept.append(_fit(line, budget))
+        break
+    return kept + tail + [f"\u2026 (full text: {pointer})"]
 
 
 # --- fillers: one per template placeholder ----------------------------------------------------------------------------
@@ -641,13 +670,14 @@ _PARITY_ID_RE = re.compile(r"\b[A-Z]{2,6}-\d{3}\b")
 def _behaviour_change_filler(ticket: dict, ctx: dict) -> str:
     src_changed = ctx.get("src_changed")
     life = NO_SRC_NA if src_changed is False else (_collapse_whitespace(ticket.get("lifecycle_section", "")) or NOT_RECORDED)
-    lines = [f"{LIFECYCLE_LINE} {ticket['ticket_id']}: {life}", f"- src: {'unknown' if src_changed is None else 'yes' if src_changed else 'no'}"]
+    lifecycle = textwrap.shorten(f"{LIFECYCLE_LINE} {ticket['ticket_id']}: {life}", WRAP_WIDTH, placeholder="\u2026")
+    lines = [lifecycle, f"- src: {'unknown' if src_changed is None else 'yes' if src_changed else 'no'}"]
     files_changed = ticket.get("files_changed", "")
     ids = sorted(set(_PARITY_ID_RE.findall(files_changed)))
-    if ids:
-        lines.append(f"- Parity ledger ids: {', '.join(ids)}")
-    if "intentional_divergences" in files_changed:
-        lines.append("- Divergence: recorded in docs/guidelines/intentional_divergences.md")
+    refs = ([f"parity ledger ids {', '.join(ids)}"] if ids else []) + (
+        ["divergence recorded in docs/guidelines/intentional_divergences.md"] if "intentional_divergences" in files_changed else [])
+    if refs:  # one line, so lifecycle + src + this always fit the cap of 3
+        lines.append(f"- Ledger: {'; '.join(refs)}")
     return "\n".join(lines)
 
 
