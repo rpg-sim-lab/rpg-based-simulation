@@ -14,6 +14,7 @@ from src.core.state import (
 from src.content.hero_species import hero_species_id
 from src.core.enums import EntityRole, Faction, ActionType, Domain
 from src.core.spawn_errors import NoFreeSpawnTileError
+from src.core.standable_tile import static_obstruction
 from src.platform.rng import DeterministicRNG
 
 if TYPE_CHECKING:
@@ -105,7 +106,7 @@ class EntityGenerator:
 
     def free_spawn_position(self, pos: tuple[float, float], state: AuthoritativeState | None) -> tuple[float, float]:
         """LAW-OCCUPANCY-COLLISION: `pos` itself when its tile is clear, else the nearest clear tile (ring order,
-        then y, then x: deterministic, no RNG). A tile is clear when no live entity is within `_SPAWN_REACH` tiles and no spawn
+        then y, then x: deterministic, no RNG). A tile is clear when it can be stood on (inside the world, not a wall, a blocked tile or a building: `static_obstruction`, Bible 06; TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON), no live entity is within `_SPAWN_REACH` tiles and no spawn
         earlier in the same tick holds it: a live entity can step onto a tile in the very tick a spawn
         lands there (both are computed from the prior state), so exact-tile occupancy is not enough.
         Raises when nothing in the search radius is clear: a silent stack would trip the hard law every tick."""
@@ -117,8 +118,9 @@ class EntityGenerator:
         blocked = claimed | _tiles_near_live_entities(state)
         bx, by = int(pos[0]), int(pos[1])
         for dx, dy in _SPAWN_OFFSETS:
-            if (bx + dx, by + dy) not in blocked:
-                claimed.add((bx + dx, by + dy))
+            tile = (bx + dx, by + dy)
+            if tile not in blocked and static_obstruction(tile, state) is None:
+                claimed.add(tile)
                 return pos if (dx, dy) == (0, 0) else (float(bx + dx), float(by + dy))
         raise NoFreeSpawnTileError(f"no clear spawn tile within {_SPAWN_FREE_TILE_RADIUS} of {pos} at tick {state.tick}")
 
@@ -178,7 +180,6 @@ class EntityGenerator:
             .inventory(gold=int(base_gold))
             .spawn_combat_stats_are_final()
             .build())
-
     def spawn_magical_demonic_entity(
         self, pos: tuple[float, float], state: AuthoritativeState | None = None,
         kind: str = "magical_demonic_entity", difficulty_tier: int = 4, birth_tick: int = 0,

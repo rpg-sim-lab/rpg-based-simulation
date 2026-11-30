@@ -210,7 +210,7 @@ placement (`rng.get_int(..., seed=episode_seed)` into `blocked_tiles`) are both 
 per-episode seeded RNG (`episode_seed = base_seed + episode_index`, different every episode). A
 carried `last_position` is therefore only guaranteed to be within its region's bounds next
 episode, not guaranteed walkable or building-free — `blocked_tiles` is a real legality gate
-(`src/engine/legality.py:70-76`), not cosmetic. The fix needs a validity check with a fallback for
+(`static_obstruction` in `src/core/standable_tile.py`, re-exported by `src/engine/legality.py`), not cosmetic. The fix needs a validity check with a fallback for
 when the carried position lands on now-blocked terrain, not a bare carry-through.
 
 **Open, non-blocking:** where survivors *should* narratively reappear between episodes — their last
