@@ -1586,8 +1586,10 @@ def test_t13_the_1027_ticket_fits_every_cap_and_problem_names_movement_py(tmp_pa
     root.mkdir(parents=True)
     tid = src.stem
     (root / src.name).write_text(src.read_text(encoding="utf-8") + (
-        "\n## Problem\nA body killed in the actions phase still moves: `_killed_this_tick` is not checked in movement.py:120, "
-        "so it is killed again.\n\n## Approach\nGuard movement on `_killed_this_tick`.\n\n## Revert Path\nRevert the guard in movement.py.\n"
+        "\n## Problem\nA body killed in the actions phase still moves: `_killed_this_tick` is not checked in movement.py:120.\n"
+        # four physical lines that count as five (the second is about 200 characters), so the cap of 4 has to cut the last
+        "The move is applied after the kill, " + "and the same body is processed again in the same tick " * 3 + "before cleanup.\n"
+        "It is then killed again.\nThe second kill is reported too.\n\n## Approach\nGuard movement on `_killed_this_tick`.\n\n## Revert Path\nRevert the guard in movement.py.\n"
     ), encoding="utf-8")
     body = _render_tickets(tmp_path, [tid])["body"]
     caps = {"## Summary": 2, "## Problem": 4, "## Change": 4, "## Behaviour change": 3, "## Verification": 3, "## Revert path": 2}
