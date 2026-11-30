@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX
-phase: open
+phase: done
 date: 2026-11-03
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Two unowned V3 starvation deaths show on main in crowded_frontier after #826, and the advisory gate report that showed them was not routed
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -97,7 +97,18 @@ Pre-merge V3 reading, testing-planner's costing for the owner row: feasible now 
 - Process lean (rpg-designer's): a behaviour close needs the V3 reading from a pinned 5000t set on the arm, before merge, not a day after. For testing-planner and the owner. Reading #669 after each RPG merge: yes.
 
 ## Test Summary
+- Not executed here: no code or test changed. Evidence: rpg-designer's final K4/K5 read (.claude/handover/drafts/rpg-designer-k4-k5-final-read.md, sha256 5cd36047) and rpg-planner's gate read (/mnt/data2/rpg-measure/post_3b_gate/post_3b_gate_read.md, sha256 61b38d8a). EXECUTED: the verdict lines and checkout refs of the two same-SHA runs, both 'green pass=108 fail=0 drift=0 unstable=0 stale=280 no-data=0'. INFERRED from the counts, not read per cell: 108 = 7 validity rows x 15 cells + V7 x 3 worlds, so V3 passed in 15 of 15 cells with 0 violations in both runs.
 
 ## Files Changed
+- `agent-working/stored_artifacts/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX/investigation.md`
+- `agent-working/stored_artifacts/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX/plan.md`
+- `agent-working/stored_artifacts/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX/test_plan.md`
+- `agent-working/tickets/done/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX.md`
+- `tools/test_architecture/rpg_gate_known.yaml` (the three V3 entries removed, once, in this change)
+- `docs/REGISTRY.yaml`
 
 ## Completion Summary
+NOT REPRODUCING: K4's two rows, crowded_frontier s42 e30 (t2211) and s45 e37 (t2338) are absent on main a6500f95e in the gate runs 46349547413 and 46351293965 (GitHub Actions, rpg-gate-report, both on main a6500f95e). This is not a fix. The capacity-parity half stays with TCK-20261027-CAPACITY-GATE-FIRST-RECORD-OF-KIND-IS-DEAD-SO-LIVE-SIBLING-NEVER-RESUMED (a closed ticket) and is untouched. Scope items 1-3 (the traces and the FED test) were not done because the rows no longer appear; scope item 4 (routing: who reads the gate issue after a merge) is a process question for testing-planner and the owner and is NOT closed by this.
+- Evidence: rpg-designer's final K4/K5 read (.claude/handover/drafts/rpg-designer-k4-k5-final-read.md, sha256 5cd36047) and rpg-planner's gate read (/mnt/data2/rpg-measure/post_3b_gate/post_3b_gate_read.md, sha256 61b38d8a). EXECUTED: the verdict lines and checkout refs of the two same-SHA runs, both 'green pass=108 fail=0 drift=0 unstable=0 stale=280 no-data=0'. INFERRED from the counts, not read per cell: 108 = 7 validity rows x 15 cells + V7 x 3 worlds, so V3 passed in 15 of 15 cells with 0 violations in both runs.
+- Limits: NOT FIXED and no change is credited. The cause of the original rows was never read. Not attributed: the worlds fork at tick 2, and #1025, #1026, #1027, 3b (#1024) and others lie between the runs that showed the rows and a6500f95e. stale=280: outcome and balance rows were not judged. Per-cell final hashes were not compared. The row may return on a different head: its known entry is removed in this change, so a returning V3 fail reads UNOWNED and the gate goes red.
+- Closed 2026-11-30 by rpg-implementer under rpg-planner's dispatch (hand-orchestrated, path reason investigation_only).
