@@ -29,4 +29,4 @@ Not unit tests: test 5 is the read of newborn 40's first decision tick in the co
 Gates at S10: tests/unit, tests/integration, tests/architecture, tests/mechanic_scenarios (S10 filter), tests/unit/engine checkpoint and digest by name, mypy, code health, import contracts.
 Kernel tests (tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py, NOT RUN): struck newborn ids 29 (on cadence) and 21 (off) both hold SAFETY_PRESSURE_RETREAT after the first tick_once at state tick 121; unstruck, neither flees; mutant: dropping the rule makes id 21 not flee.
 Before the close: STRAT-361 status must go from missing to verified (test_path set) once the tests are green; do not leave it. Divergence 2.251 and STRAT-361 are renumbered after the slot's main merge.
-Written at close: not yet; this is a pre-run plan.
+Written before the first run; moved to stored_artifacts at close (2026-11-30). Results are in the ticket's Test Summary.

@@ -8092,6 +8092,24 @@
   - combat
   - lifecycle
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS.md
+  ticket_id: TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS
+  title: A newborn that sees hostiles stands still for its first ten ticks instead
+    of fleeing, and once it flees it often doesn't get away.
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/tactical_threat.py (safety_retreat_warranted), src/ai/goals/present_threat.py,
+    src/engine/tactical_avoid.py (_retreat), src/engine/tactical.py, src/world/births.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS/test_plan.md
+  tags:
+  - lifecycle
+  - combat
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.md
   ticket_id: TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
   title: 'The replay state hash follows a declared cadence: audit runs at tick 0,
@@ -8179,21 +8197,6 @@
   tags:
   - combat
   - lifecycle
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS.md
-  ticket_id: TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS
-  title: A newborn that sees hostiles stands still for its first ten ticks instead
-    of fleeing, and once it flees it often doesn't get away.
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-29'
-  related_code_areas:
-  - src/engine/tactical_threat.py (safety_retreat_warranted), src/ai/goals/present_threat.py,
-    src/engine/tactical_avoid.py (_retreat), src/engine/tactical.py, src/world/births.py
-  artifact_files: []
-  tags:
-  - lifecycle
-  - combat
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE.md
   ticket_id: TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE

@@ -25,4 +25,4 @@ Terms below are UNCAPPED (10 perceived bodies each; the decision uses perceived_
 - Newborn 40, first state t121: 8 threats (ids 1, 2, 3, 5, 7, 8, 10, 13), terms TARGETED, CLOSING, OUTMATCHED. First changed state t131 on main: ENTITY_MOVE SAFETY_PRESSURE_RETREAT (wait 9); its t131 list has 6 threats (ids 1, 5, 7, 8, 10, 13), terms TARGETED, CLOSING.
 - On the branch, newborn 40 changes at t122 (wait 0); terms at t121 are the same as on main.
 
-Written at close: not yet; this file is a pre-implementation record.
+Written before implementation (the plan and expectations); the executed read and results were added 2026-11-30 and are dated above. Moved to stored_artifacts at close.
