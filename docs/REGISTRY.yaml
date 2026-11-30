@@ -8007,6 +8007,24 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
+  ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
+  title: A body killed in the actions phase still takes its move in the same tick,
+    so an opportunity attack kills it a second time and the killer is paid twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/pipeline_phases/movement.py (:245-247, :285-297), src/engine/movement.py
+    (:530-550), src/core/conservation.py (:205-216)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK.md
   ticket_id: TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK
   title: 'A resolved kill is lost when the victim also has an action that same tick:
@@ -8023,6 +8041,25 @@
   tags:
   - combat
   - lifecycle
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.md
+  ticket_id: TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
+  title: 'The replay state hash follows a declared cadence: audit runs at tick 0,
+    every 100 ticks and the end; live runs at the end only; every tick is a switch,
+    off by default'
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/kernel.py (_tick_once_inner, _phase_persistence), src/engine/checkpoint.py
+  - src/config/profiles.py, src/perf/benchmark_record.py (profile_hash)
+  - tests/unit/engine, tests/unit/perf, tools/rpg_measure/replay_digest_*
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE/owner_decision_2026-11-29.md
+  - agent-working/stored_artifacts/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE/test_plan.md
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES.md
   ticket_id: TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES
@@ -8051,6 +8088,37 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN.md
+  ticket_id: TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN
+  title: A body killed earlier in the actions pass takes no turn and records no rejection
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/pipeline_phases/actions.py (:236-:290)
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
+  ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
+  title: A body killed in the actions phase still takes its move in the same tick,
+    so an opportunity attack kills it a second time and the killer is paid twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/pipeline_phases/movement.py (:245-247, :285-297), src/engine/movement.py
+    (:530-550), src/core/conservation.py (:205-216)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED.md
   ticket_id: TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED
   title: A goblin in crowded_frontier (seed 46, entity 25) starves at t2635 with FORAGE,
@@ -8063,6 +8131,21 @@
     src/engine/service_admission.py, src/observability/starvation_record.py
   artifact_files: []
   tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD.md
+  ticket_id: TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD
+  title: A hard-law flag fires on a second death transition or a second kill reward
+    for the same victim
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/observability/hard_law_monitor.py, src/core/conservation.py (:205-216), src/engine/kernel.py
+    (post-commit)
+  artifact_files: []
+  tags:
+  - combat
   - lifecycle
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS.md
@@ -8079,6 +8162,25 @@
   tags:
   - lifecycle
   - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE.md
+  ticket_id: TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE
+  title: 'The replay of a run that adds an entity is not byte-reproducible: the added
+    entity''s live timeline (random event id, wall-clock times) is written into the
+    chunk'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/core/updates.py (StateUpdate.replay_form)
+  - src/core/state.py (EntityState.timeline)
+  - src/engine/kernel.py, src/engine/replay_manager.py, src/engine/replay_sink.py
+  - src/observability/events.py, src/observability/entity_timeline.py
+  - tests/unit/engine/test_replay_chunks_are_reproducible.py
+  artifact_files: []
+  tags:
+  - determinism
+  - observability
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG.md
   ticket_id: TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG
