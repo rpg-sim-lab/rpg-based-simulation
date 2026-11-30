@@ -322,7 +322,8 @@ def test_wider_scope_numbers_pinned():
     # 398 -> 399 on 2026-11-28 (TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT, rpg-planner ruling, from the check's own output): +src/content/perception_settings.py (the gate's calibration accessor, bound to sense_gated_detection); none removed
     # 388 -> 391 on 2026-11-28 (TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION, rpg-planner ruling, from the check's own output): +src/engine/perceived_neighbours.py, +src/ai/goals/perceived_view.py (both bound to sense_gated_detection) and +src/engine/engagement_hold.py (bound to tactical_decision); none removed
     # 399 -> 402 on 2026-11-29 (merge of main 001ba6538 into TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION; from the check's own output: main's 399 plus this branch's three new scope files, 388 -> 391 above; a PIN update, rpg-planner ruling at the S7 review)
-    assert wider["scope_files"] == 402
+    # 402 -> 403 on 2026-11-30 (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON; owner #715 7271329042, ask m1close/spawn_tile_ceiling_raise_owner_ask.md 1c9d800a): +src/core/standable_tile.py (the one standable-tile test, moved out of src/engine/legality.py; one public function, no class, so it adds no unbound mechanism-shaped candidate); none removed
+    assert wider["scope_files"] == 403
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
