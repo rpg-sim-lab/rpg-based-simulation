@@ -44,6 +44,7 @@ Filed by rpg-planner on 2026-12-01, "to reproduce", on rpg-designer's finding (d
 - The repro is executed and recorded per row; if it doesn't repeat, closed with the line that prevents it.
 
 ## Related Tickets
+- TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD, TCK-20261109-RESOLVE-ATTACK-IS-CALLED-TWICE-PER-TICK-FOR-ONE-HIT-AND-ONLY-ONE-RESULT-REACHES-HP
 - TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP (found reading its Z2 counter)
 - overlap scan: search_docs (durability twice, trust boundary strip, quest double count): no open ticket; TCK-20260501-PH8-DURABILITY-CRAFTING and TCK-20260808-ENTITY-EQUIPMENT-OBSERVABILITY-GAP are done and don't cover it.
 
@@ -66,6 +67,7 @@ None.
 ## Approach
 ## Revert Path
 ## Implementation Notes
+- 2026-12-01: designer's service ruling (drafts/rpg-designer-act-proposal-services-paid-twice-ruling.md, 95023cce): INTERACT, EAT carried and inn, REST and REPAIR are doubled by this cause; the owner decides (ask m1close/services_paid_twice_owner_ask.md) whether the strip also drops resource_transfers and interaction. Linked: TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD and TCK-20261109-RESOLVE-ATTACK-IS-CALLED-TWICE-PER-TICK-FOR-ONE-HIT-AND-ONLY-ONE-RESULT-REACHES-HP (no duplicate filed). BLOCKER before code for transfers: which copy of SELL survives, WORK at its paying tick, corpse meal, reader grep; P6 in the own job.
 - 2026-12-01: V1/V2 (executed by lane A, S9 #715 7287181288; script 1d01d903, out bfa7930d; frontier_living_world s42, one body, one tick): INTERACT progress +2; EAT carried eats 2 rations (hunger -59.95), 2 CARRIED_FOOD intents accepted; EAT at an inn charges 10 (2 x 5) and adds to the building 10; REST charges 20 (2 x 10); REPAIR charges 60 (2 x 30), durability 40 to 100; no transaction_id anywhere and no IDEMPOTENCY_VIOLATION. SELL single. SLEEP and WORK show no resolver intent (their changes are read from the dumps and not interpreted). A doubled payment goes to the owner before any change (the lead's condition); the designer rules first.
 - 2026-12-01: OWNER: M1, after both death fixes land and before item 4's reader slices (#715 7286920627, ask b4cd03e6; the ask was then reworded by the designer to 47887af8 with no option or fact changed). One commit in trust.py (ENTITY_ACT allowlist strip); the kept/dropped table in the plan first, a reader of a dropped field = STOP to the designer; measures P1-P4 and L1; a repin is a new owner ask.
 - 2026-12-01: addendum rows (executed by lane A, S9 #715 7286877375; script 30c827ef, out f190684b, registry restored): CAUSE AS READ. S5' (cooldown patched to 0): the skill lands (victim 1000 to 972, wear -2.0). S6' (cooldown just ended): refused SKILL_ON_COOLDOWN, wear -1.0, stamina 100 to 90. So a ready skill is refused by its own proposal's cooldown.
