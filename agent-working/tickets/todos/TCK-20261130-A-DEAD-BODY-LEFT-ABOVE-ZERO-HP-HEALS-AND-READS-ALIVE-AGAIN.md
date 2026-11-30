@@ -71,6 +71,7 @@ Filed by rpg-planner on 2026-11-30, HARD (death authority; own ticket by rpg-des
 ## Approach
 ## Revert Path
 ## Implementation Notes
+- 2026-11-30: rpg-designer ruling (drafts/rpg-designer-dead-body-heals-ruling.md): HARD, own branch, after the zero-hp branch, both before item 4 slice 1. Fix: (a) apply.py passive branch: a body with combat.alive False gets no heal, no drain and no alive rewrite; (b) patches.py:430 with alive_set None: alive = stored alive and new_hp > 0, only after a row shows it on main (a bare hp_delta on a dead body at hp 1). hp > 0 while dead is class B, post-M1. A second hard-law id (death record with combat.alive True, checked before the monitor's inactive skip) goes in this branch. Tests, mutants, own job R1-R3 are in the file.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
