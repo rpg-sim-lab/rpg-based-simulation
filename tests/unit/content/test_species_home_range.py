@@ -45,6 +45,16 @@ def test_the_declared_table_by_relations(repo):
     assert ranges["wolf"] == ranges["goblin"] == ranges["orc"] == "medium"  # pack and camp kinds
     assert ranges["small_plant_eater"] == "large"  # a grazer
     assert ranges["spider"] == "small"
+    assert ranges["troll"] == "medium" and ranges["slime"] == ranges["spirit"] == "small"  # a territorial, hungry or place-guarding kind keeps ground
+    assert ranges["lizardfolk"] == ranges["dragonkin"] == ranges["undead"] == "none"  # settlement, duty or purpose-bound kinds
+
+
+def test_every_species_with_a_territorial_drive_keeps_a_home(repo):
+    """The designer's generic row (ruling 32162754): a kind whose drive is `territorial_predator` has a home_range other than none."""
+    drives = {sid: s.drive_profile for sid, s in repo.species.items()}
+    territorial = [sid for sid, d in drives.items() if d == "territorial_predator"]
+    assert territorial, "non-vacuity: the catalog has territorial kinds"
+    assert all(repo.species[sid].home_range != "none" for sid in territorial), territorial
 
 
 def test_a_value_outside_the_vocabulary_is_refused_at_load(repo):

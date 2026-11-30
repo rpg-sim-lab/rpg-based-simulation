@@ -18,3 +18,9 @@ Written by rpg-implementer, 2026-12-01 (after the first draft, before any run). 
 5. Docs: divergence 2.257 (Bug-free feature: Stabilized/Intentional), KNOW-05/ID data docs and the places doc line when slice 1 lands; no parity row (no behaviour).
 Result to run later (host): the state hash on the three gate worlds s42 moves only by navigation.home_position of the homed bodies; the F1-F8 counts are unchanged for slice 0.
 Revert: remove the field, the data, the gap line and the two placement writes.
+
+## Designer ruling 32162754 (2026-12-01)
+- Values: troll medium; slime and spirit small; the other 11 as written (people, lizardfolk, dragonkin, undead none; wolf, goblin, orc medium; spider small; small_plant_eater large). A generic test row: every species with drive territorial_predator keeps a home.
+- Slice 1 must NOT read "has a home range" as `leash_radius > 0` (with leash 0 that is false for every placed body and the seed would be empty): its seed reads the kind's band (the tiles table) and `home_position`.
+- No pack species gap: data/content/living/species.yaml is the only file declaring species (grep body_model: over data/ finds only it), and it declares home_range for all 14.
+- Pre-registered hash read (gate worlds x s42, run later on the host): G1 the canonical state with navigation.home_position dropped from every body equals BASE every compared tick (HARD; first differing tick and path otherwise); G2 the bodies with a home_position BASE lacks = the bodies whose kind's range is not none, from placement and archetype spawn, newborns and risen 0; G3 leash_radius differs on 0 bodies. urban_political (only village and road archetypes) has no homed body: its state hash must NOT move (STOP if it does). A moved pin passes only if G1 to G3 hold for its world: one cause, one owner ask listing the pins; the catalog fingerprint pins are listed separately (content, not state).

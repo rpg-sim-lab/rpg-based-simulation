@@ -242,7 +242,7 @@
   compatible_roles: ["brute", "leader"]
   power: "large"
   wits: "small"
-  home_range: "none"
+  home_range: "medium"
 
 # STATE: ADDITIONAL
 - id: "lizardfolk"
@@ -313,7 +313,7 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
-  home_range: "none"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 - id: "spirit"
@@ -333,7 +333,7 @@
   compatible_roles: ["guardian", "healer", "leader"]
   power: "medium"
   wits: "medium"
-  home_range: "none"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 # Decision 45 (generic, decision 50): a small wild creature that eats plants. Properties only: it is edible to meat diets by its body model and is
