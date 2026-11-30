@@ -54,7 +54,7 @@ def _monster(pos, targeting=None, from_pos=None):
     if targeting is not None:
         m = replace(m, task=replace(m.task, payload={"target_id": targeting}))
     if from_pos is not None:
-        m = replace(m, navigation=replace(m.navigation, last_position=(float(from_pos[0]), float(from_pos[1]))))
+        m = replace(m, navigation=replace(m.navigation, last_position=(float(from_pos[0]), float(from_pos[1])), last_moved_tick=499))  # the step is dated the tick before the 500 these states read at: closing is an act only while recent
     return m
 
 

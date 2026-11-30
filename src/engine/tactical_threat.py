@@ -21,6 +21,7 @@ from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.state import EntityState
 from src.domains.combat_engagement.power import apparent_power
+from src.engine.engagement_hold import closing_recent_ticks
 from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.engine.starvation import STARVING_LINE
 
@@ -106,15 +107,20 @@ def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState
     return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles, tick))
 
 
-def closed_the_distance(other: EntityState, subject: EntityState) -> bool:
-    """True when ``other``'s last step closed the distance to ``subject`` and it stands within ``THREAT_RANGE`` (typed ``last_position``; what any observer sees of a body coming closer; the
-    same bound as the CLOSING term, so a passer-by far off is not coming for the subject). It reads no task, target or mode of
-    ``other``: a body's intent is not observable (PERC-02)."""
+def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional[int]) -> bool:
+    """True when ``other``'s last step closed the distance to ``subject``, it stands within ``THREAT_RANGE``, and that step is RECENT: ``other`` moved within ``closing_recent_ticks`` ticks of ``tick``
+    (typed ``last_position`` and ``navigation.last_moved_tick``; what any observer sees of a body coming closer; the same bound as the CLOSING term, so a passer-by far off is not coming for the
+    subject). Closing is an act only while recent: a body that closed and then stands still or sleeps stops acting (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP;
+    divergence 2.211 as amended). ``tick`` is required (no default, so a caller cannot forget it); None, or a body that never stepped (``last_moved_tick`` None, e.g. restored from a checkpoint
+    that predates the field), reads not closing. It reads no task, target or mode of ``other``: a body's intent is not observable (PERC-02)."""
+    moved = other.navigation.last_moved_tick
     previous = other.navigation.last_position
-    if previous is None:
+    if tick is None or moved is None or previous is None:
         return False
     distance_now = _distance(subject, other.navigation.position)
-    return distance_now <= THREAT_RANGE and distance_now < _distance(subject, previous)
+    if not (distance_now <= THREAT_RANGE and distance_now < _distance(subject, previous)):  # the geometry first: the settings read below happens only for a body that did close
+        return False
+    return 0 <= tick - moved <= closing_recent_ticks()
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
@@ -147,16 +153,16 @@ def attacked_me_recently(hostile: EntityState, subject: EntityState, tick: int, 
 
 
 def hostile_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
-    """True when `hostile` acts on `subject` by what the subject can observe: its last step closed the distance, or it hit the subject within the window (PERC-02b: the hostile's task is
-    never read). A hostile that stands still and has not struck is not acting on the subject yet, adjacent or not (the known limit, divergence 2.211)."""
-    return closed_the_distance(hostile, subject) or _hit_acts_on(hostile, subject, tick)
+    """True when `hostile` acts on `subject` by what the subject can observe: its last step closed the distance within `closing_recent_ticks`, or it hit the subject within the window (PERC-02b: the hostile's task is
+    never read). A hostile that stands still and has not struck is not acting on the subject yet, adjacent or not, and one that closed and has stood or slept longer than the window stops acting (the known limit, divergence 2.211)."""
+    return closed_the_distance(hostile, subject, tick) or _hit_acts_on(hostile, subject, tick)
 
 
 def coming_for(other: EntityState, entity: EntityState, tick: Optional[int] = None) -> bool:
-    """True when ``other`` is coming for ``entity`` by what ``entity`` can observe: ``other``'s last step closed the distance to it, or ``other`` hit it within
-    ``ATTACKED_RECENTLY_WINDOW_TICKS`` (the typed hit record). With no ``tick`` only the closing half reads. The one predicate of 'coming for me' (appraisal THREATENING, the
+    """True when ``other`` is coming for ``entity`` by what ``entity`` can observe: ``other``'s last step closed the distance to it within ``closing_recent_ticks``, or ``other`` hit it within
+    ``ATTACKED_RECENTLY_WINDOW_TICKS`` (the typed hit record). With no ``tick`` neither half reads (False). The one predicate of 'coming for me' (appraisal THREATENING, the
     TARGETED term); it reads no task, target or movement mode of ``other``."""
-    return closed_the_distance(other, entity) or (tick is not None and attacked_me_recently(other, entity, tick))
+    return closed_the_distance(other, entity, tick) or (tick is not None and attacked_me_recently(other, entity, tick))
 
 
 def need_yields(entity: EntityState, hostiles: Sequence[EntityState], tick: int) -> bool:

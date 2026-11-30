@@ -73,6 +73,8 @@ The merchant never reacted before contact. The brain runs only at the strategic 
 - Is the wake costed per perceived hostile? Bound it the same way the adjacency wake is bounded.
 
 ## Implementation Notes
+2026-11-30, 8 FC-3 rows (rpg-designer, drafts/rpg-designer-3b-stage1-followup-read.md e05d6a4a; EXECUTED on FIX a6500f95e, s42, 5000 t, stage 1 follow-up S9 #715 7272400504; recorded by rpg-planner, the parking unchanged): the victim was hit 3 times or more in 30 t by an adjacent perceived body, had no task at the last hit (NO_TASK), and 0 decide updates. crowded_frontier subjects 17, 15, 14, 29; frontier_living_world 24, 6, 17, 26; urban_political 0. All 8 begin with a stored ATTACK that is gone by the last hit (7 rows) or the last two. Cause INFERRED: the attack ends between brain ticks and the body waits for its 10 t cadence; an adjacent ENGAGED hostile doesn't wake it and a hit wakes nobody. Bounded (<= 9 t). It predates 3b by the code path (`_is_woken` identical on BASE), not run on BASE. The other 41 FC-3 rows are FIGHTING (a stored ATTACK at all three hits): not findings.
+
 2026-11-30 (rpg-designer, 7b668cf8; recorded by rpg-planner, the parking unchanged):
 - Second witness for the cadence wait: newborns 39 and 40 on the two births worlds first decided at their first cadence tick after birth (waits 0, 9, 0, 9 ticks), three of the four choosing SAFETY_PRESSURE_RETREAT at once, with a hostile at Manhattan 2 to 3. Executed recount of pre-3b traces. The born-body wake itself is TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS (R2).
 - Wording: the design's "task is INTERCEPT/PURSUE" can't be used after PERC-02b (3b, #1024), which forbids reading the other body's task. It must become the observable `coming_for`.

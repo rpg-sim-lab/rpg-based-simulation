@@ -7,8 +7,13 @@
 # It must be at least ceil(ATTACK_READINESS_COST / (DEFAULT_READINESS_SPEED x the smallest weakened recovery scale)) + 1 = ceil(100 / (10 x 0.5)) + 1 = 21: the longest interval between the blows of a
 # default-speed attacker that is weakened by hunger or lost sleep. The engine REFUSES a lower value at load (src/engine/engagement_hold.py), naming the constants.
 # Known limit: a slower attacker (levelled with agility below 5, readiness_speed down to its floor of 1) can still give a between-blows step; follow-up (D), the observed blow interval.
+#
+# closing_recent_ticks: how many ticks after a body's last move its closing step still counts as an act (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP; divergence
+# 2.211 as amended). A hostile whose last step closed the distance acts on the subject only while it moved within this many ticks (`navigation.last_moved_tick`); a body that closed and then stands still or
+# sleeps stops acting. 10 equals the brain cadence (NEED_WAKE_CADENCE) and the hit window (ATTACKED_RECENTLY_WINDOW_TICKS). An integer >= 1, checked at load (src/engine/engagement_hold.py).
 - id: "engagement_settings"
   display_name: "Engagement settings"
   description: "The engagement hold: how long a hit keeps two bodies engaged"
   schema_version: "engagementsettings.v1"
   engagement_hold_ticks: 21
+  closing_recent_ticks: 10

@@ -183,7 +183,7 @@ def test_a_hurt_subject_with_a_closing_hostile_adopts_a_retreat():
     """By day (PERC-02b: the hostile has to be perceived; at night a baseline body does not see a still hostile two tiles off), the foe's last step closed the distance."""
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=20)
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 12.0))
-    foe = replace(foe, navigation=replace(foe.navigation, last_position=(10.0, 13.0)))
+    foe = replace(foe, navigation=replace(foe.navigation, last_position=(10.0, 13.0), last_moved_tick=TICK - 1))  # the step is dated the tick before the one read: closing is an act only while recent
     assert GoalKind.COMBAT_RETREAT in _projects_adopted(hero, foe, world_time=DAY_WORLD_TIME)
 
 
