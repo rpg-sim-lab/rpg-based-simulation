@@ -8102,6 +8102,23 @@
   - combat
   - lifecycle
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP.md
+  ticket_id: TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP
+  title: A hostile that stepped closer once and then stands still or sleeps within
+    4 tiles keeps "acting on" the subject for as long as neither moves, so a pressing
+    need can be held back, the wake is skipped and the pair counts as engaged
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/tactical_threat.py (closed_the_distance, coming_for, hostile_acts_on,
+    need_yields), src/engine/hostility.py (is_engaged), src/engine/appraisal.py, src/engine/engagement_hold.py
+    (the data value's neighbour), data/content/strategy/engagement_settings.yaml
+  artifact_files: []
+  tags:
+  - cognition
+  - combat
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT.md
   ticket_id: TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT
   title: '''Coming for me'' reads one closing step as intent; consider repeated closing,
