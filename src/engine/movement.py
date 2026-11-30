@@ -183,7 +183,6 @@ def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityS
             )
 
 
-
 class MovementSystem:
     """ Authoritative handler for grid-based movement in V2. """
 
@@ -430,7 +429,7 @@ class MovementSystem:
         entity: EntityState,
         target_pos: Tuple[float, float],
         mode: MovementMode = MovementMode.WANDER,
-        sliding: Optional["SlidingTick"] = None,
+        sliding: Optional[SlidingTick] = None,
     ) -> Dict[int, EntityUpdate]:
         """Evaluate a move intent (`_resolve_move_ladder`) and note, in the same update, that the body is ARRIVED at its stored target (ruling 476631fe, owner #715 7130852946: "arrived this attempt").
         The arrival is measured from the position the body holds BEFORE the step (never from the proposed step: occupancy can reject the move yet keep the navigation update), against the walk's own nav target
@@ -449,7 +448,7 @@ class MovementSystem:
         entity: EntityState,
         target_pos: Tuple[float, float],
         mode: MovementMode = MovementMode.WANDER,
-        sliding: Optional["SlidingTick"] = None,
+        sliding: Optional[SlidingTick] = None,
     ) -> Dict[int, EntityUpdate]:
         """
         Evaluate a move intent and produce an authoritative update dictionary.
