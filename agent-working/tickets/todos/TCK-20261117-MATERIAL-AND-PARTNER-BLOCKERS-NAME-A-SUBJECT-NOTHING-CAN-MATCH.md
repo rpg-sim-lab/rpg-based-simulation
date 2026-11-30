@@ -62,6 +62,7 @@ rpg-designer ruled these OUT of the churn fix: with its merge, typed timeout and
 ## Implementation Notes
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: bounded since the churn fix (typed timeout plus back-off); a real bug, but not liveness.
 - Filed by rpg-planner on rpg-designer's ruling (2026-11-17).
+- 2026-11-30, rpg-designer ruling (drafts/rpg-designer-no-partner-blocker-ruling.md, 72a43c47; owner #715 7277785508 item 1, ruling only, no code): a real bug, not HARD by itself; its partner half is the same writer as TCK-20261101, so one measure decides both; the material half stays as filed. **Correction to the 2026-11-25 reason above, by the designer:** "bounded since the churn fix" is wrong for the partner family: the back-off is kept per blocker id and this writer makes a new id each tick. The classification rests on the measure in TCK-20261101; the owner's hold on cognition items stands.
 
 ## Test Summary
 

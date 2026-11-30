@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE
-phase: open
+phase: done
 date: 2026-11-30
 tags: [combat, lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 A body killed earlier in the tick may still make interaction progress at a node, ground item or corpse, so it may be paid items or a corpse may be looted twice
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -68,6 +68,9 @@ Overlap scan: search_docs (dead body killed this tick, interaction routing, paid
 - docs/mechanics/02_combat_laws.md (Death; A Kill Is Final Within The Tick), docs/mechanics/03_economic_laws.md (atomic conservation), docs/guidelines/intentional_divergences.md 2.230, 2.231
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE/ (plan.md, investigation.md, test_plan.md: written at close)
+- .claude/handover/drafts/rpg-designer-class-a-repro-rulings.md (4487548b), rpg-designer-kill-final-within-tick-ruling.md (18ce869c)
+- Evidence: scripts (scratch, not in main; /mnt/data2/rpg-measure/kill_final_repro/): _common.py 784436d043a54a9b…, kill_final_interaction_repro.py 24895c5c196df375…, kill_final_paid_information_repro.py 23cd5f44ce18ef61…; outputs out_interaction.json 38b609b8b37c6889…, out_paid_information.json b633a3514a6fa6c1… (run by rpg-implementer on a detached worktree of main 6d7b8f93c, gate rc 0, rc 0, 3G cap, no pytest)
 - .claude/handover/drafts/rpg-designer-kill-final-within-tick-ruling.md (18ce869c)
 
 ## Related Code Areas
@@ -81,9 +84,19 @@ Overlap scan: search_docs (dead body killed this tick, interaction routing, paid
 - No new state expected. The guard reads the existing merged EntityUpdate.
 
 ## Implementation Notes
+Executed, not fixed. A scripted tick at phase level (rows A, B, C) and a real pipeline row (D, `AuthoritativeApplyPipeline.refine` then `ApplyPath.apply_generation`, a real lethal ENTITY_ACT ATTACK) on main 6d7b8f93c. Each ResourceTransferIntent was recorded with its construction file:line.
+Finding: a body killed this tick by a hit that stays under Law 159's reset (damage under 10 and under 5% of max hp; the real hit in row D was 4 on hp 1) still completes its interaction: `InteractionSystem.enforce` (src/engine/interaction.py:192) builds the NODE transfer from the tick-start state. It is applied: node charges 3 to 2, the herb lands on the corpse with the dead body's gold 7 (coin 7 to 7). One transfer, one destination, one KILL_REWARD (src/engine/combat.py:222): no double. Row B (damage 50 on hp 40) resets the interaction (Law 159) and builds nothing. The living control (C, DC) is the same harvest, so the script is not dead.
+Designer ruling 4487548b: REPRODUCES as an act, no double: the ticket's HARD (A) tag is re-tagged (B), post-M1, no src change now; the one-line skip by the #1027 pattern rides in TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN (Scope item 5).
+NOT executed: the GROUND_ITEM, CORPSE and CHEST rows (the same code path in interaction.py; a chest also writes its cooldown). That a corpse may be looted twice is not shown (the source depletes through the one resolver).
 
 ## Test Summary
+Result: no test run for this ticket (no code changed); the executed repro is the evidence: row A emitted True / resolved True / applied changed; row B emitted False; row C (living control) emitted True / applied changed; row D (real attack, hp 1) two intents built (combat.py:222 KILL_REWARD, interaction.py:192 harvest), applied: body dead, corpse herb 1 gold 7, node 3 to 2, gold 7 to 7, no duplication or loss; row DC (non-lethal hit) the same harvest on the living body. 0 failed.
+Executed by rpg-implementer, 2026-11-30, host gate rc 0 before each script; scripts (scratch, not in main; /mnt/data2/rpg-measure/kill_final_repro/): _common.py 784436d043a54a9b…, kill_final_interaction_repro.py 24895c5c196df375…, kill_final_paid_information_repro.py 23cd5f44ce18ef61…; outputs out_interaction.json 38b609b8b37c6889…, out_paid_information.json b633a3514a6fa6c1… (run by rpg-implementer on a detached worktree of main 6d7b8f93c, gate rc 0, rc 0, 3G cap, no pytest).
+Gaps: the repro is a constructed scenario (one body, one node); the GROUND_ITEM, CORPSE and CHEST rows were not run.
 
 ## Files Changed
+- docs: docs/guidelines/intentional_divergences.md (2.231 Disclosed), docs/mechanics/02_combat_laws.md (the within-tick law paragraph), docs/engine/known_limitations.md
+- agent-working: this ticket, the other closed ticket, their stored artifacts, monitoring shards, REGISTRY. No src, no tests, no data.
 
 ## Completion Summary
+Closed as a finding, not a HARD: a body killed this tick by a hit under Law 159's reset still completes its harvest in that tick (executed on main 6d7b8f93c, row D). The item lands on the corpse, coin and the kill reward are unchanged: an act, no double. Re-tagged (A) to (B), post-M1. The one-line skip rides in TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN (Scope item 5). Docs: 2.231, ch02 and known_limitations record it. Known gaps: GROUND_ITEM, CORPSE and CHEST rows not run; a constructed scenario, not a corpus run; the threshold window is small (a hit under Law 159's reset).
