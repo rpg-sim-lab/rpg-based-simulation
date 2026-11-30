@@ -51,6 +51,7 @@ from typing import Callable, Dict, List, NamedTuple, Optional
 
 try:
     from tools.validate_frontmatter import extract_frontmatter
+    from tools.ticket_field_values import strip_block_comments
     from tools.generate_registry import parse_body_section, _strip_frontmatter
     from tools.delivery.pr_status import CommandResult, default_run_command
     from tools.delivery.pr_body_lint import LIFECYCLE_LINE, find_attribution
@@ -63,6 +64,7 @@ except ImportError:
     if str(_TOOLS_DIR / "delivery") not in sys.path:
         sys.path.insert(0, str(_TOOLS_DIR / "delivery"))
     from validate_frontmatter import extract_frontmatter  # noqa: E402
+    from ticket_field_values import strip_block_comments  # noqa: E402
     from generate_registry import parse_body_section, _strip_frontmatter  # noqa: E402
     from pr_status import CommandResult, default_run_command  # noqa: E402
     from pr_body_lint import LIFECYCLE_LINE, find_attribution  # noqa: E402
@@ -473,19 +475,6 @@ def touches_src(files: Optional[list]) -> Optional[bool]:
     return any(f.startswith("src/") for f in files)
 
 
-def render_lifecycle_lines(tickets: list, src_changed: Optional[bool]) -> list:
-    """One `- Durable state, lifecycle and clocks: <ticket>: <text>` Verification line per ticket
-    (TCK-20261118-REQUIRED-DURABLE-STATE-LIFECYCLE-CLOCKS-SECTION-IN-TICKETS-AND-PR-BODIES). A branch whose diff touches no
-    `src/` renders `N/A: no src change` for every ticket itself, so the line never fails a docs-only or tooling-only PR;
-    otherwise each ticket's own section text is collapsed to one line (the full text stays in the ticket). One line per
-    ticket, not nested bullets, so it cannot be mistaken for a Known gaps entry."""
-    lines = []
-    for t in tickets:
-        text = NO_SRC_NA if src_changed is False else (_collapse_whitespace(t.get("lifecycle_section", "")) or NOT_RECORDED)
-        lines.append(f"{LIFECYCLE_LINE} {t['ticket_id']}: {text}")
-    return lines
-
-
 GOVERNING_LIMIT = (
     "This list is computed from the PR's own code (`tools/sessions/classify.py`, `tools/delivery/pr_render.py`), so a PR "
     "that edits those controls it. `.github/` changes are still checked on GitHub's files tab (plan section 28a)."
@@ -526,7 +515,7 @@ class Filler(NamedTuple):
     per_ticket: bool = False  # True: fn(ticket, ctx) per ticket, capped, one block per ticket; False: fn(ctx) once
     list_style: bool = False  # several tickets: a `**id**:` header line, then the lines (vs `**id**: text` inline)
     source: str = ""  # the ticket section a cut points to
-    keep_tail: bool = False  # a cut keeps the last line (the `Leaves out:` line)
+    keep_tail: str = ""  # a cut keeps the last line when it starts with this prefix
     heading: Optional[str] = None  # an optional section that writes its own heading (fn output includes it)
     extra: Optional[Callable] = None  # PR-level lines after the ticket blocks, outside the cap
     uncapped: Optional[Callable] = None  # fn(ticket, ctx, rendered_lines): per-ticket lines after the cap, outside it
@@ -557,11 +546,12 @@ def _strip_fences(text: str) -> str:
 
 
 def _normalise_lines(text: str) -> list:
-    """The logical lines of `text`: fences stripped, whitespace collapsed inside each line, blank lines dropped. Lines are
+    """The logical lines of `text`: fences, then line-start HTML comments (so a cut can never leave one open), stripped,
+    whitespace collapsed inside each line, blank lines dropped. Lines are
     never re-wrapped in the output (a wrapped continuation could start with `- `, `1. `, `| ` or `> ` and corrupt the markdown);
     `_line_cost` only counts how many `WRAP_WIDTH` lines one would take."""
     lines = []
-    for raw in _strip_fences(text).splitlines():
+    for raw in strip_block_comments(_strip_fences(text)).splitlines():
         line = re.sub(r"[ \t]+", " ", raw.strip())
         if line:
             lines.append(line)
@@ -610,11 +600,17 @@ def _ticket_path(ticket: dict) -> str:
     return posix(Path(ticket["path"]))
 
 
+def _field(ticket: dict, key: str) -> str:
+    """The ticket field, or "" when it holds nothing but line-start HTML comments."""
+    value = ticket.get(key) or ""
+    return value if strip_block_comments(value).strip() else ""
+
+
 def _summary_filler(ticket: dict, ctx: dict) -> str:
-    return _first_paragraph(ticket.get("completion_summary", "")) or _collapse_whitespace(ticket.get("title", "")) or NONE_RECORDED
+    return _first_paragraph(strip_block_comments(ticket.get("completion_summary", "")).strip()) or _collapse_whitespace(ticket.get("title", "")) or NONE_RECORDED
 
 
-_ROOT_CAUSE_HEADING_RE = re.compile(r"(?i)^(#+)\s.*root cause")
+_ROOT_CAUSE_HEADING_RE = re.compile(r"(?i)^(##+)\s.*root cause")  # level 2 or deeper: an H1 title is the whole file
 
 
 def _investigation_root_cause(ticket: dict, ctx: dict) -> Optional[tuple]:
@@ -643,7 +639,7 @@ def _investigation_root_cause(ticket: dict, ctx: dict) -> Optional[tuple]:
 
 
 def _problem_filler(ticket: dict, ctx: dict):
-    if ticket.get("problem"):
+    if _field(ticket, "problem"):
         return ticket["problem"]
     return _investigation_root_cause(ticket, ctx) or NONE_RECORDED
 
@@ -660,7 +656,7 @@ def _leaves_out(out_of_scope: str) -> str:
 
 
 def _approach_filler(ticket: dict, ctx: dict) -> str:
-    text = ticket.get("approach") or NONE_RECORDED
+    text = _field(ticket, "approach") or NONE_RECORDED
     tail = _leaves_out(ticket.get("out_of_scope", ""))
     return f"{text}\n{tail}" if tail else text
 
@@ -670,7 +666,7 @@ _PARITY_ID_RE = re.compile(r"\b[A-Z]{2,6}-\d{3}\b")
 
 def _behaviour_change_filler(ticket: dict, ctx: dict) -> str:
     src_changed = ctx.get("src_changed")
-    life = NO_SRC_NA if src_changed is False else (_collapse_whitespace(ticket.get("lifecycle_section", "")) or NOT_RECORDED)
+    life = NO_SRC_NA if src_changed is False else (_collapse_whitespace(strip_block_comments(ticket.get("lifecycle_section", ""))) or NOT_RECORDED)
     lifecycle = textwrap.shorten(f"{LIFECYCLE_LINE} {ticket['ticket_id']}: {life}", WRAP_WIDTH, placeholder="\u2026")
     lines = [lifecycle, f"- src: {'unknown' if src_changed is None else 'yes' if src_changed else 'no'}"]
     files_changed = ticket.get("files_changed", "")
@@ -685,10 +681,24 @@ def _behaviour_change_filler(ticket: dict, ctx: dict) -> str:
 _RECORD_PATH_RE = re.compile(r"[\w./-]+\.(?:out|log)\b")
 
 
+def _summary_lines(ticket: dict) -> list:
+    """The nonblank lines of the Test Summary, line-start HTML comments aside."""
+    return [ln.strip() for ln in strip_block_comments(ticket.get("test_summary", "")).splitlines() if ln.strip()]
+
+
+def _is_result_line(line: str) -> bool:
+    return line.lstrip("-* ").startswith("Result:")
+
+
+def _has_result_value(line: str) -> bool:
+    """A `Result:` line that states something; a bare `Result:` (counts on the lines below) does not."""
+    return _is_result_line(line) and bool(line.lstrip("-* ").removeprefix("Result:").strip())
+
+
 def _verification_filler(ticket: dict, ctx: dict) -> str:
     summary = ticket.get("test_summary", "")
-    nonblank = [ln.strip() for ln in summary.splitlines() if ln.strip()]
-    result = next((ln for ln in nonblank if ln.lstrip("-* ").startswith("Result:")), nonblank[0] if nonblank else NONE_RECORDED)
+    nonblank = _summary_lines(ticket)
+    result = next((ln for ln in nonblank if _is_result_line(ln)), nonblank[0] if nonblank else NONE_RECORDED)
     result = result.lstrip("-* ").strip()
     result = result if result.startswith("Result:") else f"Result: {result}"
     records = [_ticket_path(ticket)] + _dedup_preserve_order(_RECORD_PATH_RE.findall(summary))
@@ -745,14 +755,38 @@ def _gap_key(line: str) -> str:
     return key.removeprefix("Result:").strip().removeprefix(KNOWN_GAP_MARKER).strip()
 
 
+def _is_unshown_failure(line: str) -> bool:
+    """A nonzero `N failed` count on a line that is neither a known gap (it has its own line) nor revert evidence."""
+    if not _FAILED_COUNT_RE.search(line) or line.lstrip("-*").strip().startswith(REVERT_EVIDENCE_MARKER):
+        return False
+    return not extract_known_gaps({"test_summary": line})
+
+
+def _more_lines_pointer(ticket: dict, rendered: list) -> list:
+    """The full-text pointer, unless the cap already added one, when the Test Summary has more than one line and either the
+    `Result:` line shown (the first one) states nothing or there is none, or another line has a nonzero `N failed` count
+    that no gap line carries."""
+    lines = _summary_lines(ticket)
+    if len(lines) < 2 or any(ln.startswith("\u2026 (full text:") for ln in rendered):
+        return []
+    shown = next(filter(_is_result_line, lines), None)
+    if shown is not None and _has_result_value(shown):
+        others = list(lines)
+        others.remove(shown)
+        if not any(map(_is_unshown_failure, others)):
+            return []
+    return [f"\u2026 (full text: {_ticket_path(ticket)} ## Test Summary)"]
+
+
 def _verification_gaps(ticket: dict, ctx: dict, rendered: list) -> list:
     """One line per known gap, outside the cap, so none is dropped. A gap is skipped only when it equals the Result line as
     rendered, prefixes aside (a cut Result never does; "2 FAIL" is not hidden by "12 FAIL"). The same gap stated twice
     shows once."""
     shown = next((_gap_key(line) for line in rendered if line.startswith("- Result:")), None)
-    hidden = [gap for gap in map(_collapse_whitespace, extract_known_gaps(ticket)) if gap and _gap_key(gap) != shown]
+    hidden = [gap for gap in map(_collapse_whitespace, extract_known_gaps(ticket))
+              if gap and not (_gap_key(gap) and _gap_key(gap) == shown)]  # an empty key hides nothing
     bodies = _dedup_preserve_order([gap.removeprefix(KNOWN_GAP_MARKER).strip() for gap in hidden])
-    return [_gap_line(body).rstrip() for body in bodies]
+    return _more_lines_pointer(ticket, rendered) + [_gap_line(body).rstrip() for body in bodies]
 
 
 def _verification_extra(ctx: dict) -> list:
@@ -765,7 +799,7 @@ def _verification_extra(ctx: dict) -> list:
 
 
 def _revert_path_filler(ticket: dict, ctx: dict) -> str:
-    return ticket.get("revert_path") or NONE_RECORDED
+    return _field(ticket, "revert_path") or NONE_RECORDED
 
 
 def _tickets_table_filler(ctx: dict) -> str:
@@ -792,9 +826,9 @@ GOVERNING_HEADING = "## Governing paths touched"
 FILLERS: Dict[str, Filler] = {
     "summary": Filler(_summary_filler, per_ticket=True, source="Completion Summary"),
     "problem": Filler(_problem_filler, per_ticket=True, source="Problem"),
-    "approach": Filler(_approach_filler, per_ticket=True, source="Approach", keep_tail=True),
+    "approach": Filler(_approach_filler, per_ticket=True, source="Approach", keep_tail="Leaves out:"),
     "behaviour_change": Filler(_behaviour_change_filler, per_ticket=True, list_style=True, source=LIFECYCLE_SECTION),
-    "verification": Filler(_verification_filler, per_ticket=True, list_style=True, source="Test Summary", keep_tail=True,
+    "verification": Filler(_verification_filler, per_ticket=True, list_style=True, source="Test Summary", keep_tail="- Record:",
                            extra=_verification_extra, uncapped=_verification_gaps),
     "revert_path": Filler(_revert_path_filler, per_ticket=True, source="Revert Path"),
     "tickets_table": Filler(_tickets_table_filler),
@@ -857,7 +891,8 @@ def load_template(path: Path = _DEFAULT_TEMPLATE_PATH) -> List[Section]:
 def _ticket_block(filler: Filler, section: Section, ticket: dict, ctx: dict, multi: bool) -> list:
     produced = filler.fn(ticket, ctx)
     text, target = produced if isinstance(produced, tuple) else (produced, f"{_ticket_path(ticket)} ## {filler.source}")
-    lines = cap_lines(text, section.cap, target, filler.keep_tail)
+    keep = bool(filler.keep_tail) and (_normalise_lines(text) or [""])[-1].startswith(filler.keep_tail)
+    lines = cap_lines(text, section.cap, target, keep)
     if filler.uncapped:
         lines = lines + filler.uncapped(ticket, ctx, lines)
     if not multi:
