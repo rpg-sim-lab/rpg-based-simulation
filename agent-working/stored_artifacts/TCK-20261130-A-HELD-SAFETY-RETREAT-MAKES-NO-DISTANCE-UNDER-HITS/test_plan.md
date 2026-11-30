@@ -10,6 +10,8 @@ tags: []
 
 # Test plan
 
+Written before the work (2026-11-30, at the start of the ticket). Outcome at close: the executed read ran (class (b) for both newborns; rules (a) and (c) 0 ticks), the fix is one line in `arrived_in_area`, and the owner decisions are #715 7272971741 (pinned row) and #715 7277401976 (strict xfail on the deliberate-attacks test); see the ticket's Implementation Notes and Test Summary. Lines below that say NOT RUN were true when written.
+
 Written before the first run (2026-11-30, rpg-implementer-3); nothing run. Per the designer's ruling 9663f631. The ab05828b six splits are WITHDRAWN (rule (a): 0 ticks). tests/unit/engine/test_move_completes_on_arriving_in_its_area.py:
 1. `SAFETY_PRESSURE_RETREAT` joins the parametrized within-a-tile group: ends within a tile of its point and not three tiles away (fails on main). It is removed from the "move without an area" list, where it stood as a pinned example (owner decision #715 7272971741).
 2. Fractional point (40, 14.13): ends from (40,15), (40,14) and (41,14); does not end from (41,15) or (40,16) (fails on main).

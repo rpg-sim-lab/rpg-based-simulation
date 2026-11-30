@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS
-phase: open
+phase: done
 date: 2026-11-30
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 A safety retreat holds its tile or steps between two tiles while it's hit, instead of getting away; the cause is to be reproduced
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -63,6 +63,7 @@ Overlap scan (search_docs and graphify: retreat does not escape, flight with no 
 
 ## Related Stored Artifacts
 - .claude/handover/drafts/rpg-designer-newborn-flee-ruling.md (7b668cf8), /mnt/data2/rpg-measure/m1close/newborn_deaths_calibration_diagnosis.md (7522a687)
+- agent-working/stored_artifacts/TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS/ (plan, test_plan, investigation)
 
 ## Related Code Areas
 - src/engine/tactical.py (SAFETY_PRESSURE_RETREAT), src/engine/tactical_destinations.py (retreat_destination), src/engine/tactical_flight_guard.py, src/engine/tactical_avoid.py (_retreat)
@@ -81,7 +82,21 @@ Overlap scan (search_docs and graphify: retreat does not escape, flight with no 
 - PINNED EXPECTATION CHANGED, owner decision #715 7272971741 (ask 95d796dc; designer answer b3297d47): in tests/unit/engine/test_move_completes_on_arriving_in_its_area.py the row `SAFETY_PRESSURE_RETREAT` of `test_a_move_without_an_area_is_not_ended_by_standing_near_its_point` (listed since e5cba62c6, where it took PANIC_RETREAT's place, with no recorded reason) moves to the within-a-tile group. The row change is named in the PR body.
 
 ## Test Summary
+Result: 1 failed (tests/unit: the known flake `tests/unit/observability/test_live_anomaly_worker.py::test_worker_lifecycle_in_process`, TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN; it passes alone, 1 passed in 1.36s), 1 strict xfail added by owner decision (`test_real_campaign_episode_makes_deliberate_attacks`, #715 7277401976, 1 of 3 at seed 42), no xpass; every other chunk green. Executed (rpg-implementer-3, 2026-11-30), gate filter "not slow and not extra_slow", 3G cap, one process, on head 05a8f3a2d (main 6d7b8f93c merged; the later commits are docs only, src, data and tests byte-equal):
+- Red first (the branch's test file on main 17b1a2b19 code, scratch copy): 6 failed, 18 passed (the SAFETY_PRESSURE_RETREAT within-a-tile row; fractional point at0, at1, at2; own-tile point ends at once; both dispatchers equal for a safety retreat). On the branch: green.
+- Focus set 129 passed (the test file, test_conflict04_movement_layer, test_newborn_first_decision_through_the_kernel, test_born_body_decides_on_its_first_tick, test_engaged_adjacent_hostile_takes_no_stored_step, test_pressure_perception_consumers, test_safety_retreat_needs_present_threat). tests/unit/engine 1702 passed, 3 skipped; unit/tactical 124 passed; unit/movement 150 passed; mechanic_scenarios 149 passed, 2 xfailed.
+- tests/unit 1 failed (the flake), 11977 passed, 6 skipped; tests/integration 1148 passed, 6 skipped, 2 xfailed; tests/architecture 262 passed; checkpoint/digest 279 passed; both wiring files with -m "": 13 passed, 1 xfailed; static + mechanism registry completeness + test_generate_registry 261 passed; mypy rc=0; code health OK (3 new, 2 worse, 127 improved, 48 gone, 3366 unchanged, 5 report-only); import contracts 17 kept, 0 broken.
+- The deliberate-attacks test (executed): main gives 3 attacks, the fix gives 1 (seed 42, 70 ticks); a mutant of the fix without SAFETY_PRESSURE_RETREAT in `arrived_in_area` equals main (#1035's head) at all 70 state hashes; designer verdict EXPLAINED (385b5a03). The first differing tick is 11: body 19's held safety retreat ended on arrival at tick 10. Body 37's two attacks (ticks 23 and 63 on main) are not traced.
+- Own-job read (S9 #715 7278552742; script 973d46f3, launcher 4e5d009d unchanged; fresh archives; wrapped hash = plain hash on both arms; BRANCH e438a459, BASE fad29f9e): per newborn on the fix head, for the first held move: newborn 39 (alive to tick 181), target (40.0, 14.13), within a tile at state 126, (i) no later state of that move PASS, (ii) 3 evaluate calls from that state PASS, (iii) max 1 consecutive state within a tile PASS; newborn 40 (alive to tick 162), target (40.0, 17.50), within a tile at 124, (i) PASS, (ii) 3 calls PASS, (iii) PASS. Later moves, as the script gives them: newborn 39's second move, target (38.24, 10.0), within a tile at 166: (i) PASS, (iii) PASS, (ii) evaluate calls from that state 1 (FAIL if (ii) is counted per move; the designer rules per newborn or per move); its third move and newborn 40's later moves: (ii) NOT MEASURED (no body alive 11 ticks after), (i) and (iii) PASS. BASE bite control (main 6d7b8f93c): newborn 39 the same move held for 27 later states (i) FAIL, 1 call (ii) FAIL, 5 consecutive (iii) FAIL; newborn 40 23 later states (i) FAIL, 0 calls (ii) FAIL, 12 consecutive (iii) FAIL; both newborns reach a point on both arms. Survival is reported, not a bar (fix 181/162 ticks, main 154/147).
+- Three-world kit (af253219, signal not a bar; ARM=fix, BASE_SPY=0, s42, 5000 t): executed; the three final plain hashes are identical to FC-1's own job (crowded 997e27c2, frontier 1e0d2ccd, urban 8db460cf), the reported rows are equal to FC-1's (combat starts, deaths by cause, flee episodes by cause), tree checks before and after EQUAL, every H1 FIX/PN/PX/PH/PI row PASS, FC-1 rows 0. Not counted directly: SAFETY_PRESSURE_RETREAT arrivals in those worlds (the equal hashes say the change did not alter these worlds' states).
+- Not shown: any effect on fights in real worlds; one seed.
 
 ## Files Changed
+- src/engine/candidate_selector.py (`arrived_in_area`: SAFETY_PRESSURE_RETREAT joins the within-a-tile group; docstring).
+- tests/unit/engine/test_move_completes_on_arriving_in_its_area.py (the pinned row moved out of "move without an area", owner decision #715 7272971741; new tests: within-a-tile row, fractional point, own-tile point, both dispatchers, controls).
+- tests/integration/campaigns/test_catalog_entity_spawn_wiring.py (the strict xfail marker alone, owner decision #715 7277401976).
+- docs/guidelines/intentional_divergences.md (2.113 item (5); 2.254), docs/parity_ledger/combat_movement.yaml (COMB-345), docs/engine/contracts/tactical_contract.md, docs/engine/known_limitations.md (the deliberate-attack test line reworded; no limit line lost).
+- agent-working/tickets/todos/TCK-20261006-CAMPAIGN-EPISODE-COMBAT-TEST-RED-BECAUSE-NO-DELIBERATE-ATTACK-ONLY-OPPORTUNITY-ATTACKS.md (a dated count note, 3 to 1 at seed 42), this ticket, its stored artifacts (plan, test_plan, investigation), docs/REGISTRY.yaml.
 
 ## Completion Summary
+An arrived held safety retreat now ends within a tile of its point, as the other flights do, so the body decides again instead of standing on its point under hits (divergence 2.254, 2.113 amended, COMB-345). BEHAVIOUR CHANGE: what an arrived safety-retreat body does next changes; the own-job read passes on the fix and fails on main. Known gaps: the deliberate-attacks test is a strict xfail again (1 of 3 at seed 42; a fall from 1 to 0 is not caught while xfailed), body 37's two attacks were not traced, one seed, and no effect on fights in real worlds is shown.

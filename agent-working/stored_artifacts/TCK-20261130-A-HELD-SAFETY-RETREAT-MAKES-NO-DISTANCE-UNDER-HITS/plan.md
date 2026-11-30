@@ -10,6 +10,8 @@ tags: []
 
 # Plan: a held safety retreat makes distance, or the read says why it does not
 
+Written before the work (2026-11-30, at the start of the ticket). Outcome at close: the executed read ran (class (b) for both newborns; rules (a) and (c) 0 ticks), the fix is one line in `arrived_in_area`, and the owner decisions are #715 7272971741 (pinned row) and #715 7277401976 (strict xfail on the deliberate-attacks test); see the ticket's Implementation Notes and Test Summary. Lines below that say NOT RUN were true when written.
+
 Written before implementation (2026-11-30, rpg-implementer-3). File-only: nothing run. Branch rpg-held-retreat-makes-distance off main 56b538ac6, worktree /mnt/data2/rpg-wt/held-retreat. Sources: the ticket, designer ruling R3 (drafts/rpg-designer-newborn-flee-ruling.md, 7b668cf8), the newborn diagnosis (m1close/newborn_deaths_calibration_diagnosis.md, 7522a687).
 
 ## The two shapes (pre-3b traces, executed by the designer, not re-run on this code)
