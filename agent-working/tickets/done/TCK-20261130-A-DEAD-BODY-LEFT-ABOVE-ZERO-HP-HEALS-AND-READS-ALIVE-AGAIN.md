@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN
-phase: inprogress
+phase: done
 date: 2026-11-30
 tags: [combat, lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 A dead body left above 0 hp heals and reads combat.alive True again, with its death record still set
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -81,6 +81,25 @@ Not changed: the heal writers (town heal, level-up +20), hp 0 on death, an expli
 Revert the PR: the three guards and the new law id are independent of data and of every pin; no state shape or registry changes.
 ## Implementation Notes
 - 2026-11-30: rpg-designer ruling (drafts/rpg-designer-dead-body-heals-ruling.md): HARD, own branch, after the zero-hp branch, both before item 4 slice 1. Fix: (a) apply.py passive branch: a body with combat.alive False gets no heal, no drain and no alive rewrite; (b) patches.py:430 with alive_set None: alive = stored alive and new_hp > 0, only after a row shows it on main (a bare hp_delta on a dead body at hp 1). hp > 0 while dead is class B, post-M1. A second hard-law id (death record with combat.alive True, checked before the monitor's inactive skip) goes in this branch. Tests, mutants, own job R1-R3 are in the file.
+- 2026-11-30 close notes (rpg-implementer-3): the passive health step was extracted into `_passive_health_step` in `src/engine/apply.py` so the apply ceilings hold (a first version of the guard pushed `_compute_entity_changes` over its complexity, function-length and class-length ceilings; no baseline was raised). The designer corrected its own ruling (drafts/rpg-designer-dead-body-zero-hp-kit-review.md 5d9495bf, L1): an OLD_AGE death records the death and deactivates the body but never writes `combat.alive`, so the law excludes OLD_AGE (a narrowing of the flag the owner approved, #715 7281007424 item 2). The old-age body reading alive is filed separately (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE, post-M1).
+
+
 ## Test Summary
+Result: 1 failed (tests/unit: the known flake `tests/unit/observability/test_live_anomaly_worker.py::test_worker_lifecycle_in_process`, TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN; it is order-dependent and was named as a pre-existing red on main), 2 strict xfails in the wiring files (the held-retreat PR's marker on `test_real_campaign_episode_makes_deliberate_attacks` among them), no xpass. Every other chunk green. All runs: gate `rpg_host_gate` rc 0 first, one process at a time, 3G cap, gate filter `-m "not slow and not extra_slow"` unless `-m ""` is stated; tested head b1bd79cdf, final head 4a10bf47a adds only docs and records (src, tests, data byte-equal).
+- Red first (executed): the branch's final test file on an archive of main bb1e4a661's src: 12 failed, 10 passed (the two heal rows at max_hp 100 and 1000, the starving-drain row, the bare `hp_delta` row, the same-tick combat-update row, the law-fires row, the five every-other-cause law rows, the only-OLD_AGE-skipped row). Green on the branch: 23 passed (22 before the helper test was added).
+- Mutants on the fixed test file (executed, each restored, worktree clean): helper guard dropped 6 failed (the dead-body rows plus the helper row); OLD_AGE exclusion dropped 2 failed; `patches.py` change dropped 2 failed. Before the extraction, dropping the inline guard gave 5 failed.
+- Affected chunks: focus set 1348 passed, 1 skipped; tests/unit/engine 1724 passed, 3 skipped; combat + tactical 301 passed; movement 150 passed; tests/architecture 262 passed; mechanic_scenarios 149 passed, 2 xfailed; static + mechanism registry completeness + test_generate_registry 261 passed; mypy rc 0; import contracts 17 kept, 0 broken; code health OK (3 new, 2 worse, 130 improved, 48 gone, 3363 unchanged, 5 report-only; the first run FAILED on three `apply.py` rows of this change and was fixed by the extraction, no ceiling raised).
+- Full gate on the tested head: tests/unit 1 failed (the flake above), 12000 passed, 6 skipped; tests/integration 1148 passed, 6 skipped, 2 xfailed; checkpoint/digest by name 279 passed; both wiring files with `-m ""` 13 passed, 1 xfailed, no xpass.
+- Own job R1 to R3 (joint with lane A's Z1 to Z3, kit v2 `evidence/dead-body-zero-hp-ownjob-kit` 1ecff819, designer OK): NOT RUN at close. It is its own S9 after this close, on head 4a10bf47a; its counts will be appended to this ticket's stored investigation. R1 BASE 0 would read NOT EXERCISED.
+- Not shown: reachability of the `patches.py` hole through `refine` (two tries did not exercise it, and the living control did not level up; the direct-apply test is the evidence); whether a gate world reaches a dead body that heals (the own job counts it).
+
 ## Files Changed
+- src/engine/apply.py (`_passive_health_step`: a body with stored `combat.alive` False takes no passive heal and no starving drain; the caller keeps the fatal tick's passive cause and the lifecycle write).
+- src/engine/patches.py (`CombatPatch`: with `alive_set` None, `alive = alive and hp > 0`).
+- src/observability/hard_law_monitor.py (`_dead_body_violations`, LAW-DEAD-BODY-READS-ALIVE: a death record whose cause is not OLD_AGE with `combat.alive` True, a pass before the inactive skip).
+- tests/unit/engine/test_dead_body_takes_no_passive_heal.py (23 tests: heal rows with a living control, same-tick update, starving rows, direct bare `hp_delta` rows, the law rows including an inactive body and OLD_AGE, the helper row).
+- docs/guidelines/intentional_divergences.md (2.256), docs/parity_ledger/combat_movement.yaml (COMB-364), docs/mechanics/02_combat_laws.md (§Death), docs/observability/hard_law_monitor.md (the law's row).
+- This ticket, its stored artifacts (plan, investigation, test_plan), docs/REGISTRY.yaml, the working log and monitoring shards.
+
 ## Completion Summary
+A dead body no longer heals, drains or reads alive again (divergence 2.256, COMB-364, ch02 §Death). BEHAVIOUR CHANGE for a dead body only: a body with `combat.alive` False takes no passive heal or starving drain and is not rewritten alive; a bare positive `hp_delta` does not read it alive (an explicit `alive_set` is unchanged); a new hard law, LAW-DEAD-BODY-READS-ALIVE, flags a record with a non-OLD_AGE cause and `combat.alive` True. Living bodies' healing and starvation are unchanged (same `hp_loss` and `hp_gain` calls in the same order). Owner decision #715 7281007424 item 2; the OLD_AGE exclusion narrows the approved flag on the designer's correction (5d9495bf) and must be visible in the S10 and the PR. Known gaps: the own-job counts R1 to R3 are not yet run (their own S9); dead bodies with hp > 0 (town heal, level-up) are class B, unchanged; the old-age body reading alive is filed post-M1; reachability of the patch hole through refine is not shown.

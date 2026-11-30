@@ -10,6 +10,8 @@ tags: []
 
 # Test plan: dead body takes no passive heal
 
+Outcome at close (2026-11-30): 23 tests in the file; red first 12 failed on main's src; the mutants are caught (guard 6, OLD_AGE 2, patch 2); full gate green except the known flake. Rows added after this plan was written: the same-tick update rows, the OLD_AGE and every-other-cause law rows, the helper row. The own job R1 to R3 is NOT RUN at close.
+
 Written before the work (2026-11-30). New file tests/unit/engine/test_dead_body_takes_no_passive_heal.py, plus the monitor tests beside tests/unit/observability. Red first on a scratch copy of main.
 1. H1 through `apply_generation` at max_hp 100 and 1000 for two heal periods, with a pass-through wrap of `apply.hp_gain` counting heal opportunities on a living control (> 0, so not vacuous): the dead body stays alive False, hp unchanged.
 2. Control: a living hurt body heals on the same ticks, byte-identical to main.
