@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
-phase: open
+phase: done
 date: 2026-11-30
 tags: [lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [lifecycle]
 A body that enters the world mid-run can be placed outside the world, or on a wall, a blocked tile or a building, because the spawn search tests occupancy only
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -75,9 +75,24 @@ Overlap scan: search_docs (free_spawn_position, births placed outside the world,
 - No new state. The test reads the existing state, at spawn time only.
 
 ## Implementation Notes
+- Designer rulings: drafts/rpg-designer-spawn-tile-caller-rulings.md (6cad6b52). Per site: regional boss and lair occupant `continue` (nothing marked, retried at the next check); calamity boss returns []; territory mob none and delta 0.0 (retried next tick); certification/scenarios.py not caught. The ruled "no standable tile" answers are literal `try/except NoFreeSpawnTileError` at each `generator.spawn_monster` call: a shared `try_spawn_monster` helper was built and withdrawn (it hid four sites from the species guard test_occupation_field K6c and the spawn-site ratchet tests/architecture/test_spawn_sites_declare_source.py), and the territory spawn stays inline in `process_territories` because that ratchet keys on the enclosing function name.
+- `static_obstruction` moved unchanged into src/core/standable_tile.py (the phase18 contract bans systems -> engine); `src/engine/legality.py` re-exports it under both names (a test asserts identity).
+- Not covered (limits lines): bodies already outside are not moved; `spawn_hero` and the flag-gated `spawn_magical_demonic_entity` place at the raw position; a shifted body keeps the requested tile as `home_position`; a skipped boss, lair, calamity or territory spawn is silent (a typed event is SKIPPABLE).
+- A spawn that raises still consumes an entity id on its generator instance; the state's counter only moves past added bodies (inspected; no hash moved).
 
 ## Test Summary
+Executed (rpg-implementer-3, 2026-11-30), filter "not slow and not extra_slow", outputs in /mnt/data2/rpg-measure/spawn_tile/:
+- Red on main 6cfa69591 (new test file copied in): 13 failed, 1 passed. The repro fails with exactly (69.0, 8.0), OUT_OF_BOUNDS; the one pass is the control, which confirms today's tile (68, 58). The two mutants fail there only because the attribute does not exist on main. Green on the branch: 16 passed on the final head, including the real-Kernel edge-row birth (no living body outside the world), both mutants, the identity test and the raise-through test.
+- Final head 85303b457: tests/unit 11895 passed, 2 failed; tests/integration 1148 passed, 2 xfailed; tests/architecture 262 passed; tests/mechanic_scenarios 144 passed, 2 xfailed; checkpoint+digest 279 passed; test_catalog_entity_spawn_wiring.py -m "" 13 passed; tests/unit/world 733 passed; both guards (test_occupation_field, test_spawn_sites_declare_source) 50 passed unchanged; import contracts 17 kept, 0 broken; mypy rc 0.
+- Reds: test_live_anomaly_worker::test_worker_lifecycle_in_process (known flake, TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN; passes alone); test_mechanism_registry_completeness_check::test_wider_scope_numbers_pinned (403 == 402, +1 for the new core module; a pin, not edited).
+- Code health, red until the ruling: boss.py check_for_boss_spawn complexity 23 > 21, check_for_lair_spawn 18 > 16, creature_territory.py process_territories 20 > 16 (the new "no tile" branch; the length rows cleared by naming `_as_region_boss` and `_as_lair_occupant`). Other worse rows are not from this diff.
+- Pins: no pinned kernel hash moved (every pin-bearing test passed); no Q2 list. Not checked: which pinned worlds had mid-run adds, so no claim a pinned world exercised the new code beyond the unit and kernel tests.
+- Gaps: no gate world run; other slow tests deselected; the ceiling and pin edits wait on the owner's answer (m1close/spawn_tile_ceiling_raise_owner_ask.md, 1c9d800a) and will be a follow-up commit in the same PR.
 
 ## Files Changed
+- src/core/standable_tile.py (new), src/engine/legality.py, src/systems/world_systems/generator.py, src/world/boss.py, src/world/calamity.py, src/world/creature_territory.py
+- tests/unit/world/test_a_body_enters_the_world_on_a_standable_tile.py
+- docs/mechanics/06_worldbuilding_foundation.md, docs/guidelines/intentional_divergences.md (2.252), docs/parity_ledger/substrate.yaml (SUB-404), docs/plans/deferred_tuning_decisions_register.md (one citation)
 
 ## Completion Summary
+A body now enters the world only on a tile it could stand on: the spawn search also skips a tile outside the world, a wall, a blocked tile or a building, and each world site has a defined answer when none is free. The newborn branch's divergence 2.251 and STRAT-361 precede 2.252; whichever PR lands second merges main and re-checks the numbering.

@@ -61,3 +61,5 @@ S10 order after the unit repro: tests/unit/world and tests/unit/engine, then uni
 
 ## Update 2026-11-30 (planner ruling): the shared `try_spawn_monster` is withdrawn
 It made the species guard (test_occupation_field K6c) and the spawn-site ratchet (tests/architecture/test_spawn_sites_declare_source.py) blind to four sites, so both guards must pass unchanged. Each world site calls `generator.spawn_monster(...)` literally inside its own `try/except NoFreeSpawnTileError`; `_crossing_mob_and_delta` holds the territory one. The extracted `_as_region_boss`, `_as_lair_occupant` and `_crossing_mob_and_delta` and the core module stay. The scope_files pin (+1 for src/core/standable_tile.py) is not edited here; the planner adds it to the owner ask.
+
+Written at close (2026-11-30): this plan was written before implementation (2026-11-30); the dated Update sections record the later rulings and the withdrawn helper.
