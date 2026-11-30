@@ -46,6 +46,9 @@ Step 1 of deferred item D4 (`agent-working/lead/deferred_backlog.md` in the main
 The D4 entry should say the 144-193 ms figure includes replay.
 
 ## Findings 2026-11-22 (loaded host, pinned cpus 4-5, steal/swap recorded; main 613a8365b; `frontier_living_world`, seed 42, 5000 ticks, ABBA; one world, one seed)
+
+**Correction 2026-11-29 (swap label).** The swap readings of these two series were taken with a faulty check. The kit's swap check was faulty: it read 0 for any run that reached `vmstat`'s repeated header (about 44 s), whatever the later rows held. The series' `vmstat` files are gone, so their swap state cannot be established. The figures below are unchanged.
+
 Run files under `/data/vboxuser/perf_runs/` (kept for the owner's delete list, 1.5 GB in all). Result files and sha256: `obs_series_v2_result.md` 8f266332ed29cfd299568f9973a8df75da66080a3e80e200fdbf1d188abe3814; `obs_replay_pair_result.md` d65f409c8c9a749d071da2a50fba37b3d95b6c31ffd90e09d771416545d3c482. Logged on #715 by lead-planner (replay result 7077235935).
 
 | question | OFF arm | ON arm | cost |
@@ -101,6 +104,8 @@ Run records and GO are on #715 (lead-planner). Run 1 (kit v1) was stopped at HOL
 ## Attribution of the replay cost, 2026-11-24
 
 Loaded host, pinned cpus 4-5, steal 0 and swap-out 0, PROVISIONAL. Kit v3 (obs_cost_arm.py b7dcce6d13197bd03170c0e02c507c1e1902b68724c30a3ec105c52fe1a5f5cb), main 613a8365b, frontier_living_world, seed 42, 2000 ticks, replay on, observability OFF, audit_mode; 7 arms (A B C floor C B A), output obs_out_613a8365bcd1_s42_attr, result file obs_attr_result.md (sha256 5b06fd294766184ef48c5035fbf7a28a1e266735ef6f967c28f94771c6b314cb). The stubs live in the kit; `src/` is unchanged.
+
+**Correction 2026-11-29 (swap label).** "swap-out 0" above was recorded and is wrong. The kit's swap check was faulty: it read 0 for any run that reached `vmstat`'s repeated header (about 44 s), whatever the later rows held. The kept `vmstat` files show swap-out in 6 of the 7 arms (the second A arm had none; largest sample 70984 KiB/s). The label is wrong and the values below are not re-established. They are unchanged; whether the swapping affected them is not known. The steal reading and the hash equality do not depend on this check.
 
 - Unstubbed replay A 178.4 ms (pair 179.0 and 177.8), digest stubbed B 104.1 ms, digest and fingerprint stubbed C 99.2 ms, replay off 86.5 ms (one arm). All seven final hashes equal.
 - The per-tick whole-state canonical digest is about 74 ms of the 92 ms replay cost (81 %). The REFINED_UPDATE fingerprint is about 5 ms, not distinguishable from noise. The remainder is about 13 ms.
