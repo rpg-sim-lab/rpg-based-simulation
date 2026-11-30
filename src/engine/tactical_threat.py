@@ -113,16 +113,14 @@ def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional
     subject). Closing is an act only while recent: a body that closed and then stands still or sleeps stops acting (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP;
     divergence 2.211 as amended). ``tick`` is required (no default, so a caller cannot forget it); None, or a body that never stepped (``last_moved_tick`` None, e.g. restored from a checkpoint
     that predates the field), reads not closing. It reads no task, target or mode of ``other``: a body's intent is not observable (PERC-02)."""
-    if tick is None:
-        return False
     moved = other.navigation.last_moved_tick
-    if moved is None or not 0 <= tick - moved <= closing_recent_ticks():
-        return False
     previous = other.navigation.last_position
-    if previous is None:
+    if tick is None or moved is None or previous is None:
         return False
     distance_now = _distance(subject, other.navigation.position)
-    return distance_now <= THREAT_RANGE and distance_now < _distance(subject, previous)
+    if not (distance_now <= THREAT_RANGE and distance_now < _distance(subject, previous)):  # the geometry first: the settings read below happens only for a body that did close
+        return False
+    return 0 <= tick - moved <= closing_recent_ticks()
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:

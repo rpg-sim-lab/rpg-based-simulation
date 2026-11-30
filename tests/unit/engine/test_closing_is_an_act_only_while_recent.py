@@ -71,9 +71,18 @@ def test_2_the_window_is_inclusive_at_exactly_w_and_over_at_w_plus_one(age, read
 
 
 def test_3_a_body_asleep_after_a_close_is_not_acting():
-    asleep = _closer(moved=NOW - 40)
-    asleep = replace(asleep, navigation=replace(asleep.navigation, lodged_in=7))
+    """Asleep by its task (a rest in place: `sleep_debt.is_asleep`), on its tile (not lodged): it closed once, 40 ticks ago, and has slept since. Its closing stays recent for W ticks of the sleep and then lapses."""
+    from src.core.state import TaskComponent
+    from src.engine.sleep_debt import is_asleep
+
+    def sleeping(moved):
+        body = _closer(moved=moved)
+        return replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "REST"}))
+
+    asleep = sleeping(NOW - 40)
+    assert is_asleep(asleep) and asleep.navigation.lodged_in is None  # the setup is real: asleep by task, on a tile
     assert not hostile_acts_on(asleep, _subject(), NOW) and not need_yields(_subject(), [asleep], NOW)
+    assert hostile_acts_on(sleeping(NOW - 1), _subject(), NOW)  # the same sleeper, one tick after its step: still an act (the rule bounds the step, not the task)
 
 
 def test_4_a_live_mover_closing_every_step_still_acts():

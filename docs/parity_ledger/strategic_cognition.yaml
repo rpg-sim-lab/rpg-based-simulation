@@ -4843,9 +4843,9 @@
   status: missing
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/engine/tactical_threat.py (closed_the_distance), src/engine/engagement_hold.py (closing_recent_ticks), src/content/schema.py (EngagementSettingsDefinition), data/content/strategy/engagement_settings.yaml, src/engine/behavior_consumers.py, docs/guidelines/intentional_divergences.md Section 2.252.'
+  v2_evidence: 'src/engine/tactical_threat.py (closed_the_distance), src/engine/engagement_hold.py (closing_recent_ticks), src/content/schema.py (EngagementSettingsDefinition), data/content/strategy/engagement_settings.yaml, src/engine/behavior_consumers.py, docs/guidelines/intentional_divergences.md Section 2.253.'
   proof_type: regression
   test_path: tests/unit/engine/test_closing_is_an_act_only_while_recent.py
-  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.252.
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.253.
   support_boundary: 'NOT RUN: file work only at this head (py_compile). Status is missing (not yet evidenced) until tests/unit/engine/test_closing_is_an_act_only_while_recent.py, test_appraisal.py, test_engagement_hold.py and the re-stamped fixture files are green and the own-job result (FC-1 rows 0, H1 and the other bars as before, need_yields True > 0) is in.'
 
