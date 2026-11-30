@@ -41,7 +41,7 @@ Built on main after the gaps hotfix merges. Items in build order.
 3. F1, the card: one line in `.claude/agents/implementer.md`, after "Before Verify, fill ...": start `## Test Summary` with one line `Result: <counts, including every failure>`.
 4. F6: `Filler.keep_tail` becomes the prefix of the line to keep (`Leaves out:` for approach, `- Record:` for verification, none by default). `_ticket_block` passes `cap_lines` its bool only when the last line starts with that prefix. `cap_lines`'s signature does not change.
 5. F4: `_ROOT_CAUSE_HEADING_RE` needs level 2 or deeper, so a "root cause" H1 title no longer pulls in the whole investigation.
-6. F7: remove `render_lifecycle_lines` (no caller in tools, tests or docs). Remove `render_ticketless_body`'s `files` parameter, the two-dot `discover_changed_files` call that feeds it, and that function, which then has no other caller; `governing_files` keeps its role and the 6 test calls pass it instead. The one test line at `test_delivery_pr_render.py:1358` that asserts the two-dot form goes with it, nothing else in that test.
+6. F7: remove `render_lifecycle_lines` (no caller in tools, tests or docs). `discover_changed_files` and `render_ticketless_body`'s `files` parameter stay: the ticketless branch of `render()` is reachable (`--theme --scope --why`), so the lead's ruling leaves that half out.
 7. F3, docs (`docs/guides/delivery_process.md`): the caps paragraph states the two lines shortened to 160 characters with no pointer (lifecycle line, Leaves out line), and the Result selection rule with its pointer (item 2). At most three sentences.
 8. F8, tests:
    - T14 (`test_delivery_pr_render.py`) and its counterpart `test_ticketless_body_carries_the_line_and_passes_the_lint` (`test_lifecycle_section.py`): put a dated ticket row INSIDE the body's own `## Tickets`, assert the lint passes, and assert it fails when the lifecycle line is removed.
@@ -50,6 +50,7 @@ Built on main after the gaps hotfix merges. Items in build order.
    - `test_check_ac3_result_shape_distinguishes_pass_from_real_drift` asserts on two real `check_against_live` results instead of literals.
 
 ## Out of Scope
+- `discover_changed_files` and the ticketless `files` parameter (lead ruling on F7).
 - What counts as a known gap, the gap-line window, and any cap value.
 - A `Result:` line that itself wraps onto a second source line (the card line asks for one line).
 - Re-rendering open or merged PR bodies; editing closed tickets' Test Summaries.
@@ -62,7 +63,7 @@ Built on main after the gaps hotfix merges. Items in build order.
 - AC3b: an empty `Result:` line plus an empty `Known gap:` line renders a `- Known gap:` line.
 - AC4: a long Approach with no Out of Scope bullets is cut with the pointer last and does not join its last source line; with bullets, the Leaves out line is kept as today. The Record line is still kept (gaps hotfix AC5).
 - AC5: an investigation whose only "root cause" heading is the H1 gives `(none recorded)`; an H2 and an H3 still work.
-- AC6: `render_lifecycle_lines`, `discover_changed_files` and the `files` parameter are gone; a ticketless render makes no two-dot diff call and its body is unchanged.
+- AC6: `render_lifecycle_lines` is gone, with a grep of tools, tests, docs and .claude showing no reference; `discover_changed_files` and the `files` parameter are unchanged.
 - AC7: each F8 test fails against a mutant made for it: T14 and its counterpart with the lifecycle line dropped from the ticketless body; T13 with a cap not applied; the known-gap test with gap lines not rendered; the result-shape test with `matches` always true.
 - AC8: the card line is one line; the docs and card checks in the scoped tests pass.
 - AC9: the 6 scoped tests/tools files from TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE pass, in a slot from rpg-planner, each run's output teed to a `.out` file cited in the Record line. Revert evidence: the new AC1-AC5 and AC3b tests run against origin/main's `pr_render.py` and `ticket_field_values.py` in a scratch copy outside the repo and off the root disk (no `git stash`, no committed loader); the line says which fail.
