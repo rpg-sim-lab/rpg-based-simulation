@@ -8018,7 +8018,10 @@
   related_code_areas:
   - src/systems/world_systems/generator.py, src/world/births.py, src/engine/risen.py,
     src/core/spawn_errors.py, src/core/region_resolution.py (is_inside_world)
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/test_plan.md
   tags:
   - lifecycle
 - type: ticket
@@ -8106,6 +8109,17 @@
   tags:
   - combat
   - lifecycle
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261129-PERF-SWAP-OUT-LABELS-RECORDED-AS-ZERO-ARE-WRONG-OR-NOT-ESTABLISHED.md
+  ticket_id: TCK-20261129-PERF-SWAP-OUT-LABELS-RECORDED-AS-ZERO-ARE-WRONG-OR-NOT-ESTABLISHED
+  title: Correct the swap-out labels that were recorded as zero by a faulty check
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - performance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.md
   ticket_id: TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
