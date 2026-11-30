@@ -8007,6 +8007,24 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON.md
+  ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
+  title: A body that enters the world mid-run can be placed outside the world, or
+    on a wall, a blocked tile or a building, because the spawn search tests occupancy
+    only
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/systems/world_systems/generator.py, src/world/births.py, src/engine/risen.py,
+    src/core/spawn_errors.py, src/core/region_resolution.py (is_inside_world)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/test_plan.md
+  tags:
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE.md
   ticket_id: TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE
   title: The PR body is rendered from a checked-in template file, with short capped
@@ -8028,20 +8046,20 @@
   - delivery
   - ai
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON.md
-  ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
-  title: A body that enters the world mid-run can be placed outside the world, or
-    on a wall, a blocked tile or a building, because the spawn search tests occupancy
-    only
+  path: agent-working/tickets/inprogress/TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS.md
+  ticket_id: TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS
+  title: A safety retreat holds its tile or steps between two tiles while it's hit,
+    instead of getting away; the cause is to be reproduced
   tier: standard
   ticket_type: bug
   date: '2026-11-30'
   related_code_areas:
-  - src/systems/world_systems/generator.py, src/world/births.py, src/engine/risen.py,
-    src/core/spawn_errors.py, src/core/region_resolution.py (is_inside_world)
+  - src/engine/tactical.py (SAFETY_PRESSURE_RETREAT), src/engine/tactical_destinations.py
+    (retreat_destination), src/engine/tactical_flight_guard.py, src/engine/tactical_avoid.py
+    (_retreat)
   artifact_files: []
   tags:
-  - lifecycle
+  - combat
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE.md
   ticket_id: TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE
@@ -8058,21 +8076,6 @@
   tags:
   - combat
   - lifecycle
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS.md
-  ticket_id: TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS
-  title: A safety retreat holds its tile or steps between two tiles while it's hit,
-    instead of getting away; the cause is to be reproduced
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-30'
-  related_code_areas:
-  - src/engine/tactical.py (SAFETY_PRESSURE_RETREAT), src/engine/tactical_destinations.py
-    (retreat_destination), src/engine/tactical_flight_guard.py, src/engine/tactical_avoid.py
-    (_retreat)
-  artifact_files: []
-  tags:
-  - combat
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION.md
   ticket_id: TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION
@@ -8115,6 +8118,19 @@
   artifact_files: []
   tags:
   - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL.md
+  ticket_id: TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL
+  title: Split BossService.check_for_boss_spawn, check_for_lair_spawn and CreatureTerritoryService.process_territories
+    by step, so the code-health ceilings raised for the spawn-tile fix can be lowered
+  tier: standard
+  ticket_type: refactor
+  date: '2026-11-30'
+  related_code_areas:
+  - src/world/boss.py, src/world/creature_territory.py
+  artifact_files: []
+  tags:
+  - lifecycle
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261130-THE-SALIENCY-CAP-CAN-DROP-A-DECISION-CRITICAL-THREAT.md
   ticket_id: TCK-20261130-THE-SALIENCY-CAP-CAN-DROP-A-DECISION-CRITICAL-THREAT

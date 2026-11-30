@@ -66,6 +66,7 @@ The schema governs the initial distribution of all populations, resources, and s
 *   **Populations**: Population groups define initial entities, including counts, roles, factions, and spawn regions. Count must be a non-negative integer.
 *   **Resource Nodes**: Depict the starting locations of gatherable items. Resource count must be greater than or equal to `1`.
 *   **Buildings**: Represents the architectural foundation of settlement hubs within designated regions.
+*   **A body enters the world only on a tile it could stand on** (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON; LAW-POSITION-IN-WORLD): inside the world, and not a wall, a blocked tile or a building. A birth, a rising, a monster, a boss or a territory mob takes the nearest such tile within five tiles in the fixed ring order; with none, the spawn does not happen (a birth is recorded as unplaced, a rising is skipped, a regional boss or lair occupant is retried at the next check, a calamity brings no boss, a territory mob is retried on the next tick with its maturity unchanged). Limits: bodies already outside are not moved; `spawn_hero` and the flag-gated `spawn_magical_demonic_entity` place at the raw position without a search; a shifted body keeps its requested tile as `home_position`, so a leash can point at a building tile.
 
 ---
 
