@@ -31,7 +31,7 @@ Filed by rpg-planner on 2026-11-30, HELD outside M1 (owner #715 7275439822: "Onl
 
 Measured (ubuntu lead, executed there, #715 7275368054; PROVISIONAL: 6cfa69591 only, audit mode only, loaded host, one sampled and one unsampled run per world): mean tick 64.24 ms (frontier s42) and 39.10 ms (crowded s46). State fingerprinting 41.8% and 38.6% of the tick: the audit-only stability guard (3 calls) 31.4 / 28.3%, the replay REFINED_UPDATE record (1 call) 10.4 / 10.3%. `_strategic_identity` is the biggest part (25.9% and 20.8% of the tick), `_blocker_ident` within it 14.9% and 11.9%. Upper bound of a saving: 26.8 ms of 64.24 and 15.1 ms of 39.10. That is a ceiling, not a prediction.
 
-Not a contradiction with TCK-20260914-STATE-FINGERPRINT-COST-OBSERVED (done): it found about 1% with replay on, outside the audit stability guard.
+TCK-20260914-STATE-FINGERPRINT-COST-OBSERVED (done) read about 1% of the tick with replay on. The two aren't reconciled here: the new profile is audit mode (the stability guard plus the replay record), and the old measure's mode wasn't re-read; compare them when the ticket starts.
 
 Overlap scan: search_docs (fingerprint cost, replay digest cadence) and the todos: the done tickets TCK-20260914-STATE-FINGERPRINT-COST-OBSERVED, TCK-20261003-PERF-HASH-CALLSITE-INVENTORY and TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE; nothing open.
 
