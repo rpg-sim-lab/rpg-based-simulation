@@ -33,19 +33,20 @@ Owner, #715 7273247698: "Follow-up hotfix (Recommended)", after TCK-20261130-PR-
 Built on main after the gaps hotfix merges. Items in build order.
 
 1. F5, HTML comments (`tools/delivery/pr_render.py`, `tools/ticket_field_values.py`):
-   - One helper, `strip_block_comments(text)` in `ticket_field_values.py`: removes each `<!--` that begins a line (after whitespace) through its `-->`, or through the end of the text when unterminated. A mid-line `<!--` is left alone: GitHub reads it as inline text, so it cannot hide the rest of a body.
+   - One helper, `strip_block_comments(text)` in `ticket_field_values.py`: removes each `<!--` that begins a line (after whitespace) through its `-->`. When it is unterminated, only the `<!--` marker itself is removed and the text stays (designer D1), so no ticket text is lost. A mid-line `<!--` is left alone: GitHub reads it as inline text, so it cannot hide the rest of a body.
    - `_normalise_lines` calls it after `_strip_fences`, so a capped section can never cut a comment open. A `<!--` inside a fence is already gone by then.
-   - A field that holds only comments counts as missing: the Problem, Approach and Revert Path fillers fall back as for an empty field, and `check_pr_fields` reports it as empty.
-2. F1, the pointer: when a Test Summary has more than one nonblank line and none is a `Result:` line, Verification shows `… (full text: <ticket path> ## Test Summary)` after the Record line and before the gap lines. It shows once: not when `cap_lines` already added it. Built in Verification's `uncapped` function from the gaps hotfix. No pointer when a `Result:` line exists or the summary is one line.
+   - A field that holds only comments counts as missing: the Problem, Approach, Revert Path and Summary fillers fall back as for an empty field, and `check_pr_fields` reports the three PR fields as empty. Result selection and the lifecycle text skip block comments too, so neither can render as an invisible placeholder (D5). `extract_known_gaps` still reads the raw text.
+   - The helper is imported in both of `pr_render.py`'s import branches (package and direct script).
+2. F1, the pointer: when a Test Summary has more than one nonblank line and none is a nonempty `Result:` line (same test as the selection, `lstrip("-* ")`; a bare `Result:` counts as none, D2), Verification shows `… (full text: <ticket path> ## Test Summary)` after the Record line and before the gap lines. It shows once: not when `cap_lines` already added it. Built in Verification's `uncapped` function from the gaps hotfix. No pointer when a `Result:` line exists or the summary is one line.
    Empty-line edge (lead, #715 7274189444 limit 4): `_verification_gaps` skips a gap only when its key is not empty, so an empty `Known gap:` line next to an empty `Result:` line renders as `- Known gap:` instead of vanishing.
 3. F1, the card: one line in `.claude/agents/implementer.md`, after "Before Verify, fill ...": start `## Test Summary` with one line `Result: <counts, including every failure>`.
-4. F6: `Filler.keep_tail` becomes the prefix of the line to keep (`Leaves out:` for approach, `- Record:` for verification, none by default). `_ticket_block` passes `cap_lines` its bool only when the last line starts with that prefix. `cap_lines`'s signature does not change.
+4. F6: `Filler.keep_tail` becomes the prefix of the line to keep (`Leaves out:` for approach, `- Record:` for verification, none by default). `_ticket_block` passes `cap_lines` its bool only when the last normalised line (the one `cap_lines` would keep, D6) starts with that prefix. `cap_lines`'s signature does not change.
 5. F4: `_ROOT_CAUSE_HEADING_RE` needs level 2 or deeper, so a "root cause" H1 title no longer pulls in the whole investigation.
 6. F7: remove `render_lifecycle_lines` (no caller in tools, tests or docs). `discover_changed_files` and `render_ticketless_body`'s `files` parameter stay: the ticketless branch of `render()` is reachable (`--theme --scope --why`), so the lead's ruling leaves that half out.
 7. F3, docs (`docs/guides/delivery_process.md`): the caps paragraph states the two lines shortened to 160 characters with no pointer (lifecycle line, Leaves out line), and the Result selection rule with its pointer (item 2). At most three sentences.
 8. F8, tests:
    - T14 (`test_delivery_pr_render.py`) and its counterpart `test_ticketless_body_carries_the_line_and_passes_the_lint` (`test_lifecycle_section.py`): put a dated ticket row INSIDE the body's own `## Tickets`, assert the lint passes, and assert it fails when the lifecycle line is removed.
-   - T13 counts each line with `pr_render._line_cost`, not physical lines (gap and pointer lines stay excluded as they are after the gaps hotfix).
+   - T13 compares the SUM of `pr_render._line_cost` over a section's lines with its cap, not the number of physical lines (D4) (gap and pointer lines stay excluded as they are after the gaps hotfix).
    - `test_known_gap_from_test_summary_renders_into_verification` puts the FAIL line after a `Result:` line and asserts the gap line.
    - `test_check_ac3_result_shape_distinguishes_pass_from_real_drift` asserts on two real `check_against_live` results instead of literals.
 
@@ -55,18 +56,20 @@ Built on main after the gaps hotfix merges. Items in build order.
 - A `Result:` line that itself wraps onto a second source line (the card line asks for one line).
 - Re-rendering open or merged PR bodies; editing closed tickets' Test Summaries.
 - `check_pr_fields` beyond the comment-only case; the lint's code.
+- Stated limits: `_fit` cuts by characters, so a cut line can wrap to one more counted line than its budget (D4); if the stricter T13 fails for that reason, stop and report, never loosen it. An unclosed fence inside a comment is handled by `_strip_fences` first. Other line-start HTML (`<details>`, `<pre>`) can still swallow what follows a cut (D7; 1 of 217 tickets). A later "N failed" line beside a real `Result:` line gets no pointer (D3; 0 of 217 tickets).
 
 ## Acceptance Criteria
-- AC1: a section whose field holds a multi-line line-start comment longer than its cap renders with no `<!--`, and the following sections are intact. A mid-line `<!--` in prose is unchanged. A fenced `<!--` still gives only the code placeholder.
-- AC2: comment-only Problem falls back to the investigation root cause, or `(none recorded)`; comment-only Approach and Revert Path render `(none recorded)`; `check_pr_fields` fails each for a ticket dated on or after `PR_FIELDS_REQUIRED_FROM`.
+- AC1: a section whose field holds a multi-line line-start comment longer than its cap renders with no `<!--`, and the following sections are intact. A mid-line `<!--` in prose is unchanged. An unterminated line-start `<!--` loses only the marker, and the Leaves out line still renders. A fenced `<!--` still gives only the code placeholder.
+- AC2: comment-only Problem falls back to the investigation root cause, or `(none recorded)`; comment-only Approach and Revert Path render `(none recorded)`; a comment-only Summary paragraph falls back to the title; a comment line is never the Result; a comment-only lifecycle section renders as not recorded; `check_pr_fields` fails each for a ticket dated on or after `PR_FIELDS_REQUIRED_FROM`.
 - AC3: a Test Summary with 3 lines and no `Result:` line shows the first line as Result, the Record line and exactly one pointer, then any gap lines. The same when the first line is over the cap (one pointer, not two). A summary with a `Result:` line that fits, and a one-line summary, show no pointer.
+- AC3a: a bare `Result:` line with counts on the lines below shows the pointer.
 - AC3b: an empty `Result:` line plus an empty `Known gap:` line renders a `- Known gap:` line.
 - AC4: a long Approach with no Out of Scope bullets is cut with the pointer last and does not join its last source line; with bullets, the Leaves out line is kept as today. The Record line is still kept (gaps hotfix AC5).
 - AC5: an investigation whose only "root cause" heading is the H1 gives `(none recorded)`; an H2 and an H3 still work.
 - AC6: `render_lifecycle_lines` is gone, with a grep of tools, tests, docs and .claude showing no reference; `discover_changed_files` and the `files` parameter are unchanged.
 - AC7: each F8 test fails against a mutant made for it: T14 and its counterpart with the lifecycle line dropped from the ticketless body; T13 with a cap not applied; the known-gap test with gap lines not rendered; the result-shape test with `matches` always true.
 - AC8: the card line is one line; the docs and card checks in the scoped tests pass.
-- AC9: the 6 scoped tests/tools files from TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE pass, in a slot from rpg-planner, each run's output teed to a `.out` file cited in the Record line. Revert evidence: the new AC1-AC5 and AC3b tests run against origin/main's `pr_render.py` and `ticket_field_values.py` in a scratch copy outside the repo and off the root disk (no `git stash`, no committed loader); the line says which fail.
+- AC9: the 6 scoped tests/tools files from TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE pass, in a slot from rpg-planner, each run's output teed to a `.out` file cited in the Record line. Revert evidence: the new AC1-AC5 tests (AC3a and AC3b included) run against origin/main's `pr_render.py` and `ticket_field_values.py` in a scratch copy outside the repo and off the root disk (no `git stash`, no committed loader); the line says which fail.
 
 ## Related Tickets
 - TCK-20261130-PR-BODY-DROPS-KNOWN-GAPS-PAST-THE-VERIFICATION-CAP (merged as #1033 = db86097db; same functions).
