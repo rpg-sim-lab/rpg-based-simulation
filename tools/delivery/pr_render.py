@@ -763,15 +763,16 @@ def _is_unshown_failure(line: str) -> bool:
 
 
 def _more_lines_pointer(ticket: dict, rendered: list) -> list:
-    """The full-text pointer, unless the cap already added one, when the Test Summary has more than one line and either no
-    `Result:` line states something, or a line other than the one shown has a nonzero `N failed` count that no gap line
-    carries."""
+    """The full-text pointer, unless the cap already added one, when the Test Summary has more than one line and either the
+    `Result:` line shown (the first one) states nothing or there is none, or another line has a nonzero `N failed` count
+    that no gap line carries."""
     lines = _summary_lines(ticket)
     if len(lines) < 2 or any(ln.startswith("\u2026 (full text:") for ln in rendered):
         return []
-    if any(map(_has_result_value, lines)):
+    shown = next(filter(_is_result_line, lines), None)
+    if shown is not None and _has_result_value(shown):
         others = list(lines)
-        others.remove(next(filter(_is_result_line, lines)))  # the line shown as the Result
+        others.remove(shown)
         if not any(map(_is_unshown_failure, others)):
             return []
     return [f"\u2026 (full text: {_ticket_path(ticket)} ## Test Summary)"]

@@ -1858,6 +1858,9 @@ def test_more_ac3c_a_later_failure_count_beside_a_result_line_gets_one_pointer(t
 def test_more_ac3a_a_bare_result_line_with_counts_below_gets_the_pointer(tmp_path):
     ver = _gap_summary_body(tmp_path, "Result:\n- 12 passed\n- 1 failed")
     assert ver[0] == "- Result:" and ver[1].startswith("- Record: ") and _pointers(ver) == [2]
+    # the line shown is the FIRST `Result:` line: a later valued one does not stand in for it
+    ver = _gap_summary_body(tmp_path / "later", "Result:\nResult: 3 passed")
+    assert ver[0] == "- Result:" and _pointers(ver) == [2]
 
 
 def test_more_ac3b_an_empty_result_line_does_not_hide_an_empty_known_gap(tmp_path):
