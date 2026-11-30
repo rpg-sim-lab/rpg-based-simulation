@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM
-phase: open
+phase: done
 date: 2026-11-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Three bodies starve to death with ways untried (V3) once #991 stops the illegal town heal: the cause is unread
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -60,6 +60,8 @@ Two candidate causes, named and NOT claimed:
 3. The known entry for these rows is removed when they are.
 
 ## Known entry (for the owner packet on #991; testing-planner scopes it)
+
+**Removed 2026-11-30** from tools/test_architecture/rpg_gate_known.yaml, together with this ticket's close (the three rows are absent on a6500f95e). A returning row reads UNOWNED and the gate goes red.
 - It names exactly the three rows above (world, seed, id, tick, kind, untried list) and cites this ticket.
 - It expires on the EARLIER of: this ticket's cause fixes landing (when the gate re-runs), or 2026-12-15.
 - Not covered: any other row.
@@ -94,7 +96,18 @@ None.
 - 2026-11-29, owner #715 7250880175: HARD M1 ("Both in M1"), queued after 3b and the newborn-flee HARD; the final classification comes from the post-3b gate run. LMM confirmed: 46024149444 on ac759e0ba, V3 on all 15 cells (#715 7250877059).
 
 ## Test Summary
+- Not executed here: no code or test changed. Evidence: rpg-designer's final K4/K5 read (.claude/handover/drafts/rpg-designer-k4-k5-final-read.md, sha256 5cd36047) and rpg-planner's gate read (/mnt/data2/rpg-measure/post_3b_gate/post_3b_gate_read.md, sha256 61b38d8a). EXECUTED: the verdict lines and checkout refs of the two same-SHA runs, both 'green pass=108 fail=0 drift=0 unstable=0 stale=280 no-data=0'. Confirmed per cell by the 18 gate docs of the two runs (#715 7269352202, the ubuntu lead, executed): V3 = 0 violations in 15 of 15 cells in both runs (108 = 7 validity rows x 15 cells + V7 x 3 worlds, as counted).
 
 ## Files Changed
+- `agent-working/stored_artifacts/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM/investigation.md`
+- `agent-working/stored_artifacts/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM/plan.md`
+- `agent-working/stored_artifacts/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM/test_plan.md`
+- `agent-working/tickets/done/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM.md`
+- `tools/test_architecture/rpg_gate_known.yaml` (the three V3 entries removed, once, in this change)
+- `docs/REGISTRY.yaml`
 
 ## Completion Summary
+NOT REPRODUCING: all three rows, frontier_living_world s45 e5, crowded_frontier s45 e30 and frontier_living_world s42 e30 are absent on main a6500f95e in the gate runs 46349547413 and 46351293965 (GitHub Actions, rpg-gate-report, both on main a6500f95e). This is not a fix. Its scoped known entry (rpg_gate_known.yaml, three cases) is removed in the same change; the owning ticket may not be in done/ while an entry names it (tests/unit/tools/test_known_reds.py). The ticket reopens if a row returns.
+- Evidence: rpg-designer's final K4/K5 read (.claude/handover/drafts/rpg-designer-k4-k5-final-read.md, sha256 5cd36047) and rpg-planner's gate read (/mnt/data2/rpg-measure/post_3b_gate/post_3b_gate_read.md, sha256 61b38d8a). EXECUTED: the verdict lines and checkout refs of the two same-SHA runs, both 'green pass=108 fail=0 drift=0 unstable=0 stale=280 no-data=0'. Confirmed per cell by the 18 gate docs of the two runs (#715 7269352202, the ubuntu lead, executed): V3 = 0 violations in 15 of 15 cells in both runs (108 = 7 validity rows x 15 cells + V7 x 3 worlds, as counted).
+- Limits: NOT FIXED and no change is credited. The cause of the original rows was never read. Not attributed: the worlds fork at tick 2, and #1025, #1026, #1027, 3b (#1024) and others lie between the runs that showed the rows and a6500f95e. stale=280: outcome and balance rows were not judged. The 18 gate docs of the two runs are equal as parsed JSON (#715 7269352202, the ubuntu lead, executed); final hashes were not compared. CF/46 e25 and CF/45 e30 were already absent at 937a8af59 (designer addendum 4189fe35), so 3b did not remove them. Attribution: none. The row may return on a different head: its known entry is removed in this change, so a returning V3 fail reads UNOWNED and the gate goes red.
+- Closed 2026-11-30 by rpg-implementer under rpg-planner's dispatch (hand-orchestrated, path reason investigation_only).

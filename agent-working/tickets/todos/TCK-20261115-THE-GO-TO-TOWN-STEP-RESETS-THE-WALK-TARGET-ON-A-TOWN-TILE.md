@@ -70,6 +70,7 @@ The fix shape is rpg-designer's ruling (2026-11-15):
 - Dispatch needs the owner's yes, through lead.
 
 ## Implementation Notes
+- 2026-11-30 note (designer's K4/K5 final read, sha256 5cd36047): K5 is C1. No HARD V3 row with a usable untried way exists on a6500f95e (gate runs 46349547413 and 46351293965), so this ticket MOVES post-M1 with no diagnostic run. It stays open.
 
 ## Test Summary
 
