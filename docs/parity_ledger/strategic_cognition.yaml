@@ -4808,6 +4808,16 @@
   test_path: tests/unit/strategic/test_escalated_need_takes_the_project_switch.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.228.
   support_boundary: 'Unit rows: the switch from a locked town_return and a resolve_blocker, the present threat, a non-escalated winner, need against need by kind identity (four rows), a fatigue winner, detour, no state and no current, the same update as the ordinary path, and the pre-refactor oracle over 360 combinations with the rule off. Not measured in a run: the K3 count on the fix tree and the hash (the S9 measurement).'
+- id: STRAT-353
+  text: 'TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION (ch04 perception; PERC-02): a decision sees another body only through perceived_neighbours (radius pre-filter, sense gate, saliency cap, include_dead for a body lying in reach); "coming for me" is the other''s last step closing the distance or a hit within the hit window and no other body''s task, target or movement mode is read; a held entity target ends FAILED/ABANDONED when the subject no longer perceives it. Limits: the combat risk scan, role model and cooperation radius are deferred (TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES); a still adjacent hostile or an archer that has not hit yet is not a threat until it closes or strikes.'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/perceived_neighbours.py, src/engine/tactical_threat.py (coming_for, closed_the_distance, hostile_acts_on), src/engine/appraisal.py (perceives include_dead), src/engine/hostility.py (is_engaged), src/systems/strategic_systems/entity_target_objective.py, src/engine/tactical_objective.py, docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md Section 2.211.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_perceived_neighbours.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.211.
+  support_boundary: 'NOT RUN; own-job NOT MEASURED. Status is missing (not yet evidenced) until close: it flips to verified only with the test paths green (tests/unit/engine/test_perceived_neighbours.py, test_decisions_read_bodies_through_perception.py (P1: 0 unlisted, 3 deferred D22/D24/D25), test_coming_for_reads_only_observables.py, and the re-driven rows of test_appraisal.py, test_safety_retreat_needs_present_threat.py, test_acting_hostile_is_an_act_not_a_state.py, tests/unit/tactical/test_surv07_precedence_grid.py) and the own-job result (P1, P4, PN, PH, PI, H1).'
 - id: STRAT-360
   text: 'TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT (ch04 perception; PERC-02): the perception gate''s threshold (0.15), fall-off (0.04, floor 0.05), night vision steps (2) and size visibility (small medium_high, medium high, large very_high) are the one data record data/content/perception/perception_settings.yaml, calibrated so a baseline observer sees a still small body to 13 Manhattan tiles by day, medium 15, large 16, and at night medium 6, small 2; a still body is never heard or smelled (the threshold is load-checked above the still-body ceiling 0.135). Limit: the margin holds only at the default alertness.'
   status: missing

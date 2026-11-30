@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
+from src.core.combat_constants import ATTACK_READINESS_COST
 from src.core.updates import (
     EntityUpdate, NavigationUpdate, CombatUpdate,
     LifecycleUpdate, SocialUpdate, StaminaUpdate
@@ -67,7 +68,7 @@ class CombatActions:
             # Attacker Update: Cost + Rewards
             attacker_up = EntityUpdate(
                 entity_id=entity.id,
-                readiness_delta=-100.0,
+                readiness_delta=-ATTACK_READINESS_COST,
                 equipment=combat_up.attacker_equipment_upd,
                 resource_transfers=combat_up.resource_transfers
             )

@@ -27,6 +27,8 @@ def _scene(hp, acting, hunger=100.0, with_hunter=True):
     h = replace(h, navigation=replace(h.navigation, position=(41.0, 30.0)))
     if acting:
         h = replace(h, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": MERCHANT}))
+    if acting is True:  # PERC-02b (divergence 2.211): acting is observable, so the hunter has landed a blow on the merchant this tick; acting="task" is the task alone
+        m = replace(m, combat=replace(m.combat, last_attacker_id=HUNTER, last_hit_attackers=(HUNTER,), last_hit_tick=state.tick))
     object.__setattr__(state, "entities", {MERCHANT: m, HUNTER: h} if with_hunter else {MERCHANT: m})
     return state, m
 
@@ -43,6 +45,11 @@ def test_an_acting_hostile_at_the_bottom_of_the_wound_scale_outbids_the_starving
     starving_pull = hunger_pull(100.0, 100.0, 0.0, 0.0)
     assert STARVING_LINE == 95.0 and starving_pull == 160.0
     assert _retreat(hp=10, acting=True) > starving_pull  # hp 10 of 85 (11.8%): past the full edge, so the whole amplitude is added
+
+
+def test_a_hostile_whose_task_names_the_merchant_but_has_not_hit_it_adds_no_escalation():
+    """PERC-02b changed expectation: the old acting hunter built by its ATTACK task alone is not an act; the retreat stays at its non-acting value."""
+    assert _retreat(hp=10, acting="task") == _retreat(hp=10, acting=False)
 
 
 def test_the_same_scene_with_a_hostile_that_does_not_act_stays_under_the_old_ceiling():

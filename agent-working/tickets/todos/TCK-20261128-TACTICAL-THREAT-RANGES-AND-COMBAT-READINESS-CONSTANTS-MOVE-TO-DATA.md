@@ -31,6 +31,11 @@ Filed by rpg-planner on 2026-11-28, SKIPPABLE per rpg-designer (PERC-02b rulings
 
 ## Scope
 - Move them to a data file (loaded, validated), same values, hash-equal.
+- Added 2026-11-30 (owner #715 7267626369, from rpg-planner's #1024 review note 1024#7266964950): since PERC-02b (#1024), the default readiness speed is held in 3 places:
+  - src/core/combat_constants.py:34 `DEFAULT_READINESS_SPEED = 10.0`;
+  - src/core/state.py:437 `CombatComponent.readiness_speed = 10.0`;
+  - src/engine/engagement_hold.py:23 `DEFAULT_READINESS_SPEED = CombatComponent().readiness_speed`.
+  They're pinned equal only by tests/unit/engine/test_engagement_hold.py:61. The attack cost is now `combat_constants.ATTACK_READINESS_COST`. When these move to data, keep ONE source: the component default and both engine names read it, and the equality pin becomes a load check. Line numbers are as of b012ccea9.
 
 ## Out of Scope
 - Changing the values.

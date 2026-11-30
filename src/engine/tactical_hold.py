@@ -92,7 +92,7 @@ def notice_unengaged_hostile(
     It follows the entity's own combat-engagement verdict toward that target (``identity.properties["last_combat_posture"]``): ``ignore``
     keeps the walk, re-issued as an ``ENTITY_MOVE`` decision (``KEEP_WALKING``) when it has a stored target; ``avoid`` steps away
     (``AVOID_HOSTILE``, a decided flight); ``watch`` stands and observes (a typed ``HOLD`` wait, ``WATCH_HOSTILE``); ``avoid`` with no route away holds (``AVOID_NO_ROUTE``). Any other verdict, or none, returns None and the tactical pass goes on to fight as it always has."""
-    if is_engaged(entity, target) or not LegalityServiceV2.is_adjacent(entity.navigation.position, target.navigation.position):
+    if is_engaged(entity, target, state.tick) or not LegalityServiceV2.is_adjacent(entity.navigation.position, target.navigation.position):
         return None
     props = entity.identity.properties or {}
     if props.get("last_combat_posture_target") != target.id:

@@ -5,6 +5,7 @@ from src.core.updates import StateUpdate, EntityUpdate
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
+from tests.helpers.clock import DAY_WORLD_TIME
 
 def test_concern_intake_salience_filtering():
     # Observer at (0, 0), Faction 1
@@ -39,7 +40,8 @@ def test_concern_intake_salience_filtering():
                  .combat(hp=0, alive=False)
                  .build())
     
-    state = AuthoritativeState(tick=99, seed=42, entities={1: observer, 2: distant_hostile, 3: nearby_hostile, 4: dead_ally})
+    # by day (PERC-02b: salience reads what the observer perceives, and at the default clock, night, a baseline body does not see a still hostile two tiles away)
+    state = AuthoritativeState(tick=99, seed=42, world_time=DAY_WORLD_TIME, entities={1: observer, 2: distant_hostile, 3: nearby_hostile, 4: dead_ally})
     
     # Run concern evaluation
     update = StateUpdate()
