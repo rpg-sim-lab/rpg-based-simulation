@@ -362,6 +362,7 @@ mechanisms:
       - src/systems/world_systems/navigation.py::NavigationSystem
       - src/engine/route_search.py::route_next_step
       - src/content/terrain_cost.py::terrain_cost
+      - src/core/standable_tile.py::static_obstruction
     verified:
       instrument: code_trace
       verdict: observed
@@ -378,6 +379,8 @@ mechanisms:
         stored target; only a decision this tick moves it. The shared predicate is `src/engine/hostility.py`, bound under `tactical_decision`.
         Decision 32's alternative (a movement-layer freeze beside any adjacent hostile) was not taken: it froze entities for up to 219 ticks in the
         three-arm measurement.
+        2026-11-30 (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON): the standable-tile test moved from legality.py to core;
+        also used by the spawn search and lodging; the entry's verdict and state are unchanged.
   # SPLIT 2026-09-17 (TCK-20260917-MECHANISM-IDENTITY-RULES-AND-CHANGE-TAXONOMY, the falsification
   # test for the identity rule -- "if the rule doesn't split this, the rule is wrong"): this entry
   # used to be action_pacing_readiness covering both the readiness gate and the agility-scaling
