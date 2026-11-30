@@ -75,6 +75,7 @@ src/
 If you discover a conflict with the plan or an architectural issue mid-implementation, stop and report it — do not work around it silently.
 
 Before Verify, fill `## Approach` (how it works, and what it leaves out) and `## Revert Path` (how to undo it), a few lines each.
+Start `## Test Summary` with one line `Result: <counts, including every failure>`.
 
 ## Before Returning — Ticket Hygiene Checklist
 
