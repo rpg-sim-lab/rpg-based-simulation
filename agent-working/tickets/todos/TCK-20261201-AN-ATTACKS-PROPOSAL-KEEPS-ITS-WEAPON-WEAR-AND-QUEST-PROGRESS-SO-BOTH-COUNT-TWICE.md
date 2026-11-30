@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Request Summary
 Filed by rpg-planner on 2026-12-01, "to reproduce", on rpg-designer's finding (drafts/rpg-designer-zero-hp-kit-z2-paid-reward-ruling.md, b4d6d38d). INSPECTED on bb1e4a661, nothing executed. Unclassified: HARD or not is for the owner after a repro.
@@ -66,6 +66,7 @@ None.
 ## Approach
 ## Revert Path
 ## Implementation Notes
+- 2026-12-01: OWNER: M1, after both death fixes land and before item 4's reader slices (#715 7286920627, ask b4cd03e6; the ask was then reworded by the designer to 47887af8 with no option or fact changed). One commit in trust.py (ENTITY_ACT allowlist strip); the kept/dropped table in the plan first, a reader of a dropped field = STOP to the designer; measures P1-P4 and L1; a repin is a new owner ask.
 - 2026-12-01: addendum rows (executed by lane A, S9 #715 7286877375; script 30c827ef, out f190684b, registry restored): CAUSE AS READ. S5' (cooldown patched to 0): the skill lands (victim 1000 to 972, wear -2.0). S6' (cooldown just ended): refused SKILL_ON_COOLDOWN, wear -1.0, stamina 100 to 90. So a ready skill is refused by its own proposal's cooldown.
 - 2026-12-01: designer's addendum (300e4b2e). HARD candidate yes, after one more pair: S5' (power_strike's cooldown patched to 0: must land, wear -2.0) and S6' (cooldown that just ended: must be refused like S1'); else STOP. S2' is NOT EXERCISED (the posture ended the task at t3). Withdrawn: "the held task retries for ever" and "each try costs stamina". R2: a refused fighter gets a HUNT step for a kill it didn't make. Row D belongs to TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR; its expectation is 0.0 here.
 - 2026-12-01: skill rows (executed by lane A, S9 #715 7286733194; script 5afbf467, out a682d997): printed verdict AS READ (S1' refused SKILL_ON_COOLDOWN with durability 99 and cooldown set; S2' the held skill never lands in 8 ticks; C' lands on the tick-start state). Caveats: from t3 on S2' is refused as ACTION_WITHHELD_BY_POSTURE, not cooldown, and stamina stayed 100. R2 (attacker 2 adjacent, refused on the dead victim): durability -1.0 and quest +1.0, so a refused swing does wear and count. D: defender 0.0 per slot, placeholder items, proves nothing. Exposure in the gate worlds not shown (0 learned skills at t0).
