@@ -27,4 +27,6 @@ Written before the first run (2026-11-30). Per-test expectations, in tests/unit/
 
 Not unit tests: test 5 is the read of newborn 40's first decision tick in the controlled-natural-path scenario (read_first_state.py), with no change to test_controlled_natural_path_newborn_in_a_group. Expected red: pinned kernel hashes of worlds with births (repin = owner ask after a per-world reason); a moved hash in a world with no births is a STOP.
 Gates at S10: tests/unit, tests/integration, tests/architecture, tests/mechanic_scenarios (S10 filter), tests/unit/engine checkpoint and digest by name, mypy, code health, import contracts.
+Kernel tests (tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py, NOT RUN): struck newborn ids 29 (on cadence) and 21 (off) both hold SAFETY_PRESSURE_RETREAT after the first tick_once at state tick 121; unstruck, neither flees; mutant: dropping the rule makes id 21 not flee.
+Before the close: STRAT-361 status must go from missing to verified (test_path set) once the tests are green; do not leave it. Divergence 2.251 and STRAT-361 are renumbered after the slot's main merge.
 Written at close: not yet; this is a pre-run plan.
