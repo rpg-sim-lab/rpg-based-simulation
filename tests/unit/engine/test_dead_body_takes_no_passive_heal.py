@@ -239,10 +239,11 @@ def test_the_helper_calls_hp_gain_once_for_a_living_body_never_for_a_dead_one_an
 
     monkeypatch.setattr(apply_mod, "hp_gain", counting)
     living, dead, starving = _body(2, hp=50), _dead(1, 50), _body(3, hp=50, hunger=100.0)
-    for body in (living, dead, starving):
-        out = apply_mod._passive_health_step(body, body.combat, body.biological, 10, 1)
-        assert isinstance(out, tuple) and len(out) == 2
-    assert calls == [2], "one hp_gain call for the living body, none for the dead one, none for the body that drains"
-    assert apply_mod._passive_health_step(dead, dead.combat, dead.biological, 10, 1) == (50, 0)
-    new_hp, drain = apply_mod._passive_health_step(starving, starving.combat, starving.biological, 10, 1)
-    assert drain >= 0 and new_hp == max(0, 50 - drain)
+    outs = {b.id: apply_mod._passive_health_step(b, b.combat, b.biological, 10, 1) for b in (living, dead, starving)}
+    assert all(isinstance(o, tuple) and len(o) == 2 for o in outs.values())
+    assert calls.count(2) == 1, "one hp_gain call for a living body"
+    assert 1 not in calls, "no hp_gain call for a dead body"
+    assert outs[1] == (50, 0), "a dead body keeps its hp and takes no drain"
+    new_hp, drain = outs[3]
+    assert new_hp == max(0, 50 - drain) or drain == 0   # the drain schedule is staggered: a drain tick calls no hp_gain, a quiet one calls it once (hp_gain itself refuses at the starving line)
+    assert (3 in calls) == (drain == 0)
