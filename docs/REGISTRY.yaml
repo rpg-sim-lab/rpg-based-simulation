@@ -8045,6 +8045,18 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR.md
+  ticket_id: TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR
+  title: An ordinary attack never wears the defender's armour
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/domain/aoe_actions.py, src/engine/domain/skill_actions.py, src/engine/combat.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON.md
   ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
   title: A body that enters the world mid-run can be placed outside the world, or
