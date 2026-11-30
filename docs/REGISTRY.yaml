@@ -8118,6 +8118,20 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-A-HELD-TARGET-ENDS-UNPERCEIVED-AFTER-IT-HIT-THE-SUBJECT-BECAUSE-THE-TWO-QUERIES-DISAGREE.md
+  ticket_id: TCK-20261130-A-HELD-TARGET-ENDS-UNPERCEIVED-AFTER-IT-HIT-THE-SUBJECT-BECAUSE-THE-TWO-QUERIES-DISAGREE
+  title: A held target can end as unperceived right after it hit the subject, because
+    perceived_neighbours admits a felt hitter and held_target_perceived doesn't
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/perceived_neighbours.py, src/ai/goals/perceived_view.py (held_target_perceived),
+    src/engine/tactical_objective.py, src/systems/strategic_systems/entity_target_objective.py
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION.md
   ticket_id: TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION
   title: A risen, raid or spawned body waits up to nine ticks for its first decision,
