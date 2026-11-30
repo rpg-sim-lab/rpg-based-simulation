@@ -1,0 +1,71 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
+phase: open
+date: 2026-12-01
+tags: [combat]
+---
+
+# TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
+
+## Title
+An attack's proposal keeps its weapon wear and quest progress, so both may count twice
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P2
+
+## Request Summary
+Filed by rpg-planner on 2026-12-01, "to reproduce", on rpg-designer's finding (drafts/rpg-designer-zero-hp-kit-z2-paid-reward-ruling.md, b4d6d38d). INSPECTED on bb1e4a661, nothing executed. Unclassified: HARD or not is for the owner after a repro.
+
+- An ENTITY_ACT runs execute_action twice: a proposal on the tick-start state (executor.py:155, worker_logic.py:40), then ActionRoutingPhase (actions.py:291) on the sliding state. TrustBoundaryPhase.strip drops KILL_REWARD and combat, inventory, readiness, biological and position from the proposal, but not `equipment`, and it keeps quest.progress_delta ("safe quest progress").
+- The proposal's update for the attacker carries both: equipment MAIN_HAND -1.0 (combat_actions.execute_attack) and, on a kill, quest progress_delta 1.0. ActionRoutingPhase merges the authoritative result on top; EquipmentUpdate.merge and QuestUpdate.merge both sum.
+- Expected from the reading: a landed ordinary ATTACK wears the weapon -2.0 (ch02 section 3 says -1.0), and a HUNT kill advances a quest by 2. A swing the routing then refuses may still wear -1.0. Skills and AOE not read.
+
+## Scope
+1. **Repro first (executed), on current main:** a kernel-level test, one attacker with a MAIN_HAND item and an active HUNT quest, one ordinary ATTACK that kills, through the real tick; read durability and progress before and after. Expected if right: -2.0 and +2; if wrong: -1.0 and +1. Add a landed non-kill attack, a refused swing, a skill and an AOE, and a control attack that misses.
+2. If it repeats: a ch02 parity divergence, the owner decides HARD or not and the fix; only then code.
+
+## Out of Scope
+- Any fix before the repro and the owner's word. Not part of the zero-hp or heals branches and not a pin cause for them.
+
+## Acceptance Criteria
+- The repro is executed and recorded per row; if it doesn't repeat, closed with the line that prevents it.
+
+## Related Tickets
+- TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP (found reading its Z2 counter)
+- overlap scan: search_docs (durability twice, trust boundary strip, quest double count): no open ticket; TCK-20260501-PH8-DURABILITY-CRAFTING and TCK-20260808-ENTITY-EQUIPMENT-OBSERVABILITY-GAP are done and don't cover it.
+
+## Related Docs
+- docs/mechanics/02_combat_laws.md section 3
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- src/engine/executor.py, src/engine/worker_logic.py, src/engine/pipeline_phases/trust.py, src/engine/pipeline_phases/actions.py, src/engine/domain/combat_actions.py
+
+## Assumptions / Open Questions
+- Cause inferred until the repro.
+
+## Durable state, lifecycle and clocks
+- None new.
+
+## Problem
+## Approach
+## Revert Path
+## Implementation Notes
+## Test Summary
+## Files Changed
+## Completion Summary
