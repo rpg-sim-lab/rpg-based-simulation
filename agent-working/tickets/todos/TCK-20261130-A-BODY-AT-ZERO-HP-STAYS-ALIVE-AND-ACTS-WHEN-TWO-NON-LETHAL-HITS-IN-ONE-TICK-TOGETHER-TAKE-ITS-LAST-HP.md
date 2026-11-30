@@ -1,0 +1,78 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
+phase: open
+date: 2026-11-30
+tags: [combat, lifecycle]
+---
+
+# TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
+
+## Title
+A body at 0 hp stays alive and acts when two non-lethal hits in one tick together take its last hp
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Request Summary
+Filed by rpg-planner on 2026-11-30, "to reproduce", HARD in kind (death authority), on rpg-designer's read (drafts/rpg-designer-held-retreat-ownjob-read.md, sha256 64a40075). Found in the held-retreat own job; not caused by that branch (it changes candidate_selector.py only). Not looked for on BASE.
+
+- EXECUTED (rows, read by the designer and recounted by rpg-planner): BRANCH 05a8f3a2d, newborn 40, /mnt/data2/rpg-measure/held_retreat/out_branch/wrapped.json. hp 18 at state 160; hp 0 and alive True at states 161 and 162 (last_hit_tick 160, attackers [8, 10]); it decided and stepped in tick 160 (to (40,18)) and again in 161 (to (40,19)); dead at 163. Nobody's kill reward is shown.
+- INFERRED cause (inspected, main 6d7b8f93c): a non-lethal hit writes alive_set=True (combat.py:237, 312, 409; the class-A repro's DC row executed it); CombatUpdate.merge sums hp_delta and the last alive_set wins (update_models/combat.py:103); the applied patch uses alive_set over new_hp > 0 (patches.py:430). So an actions-phase hit and an opportunity hit in the movement phase, neither lethal alone, together give hp 0 with alive True.
+- Open: divergence 2.61 records some deaths one step later by design (passive biological and terminal DEFEAT). It may explain one of the two hp-0 states; the repro must separate the two.
+- #1025 (2.230) and #1027 (2.231) cover a hit that IS lethal; neither covers two that are only lethal together.
+
+## Scope
+1. **Repro first (executed), on current main.** One scripted tick through the real pipeline: a body at hp 18 takes one actions-phase hit and one opportunity hit on its step, neither lethal alone, together at least 18. Plus a living control (together under 18) and a single lethal hit control (dies normally, once). Report per tick hp, alive, active, death record, kill reward count and what the body did in the next ticks. Also the two hits from two actions-phase attackers (no movement), to separate merging from the movement phase.
+2. **Count** states with hp <= 0 and alive True in an existing run or dump, and in the gate worlds if a run is ever ordered (no run now).
+3. **If it reproduces:** the death must be classified in the same tick, one KILL or DEFEAT, one reward; the fix is ruled by the designer after the repro, never before. Tests for the repro shape; docs (ch01 death attribution, ch02), a divergence and parity in the same change.
+4. **If it does not:** close as NOT REPRODUCING citing the repro and the guard.
+
+## Out of Scope
+- Any fix before the repro and a ruling.
+- Reordering resolution, or dedupe of rewards at apply.
+
+## Acceptance Criteria
+- The repro's result is executed and recorded per field, with both controls.
+- If fixed: no applied state has a body at hp <= 0 with alive True beyond what 2.61 declares.
+
+## Related Tickets
+- TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS (found here)
+- TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK (#1025), TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN (#1027)
+- TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD (a flag would show this class)
+- overlap scan: search_docs (hp 0 alive two hits death authority): the same-tick combat plus hazard defect (2.62) and the passive death delay (2.61) are done; nothing open covers two non-lethal hits.
+
+## Related Docs
+- docs/mechanics/01_entity_anatomy.md (Death Attribution, same-tick causes), docs/mechanics/02_combat_laws.md, docs/simulation/lifecycle_systems_contract.md, docs/guidelines/intentional_divergences.md 2.61, 2.62, 2.230, 2.231
+
+## Related Stored Artifacts
+- /mnt/data2/rpg-measure/held_retreat/out_branch/wrapped.json
+
+## Related Code Areas
+- src/core/update_models/combat.py, src/engine/combat.py, src/engine/patches.py, src/engine/movement.py, src/systems/lifecycle_systems/lifecycle.py
+
+## Assumptions / Open Questions
+- Cause is inferred until the repro.
+
+## Durable state, lifecycle and clocks
+- None new expected.
+
+## Problem
+## Approach
+## Revert Path
+## Implementation Notes
+## Test Summary
+## Files Changed
+## Completion Summary
