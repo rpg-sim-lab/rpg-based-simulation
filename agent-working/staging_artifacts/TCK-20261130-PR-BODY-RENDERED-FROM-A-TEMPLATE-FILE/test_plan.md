@@ -35,6 +35,10 @@ Additions from the designer's review (amendments B-D):
 - **T9b:** a body that contains `## Governing paths touched` compares equal under `--check`. A live body that is missing it, when the diff touches a governing path, reports a difference.
 - **T14:** a ticketless render (`--theme` plus `--why`) has the template's headings, and has no What landed, no Why and no "Changed files" list. Behaviour change carries the lifecycle line with `N/A: no ticket on this branch`, and pr_body_lint passes it.
 
+- **T15** (amendment E): the date in CLAUDE.md's "required from <date>" sentence equals `ticket_field_values.PR_FIELDS_REQUIRED_FROM`. This mirrors the existing pin between `pr_body_lint.LIFECYCLE_REQUIRED_FROM` and the lifecycle constant.
+
+This ticket is dated 2026-11-30, so `check_pr_fields` returns NA for it (grandfathered). The dogfood render in plan §7.6 still exercises the three fields.
+
 **Revert evidence** (designer amendment A). Never use `git stash`, because the stash stack is shared, and never `git checkout <rev> --`. Write main's renderer into a scratch directory:
 
 ```
