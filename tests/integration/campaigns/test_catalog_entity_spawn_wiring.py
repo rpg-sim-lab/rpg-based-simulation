@@ -364,6 +364,12 @@ def test_real_campaign_episode_cooperation_volume_per_entity_tick_stays_bounded(
 
 
 @pytest.mark.slow
+@pytest.mark.xfail(
+    strict=True,
+    reason=f"{_CAMPAIGN_TICKET}: 1 of 3 at seed 42 since the held safety retreat ends on arrival (70 ticks, 314 decisions, 45 perceived a "
+           f"hostile; main gives 3). An XPASS means the expected behaviour changed and needs rpg review: it is not a bonus, and this "
+           f"marker is strict on purpose (owner decision #715 7277401976)",
+)
 def test_real_campaign_episode_makes_deliberate_attacks(episode):
     """>= 3 deliberate attacks attempted (decisions that set an offensive ENTITY_ACT), not combat_initiated: the latter was
     only ever met by incidental opportunity attacks drawn while fleeing."""
