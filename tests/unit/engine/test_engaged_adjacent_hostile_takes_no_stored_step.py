@@ -35,6 +35,11 @@ def _consumers():
     reset_behavior_consumers()
 
 
+# The tick these tests read at is 5 (the states below, WHEN); the closing step was made at tick 1, so it is recent at 1 through 11 (the worker packet below reads at tick 1).
+STEP_TICK = 1
+WHEN = (False, 5)
+
+
 def _fighter(eid, pos, faction):
     role = EntityRole.HERO if faction == Faction.HERO_GUILD else EntityRole.MONSTER
     return (V2EntityBuilder(eid).kind("hero" if role == EntityRole.HERO else "monster").location(*pos)
@@ -54,13 +59,13 @@ def _hostile(pos=(10.0, 11.0), targets_walker=True, closing=True):
     m = _fighter(2, pos, Faction.MONSTER_HORDE)
     m = replace(m, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1} if targets_walker else {}))
     if targets_walker and closing:
-        m = replace(m, navigation=replace(m.navigation, last_position=(pos[0], pos[1] + 1.0)))
+        m = replace(m, navigation=replace(m.navigation, last_position=(pos[0], pos[1] + 1.0), last_moved_tick=STEP_TICK))  # the step is dated: closing is an act only while recent
     return m
 
 
 def _target(walker, hostile, update=None):
     ents = {1: walker, 2: hostile}
-    return MCS.movement_target(walker, update, ents, MCS.position_index(ents))
+    return MCS.movement_target(walker, update, ents, MCS.position_index(ents), WHEN)  # the production clock (clock_of): the caller's tick, not the tickless default
 
 
 DECISION = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(20.0, 20.0)),
@@ -148,20 +153,20 @@ def _held(reason):
 @pytest.mark.parametrize("reason", FLIGHTS)
 def test_a_decided_flight_keeps_its_stored_target_steps_beside_an_engaged_hostile(reason):
     assert _target(_held(reason), _hostile()) == STORED
-    assert MCS.move_ends_here(_held(reason), {1: _held(reason), 2: _hostile()}) is False
+    assert MCS.move_ends_here(_held(reason), {1: _held(reason), 2: _hostile()}, None, WHEN) is False
 
 
 @pytest.mark.parametrize("reason", RELEASED)
 def test_every_other_held_move_beside_an_engaged_hostile_is_released_to_the_brain(reason):
     held = _held(reason)
-    assert MCS.move_ends_here(held, {1: held, 2: _hostile()}) is True
-    assert MCS.move_ends_here(held, {1: held, 2: _hostile(pos=(10.0, 14.0))}) is False  # no hostile adjacent: keeps walking
-    assert MCS.move_ends_here(held, {1: held, 2: _hostile(targets_walker=False)}) is False  # adjacent but not engaged
+    assert MCS.move_ends_here(held, {1: held, 2: _hostile()}, None, WHEN) is True
+    assert MCS.move_ends_here(held, {1: held, 2: _hostile(pos=(10.0, 14.0))}, None, WHEN) is False  # no hostile adjacent: keeps walking
+    assert MCS.move_ends_here(held, {1: held, 2: _hostile(targets_walker=False)}, None, WHEN) is False  # adjacent but not engaged
 
 
 def test_an_idle_entity_is_not_a_held_move():
     idle = _walker()
-    assert MCS.move_ends_here(idle, {1: idle, 2: _hostile()}) is False
+    assert MCS.move_ends_here(idle, {1: idle, 2: _hostile()}, None, WHEN) is False
 
 
 def _completion_shape(update):

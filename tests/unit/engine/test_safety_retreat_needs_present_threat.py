@@ -59,7 +59,7 @@ def _hostile(pos, *, targeting=None, last_position=None, **kw):
     if targeting is not None:
         m = replace(m, task=replace(m.task, payload={"target_id": targeting}))
     if last_position is not None:
-        m = replace(m, navigation=replace(m.navigation, last_position=last_position))
+        m = replace(m, navigation=replace(m.navigation, last_position=last_position, last_moved_tick=0))  # the step was made at tick 0, recent at the tick 1 these rows read (closing is an act only while recent)
     return m
 
 
@@ -112,17 +112,17 @@ def test_no_term_holds_for_a_healthy_subject_and_a_distant_untargeting_hostile()
 def test_each_term_is_reported_by_name():
     assert present_threat_terms(_cautious(hp=60), [_hostile((8.0, 0.0))]) == [ThreatTerm.WOUNDED]
     assert present_threat_terms(_cautious(), [_hostile((1.0, 0.0))])[0] == ThreatTerm.ADJACENT
-    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), last_position=(9.0, 0.0))]) == []  # closing, but beyond THREAT_RANGE: not coming for the subject
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), last_position=(9.0, 0.0))], 1) == []  # closing, but beyond THREAT_RANGE: not coming for the subject
     struck = replace(_cautious(), combat=replace(_cautious().combat, last_hit_tick=5, last_hit_attackers=(2,)))
     assert present_threat_terms(struck, [_hostile((8.0, 0.0))], 6) == [ThreatTerm.TARGETED]  # it struck the subject within the window
-    assert present_threat_terms(struck, [_hostile((8.0, 0.0))]) == []  # no tick: only the closing half reads
-    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))]) == [ThreatTerm.TARGETED, ThreatTerm.CLOSING]  # one observable, two terms inside the range
+    assert present_threat_terms(struck, [_hostile((8.0, 0.0))]) == []  # no tick: neither half reads
+    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))], 1) == [ThreatTerm.TARGETED, ThreatTerm.CLOSING]  # one observable, two terms inside the range
     assert ThreatTerm.OUTMATCHED in present_threat_terms(_cautious(), [_hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)])
 
 
 def test_a_hostile_stepping_away_or_beyond_range_is_not_closing():
-    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(3.0, 0.0))]) == []
-    assert present_threat_terms(_cautious(), [_hostile((6.0, 0.0), last_position=(8.0, 0.0))]) == []
+    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(3.0, 0.0))], 1) == []
+    assert present_threat_terms(_cautious(), [_hostile((6.0, 0.0), last_position=(8.0, 0.0))], 1) == []
 
 
 def test_a_strong_hostile_beyond_threat_range_does_not_outmatch_the_subject():
