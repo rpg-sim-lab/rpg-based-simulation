@@ -10,4 +10,4 @@ tags: []
 
 # Plan (written at close, 2026-11-30)
 
-No fix was planned or made. The close removes nothing but the gate's known V3 entries (rpg_gate_known.yaml: the three V3 entries, 55; 5/30/30; 47/49), so a row that returns reads UNOWNED and turns the gate red, and records the two same-SHA runs as the evidence. The ticket reopens if a row returns.
+No fix was planned or made. This close changes no code. The gate's known V3 entries (rpg_gate_known.yaml: 55; 5/30/30; 47/49) are removed in the same PR; they belong to other tickets, and this ticket has no known entry. A returning V3 fail reads UNOWNED and turns the gate red. The two same-SHA runs are the evidence. The ticket reopens if a row returns.
