@@ -5155,7 +5155,7 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.231.
   support_boundary: "Movement phase only: the designer law (a body whose death is resolved in a tick takes no further action in that tick) is not yet enforced in the other later phases, listed and tagged in 2.231. KILL_REWARD is not deduplicated at apply."
 - id: COMB-364
-  text: "TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN: a body whose stored combat.alive is False takes no passive heal, no starving drain and no alive rewrite in the apply path's passive branch, a bare hp_delta (alive_set None) does not read a dead body alive, and a body with a death record never reads combat.alive True (LAW-DEAD-BODY-READS-ALIVE)."
+  text: "TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN: a body whose stored combat.alive is False takes no passive heal, no starving drain and no alive rewrite in the apply path's passive branch, a bare hp_delta (alive_set None) does not read a dead body alive, and a body with a death record other than OLD_AGE never reads combat.alive True (LAW-DEAD-BODY-READS-ALIVE)."
   status: verified
   priority: P1
   legacy_evidence: null
