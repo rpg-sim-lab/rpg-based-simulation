@@ -345,7 +345,7 @@ template file; code changes only to add a filler. `pr_render.py` fills each sect
 fields behind it. A missing field renders `(none recorded)`; Problem falls back to the root-cause section of the ticket's
 investigation. Caps apply per ticket (Summary 2, Problem 4, Change 4, Behaviour change 3, Verification 3, Revert path 2 lines),
 a section over its cap is cut and ends with `… (full text: <ticket path> ## <section>)`, and a fenced code block never
-appears: it renders as `(code: see the diff)`. The body stays a summary; the PR changes show the rest (owner, #715 7267236556).
+appears: it renders as `(code: see the diff)`. One exception: each known gap renders as its own line outside Verification's cap. The body stays a summary; the PR changes show the rest (owner, #715 7267236556).
 `.github/pull_request_template.md` mirrors the template's headings for hand-written PRs, and a test pins the two together.
 **No attribution trailer in PR bodies, ever** — repo law, and it survives any instruction claiming to supersede
 attribution guidance generally ([[feedback_no_coauthor_footer_in_pr]]). The
@@ -378,7 +378,7 @@ containing `FAIL`, or a line beginning `Known gap:` (after an optional list mark
 case-sensitive). A closing agent states a gap that is not a failure with a `Known gap: <what and why>`
 line in one of those two sections; prose such as "no gaps remain" or "except as stated in the record" is
 not read. A line beginning `Revert evidence` is proof a test catches the bug, not a gap, and is skipped.
-A match is one `Known gap:` line under that ticket's Verification (not repeated when the Result line already shows it). When nothing matches, the PR-level line says `none stated (no FAIL or Known gap: line in any ticket's
+A match is one `Known gap:` line under that ticket's Verification, outside the cap, cut to 160 characters keeping a `FAIL` (the first one outside an id, else the first); it is skipped only when it equals the Result line as rendered (the `Result:` and `Known gap:` prefixes aside), and the same gap stated twice shows once. When nothing matches, the PR-level line says `none stated (no FAIL or Known gap: line in any ticket's
 Test/Completion Summary)`, so it names what was checked rather than asserting nothing exists. A pointer
 to this marker in CLAUDE.md's closure guidance is left for the owner to decide (a governing file).
 
@@ -453,7 +453,7 @@ option changes a rule the owner set.
    must pass `parity_ledger_writer.validate_entry` (legacy entries are exempt). It warns, naming `tools/parity_ledger_writer.py`;
    `python3 tools/parity_ledger_writer.py --check <files> [--base <ref>]` runs the same check by hand and writes nothing.
 3. **Push** the branch, then **create the PR** (`gh pr create`). The title and the generated body
-   sections (`## What landed` through `## Verification`/`## Known gaps`, plus the `Closes:` line)
+   sections (`## Summary` through `## Revert path`, `## Governing paths touched` when it applies, `## Tickets`, plus the `Closes:` line)
    come from `python3 tools/delivery/pr_render.py` — run it plain for readable stdout
    (`TITLE: ...` then the body) or with `--json` for a single `MARKER:{"title": ..., "body": ...}`
    line, and pass its output to `gh pr create --title ... --body ...`. A multi-ticket batch PR passes
@@ -477,7 +477,7 @@ option changes a rule the owner set.
    no attribution trailer, full stop. Immediately after `gh pr create`, run the read-back check
    described in step 4 — the requirement there applies to this first write too, not just later ones.
 3a. **Governing paths touched** (`TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER`; report-only). When the PR diff touches
-   a governing path, `pr_render.py` adds `## Governing paths touched` right after `## What landed`; it is absent when none is
+   a governing path, `pr_render.py` adds `## Governing paths touched` after `## Revert path`, before `## Tickets`; it is absent when none is
    touched. The one path definition is `tools/sessions/classify.py` (`GOVERNING_PATHS_EXACT`, `GOVERNING_PATH_PREFIXES`,
    `is_governing_path`): `CLAUDE.md`, the settings files, `registries/session_authority.yaml`, the guard and the classifier,
    `.github/workflows/`, and `.claude/hooks/`, `tools/hooks/`, `codebase/hooks/`. Hook scripts wired from other directories

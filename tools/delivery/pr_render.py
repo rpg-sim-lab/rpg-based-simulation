@@ -529,6 +529,7 @@ class Filler(NamedTuple):
     keep_tail: bool = False  # a cut keeps the last line (the `Leaves out:` line)
     heading: Optional[str] = None  # an optional section that writes its own heading (fn output includes it)
     extra: Optional[Callable] = None  # PR-level lines after the ticket blocks, outside the cap
+    uncapped: Optional[Callable] = None  # fn(ticket, ctx, rendered_lines): per-ticket lines after the cap, outside it
 
 
 NONE_RECORDED = "(none recorded)"
@@ -691,13 +692,67 @@ def _verification_filler(ticket: dict, ctx: dict) -> str:
     result = result.lstrip("-* ").strip()
     result = result if result.startswith("Result:") else f"Result: {result}"
     records = [_ticket_path(ticket)] + _dedup_preserve_order(_RECORD_PATH_RE.findall(summary))
-    lines = [f"- {result}", f"- Record: {', '.join(records)}"]
-    shown = _collapse_whitespace(result)
-    for gap in extract_known_gaps(ticket):
-        text = _collapse_whitespace(gap)
-        if text and text not in shown:
-            lines.append(f"- {text if text.startswith(KNOWN_GAP_MARKER) else f'{KNOWN_GAP_MARKER} {text}'}")
-    return "\n".join(lines)
+    return "\n".join([f"- {result}", f"- Record: {', '.join(records)}"])
+
+
+_FAILED_COUNT_RE = re.compile(r"\b[1-9]\d* failed")
+_FAIL_OUTSIDE_ID_RE = re.compile(r"(?<![A-Z0-9-])FAIL")  # not the FAIL inside a ticket id such as TCK-...-TESTS-FAIL-ONLY
+
+
+def _gap_line(body: str) -> str:
+    """`- Known gap: <body>` in at most WRAP_WIDTH characters. A longer one keeps its start (at a word boundary unless that
+    would drop more than half, so an unbroken word is cut by characters). The anchor is the first `FAIL` not inside an
+    id, else the first `FAIL`. If the kept start loses it, a window centred on it is kept instead, or one starting at an
+    earlier nonzero `N failed` count when that window still reaches the `FAIL`. An ellipsis marks each end that is
+    really cut."""
+    head = f"- {KNOWN_GAP_MARKER} "
+    room = WRAP_WIDTH - len(head)
+    if len(body) <= room:
+        return head + body
+    start = body[: room - 1]
+    if body[room - 1] != " ":
+        space = start.rfind(" ")
+        if space >= len(start) // 2:
+            start = start[:space]
+    outside_id = _FAIL_OUTSIDE_ID_RE.search(body)
+    fail = outside_id.start() if outside_id else body.find("FAIL")
+    if fail < 0 or fail + len("FAIL") <= len(start):
+        return head + start.rstrip() + "\u2026"
+
+    def window(begin: int) -> str:
+        lead = "\u2026" if begin else ""
+        avail = room - len(lead)
+        return lead + body[begin:] if begin + avail >= len(body) else lead + body[begin: begin + avail - 1] + "\u2026"
+
+    def reaches(begin: int) -> bool:
+        avail = room - (1 if begin else 0)
+        end = len(body) if begin + avail >= len(body) else begin + avail - 1
+        return begin <= fail and fail + len("FAIL") <= end
+
+    width = room - 2
+    centred = max(0, fail - width // 2)
+    if centred + width >= len(body):
+        centred = len(body) - (room - 1)
+    for count in _FAILED_COUNT_RE.finditer(body):
+        if count.start() < centred and reaches(count.start()):
+            return head + window(count.start())
+    return head + window(centred)
+
+
+def _gap_key(line: str) -> str:
+    """A Result or gap line without its list marker, `Result:` and `Known gap:` prefixes, for the equality test."""
+    key = _collapse_whitespace(line).removeprefix("- ").strip()
+    return key.removeprefix("Result:").strip().removeprefix(KNOWN_GAP_MARKER).strip()
+
+
+def _verification_gaps(ticket: dict, ctx: dict, rendered: list) -> list:
+    """One line per known gap, outside the cap, so none is dropped. A gap is skipped only when it equals the Result line as
+    rendered, prefixes aside (a cut Result never does; "2 FAIL" is not hidden by "12 FAIL"). The same gap stated twice
+    shows once."""
+    shown = next((_gap_key(line) for line in rendered if line.startswith("- Result:")), None)
+    hidden = [gap for gap in map(_collapse_whitespace, extract_known_gaps(ticket)) if gap and _gap_key(gap) != shown]
+    bodies = _dedup_preserve_order([gap.removeprefix(KNOWN_GAP_MARKER).strip() for gap in hidden])
+    return [_gap_line(body).rstrip() for body in bodies]
 
 
 def _verification_extra(ctx: dict) -> list:
@@ -739,7 +794,8 @@ FILLERS: Dict[str, Filler] = {
     "problem": Filler(_problem_filler, per_ticket=True, source="Problem"),
     "approach": Filler(_approach_filler, per_ticket=True, source="Approach", keep_tail=True),
     "behaviour_change": Filler(_behaviour_change_filler, per_ticket=True, list_style=True, source=LIFECYCLE_SECTION),
-    "verification": Filler(_verification_filler, per_ticket=True, list_style=True, source="Test Summary", extra=_verification_extra),
+    "verification": Filler(_verification_filler, per_ticket=True, list_style=True, source="Test Summary", keep_tail=True,
+                           extra=_verification_extra, uncapped=_verification_gaps),
     "revert_path": Filler(_revert_path_filler, per_ticket=True, source="Revert Path"),
     "tickets_table": Filler(_tickets_table_filler),
     "governing_paths": Filler(_governing_filler, heading=GOVERNING_HEADING),
@@ -802,6 +858,8 @@ def _ticket_block(filler: Filler, section: Section, ticket: dict, ctx: dict, mul
     produced = filler.fn(ticket, ctx)
     text, target = produced if isinstance(produced, tuple) else (produced, f"{_ticket_path(ticket)} ## {filler.source}")
     lines = cap_lines(text, section.cap, target, filler.keep_tail)
+    if filler.uncapped:
+        lines = lines + filler.uncapped(ticket, ctx, lines)
     if not multi:
         return lines
     tag = f"**{ticket['ticket_id']}**:"
