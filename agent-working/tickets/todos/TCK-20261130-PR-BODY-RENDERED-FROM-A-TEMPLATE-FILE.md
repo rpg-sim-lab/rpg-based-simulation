@@ -116,7 +116,8 @@ The full step list is in `agent-working/staging_artifacts/TCK-20261130-PR-BODY-R
 - `tests/tools/`.
 
 ## Assumptions / Open Questions
-- `PR_FIELDS_REQUIRED_FROM` is set to the date of the last commit before the push request, and the lead's S10 check reads it. Tickets filed before that date, this one included, are grandfathered. This ticket still carries the three fields, to dogfood them.
+- `PR_FIELDS_REQUIRED_FROM = "2026-12-07"`, the same date as in the CLAUDE.md sentence. It must fall after this PR's merge, so open tickets aren't flagged in the meantime (lead, 2026-11-30). If the merge slips that late, the date moves later before the S10. Tickets dated before it, this one included, are grandfathered. This ticket still carries the three fields, to dogfood them.
+- The filing rides in the implementation PR, so there is no separate push for it.
 - `tools/ticket_field_values.py`, `.github/pull_request_template.md`, `docs/guides/delivery_process.md` and `CLAUDE.md` are unowned. The owner approved these edits under route (a) (#715 7267236556). The CLAUDE.md lines are exactly the ones in plan.md §6.
 - The draft said CLAUDE.md lacks `## Durable state, lifecycle and clocks`. That is no longer true: main at 163cc20eb already lists it, so §6 adds only the three new fields and one sentence.
 

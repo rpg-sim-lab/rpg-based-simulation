@@ -87,7 +87,7 @@ Closes: {{closes}}
 - In the workflow, `sparse-checkout` becomes a 2-line block with `tools/delivery/pr_body_lint.py` and `tools/delivery/templates/pr_body.md`. Nothing else in the workflow changes.
 
 ## 4. Ticket fields, `tools/ticket_field_values.py` and `tools/gate_checks/done_checker_static.py`
-- `PR_FIELDS_REQUIRED_FROM = "<date>"`. Set it to the date of the last commit before the push request. The lead's S10 check reads the value.
+- `PR_FIELDS_REQUIRED_FROM = "2026-12-07"`. This date must fall after the PR's merge, so tickets open in the meantime are not flagged (lead, 2026-11-30). If the merge looks like landing on or after that date, move it later in the last commit before the S10, and state the new value in the S10 ask.
 - `check_pr_fields(ticket_path) -> (PASS|FAIL|NA, evidence)`:
   - NA when the ticket's date is before the cut-over or unparseable, or the tier is epic;
   - FAIL when `## Problem`, `## Approach` or `## Revert Path` is missing or empty;
@@ -110,7 +110,7 @@ Closes: {{closes}}
   ## Revert Path
   ```
   After the closing fence of that block, add one sentence:
-  "`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from <PR_FIELDS_REQUIRED_FROM>, epic exempt."
+  "`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from 2026-12-07, epic exempt." (This is the same date as `PR_FIELDS_REQUIRED_FROM`, and it changes along with that constant.)
   Nothing else in CLAUDE.md changes (owner #715 7267236556).
 - **delivery_process.md, "PR Body Template — rendered, not written"** (line 325, that section only):
   - replace the `pr_template_spec.json` references with the template path;
