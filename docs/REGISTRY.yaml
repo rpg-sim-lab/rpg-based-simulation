@@ -8059,6 +8059,19 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION.md
+  ticket_id: TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION
+  title: A risen, raid or spawned body waits up to nine ticks for its first decision,
+    because the body stores no birth tick
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/scheduler.py, src/core/state.py (lifecycle)
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION.md
   ticket_id: TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION
   title: A seeker killed earlier in the tick may still pay coin to an information
