@@ -309,3 +309,14 @@ def test_the_claude_md_sentence_pins_the_cut_over_date():
     text = (Path(__file__).resolve().parents[2] / "CLAUDE.md").read_text(encoding="utf-8")
     match = re.search(r"`## Revert Path` feed the PR body .*?required from (\d{4}-\d{2}-\d{2}), epic exempt", text)
     assert match is not None and match.group(1) == tfv.PR_FIELDS_REQUIRED_FROM
+
+
+def test_a_comment_only_pr_field_is_reported_as_empty(tmp_path):
+    """TCK-20261130-PR-BODY-SHOWS-ONE-TEST-SUMMARY-LINE-WITH-NO-SIGN-OF-MORE, AC2."""
+    from tools import ticket_field_values as tfv
+    only = "<!-- placeholder\n over two lines -->"
+    for i, (key, heading) in enumerate([("problem", "## Problem"), ("approach", "## Approach"), ("revert", "## Revert Path")]):
+        status, evidence = tfv.check_pr_fields(_pr_ticket(tmp_path, name=f"TCK-20261208-C{i}", **{key: only}))
+        assert status == "FAIL" and heading in evidence
+    assert tfv.check_pr_fields(_pr_ticket(tmp_path, approach="<!-- note -->\nReal text.", name="TCK-20261208-C9"))[0] == "PASS"
+    assert tfv.strip_block_comments("a <!-- mid --> b") == "a <!-- mid --> b"
