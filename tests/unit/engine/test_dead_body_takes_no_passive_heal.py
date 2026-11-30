@@ -1,0 +1,172 @@
+"""A dead body takes no passive heal, no passive drain and is never rewritten alive (TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN).
+
+The passive branch of ``apply.py`` ran for an inactive body on the lifecycle cadence, ``natural_healing.hp_gain`` refuses only hp <= 0 or full, and the write was
+``alive=(new_hp > 0)``: a body killed at hp 1 healed to 2 about every 96 generations and read ``combat.alive`` True again with its death record still set.
+Each dead-body case has a living control that the same setup heals, so the test could fail (a pass-through wrap of ``apply.hp_gain`` counts the heal
+opportunities, so the rows are not vacuous). The (b) rows go DIRECT into ``ApplyPath.apply_generation`` (reachability through refine is not shown: two tries
+did not exercise it; the direct-apply row is the evidence)."""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.core.builder import V2EntityBuilder
+from src.core.dirty import DirtySet
+from src.core.death_cause import DeathCause, DeathRecord
+from src.core.state import AuthoritativeState
+from src.core.update_models.combat import CombatUpdate
+from src.core.updates import EntityUpdate, StateUpdate
+from src.engine import apply as apply_mod
+from src.engine.apply import ApplyPath
+from src.engine.starvation import STARVING_LINE
+from src.observability.hard_law_monitor import HardLawMonitor
+
+DEAD_BODY_LAW = "LAW-DEAD-BODY-READS-ALIVE"
+
+
+def _body(eid: int = 1, hp: int = 1, max_hp: int = 100, alive: bool = True, hunger: float = 0.0, active: bool = True):
+    return (V2EntityBuilder(eid).kind("hero").location(10.0, 11.0)
+            .combat(hp=hp, max_hp=max_hp, alive=alive, readiness=100.0).biological(hunger=hunger).lifecycle(active=active).build())
+
+
+def _dead(eid: int = 1, hp: int = 1, max_hp: int = 100, hunger: float = 0.0):
+    """The state a lethal hit leaves when the body is left at hp 1: dead, inactive, a death record set."""
+    b = _body(eid, hp=hp, max_hp=max_hp, alive=False, hunger=hunger, active=False)
+    life = replace(b.lifecycle, death_reason="COMBAT", death_record=DeathRecord(cause=DeathCause.COMBAT, tick=9, last_attacker_id=2))
+    return replace(b, lifecycle=life)
+
+
+def _state(*entities, tick: int = 10) -> AuthoritativeState:
+    return AuthoritativeState(tick=tick, seed=42, entities={e.id: e for e in entities})
+
+
+def _run(state: AuthoritativeState, generations: int, first=None):
+    for g in range(generations):
+        raw = first if (first is not None and g == 0) else StateUpdate()
+        state = ApplyPath.apply_generation(state, raw, next_tick=state.tick + 1, next_world_time=state.world_time + 1)
+    return state
+
+
+@pytest.fixture
+def heals(monkeypatch):
+    """Heal opportunities that returned a gain, by entity id (a pass-through wrap of apply.hp_gain)."""
+    seen: list[int] = []
+    original = apply_mod.hp_gain
+
+    def wrapped(combat, bio, resting, life_ordinal, entity_id):
+        gain = original(combat, bio, resting, life_ordinal, entity_id)
+        if gain:
+            seen.append(entity_id)
+        return gain
+
+    monkeypatch.setattr(apply_mod, "hp_gain", wrapped)
+    return seen
+
+
+# 96 life-due ordinals is one awake heal period at max_hp 100 (9600 / 100); 10 at max_hp 1000; run two periods and more.
+@pytest.mark.parametrize("max_hp, generations", [(100, 300), (1000, 30)])
+def test_a_dead_body_at_hp_1_is_never_healed_back_alive(max_hp, generations, heals):
+    state = _run(_state(_dead(1, 1, max_hp), _body(2, hp=1, max_hp=max_hp)), generations)
+    dead, living = state.entities[1], state.entities[2]
+    assert heals.count(2) > 0, "the living control had no heal opportunity: the row is vacuous"
+    assert 1 not in heals
+    assert dead.combat.alive is False and dead.combat.hp == 1
+    assert dead.lifecycle.death_record is not None and dead.lifecycle.active is False
+    assert living.combat.hp > 1 and living.combat.alive is True
+
+
+def test_a_living_hurt_body_heals_on_the_same_ticks_as_before(heals):
+    state = _run(_state(_body(2, hp=1)), 300)
+    assert heals.count(2) >= 3
+    assert state.entities[2].combat.hp == 1 + heals.count(2)
+
+
+def test_a_dead_body_takes_no_starving_drain_and_gets_no_second_record():
+    start = _dead(1, hp=50, hunger=100.0)
+    record = start.lifecycle.death_record
+    state = _run(_state(start), 400)
+    dead = state.entities[1]
+    assert dead.combat.hp == 50 and dead.combat.alive is False
+    assert dead.lifecycle.death_record == record
+    assert dead.lifecycle.passive_death_cause == start.lifecycle.passive_death_cause
+
+
+def test_a_starving_living_body_still_dies_exactly_once_with_the_passive_cause():
+    start = _body(1, hp=2, hunger=100.0)
+    assert start.biological.hunger >= STARVING_LINE
+    state = start_state = _state(start)
+    causes = set()
+    for _ in range(600):
+        state = _run(state, 1)
+        causes.add((state.entities[1].lifecycle.passive_death_cause, state.entities[1].lifecycle.passive_death_cause_tick))
+    body = state.entities[1]
+    assert body.combat.hp == 0 and body.combat.alive is False
+    assert body.lifecycle.passive_death_cause is not None
+    stamped = {c for c in causes if c[0] is not None}
+    assert len(stamped) == 1, f"the passive cause was written more than once: {stamped}"
+    assert start_state is not state
+
+
+def test_a_body_built_inactive_still_activates_on_a_life_due_tick():
+    """The 2.59 construction-time reactivation (initial_active=False) is unchanged: alive, hp > 0, no record."""
+    b = _body(1, hp=10, alive=True, active=False)
+    state = _run(_state(b), 3)
+    assert state.entities[1].lifecycle.active is True and state.entities[1].combat.alive is True
+
+
+# (b) the patch: a bare positive hp_delta on a dead body at hp 1 (DIRECT into apply_generation)
+def _hp_update(eid: int, **kw):
+    return StateUpdate(entity_updates={eid: EntityUpdate(entity_id=eid, combat=CombatUpdate(hp_delta=1, **kw))})
+
+
+def test_a_bare_hp_delta_does_not_read_a_dead_body_alive():
+    state = _run(_state(_dead(1, 1)), 1, first=_hp_update(1))
+    dead = state.entities[1]
+    assert dead.combat.alive is False and dead.lifecycle.death_record is not None
+
+
+def test_a_bare_hp_delta_on_a_living_body_leaves_it_alive():
+    state = _run(_state(_body(1, hp=1)), 1, first=_hp_update(1))
+    assert state.entities[1].combat.hp == 2 and state.entities[1].combat.alive is True
+
+
+def test_an_explicit_alive_set_false_stays_dead_and_true_is_the_callers_claim():
+    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=False)).entities[1].combat.alive is False
+    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=True)).entities[1].combat.alive is True
+
+
+def test_a_bare_hp_delta_that_zeroes_a_living_body_still_kills_it():
+    state = _run(_state(_body(1, hp=1)), 1, first=StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, combat=CombatUpdate(hp_delta=-1))}))
+    assert state.entities[1].combat.hp == 0 and state.entities[1].combat.alive is False
+
+
+# the law: a body with a death record reading combat.alive True, seen even when the body is inactive
+def _dirty(*ids: int) -> DirtySet:
+    return DirtySet(combat_entities=set(ids))
+
+
+def _law(state, *ids):
+    return [v for v in HardLawMonitor.check_entities(state, _dirty(*ids)) if v.law_id == DEAD_BODY_LAW]
+
+
+def test_the_law_fires_on_an_inactive_body_with_a_record_that_reads_alive():
+    bad = _dead(1, 2)
+    bad = replace(bad, combat=replace(bad.combat, alive=True))  # the state main reaches at the first heal
+    assert bad.lifecycle.active is False
+    found = _law(_state(bad), 1)
+    assert [v.entity_id for v in found] == [1]
+
+
+def test_the_law_is_silent_on_a_dead_body_a_living_body_and_an_undirty_body():
+    dead, living = _dead(1, 1), _body(2, hp=5)
+    state = _state(dead, living)
+    assert _law(state, 1, 2) == []
+    bad = replace(dead, combat=replace(dead.combat, alive=True))
+    assert _law(_state(bad), 2) == []  # not dirty: scoped like the other checks
+
+
+def test_the_law_is_silent_after_the_fix_over_a_long_run(heals):
+    state = _run(_state(_dead(1, 1), _body(2, hp=1)), 300)
+    assert heals.count(2) > 0
+    assert _law(state, 1, 2) == []
