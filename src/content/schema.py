@@ -482,8 +482,9 @@ class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):
 
 class EngagementSettingsDefinition(CatalogBaseDefinition):
     """Schema for the engagement hold (PERC-02b, divergence 2.89 as amended by 2.211): a one-record family like `navigation_experience_settings`, so the value is part of the catalog fingerprint (the run's identity).
-    The value is range-checked here (an integer >= 1) and checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
+    The values are range-checked here (integers >= 1); the hold is checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
     engagement_hold_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a hit between two bodies that the pair still counts as engaged (the held stored step beside an adjacent hostile); an integer >= 1, at least the longest default attack interval")
+    closing_recent_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a body's last move that its closing step still counts as an act (a hostile that closed and then stands still or sleeps stops acting on the subject); an integer >= 1")
 
 
 class PerceptionSettingsDefinition(CatalogBaseDefinition):

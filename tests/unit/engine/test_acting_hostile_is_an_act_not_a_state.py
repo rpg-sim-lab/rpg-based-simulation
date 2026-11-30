@@ -41,8 +41,9 @@ def _acts(hostile, subject=None, tick=TICK):
 # PERC-02b (divergence 2.211): the hostile's task, target and movement mode are its intent and are never read. The same scenarios as the old typed-work rows now
 # say: the task alone does not act; a closing step does.
 
-def _closing(h, at_from):
-    return replace(h, navigation=replace(h.navigation, last_position=at_from))
+def _closing(h, at_from, moved=TICK - 1):
+    """``h`` whose last step began at ``at_from``; the step is dated ``moved`` (the tick before the one these tests read at), because closing is an act only while recent."""
+    return replace(h, navigation=replace(h.navigation, last_position=at_from, last_moved_tick=moved))
 
 
 ATTACK_TASK = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1})
@@ -98,7 +99,7 @@ def test_a_hostile_that_steps_away_does_not_act():
 
 def test_wounded_adjacent_closing_and_outmatched_are_threat_terms_but_not_acts():
     subject = replace(_subject(), combat=replace(_subject().combat, hp=30, max_hp=100))
-    hostile = replace(_hostile(at=(1.0, 0.0)), navigation=replace(_hostile().navigation, last_position=(4.0, 0.0)),
+    hostile = replace(_hostile(at=(1.0, 0.0)), navigation=replace(_hostile().navigation, last_position=(4.0, 0.0), last_moved_tick=TICK - 1),
                       combat=replace(_hostile().combat, atk=80, max_hp=400, hp=400))
     terms = present_threat_terms(subject, [hostile])
     assert {ThreatTerm.WOUNDED, ThreatTerm.ADJACENT, ThreatTerm.CLOSING, ThreatTerm.OUTMATCHED} <= set(terms)

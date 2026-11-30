@@ -1,4 +1,4 @@
-"""The engagement hold: how long a hit between two bodies keeps the pair engaged (PERC-02b, divergence 2.89 as amended by 2.211).
+"""The engagement hold: how long a hit between two bodies keeps the pair engaged (PERC-02b, divergence 2.89 as amended by 2.211), and, beside it, `closing_recent_ticks`: how long after its last move a closing step still counts as an act.
 
 The value is one record of the catalog family ``data/content/strategy/engagement_settings.yaml`` (``EngagementSettingsDefinition``), read from the WARMED catalog (no file read at tick time). It is used only by
 ``hostility.is_engaged``'s hit half. At load (``configure_behavior_consumers`` and the accessor) it is checked against the constants the apply path uses: it must be at least
@@ -46,4 +46,18 @@ def engagement_hold_ticks(catalog: Optional[Any] = None) -> int:
             f"{ENGAGEMENT_SETTINGS_FILE}: engagement_hold_ticks {value} is below ceil(ATTACK_READINESS_COST {ATTACK_READINESS_COST} / (DEFAULT_READINESS_SPEED {DEFAULT_READINESS_SPEED} x "
             f"MIN_RECOVERY_SCALE {MIN_RECOVERY_SCALE})) + 1 = {needed}: a weakened default-speed attacker's blows would be further apart than the hold"
         )
+    return value
+
+
+def closing_recent_ticks(catalog: Optional[Any] = None) -> int:
+    """How many ticks after a body's last move its closing step still counts as an act (`tactical_threat.closed_the_distance`), from ``catalog`` (default: the warmed catalog).
+
+    An integer >= 1 (the schema); raises ``EngagementHoldError`` naming the file when the record is absent. 10 in data = the brain cadence and the hit window, and a different value is a designer decision."""
+    cat = warmed_catalog() if catalog is None else catalog
+    record = getattr(cat, "engagement_settings", {}).get(ENGAGEMENT_SETTINGS_ID)
+    if record is None:
+        raise EngagementHoldError(f"{ENGAGEMENT_SETTINGS_FILE}: no record with id {ENGAGEMENT_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
+    value = int(record.closing_recent_ticks)
+    if value < 1:
+        raise EngagementHoldError(f"{ENGAGEMENT_SETTINGS_FILE}: closing_recent_ticks {value} is below 1")
     return value

@@ -118,7 +118,7 @@ def test_a_hostile_acting_on_the_subject_takes_the_escalation_away_so_a_need_nev
     assert EatScorer().score(hero, attacking).utility == pytest.approx(hunger)  # an attacker that landed a blow: the escalation gives way
     hero, near = _with_hostile(_hero(hunger=hunger), (1.0, 0.0))
     pursuing = _acting(near, TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": hero.id}))
-    object.__setattr__(pursuing, "entities", {**pursuing.entities, 2: replace(pursuing.entities[2], navigation=replace(pursuing.entities[2].navigation, movement_mode=MovementMode.PURSUE, last_position=(2.0, 0.0)))})
+    object.__setattr__(pursuing, "entities", {**pursuing.entities, 2: replace(pursuing.entities[2], navigation=replace(pursuing.entities[2].navigation, movement_mode=MovementMode.PURSUE, last_position=(2.0, 0.0), last_moved_tick=499))})  # the step is dated the tick before the 500 this state reads at: closing is an act only while recent
     assert EatScorer().score(hero, pursuing).utility == pytest.approx(hunger)  # a pursuer whose last step closed the distance
     hero, far = _with_hostile(_hero(hunger=hunger), (9.0, 0.0))   # perceived but not acting
     assert EatScorer().score(hero, far).utility > BLOCKER_CEILING
