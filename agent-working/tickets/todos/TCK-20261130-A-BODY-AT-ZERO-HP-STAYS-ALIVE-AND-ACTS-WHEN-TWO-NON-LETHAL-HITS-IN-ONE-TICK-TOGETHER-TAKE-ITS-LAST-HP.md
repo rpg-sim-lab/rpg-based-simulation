@@ -73,6 +73,8 @@ Filed by rpg-planner on 2026-11-30, "to reproduce", HARD in kind (death authorit
 ## Approach
 ## Revert Path
 ## Implementation Notes
+- 2026-11-30: REPRODUCED on main 6d7b8f93c (executed by lane A, script 809517ff, /mnt/data2/rpg-measure/zero_hp_alive/out_zero_hp.json; 34 rows recounted by rpg-planner). Row A (actions-phase hit plus the opportunity group on the body's own step) at hp 9 to 12: hp 0, combat.alive True, active True, no death record, 0 kill rewards, for all 3 generations, still stepping. All three damage calls judged the tick-start hp; none lethal alone (4 + 8 = 12). A2 (two actions-phase attackers) has no defect; controls clean.
+- 2026-11-30: rpg-designer's fix ruling (drafts/rpg-designer-zero-hp-alive-fix-ruling.md, sha256 b76411b5): every hit in a tick is judged against the health left after the hits already resolved, in phase order; hp 0 = dead that tick, by the hit that took it there. Fix in the RESOLUTION only: `resolve_multi_attack`'s `defender` is the mover with its update so far applied; not the merge, not the patch. Class DEFEAT, one reward to the opportunity group's primary attacker. A hard-law flag for `hp <= 0 and combat.alive` is in this ticket. Check the AOE splash row first (expected green). Tests 1-8, own job Z1-Z3 and docs are in the file. No src before the owner's yes and order.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
