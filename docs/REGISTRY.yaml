@@ -8138,6 +8138,21 @@
   - combat
   - lifecycle
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN.md
+  ticket_id: TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN
+  title: A dead body left above 0 hp heals and reads combat.alive True again, with
+    its death record still set
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/apply.py, src/engine/natural_healing.py, src/engine/town_resolution.py,
+    src/engine/evolution.py
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS.md
   ticket_id: TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS
   title: A safety retreat holds its tile or steps between two tiles while it's hit,
