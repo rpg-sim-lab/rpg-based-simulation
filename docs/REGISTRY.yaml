@@ -8149,6 +8149,21 @@
   - delivery
   - ai
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
+  ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
+  title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
+    together take its last hp
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/core/update_models/combat.py, src/engine/combat.py, src/engine/patches.py,
+    src/engine/movement.py, src/systems/lifecycle_systems/lifecycle.py
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-BODY-FLEEING-ONE-HOSTILE-DOES-NOT-COUNT-A-STILL-ONE-WHEN-CHOOSING-ITS-DIRECTION.md
   ticket_id: TCK-20261130-A-BODY-FLEEING-ONE-HOSTILE-DOES-NOT-COUNT-A-STILL-ONE-WHEN-CHOOSING-ITS-DIRECTION
   title: While fleeing one predator, a body doesn't count a still one in range when
