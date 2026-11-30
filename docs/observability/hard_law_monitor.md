@@ -13,7 +13,7 @@ The **Hard Law Monitor** is a core simulation health compliance guardian in the 
 
 ## 1. Core Operational Laws
 
-The monitor enforces nine authoritative laws spanning entity attributes, safety values, coordinates, and physical occupancy constraints:
+The monitor enforces ten authoritative laws spanning entity attributes, safety values, coordinates, and physical occupancy constraints:
 
 | Law ID | Scope | Constraint Rule | Severity | Description |
 | :--- | :--- | :--- | :--- | :--- |
@@ -26,6 +26,7 @@ The monitor enforces nine authoritative laws spanning entity attributes, safety 
 | **`LAW-OCCUPANCY-COLLISION`** | `DirtySet.movement_entities` | $\text{occupants}(tile) \le 1$ | **ERROR** | Ensures no two solid active alive entities occupy the same spatial grid tile simultaneously. |
 | **`LAW-SPAWN-OCCUPANCY`** | `Kernel.__init__` (once, pre-tick) | Reuses `LegalityServiceV2.verify_occupancy()`'s WALL/`blocked_tiles`/`building_tiles`/`transient_claims`/occupancy rule, plus a tile-multi-occupancy scan, across entities + buildings + resource nodes | **ERROR** | Unconditional full-population scan of the compiled spawn state, run once before the first tick. Catches placement collisions `WorldCompiler.compile()` never validates and that dirty-set-gated `LAW-OCCUPANCY-COLLISION` cannot see because nothing has "moved" yet. |
 | **`LAW-LODGER-INDOORS`** | `DirtySet.all_dirty_entities` | An entity with `navigation.lodged_in` set stands on its building's own tile and has no navigation target | **ERROR** | F3 (divergence 2.155): a lodger is indoors; after apply it has no walk target and has not left its building's tile. A guard (`lodging.drop_lodger_targets`) drops a proposed target and counts it as `LODGER_TARGET_DROPPED`; this law fails if one gets through. |
+| **`LAW-DEAD-BODY-READS-ALIVE`** | `DirtySet.all_dirty_entities` | A body with a death record has `combat.alive` False | **ERROR** | Divergence 2.256: a dead body is never read alive again. Checked in its own pass before the inactive/dead skip (`_dead_body_violations`), because such a body is inactive. |
 
 `LAW-SPAWN-OCCUPANCY`'s initial-placement scan skips an entity with `navigation.lodged_in` set: a lodger stands on its building's own tile by law (F3, divergence 2.155), so a restored checkpoint with a lodger is not a placement collision. An entity with `lodged_in` unset on an occupied tile is still flagged.
 

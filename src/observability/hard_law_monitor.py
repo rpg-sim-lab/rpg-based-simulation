@@ -58,6 +58,26 @@ def _lodger_violations(state: AuthoritativeState, e_id: int, entity: Any) -> Lis
     )]
 
 
+def _dead_body_violations(state: AuthoritativeState, dirty_ids: Any) -> List[HardLawViolation]:
+    """LAW-DEAD-BODY-READS-ALIVE (TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN): a body that carries a death record never reads
+    ``combat.alive`` True. Its own pass over the dirty ids, run BEFORE the loop's inactive/dead skip: these bodies are inactive, so a check placed after
+    that skip could never see its case."""
+    found: List[HardLawViolation] = []
+    for e_id in dirty_ids:
+        entity = state.entities.get(e_id)
+        if entity is None or entity.lifecycle is None or entity.combat is None:
+            continue
+        if entity.lifecycle.death_record is not None and entity.combat.alive:
+            found.append(HardLawViolation(
+                law_id="LAW-DEAD-BODY-READS-ALIVE",
+                entity_id=e_id,
+                severity="ERROR",
+                message=f"Entity {e_id} carries a death record but reads combat.alive True (hp {entity.combat.hp})",
+                details={"hp": entity.combat.hp, "active": entity.lifecycle.active, "death_reason": entity.lifecycle.death_reason},
+            ))
+    return found
+
+
 class HardLawMonitor:
     """
     Performs lightweight, O(1)-efficient, DirtySet-scoped check execution at the end of each tick.
@@ -91,6 +111,7 @@ class HardLawMonitor:
             return violations
 
         dirty_ids = dirty_set.all_dirty_entities
+        violations.extend(_dead_body_violations(state, dirty_ids))  # before the skip below: it looks at inactive bodies
         for e_id in dirty_ids:
             entity = state.entities.get(e_id)
             if entity is None:

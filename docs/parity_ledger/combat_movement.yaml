@@ -5154,3 +5154,13 @@
   test_path: tests/unit/movement/test_body_killed_this_tick_does_not_move.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.231.
   support_boundary: "Movement phase only: the designer law (a body whose death is resolved in a tick takes no further action in that tick) is not yet enforced in the other later phases, listed and tagged in 2.231. KILL_REWARD is not deduplicated at apply."
+- id: COMB-364
+  text: "TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN: a body whose stored combat.alive is False takes no passive heal, no starving drain and no alive rewrite in the apply path's passive branch, a bare hp_delta (alive_set None) does not read a dead body alive, and a body with a death record never reads combat.alive True (LAW-DEAD-BODY-READS-ALIVE)."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/apply.py (_compute_entity_changes, passive branch guard), src/engine/patches.py (CombatPatch alive when alive_set is None), src/observability/hard_law_monitor.py (_dead_body_violations)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_dead_body_takes_no_passive_heal.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.256.
+  support_boundary: "A dead body with hp > 0 (town heal same-tick, level-up) is class B and unchanged. Reachability of the patch hole through refine is not shown; the direct-apply test is the evidence."

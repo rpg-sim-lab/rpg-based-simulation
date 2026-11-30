@@ -134,7 +134,14 @@ class ApplyPath:
                 
                 if total_passive_dmg > 0 or new_age != life.age_ticks:
                     comb = changes.get("combat", entity.combat)
-                    heal = hp_gain(comb, bio, is_asleep(entity), tick // max(1, cadence.lifecycle), entity.id) if total_passive_dmg == 0 else 0  # decision 42
+                    if entity.combat.alive:
+                        heal = hp_gain(comb, bio, is_asleep(entity), tick // max(1, cadence.lifecycle), entity.id) if total_passive_dmg == 0 else 0  # decision 42
+                    else:
+                        # A dead body takes no passive heal, no starving drain and is never rewritten alive
+                        # (TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN): the age and the lifecycle write below still run,
+                        # and its hp stays as the death left it (hp > 0 while dead is class B).
+                        total_passive_dmg = 0
+                        heal = 0
                     new_hp = max(0, comb.hp - total_passive_dmg + heal)
                     if new_hp != comb.hp:
                         changes["combat"] = replace(comb, hp=new_hp, alive=(new_hp > 0))

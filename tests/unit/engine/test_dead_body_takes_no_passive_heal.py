@@ -170,3 +170,31 @@ def test_the_law_is_silent_after_the_fix_over_a_long_run(heals):
     state = _run(_state(_dead(1, 1), _body(2, hp=1)), 300)
     assert heals.count(2) > 0
     assert _law(state, 1, 2) == []
+
+
+# The guard reads the state's stored alive (the prior state): the passive branch runs before the update's combat part is merged on top of it
+# (apply.py _compute_entity_changes: passive changes first, then _apply_entity_update_to_dict). So a dead body's same-tick explicit combat update
+# lands alone, with no passive heal beside it.
+def _heal_due_generation(entity_id: int, max_hp: int) -> int:
+    from src.core.state import BiologicalComponent, CombatComponent
+    from src.engine.natural_healing import hp_gain
+    for g in range(1, 5000):
+        if hp_gain(CombatComponent(hp=1, max_hp=max_hp), BiologicalComponent(), False, (10 + g - 1), entity_id):
+            return g
+    raise AssertionError("no heal-due tick found")
+
+
+def test_a_same_tick_combat_update_on_a_dead_body_lands_alone_with_no_passive_heal_beside_it():
+    g = _heal_due_generation(1, 100)
+    state = _run(_state(_dead(1, 1)), g - 1)
+    assert state.entities[1].combat.hp == 1
+    state = _run(state, 1, first=StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, combat=CombatUpdate(hp_delta=3))}))
+    dead = state.entities[1]
+    assert dead.combat.hp == 4 and dead.combat.alive is False  # +3 from the update only; main also added the passive +1 and read it alive
+
+
+def test_the_same_tick_control_a_living_body_gets_the_passive_heal_and_the_update():
+    g = _heal_due_generation(2, 100)
+    state = _run(_state(_body(2, hp=1)), g - 1)
+    state = _run(state, 1, first=StateUpdate(entity_updates={2: EntityUpdate(entity_id=2, combat=CombatUpdate(hp_delta=3))}))
+    assert state.entities[2].combat.hp == 5 and state.entities[2].combat.alive is True
