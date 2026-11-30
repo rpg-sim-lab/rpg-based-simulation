@@ -253,3 +253,59 @@ def test_check_ticket_field_values_unchanged_without_disposition(tmp_path):
     _write_ticket(tmp_path, "plain.md")
     result = check_ticket_field_values(tmp_path / "plain.md")
     assert result[0]["status"] == "PASS" and "Disposition" not in result[0]["evidence"]
+
+
+# --- TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE: check_pr_fields --------------------------------------------------
+
+def _pr_ticket(tmp_path, date="2026-12-08", tier="standard", kind="feature", problem="It was slow.", approach="Cache it.", revert="Revert the commit.", name="TCK-20261208-X"):
+    parts = [f"## Title\nT\n\n## Tier\n{tier}\n\n## Type\n{kind}\n"]
+    for heading, text in (("Problem", problem), ("Approach", approach), ("Revert Path", revert)):
+        if text is not None:
+            parts.append(f"\n## {heading}\n{text}\n")
+    path = tmp_path / f"{name}.md"
+    path.write_text(f"---\nstatus: active\nlayer: ai\nticket_id: {name}\ndate: {date}\ntags: []\n---\n\n# {name}\n\n" + "".join(parts), encoding="utf-8")
+    return path
+
+
+def test_pr_fields_are_na_for_a_grandfathered_ticket_and_for_an_epic(tmp_path):
+    from tools import ticket_field_values as tfv
+    assert tfv.check_pr_fields(_pr_ticket(tmp_path, date="2026-12-06", problem=None))[0] == "NA"
+    assert tfv.check_pr_fields(_pr_ticket(tmp_path, tier="epic", problem=None, name="TCK-20261208-E"))[0] == "NA"
+    assert tfv.check_pr_fields(_pr_ticket(tmp_path, date="unknown", problem=None, name="TCK-20261208-U"))[0] == "NA"
+
+
+def test_pr_fields_fail_when_a_field_is_missing_or_empty_and_pass_when_all_are_present(tmp_path):
+    from tools import ticket_field_values as tfv
+    status, evidence = tfv.check_pr_fields(_pr_ticket(tmp_path, revert=None))
+    assert status == "FAIL" and "## Revert Path" in evidence
+    assert tfv.check_pr_fields(_pr_ticket(tmp_path, approach="  ", name="TCK-20261208-E2"))[0] == "FAIL"
+    assert tfv.check_pr_fields(_pr_ticket(tmp_path, name="TCK-20261208-OK"))[0] == "PASS"
+    assert tfv.check_pr_fields(_pr_ticket(tmp_path, problem="x " * 400, name="TCK-20261208-LONG"))[0] == "PASS"  # length never fails
+
+
+def test_a_bug_or_repair_problem_needs_a_path_line_or_na_with_a_reason(tmp_path):
+    from tools import ticket_field_values as tfv
+    for kind in ("bug", "repair"):
+        assert tfv.check_pr_fields(_pr_ticket(tmp_path, kind=kind, name=f"TCK-20261208-{kind.upper()}1"))[0] == "FAIL"
+        assert tfv.check_pr_fields(_pr_ticket(tmp_path, kind=kind, problem="Wrong at src/a.py:12.", name=f"TCK-20261208-{kind.upper()}2"))[0] == "PASS"
+        assert tfv.check_pr_fields(_pr_ticket(tmp_path, kind=kind, problem="N/A: nothing to cite", name=f"TCK-20261208-{kind.upper()}3"))[0] == "PASS"
+        assert tfv.check_pr_fields(_pr_ticket(tmp_path, kind=kind, problem="N/A:", name=f"TCK-20261208-{kind.upper()}4"))[0] == "FAIL"
+
+
+def test_the_done_checker_adapter_is_advisory_and_never_fails(tmp_path):
+    from tools.gate_checks import done_checker_static as dcs
+    assert dcs.check_ticket_pr_fields("X", _pr_ticket(tmp_path, name="TCK-20261208-A"))[0] == "OK"
+    assert dcs.check_ticket_pr_fields("X", _pr_ticket(tmp_path, revert=None, name="TCK-20261208-B"))[0] == "WARN"
+    assert dcs.check_ticket_pr_fields("X", _pr_ticket(tmp_path, date="2026-12-01", name="TCK-20261208-C"))[0] == "NA"
+    assert dcs.check_ticket_pr_fields("X", tmp_path / "missing.md")[0] == "NA"
+    assert "ticket_pr_fields" in [r["condition"] for r in dcs.run_advisory_checks("TCK-NOPE", "hotfix")]
+
+
+def test_the_claude_md_sentence_pins_the_cut_over_date():
+    """T15: the date in CLAUDE.md's 'required from <date>' sentence equals the constant."""
+    import re
+    from pathlib import Path
+    from tools import ticket_field_values as tfv
+    text = (Path(__file__).resolve().parents[2] / "CLAUDE.md").read_text(encoding="utf-8")
+    match = re.search(r"`## Revert Path` feed the PR body .*?required from (\d{4}-\d{2}-\d{2}), epic exempt", text)
+    assert match is not None and match.group(1) == tfv.PR_FIELDS_REQUIRED_FROM

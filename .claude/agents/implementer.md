@@ -74,6 +74,8 @@ src/
 
 If you discover a conflict with the plan or an architectural issue mid-implementation, stop and report it — do not work around it silently.
 
+Before Verify, fill `## Approach` (how it works, and what it leaves out) and `## Revert Path` (how to undo it), a few lines each.
+
 ## Before Returning — Ticket Hygiene Checklist
 
 Fresh evidence (agent-monitoring, Verify-phase failures since 2026-07-20) shows four specific,

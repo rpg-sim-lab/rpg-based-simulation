@@ -1,5 +1,5 @@
 """Lint a PR body for an attribution trailer (TCK-20261006-PR-BODY-ATTRIBUTION-TRAILER-NOT-CHECKED) and for the
-required durable-state line in `## Verification` (TCK-20261118-REQUIRED-DURABLE-STATE-LIFECYCLE-CLOCKS-SECTION-IN-TICKETS-AND-PR-BODIES).
+required durable-state line in `## Behaviour change` (formerly `## Verification`; TCK-20261118-REQUIRED-DURABLE-STATE-LIFECYCLE-CLOCKS-SECTION-IN-TICKETS-AND-PR-BODIES).
 
 Repo law (`docs/guides/delivery_process.md`, "PR Lifecycle" step 3): no attribution trailer in a PR body.
 That means no "Generated with [Claude Code]" line, no `claude.ai/code/session_...` link and no
@@ -20,7 +20,7 @@ from typing import List, Optional
 
 # TCK-20261118-REQUIRED-DURABLE-STATE-LIFECYCLE-CLOCKS-SECTION-IN-TICKETS-AND-PR-BODIES: a template-shaped PR body
 # (one with a `## Tickets` heading) that lists at least one ticket whose id date (TCK-YYYYMMDD-...) is on or after
-# LIFECYCLE_REQUIRED_FROM should carry this line in its `## Verification` section (ADVISORY: reported, never failing, until the owner promotes it), with a non-empty answer on the
+# LIFECYCLE_REQUIRED_FROM should carry this line in its Behaviour change section, or `## Verification` for a body rendered before the template file (ADVISORY: reported, never failing, until the owner promotes it), with a non-empty answer on the
 # line itself (pr_render writes one such line per ticket). `pr_render.py` renders it (`N/A: no src change` when the diff touches no
 # `src/`), so a PR rendered from the template never fails. Bodies without `## Tickets` (Dependabot, hand-written
 # one-offs) are not template-shaped and are not checked.
@@ -32,15 +32,42 @@ _TICKET_DATE_RE = re.compile(r"\bTCK-(\d{8})-")
 _H2_RE = re.compile(r"^##\s", re.MULTILINE)
 _TICKETS_H2_RE = re.compile(r"^## Tickets\s*$", re.MULTILINE)
 _VERIFICATION_H2_RE = re.compile(r"^## Verification\s*$", re.MULTILINE)
+# TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE: the lifecycle line now lives in the section whose filler is
+# `behaviour_change` in the PR body template (stdlib read, so the CI job needs only that file beside this one).
+TEMPLATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates", "pr_body.md")
+DEFAULT_LIFECYCLE_HEADING = "## Behaviour change"
+_TEMPLATE_HEADING_RE = re.compile(r"^(## .+?)\s*$")
+_BEHAVIOUR_FILLER_RE = re.compile(r"\{\{\s*behaviour_change\b")
 
 
-def _verification_section(body: str) -> Optional[str]:
-    start = _VERIFICATION_H2_RE.search(body)
+def lifecycle_heading(template_path: str = TEMPLATE_PATH) -> str:
+    """The H2 heading of the template section whose filler is `behaviour_change`; `## Behaviour change` when the template
+    file is missing or unreadable (an old base without it)."""
+    try:
+        with open(template_path, encoding="utf-8") as handle:
+            heading = None
+            for line in handle:
+                match = _TEMPLATE_HEADING_RE.match(line)
+                if match:
+                    heading = match.group(1)
+                elif heading and _BEHAVIOUR_FILLER_RE.search(line):
+                    return heading
+    except OSError:
+        pass
+    return DEFAULT_LIFECYCLE_HEADING
+
+
+def _h2_section(body: str, heading: str) -> Optional[str]:
+    start = re.search(rf"^{re.escape(heading)}\s*$", body, re.MULTILINE)
     if start is None:
         return None
     rest = body[start.end():]
     nxt = _H2_RE.search(rest)
     return rest if nxt is None else rest[: nxt.start()]
+
+
+def _verification_section(body: str) -> Optional[str]:
+    return _h2_section(body, "## Verification")
 
 
 def _tickets_section(body: str) -> Optional[str]:
@@ -54,15 +81,18 @@ def _tickets_section(body: str) -> Optional[str]:
 
 def find_missing_lifecycle(body: Optional[str]) -> Optional[str]:
     """Return a reason when a template-shaped PR body that lists a ticket dated on or after `LIFECYCLE_REQUIRED_FROM` lacks a
-    non-empty lifecycle line in `## Verification`, else None. Known bypass: a hand-written body with no `## Tickets` heading skips it."""
+    non-empty lifecycle line in the template's lifecycle section (or `## Verification`, during the cut-over), else None. Known bypass: a hand-written body with no `## Tickets` heading skips it."""
     text = body or ""
     tickets = _tickets_section(text)
     if tickets is None or not any(d >= LIFECYCLE_REQUIRED_FROM for d in _TICKET_DATE_RE.findall(tickets)):
         return None
-    section = _verification_section(text)
-    if section is None:
-        return "no ## Verification section"
-    found = [line for line in section.splitlines() if line.startswith(LIFECYCLE_LINE)]
+    # Cut-over rule: the line is accepted in the template's lifecycle section, or in `## Verification` (bodies rendered before
+    # the switch keep passing).
+    heading = lifecycle_heading()
+    sections = [sec for sec in (_h2_section(text, heading), _verification_section(text)) if sec is not None]
+    if not sections:
+        return f"no {heading} section"
+    found = [line for sec in sections for line in sec.splitlines() if line.startswith(LIFECYCLE_LINE)]
     if not found:
         return f"no `{LIFECYCLE_LINE}` line"
     # The template placeholder (an HTML comment) is not an answer.
@@ -105,7 +135,7 @@ def main(argv=None, environ=None) -> int:
     if missing:
         # Advisory first (owner decision #715 6972698325): REPORTED, never failed; promotion to blocking is a later owner decision
         # after the fill-rate baseline. The exit code stays driven by the attribution check alone.
-        print(f"::warning::PR body Verification section (advisory, not failing): {missing}. Re-render with tools/delivery/pr_render.py "
+        print(f"::warning::PR body lifecycle line (advisory, not failing): {missing}. Re-render with tools/delivery/pr_render.py "
               "(it writes `N/A: no src change` when the diff touches no src/).")
         print("durable-state line check: ran, REPORTED (advisory).")
     else:
