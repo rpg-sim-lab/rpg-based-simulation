@@ -30,4 +30,15 @@ Command: `/mnt/data/Working/rpg-based-simulation/.venv/bin/python -m pytest test
 | T12 | `.github/pull_request_template.md`'s H2 list equals the template's non-optional H2 list, in the same order. `test_lifecycle_section.py` reads the template. | AC11 |
 | T13 | On the #1027 fixture (a copy of `agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md` with Problem, Approach and Revert Path added), every ticket-sourced section is within its cap, Problem names `movement.py`, and no paragraph repeats. | AC12 |
 
-Revert evidence: with the renderer change stashed, T1-T8 and T13 must fail. Record it in the Test Summary as a `Revert evidence:` line.
+Additions from the designer's review (amendments B-D):
+- **T6b:** a `### Root cause` under `## Findings` stops at the next `###` or `##`. The text after that heading is not included.
+- **T9b:** a body that contains `## Governing paths touched` compares equal under `--check`. A live body that is missing it, when the diff touches a governing path, reports a difference.
+- **T14:** a ticketless render (`--theme` plus `--why`) has the template's headings, and has no What landed, no Why and no "Changed files" list. Behaviour change carries the lifecycle line with `N/A: no ticket on this branch`, and pr_body_lint passes it.
+
+**Revert evidence** (designer amendment A). Never use `git stash`, because the stash stack is shared, and never `git checkout <rev> --`. Write main's renderer into a scratch directory:
+
+```
+git show origin/main:tools/delivery/pr_render.py > <scratch>/pr_render.py
+```
+
+Then run T1-T8, T13 and T14 against that copy, for example by putting `<scratch>` first on the import path in a one-off conftest or with an env switch. All of them must fail. Record the result in the Test Summary as one `Revert evidence: <method>, <N> of <M> FAIL` line.

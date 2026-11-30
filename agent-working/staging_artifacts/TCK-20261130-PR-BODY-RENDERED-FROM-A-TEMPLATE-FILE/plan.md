@@ -78,6 +78,20 @@ Closes: {{closes}}
 5. Remove the What landed and Why rendering (the `_render_section` branches), and remove `_DEFAULT_SPEC_PATH`. `--spec` is renamed `--template`, keeping `--spec` as a deprecated alias that errors with a pointer.
 6. `--check` and `parse_generated_sections(body, template)` take headings and the rendered/hand-filled split from the template. A live body in the old layout reports per-section differences and the command exits 0, as today.
 7. Update the module docstring's layout paragraph to name the template file. Keep it short.
+8. **The ticketless body** (designer amendment B). `render_ticketless_body` (pr_render.py:667) renders through the same template. Each section gets:
+
+   | Section | Content |
+   |---|---|
+   | Summary | `--theme` |
+   | Problem | `--why` |
+   | Change, Verification, Revert path | `N/A: no ticket on this branch` |
+   | Behaviour change | `{LIFECYCLE_LINE} {NO_TICKET_NA}`, so the lint still finds a non-empty lifecycle answer |
+   | Tickets, Closes | today's no-ticket text |
+   | Recorded exclusions | written as today |
+
+   The Discovery warnings line stays in Verification. Drop the "Changed files (N)" list. If nothing else calls `summarize_changed_files`, remove it too; check with grep first.
+9. **Optional sections declare their own heading** (designer amendment C). A FILLERS entry can carry a heading: `governing_paths: (fn, heading="## Governing paths touched")`. `load_template` puts that heading on the Section. `parse_generated_sections` and `--check` treat it as a generated section when it is present, as today. The `.github` pin excludes optional sections.
+10. **The root-cause fallback stops at the section's end** (designer amendment D). The `problem` fallback takes the matched heading's body up to the next heading of the same or a higher level, for example a `### Root cause` up to the next `###` or `##`. The Problem cap is then applied.
 
 ## 3. Lint, `tools/delivery/pr_body_lint.py` and `.github/workflows/pr-body-lint.yml`
 - `lifecycle_heading()`:
