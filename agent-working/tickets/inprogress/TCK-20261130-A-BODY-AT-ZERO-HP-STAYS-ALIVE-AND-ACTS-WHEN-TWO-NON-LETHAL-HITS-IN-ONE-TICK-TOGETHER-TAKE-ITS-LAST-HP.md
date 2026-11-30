@@ -67,15 +67,24 @@ Filed by rpg-planner on 2026-11-30, "to reproduce", HARD in kind (death authorit
 - Cause is inferred until the repro.
 
 ## Durable state, lifecycle and clocks
+None new: no field, no clock; a death is still classified once by the lifecycle resolver (death_record) from the persisted outcome_kind.
 - None new expected.
 
 ## Problem
+Two hits in one tick that are each non-lethal but together take the last hp left the body at hp 0 with combat.alive True (each non-lethal hit writes alive_set=True; the merge keeps the last): no death record, no reward, still acting for the rest of the generation. Also a hostile killed earlier in the tick (or earlier in the same movement pass) still struck the mover and was paid the kill reward. Executed on main 6d7b8f93c (rows A at hp 9 to 12, E1, E3, E4, E1x); AOE does not reproduce.
+
 ## Approach
+Fix in the resolution, not the merge or the patch (designer b76411b5, 3727871d; owner #715 7281007424): the movement phase hands resolve_move a SlidingTick (the mover's applied body as `defender`, and a LIVE `dead` set); the opportunity group is resolved against the applied hp (DEFEAT, one reward to the group's primary attacker) and drops hostiles already dead this tick; one read-only hard-law flag LAW-ZERO-HP-NOT-ALIVE (hp <= 0 and combat.alive). Extraction (SlidingTick, _resolve_opportunity_group, three small helpers) so the code-health ceilings hold, no baseline raised. The dead-body-heals defect (H1) is its own ticket and branch.
+
 ## Revert Path
+Revert the PR: no data, schema, or durable-state change; worlds that reached hp 0 alive on BASE fork on FIX (own job Z1 to Z3).
+
 ## Implementation Notes
 - 2026-11-30: REPRODUCED on main 6d7b8f93c (executed by lane A, script 809517ff, /mnt/data2/rpg-measure/zero_hp_alive/out_zero_hp.json; 34 rows recounted by rpg-planner). Row A (actions-phase hit plus the opportunity group on the body's own step) at hp 9 to 12: hp 0, combat.alive True, active True, no death record, 0 kill rewards, for all 3 generations, still stepping. All three damage calls judged the tick-start hp; none lethal alone (4 + 8 = 12). A2 (two actions-phase attackers) has no defect; controls clean.
 - 2026-11-30: rpg-designer's fix ruling (drafts/rpg-designer-zero-hp-alive-fix-ruling.md, sha256 b76411b5): every hit in a tick is judged against the health left after the hits already resolved, in phase order; hp 0 = dead that tick, by the hit that took it there. Fix in the RESOLUTION only: `resolve_multi_attack`'s `defender` is the mover with its update so far applied; not the merge, not the patch. Class DEFEAT, one reward to the opportunity group's primary attacker. A hard-law flag for `hp <= 0 and combat.alive` is in this ticket. Check the AOE splash row first (expected green). Tests 1-8, own job Z1-Z3 and docs are in the file. No src before the owner's yes and order.
 ## Test Summary
 ## Files Changed
+src/engine/movement.py (SlidingTick, _resolve_opportunity_group, resolve_move/_resolve_move_ladder take `sliding`), src/engine/pipeline_phases/movement.py (_applied_this_tick, live dead set, helpers), src/observability/hard_law_monitor.py (LAW-ZERO-HP-NOT-ALIVE), tests/unit/movement/test_opportunity_hit_resolves_on_the_sliding_hp.py, tests/unit/observability/test_hard_law_monitor_zero_hp_alive.py, tests/mechanic_scenarios/test_conflict04_movement_layer.py (spy signature only), docs: 2.255, Bible 01, ch02, parity COMB-363, registries/mechanisms.yaml notes, docs/REGISTRY.yaml.
+
 ## Completion Summary
 
