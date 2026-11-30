@@ -5,9 +5,9 @@ The organising idea (plan.md §3.1): the PR title and body are *rendered* from t
 on the branch, not separately authored. Everything above `## Review notes` in the body comes from
 ticket content; `## Review notes` is never generated — see its own docstring note below.
 
-Consumes `tools/delivery/pr_template_spec.json` (from `TCK-20260924-DELIVERY-CONTRACT-AND-
-TEMPLATES`) for the section list/order rather than hardcoding it, so the renderer and
-`.github/pull_request_template.md` cannot disagree.
+The body layout is `tools/delivery/templates/pr_body.md` (TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE): the only
+source of section order, headings, fillers and per-ticket line caps. Reorder or rename a section, or change a cap, there;
+code changes only to add a filler (`FILLERS`). A section over its cap is cut and ends with a full-text pointer.
 
 **Title format**: always `"<scope>: <text> (<N> ticket(s))"`, for every N >= 1. Plan §3.5's
 abstract template shows a bare `<scope>: <what landed>` for a single ticket with no count suffix,
@@ -45,8 +45,9 @@ import argparse
 import json
 import re
 import sys
+import textwrap
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Callable, Dict, List, NamedTuple, Optional
 
 try:
     from tools.validate_frontmatter import extract_frontmatter
@@ -84,7 +85,7 @@ _REVIEW_NOTES_PLACEHOLDER = "<!-- UNFILLED: write review notes by hand before op
 _EXCLUSION_COMMENT_RE = re.compile(
     r'<!--\s*pr-render:exclude\s+(TCK-[0-9]{8}-[A-Z0-9-]+)\s+reason="([^"]*)"\s*-->'
 )
-_DEFAULT_SPEC_PATH = Path("tools/delivery/pr_template_spec.json")
+_DEFAULT_TEMPLATE_PATH = Path(_REPO_ROOT_STR) / "tools" / "delivery" / "templates" / "pr_body.md"
 _DEFAULT_TICKETS_ROOT = TICKETS
 _DEFAULT_LAYER_REGISTRY = Path("registries/layer_registry.jsonl")
 
@@ -233,6 +234,11 @@ def load_ticket(path: Path) -> dict:
         "test_summary": parse_body_section(body, "Test Summary"),
         "completion_summary": parse_body_section(body, "Completion Summary"),
         "lifecycle_section": parse_body_section(body, LIFECYCLE_SECTION),
+        "problem": parse_body_section(body, "Problem"),
+        "approach": parse_body_section(body, "Approach"),
+        "revert_path": parse_body_section(body, "Revert Path"),
+        "out_of_scope": parse_body_section(body, "Out of Scope"),
+        "files_changed": parse_body_section(body, "Files Changed"),
         "path": path,
     }
 
@@ -480,47 +486,6 @@ def render_lifecycle_lines(tickets: list, src_changed: Optional[bool]) -> list:
     return lines
 
 
-def _render_section(heading: str, tickets: list, warnings: list, src_changed: Optional[bool] = None) -> str:
-    if heading == "## What landed":
-        if len(tickets) == 1:
-            return _first_paragraph(tickets[0]["request_summary"])
-        return "\n".join(f"- {t['ticket_id']}: {_collapse_whitespace(t['title'])}" for t in tickets)
-    if heading == "## Tickets":
-        rows = "\n".join(
-            f"| {_render_table_cell(t['ticket_id'])} | {_render_table_cell(t['tier'])} | "
-            f"{_render_table_cell(t['title'])} |"
-            for t in tickets
-        )
-        return "| ticket | tier | title |\n|---|---|---|\n" + rows
-    if heading == "## Why":
-        return "\n\n".join(
-            f"**{t['ticket_id']}**: {_first_paragraph(t['request_summary'])}" for t in tickets
-        )
-    if heading == "## Verification":
-        lines = []
-        for t in tickets:
-            lines.append(f"- {t['ticket_id']} Tests: {t['test_summary'] or '(none recorded)'}")
-        lines.extend(render_lifecycle_lines(tickets, src_changed))
-        gaps_by_ticket = [(t["ticket_id"], gap) for t in tickets for gap in extract_known_gaps(t)]
-        if not gaps_by_ticket:
-            lines.append(KNOWN_GAPS_NONE_STATED)
-        else:
-            # One bullet per gap, tagged with its owning ticket -- a single semicolon-joined line
-            # across tickets left a reader unable to tell where one ticket's gap ended and
-            # another's began, or distinguish "one ticket, two gaps" from "two tickets, one gap
-            # each" (TCK-20260927-PR-RENDER-CHECK-ALWAYS-DIFFERS).
-            lines.append("- Known gaps:")
-            for ticket_id, gap in gaps_by_ticket:
-                lines.append(f"  - {ticket_id}: {gap}")
-        if warnings:
-            lines.append(f"- Discovery warnings: {'; '.join(warnings)}")
-        return "\n".join(lines)
-    if heading == "## Review notes":
-        return _REVIEW_NOTES_PLACEHOLDER
-    return ""
-
-
-GOVERNING_HEADING = "## Governing paths touched"
 GOVERNING_LIMIT = (
     "This list is computed from the PR's own code (`tools/sessions/classify.py`, `tools/delivery/pr_render.py`), so a PR "
     "that edits those controls it. `.github/` changes are still checked on GitHub's files tab (plan section 28a)."
@@ -534,7 +499,7 @@ def render_governing_section(files: Optional[list], diff_ok: bool = True) -> str
     """The `## Governing paths touched` block for the PR's changed files, or "" when it touches none.
 
     TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER. The one path definition is `tools/sessions/classify.py`. Report-only: it
-    shows the owner what to look at, never gates. It is a `conditional` section of `pr_template_spec.json`: absent when no
+    shows the owner what to look at, never gates. It is an optional section of `templates/pr_body.md`: absent when no
     governing path is touched (so `.github/pull_request_template.md` does not list it), compared by `--check` like any other
     generated section otherwise, so a live body that lacks it or lists different paths shows as a difference."""
     if not diff_ok:
@@ -545,27 +510,346 @@ def render_governing_section(files: Optional[list], diff_ok: bool = True) -> str
     return "\n".join([GOVERNING_HEADING, "", *(f"- `{path}`" for path in touched), "", GOVERNING_LIMIT, ""])
 
 
-def render_body(tickets: list, spec: dict, warnings: list, exclusions: Optional[Dict[str, str]] = None,
-                changed_files: Optional[list] = None, diff_ok: bool = True) -> str:
-    parts = []
-    for section in spec["sections"]:
-        heading = section["heading"]
-        if heading == "Closes:":
+class TemplateError(ValueError):
+    """The template file is malformed (unknown filler, missing Review notes or Closes:, bad cap)."""
+
+
+class Section(NamedTuple):
+    heading: str  # "## Summary", or "Closes:" for the closing line
+    filler: str
+    cap: Optional[int]
+    optional: bool
+
+
+class Filler(NamedTuple):
+    fn: Callable
+    per_ticket: bool = False  # True: fn(ticket, ctx) per ticket, capped, one block per ticket; False: fn(ctx) once
+    list_style: bool = False  # several tickets: a `**id**:` header line, then the lines (vs `**id**: text` inline)
+    source: str = ""  # the ticket section a cut points to
+    keep_tail: bool = False  # a cut keeps the last line (the `Leaves out:` line)
+    heading: Optional[str] = None  # an optional section that writes its own heading (fn output includes it)
+    extra: Optional[Callable] = None  # PR-level lines after the ticket blocks, outside the cap
+
+
+NONE_RECORDED = "(none recorded)"
+CODE_PLACEHOLDER = "(code: see the diff)"
+WRAP_WIDTH = 160
+_PLACEHOLDER_RE = re.compile(r"\{\{\s*(\w+)\s*(\?)?\s*(?:\|\s*lines\s*=\s*(\S+?)\s*)?\}\}")
+_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+_FENCE_LINE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+
+
+def _strip_fences(text: str) -> str:
+    """Each fenced block (an unterminated one runs to the end) becomes one `(code: see the diff)` line."""
+    out, fence = [], None
+    for line in text.splitlines():
+        m = _FENCE_LINE_RE.match(line)
+        if fence is None:
+            if m:
+                fence = m.group(1)[0]
+                out.append(CODE_PLACEHOLDER)
+            else:
+                out.append(line)
+        elif m and m.group(1)[0] == fence:
+            fence = None
+    return "\n".join(out)
+
+
+def _normalise_lines(text: str) -> list:
+    """The logical lines of `text`: fences stripped, whitespace collapsed inside each line, blank lines dropped. Lines are
+    never re-wrapped in the output (a wrapped continuation could start with `- `, `1. `, `| ` or `> ` and corrupt the markdown);
+    `_line_cost` only counts how many `WRAP_WIDTH` lines one would take."""
+    lines = []
+    for raw in _strip_fences(text).splitlines():
+        line = re.sub(r"[ \t]+", " ", raw.strip())
+        if line:
+            lines.append(line)
+    return lines
+
+
+def _line_cost(line: str) -> int:
+    """How many lines `line` counts as against a cap: its length wrapped at WRAP_WIDTH."""
+    return max(1, len(textwrap.wrap(line, WRAP_WIDTH, break_long_words=False, break_on_hyphens=False)))
+
+
+def _fit(line: str, cost: int) -> str:
+    """`line` itself when it fits `cost` lines, else cut at a word boundary to `cost` lines' width, ending in an ellipsis."""
+    return line if _line_cost(line) <= cost else textwrap.shorten(line, cost * WRAP_WIDTH, placeholder="\u2026")
+
+
+def cap_lines(text: str, cap: Optional[int], pointer: str, keep_tail: bool = False) -> list:
+    """The logical lines of `text`, whole while their wrapped count fits `cap`; a cut ends with a full-text pointer line
+    (never cut silently). The line the cap falls inside is shortened, not wrapped. With `keep_tail` the last line is
+    reserved room and kept."""
+    lines = _normalise_lines(text)
+    costs = [_line_cost(line) for line in lines]
+    if cap is None or sum(costs) <= cap:
+        return lines
+    tail = []
+    budget = cap
+    if keep_tail and len(lines) > 1 and cap > 1:
+        tail_cost = min(costs[-1], cap - 1)
+        tail, budget = [_fit(lines[-1], tail_cost)], cap - tail_cost
+        lines, costs = lines[:-1], costs[:-1]
+    kept = []
+    for line, cost in zip(lines, costs):
+        if cost <= budget:
+            kept.append(line)
+            budget -= cost
             continue
-        if section.get("conditional"):
-            governing = render_governing_section(changed_files, diff_ok)
-            if governing:
-                parts.append(governing)
+        if budget > 0:
+            kept.append(_fit(line, budget))
+        break
+    return kept + tail + [f"\u2026 (full text: {pointer})"]
+
+
+# --- fillers: one per template placeholder ----------------------------------------------------------------------------
+
+def _ticket_path(ticket: dict) -> str:
+    return posix(Path(ticket["path"]))
+
+
+def _summary_filler(ticket: dict, ctx: dict) -> str:
+    return _first_paragraph(ticket.get("completion_summary", "")) or _collapse_whitespace(ticket.get("title", "")) or NONE_RECORDED
+
+
+_ROOT_CAUSE_HEADING_RE = re.compile(r"(?i)^(#+)\s.*root cause")
+
+
+def _investigation_root_cause(ticket: dict, ctx: dict) -> Optional[tuple]:
+    """(text, "<path> ## <heading>") for the first section of the ticket's investigation.md whose heading names a root cause,
+    taken up to the next heading of the same or a higher level; None when there is none."""
+    artifacts_root = Path(ctx["tickets_root"]).parent
+    for folder in ("stored_artifacts", "staging_artifacts"):
+        path = artifacts_root / folder / ticket["ticket_id"] / "investigation.md"
+        if not path.is_file():
             continue
-        parts.append(heading)
-        parts.append(_render_section(heading, tickets, warnings, touches_src(changed_files) if diff_ok else None))
-        parts.append("")
-    ids = ", ".join(t["ticket_id"] for t in tickets)
-    parts.append(f"Closes: {ids}")
-    if exclusions:
-        for ticket_id in sorted(exclusions):
-            parts.append(render_exclusion_comment(ticket_id, exclusions[ticket_id]))
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            m = _ROOT_CAUSE_HEADING_RE.match(line)
+            if not m:
+                continue
+            level, body = len(m.group(1)), []
+            for nxt in lines[i + 1:]:
+                h = re.match(r"^(#+)\s", nxt)
+                if h and len(h.group(1)) <= level:
+                    break
+                body.append(nxt)
+            text = "\n".join(body).strip()
+            if text:
+                return text, f"{posix(path)} {line.strip()}"
+    return None
+
+
+def _problem_filler(ticket: dict, ctx: dict):
+    if ticket.get("problem"):
+        return ticket["problem"]
+    return _investigation_root_cause(ticket, ctx) or NONE_RECORDED
+
+
+def _leaves_out(out_of_scope: str) -> str:
+    items = []
+    for line in out_of_scope.splitlines():
+        m = re.match(r"^\s*(?:[-*]|\d+[.)])\s+(.*\S)", line)
+        if m:
+            items.append(re.split(r"(?<=[.!?])\s", _collapse_whitespace(m.group(1)), maxsplit=1)[0].rstrip("."))
+        if len(items) == 3:
+            break
+    return textwrap.shorten("Leaves out: " + "; ".join(items), WRAP_WIDTH, placeholder="…") if items else ""
+
+
+def _approach_filler(ticket: dict, ctx: dict) -> str:
+    text = ticket.get("approach") or NONE_RECORDED
+    tail = _leaves_out(ticket.get("out_of_scope", ""))
+    return f"{text}\n{tail}" if tail else text
+
+
+_PARITY_ID_RE = re.compile(r"\b[A-Z]{2,6}-\d{3}\b")
+
+
+def _behaviour_change_filler(ticket: dict, ctx: dict) -> str:
+    src_changed = ctx.get("src_changed")
+    life = NO_SRC_NA if src_changed is False else (_collapse_whitespace(ticket.get("lifecycle_section", "")) or NOT_RECORDED)
+    lifecycle = textwrap.shorten(f"{LIFECYCLE_LINE} {ticket['ticket_id']}: {life}", WRAP_WIDTH, placeholder="\u2026")
+    lines = [lifecycle, f"- src: {'unknown' if src_changed is None else 'yes' if src_changed else 'no'}"]
+    files_changed = ticket.get("files_changed", "")
+    ids = sorted(set(_PARITY_ID_RE.findall(files_changed)))
+    refs = ([f"parity ledger ids {', '.join(ids)}"] if ids else []) + (
+        ["divergence recorded in docs/guidelines/intentional_divergences.md"] if "intentional_divergences" in files_changed else [])
+    if refs:  # one line, so lifecycle + src + this always fit the cap of 3
+        lines.append(f"- Ledger: {'; '.join(refs)}")
+    return "\n".join(lines)
+
+
+_RECORD_PATH_RE = re.compile(r"[\w./-]+\.(?:out|log)\b")
+
+
+def _verification_filler(ticket: dict, ctx: dict) -> str:
+    summary = ticket.get("test_summary", "")
+    nonblank = [ln.strip() for ln in summary.splitlines() if ln.strip()]
+    result = next((ln for ln in nonblank if ln.lstrip("-* ").startswith("Result:")), nonblank[0] if nonblank else NONE_RECORDED)
+    result = result.lstrip("-* ").strip()
+    result = result if result.startswith("Result:") else f"Result: {result}"
+    records = [_ticket_path(ticket)] + _dedup_preserve_order(_RECORD_PATH_RE.findall(summary))
+    lines = [f"- {result}", f"- Record: {', '.join(records)}"]
+    shown = _collapse_whitespace(result)
+    for gap in extract_known_gaps(ticket):
+        text = _collapse_whitespace(gap)
+        if text and text not in shown:
+            lines.append(f"- {text if text.startswith(KNOWN_GAP_MARKER) else f'{KNOWN_GAP_MARKER} {text}'}")
+    return "\n".join(lines)
+
+
+def _verification_extra(ctx: dict) -> list:
+    lines = []
+    if not any(extract_known_gaps(t) for t in ctx["tickets"]):
+        lines.append(KNOWN_GAPS_NONE_STATED)
+    if ctx["warnings"]:
+        lines.append(f"- Discovery warnings: {'; '.join(ctx['warnings'])}")
+    return lines
+
+
+def _revert_path_filler(ticket: dict, ctx: dict) -> str:
+    return ticket.get("revert_path") or NONE_RECORDED
+
+
+def _tickets_table_filler(ctx: dict) -> str:
+    rows = "\n".join(
+        f"| {_render_table_cell(t['ticket_id'])} | {_render_table_cell(t['tier'])} | {_render_table_cell(t['title'])} |"
+        for t in ctx["tickets"]
+    )
+    return "| ticket | tier | title |\n|---|---|---|\n" + rows
+
+
+def _governing_filler(ctx: dict) -> str:
+    return render_governing_section(ctx.get("changed_files"), ctx.get("diff_ok", True))
+
+
+def _closes_filler(ctx: dict) -> str:
+    return ", ".join(t["ticket_id"] for t in ctx["tickets"])
+
+
+def _hand_filled_filler(ctx: dict) -> str:
+    return _REVIEW_NOTES_PLACEHOLDER
+
+
+GOVERNING_HEADING = "## Governing paths touched"
+FILLERS: Dict[str, Filler] = {
+    "summary": Filler(_summary_filler, per_ticket=True, source="Completion Summary"),
+    "problem": Filler(_problem_filler, per_ticket=True, source="Problem"),
+    "approach": Filler(_approach_filler, per_ticket=True, source="Approach", keep_tail=True),
+    "behaviour_change": Filler(_behaviour_change_filler, per_ticket=True, list_style=True, source=LIFECYCLE_SECTION),
+    "verification": Filler(_verification_filler, per_ticket=True, list_style=True, source="Test Summary", extra=_verification_extra),
+    "revert_path": Filler(_revert_path_filler, per_ticket=True, source="Revert Path"),
+    "tickets_table": Filler(_tickets_table_filler),
+    "governing_paths": Filler(_governing_filler, heading=GOVERNING_HEADING),
+    "closes": Filler(_closes_filler),
+    "hand_filled": Filler(_hand_filled_filler),
+}
+REVIEW_HEADING = "## Review notes"
+CLOSES_HEADING = "Closes:"
+
+
+def parse_template(text: str) -> List[Section]:
+    """Sections of a template, in file order. Raises `TemplateError` for an unknown filler, a cap that is not a positive
+    integer, a heading with no filler, a missing `## Review notes` or a missing `Closes:` line."""
+    sections: List[Section] = []
+    heading: Optional[str] = None
+    for raw in _COMMENT_RE.sub("", text).splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("## "):
+            if heading is not None:
+                raise TemplateError(f"heading {heading!r} has no {{{{filler}}}} line")
+            heading = line
+            continue
+        closes = line.startswith(CLOSES_HEADING)
+        match = _PLACEHOLDER_RE.fullmatch(line[len(CLOSES_HEADING):].strip() if closes else line)
+        if match is None:
+            raise TemplateError(f"unreadable template line: {line!r}")
+        name, optional, cap_text = match.group(1), bool(match.group(2)), match.group(3)
+        if name not in FILLERS:
+            raise TemplateError(f"unknown filler {name!r} (known: {', '.join(sorted(FILLERS))})")
+        cap = None
+        if cap_text is not None:
+            if not cap_text.isdigit() or int(cap_text) < 1:
+                raise TemplateError(f"cap for {name!r} must be a positive integer, got {cap_text!r}")
+            cap = int(cap_text)
+        if closes:
+            sections.append(Section(CLOSES_HEADING, name, cap, optional))
+        elif heading is None and FILLERS[name].heading:
+            sections.append(Section(FILLERS[name].heading, name, cap, True))
+        elif heading is None:
+            raise TemplateError(f"filler {name!r} needs a ## heading above it")
+        else:
+            sections.append(Section(heading, name, cap, optional))
+            heading = None
+    if heading is not None:
+        raise TemplateError(f"heading {heading!r} has no {{{{filler}}}} line")
+    if not any(s.heading == REVIEW_HEADING for s in sections):
+        raise TemplateError(f"template has no {REVIEW_HEADING}")
+    if not any(s.heading == CLOSES_HEADING for s in sections):
+        raise TemplateError(f"template has no {CLOSES_HEADING} line")
+    return sections
+
+
+def load_template(path: Path = _DEFAULT_TEMPLATE_PATH) -> List[Section]:
+    return parse_template(Path(path).read_text(encoding="utf-8"))
+
+
+def _ticket_block(filler: Filler, section: Section, ticket: dict, ctx: dict, multi: bool) -> list:
+    produced = filler.fn(ticket, ctx)
+    text, target = produced if isinstance(produced, tuple) else (produced, f"{_ticket_path(ticket)} ## {filler.source}")
+    lines = cap_lines(text, section.cap, target, filler.keep_tail)
+    if not multi:
+        return lines
+    tag = f"**{ticket['ticket_id']}**:"
+    return [tag] + lines if filler.list_style else [f"{tag} {lines[0]}"] + lines[1:] if lines else [tag]
+
+
+def _render_filler(section: Section, ctx: dict) -> str:
+    filler = FILLERS[section.filler]
+    if not filler.per_ticket:
+        return filler.fn(ctx)
+    multi = len(ctx["tickets"]) > 1
+    lines: list = []
+    for ticket in ctx["tickets"]:
+        lines.extend(_ticket_block(filler, section, ticket, ctx, multi))
+    if filler.extra:
+        lines.extend(filler.extra(ctx))
+    return "\n".join(lines)
+
+
+def render_template(sections: List[Section], resolve: Callable, exclusions: Optional[Dict[str, str]] = None) -> str:
+    """Walks the template: `resolve(section)` gives each section's text; the `Closes:` line goes last, then any
+    recorded exclusions. An optional section that renders empty is dropped; one with its own heading writes it itself."""
+    parts: list = []
+    closes = ""
+    for section in sections:
+        text = resolve(section)
+        if section.heading == CLOSES_HEADING:
+            closes = text
+            continue
+        if section.optional and not text:
+            continue
+        if FILLERS[section.filler].heading:
+            parts.append(text)
+        else:
+            parts += [section.heading, text, ""]
+    parts.append(f"Closes: {closes}")
+    for ticket_id in sorted(exclusions or {}):
+        parts.append(render_exclusion_comment(ticket_id, exclusions[ticket_id]))
     return "\n".join(parts).strip() + "\n"
+
+
+def render_body(tickets: list, sections: List[Section], warnings: list, exclusions: Optional[Dict[str, str]] = None,
+                changed_files: Optional[list] = None, diff_ok: bool = True, tickets_root: Path = _DEFAULT_TICKETS_ROOT) -> str:
+    ctx = {
+        "tickets": tickets, "warnings": warnings, "changed_files": changed_files, "diff_ok": diff_ok,
+        "src_changed": touches_src(changed_files) if diff_ok else None, "tickets_root": tickets_root,
+    }
+    return render_template(sections, lambda s: _render_filler(s, ctx), exclusions)
 
 
 TICKETLESS_TITLE_SUFFIX = " (no tickets)"
@@ -582,7 +866,7 @@ def render(
     theme: Optional[str] = None,
     base_ref: str = "origin/main",
     tickets_root: Path = _DEFAULT_TICKETS_ROOT,
-    spec_path: Path = _DEFAULT_SPEC_PATH,
+    template_path: Path = _DEFAULT_TEMPLATE_PATH,
     layer_registry_path: Path = _DEFAULT_LAYER_REGISTRY,
     run_command=default_run_command,
     exclusions: Optional[Dict[str, str]] = None,
@@ -605,12 +889,12 @@ def render(
         registry = _load_layer_registry(layer_registry_path)
         if registry and scope not in registry:
             warnings.append(f"scope {scope!r} is not in {layer_registry_path} — reported, not defaulted")
-        spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+        sections = load_template(template_path)
         files = discover_changed_files(run_command, base_ref)
         return {
             "title": f"{scope}: {_collapse_whitespace(theme)}{TICKETLESS_TITLE_SUFFIX}",
             "body": render_ticketless_body(
-                _collapse_whitespace(theme), why.strip(), files, spec, warnings, exclusions=exclusions,
+                _collapse_whitespace(theme), why.strip(), files, sections, warnings, exclusions=exclusions,
                 governing_files=governing_files, diff_ok=diff_ok,
             ),
             "warnings": warnings,
@@ -622,10 +906,10 @@ def render(
         if w:
             warnings.append(w)
 
-    spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    sections = load_template(template_path)
     title = render_title(tickets, scope, theme)
-    body = render_body(tickets, spec, warnings, exclusions=exclusions,
-                       changed_files=governing_files, diff_ok=diff_ok)
+    body = render_body(tickets, sections, warnings, exclusions=exclusions,
+                       changed_files=governing_files, diff_ok=diff_ok, tickets_root=tickets_root)
     hints = []
     if theme is None and len(tickets) > 1:
         hints.append(
@@ -635,68 +919,31 @@ def render(
     return {"title": title, "body": body, "warnings": warnings, "hints": hints}
 
 
-_MAX_FILE_SUMMARY_LINES = 40
-
-
-def summarize_changed_files(files: list, max_lines: int = _MAX_FILE_SUMMARY_LINES) -> str:
-    """One line per directory; when that exceeds `max_lines` (a move-sized PR would otherwise overflow
-    GitHub's PR body limit), directories are merged to their first N path segments with N reduced until
-    the listing fits. Deterministic, so `--check` renders the same text."""
-    def group(depth: Optional[int]) -> Dict[str, int]:
-        by_dir: Dict[str, int] = {}
-        for f in files:
-            parts = f.split("/")[:-1]
-            parent = "/".join(parts if depth is None else parts[:depth]) or "."
-            by_dir[parent] = by_dir.get(parent, 0) + 1
-        return by_dir
-
-    by_dir = group(None)
-    max_depth = max((len(f.split("/")) - 1 for f in files), default=0)
-    depth = max_depth
-    while len(by_dir) > max_lines and depth > 1:
-        depth -= 1
-        by_dir = group(depth)
-    items = sorted(by_dir.items())
-    lines = [f"- {d}/ ({n} file{'s' if n != 1 else ''})" for d, n in items[:max_lines]]
-    if len(items) > max_lines:
-        rest = items[max_lines:]
-        lines.append(f"- ... and {len(rest)} more directories ({sum(n for _, n in rest)} files)")
-    return "\n".join(lines)
-
-
 def render_ticketless_body(
-    theme: str, why: str, files: list, spec: dict, warnings: list, exclusions: Optional[Dict[str, str]] = None,
+    theme: str, why: str, files: list, sections: List[Section], warnings: list, exclusions: Optional[Dict[str, str]] = None,
     governing_files: Optional[list] = None, diff_ok: bool = True,
 ) -> str:
-    """Body for a branch that closes no ticket (docs-only or record-only). Nothing here is invented:
-    the theme and the why come from the caller, the file summary from the diff, and `Closes:` is
-    explicitly empty. Recorded exclusions are written exactly as `render_body` writes them, so
-    `--check` can read them back (a body that drops them is permanently unmatchable)."""
-    summary = summarize_changed_files(files)
-    sections = {
-        "## What landed": f"{theme}\n\nChanged files ({len(files)}):\n{summary}" if files else theme,
-        "## Tickets": "(none: this PR closes no ticket)",
-        "## Why": why,
-        "## Verification": f"- Tests: (none recorded: no ticket on this branch)\n{LIFECYCLE_LINE} {NO_TICKET_NA}\n{KNOWN_GAPS_NONE_STATED}"
-        + (f"\n- Discovery warnings: {'; '.join(warnings)}" if warnings else ""),
-        "## Review notes": _REVIEW_NOTES_PLACEHOLDER,
+    """Body for a branch that closes no ticket (docs-only or record-only), rendered through the same template. Nothing here
+    is invented: the theme is the Summary, the why is the Problem, every ticket-sourced section says there is no ticket, and
+    `Closes:` is explicitly empty. Recorded exclusions are written exactly as `render_body` writes them, so `--check` can
+    read them back (a body that drops them is permanently unmatchable)."""
+    ctx = {"changed_files": files if governing_files is None else governing_files, "diff_ok": diff_ok}
+    texts = {
+        "summary": theme,
+        "problem": why,
+        "behaviour_change": f"{LIFECYCLE_LINE} {NO_TICKET_NA}",
+        "verification": NO_TICKET_NA + (f"\n- Discovery warnings: {'; '.join(warnings)}" if warnings else ""),
+        "tickets_table": "(none: this PR closes no ticket)",
+        "closes": "(none)",
+        "hand_filled": _REVIEW_NOTES_PLACEHOLDER,
     }
-    parts = []
-    for section in spec["sections"]:
-        heading = section["heading"]
-        if heading == "Closes:":
-            continue
-        if section.get("conditional"):
-            governing = render_governing_section(files if governing_files is None else governing_files, diff_ok)
-            if governing:
-                parts.append(governing)
-            continue
-        parts += [heading, sections[heading], ""]
-    parts.append("Closes: (none)")
-    if exclusions:
-        for ticket_id in sorted(exclusions):
-            parts.append(render_exclusion_comment(ticket_id, exclusions[ticket_id]))
-    return "\n".join(parts).strip() + "\n"
+
+    def resolve(section: Section) -> str:
+        if section.filler == "governing_paths":
+            return _governing_filler(ctx)
+        return texts.get(section.filler, NO_TICKET_NA)
+
+    return render_template(sections, resolve, exclusions)
 
 
 _CLOSES_RE = re.compile(r"^Closes:\s*(.*)$", re.MULTILINE)
@@ -708,15 +955,14 @@ def _extract_closes_line(body: str) -> Optional[str]:
     return match.group(1).strip() if match else None
 
 
-def parse_generated_sections(body: str, spec: dict) -> dict:
+def parse_generated_sections(body: str, sections_: List[Section]) -> dict:
     """Splits `body` back into {heading: content_or_None} for every `##`-prefixed heading in
-    `spec["sections"]` (both `rendered: true` and `rendered: false` entries -- callers decide
-    which to compare). The structural inverse of `render_body()`'s own construction (heading line,
+    the template (the hand-filled section too -- callers decide which to compare). The structural inverse of `render_body()`'s own construction (heading line,
     then content, then a blank line before the next heading or the trailing `Closes:` line), so
     parsing is exact for anything this renderer itself produced. A heading absent from `body` maps
     to `None` rather than raising, so a hand-edited live body with a missing/reordered section
     degrades to a reportable difference instead of a crash."""
-    known_headings = [s["heading"] for s in spec["sections"] if s["heading"].startswith("##")]
+    known_headings = [s.heading for s in sections_ if s.heading.startswith("##")]
     sections = {h: None for h in known_headings}
     current = None
     buffer: list = []
@@ -743,26 +989,26 @@ def parse_generated_sections(body: str, spec: dict) -> dict:
     return sections
 
 
-def find_unexpected_sections(body: str, spec: dict) -> list:
-    """Every `## ...` heading line in `body` that is not one of `spec`'s known headings --
+def find_unexpected_sections(body: str, sections: List[Section]) -> list:
+    """Every `## ...` heading line in `body` that is not one of the template's headings --
     reported for visibility, never counted as a difference (a human adding a section to a live PR
     body is normal, not drift; see investigation.md's Open Question 2)."""
-    known_headings = {s["heading"] for s in spec["sections"] if s["heading"].startswith("##")}
+    known_headings = {s.heading for s in sections if s.heading.startswith("##")}
     return [
         line.strip() for line in _ANY_H2_RE.findall(body)
         if line.strip() not in known_headings
     ]
 
 
-def compare_generated_body(live_body: str, rendered_body: str, spec: dict) -> dict:
+def compare_generated_body(live_body: str, rendered_body: str, sections: List[Section]) -> dict:
     """Section-aware comparison replacing whole-body string equality (TCK-20260927-PR-RENDER-
-    CHECK-ALWAYS-DIFFERS): `## Review notes` (or any `rendered: false` spec section) is never
+    CHECK-ALWAYS-DIFFERS): `## Review notes` (the template's hand-filled section) is never
     compared, since it is permanently, deliberately hand-authored and would otherwise make every
     real PR report a difference regardless of whether the *generated* content had drifted."""
-    live_sections = parse_generated_sections(live_body, spec)
-    rendered_sections = parse_generated_sections(rendered_body, spec)
+    live_sections = parse_generated_sections(live_body, sections)
+    rendered_sections = parse_generated_sections(rendered_body, sections)
 
-    generated_headings = [s["heading"] for s in spec["sections"] if s.get("rendered") and s["heading"].startswith("##")]
+    generated_headings = [s.heading for s in sections if s.filler != "hand_filled" and s.heading.startswith("##")]
     differing = [
         heading for heading in generated_headings
         if _collapse_whitespace(live_sections.get(heading) or "")
@@ -774,14 +1020,14 @@ def compare_generated_body(live_body: str, rendered_body: str, spec: dict) -> di
     if _collapse_whitespace(live_closes or "") != _collapse_whitespace(rendered_closes or ""):
         differing.append("Closes:")
 
-    review_heading = next((s["heading"] for s in spec["sections"] if not s.get("rendered")), None)
+    review_heading = next((s.heading for s in sections if s.filler == "hand_filled"), None)
     live_review = live_sections.get(review_heading) if review_heading else None
     review_notes_hand_filled = bool(live_review) and live_review.strip() != _REVIEW_NOTES_PLACEHOLDER
 
     return {
         "differing_sections": differing,
         "review_notes_hand_filled": review_notes_hand_filled,
-        "unexpected_sections": find_unexpected_sections(live_body, spec),
+        "unexpected_sections": find_unexpected_sections(live_body, sections),
     }
 
 
@@ -810,9 +1056,8 @@ def check_against_live(pr: Optional[str] = None, run_command=default_run_command
     rendered = render(run_command=run_command, **render_kwargs)
     title_diff = None if live.get("title") == rendered["title"] else (live.get("title"), rendered["title"])
 
-    spec_path = render_kwargs.get("spec_path", _DEFAULT_SPEC_PATH)
-    spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
-    comparison = compare_generated_body(live.get("body") or "", rendered["body"] or "", spec)
+    sections = load_template(render_kwargs.get("template_path", _DEFAULT_TEMPLATE_PATH))
+    comparison = compare_generated_body(live.get("body") or "", rendered["body"] or "", sections)
 
     attribution_found = find_attribution(live.get("body"))
     matches = title_diff is None and not comparison["differing_sections"] and not attribution_found
@@ -836,6 +1081,8 @@ def main(argv=None) -> int:
     parser.add_argument("--scope", default=None, help="Layer for a branch that closes no ticket (with --theme and --why).")
     parser.add_argument("--why", default=None, help="Why text for a branch that closes no ticket.")
     parser.add_argument("--base-ref", default="origin/main")
+    parser.add_argument("--template", default=None, help="PR body template file (default tools/delivery/templates/pr_body.md).")
+    parser.add_argument("--spec", default=None, help=argparse.SUPPRESS)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--json", action="store_true")
     parser.add_argument(
@@ -849,6 +1096,9 @@ def main(argv=None) -> int:
         help="Reason text for the corresponding --exclude-ticket, same order, one per exclusion.",
     )
     args = parser.parse_args(argv)
+    if args.spec is not None:
+        parser.error("--spec is gone: the section list is a template file now; pass --template tools/delivery/templates/pr_body.md")
+    template_kwargs = {"template_path": Path(args.template)} if args.template else {}
 
     if len(args.exclude_ticket) != len(args.exclude_reason):
         print(
@@ -861,9 +1111,9 @@ def main(argv=None) -> int:
 
     try:
         if args.check:
-            result = check_against_live(pr=args.pr, theme=args.theme, base_ref=args.base_ref, scope=args.scope, why=args.why)
+            result = check_against_live(pr=args.pr, theme=args.theme, base_ref=args.base_ref, scope=args.scope, why=args.why, **template_kwargs)
         else:
-            result = render(theme=args.theme, base_ref=args.base_ref, exclusions=exclusions, scope=args.scope, why=args.why)
+            result = render(theme=args.theme, base_ref=args.base_ref, exclusions=exclusions, scope=args.scope, why=args.why, **template_kwargs)
     except Exception as exc:  # noqa: BLE001 - the one deliberate non-zero-exit path
         print(f"INTERNAL ERROR: {exc}", file=sys.stderr)
         return 1

@@ -8007,6 +8007,27 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE.md
+  ticket_id: TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE
+  title: The PR body is rendered from a checked-in template file, with short capped
+    Summary, Problem, Change, Behaviour change, Verification and Revert path sections
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-30'
+  related_code_areas:
+  - tools/delivery/pr_render.py
+  - tools/ticket_field_values.py
+  - .github/workflows/pr-body-lint.yml
+  - .claude/agents/ticket-scoper.md
+  - tests/tools/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/test_plan.md
+  tags:
+  - delivery
+  - ai
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT.md
   ticket_id: TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT
   title: '''Coming for me'' reads one closing step as intent; consider repeated closing,
