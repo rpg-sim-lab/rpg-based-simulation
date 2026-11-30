@@ -39,6 +39,10 @@ Filed by rpg-planner on 2026-11-29 from rpg-designer's Q3 ruling (18ce869c): no 
    - neither fires on a single kill;
    - a mechanic_scenarios invariant over one short world shows zero after the movement fix.
 4. Docs: docs/observability (hard laws) and the infrastructure ledger.
+5. Added 2026-11-30 (owner #715 7267456237, from an external review of #1024): a test that a dead body can't become an attack target or an active threat through `perceives(..., include_dead=True)`.
+   - The sites that pass include_dead=True are the held-target checks: src/engine/tactical_objective.py:134 (`_held_target_unperceived`) and src/ai/goals/perceived_view.py:30 (`held_target_perceived`). Also the grief and danger-salience reads, via `perceived_nearby(..., include_dead=)`.
+   - The test: with the held target dead and in reach, no attack is chosen against it and it isn't counted as a present or acting hostile (`present_threat_to`, the hostile lists).
+   - It's a test only, unless it fails. Then it's a HARD finding, reported to rpg-planner before any fix.
 
 ## Out of Scope
 - Any dedupe or fix in the apply path.

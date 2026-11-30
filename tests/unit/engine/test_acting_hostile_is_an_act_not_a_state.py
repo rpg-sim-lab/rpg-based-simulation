@@ -1,7 +1,7 @@
 """TCK-20261023-AN-ACTING-HOSTILE-IS-AN-ACT-NOT-A-STATE (owner decision memo row 88).
 
-A hostile acts on a subject only by an act: its current task attacks or pursues the subject, or it took hp from the subject by a hit inside one brain cadence.
-Wounded, adjacent, closing without an act and outmatched are AGENCY-07 reasons that flight is warranted; they are not acts. `last_hit_tick` is the typed tick
+A hostile acts on a subject only by an act the subject can observe: its last step closed the distance, or it took hp from the subject by a hit inside one brain cadence
+(PERC-02b: the hostile's task, target and mode are intent and are never read). Wounded, adjacent, and outmatched are AGENCY-07 reasons that flight is warranted; they are not acts. `last_hit_tick` is the typed tick
 of the last hit, written with `last_attacker_id` and hashed with it.
 """
 from __future__ import annotations
@@ -37,25 +37,38 @@ def _acts(hostile, subject=None, tick=TICK):
     return hostile_acts_on(hostile, subject or _subject(), tick)
 
 
-# ---- (a) the typed work ---------------------------------------------------------------------------------------------------------------------
+# ---- (a) what the subject can observe of the hostile's motion ----------------------------------------------------------------------------------
+# PERC-02b (divergence 2.211): the hostile's task, target and movement mode are its intent and are never read. The same scenarios as the old typed-work rows now
+# say: the task alone does not act; a closing step does.
+
+def _closing(h, at_from):
+    return replace(h, navigation=replace(h.navigation, last_position=at_from))
+
+
+ATTACK_TASK = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1})
+
 
 @pytest.mark.parametrize("action", ["ATTACK", "SKILL"])
-def test_an_attack_act_aimed_at_the_subject_acts(action):
-    assert _acts(_hostile(TaskComponent(work_kind="ENTITY_ACT", payload={"action": action, "target_id": 1})))
+def test_an_attack_task_aimed_at_the_subject_does_not_act_until_the_hostile_closes_or_strikes(action):
+    h = _hostile(TaskComponent(work_kind="ENTITY_ACT", payload={"action": action, "target_id": 1}))
+    assert not _acts(h)
+    assert _acts(_closing(h, (3.0, 0.0)))  # the same hostile, its last step closed the distance
 
 
 @pytest.mark.parametrize("mode", [MovementMode.PURSUE, MovementMode.INTERCEPT])
-def test_a_pursuit_or_intercept_aimed_at_the_subject_acts(mode):
-    assert _acts(_hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=mode))
+def test_a_pursuit_or_intercept_acts_by_closing_not_by_its_mode_or_task(mode):
+    h = _hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=mode)
+    assert not _acts(h)  # the mode and the task are intent: not read
+    assert _acts(_closing(h, (4.0, 0.0)))
 
 
-def test_bracketing_acts_only_when_its_typed_target_is_the_subject():
+def test_bracketing_acts_by_closing_whatever_its_typed_target():
     task = lambda target: TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (2.0, 2.0), "reason": "BRACKETING", "target_id": target})
-    assert _acts(_hostile(task(1), mode=MovementMode.REPOSITION))
-    assert not _acts(_hostile(task(9), mode=MovementMode.REPOSITION))
+    assert not _acts(_hostile(task(1), mode=MovementMode.REPOSITION))
+    assert _acts(_closing(_hostile(task(9), mode=MovementMode.REPOSITION), (4.0, 0.0)))  # closing is observable whoever it is for; the target is not read
 
 
-def test_an_attack_aimed_at_someone_else_does_not_act_on_the_subject():
+def test_an_attack_aimed_at_someone_else_that_has_not_closed_does_not_act_on_the_subject():
     assert not _acts(_hostile(TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 9})))
 
 
@@ -71,10 +84,14 @@ def test_a_bare_target_id_on_watching_guarding_kiting_cover_or_holds_is_not_an_a
     assert not _acts(_hostile(task, mode=mode))
 
 
-def test_a_stale_attack_task_still_counts_until_the_hostiles_next_decision():
-    """A known property (memo row 88 item 5): a task kept current counts with no reach test, at most one decision late (the lag class of C5)."""
-    far = _hostile(TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1}), at=(9.0, 0.0))
-    assert _acts(far)
+def test_a_hostile_closing_from_beyond_threat_range_does_not_act():
+    """Designer ruling (PERC-02b risk 1): the closing step acts only within THREAT_RANGE, the bound the CLOSING term already has; a passer-by one step closer does not make a need yield."""
+    assert not _acts(_closing(_hostile(at=(6.0, 0.0)), (7.0, 0.0)))
+    assert _acts(_closing(_hostile(at=(4.0, 0.0)), (5.0, 0.0)))
+
+
+def test_a_hostile_that_steps_away_does_not_act():
+    assert not _acts(_closing(_hostile(at=(4.0, 0.0)), (3.0, 0.0)))
 
 
 # ---- the states are not acts ---------------------------------------------------------------------------------------------------------------------
@@ -85,7 +102,9 @@ def test_wounded_adjacent_closing_and_outmatched_are_threat_terms_but_not_acts()
                       combat=replace(_hostile().combat, atk=80, max_hp=400, hp=400))
     terms = present_threat_terms(subject, [hostile])
     assert {ThreatTerm.WOUNDED, ThreatTerm.ADJACENT, ThreatTerm.CLOSING, ThreatTerm.OUTMATCHED} <= set(terms)
-    assert not hostile_acts_on(hostile, subject, TICK)
+    assert hostile_acts_on(hostile, subject, TICK)  # PERC-02b: the closing step is observable, so it is the act (the one observable, divergence 2.211)
+    still = replace(hostile, navigation=replace(hostile.navigation, last_position=None))
+    assert not hostile_acts_on(still, subject, TICK)  # adjacent and strong but standing: a state, not an act (known limit)
 
 
 # ---- (b) the hit window ---------------------------------------------------------------------------------------------------------------------------
@@ -131,9 +150,11 @@ def test_past_the_starving_line_a_hit_by_an_adjacent_hitter_acts():
     assert _acts(_hostile(at=(1.0, 0.0)), _hit_subject(100.0))
 
 
-def test_past_the_starving_line_a_hitter_out_of_reach_that_pursues_the_subject_acts_through_the_task():
-    pursuing = _hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=MovementMode.PURSUE, at=(5.0, 0.0))
+def test_past_the_starving_line_a_hitter_out_of_reach_that_is_closing_on_the_subject_acts_through_its_step():
+    pursuing = _closing(_hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=MovementMode.PURSUE, at=(4.0, 0.0)), (5.0, 0.0))
     assert _acts(pursuing, _hit_subject(100.0))
+    still = _hostile(TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": 1}), mode=MovementMode.PURSUE, at=(4.0, 0.0))
+    assert not _acts(still, _hit_subject(100.0))  # PERC-02b: its pursue task and mode alone are intent, not read
 
 
 def test_below_the_starving_line_a_hit_by_a_hitter_out_of_reach_still_acts_for_the_window():

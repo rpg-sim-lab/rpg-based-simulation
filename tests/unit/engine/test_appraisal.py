@@ -96,14 +96,26 @@ def test_wary_reads_what_the_other_is_and_never_the_subjects_hunger():
     assert relation(_entity(1, "meat_eater_large", (10.0, 10.0)), meat_eater) is Relation.NONE
 
 
-def test_threatening_needs_proximity_and_either_its_target_or_a_closing_step():
+HIT_TICK = 50  # PERC-02b: a hit the subject felt is observable; the other's task is not
+
+
+def _struck_by(entity, attacker_id, tick=HIT_TICK):
+    return replace(entity, combat=replace(entity.combat, last_hit_tick=tick, last_hit_attackers=(attacker_id,)))
+
+
+def test_threatening_needs_proximity_and_either_a_recent_hit_or_a_closing_step():
+    """PERC-02b: 'coming for me' reads what the subject can observe (a closing step, a hit it felt), never the other's task. The same scenarios as before, driven by 'hit recently'."""
     me = _entity(1, "plant_eater_medium", (10.0, 10.0))
     near, far = (10.0, 10.0 + THREAT_RANGE), (10.0, 10.0 + THREAT_RANGE + 2)
-    assert relation(me, _entity(2, "meat_eater_medium", near, payload={"target_id": 1})) is Relation.THREATENING
+    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", near), night=False, tick=HIT_TICK) is Relation.THREATENING
     closing = _entity(2, "meat_eater_medium", near, last_position=(near[0], near[1] + 1.0))
     assert relation(me, closing) is Relation.THREATENING
     assert relation(me, _entity(2, "meat_eater_medium", near)) is Relation.WARY  # near but idle: wary only
-    assert relation(me, _entity(2, "meat_eater_medium", far, payload={"target_id": 1})) is Relation.WARY  # coming but not near
+    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", far), night=False, tick=HIT_TICK) is Relation.WARY  # hit by it but not near
+    # a still targeter: its task names the subject but it neither closed nor struck, so it is not coming for the subject yet (known limit, divergence 2.211)
+    assert relation(me, _entity(2, "meat_eater_medium", near, payload={"target_id": 1})) is Relation.WARY
+    # a hit older than the window no longer counts
+    assert _relation(_struck_by(me, 2, tick=HIT_TICK - 11), _entity(2, "meat_eater_medium", near), night=False, tick=HIT_TICK) is Relation.WARY
 
 
 def test_a_faction_verdict_beats_predation():
@@ -114,9 +126,11 @@ def test_a_faction_verdict_beats_predation():
 
 def test_a_plant_eater_never_gets_a_meat_eater_in_its_hostile_list():
     me = _entity(1, "plant_eater_medium", (10.0, 10.0), hunger=HUNGRY)
-    meat_eater = _entity(2, "meat_eater_medium", (10.0, 11.0), payload={"target_id": 1})
+    meat_eater = _entity(2, "meat_eater_medium", (10.0, 11.0), last_position=(10.0, 12.0))  # closed the distance on its last step
     assert relation(me, meat_eater) is Relation.THREATENING
     assert perceived_hostile(me, meat_eater) is False
+    still = _entity(2, "meat_eater_medium", (10.0, 11.0), payload={"target_id": 1})  # names the subject but has not closed or struck: not THREATENING yet
+    assert relation(me, still) is Relation.WARY
 
 
 def test_predation_permits_the_attack_when_factions_refuse_and_a_sated_one_does_not():

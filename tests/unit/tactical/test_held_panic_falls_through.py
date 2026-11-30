@@ -60,21 +60,33 @@ def test_a_broke_wounded_subject_in_unclaimed_space_beside_an_inn_does_not_eat_u
     # what the subject does instead is NOT pinned here: that belongs to the strategic pass on a later tick (designer)
 
 
-def _hunter_attacks(state, merchant):
+def _hunter_attacks(state, merchant, hit=True):
+    """The hunter attacks the merchant. PERC-02b (divergence 2.211): an attack is observable by the blow it landed, so ``hit`` (default) gives the merchant a felt hit from the hunter this tick;
+    ``hit=False`` is the still attacker whose task alone names the merchant. Returns the merchant as it now stands in the state."""
     from src.core.state import TaskComponent
 
     hunter = replace(state.entities[HUNTER], task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": merchant.id}))
-    object.__setattr__(state, "entities", {**state.entities, HUNTER: hunter})
+    if hit:
+        merchant = replace(merchant, combat=replace(merchant.combat, last_attacker_id=HUNTER, last_hit_attackers=(HUNTER,), last_hit_tick=state.tick))
+    object.__setattr__(state, "entities", {**state.entities, HUNTER: hunter, MERCHANT: merchant})
+    return merchant
 
 
 def test_a_wounded_subject_whose_retreat_has_a_real_destination_still_flees_a_hunter_that_attacks_it():
     """Old -> new: the merchant here is at hunger 100 (past its line), and since memo row 88 only an ACTING hunter (an attack or pursuit task aimed at it, or a hit) holds
     it in flight; the hunter now targets the merchant."""
     state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)  # inside the hometown region: an away vector exists
-    _hunter_attacks(state, merchant)
+    merchant = _hunter_attacks(state, merchant)
     update = _decide(state, merchant)
     assert _reason(update) == "PANIC_RETREAT"
     assert tuple(update.task.payload_set["target_position"]) != (30.0, 30.0)
+
+
+def test_a_hunter_whose_task_names_the_merchant_but_has_not_hit_it_does_not_hold_the_panic():
+    """PERC-02b changed expectation: the same scene with the attack as a task only (no blow landed, no closing step) is not an act, so the starving merchant does not flee it."""
+    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
+    merchant = _hunter_attacks(state, merchant, hit=False)
+    assert _reason(_decide(state, merchant)) != "PANIC_RETREAT"
 
 
 def test_a_starving_wounded_subject_does_not_flee_a_hunter_that_is_only_beside_it():

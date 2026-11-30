@@ -273,7 +273,7 @@ class MovementPhase:
             # snapshot of an earlier decision: it is live-refreshed for an entity-tracking move (TCK-20260809-COMBAT-PURSUIT-PER-
             # TICK-TRACE, TCK-20260810-COMBAT-PURSUIT-STALE-TARGET-SNAPSHOT-NEVER-RETARGETS) and ignored for an entity holding an
             # action task, which moves only on a tick that sets a target. MovementCandidateSelector.select uses the same rule.
-            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, position_index)
+            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, position_index, MovementCandidateSelector.clock_of(state))
 
             if not nav_target or entity.navigation.position == nav_target:
                 continue

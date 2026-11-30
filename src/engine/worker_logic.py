@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from src.core.calendar import is_night
 from src.core.worker_protocol import WorkerPacket, WorkerResult, ResultStatus
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.strategy.destination_suppression import reaffirm_move_update  # F2 v2.2 D2 (class X)
@@ -14,7 +15,7 @@ def default_simulation_worker(packet: WorkerPacket) -> List[WorkerResult]:
     M8 Logic path for concurrent entity processing.
     """
     if packet.work_kind == "ENTITY_MOVE" and MovementCandidateSelector.move_ends_here(
-        packet.subject, packet.all_entities
+        packet.subject, packet.all_entities, None, (is_night(packet.world_time), packet.tick)
     ):
         # Tracked combat move complete (see executor.py's identical branch): the live target is in reach or dead/gone.
         updates = {packet.subject.id: MovementCandidateSelector.tracked_move_completion_update(packet.subject)}

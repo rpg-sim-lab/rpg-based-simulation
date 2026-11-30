@@ -4,6 +4,7 @@ from typing import Dict, Any, Optional, Set
 from src.core.state import CombatComponent, AttributeComponent, EquipmentComponent, IdentityComponent
 from src.core.updates import IdentityUpdate
 from src.core.enums import EntityRole
+from src.core.combat_constants import DEFAULT_READINESS_SPEED
 
 class LevelingService:
     @staticmethod
@@ -104,7 +105,7 @@ class LevelingService:
         atk = base_atk + atk_term
         def_stat = base_def + def_term
         evasion = base_evasion + evasion_term
-        readiness_speed = max(1.0, 10.0 + (attributes.agility - 5) * 1.0)
+        readiness_speed = max(1.0, DEFAULT_READINESS_SPEED + (attributes.agility - 5) * 1.0)
         atk_range = 1
         
         # 2. Add Equipment Bonuses
