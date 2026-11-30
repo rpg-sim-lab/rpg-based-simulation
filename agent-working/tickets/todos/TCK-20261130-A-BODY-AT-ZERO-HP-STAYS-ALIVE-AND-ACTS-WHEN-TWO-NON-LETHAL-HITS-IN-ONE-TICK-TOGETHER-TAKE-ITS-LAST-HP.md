@@ -31,7 +31,7 @@ Filed by rpg-planner on 2026-11-30, "to reproduce", HARD in kind (death authorit
 
 - EXECUTED (rows, read by the designer and recounted by rpg-planner): BRANCH 05a8f3a2d, newborn 40, /mnt/data2/rpg-measure/held_retreat/out_branch/wrapped.json. hp 18 at state 160; hp 0 and alive True at states 161 and 162 (last_hit_tick 160, attackers [8, 10]); it decided and stepped in tick 160 (to (40,18)) and again in 161 (to (40,19)); dead at 163. Nobody's kill reward is shown.
 - INFERRED cause (inspected, main 6d7b8f93c): a non-lethal hit writes alive_set=True (combat.py:237, 312, 409; the class-A repro's DC row executed it); CombatUpdate.merge sums hp_delta and the last alive_set wins (update_models/combat.py:103); the applied patch uses alive_set over new_hp > 0 (patches.py:430). So an actions-phase hit and an opportunity hit in the movement phase, neither lethal alone, together give hp 0 with alive True.
-- Open: divergence 2.61 records some deaths one step later by design (passive biological and terminal DEFEAT). It may explain one of the two hp-0 states; the repro must separate the two.
+- Divergence 2.61 doesn't explain it (rpg-designer, inspected): it delays `lifecycle.active` and the death record only for a body whose `combat.alive` is already False. The defect is `hp <= 0 and combat.alive`; the repro records hp, combat.alive, lifecycle.active and the death record per state, separately.
 - #1025 (2.230) and #1027 (2.231) cover a hit that IS lethal; neither covers two that are only lethal together.
 
 ## Scope
@@ -46,7 +46,7 @@ Filed by rpg-planner on 2026-11-30, "to reproduce", HARD in kind (death authorit
 
 ## Acceptance Criteria
 - The repro's result is executed and recorded per field, with both controls.
-- If fixed: no applied state has a body at hp <= 0 with alive True beyond what 2.61 declares.
+- If fixed: no applied state has a body at hp <= 0 with alive True (hp <= 0 and combat.alive = 0).
 
 ## Related Tickets
 - TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS (found here)
