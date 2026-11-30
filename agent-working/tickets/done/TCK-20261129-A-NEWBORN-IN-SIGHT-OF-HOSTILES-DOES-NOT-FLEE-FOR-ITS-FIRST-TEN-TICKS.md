@@ -104,7 +104,8 @@ Executed (rpg-implementer-3, 2026-11-30), S10 filter "not slow and not extra_slo
 - Totals: tests/unit/engine 1669 passed; tests/unit 11928 passed, 1 failed; tests/integration 1148 passed, 2 xfailed; tests/architecture 262 passed; tests/mechanic_scenarios 149 passed, 2 xfailed; checkpoint+digest 279 passed; mypy rc 0; code health rc 0; import contracts 17 kept.
 - The one red: tests/unit/observability/test_live_anomaly_worker.py::test_worker_lifecycle_in_process, passes alone (9 passed): the known TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.
 - Pinned hashes: no pinned test failed, so no pin moved. I did NOT check which pinned worlds had births in the window, so this is not a claim that a birth world was exercised.
-- Gaps: tests/integration/campaigns/test_catalog_entity_spawn_wiring.py -m "" (with slow) is not yet run (the planner's one missing check); slow tests are deselected throughout; no gate world run; the parity-ledger baseline "tighten" is left alone, by the planner's ruling.
+- Wiring check: tests/integration/campaigns/test_catalog_entity_spawn_wiring.py with -m "" (slow included) on head 8e2350c7f: 13 passed in 65.19s (executed 2026-11-30, /mnt/data2/rpg-measure/newborn_flee/wiring.out).
+- Gaps: other slow tests are deselected throughout; no gate world run; the parity-ledger baseline "tighten" is left alone, by the planner's ruling.
 
 ## Files Changed
 - src/engine/scheduler.py
