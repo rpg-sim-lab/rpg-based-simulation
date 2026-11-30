@@ -12,7 +12,7 @@ import pytest
 
 from tools.delivery import pr_render
 from tools.delivery.pr_status import CommandResult
-from tools.agent_working_paths import TICKETS, posix
+from tools.agent_working_paths import STORED_ARTIFACTS, TICKETS, posix
 
 
 def _write_ticket(root: Path, ticket_id, layer, title, tier="standard",
@@ -1807,7 +1807,7 @@ def test_more_ac2_a_comment_only_field_counts_as_missing(tmp_path):
     body = _one_ticket_body(tmp_path / "a", Problem=only, Approach=only, **{"Revert Path": only})
     for heading in ("## Problem", "## Change", "## Revert path"):
         assert _section(body, heading).strip() == "(none recorded)"
-    inv = tmp_path / "b" / "agent-working" / "stored_artifacts" / "TCK-20261201-A"
+    inv = tmp_path / "b" / STORED_ARTIFACTS / "TCK-20261201-A"
     inv.mkdir(parents=True)
     (inv / "investigation.md").write_text("## Root cause\nFrom the investigation.\n", encoding="utf-8")
     body = _one_ticket_body(tmp_path / "b", Problem=only)
@@ -1884,7 +1884,7 @@ def test_more_ac4_a_long_approach_with_no_out_of_scope_is_cut_with_the_pointer_l
     ("### The root cause\nAt level three.\n", "At level three."),
 ])
 def test_more_ac5_the_root_cause_heading_needs_level_two_or_deeper(tmp_path, text, expected):
-    inv = tmp_path / "agent-working" / "stored_artifacts" / "TCK-20261201-A"
+    inv = tmp_path / STORED_ARTIFACTS / "TCK-20261201-A"
     inv.mkdir(parents=True)
     (inv / "investigation.md").write_text(text, encoding="utf-8")
     assert _section(_one_ticket_body(tmp_path), "## Problem").strip() == expected
