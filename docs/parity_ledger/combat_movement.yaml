@@ -5144,3 +5144,13 @@
   test_path: tests/mechanic_scenarios/test_same_tick_kill_survives_victim_action.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.230.
   support_boundary: "Turn order and the pre-phase-snapshot guard are unchanged; whether a body killed earlier in the pass takes its turn stays an open designer question. A lethal hit cannot reach the readiness branch; that branch is tested with a non-lethal hit at the phase."
+- id: COMB-362
+  text: "TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN: the movement phase skips a body whose update merged earlier in the tick leaves it not alive (alive_set False, or hp plus hp_delta at or below 0), so a body killed in the actions phase takes no move, is not killed again by an opportunity attack, and its killer is paid one KILL_REWARD."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/pipeline_phases/movement.py (_killed_this_tick, MovementPhase.route_movement_intent loop guard)."
+  proof_type: regression
+  test_path: tests/unit/movement/test_body_killed_this_tick_does_not_move.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.231.
+  support_boundary: "Movement phase only: the designer law (a body whose death is resolved in a tick takes no further action in that tick) is not yet enforced in the other later phases, listed and tagged in 2.231. KILL_REWARD is not deduplicated at apply."

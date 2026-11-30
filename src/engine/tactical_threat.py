@@ -15,11 +15,10 @@ being clearly outmatched. Merely seeing a hostile somewhere is not such a threat
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Sequence, Tuple
+from typing import List, Optional, Sequence, Tuple
 
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
-from src.core.movement_modes import MovementMode
 from src.core.state import EntityState
 from src.domains.combat_engagement.power import apparent_power
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -75,7 +74,7 @@ def perceived_threats(entity: EntityState, neighbors: List[EntityState]) -> List
     ]
 
 
-def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState]) -> List[ThreatTerm]:
+def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> List[ThreatTerm]:
     """
     The AGENCY-07 threat terms that hold for `entity` given the hostiles it perceives, in a fixed order; empty when
     nothing present threatens it (seeing a distant, untargeting hostile at full health is not a threat).
@@ -86,7 +85,7 @@ def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState]) -
     distances = [_distance(entity, h.navigation.position) for h in hostiles]
     if any(d <= ADJACENT_DISTANCE for d in distances):
         terms.append(ThreatTerm.ADJACENT)
-    if any(h.task.payload.get("target_id") == entity.id for h in hostiles):
+    if any(coming_for(h, entity, tick) for h in hostiles):  # PERC-02b: coming for the subject by what it can observe, never by the hostile's task
         terms.append(ThreatTerm.TARGETED)
     if any(_is_closing(entity, h, d) for h, d in zip(hostiles, distances)):
         terms.append(ThreatTerm.CLOSING)
@@ -96,35 +95,26 @@ def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState]) -
     return terms
 
 
-def present_threats(entity: EntityState, hostiles: Sequence[EntityState]) -> List[EntityState]:
+def present_threats(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> List[EntityState]:
     """The perceived ``hostiles`` when they make a present threat to ``entity`` (`present_threat_terms` is non-empty), else none: the ONE test that a panic flight
     (`TacticalDecisionSystem`), a retreat project's adoption (`CombatRetreatScorer`) and its completion (`retreat_outcome`) share (TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT)."""
-    return list(hostiles) if hostiles and present_threat_terms(entity, hostiles) else []
+    return list(hostiles) if hostiles and present_threat_terms(entity, hostiles, tick) else []
 
 
-def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float) -> bool:
+def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float, tick: Optional[int] = None) -> bool:
     """A cautious subject retreats only from a present threat; it never retreats from a hostile merely seen."""
-    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles))
+    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles, tick))
 
 
-# (a) The typed work that is an attack or a pursuit with the subject as its target (memo row 88 item 5). A task kept current until the hostile's
-# next decision still counts, with no reach test: a committed act, at most one decision stale.
-ATTACK_ACTIONS = frozenset({"ATTACK", "SKILL"})  # ENTITY_ACT: a basic attack, a skill, and the queued swing HOLD_BETWEEN_BLOWS (action ATTACK)
-PURSUIT_MODES = frozenset({MovementMode.PURSUE, MovementMode.INTERCEPT})  # ENTITY_MOVE: closing on, or cutting off, the target
-BRACKETING_REASON = "BRACKETING"  # ENTITY_MOVE in REPOSITION mode (tactical.py): the one move whose only typed mark is its reason, because REPOSITION also carries SEEK_COVER
-
-
-def _task_acts_on(hostile: EntityState, subject_id: int) -> bool:
-    """(a) The hostile's current task is an attack or a pursuit whose typed target is the subject. A bare `target_id` on any other task does not count
-    (watching, guarding, kiting, taking cover, a chokepoint hold)."""
-    task = hostile.task
-    if task is None or task.payload.get("target_id") != subject_id:
+def closed_the_distance(other: EntityState, subject: EntityState) -> bool:
+    """True when ``other``'s last step closed the distance to ``subject`` and it stands within ``THREAT_RANGE`` (typed ``last_position``; what any observer sees of a body coming closer; the
+    same bound as the CLOSING term, so a passer-by far off is not coming for the subject). It reads no task, target or mode of
+    ``other``: a body's intent is not observable (PERC-02)."""
+    previous = other.navigation.last_position
+    if previous is None:
         return False
-    if task.work_kind == "ENTITY_ACT":
-        return task.payload.get("action") in ATTACK_ACTIONS
-    if task.work_kind == "ENTITY_MOVE":
-        return hostile.navigation.movement_mode in PURSUIT_MODES or task.payload.get("reason") == BRACKETING_REASON
-    return False
+    distance_now = _distance(subject, other.navigation.position)
+    return distance_now <= THREAT_RANGE and distance_now < _distance(subject, previous)
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
@@ -147,17 +137,26 @@ def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
 ATTACKED_RECENTLY_WINDOW_TICKS = 10
 
 
-def attacked_me_recently(hostile: EntityState, subject: EntityState, tick: int) -> bool:
+def attacked_me_recently(hostile: EntityState, subject: EntityState, tick: int, window: Optional[int] = None) -> bool:
     """True when `hostile` is one of the bodies that took hp from `subject` in its last hit and that hit is within ATTACKED_RECENTLY_WINDOW_TICKS (target_score's self-defence term).
 
     Reads the typed hit record (`last_hit_attackers`, `last_hit_tick`); a hostile that targets the subject but has not hit it does not count."""
     hit_tick = subject.combat.last_hit_tick
-    return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= ATTACKED_RECENTLY_WINDOW_TICKS
+    limit = ATTACKED_RECENTLY_WINDOW_TICKS if window is None else window  # read at call time: the named constant stays the one tuning point (a test changes it)
+    return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= limit
 
 
 def hostile_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
-    """True when `hostile` acts on `subject` by an act: its current task attacks or pursues the subject, or it hit the subject within the window."""
-    return _task_acts_on(hostile, subject.id) or _hit_acts_on(hostile, subject, tick)
+    """True when `hostile` acts on `subject` by what the subject can observe: its last step closed the distance, or it hit the subject within the window (PERC-02b: the hostile's task is
+    never read). A hostile that stands still and has not struck is not acting on the subject yet, adjacent or not (the known limit, divergence 2.211)."""
+    return closed_the_distance(hostile, subject) or _hit_acts_on(hostile, subject, tick)
+
+
+def coming_for(other: EntityState, entity: EntityState, tick: Optional[int] = None) -> bool:
+    """True when ``other`` is coming for ``entity`` by what ``entity`` can observe: ``other``'s last step closed the distance to it, or ``other`` hit it within
+    ``ATTACKED_RECENTLY_WINDOW_TICKS`` (the typed hit record). With no ``tick`` only the closing half reads. The one predicate of 'coming for me' (appraisal THREATENING, the
+    TARGETED term); it reads no task, target or movement mode of ``other``."""
+    return closed_the_distance(other, entity) or (tick is not None and attacked_me_recently(other, entity, tick))
 
 
 def need_yields(entity: EntityState, hostiles: Sequence[EntityState], tick: int) -> bool:

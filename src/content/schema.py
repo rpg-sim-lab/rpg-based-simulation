@@ -480,6 +480,12 @@ class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):
     occupied_review_delay: int = Field(..., ge=1, strict=True, description="Ticks after an OCCUPIED give-up (other bodies at the place: waiting, not failure) before the place is due for another try; an integer >= 1")
 
 
+class EngagementSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the engagement hold (PERC-02b, divergence 2.89 as amended by 2.211): a one-record family like `navigation_experience_settings`, so the value is part of the catalog fingerprint (the run's identity).
+    The value is range-checked here (an integer >= 1) and checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
+    engagement_hold_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a hit between two bodies that the pair still counts as engaged (the held stored step beside an adjacent hostile); an integer >= 1, at least the longest default attack interval")
+
+
 class PerceptionSettingsDefinition(CatalogBaseDefinition):
     """Schema for the perception gate's calibration (PERC 3a): a one-record family like `navigation_experience_settings`, so the values are part of the catalog fingerprint (the run's identity).
     The shape checks live here; the checks that need the gate's ladder and the derived still signals (the threshold above the still-body ceiling, the floor that never admits) are

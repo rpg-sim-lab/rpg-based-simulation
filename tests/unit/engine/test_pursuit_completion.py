@@ -8,6 +8,7 @@ the "must not change" cases pin that the rule is narrow.
 from dataclasses import replace
 from types import SimpleNamespace
 
+from tests.helpers.clock import DAY_WORLD_TIME
 from src.core.navigation_purpose import TargetPurpose
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
@@ -231,7 +232,7 @@ class TestDispatchers:
         p = _pursuer()
         t = _entity(2, (10.0, 11.0), faction=Faction.MONSTER_HORDE)
         packet = SimpleNamespace(
-            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0,
+            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0, tick=1, world_time=DAY_WORLD_TIME,
             work_kind="ENTITY_MOVE", payload=p.task.payload, subject=p, all_entities=_entities(p, t),
         )
         results = default_simulation_worker(packet)
@@ -242,7 +243,7 @@ class TestDispatchers:
         p = _pursuer()
         t = _entity(2, (10.0, 14.0), faction=Faction.MONSTER_HORDE)
         packet = SimpleNamespace(
-            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0, tick=1,
+            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0, tick=1, world_time=DAY_WORLD_TIME,
             work_kind="ENTITY_MOVE", payload=p.task.payload, subject=p, all_entities=_entities(p, t),
         )
         results = default_simulation_worker(packet)
@@ -262,7 +263,7 @@ class TestDispatchers:
         p = _pursuer(mode=INTERCEPT[0], reason=INTERCEPT[1])
         t = _entity(2, (10.0, 30.0), faction=Faction.MONSTER_HORDE, hp=0)
         packet = SimpleNamespace(
-            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0,
+            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0, tick=1, world_time=DAY_WORLD_TIME,
             work_kind="ENTITY_MOVE", payload=p.task.payload, subject=p, all_entities=_entities(p, t),
         )
         results = default_simulation_worker(packet)
@@ -286,7 +287,7 @@ class TestDispatchers:
     def test_concurrent_worker_ends_a_guard_obligation_whose_leader_died(self):
         p, leader = _guard_pair(GUARD_OBLIGATION, leader_hp=0)
         packet = SimpleNamespace(
-            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0,
+            packet_id="pk", work_id="w", work_class=WorkClass.CRITICAL, class_priority=0, local_priority=0, tick=1, world_time=DAY_WORLD_TIME,
             work_kind="ENTITY_MOVE", payload=p.task.payload, subject=p, all_entities=_entities(p, leader),
         )
         results = default_simulation_worker(packet)

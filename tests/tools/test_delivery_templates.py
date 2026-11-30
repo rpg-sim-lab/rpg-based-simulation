@@ -1,12 +1,12 @@
 """Tests for the delivery templates shipped by TCK-20260924-DELIVERY-CONTRACT-AND-TEMPLATES:
-.github/pull_request_template.md, tools/delivery/pr_template_spec.json, and .gitmessage.
+.github/pull_request_template.md, tools/delivery/templates/pr_body.md, and .gitmessage.
 """
-import json
+import re
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _PR_TEMPLATE = _REPO_ROOT / ".github" / "pull_request_template.md"
-_SPEC = _REPO_ROOT / "tools" / "delivery" / "pr_template_spec.json"
+_TEMPLATE = _REPO_ROOT / "tools" / "delivery" / "templates" / "pr_body.md"
 _GITMESSAGE = _REPO_ROOT / ".gitmessage"
 
 _ATTRIBUTION_MARKERS = ("Co-Authored-By:", "Claude-Session:", "Generated with", "claude.ai/code")
@@ -26,37 +26,38 @@ def test_pr_template_exists_and_has_no_attribution_trailer_in_its_body():
         assert marker not in body, f"attribution marker {marker!r} found in PR body content"
 
 
-def test_pr_template_sections_match_plan_order():
+def _h2s(text: str) -> list:
+    return re.findall(r"^## .+?$", text, flags=re.MULTILINE)
+
+
+def _template_required_h2s() -> list:
+    """The template's non-optional H2 headings, in order. A heading is optional when its own filler line ends in `?`; the
+    optional `{{governing_paths?}}` section writes its heading itself, so it has no H2 line in the template file."""
+    from tools.delivery import pr_render
+    return [s.heading for s in pr_render.load_template(_TEMPLATE) if s.heading.startswith("##") and not s.optional]
+
+
+def test_pr_template_h2_list_equals_the_template_files_non_optional_h2_list_in_order():
+    """TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE (T12): the hand-written skeleton mirrors the template file."""
+    assert _h2s(_pr_template_body_only()) == _template_required_h2s()
     body = _pr_template_body_only()
-    headings = ["## What landed", "## Tickets", "## Why", "## Verification", "## Review notes"]
-    positions = [body.index(h) for h in headings]
-    assert positions == sorted(positions), "PR template sections are out of order"
-    assert "Closes:" in body
-    assert body.index("## Review notes") < body.index("Closes:")
+    assert "Closes:" in body and body.index("## Review notes") < body.index("Closes:")
 
 
-def test_pr_template_spec_exists_and_is_valid_json():
-    spec = json.loads(_SPEC.read_text(encoding="utf-8"))
-    assert "sections" in spec
-    assert spec["no_attribution_trailer"] is True
+def test_the_template_file_marks_review_notes_as_the_only_hand_written_section():
+    from tools.delivery import pr_render
+    assert [s.heading for s in pr_render.load_template(_TEMPLATE) if s.filler == "hand_filled"] == ["## Review notes"]
 
 
-def test_pr_template_spec_marks_review_notes_as_the_only_hand_written_section():
-    spec = json.loads(_SPEC.read_text(encoding="utf-8"))
-    hand_written = [s["heading"] for s in spec["sections"] if not s["rendered"]]
-    assert hand_written == ["## Review notes"]
+def test_the_governing_section_is_the_only_optional_section_and_is_absent_from_the_skeleton():
+    from tools.delivery import pr_render
+    optional = [s.heading for s in pr_render.load_template(_TEMPLATE) if s.optional]
+    assert optional == ["## Governing paths touched"]
+    assert "## Governing paths touched" not in _pr_template_body_only()
 
 
-def test_pr_template_spec_section_order_matches_the_actual_template():
-    spec = json.loads(_SPEC.read_text(encoding="utf-8"))
-    body = _pr_template_body_only()
-    conditional = [s["heading"] for s in spec["sections"] if s.get("conditional")]
-    # A conditional section is absent from the template on purpose (it renders only when it has something to show), so only
-    # it is exempt here, and the exemption must not grow silently (TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER).
-    assert conditional == ["## Governing paths touched"]
-    heading_sections = [s["heading"] for s in spec["sections"] if s["heading"].startswith("##") and not s.get("conditional")]
-    positions = [body.index(h) for h in heading_sections]
-    assert positions == sorted(positions)
+def test_the_old_spec_file_is_gone():
+    assert not (_REPO_ROOT / "tools" / "delivery" / "pr_template_spec.json").exists()
 
 
 def test_gitmessage_exists_and_is_comment_only():

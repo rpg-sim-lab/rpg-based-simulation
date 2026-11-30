@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 def present_threat_to(entity: "EntityState", state: "AuthoritativeState") -> bool:
     """True when a perceived hostile makes a present threat to `entity` (AGENCY-07's terms)."""
-    return bool(present_threats(entity, perceived_hostiles(entity, state)))
+    return bool(present_threats(entity, perceived_hostiles(entity, state), state.tick))
 
 
 def acting_threat_to(entity: "EntityState", state: "AuthoritativeState") -> bool:

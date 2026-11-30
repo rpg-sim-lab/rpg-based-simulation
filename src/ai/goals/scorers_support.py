@@ -6,17 +6,15 @@ from typing import TYPE_CHECKING, List
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
-from src.engine.cognition import SensoryFilter
-from src.engine.domain_logic import SimulationDomainLogic
+from src.engine.perceived_neighbours import perceived_neighbours
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 
 def perceived_hostiles(entity: "EntityState", state: "AuthoritativeState") -> List["EntityState"]:
-    """The live neighbours, within the target-perception radius and the saliency cap, that the catalog calls hostile to `entity`."""
-    raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=ENTITY_TARGET_PERCEPTION_RADIUS)
-    neighbors = SensoryFilter.filter_saliency(entity, raw_neighbors, max_targets=5)
+    """The live neighbours the subject perceives, within the target-perception radius and the saliency cap, that the catalog calls hostile to `entity`."""
+    neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
     ex, ey = entity.navigation.position
     return [
         n for n in neighbors
