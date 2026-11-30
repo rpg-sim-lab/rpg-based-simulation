@@ -65,14 +65,15 @@ def test_repro_a_mother_on_the_edge_row_gets_a_tile_inside_the_world():
     tile = _free(state, (71.0, 10.0))
     assert static_obstruction((int(tile[0]), int(tile[1])), state) is None, tile
     assert tile != (69.0, 8.0)
+    # the search order is ring (Chebyshev), then y, then x: ring 2 rows y=8 and y=9 are outside the world (y from 10), and the first inside candidate is (-2, 0)
+    assert tile == (69.0, 10.0)
 
 
-def test_control_an_interior_mother_gets_a_standable_tile_and_the_same_one_every_time():
+def test_control_an_interior_mother_gets_todays_tile_unchanged():
+    """TODAY'S tile: the mother's own tile and its reach ring are taken, so the first candidate is ring 2's (-2, -2), i.e. (68, 58). The search order must not change."""
     state = _state(_mother(pos=(70.0, 60.0)))
-    first = _free(state, (70.0, 60.0))
-    assert first == _free(state, (70.0, 60.0))
-    assert static_obstruction((int(first[0]), int(first[1])), state) is None
-    assert max(abs(first[0] - 70.0), abs(first[1] - 60.0)) <= 2.0
+    assert _free(state, (70.0, 60.0)) == (68.0, 58.0)
+    assert _free(state, (70.0, 60.0)) == (68.0, 58.0)
 
 
 @pytest.mark.parametrize("kind", ["building", "blocked", "wall"])
@@ -118,6 +119,49 @@ def test_mutant_without_the_obstruction_test_the_edge_row_birth_lands_outside(ce
     state = _edge_birth_state()
     update = _run(state)
     assert update.entities_add and _outside(state, update.entities_add)
+
+
+# --- a real Kernel birth on the edge row -----------------------------------------------------------------------------
+
+def _kernel(state):
+    from src.config.profiles import PROD_SMALL
+    from src.engine.executor import LocalSequentialExecutor
+    from src.engine.kernel import Kernel
+    from src.platform.rng import DeterministicRNG
+    from tests.helpers.kernel_pinning import PinnedNormalGovernor
+    from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED
+    return Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(DEFAULT_SEED),
+                  flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+
+
+def _living_outside_the_world(state):
+    """V5 (LAW-POSITION-IN-WORLD): the living bodies whose tile is outside the world's extent."""
+    from src.core.region_resolution import is_inside_world
+    return [e.id for e in state.entities.values() if e.combat.alive and not is_inside_world(state, e.navigation.position)]
+
+
+def _kernel_birth_on_the_edge_row():
+    state = _edge_birth_state()
+    kernel = _kernel(state)
+    try:
+        kernel.tick_once()
+        after = kernel._state
+        return state, after
+    finally:
+        kernel.shutdown()
+
+
+def test_kernel_a_birth_on_the_edge_row_leaves_no_living_body_outside_the_world(certain):
+    state, after = _kernel_birth_on_the_edge_row()
+    assert len(after.entities) > len(state.entities), "the birth did not happen in the kernel tick: the fixture must reach the births cadence"
+    assert _living_outside_the_world(after) == []
+
+
+def test_kernel_mutant_without_the_obstruction_test_a_body_is_outside_the_world_after_the_birth(certain, monkeypatch):
+    monkeypatch.setattr(generator_module, "static_obstruction", lambda tile, state: None)
+    state, after = _kernel_birth_on_the_edge_row()
+    assert len(after.entities) > len(state.entities)
+    assert _living_outside_the_world(after)
 
 
 # --- the world sites: the tick survives and each gives the ruled answer --------------------------------------------------
