@@ -50,8 +50,24 @@ def generation(state, raw):
 
 
 def kill_rewards(refined):
-    """(recipient id, ...) of every KILL_REWARD intent in the refined update."""
+    """(recipient id, ...) of every KILL_REWARD intent still in the refined update (the xp is consumed later: the points on the bodies are the other evidence)."""
     return [eid for eid, upd in refined.entity_updates.items() for t in (upd.resource_transfers or ()) if str(t.transfer_kind).upper() == "KILL_REWARD"]
+
+
+@pytest.fixture
+def built_kill_rewards(monkeypatch):
+    """Every KILL_REWARD ResourceTransferIntent BUILT during the test: one per death is the law (the repro counted them the same way)."""
+    from src.core.update_models.resources import ResourceTransferIntent
+    built = []
+    original = ResourceTransferIntent.__init__
+
+    def init(self, *a, **k):
+        if str(k.get("transfer_kind")).upper() == "KILL_REWARD":
+            built.append(k.get("source_id"))
+        original(self, *a, **k)
+
+    monkeypatch.setattr(ResourceTransferIntent, "__init__", init)
+    return built
 
 
 def row_a(hp, with_actions_hit=True):
@@ -63,7 +79,7 @@ def row_a(hp, with_actions_hit=True):
 
 
 @pytest.mark.parametrize("hp", [9, 10, 11, 12])
-def test_two_hits_only_lethal_together_end_the_body_as_a_defeat_in_the_same_generation(hp):
+def test_two_hits_only_lethal_together_end_the_body_as_a_defeat_in_the_same_generation(hp, built_kill_rewards):
     state, raw = row_a(hp)
     refined, after = generation(state, raw)
     v = after.entities[V]
@@ -71,7 +87,11 @@ def test_two_hits_only_lethal_together_end_the_body_as_a_defeat_in_the_same_gene
     assert v.lifecycle.death_record is not None and v.lifecycle.death_record.cause.value == "DEFEAT", "one death record, class DEFEAT (the opportunity group took the last hp)"
     assert not v.lifecycle.active
     assert len(after.corpses) == 1, "one corpse"
-    assert kill_rewards(refined) == [G], "exactly one reward, to the opportunity group's primary attacker; nothing for the actions hitter"
+    # X (id 2) stands next to V too, so it is in the opportunity group as well as the actions hitter; the group's primary attacker is its first body (movement.py,
+    # `combat_update.attacker_id`), i.e. X, and the one reward is paid to it (the death record's last_attacker_id is X). G, the other group member, is paid nothing.
+    assert built_kill_rewards == [V], "exactly one kill reward, for the victim's death"
+    assert after.entities[X].identity.evolution_points == 10 and after.entities[G].identity.evolution_points == 0
+    assert v.lifecycle.death_record.last_attacker_id == X
     reference_state, reference_raw = row_a(8)  # the hp 8 row: the group alone is lethal today; the mover's final position is the same step rule
     _, reference_after = generation(reference_state, reference_raw)
     assert v.navigation.position == reference_after.entities[V].navigation.position
@@ -104,7 +124,7 @@ def test_a_lethal_actions_hit_still_takes_no_step():
     refined, after = generation(AuthoritativeState(tick=10, seed=42, entities=ents), StateUpdate(entity_updates={V: mover(V), X: attack(X, V)}))
     v = after.entities[V]
     assert not v.combat.alive and v.navigation.position == (10.0, 11.0)
-    assert kill_rewards(refined) == [X]
+    assert after.entities[X].identity.evolution_points == 10, "X's kill is paid once (10 points), by the actions pass"
 
 
 def test_an_evasive_flight_draws_no_opportunity_attack():
@@ -148,7 +168,7 @@ def test_E1x_a_dead_striker_is_paid_nothing_and_the_mover_lives():
     refined, after = generation(*e_state(4, True, 1))
     assert after.entities[1].combat.alive and after.entities[1].combat.hp == 4
     assert 3 not in kill_rewards(refined), "no KILL_REWARD with the dead hostile as the killer"
-    assert kill_rewards(refined) == [2], "only X's own kill of the hostile pays"
+    assert after.entities[2].identity.evolution_points == 10, "only X's own kill of the hostile pays"
     assert after.entities[3].identity.evolution_points == 0, "the dead striker's points do not move"
 
 
