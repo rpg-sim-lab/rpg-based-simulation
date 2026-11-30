@@ -25,9 +25,9 @@ V, X, G, Y = 1, 2, 3, 4
 TARGET = (10.0, 20.0)
 
 
-def body(eid, pos, faction, hp, moving=False, style=None, evolution_points=None):
+def body(eid, pos, faction, hp, moving=False, style=None, evolution_points=None, attack_range=1):
     b = (V2EntityBuilder(eid).kind("hero" if faction == Faction.HERO_GUILD else "goblin").location(*pos).identity(faction=faction)
-         .combat(hp=hp, max_hp=100, alive=True, readiness=100.0, attack_range=1, **({"action_style": style} if style is not None else {})).lifecycle(active=True))
+         .combat(hp=hp, max_hp=100, alive=True, readiness=100.0, attack_range=attack_range, **({"action_style": style} if style is not None else {})).lifecycle(active=True))
     if evolution_points is not None:
         b = b.identity(evolution_points=evolution_points)
     if moving:
@@ -95,6 +95,20 @@ def test_two_hits_only_lethal_together_end_the_body_as_a_defeat_in_the_same_gene
     reference_state, reference_raw = row_a(8)  # the hp 8 row: the group alone is lethal today; the mover's final position is the same step rule
     _, reference_after = generation(reference_state, reference_raw)
     assert v.navigation.position == reference_after.entities[V].navigation.position
+
+
+def test_a_ranged_actions_hitter_outside_the_group_is_paid_nothing_and_the_group_primary_gets_the_one_reward(built_kill_rewards):
+    """The owner's text: nothing for the actions hitter. R hits V from range 3 (not adjacent, so not in the opportunity group); G (adjacent) is the group's only body and its primary."""
+    R = 5
+    ents = {V: body(V, (10.0, 11.0), Faction.HERO_GUILD, 7, moving=True), G: body(G, (10.0, 10.0), Faction.MONSTER_HORDE, 100),  # R hits for 4, G alone for 4: hp 7 dies only together
+            R: body(R, (10.0, 14.0), Faction.MONSTER_HORDE, 100, attack_range=5)}
+    state = AuthoritativeState(tick=10, seed=42, entities=ents)
+    refined, after = generation(state, StateUpdate(entity_updates={V: mover(V), R: attack(R, V)}))
+    v = after.entities[V]
+    assert not v.combat.alive and v.combat.hp <= 0 and v.lifecycle.death_record is not None and v.lifecycle.death_record.cause.value == "DEFEAT"
+    assert built_kill_rewards == [V]
+    assert after.entities[G].identity.evolution_points == 10 and after.entities[R].identity.evolution_points == 0
+    assert v.lifecycle.death_record.last_attacker_id == G
 
 
 def test_the_boundaries_hp_8_is_a_defeat_and_hp_13_lives_at_1():

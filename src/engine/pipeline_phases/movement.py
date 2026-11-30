@@ -325,9 +325,8 @@ class MovementPhase:
                             live_claims.discard(prev_new_pos)
 
                 refined_entity_updates[u_id] = _merge_move_update(existing, u_upd, movement_codes)
-                u_body = state.entities.get(u_id)
-                if u_body is not None and u_id not in dead_this_tick and _killed_this_tick(u_body, refined_entity_updates[u_id]):
-                    dead_this_tick.add(u_id)  # killed by this step (or its group): it strikes nobody later in this pass
+                if u_upd.combat is not None and u_upd.combat.alive_set is False:
+                    dead_this_tick.add(u_id)  # the step's own group resolved on the applied hp ended this body (alive_set False is its answer, `resolve_multi_attack`): it strikes nobody later in this pass; no apply needed
 
                 if u_upd.new_position is not None:
                     u_ent = state.entities.get(u_id)
