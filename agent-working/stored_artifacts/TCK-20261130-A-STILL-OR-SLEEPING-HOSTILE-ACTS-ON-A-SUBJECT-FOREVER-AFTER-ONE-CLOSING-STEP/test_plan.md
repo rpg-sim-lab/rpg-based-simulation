@@ -7,6 +7,8 @@ ticket_id: TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AF
 artifact_type: test_plan
 ---
 
+Status at close (2026-11-30): this test plan was written BEFORE the build. Tests 1 to 8 are in tests/unit/engine/test_closing_is_an_act_only_while_recent.py; the (iii) row is in test_appraisal.py; the data-value rows are in test_engagement_hold.py. Test 3 was reworked to a body asleep by task (not lodged). Results are in the ticket's Test Summary.
+
 # Test plan: closing is an act only while recent
 
 Each new test must FAIL on main where it is the changed behaviour, and is written first (red, then green).

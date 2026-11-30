@@ -7,6 +7,8 @@ ticket_id: TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AF
 artifact_type: investigation
 ---
 
+Status at close (2026-11-30): this investigation was written BEFORE the build (INSPECTED on main 56b538ac6; nothing run then). The designer's rulings (f8a5b984) answered its four questions: legality.py:309 keeps 'no tick = closing not read'; coming_for(tick=None) is False; TARGETED goes False while CLOSING stays True; a restored body with last_moved_tick None reads not closing. The 24 committed manifests did not red.
+
 # Investigation: closing is an act only while recent (caller list)
 
 Evidence label: INSPECTED on main 56b538ac6 (grep and reading only; nothing run). Ticket: the rule is `closed_the_distance(other, subject, tick)` true only if today's test holds AND `other.navigation.last_moved_tick` is not None AND `0 <= tick - last_moved_tick <= W` (`closing_recent_ticks: 10`).

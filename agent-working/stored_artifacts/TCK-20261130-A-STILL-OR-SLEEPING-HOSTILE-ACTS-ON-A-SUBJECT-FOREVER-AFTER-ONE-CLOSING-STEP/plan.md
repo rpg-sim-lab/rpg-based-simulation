@@ -7,6 +7,8 @@ ticket_id: TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AF
 artifact_type: plan
 ---
 
+Status at close (2026-11-30): this plan was written BEFORE the build and the build followed it. Changes: divergence 2.252 became 2.253 (#1032 took 2.252); the fixture table and the ruling f8a5b984 refined the fixture work; the pinned characterization rows were repinned with owner #715 7274626361; the own job (S9 #715 7275336663) ran on 42aafc81c. The result is in the ticket's Test Summary.
+
 # Plan: closing is an act only while recent
 
 Written before code, for the designer's read of the caller list (investigation.md). Nothing is built.
