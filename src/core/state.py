@@ -434,7 +434,7 @@ class CombatComponent:
     action_style: int = 0 # ActionStyle.BALANCED
     alive: bool = True
     readiness: float = 0.0
-    readiness_speed: float = 10.0
+    readiness_speed: float = 10.0  # the default speed; `combat_constants.DEFAULT_READINESS_SPEED` is the same value (pinned equal by tests/unit/engine/test_engagement_hold.py)
     wounds: List[WoundState] = field(default_factory=list)
     scars: List[ScarState] = field(default_factory=list)
     status_effects: List[StatusEffectState] = field(default_factory=list)

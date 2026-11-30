@@ -4,8 +4,9 @@
 from __future__ import annotations
 from dataclasses import replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, List, Dict, Any, Mapping, Protocol, Callable
+from typing import TYPE_CHECKING, List, Dict, Any, Mapping, Protocol, Callable, Tuple
 
+from src.core.calendar import is_night
 from src.core.state import ReadOnlyDict
 from src.core.worker_protocol import WorkerResult, ResultStatus, WorkerPacket
 from src.core.work import WorkClass, packet_work_id
@@ -81,7 +82,7 @@ class IWorkExecutor(Protocol):
 
 
 def _entity_move_updates(
-    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], tick: int
+    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: Tuple[bool, int]
 ) -> Dict[int, EntityUpdate]:
     """The update for one ``ENTITY_MOVE`` work item: the move ends here (idle task, target cleared) when
     ``MovementCandidateSelector.move_ends_here`` says so, else the target is re-affirmed.
@@ -92,7 +93,7 @@ def _entity_move_updates(
 
     if not index_cache:
         index_cache.append(MovementCandidateSelector.position_index(entities))
-    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0]):
+    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0], when):
         return {subject.id: MovementCandidateSelector.tracked_move_completion_update(subject)}
     target = payload.get("target_position", subject.navigation.position)
     # Live-refresh a stale entity-tracking target
@@ -107,7 +108,7 @@ def _entity_move_updates(
     # (WANDER/RETREAT/objective movement) relies on, while fixing pursuit at its
     # own real origin.
     target = MovementCandidateSelector.resolve_live_tracking_target(subject, entities, target)
-    return {subject.id: reaffirm_move_update(subject, target, tick)}  # F2 v2.2a class X: a held target that became suppressed is not re-emitted; the move ends typed and tactics re-decides
+    return {subject.id: reaffirm_move_update(subject, target, when[1])}  # F2 v2.2a class X: a held target that became suppressed is not re-emitted; the move ends typed and tactics re-decides
 
 
 class LocalSequentialExecutor:
@@ -148,7 +149,7 @@ class LocalSequentialExecutor:
                 frozen_subject = subject
 
                 if item.work_kind == "ENTITY_MOVE":
-                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, readonly_state.tick)
+                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, (is_night(readonly_state.world_time), readonly_state.tick))
 
                 elif item.work_kind == "ENTITY_ACT":
                     updates = SimulationDomainLogic.execute_action(
