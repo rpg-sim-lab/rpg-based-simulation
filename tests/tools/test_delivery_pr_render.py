@@ -1845,6 +1845,16 @@ def test_more_ac3_no_pointer_with_a_result_line_or_a_one_line_summary(tmp_path):
         assert _pointers(_gap_summary_body(tmp_path / str(i), summary)) == [], summary
 
 
+def test_more_ac3c_a_later_failure_count_beside_a_result_line_gets_one_pointer(tmp_path):
+    ver = _gap_summary_body(tmp_path / "a", "Result: 3 passed\nlater lane: 2 failed\nand again: 1 failed")
+    assert ver[0] == "- Result: 3 passed" and _pointers(ver) == [2]
+    quiet = ["Result: 3 passed\n0 failed elsewhere", "Result: 3 passed\nKnown gap: 2 failed in lane z",
+             "Result: 3 passed\n2 failed, see FAIL log", "Result: 3 passed\n- Revert evidence: 2 failed without the fix",
+             "Result: 1 failed, 3 passed\nnothing else"]
+    for i, summary in enumerate(quiet):
+        assert _pointers(_gap_summary_body(tmp_path / str(i), summary)) == [], summary
+
+
 def test_more_ac3a_a_bare_result_line_with_counts_below_gets_the_pointer(tmp_path):
     ver = _gap_summary_body(tmp_path, "Result:\n- 12 passed\n- 1 failed")
     assert ver[0] == "- Result:" and ver[1].startswith("- Record: ") and _pointers(ver) == [2]

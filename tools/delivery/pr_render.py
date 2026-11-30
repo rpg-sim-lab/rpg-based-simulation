@@ -755,12 +755,25 @@ def _gap_key(line: str) -> str:
     return key.removeprefix("Result:").strip().removeprefix(KNOWN_GAP_MARKER).strip()
 
 
+def _is_unshown_failure(line: str) -> bool:
+    """A nonzero `N failed` count on a line that is neither a known gap (it has its own line) nor revert evidence."""
+    if not _FAILED_COUNT_RE.search(line) or line.lstrip("-*").strip().startswith(REVERT_EVIDENCE_MARKER):
+        return False
+    return not extract_known_gaps({"test_summary": line})
+
+
 def _more_lines_pointer(ticket: dict, rendered: list) -> list:
-    """The full-text pointer when the Test Summary has more than one line and no `Result:` line that states something,
-    unless the cap already added one."""
+    """The full-text pointer, unless the cap already added one, when the Test Summary has more than one line and either no
+    `Result:` line states something, or a line other than the one shown has a nonzero `N failed` count that no gap line
+    carries."""
     lines = _summary_lines(ticket)
-    if len(lines) < 2 or any(map(_has_result_value, lines)) or any(ln.startswith("\u2026 (full text:") for ln in rendered):
+    if len(lines) < 2 or any(ln.startswith("\u2026 (full text:") for ln in rendered):
         return []
+    if any(map(_has_result_value, lines)):
+        others = list(lines)
+        others.remove(next(filter(_is_result_line, lines)))  # the line shown as the Result
+        if not any(map(_is_unshown_failure, others)):
+            return []
     return [f"\u2026 (full text: {_ticket_path(ticket)} ## Test Summary)"]
 
 
