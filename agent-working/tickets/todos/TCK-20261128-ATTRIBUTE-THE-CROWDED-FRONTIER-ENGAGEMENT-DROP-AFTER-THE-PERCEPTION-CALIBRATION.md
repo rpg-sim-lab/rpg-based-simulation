@@ -59,6 +59,7 @@ Filed by rpg-planner on 2026-11-28, deferred (SKIPPABLE balance follow-up, owner
 - None (measurement only).
 
 ## Implementation Notes
+- 2026-11-30 (rpg-designer 4189fe35 Q3; recorded by rpg-planner; #715 7269352202, executed by the ubuntu lead): from 937a8af59 to a6500f95e, spanning #1026, #1027 and #1024 (not separable by the rows; 5 seeds per world), the O2 deaths over seeds 42-46: crowded_frontier STARVATION 3 -> 0, COMBAT 126 -> 149 (up in 5 of 5 seeds), HAZARD 23 -> 12, DEFEAT 12 -> 9; frontier_living_world 0 -> 0, 117 -> 147 (5 of 5), 58 -> 39, 6 -> 7; urban_political 1 -> 0, 54 -> 46 (up in 1 of 5), 11 -> 8, 3 -> 2. Same question as this ticket (why perception changes move combat), post-M1, not a HARD row. When it is read: combat by motive, no person split.
 - Not started.
 
 ## Test Summary
