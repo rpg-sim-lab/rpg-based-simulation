@@ -226,3 +226,23 @@ def test_every_other_cause_with_a_record_and_alive_true_is_flagged(cause):
 def test_an_old_age_record_reading_alive_is_the_only_cause_the_law_skips():
     skipped = [c for c in DeathCause if not _law(_state(replace(_dead(1, 2, cause=c), combat=replace(_dead(1, 2, cause=c).combat, alive=True))), 1)]
     assert skipped == [DeathCause.OLD_AGE]
+
+
+# The passive health step is one helper (apply._passive_health_step): for a living body its calls are those of the inline code it was lifted from.
+def test_the_helper_calls_hp_gain_once_for_a_living_body_never_for_a_dead_one_and_not_when_it_drains(monkeypatch):
+    calls: list[int] = []
+    original = apply_mod.hp_gain
+
+    def counting(combat, bio, resting, life_ordinal, entity_id):
+        calls.append(entity_id)
+        return original(combat, bio, resting, life_ordinal, entity_id)
+
+    monkeypatch.setattr(apply_mod, "hp_gain", counting)
+    living, dead, starving = _body(2, hp=50), _dead(1, 50), _body(3, hp=50, hunger=100.0)
+    for body in (living, dead, starving):
+        out = apply_mod._passive_health_step(body, body.combat, body.biological, 10, 1)
+        assert isinstance(out, tuple) and len(out) == 2
+    assert calls == [2], "one hp_gain call for the living body, none for the dead one, none for the body that drains"
+    assert apply_mod._passive_health_step(dead, dead.combat, dead.biological, 10, 1) == (50, 0)
+    new_hp, drain = apply_mod._passive_health_step(starving, starving.combat, starving.biological, 10, 1)
+    assert drain >= 0 and new_hp == max(0, 50 - drain)
