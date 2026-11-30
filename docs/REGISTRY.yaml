@@ -8133,6 +8133,20 @@
   tags:
   - cognition
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-PR-BODY-SHOWS-ONE-TEST-SUMMARY-LINE-WITH-NO-SIGN-OF-MORE.md
+  ticket_id: TCK-20261130-PR-BODY-SHOWS-ONE-TEST-SUMMARY-LINE-WITH-NO-SIGN-OF-MORE
+  title: 'The rendered PR body shows one Test Summary line with no sign that more
+    exists, plus the low findings of the #1028 read'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - tools/delivery/pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - ai
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL.md
   ticket_id: TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL
   title: Split BossService.check_for_boss_spawn, check_for_lair_spawn and CreatureTerritoryService.process_territories
