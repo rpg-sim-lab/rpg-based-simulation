@@ -35,3 +35,12 @@ Written by rpg-implementer, 2026-12-01. PLAN ONLY. Designer 8020e8fb section 4 a
 
 ## Order and gates
 Own branch off main AFTER both death fixes land and before item 4's reader slices (slice 0, data only, may land before it). Gates: unit, integration, architecture, mechanic_scenarios, checkpoint/digest by name, mypy, code health, import contracts, registry no-drift. A moved pin is an owner ask, listed per file with its first differing tick.
+
+
+## UPDATE after the designer's rulings (8adecba1; docs only)
+- The change is: the allowlist FUNCTION in trust.py (keeps task, navigation, interaction, unblocked resource_transfers; drops everything else, including `cognition_bundle_set`), plus ONE call in `Kernel._phase_resolution` guarded by `res.work_id == packet_work_id(self._state.tick, res.entity_id, "ENTITY_ACT")`, one commit; `TrustBoundaryPhase.strip` is unchanged. Options (a)-(c) of the earlier plan are withdrawn (S-1 ruled).
+- Add to the scope: the fifth effect (a double combat learning) and row E (the invalid actor, same change, no edit of actor_validity.py).
+- Rows added: C1 a conclusive kill with ENABLE_COMBAT_ENGAGEMENT ON: the attacker's opponent sample count +1 (main expected +2, red first), the defender's unchanged; C2 the same tick, memory_update's own write (temporal urgency) is in the final bundle; C3 a refused swing on a dead target: the attacker's opponent model unchanged; E a stunned actor and a dead actor with a scheduled ATTACK: wear, quest, stamina, cooldowns unchanged; S1's stamina read at state tick 5; AOE row drains 10.0 once; D 0.0 on main and branch.
+- Measure: P5 HARD added: per conclusive attack the attacker's opponent sample moves by 1 (0 rows of 2). L1's counter keys on the held task and the actor, not on the posture.
+- Before the code, the kept-twice rows V1 (INTERACT progress, one tick; InteractionUpdate.merge sums, +2 expected) and V2 (EAT carried, EAT inn, REST, SLEEP, SELL, WORK, REPAIR: delivered units, gold paid, accepted results in one tick; is there a transaction_id; does a second copy get IDEMPOTENCY_VIOLATION) are RUN on main first (scripts written, S9 pending). If one is double it is not fixed silently: the number goes to the designer first, and if a service is paid or delivered twice it goes to the owner as a finding before any change. If all are single they stay ALLOW.
+- Disclose at the S10: tests that call refine() with a raw update do not exercise the fix; the real-tick tests do. Code only after both death fixes land (the owner's terms).

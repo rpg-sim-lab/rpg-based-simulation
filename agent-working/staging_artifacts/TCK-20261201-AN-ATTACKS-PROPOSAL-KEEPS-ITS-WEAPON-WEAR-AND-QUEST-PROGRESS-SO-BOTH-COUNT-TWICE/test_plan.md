@@ -18,3 +18,7 @@ Written by rpg-implementer, 2026-12-01; NOTHING RUN for this plan. See plan.md f
 - oracle source: ch02 section 3 (wear -1.0 per landed swing), the HUNT quest count (one kill, one step), RPG-AUTH-001 (the Trust Boundary preserves only Navigation, Tasks, Interaction), PROG-077, designer 8020e8fb and 300e4b2e.
 - expected effect: K -1.0/+1; N -1.0/0; A +1; a ready skill lands once and its second use before cooldown is refused with no cost; a brain decision keeps every field it keeps today.
 - selected commands: pytest on the two new files plus the trust-boundary, quest, hunting, combat and architecture directories (marker filter: not slow and not extra_slow); mypy, make code-health, make import-contracts.
+
+
+## UPDATE after the designer's rulings (8adecba1)
+Rows added to the mechanic scenario file: C1, C2, C3, E (see plan.md); D 0.0; S1 stamina read at state tick 5; AOE drains 10.0 once. P5 HARD joins the measure. V1 and V2 run on main first (scripts in /mnt/data2/rpg-measure/wear_quest/, S9 pending).
