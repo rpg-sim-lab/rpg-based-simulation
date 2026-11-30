@@ -8028,6 +8028,35 @@
   - delivery
   - ai
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT.md
+  ticket_id: TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT
+  title: '''Coming for me'' reads one closing step as intent; consider repeated closing,
+    approach direction and sustained proximity, never the other body''s task or target'
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/tactical_threat.py (coming_for, closed_the_distance), src/engine/appraisal.py,
+    src/engine/hostility.py (is_engaged)
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-THE-SALIENCY-CAP-CAN-DROP-A-DECISION-CRITICAL-THREAT.md
+  ticket_id: TCK-20261130-THE-SALIENCY-CAP-CAN-DROP-A-DECISION-CRITICAL-THREAT
+  title: The saliency top-K cap on perceived neighbours (DEFAULT_MAX_TARGETS = 5)
+    can drop a decision-critical threat; perception and attention may need to be separate
+    views
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/perceived_neighbours.py (DEFAULT_MAX_TARGETS, perceived_neighbours),
+    src/ai/goals/perceived_view.py, src/engine/tactical_threat.py
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
   ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
   title: A body killed in the actions phase still takes its move in the same tick,
@@ -10077,6 +10106,23 @@
   - agent-working/stored_artifacts/TCK-20261117-AN-ENTITY-CARRIES-ITS-OCCUPATION-LABEL-AND-ONE-SPECIES-READ-SPECIES-OF/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION.md
+  ticket_id: TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION
+  title: Decisions see other bodies only through perception, and 'coming for me' reads
+    observable intent only (PERC-02b)
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-17'
+  related_code_areas:
+  - src/world/perception/, src/engine/appraisal.py, src/engine/hostility.py, src/engine/tactical*.py,
+    data/content/living/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION/docs_draft.md
+  - agent-working/stored_artifacts/TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION/investigation.md
+  - agent-working/stored_artifacts/TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION/plan.md
+  - agent-working/stored_artifacts/TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261117-EACH-BODY-PERCEIVES-BY-ITS-SPECIES-SENSES-AND-SIGNALS-FOLLOW-THE-BODY.md
   ticket_id: TCK-20261117-EACH-BODY-PERCEIVES-BY-ITS-SPECIES-SENSES-AND-SIGNALS-FOLLOW-THE-BODY
   title: Each body perceives by its species' senses, and what it gives off follows
@@ -10227,19 +10273,6 @@
   ticket_type: repair
   date: '2026-11-17'
   related_code_areas: []
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION.md
-  ticket_id: TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION
-  title: Decisions see other bodies only through perception, and 'coming for me' reads
-    observable intent only (PERC-02b)
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-17'
-  related_code_areas:
-  - src/world/perception/, src/engine/appraisal.py, src/engine/hostility.py, src/engine/tactical*.py,
-    data/content/living/
   artifact_files: []
   tags: []
 - type: ticket
