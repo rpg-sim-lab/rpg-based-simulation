@@ -1,6 +1,7 @@
 <!-- pr_body template. One H2 per section; the {{filler}} under each heading names what fills it (FILLERS in
      tools/delivery/pr_render.py). |lines=N caps each ticket's part of the section; ? drops a section that renders empty.
-     Everything above Review notes comes from ticket content; a missing field renders "(none recorded)". -->
+     Everything above Review notes comes from ticket content; a missing field renders "(none recorded)".
+     Known gap lines render outside Verification's cap. -->
 ## Summary
 {{summary|lines=2}}
 
