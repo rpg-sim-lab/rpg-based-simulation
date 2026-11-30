@@ -118,6 +118,17 @@ class TestScanSource:
         assert found["call_sites"][0]["kind"] == "caller"
 
 
+class TestPrefilter:
+    @pytest.mark.parametrize("method", ["compute_digest", "replay_digest", "run_start_digest"])
+    def test_a_module_that_calls_only_a_scheduler_digest_method_is_not_skipped(self, method):
+        source = (
+            "from src.engine.checkpoint import CanonicalHashScheduler\n"
+            f"def f(state):\n    return CanonicalHashScheduler().{method}(state)\n"
+        )
+        sites = hi.scan_source(source, "src/x.py")["call_sites"]
+        assert [s["mechanism"] for s in sites] == [f"CanonicalHashScheduler.{method}"]
+
+
 class TestProducers:
     def test_digest_producers_report_algorithm_and_delegates(self):
         src = (
@@ -207,7 +218,8 @@ class TestRealSource:
         for s in kernel:
             by_fn.setdefault(s["enclosing_function"], set()).add(s["mechanism"])
         # PERF-M1-T03b: the kernel's digests go through the scheduler, not a direct `get_hash` call.
-        assert "CanonicalHashScheduler.compute_digest" in by_fn.get("Kernel._phase_persistence", set())
+        assert "CanonicalHashScheduler.replay_digest" in by_fn.get("Kernel._phase_persistence", set())
+        assert "CanonicalHashScheduler.run_start_digest" in by_fn.get("Kernel._emit_run_start", set())
         assert "CanonicalHashScheduler.compute_digest" in by_fn.get("Kernel.shutdown", set())
         assert "AuthoritativeState.fingerprint" in by_fn.get("Kernel._guard_stability", set())
 
