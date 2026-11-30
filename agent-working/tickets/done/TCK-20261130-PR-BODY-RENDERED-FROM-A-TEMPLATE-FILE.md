@@ -129,7 +129,6 @@ N/A: no src change. The change is tooling and docs only, and nothing survives a 
 
 ## Approach
 `tools/delivery/templates/pr_body.md` lists the sections, their fillers and per-ticket line caps; `pr_render.py` reads it (`parse_template`) and fills each section from `FILLERS`, cutting any section over its cap with a full-text pointer. The lint, `--check`, the skeleton and the cut-over date read the template or pin it with a test.
-Leaves out: the new fields on closed tickets (fallbacks cover them), a failing gate, an LLM summary.
 
 ## Revert Path
 Revert the PR's merge commit: it restores `pr_template_spec.json`, the old renderer and lint, and the old docs in one step. No data or state is written, so there is nothing to clean up.
