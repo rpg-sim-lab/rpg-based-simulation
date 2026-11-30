@@ -73,6 +73,10 @@ The merchant never reacted before contact. The brain runs only at the strategic 
 - Is the wake costed per perceived hostile? Bound it the same way the adjacency wake is bounded.
 
 ## Implementation Notes
+2026-11-30 (rpg-designer, 7b668cf8; recorded by rpg-planner, the parking unchanged):
+- Second witness for the cadence wait: newborns 39 and 40 on the two births worlds first decided at their first cadence tick after birth (waits 0, 9, 0, 9 ticks), three of the four choosing SAFETY_PRESSURE_RETREAT at once, with a hostile at Manhattan 2 to 3. Executed recount of pre-3b traces. The born-body wake itself is TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS (R2).
+- Wording: the design's "task is INTERCEPT/PURSUE" can't be used after PERC-02b (3b, #1024), which forbids reading the other body's task. It must become the observable `coming_for`.
+
 2026-11-03 RULING on order and owner visibility (rpg-designer):
 - Whether: a defect to fix, no owner question. A hit not waking its victim contradicts decision 32's intent and row 88's act test.
 - When and how measured: owner-visible. The counts below show it moves many deaths, so under one variable per step it is its own measured step, and its place in the order is the owner's (rows 93 and 95).

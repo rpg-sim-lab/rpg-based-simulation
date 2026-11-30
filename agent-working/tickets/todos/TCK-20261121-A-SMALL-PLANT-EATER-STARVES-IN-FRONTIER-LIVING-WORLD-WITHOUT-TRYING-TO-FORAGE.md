@@ -77,6 +77,7 @@ None expected until the cause is known.
 
 ## Implementation Notes
 - 2026-11-21: owner accepted the scoped known entry (#715 7062341398, ask 7062335859): V3, cases frontier_living_world s42 entity 55, owner rpg-planner, expires 2026-12-15, in tools/test_architecture/rpg_gate_known.yaml. known_reds lint: no problems (executed). It lets testing build the REBASELINE from run 44887314422.
+- 2026-11-30 note: its row (frontier_living_world s42 e55) is absent on main a6500f95e in gate runs 46349547413 and 46351293965 (designer's read 5cd36047; cause unread, no attribution). This ticket stays open as a mechanism ticket; it is not closed. Its known entry was removed in the same PR as the close of the three row tickets; a returning row reads UNOWNED and turns the gate red.
 
 ## Test Summary
 
