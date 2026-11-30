@@ -8316,6 +8316,18 @@
   tags:
   - cognition
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK.md
+  ticket_id: TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK
+  title: Two navigation-tracking tests fail only after the engine and architecture
+    chunk in one process, on main too
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
   ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN
   title: A body killed in the actions phase still takes its move in the same tick,
