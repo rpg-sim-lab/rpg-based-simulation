@@ -138,13 +138,15 @@ Revert the PR's merge commit: it restores `pr_template_spec.json`, the old rende
 - The lifecycle line keeps `<ticket id>:` in it (the old tests and `pr_body_lint` read it that way), now under `## Behaviour change`, first, so a cut can never drop it.
 - A gap line that the Result line already shows is not repeated. Verification's cap of 3 allows one gap line per ticket; more are cut with the pointer (a limit, not a hidden gap: the pointer names `## Test Summary`).
 - Also changed, outside plan §6's "that section only": the `Governing paths touched` paragraph in delivery_process.md "PR Lifecycle" and three sentences of the Known gaps / lifecycle paragraphs, because each named `pr_template_spec.json` or a heading that is gone. The `docs/` knowledge index was not rebuilt: worktree sessions read the main checkout's index.
+- Wrapping (designer C1): the 160-character wrap is only counted (`_line_cost`), never written; the body keeps each logical line whole, so no continuation line can start with `- `, `1. `, `| ` or `> `. A cap that falls inside a line shortens that line with `textwrap.shorten` and adds the pointer.
+- Behaviour change (designer C2): the lifecycle line is shortened to one line (160 characters, `…`), and the parity ids and divergence note share one `- Ledger:` line, so lifecycle, src and ledger always fit the cap of 3.
 - Revert evidence method: `git show origin/main:tools/delivery/pr_render.py` into a scratch dir, loaded by a pytest plugin kept outside the repo (nothing committed, no switch in `pr_render.py`).
 
 ## Test Summary
-Result: 393 passed in the 6 scoped tests/tools files (test_delivery_pr_render, test_delivery_templates, test_pr_body_lint, test_lifecycle_section, test_ticket_field_values, test_done_checker_static); no other tests were run.
+Result: 396 passed in the 6 scoped tests/tools files (test_delivery_pr_render, test_delivery_templates, test_pr_body_lint, test_lifecycle_section, test_ticket_field_values, test_done_checker_static); no other tests were run.
 Record: the run is this PR's CI log; no `.out` file was kept.
 Updated to the new layout (they asserted What landed, Why or the spec): test_body_contains_all_spec_sections_in_order_and_closes (renamed layout), test_known_gap_marker_surfaces_without_fail, test_star_list_marker_is_stripped_in_the_rendered_gap, test_line_with_fail_and_known_gap_appears_once, test_a_revert_evidence_line_with_fail_is_not_a_gap and its three siblings, test_no_ticket_path_uses_the_same_empty_wording, test_rendered_output_follows_altered_spec_fixture (now a template fixture), test_why_section_uses_first_paragraph_only, test_multiline_title_with_pipe_collapses_to_one_row, test_check_missing_live_section_reported_not_crashed, test_known_gap_two_tickets_render_as_separate_tagged_entries_not_run_on, test_ac1_isolated_diff_shape_matches_the_bug_that_found_this, test_a_docs_only_branch_citing_a_closed_ticket_renders_a_ticketless_body, the three spec_path tests, the governing-section order test, and the four spec tests in test_delivery_templates. Removed with the function: the 4 `summarize_changed_files` tests (nothing else called it).
-Revert evidence: main's pr_render.py loaded from a scratch copy, 17 of 17 new tests (T1-T8, T13, T14) fail; with the new code all 17 pass.
+Revert evidence: main's pr_render.py loaded from a scratch copy, 20 of 20 new tests (T1-T8, T13, T14, C1, C2) fail; with the new code all 20 pass.
 
 ## Files Changed
 - tools/delivery/templates/pr_body.md (new), tools/delivery/pr_template_spec.json (deleted)
