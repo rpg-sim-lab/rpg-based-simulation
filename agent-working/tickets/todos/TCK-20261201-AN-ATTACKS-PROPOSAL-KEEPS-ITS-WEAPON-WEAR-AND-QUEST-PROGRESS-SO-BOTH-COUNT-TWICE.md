@@ -66,6 +66,7 @@ None.
 ## Approach
 ## Revert Path
 ## Implementation Notes
+- 2026-12-01: REPRODUCED (executed by lane A, S9 #715 7286311994; script e9031669, tree bb1e4a661, out_wear_quest.json 79ec3982; recounted by rpg-planner). Kill: durability -2.0, quest +2.0. Landed non-kill: -2.0. Refused swing: attacker 1 -2.0 and +2, attacker 2 (refused) 0.0. AOE kill: durability 0.0, quest +2.0. Skill: NOT PRODUCED (no hp lost; durability -1.0). Miss control didn't miss (evasion 1.0 still lost hp), so it's no control. One seed, bare state. Classification and fix: the owner, via rpg-designer.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
