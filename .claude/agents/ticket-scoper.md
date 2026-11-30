@@ -60,6 +60,9 @@ P1
 ## Related Code Areas
 ## Assumptions / Open Questions
 ## Durable state, lifecycle and clocks
+## Problem
+## Approach
+## Revert Path
 ## Implementation Notes
 ## Test Summary
 ## Files Changed
@@ -69,6 +72,7 @@ P1
 `layer` must be a value already registered in `registries/layer_registry.jsonl` — check `python3 tools/layer_registry.py list` before assigning; if nothing genuinely fits, register a new one (`python3 tools/layer_registry.py add <layer> --note "why"`) rather than force-fitting. Use `misc` only if no real layer fits and registering a new one isn't warranted; note the choice in Assumptions / Open Questions.
 
 - **Status** starts as `OPEN`.
+- **Problem**: what was broken and why, a few lines; for a bug or repair include a `path:line` or `N/A: <reason>`.
 - **Tier** — infer from the request (validated against `tools/ticket_field_values.py::TIER_VALUES` at close time — a ticket cannot close with a value outside this set):
   - `hotfix` — self-evident targeted fix (bug, one-liner, no investigation needed)
   - `standard` — any substantive change (default)

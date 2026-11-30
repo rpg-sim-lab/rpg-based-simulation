@@ -88,3 +88,36 @@ def test_workflow_runs_the_lint_on_the_pr_body_events():
     lint = next(step for step in steps if "pr_body_lint.py" in step.get("run", ""))
     assert lint["env"]["PR_BODY"] == "${{ github.event.pull_request.body }}"
     assert "${{" not in lint["run"]  # the body reaches the script through env, never shell text
+
+
+# --- TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE: the lifecycle line follows the template -----------------------
+
+_NEW_BODY = ("## Behaviour change\n{line}\n## Verification\n- Result: ok\n\n## Tickets\n| TCK-20261201-NEW | standard | t |\n")
+
+
+def test_the_lifecycle_line_passes_in_behaviour_change_and_in_verification_during_the_cut_over():
+    line = f"{pr_body_lint.LIFECYCLE_LINE} N/A: no src change\n"
+    assert pr_body_lint.find_missing_lifecycle(_NEW_BODY.format(line=line)) is None
+    old_layout = "## Verification\n- Tests: ok\n" + line + "\n## Tickets\n| TCK-20261201-NEW | standard | t |\n"
+    assert pr_body_lint.find_missing_lifecycle(old_layout) is None
+
+
+def test_a_missing_lifecycle_line_is_advisory_and_exits_zero(capsys):
+    body = _NEW_BODY.format(line="- src: no\n")
+    assert pr_body_lint.find_missing_lifecycle(body) is not None
+    assert pr_body_lint.main(environ={"PR_BODY": body}) == 0
+    assert "advisory" in capsys.readouterr().out
+
+
+def test_lifecycle_heading_comes_from_the_template_and_falls_back_when_it_is_missing(tmp_path):
+    assert pr_body_lint.lifecycle_heading() == "## Behaviour change"
+    renamed = tmp_path / "t.md"
+    renamed.write_text("## Summary\n{{summary}}\n\n## What changes\n{{behaviour_change|lines=3}}\n", encoding="utf-8")
+    assert pr_body_lint.lifecycle_heading(str(renamed)) == "## What changes"
+    assert pr_body_lint.lifecycle_heading(str(tmp_path / "absent.md")) == "## Behaviour change"
+
+
+def test_the_workflow_sparse_checkout_lists_the_lint_and_the_template():
+    workflow = yaml.safe_load((_ROOT / ".github/workflows/pr-body-lint.yml").read_text(encoding="utf-8"))
+    checkout = next(s for s in workflow["jobs"]["pr-body-lint"]["steps"] if "checkout" in s.get("uses", ""))
+    assert checkout["with"]["sparse-checkout"].split() == ["tools/delivery/pr_body_lint.py", "tools/delivery/templates/pr_body.md"]

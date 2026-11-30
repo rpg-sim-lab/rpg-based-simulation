@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE
-phase: open
+phase: done
 date: 2026-11-30
 tags: [delivery, ai]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, ai]
 The PR body is rendered from a checked-in template file, with short capped Summary, Problem, Change, Behaviour change, Verification and Revert path sections
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -34,7 +34,7 @@ The owner's direction (finding #715 7267059135) is that the body comes from a re
 Route (a), approved by the owner: agent-working-planner-u24 files and plans, agent-working-implementer-u24 builds, and agent-working-designer-u24 reviews the plan and the PR. Design: main-checkout `.claude/handover/drafts/pr-body-template-file-2026-11-30.md`. Its addendum overrides §2-§5.
 
 ## Scope
-The full step list is in `agent-working/staging_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/plan.md`.
+The full step list is in `agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/plan.md`.
 1. Add `tools/delivery/templates/pr_body.md`, which replaces `tools/delivery/pr_template_spec.json`, and delete the spec. The template sets the section order, the headings, the filler names and the per-ticket line caps (`{{filler|lines=N}}`). A `?` suffix marks a filler as optional.
 2. Change `tools/delivery/pr_render.py`:
    - add a template loader and a `FILLERS` table;
@@ -106,7 +106,7 @@ The full step list is in `agent-working/staging_artifacts/TCK-20261130-PR-BODY-R
 - `CLAUDE.md`: Ticket Format.
 
 ## Related Stored Artifacts
-- `agent-working/staging_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/` (plan.md, investigation.md, test_plan.md).
+- `agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/` (plan.md, investigation.md, test_plan.md).
 
 ## Related Code Areas
 - `tools/delivery/pr_render.py`, `tools/delivery/pr_body_lint.py`, `tools/delivery/templates/` (new), `tools/delivery/pr_template_spec.json` (removed).
@@ -128,13 +128,34 @@ N/A: no src change. The change is tooling and docs only, and nothing survives a 
 `pr_render.py` hard-codes the body. `_render_section` (tools/delivery/pr_render.py:483-521) fills `## What landed` and `## Why` from the same first paragraph of the Request Summary. No section reads a root cause, the approach or a revert path. On #1027, a reader learns the defect and the fix only from the hand-written Review notes.
 
 ## Approach
+`tools/delivery/templates/pr_body.md` lists the sections, their fillers and per-ticket line caps; `pr_render.py` reads it (`parse_template`) and fills each section from `FILLERS`, cutting any section over its cap with a full-text pointer. The lint, `--check`, the skeleton and the cut-over date read the template or pin it with a test.
+Leaves out: the new fields on closed tickets (fallbacks cover them), a failing gate, an LLM summary.
 
 ## Revert Path
+Revert the PR's merge commit: it restores `pr_template_spec.json`, the old renderer and lint, and the old docs in one step. No data or state is written, so there is nothing to clean up.
 
 ## Implementation Notes
+- Fillers take `(ticket, ctx)` and are capped per ticket; `keep_tail` keeps the `Leaves out:` line when Change is cut. Sections with their own heading (`governing_paths`) are optional and generated, so `--check` compares them.
+- The lifecycle line keeps `<ticket id>:` in it (the old tests and `pr_body_lint` read it that way), now under `## Behaviour change`, first, so a cut can never drop it.
+- A gap line that the Result line already shows is not repeated. Verification's cap of 3 allows one gap line per ticket; more are cut with the pointer (a limit, not a hidden gap: the pointer names `## Test Summary`).
+- Also changed, outside plan §6's "that section only": the `Governing paths touched` paragraph in delivery_process.md "PR Lifecycle" and three sentences of the Known gaps / lifecycle paragraphs, because each named `pr_template_spec.json` or a heading that is gone. The `docs/` knowledge index was not rebuilt: worktree sessions read the main checkout's index.
+- Revert evidence method: `git show origin/main:tools/delivery/pr_render.py` into a scratch dir, loaded by a pytest plugin kept outside the repo (nothing committed, no switch in `pr_render.py`).
 
 ## Test Summary
+Result: 393 passed in the 6 scoped tests/tools files (test_delivery_pr_render, test_delivery_templates, test_pr_body_lint, test_lifecycle_section, test_ticket_field_values, test_done_checker_static); no other tests were run.
+Record: the run is this PR's CI log; no `.out` file was kept.
+Updated to the new layout (they asserted What landed, Why or the spec): test_body_contains_all_spec_sections_in_order_and_closes (renamed layout), test_known_gap_marker_surfaces_without_fail, test_star_list_marker_is_stripped_in_the_rendered_gap, test_line_with_fail_and_known_gap_appears_once, test_a_revert_evidence_line_with_fail_is_not_a_gap and its three siblings, test_no_ticket_path_uses_the_same_empty_wording, test_rendered_output_follows_altered_spec_fixture (now a template fixture), test_why_section_uses_first_paragraph_only, test_multiline_title_with_pipe_collapses_to_one_row, test_check_missing_live_section_reported_not_crashed, test_known_gap_two_tickets_render_as_separate_tagged_entries_not_run_on, test_ac1_isolated_diff_shape_matches_the_bug_that_found_this, test_a_docs_only_branch_citing_a_closed_ticket_renders_a_ticketless_body, the three spec_path tests, the governing-section order test, and the four spec tests in test_delivery_templates. Removed with the function: the 4 `summarize_changed_files` tests (nothing else called it).
+Revert evidence: main's pr_render.py loaded from a scratch copy, 17 of 17 new tests (T1-T8, T13, T14) fail; with the new code all 17 pass.
 
 ## Files Changed
+- tools/delivery/templates/pr_body.md (new), tools/delivery/pr_template_spec.json (deleted)
+- tools/delivery/pr_render.py, tools/delivery/pr_body_lint.py, .github/workflows/pr-body-lint.yml, .github/pull_request_template.md
+- tools/ticket_field_values.py, tools/gate_checks/done_checker_static.py
+- CLAUDE.md (Ticket Format: 3 headings + 1 sentence), docs/guides/delivery_process.md, .claude/agents/ticket-scoper.md, .claude/agents/implementer.md
+- tests/tools/test_delivery_pr_render.py, test_delivery_templates.py, test_pr_body_lint.py, test_lifecycle_section.py, test_ticket_field_values.py
+- agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/ (plan, investigation, test_plan: moved from staging, planner-written)
 
 ## Completion Summary
+The PR body is now rendered from a checked-in template file with six short, capped sections (Summary, Problem, Change, Behaviour change, Verification, Revert path), replacing the hard-coded layout and the spec JSON.
+
+The lint reads the lifecycle heading from the template, tickets get advisory Problem, Approach and Revert Path fields (required from 2026-12-07), and the docs, skeleton and agent cards follow. Known limit: Verification's cap of 3 shows one gap line per ticket.

@@ -8007,7 +8007,7 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE.md
+  path: agent-working/tickets/done/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE.md
   ticket_id: TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE
   title: The PR body is rendered from a checked-in template file, with short capped
     Summary, Problem, Change, Behaviour change, Verification and Revert path sections
@@ -8020,7 +8020,10 @@
   - .github/workflows/pr-body-lint.yml
   - .claude/agents/ticket-scoper.md
   - tests/tools/
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE/test_plan.md
   tags:
   - delivery
   - ai
