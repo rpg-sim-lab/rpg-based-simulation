@@ -5292,3 +5292,13 @@
     the builder default kind stays for test fixtures (TCK-20261117-TEST-FIXTURES-DECLARE-A-SPECIES-THROUGH-A-HELPER-AND-THE-BUILDER-DEFAULT-GOES);
     world_boss and magical_demonic_entity are on the non-living allowlist with owning tickets. The
     step-4 measurement is pending the designer's review of the spy and runner.
+- id: SUB-404
+  text: 'TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON (Bible 06 spawn rules; LAW-POSITION-IN-WORLD): a body enters the world only on a tile it could stand on, inside the world and not a wall, a blocked tile or a building. The spawn search skips any other tile; with none within five tiles the spawn does not happen, and each caller has a defined answer (births unplaced, risings skipped, boss and lair retried, calamity no boss, territory no mob with maturity unchanged). Limit: bodies already outside are not moved; spawn_hero and the flag-gated magical-demonic spawn place at the raw position.'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/systems/world_systems/generator.py (free_spawn_position), src/world/boss.py, src/world/calamity.py, src/world/creature_territory.py, docs/guidelines/intentional_divergences.md Section 2.252.'
+  proof_type: regression
+  test_path: tests/unit/world/test_a_body_enters_the_world_on_a_standable_tile.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.252.
+  support_boundary: 'NOT RUN. Status is missing (not yet evidenced) until the test path is green; it becomes verified before the close.'

@@ -44,3 +44,10 @@ One sentence of law in docs/mechanics/06_worldbuilding_foundation.md (or the ch0
 
 ## Gates, expected hashes, STOP
 S10 order after the unit repro: tests/unit/world and tests/unit/engine, then unit, integration, architecture, mechanic_scenarios, checkpoint/digest by name, mypy, health, import contracts. Expected: hashes move only in worlds with a mid-run add beside an edge, wall or building; a moved hash in a world with no mid-run add is a STOP; a repin is an owner ask. No host use until you send the slot.
+
+## Update 2026-11-30: built to the designer's rulings (drafts/rpg-designer-spawn-tile-caller-rulings.md, 6cad6b52) - all UNRUN
+- generator.py: `static_obstruction` check (top-level import `src.engine.legality`; the cycle risk is UNCHECKED until the first run).
+- boss.py regional boss and lair occupant: `continue` on NoFreeSpawnTileError, nothing marked. calamity.py `_spawn_world_boss` returns []. creature_territory.py: no mob and delta 0.0. certification/scenarios.py: no catch.
+- Numbers: divergence 2.252 (2.251 is the newborn branch's), parity SUB-404; renumber after the slot's main merge. STRAT/SUB row stays `missing` until green, then verified before the close.
+- Q2 STOP rule for each moved pin: the first add whose tile changed (tick, body, site, old tile, old tile's static_obstruction reason, new tile); a moved pin with none, or whose changed adds all had a standable old tile, is a STOP.
+- Expectations: in the test file docstring.

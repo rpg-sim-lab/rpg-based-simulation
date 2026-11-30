@@ -5,6 +5,7 @@ import functools
 import math
 from typing import TYPE_CHECKING, Callable, List, Optional
 from src.core.enums import Domain, EntityRole
+from src.core.spawn_errors import NoFreeSpawnTileError
 from src.core.species import species_of
 from src.core.state import PlaceKind
 from src.core.updates import StateUpdate
@@ -146,13 +147,17 @@ class BossService:
 
             # M1 step 4: kind is the named non-living `world_boss` (NON_LIVING_KIND_ALLOWLIST); the final label is written at spawn
             # ("ancient_sentinel" for the sentinel), not spawned under one label and replaced.
-            boss = generator.spawn_monster(
-                spawn_pos,
-                state=state,
-                species="world_boss",
-                occupation="ancient_sentinel",
-                difficulty_tier=5,
-            )
+            try:
+                boss = generator.spawn_monster(
+                    spawn_pos,
+                    state=state,
+                    species="world_boss",
+                    occupation="ancient_sentinel",
+                    difficulty_tier=5,
+                )
+            except NoFreeSpawnTileError:
+                # No tile to stand on within the search radius: no boss this check, and nothing is marked, so the next check retries (the boss is late, never lost).
+                continue
 
             boss = replace(
                 boss,
@@ -258,13 +263,17 @@ class BossService:
             ):
                 continue
 
-            occupant = generator.spawn_monster(
-                place.position,
-                state=state,
-                species="dragonkin",
-                occupation="dragonkin",
-                difficulty_tier=5,
-            )
+            try:
+                occupant = generator.spawn_monster(
+                    place.position,
+                    state=state,
+                    species="dragonkin",
+                    occupation="dragonkin",
+                    difficulty_tier=5,
+                )
+            except NoFreeSpawnTileError:
+                # As for the regional boss: no occupant, no place_occupant_map entry, retried while the lair is empty.
+                continue
 
             occupant = replace(
                 occupant,
