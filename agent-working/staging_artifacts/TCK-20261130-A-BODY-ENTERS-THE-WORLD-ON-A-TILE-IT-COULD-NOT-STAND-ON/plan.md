@@ -1,0 +1,46 @@
+---
+status: active
+layer: world
+authority: P2
+audience: agent
+ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
+artifact_type: plan
+tags: []
+---
+
+# Plan: a body enters the world only on a tile it could stand on
+
+Written before implementation (2026-11-30, rpg-implementer-3). Source: the ticket (from rpg-planner-tickets-6 at ccd4c2b61), designer addendum drafts/rpg-designer-k4-k5-final-read-addendum.md Q2 (4189fe35). Branch rpg-body-enters-on-a-standable-tile off origin/main 6cfa69591, worktree /mnt/data2/rpg-wt/spawn-tile. Nothing run; the mechanism below is INSPECTED on main.
+
+## Mechanism (inspected)
+`EntityGenerator.free_spawn_position` (src/systems/world_systems/generator.py:106-123) walks `_SPAWN_OFFSETS` (radius 5, ring then y then x) and returns the first tile not in `claimed | _tiles_near_live_entities(state)`. It never asks whether the tile is inside the world, a wall, a blocked tile or a building. `legality.static_obstruction(tile, state)` (src/engine/legality.py:77, public alias :100, already imported by src/engine/lodging.py:26) returns None only for a tile that can be stood on (it checks `is_inside_world`, WALL terrain, `blocked_tiles`, `building_tiles`).
+
+## Callers of `free_spawn_position` (all through two spawn_* methods, plus births and risings)
+- src/world/births.py:204 catches NoFreeSpawnTileError (NEWBORN_UNPLACED event).
+- src/engine/risen.py:62 catches it (skips the rising).
+- generator.py:174 (spawn_monster) and :234 (the goblin spawn) do NOT catch. Their callers: src/world/boss.py:149 and :261, src/world/calamity.py:82, src/world/creature_territory.py:65, src/certification/scenarios.py:74. None of them catches the exception.
+
+## Change
+1. In `free_spawn_position`, a candidate tile is also required to have `static_obstruction((bx+dx, by+dy), state) is None`. Order, radius 5 and the (0,0) offset unchanged. No clear tile still raises NoFreeSpawnTileError. Import: `from src.engine.legality import static_obstruction` inside systems (src/systems/strategic_systems already imports src.engine; I will check `python -m codebase.structure.import_contracts report` and the import-layer baseline, and say which route was used; no silent pin). If legality imports create a cycle with the generator, fall back to a local import and say so.
+2. The two uncaught callers. The ticket asks me to show they cannot now crash a tick or to handle it typed. Proposed: the three world sites that spawn at a declared position (boss.py x2, calamity.py, creature_territory.py) catch NoFreeSpawnTileError and skip that spawn (a typed WorldEvent where one exists for the category, else a plain skip like the rising). I want your ruling on this (Q1 below) before I touch four files.
+3. A lodged mother: a mother inside a building stands on a building tile. Today the birth search starts at her own tile's ring 2 and may place the newborn on a tile at distance 2 that is itself a building tile; with the fix the search skips building tiles, so a mother in a building births on the nearest tile that is not a building tile (possibly outside it). I will pin that by a test as the ticket asks, and describe it as the behaviour the law states.
+
+## Questions for rpg-planner / designer
+- Q1: the fix applies to every spawn_* caller, not only births and risings, since the function is shared. Boss and calamity spawns at a region centre or a computed (cx, cy) may land on a building or blocked tile today; they would now shift to the nearest standable tile (or skip on no tile). Is a changed boss position inside the law's intent (yes by its text), and do you want the caller catches (item 2) in this ticket? Hashes then move in worlds with a boss, calamity or territory spawn on a non-standable tile, not only births beside an edge.
+- Q2: the ticket's STOP rule says a moved hash in a world with no mid-run add is a STOP. I read it as: a world with boss/calamity/territory spawns counts as a mid-run add, and I will name for every moved pin whether the world had such a spawn and where I read it. Say if that is wrong.
+
+## Tests (repro first, a unit test, seconds)
+tests/unit/world/test_free_spawn_position_stands_on_a_standable_tile.py (the exact name may follow the nearest existing test dir):
+1. Repro: a state with declared regions whose extent starts at y = 10 and a living mother at (71, 10): `free_spawn_position((71,10), state)` returns a tile with `static_obstruction(tile, state) is None`. Written to FAIL on main (today (69, 8), OUT_OF_BOUNDS) and pass after.
+2. Twins: a candidate on a building tile, one on a blocked tile and one on a WALL tile: the search skips each and returns the next standable tile in the same order.
+3. Control: an interior mother returns today's tile unchanged (same tile as before the fix).
+4. No clear tile: every tile within radius 5 non-standable raises NoFreeSpawnTileError.
+5. The lodged mother: a mother on a building tile births on a non-building tile.
+6. The two uncaught callers: a unit test per caller that the exception cannot crash a tick (by item 2's decision).
+7. Kernel: a birth on an edge row ends inside the world, with V5 (no entity outside the world) 0 in the state after; mutant (drop the `static_obstruction` test): the repro fails.
+
+## Docs
+One sentence of law in docs/mechanics/06_worldbuilding_foundation.md (or the ch04 scheduling neighbour): "A body enters the world only on a tile it could stand on: inside the world, and not a wall, a blocked tile or a building." A divergence entry (Bug Fix), a parity row (substrate.yaml, after the current last id), and a limits line: bodies already outside are not moved.
+
+## Gates, expected hashes, STOP
+S10 order after the unit repro: tests/unit/world and tests/unit/engine, then unit, integration, architecture, mechanic_scenarios, checkpoint/digest by name, mypy, health, import contracts. Expected: hashes move only in worlds with a mid-run add beside an edge, wall or building; a moved hash in a world with no mid-run add is a STOP; a repin is an owner ask. No host use until you send the slot.
