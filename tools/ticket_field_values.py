@@ -179,6 +179,20 @@ def check_lifecycle_section(ticket_path: Path) -> Tuple[str, str]:
     return ("PASS", f"## {LIFECYCLE_SECTION} present ({kind})")
 
 
+_BLOCK_COMMENT_RE = re.compile(r"^([ \t]*)<!--(?:.*?-->)?", re.MULTILINE | re.DOTALL)
+
+
+def strip_block_comments(text: str) -> str:
+    """`text` without each HTML comment that begins a line (after whitespace), through its `-->`. An unterminated one loses
+    only its `<!--` marker, so no text is lost. A mid-line `<!--` stays: GitHub reads it as inline text, so it cannot hide
+    the rest of a PR body."""
+    while True:
+        stripped = _BLOCK_COMMENT_RE.sub(r"\1", text)
+        if stripped == text:
+            return text
+        text = stripped
+
+
 def check_pr_fields(ticket_path: Path) -> Tuple[str, str]:
     """Presence check for the PR-body fields (`PR_FIELDS`). Returns ("PASS"|"FAIL"|"NA", evidence). NA: the ticket is dated before
     `PR_FIELDS_REQUIRED_FROM` (or has no parseable date), or is an epic. FAIL: a field is missing or empty; or a bug or
@@ -192,7 +206,7 @@ def check_pr_fields(ticket_path: Path) -> Tuple[str, str]:
         return ("NA", f"ticket dated {date or 'unknown'} predates {PR_FIELDS_REQUIRED_FROM}: PR fields not required (grandfathered)")
     if tier == "epic":
         return ("NA", "epic tickets do not carry the PR fields")
-    missing = [f for f in PR_FIELDS if not parse_body_section(body, f)]
+    missing = [f for f in PR_FIELDS if not strip_block_comments(parse_body_section(body, f)).strip()]  # comment-only is empty
     if missing:
         return ("FAIL", f"{', '.join('## ' + f for f in missing)} missing or empty (required for tickets dated "
                         f"{PR_FIELDS_REQUIRED_FROM} or later; a few lines each)")
