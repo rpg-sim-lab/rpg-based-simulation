@@ -15,6 +15,7 @@ from src.core.state import (
 )
 from src.core.models.inventory import InventoryComponent, ItemStack
 from src.core.builder import V2EntityBuilder
+from src.content.home_range import keeps_a_home
 from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
 from src.entities.runtime_contract import ResolvedEntityRuntimeContract
 from src.content.common_knowledge_seed import default_self_model
@@ -144,6 +145,7 @@ class ArchetypeEntityFactory:
             V2EntityBuilder(entity_id)
             .kind(contract.kind)
             .location(*spawn.position)
+            .navigation(home_position=tuple(float(c) for c in spawn.position) if keeps_a_home(contract.kind) else None)  # slice 0: a kind with a home range keeps its placement tile as its home; leash_radius stays 0, a newborn (build_newborn) is not given one
             .identity(
                 role=legacy_role_int,
                 faction=legacy_faction_int,
