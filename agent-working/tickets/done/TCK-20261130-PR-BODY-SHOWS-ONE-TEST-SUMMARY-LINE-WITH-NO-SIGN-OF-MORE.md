@@ -109,11 +109,12 @@ Revert the PR's merge commit. It changes only how a PR body is rendered and how 
 - The pointer is judged on the first `Result:` line, the one shown (planner, after the code read); a later "N failed" means any line other than the one shown.
 - F7 is narrowed by the lead's ruling: only `render_lifecycle_lines` is removed. A grep of tools, tests, docs and .claude shows one reference before (its definition) and none after. `discover_changed_files` and the ticketless `files` parameter are unchanged.
 - T13 (AC7): the original fixture could not exceed any cap (uncut counted lines per section: 2/2, 1/4, 2/4, 3/3, 2/3, 1/2), so a "cap not applied" mutant survived it. By the planner's ruling its appended `## Problem` is now four lines that count as five. Its assertions are unchanged apart from D4's sum.
+- CI on 831f70152 failed `test_agent_working_paths_guard::test_no_live_code_names_a_moved_root`: two new test lines built tmp paths from the literal `stored_artifacts`. The 6 scoped files do not include that guard, and the pre-push hook's suggestion to run the touched CI lane was not followed. d22b0bfbc builds both paths from `STORED_ARTIFACTS`; paths and assertions are the same.
 - With `-k test_more_`, the revert run also selects 4 older tests whose names start `test_more_than_the_threshold`; they are not part of the evidence.
 
 ## Test Summary
-Result: 420 passed in the 6 scoped tests/tools files on f6fa06fb6, 0 failed (slot from rpg-planner); no other tests were run.
-Record: this ticket; outputs under /mnt/data2/tmp-u24/result_pointer/: six_files_close.out, revert_named.out, m1_no_lifecycle_in_ticketless.out, m2_sum.out, m2_old_count_note.out, m3_no_gap_lines.out, m4_matches_always_true.out.
+Result: 431 passed, 0 failed, on d22b0bfbc: the 6 scoped tests/tools files and the path guard file (CI's first run on 831f70152 was red on that guard); nothing else was run here.
+Record: this ticket; outputs under /mnt/data2/tmp-u24/result_pointer/: ci_fix_seven_files.out, six_files_close.out (420 passed on f6fa06fb6, before the guard fix), revert_named.out, m1_no_lifecycle_in_ticketless.out, m2_sum.out, m2_old_count_note.out, m3_no_gap_lines.out, m4_matches_always_true.out.
 Revert evidence: db86097db's pr_render.py, template and ticket_field_values.py in a scratch copy off the root disk, loaded by a plugin kept outside the repo: 12 of the 16 selected new test cases FAIL there (AC1 three, AC2 two, AC3, AC3a, AC3b, AC3c, AC4, the H1 case of AC5, the comment-only check_pr_fields test); the other 4 keep behaviour and pass (mid-line and fenced comment, no pointer for a covered summary, the H2 and H3 root-cause cases).
 Revert evidence, mutants (AC7): no lifecycle line in the ticketless body, 2 tests FAIL (T14 and its counterpart); no gap lines, 1 FAIL; matches always true, 1 FAIL; cap not applied, T13 FAILs with the counted-line sum (5 over 4) and passes with the old physical-line count (scratch copy, note only).
 
