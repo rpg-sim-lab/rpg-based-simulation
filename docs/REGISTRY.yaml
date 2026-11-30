@@ -8025,6 +8025,43 @@
   tags:
   - lifecycle
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE.md
+  ticket_id: TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE
+  title: A body killed earlier in the tick may still make interaction progress at
+    a node, ground item or corpse, so it may be paid items or a corpse may be looted
+    twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/pipeline_phases/interactions.py, the interaction_enforcement phase,
+    src/engine/pipeline_phases/movement.py (_killed_this_tick, the pattern)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION.md
+  ticket_id: TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION
+  title: A seeker killed earlier in the tick may still pay coin to an information
+    provider, a transfer from a body whose holdings the death transfer also moves
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/pipeline_phases/paid_information.py, src/core/conservation.py, src/engine/pipeline_phases/movement.py
+    (_killed_this_tick, the pattern)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP.md
   ticket_id: TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP
   title: A hostile that stepped closer once and then stands still or sleeps within
@@ -8107,22 +8144,6 @@
   tags:
   - cognition
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE.md
-  ticket_id: TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE
-  title: A body killed earlier in the tick may still make interaction progress at
-    a node, ground item or corpse, so it may be paid items or a corpse may be looted
-    twice
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-30'
-  related_code_areas:
-  - src/engine/pipeline_phases/interactions.py, the interaction_enforcement phase,
-    src/engine/pipeline_phases/movement.py (_killed_this_tick, the pattern)
-  artifact_files: []
-  tags:
-  - combat
-  - lifecycle
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS.md
   ticket_id: TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS
   title: A safety retreat holds its tile or steps between two tiles while it's hit,
@@ -8177,21 +8198,6 @@
   artifact_files: []
   tags:
   - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION.md
-  ticket_id: TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION
-  title: A seeker killed earlier in the tick may still pay coin to an information
-    provider, a transfer from a body whose holdings the death transfer also moves
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-30'
-  related_code_areas:
-  - src/engine/pipeline_phases/paid_information.py, src/core/conservation.py, src/engine/pipeline_phases/movement.py
-    (_killed_this_tick, the pattern)
-  artifact_files: []
-  tags:
-  - combat
-  - lifecycle
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT.md
   ticket_id: TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT
