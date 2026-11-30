@@ -10,17 +10,11 @@ tags: []
 
 # Test plan
 
-Written before implementation (2026-11-30, rpg-implementer-3); nothing run. The six splits are the designer's (ab05828b), each of which must FAIL on the mutant that removes its own condition. Unit file (name chosen at write time under tests/unit/engine/), subject: a cautious body (high safety drive) with a perceived hostile in a position where `retreat_destination` returns None or its own tile (cornered, or every candidate refused):
-
-| # | scenario | expectation | mutant that must fail it |
-|---|---|---|---|
-| 1 | struck (a hostile in `hostiles` is in `last_hit_attackers`, hit within the window) and cornered | the branch is NOT taken: no SAFETY_PRESSURE_RETREAT task and no own-tile target; the decision is what the next branch gives | drop the "attacked recently" condition (the old hold returns) |
-| 2 | unstruck and cornered | the hold, unchanged (SAFETY_PRESSURE_RETREAT on the own tile) | drop the "attacked recently" test so any cornered subject falls through: this case fails |
-| 3 | struck by a body that is NOT in `hostiles` | the hold | take any attacker, not only those in `hostiles` |
-| 4 | own-tile destination (the away point clamps onto the own tile) | treated as no destination: with a struck hostile, falls through | drop the own-tile test (only None counts) |
-| 5 | a real destination, struck | still flees (SAFETY_PRESSURE_RETREAT with the destination) | take the fall-through whenever struck |
-| 6 | the hit is older than the window (ATTACKED_RECENTLY_WINDOW_TICKS) | the hold | drop the window |
-Controls: a living body with a clear destination keeps its move (5); the panic branch is unchanged (a panic test stays as it is).
-Kernel (only if the read shows (a) on the scenario): the read's scenario, at the tick, shows the subject no longer under a held own-tile flight.
-Gates after the fix: tests/mechanic_scenarios, the touched domains (tests/unit/engine tactical, flight and destination tests), tests/architecture and the checkpoint/digest tests by name; kernel pins: any moved output reported with its cause; a repin is an owner ask.
-STRAT or combat_movement parity row and the divergence (Intentional Gameplay Change) are written with the fix.
+Written before the first run (2026-11-30, rpg-implementer-3); nothing run. Per the designer's ruling 9663f631. The ab05828b six splits are WITHDRAWN (rule (a): 0 ticks). tests/unit/engine/test_move_completes_on_arriving_in_its_area.py:
+1. `SAFETY_PRESSURE_RETREAT` joins the parametrized within-a-tile group: ends within a tile of its point and not three tiles away (fails on main). It is removed from the "move without an area" list, where it stood as the omission.
+2. Fractional point (40, 14.13): ends from (40,15), (40,14) and (41,14); does not end from (41,15) or (40,16) (fails on main).
+3. A point equal to the own tile ends at once.
+4. Both dispatchers (executor `_entity_move_updates` and `default_simulation_worker`) give the same completion update (idle task, target cleared); a flight still short of its point is held, task untouched.
+5. Controls: AVOID_HOSTILE and PANIC_RETREAT unchanged; a move with no reason unchanged; ARRIVAL_ENDS_MOVE_REASONS still {KEEP_DISTANCE, FLEE_THREAT}.
+6. Own job (its own S9, after the build): read script 973d46f3 unchanged on a fresh archive of the branch; bars per newborn: (i) the SAFETY_PRESSURE_RETREAT move is gone from the state after the first state within one whole tile of its target; (ii) eval calls >= 2 while alive for at least 11 ticks after that state; (iii) no 3 consecutive states of the same held SAFETY move within a tile of its target; wrapped hash = plain hash. Non-vacuity: at least one newborn gets the flight and reaches its point. Survival is REPORTED, never a bar.
+Pins: worlds where this reason occurs will move. Each moved pin comes to the designer first with its first differing tick and the held SAFETY move that ended there; a repin is an owner ask. Gates: tests/unit/engine, tests/mechanic_scenarios, tests/architecture, checkpoint/digest by name, mypy, health, contracts.

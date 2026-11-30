@@ -29,23 +29,16 @@ The read is classified by the reader afterwards, per shape, by the ruling's rule
 - (c) `felt_lethal_attacker` is set, the flight is not evasive and the decision is the hold on the own tile (no task) or the held swing.
 If neither shape reproduces on main after 3b (the newborn wake and perception now differ), the ticket closes as NOT REPRODUCING with the read cited.
 
-## Step 2: the fix, as RULED by the designer (drafts/rpg-designer-held-retreat-no-destination-rulings.md, ab05828b), which amends R3(a) BEFORE any read
-Nothing is coded until the read is in and you have seen it.
-- (a), the rule: the SAFETY_PRESSURE_RETREAT branch is NOT taken when `retreat_dest` is None or equals the subject's own tile AND at least one hostile in `hostiles` has `attacked_me_recently(h, entity, state.tick)` (`hostiles` is `classify_neighbours`' hostile list, the one the branch already uses). It falls through in the existing order: avoid, rest or eat in place, the need path, target selection. Otherwise today's hold stands (a cornered cautious subject whose threat has not struck keeps the hold: a closer that never struck does not start a fight). Not a wider fight rule: no change to who counts as hostile, to target order or to the PANIC branch (its own freeze under hits is out of scope: a limits line).
-- Divergence class: Intentional Gameplay Change (a cornered cautious subject that has been struck fights back), not Bug Fix. The entry cites 2.114 ("a flight with no destination is not flight") and says why this differs: 2.114 falls through only when no tactical hostile freezes the panic; here the fall-through needs a hostile that struck.
-- (b): no law yet. I report the read and the designer rules; a wake for a held flight is decision-32 territory (owner-confirm). If the read shows bodies held and hit only by closers that never struck, (a) does not apply and it comes back to the designer.
-- (c): a FINDING to the designer, no change.
-- One code change expected: tactical.py, the safety branch (one extra condition around the existing `if safety_retreat_warranted(...)` body). No tuning value.
+## Step 2: the fix, as RULED on the executed read (drafts/rpg-designer-held-retreat-arrival-ruling.md, 9663f631), which WITHDRAWS the ab05828b rule (a) change
+- The read (main 56b538ac6, out_1): class (b) for both newborns; (a) and (c) had 0 ticks. Cause: `candidate_selector.arrived_in_area` ends KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE and PANIC_RETREAT on arrival (2.113, 2.114) and SAFETY_PRESSURE_RETREAT is not listed; it is in FLIGHT_REASONS, so the engaged-hostile release skips it, and a held move runs no brain. A missing arrival end, not a failing step.
+- The fix: `SAFETY_PRESSURE_RETREAT` joins the within-a-tile group of `arrived_in_area` (beside AVOID_HOSTILE and PANIC_RETREAT). Both dispatchers get it through `move_ends_here`. `ARRIVAL_ENDS_MOVE_REASONS` is not changed (the hunting branch reads it). No wake, no new field, no tuning value. Divergence class: Bug Fix (2.113's omission).
+- WITHDRAWN: the ab05828b change (the safety branch falls through for a struck, cornered subject) and its six tests: 0 ticks in the read. This ticket carries NO gameplay change.
+- (b)'s remaining part (a hit body held under a flight still short of its point) is not seen and not ruled; (c) a finding with 0 ticks.
 
-## Tests (for what the read finds; unrun until the slot)
-1. Unit, (a): a cautious subject with a present threat and every retreat candidate refused or none (cornered): the safety branch is NOT taken (no SAFETY_PRESSURE_RETREAT task, no own-tile target), and the decision is what the next branch gives. Control: the same subject with a clear destination still flees. Pair with the panic branch's existing test as the model.
-2. Unit: the own-tile destination (the away point clamps onto the own tile) is treated as no destination.
-3. A living-body control: a body with a destination keeps the move.
-4. Kernel (if the read shows (a) on the scenario): the read's own scenario at the tick shows the subject no longer stands under a held own-tile flight.
-Gates after the fix: tests/mechanic_scenarios, the touched domains (tests/unit/engine tactical, flight and destination tests), tests/architecture and the checkpoint/digest tests by name. Kernel pins: any moved output is reported with its cause; a repin is an owner ask.
+## Tests: see test_plan.md
 
 ## Docs
-A divergence entry (Bug Fix, "a flight with no destination is not flight" extended to the safety branch), a parity row (strategic_cognition or combat_movement, chosen at write time), and the tactical contract section 4 line. The limits lines name (b) and (c) as open if the read finds them.
+Divergence 2.254 (Bug Fix; provisional number, renumbered at merge), 2.113 amended, the COMB-345 parity row, and the tactical contract line.
 
 ## Open questions
 - None open: Q1 ruled by the designer (above); Q2 ruled by rpg-planner (this ticket takes (a); (b) and (c) go back as findings).
