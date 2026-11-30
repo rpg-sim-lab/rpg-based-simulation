@@ -217,3 +217,24 @@ def test_the_territory_crossing_with_no_tile_spawns_no_mob_and_leaves_maturity_u
     free = _territory_state()
     again = CreatureTerritoryService.process_territories(free, EntityGenerator(42))
     assert len(again.entities_add) == 1 and again.entity_updates[1].identity.territory_maturity_delta < 0.0
+
+
+# --- the move to core and the shared helper (designer conditions) ---------------------------------------------------------
+
+def test_the_core_function_is_the_one_object_legality_exports_under_both_names():
+    from src.core import standable_tile
+    from src.engine import legality
+    assert legality.static_obstruction is standable_tile.static_obstruction
+    assert legality._static_obstruction is standable_tile.static_obstruction
+    assert generator_module.static_obstruction is standable_tile.static_obstruction
+
+
+def test_spawn_monster_itself_still_raises_with_no_tile_and_the_shared_helper_returns_only_none():
+    """certification/scenarios.py calls spawn_monster and must still raise; only try_spawn_monster turns the error into None, and it changes nothing else."""
+    state = _state(blocked_tiles=_block((70.0, 60.0)), tick=5)
+    with pytest.raises(NoFreeSpawnTileError):
+        EntityGenerator(seed=42).spawn_monster((70.0, 60.0), state, species="goblin", occupation="goblin")
+    assert EntityGenerator(seed=42).try_spawn_monster((70.0, 60.0), state, species="goblin", occupation="goblin") is None
+    free = _state(tick=5)
+    assert EntityGenerator(seed=42).try_spawn_monster((70.0, 60.0), free, species="goblin", occupation="goblin") == \
+        EntityGenerator(seed=42).spawn_monster((70.0, 60.0), free, species="goblin", occupation="goblin")
