@@ -36,6 +36,7 @@ Filed by rpg-planner on 2026-11-29 from rpg-designer's Q2 ruling (drafts/rpg-des
 2. Optionally, add a separate skipped_dead_this_tick counter, typed and visible, not a reason string.
 3. Tests: no rejection event or count for a body killed earlier in the pass, the kill still lands, and a living actor's rejection is still recorded.
 4. Bible ch02 and parity next to 2.230.
+5. Added 2026-11-30 (rpg-designer 4487548b, re-tagged (A) to (B), post-M1): a one-line skip in interaction_enforcement and in paid_information of a body its merged update leaves dead, by the #1027 pattern. Reproduced (executed, main 6d7b8f93c): a body killed this tick by a hit under Law 159's reset still completes its harvest, once, onto its corpse; and it can be given a lead and lose its project record. No double and no coin effect, so neither is HARD. Optional: one CORPSE row.
 
 ## Out of Scope
 - Turn order.
