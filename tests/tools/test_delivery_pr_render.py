@@ -1587,9 +1587,13 @@ def test_t13_the_1027_ticket_fits_every_cap_and_problem_names_movement_py(tmp_pa
     body = _render_tickets(tmp_path, [tid])["body"]
     caps = {"## Summary": 2, "## Problem": 4, "## Change": 4, "## Behaviour change": 3, "## Verification": 3, "## Revert path": 2}
     for heading, cap in caps.items():
-        lines = [l for l in _section(body, heading).strip().splitlines() if not l.startswith("… (full text:")]
+        skip = ("… (full text:", "- Known gap:") if heading == "## Verification" else ("… (full text:",)  # gaps render outside its cap
+        lines = [l for l in _section(body, heading).strip().splitlines() if not l.startswith(skip)]
         assert len(lines) <= cap, (heading, lines)
     assert "movement.py" in _section(body, "## Problem")
+    gaps = _gap_lines(body)  # TCK-20261130-PR-BODY-DROPS-KNOWN-GAPS-PAST-THE-VERIFICATION-CAP: the ticket's FAIL line shows
+    assert len(gaps) == 1 and "FAIL" in gaps[0] and len(gaps[0]) <= pr_render.WRAP_WIDTH  # 397 characters in the ticket
+    assert "1 failed" in gaps[0]  # the real failure; the ticket's only FAIL is inside a ticket id further on
     paragraphs = [l for l in body.splitlines() if len(l) > 40]
     assert len(paragraphs) == len(set(paragraphs))  # no paragraph repeats
 
@@ -1645,3 +1649,99 @@ def test_c2_a_long_lifecycle_section_still_leaves_room_for_src_and_the_ledger_id
     assert len(behaviour) == 3 and "full text" not in " ".join(behaviour)
     assert behaviour[0].startswith("- Durable state, lifecycle and clocks:") and behaviour[0].endswith("\u2026")
     assert behaviour[1] == "- src: yes" and "COMB-001, COMB-002" in behaviour[2] and "divergence" in behaviour[2]
+
+
+# ---------------------------------------------------------------------------
+# TCK-20261130-PR-BODY-DROPS-KNOWN-GAPS-PAST-THE-VERIFICATION-CAP: gap lines render outside Verification's cap
+# ---------------------------------------------------------------------------
+
+_LONG_RESULT = "Result: " + "alpha " * 40 + "end of result"  # over 160 characters, counts as 2 lines
+_HUGE_RESULT = "Result: " + "alpha " * 90 + "end of result"  # over 3 x 160 characters
+_THREE_GAPS = "\nKnown gap: one.\nKnown gap: two.\nKnown gap: three."
+
+
+def test_gaps_ac1_every_gap_renders_after_a_short_or_a_long_result(tmp_path):
+    body = _render_with_summary(tmp_path / "a", test_summary="Result: ok" + _THREE_GAPS)
+    assert _gap_lines(body) == ["- Known gap: one.", "- Known gap: two.", "- Known gap: three."]
+    body = _render_with_summary(tmp_path / "b", test_summary=_LONG_RESULT + "\nKnown gap: after a long result.")
+    assert _gap_lines(body) == ["- Known gap: after a long result."]
+    assert pr_render.KNOWN_GAPS_NONE_STATED not in body
+
+
+def test_gaps_ac2_a_fail_cut_from_the_result_shows_in_a_gap_line_and_a_fully_visible_one_is_not_repeated(tmp_path):
+    result = "Result: " + "alpha " * 90 + "then 1 FAIL in lane z " + "omega " * 10
+    body = _render_with_summary(tmp_path / "a", test_summary=result)
+    rendered_result = _section(body, "## Verification").splitlines()[0]
+    assert "FAIL" not in rendered_result
+    gaps = _gap_lines(body)
+    assert len(gaps) == 1 and "FAIL" in gaps[0] and len(gaps[0]) <= 160 and gaps[0].startswith("- Known gap: \u2026")
+    body = _render_with_summary(tmp_path / "b", test_summary="Result: 3 passed, 1 FAIL in lane z")
+    assert _gap_lines(body) == [] and pr_render.KNOWN_GAPS_NONE_STATED not in body
+    # equality, not substring: "2 FAIL" is inside "12 FAIL" and must still show
+    body = _render_with_summary(tmp_path / "c", test_summary="Result: 12 FAIL\n2 FAIL")
+    assert _gap_lines(body) == ["- Known gap: 2 FAIL"]
+
+
+def test_gaps_ac2_a_long_gap_line_keeps_its_late_fail_with_an_ellipsis_at_each_cut_end(tmp_path):
+    line = "word " * 41 + "FAIL " + "tail " * 38  # about 400 characters, FAIL past character 200
+    gaps = _gap_lines(_render_with_summary(tmp_path, test_summary="Result: ok\n" + line))
+    assert len(gaps) == 1 and "FAIL" in gaps[0] and len(gaps[0]) <= 160
+    assert gaps[0].startswith("- Known gap: \u2026") and gaps[0].endswith("\u2026")
+    after = "word " * 45 + "FAIL 2 of 26 cells " + "tail " * 38  # what follows the FAIL stays in the centred window
+    kept = _gap_lines(_render_with_summary(tmp_path / "after", test_summary="Result: ok\n" + after))
+    assert "FAIL 2 of 26 cells" in kept[0] and len(kept[0]) <= 160
+    zero = "lead " * 20 + "0 failed " + "mid " * 20 + "1 failed here " + "x " * 30 + "FAILS " + "tail " * 40
+    shifted = _gap_lines(_render_with_summary(tmp_path / "count", test_summary="Result: ok\n" + zero))
+    assert shifted[0].startswith("- Known gap: \u20261 failed here") and "FAILS" in shifted[0] and len(shifted[0]) <= 160
+    in_id = "see TCK-1-TESTS-FAIL-ONLY " + "word " * 45 + "then FAIL 2 of 26 " + "tail " * 38  # the anchor skips the id
+    anchored = _gap_lines(_render_with_summary(tmp_path / "id", test_summary="Result: ok\n" + in_id))
+    assert "FAIL 2 of 26" in anchored[0] and "TCK-1" not in anchored[0] and len(anchored[0]) <= 160
+    ends = _gap_lines(_render_with_summary(tmp_path / "end", test_summary="Result: ok\n" + "word " * 60 + "FAIL"))
+    assert ends[0].endswith("FAIL") and len(ends[0]) <= 160
+
+
+def test_gaps_ac3_a_completion_summary_gap_renders_and_a_repeated_gap_renders_once(tmp_path):
+    body = _render_with_summary(tmp_path, test_summary="Result: ok\nKnown gap: both places.",
+                                completion_summary="Done.\n- Known gap: both places.\n- Known gap: only here.")
+    assert _gap_lines(body) == ["- Known gap: both places.", "- Known gap: only here."]
+
+
+def test_gaps_ac4_an_unbroken_gap_is_cut_by_characters(tmp_path):
+    for i, gap in enumerate(["x" * 300, "ab " + "y" * 300]):
+        gaps = _gap_lines(_render_with_summary(tmp_path / str(i), test_summary="Result: ok\nKnown gap: " + gap))
+        assert len(gaps) == 1 and len(gaps[0]) == 160 and gaps[0].endswith("\u2026")
+        assert gaps[0].count(gap[-1]) > 100  # never reduced to the ellipsis, or to the first short word
+
+
+def test_gaps_ac5_a_result_over_the_cap_keeps_the_record_line_and_the_pointer(tmp_path):
+    ver = _section(_render_with_summary(tmp_path, test_summary=_HUGE_RESULT), "## Verification").strip().splitlines()
+    assert ver[0].startswith("- Result: alpha") and ver[0].endswith("\u2026")
+    assert ver[1].startswith("- Record: ") and ver[2].startswith("\u2026 (full text: ")
+
+
+def test_gaps_ac6_each_tickets_gaps_render_in_its_own_block(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    _write_ticket(root, "TCK-20261201-A", "ai", "A", test_summary=_LONG_RESULT + "\nKnown gap: of A.")
+    _write_ticket(root, "TCK-20261202-B", "ai", "B", test_summary="Result: ok\nKnown gap: of B.")
+    ver = _section(_render_tickets(tmp_path, ["TCK-20261201-A", "TCK-20261202-B"])["body"], "## Verification").splitlines()
+    a, b = ver.index("**TCK-20261201-A**:"), ver.index("**TCK-20261202-B**:")
+    assert "- Known gap: of A." in ver[a:b] and "- Known gap: of B." in ver[b:] and "- Known gap: of A." not in ver[b:]
+    assert pr_render.KNOWN_GAPS_NONE_STATED not in "\n".join(ver)
+    _write_ticket(root, "TCK-20261202-B", "ai", "B", test_summary="Result: ok")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A", "TCK-20261202-B"])["body"]
+    assert pr_render.KNOWN_GAPS_NONE_STATED not in body  # one ticket with a gap is enough
+
+
+def test_gaps_ac8_check_reports_no_difference_on_a_fresh_body_with_gaps(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    _write_ticket(root, "TCK-20260924-A", "ai", "Thing", test_summary=_LONG_RESULT + _THREE_GAPS)
+    rules = [_git_log_rule(["TCK-20260924-A: x"]), _git_diff_rule(["agent-working/tickets/TCK-20260924-A.md"])]
+    rendered = pr_render.render(tickets_root=root, run_command=FakeRunner(rules))
+    assert len(_gap_lines(rendered["body"])) == 3
+    runner = FakeRunner([
+        (lambda cmd: cmd[:2] == ["gh", "pr"],
+         CommandResult(0, json.dumps({"title": rendered["title"], "body": rendered["body"]}), "")), *rules])
+    result = pr_render.check_against_live(run_command=runner, tickets_root=root)
+    assert result["matches"] is True and result["differing_sections"] == []
