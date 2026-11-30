@@ -32,10 +32,10 @@ If neither shape reproduces on main after 3b (the newborn wake and perception no
 ## Step 2: the fix, as RULED on the executed read (drafts/rpg-designer-held-retreat-arrival-ruling.md, 9663f631), which WITHDRAWS the ab05828b rule (a) change
 - The read (main 56b538ac6, out_1): class (b) for both newborns; (a) and (c) had 0 ticks. Cause: `candidate_selector.arrived_in_area` ends KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE and PANIC_RETREAT on arrival (2.113, 2.114) and SAFETY_PRESSURE_RETREAT is not listed; it is in FLIGHT_REASONS, so the engaged-hostile release skips it, and a held move runs no brain. A missing arrival end, not a failing step.
 - The fix: `SAFETY_PRESSURE_RETREAT` joins the within-a-tile group of `arrived_in_area` (beside AVOID_HOSTILE and PANIC_RETREAT). Both dispatchers get it through `move_ends_here`. `ARRIVAL_ENDS_MOVE_REASONS` is not changed (the hunting branch reads it). No wake, no new field, no tuning value. Divergence class: Bug Fix (2.113's omission).
-- WITHDRAWN: the ab05828b change (the safety branch falls through for a struck, cornered subject) and its six tests: 0 ticks in the read. This ticket carries NO gameplay change.
+- WITHDRAWN: the ab05828b change (the safety branch falls through for a struck, cornered subject) and its six tests: 0 ticks in the read. This ticket carries no rule-(a) gameplay change; ending an arrived safety retreat is a behaviour change (owner decision #715 7272971741).
 - (b)'s remaining part (a hit body held under a flight still short of its point) is not seen and not ruled; (c) a finding with 0 ticks.
 
-- PINNED EXPECTATION CHANGED BY THE FIX, PENDING THE OWNER: the row `SAFETY_PRESSURE_RETREAT` in `test_a_move_without_an_area_is_not_ended_by_standing_near_its_point` pinned "no area" and is removed from that list (and added to the within-a-tile group). Whether it was a choice is with the designer; the change needs the owner before it lands. No push until then.
+- A PINNED EXPECTATION IS CHANGED by the fix, by owner decision #715 7272971741 (ask 95d796dc; designer answer b3297d47): the row `SAFETY_PRESSURE_RETREAT` in `test_a_move_without_an_area_is_not_ended_by_standing_near_its_point` was listed since e5cba62c6 (where it took PANIC_RETREAT's place) with no recorded reason; it moves to the within-a-tile group. The PR body names the row change.
 
 ## Tests: see test_plan.md
 
