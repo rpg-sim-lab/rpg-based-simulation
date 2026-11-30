@@ -14,7 +14,7 @@ from src.core.state import (
 from src.content.hero_species import hero_species_id
 from src.core.enums import EntityRole, Faction, ActionType, Domain
 from src.core.spawn_errors import NoFreeSpawnTileError
-from src.engine.legality import static_obstruction
+from src.core.standable_tile import static_obstruction
 from src.platform.rng import DeterministicRNG
 
 if TYPE_CHECKING:
@@ -181,6 +181,15 @@ class EntityGenerator:
             .spawn_combat_stats_are_final()
             .build())
 
+
+    def try_spawn_monster(self, pos: tuple[float, float], state: AuthoritativeState | None = None, *, species: str, occupation: Optional[str], difficulty_tier: int = 1) -> Optional[EntityState]:
+        """`spawn_monster`, or None when no tile within the search radius can be stood on (`NoFreeSpawnTileError`): for the world sites that must not crash a tick and each give a
+        defined answer to "no tile" (a boss, lair occupant or territory mob is retried at its next check; the calamity brings no boss). A raise still consumes the entity id on this
+        generator instance, as before; the state's id counter only moves past added bodies."""
+        try:
+            return self.spawn_monster(pos, state, species=species, occupation=occupation, difficulty_tier=difficulty_tier)
+        except NoFreeSpawnTileError:
+            return None
     def spawn_magical_demonic_entity(
         self, pos: tuple[float, float], state: AuthoritativeState | None = None,
         kind: str = "magical_demonic_entity", difficulty_tier: int = 4, birth_tick: int = 0,

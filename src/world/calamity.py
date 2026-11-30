@@ -4,7 +4,6 @@ from typing import List, Optional, TYPE_CHECKING, Dict
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.core.updates import StateUpdate, WorldUpdate
 from src.core.enums import Domain
-from src.core.spawn_errors import NoFreeSpawnTileError
 from src.world.boss import world_boss_spawn_enabled
 
 if TYPE_CHECKING:
@@ -80,12 +79,10 @@ class CalamityService:
         """
         if not world_boss_spawn_enabled(state):
             return []
-        try:
-            return [generator.spawn_monster(
-                state=state, species="world_boss", occupation="world_boss", pos=target_region.center, difficulty_tier=4
-            )]
-        except NoFreeSpawnTileError:
-            return []  # no tile to stand on: this calamity brings no boss (last_calamity_tick advances either way)
+        boss = generator.try_spawn_monster(
+            state=state, species="world_boss", occupation="world_boss", pos=target_region.center, difficulty_tier=4
+        )
+        return [] if boss is None else [boss]  # no tile to stand on: this calamity brings no boss (last_calamity_tick advances either way)
 
     @staticmethod
     def apply_calamity_consequences(state: AuthoritativeState, recent_deaths: List[EntityState]) -> StateUpdate:

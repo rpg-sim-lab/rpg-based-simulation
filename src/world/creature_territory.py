@@ -4,7 +4,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, Optional
 from src.core.updates import StateUpdate, EntityUpdate, IdentityUpdate
 from src.core.enums import EntityRole
-from src.core.spawn_errors import NoFreeSpawnTileError
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
@@ -63,15 +62,14 @@ class CreatureTerritoryService:
 
                 if (new_maturity >= CreatureTerritoryService.TERRITORY_MATURITY_THRESHOLD
                         and current_maturity < CreatureTerritoryService.TERRITORY_MATURITY_THRESHOLD):
-                    try:
-                        mob = generator.spawn_monster(
-                            entity.navigation.position,
-                            state=state,
-                            species=entity.kind,
-                            occupation=entity.identity.occupation,
-                            difficulty_tier=1,
-                        )
-                    except NoFreeSpawnTileError:
+                    mob = generator.try_spawn_monster(
+                        entity.navigation.position,
+                        state=state,
+                        species=entity.kind,
+                        occupation=entity.identity.occupation,
+                        difficulty_tier=1,
+                    )
+                    if mob is None:
                         # No tile to stand on: no mob, and no growth either. Growing past the threshold would stop the crossing test
                         # (current < threshold) from ever firing again and lose the mob; a zero delta leaves it just below, so the next tick retries.
                         delta = 0.0

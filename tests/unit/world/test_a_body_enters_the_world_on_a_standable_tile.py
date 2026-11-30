@@ -25,7 +25,7 @@ from src.core.state import CombatComponent, EntityState, IdentityComponent, Navi
 
 from src.core.spawn_errors import NoFreeSpawnTileError
 from src.core.state import AuthoritativeState, CampState, PlaceKind, PlaceState, RegionState
-from src.engine.legality import static_obstruction
+from src.core.standable_tile import static_obstruction
 from src.systems.world_systems import generator as generator_module
 from src.systems.world_systems.generator import EntityGenerator
 from src.world.boss import WORLD_BOSS_SPAWN_FLAG, BossService
