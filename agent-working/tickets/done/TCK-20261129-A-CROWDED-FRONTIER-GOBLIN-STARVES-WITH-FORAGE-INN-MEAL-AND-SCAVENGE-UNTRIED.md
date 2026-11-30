@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED
-phase: open
+phase: done
 date: 2026-11-29
 tags: [lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [lifecycle]
 A goblin in crowded_frontier (seed 46, entity 25) starves at t2635 with FORAGE, INN_MEAL and SCAVENGE untried; the cause is unread
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -99,7 +99,18 @@ No existing ticket covers it (designer's overlap scan, confirmed by rpg-planner;
 - 2026-11-29, the LMM is confirmed (ubuntu lead, #715 7250877059): run 46024149444's V3 rows were computed from its own ac759e0ba shards, and only the confirming rerun was skipped. V3 ran on all 15 cells: 13 pass, 2 fail (CF/46 e25 and CF/45 e30). e25's stability comes from the 4af5ef2a3 rerun (0 unstable).
 
 ## Test Summary
+- Not executed here: no code or test changed. Evidence: rpg-designer's final K4/K5 read (.claude/handover/drafts/rpg-designer-k4-k5-final-read.md, sha256 5cd36047) and rpg-planner's gate read (/mnt/data2/rpg-measure/post_3b_gate/post_3b_gate_read.md, sha256 61b38d8a). EXECUTED: the verdict lines and checkout refs of the two same-SHA runs, both 'green pass=108 fail=0 drift=0 unstable=0 stale=280 no-data=0'. Confirmed per cell by the 18 gate docs of the two runs (#715 7269352202, the ubuntu lead, executed): V3 = 0 violations in 15 of 15 cells in both runs (108 = 7 validity rows x 15 cells + V7 x 3 worlds, as counted).
 
 ## Files Changed
+- `agent-working/stored_artifacts/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED/investigation.md`
+- `agent-working/stored_artifacts/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED/plan.md`
+- `agent-working/stored_artifacts/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED/test_plan.md`
+- `agent-working/tickets/done/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED.md`
+- `tools/test_architecture/rpg_gate_known.yaml` (the three V3 entries removed, once, in this change)
+- `docs/REGISTRY.yaml`
 
 ## Completion Summary
+NOT REPRODUCING: the row crowded_frontier s46 e25 (a goblin, t2635, FORAGE, INN_MEAL and SCAVENGE untried) is absent on main a6500f95e in the gate runs 46349547413 and 46351293965 (GitHub Actions, rpg-gate-report, both on main a6500f95e). This is not a fix. This closes at its step 1: the row is absent in a covered cell in both runs, so there is no trace and no cause read.
+- Evidence: rpg-designer's final K4/K5 read (.claude/handover/drafts/rpg-designer-k4-k5-final-read.md, sha256 5cd36047) and rpg-planner's gate read (/mnt/data2/rpg-measure/post_3b_gate/post_3b_gate_read.md, sha256 61b38d8a). EXECUTED: the verdict lines and checkout refs of the two same-SHA runs, both 'green pass=108 fail=0 drift=0 unstable=0 stale=280 no-data=0'. Confirmed per cell by the 18 gate docs of the two runs (#715 7269352202, the ubuntu lead, executed): V3 = 0 violations in 15 of 15 cells in both runs (108 = 7 validity rows x 15 cells + V7 x 3 worlds, as counted).
+- Limits: NOT FIXED and no change is credited. The cause of the original rows was never read. Not attributed: the worlds fork at tick 2, and #1025, #1026, #1027, 3b (#1024) and others lie between the runs that showed the rows and a6500f95e. stale=280: outcome and balance rows were not judged. The 18 gate docs of the two runs are equal as parsed JSON (#715 7269352202, the ubuntu lead, executed); final hashes were not compared. CF/46 e25 and CF/45 e30 were already absent at 937a8af59 (designer addendum 4189fe35), so 3b did not remove them. Attribution: none. The row may return on a different head: it has no known entry, so a returning V3 fail reads UNOWNED and turns the gate red.
+- Closed 2026-11-30 by rpg-implementer under rpg-planner's dispatch (hand-orchestrated, path reason investigation_only).
