@@ -64,6 +64,7 @@ None yet.
 - Not dispatched. Counts need a go for the run set unless the churn ticket's re-measure can carry the field.
 
 ## Implementation Notes
+- 2026-11-30: owner input (#715 7285385479, owner's words; 7285386268, the ubuntu lead's inspected code reading), sent to rpg-designer by the lead: partner and similar cognition paths should be optional, not hard blockers, unless the activity truly requires them (a ritual needing exactly 2). Weigh it before the fix shape is settled. No approval; the N1 measure and the cognition hold stand.
 - 2026-11-30, rpg-designer ruling (72a43c47, drafts/rpg-designer-no-partner-blocker-ruling.md, INSPECTED only, owner #715 7277785508 item 1, no code). Word for word, the answers that decide this ticket:
   - "a real REPRESENTATION defect today, and a HARD CANDIDATE on liveness that nobody has measured. Not HARD on the counts."
   - "Dead bodies holding blockers: neither HARD nor balance; inert retained state (representation)."
