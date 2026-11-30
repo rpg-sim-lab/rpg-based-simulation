@@ -131,6 +131,59 @@ def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_
     return any(LegalityServiceV2.get_occupant((target_tile[0] + dx, target_tile[1] + dy), state_or_context, ignore_entity_id=entity.id) is not None for dx in (-1, 0, 1) for dy in (-1, 0, 1))
 
 
+@dataclass(frozen=True, slots=True)
+class SlidingTick:
+    """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `defender` is the mover's body with
+    its merged update applied (None: nothing merged for it), so an opportunity attack on it is judged on the health it has left after the hits already resolved this tick;
+    `dead` is the set of bodies this tick's merged updates (and the earlier steps of this pass) already left dead: none of them strikes. Defaults keep every other caller as it was."""
+    defender: Optional[EntityState] = None
+    dead: frozenset = frozenset()
+
+
+def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityState, engaged_hostiles: Any, state_or_context: Any, sliding: Optional[SlidingTick]) -> None:
+    """The opportunity attack of a step (Milestone 8 P0): the engaged hostiles that are not already dead this tick strike the mover as one group, resolved on `sliding.defender`
+    (the health left after the hits already taken), and the reward lifts onto the group's primary attacker. Writes into `updates`."""
+    entities = getattr(state_or_context, 'entities', {})
+    defender = sliding.defender if sliding is not None and sliding.defender is not None else entity
+    attackers = []
+    for eid in engaged_hostiles:
+        attacker = entities.get(eid)
+        # A body this tick's merged updates already left dead strikes nobody (ch02: no move, no attack; "A kill is final within the tick").
+        # `engaged_hostiles` itself stays the tick-start list: the evasive flight and the felt-lethal hold read it as it is.
+        if attacker and (sliding is None or attacker.id not in sliding.dead): attackers.append(attacker)
+
+    if attackers:
+        # The mover is judged on the health it has left after the hits already resolved this tick (its tick-start body with its merged
+        # update applied, `defender`), so two hits that are only lethal together end it here as a DEFEAT with one reward to the group's
+        # primary attacker, not as a body at hp 0 that is still alive. Everything else in this method reads the tick-start `entity`.
+        combat_update = CombatResolutionSystem.resolve_multi_attack(
+            attackers, defender, state_or_context, is_opportunity_attack=True, is_lethal=False
+        )
+        # No lifecycle update is lifted here: a terminal DEFEAT (is_lethal=False) is classified
+        # and recorded by resolve_lifecycle from the persisted outcome_kind, which
+        # synthesizes its own LifecycleUpdate (TCK-20261001-RETIRE-HERO-REBIRTH-...).
+        updates[entity.id] = EntityUpdate(entity_id=entity.id, combat=combat_update)
+
+        # combat_update.resource_transfers rewards whoever defeated `entity` (the
+        # attackers), not `entity` itself — must be lifted onto the attacker's own
+        # top-level EntityUpdate.resource_transfers, the only field
+        # ResourceTransactionSystem.resolve_all() reads (src/engine/economy.py:58).
+        # Left un-lifted, the reward was silently orphaned inside a nested CombatUpdate
+        # that nothing ever reads back out. attacker_id follows the same "first attacker"
+        # attribution convention already used for multi-attacker kills elsewhere
+        # (src/observability/event_shapers.py:158).
+        if combat_update.resource_transfers and combat_update.attacker_id is not None:
+            reward_upd = EntityUpdate(
+                entity_id=combat_update.attacker_id,
+                resource_transfers=combat_update.resource_transfers,
+            )
+            existing_attacker_upd = updates.get(combat_update.attacker_id)
+            updates[combat_update.attacker_id] = (
+                existing_attacker_upd.merge(reward_upd) if existing_attacker_upd else reward_upd
+            )
+
+
+
 class MovementSystem:
     """ Authoritative handler for grid-based movement in V2. """
 
@@ -377,13 +430,12 @@ class MovementSystem:
         entity: EntityState,
         target_pos: Tuple[float, float],
         mode: MovementMode = MovementMode.WANDER,
-        defender: Optional[EntityState] = None,
-        dead_this_tick: frozenset = frozenset(),
+        sliding: Optional["SlidingTick"] = None,
     ) -> Dict[int, EntityUpdate]:
         """Evaluate a move intent (`_resolve_move_ladder`) and note, in the same update, that the body is ARRIVED at its stored target (ruling 476631fe, owner #715 7130852946: "arrived this attempt").
         The arrival is measured from the position the body holds BEFORE the step (never from the proposed step: occupancy can reject the move yet keep the navigation update), against the walk's own nav target
         (`has_arrived`, `src/core/arrival.py`), and only while the flag is not already set; the navigation patch stores it with the target it keeps and clears it with any other target."""
-        result = MovementSystem._resolve_move_ladder(state_or_context, entity, target_pos, mode, defender=defender, dead_this_tick=dead_this_tick)
+        result = MovementSystem._resolve_move_ladder(state_or_context, entity, target_pos, mode, sliding=sliding)
         nav = entity.navigation
         if not entity.lifecycle.active or nav.target is None or nav.arrived_this_attempt or tuple(nav.target) != tuple(target_pos) or not has_arrived(nav.position, target_pos):
             return result
@@ -397,8 +449,7 @@ class MovementSystem:
         entity: EntityState,
         target_pos: Tuple[float, float],
         mode: MovementMode = MovementMode.WANDER,
-        defender: Optional[EntityState] = None,
-        dead_this_tick: frozenset = frozenset(),
+        sliding: Optional["SlidingTick"] = None,
     ) -> Dict[int, EntityUpdate]:
         """
         Evaluate a move intent and produce an authoritative update dictionary.
@@ -538,43 +589,7 @@ class MovementSystem:
         # VERIFIED v2: disengagement_consequences
         # Logic ID: COMB-273 (Opportunity consequences apply only under legal conditions)
         if engaged_hostiles and not skip_oa:
-            entities = getattr(state_or_context, 'entities', {})
-            attackers = []
-            for eid in engaged_hostiles:
-                attacker = entities.get(eid)
-                # A body this tick's merged updates already left dead strikes nobody (ch02: no move, no attack; "A kill is final within the tick").
-                # `engaged_hostiles` itself stays the tick-start list: the evasive flight and the felt-lethal hold read it as it is.
-                if attacker and attacker.id not in dead_this_tick: attackers.append(attacker)
-            
-            if attackers:
-                # The mover is judged on the health it has left after the hits already resolved this tick (its tick-start body with its merged
-                # update applied, `defender`), so two hits that are only lethal together end it here as a DEFEAT with one reward to the group's
-                # primary attacker, not as a body at hp 0 that is still alive. Everything else in this method reads the tick-start `entity`.
-                combat_update = CombatResolutionSystem.resolve_multi_attack(
-                    attackers, defender if defender is not None else entity, state_or_context, is_opportunity_attack=True, is_lethal=False
-                )
-                # No lifecycle update is lifted here: a terminal DEFEAT (is_lethal=False) is classified
-                # and recorded by resolve_lifecycle from the persisted outcome_kind, which
-                # synthesizes its own LifecycleUpdate (TCK-20261001-RETIRE-HERO-REBIRTH-...).
-                updates[entity.id] = EntityUpdate(entity_id=entity.id, combat=combat_update)
-
-                # combat_update.resource_transfers rewards whoever defeated `entity` (the
-                # attackers), not `entity` itself — must be lifted onto the attacker's own
-                # top-level EntityUpdate.resource_transfers, the only field
-                # ResourceTransactionSystem.resolve_all() reads (src/engine/economy.py:58).
-                # Left un-lifted, the reward was silently orphaned inside a nested CombatUpdate
-                # that nothing ever reads back out. attacker_id follows the same "first attacker"
-                # attribution convention already used for multi-attacker kills elsewhere
-                # (src/observability/event_shapers.py:158).
-                if combat_update.resource_transfers and combat_update.attacker_id is not None:
-                    reward_upd = EntityUpdate(
-                        entity_id=combat_update.attacker_id,
-                        resource_transfers=combat_update.resource_transfers,
-                    )
-                    existing_attacker_upd = updates.get(combat_update.attacker_id)
-                    updates[combat_update.attacker_id] = (
-                        existing_attacker_upd.merge(reward_upd) if existing_attacker_upd else reward_upd
-                    )
+            _resolve_opportunity_group(updates, entity, engaged_hostiles, state_or_context, sliding)
 
         MovementSystem._store_plan(m_cache, cache_key, pending_plan)
 

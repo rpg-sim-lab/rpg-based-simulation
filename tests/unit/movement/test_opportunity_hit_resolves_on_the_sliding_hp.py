@@ -213,10 +213,10 @@ def test_E4n_control_a_defeated_mover_with_no_later_mover_touches_nobody():
 # --- mutants: each must FAIL the tests named, proving they bite ---------------------------------------------------------------------------------
 
 def test_mutant_the_tick_start_defender_brings_the_defect_back(monkeypatch):
-    """Hand the tick-start entity again (`defender=None`): row A at hp 12 is no longer a defeat."""
-    from src.engine.movement import MovementSystem
+    """Hand the tick-start entity again (`defender` None): row A at hp 12 is no longer a defeat."""
+    from src.engine.movement import MovementSystem, SlidingTick
     real = MovementSystem.resolve_move
-    monkeypatch.setattr(MovementSystem, "resolve_move", staticmethod(lambda state, entity, target, mode=None, defender=None, dead_this_tick=frozenset(): real(state, entity, target, mode=mode, defender=None, dead_this_tick=dead_this_tick)))
+    monkeypatch.setattr(MovementSystem, "resolve_move", staticmethod(lambda state, entity, target, mode=None, sliding=None: real(state, entity, target, mode=mode, sliding=SlidingTick(None, sliding.dead if sliding else frozenset()))))
     _, after = generation(*row_a(12))
     v = after.entities[V]
     assert v.combat.hp <= 0 and v.combat.alive, "the mutant must reproduce hp 0 and alive True"
@@ -228,9 +228,9 @@ def test_mutant_a_frozen_dead_set_fails_only_the_same_pass_row(monkeypatch):
     real = MovementSystem.resolve_move
     seen = {}
 
-    def frozen(state, entity, target, mode=None, defender=None, dead_this_tick=frozenset()):
-        seen.setdefault("first", frozenset(dead_this_tick))
-        return real(state, entity, target, mode=mode, defender=defender, dead_this_tick=seen["first"])
+    def frozen(state, entity, target, mode=None, sliding=None):
+        seen.setdefault("first", sliding)
+        return real(state, entity, target, mode=mode, sliding=seen["first"] if sliding is None else type(sliding)(sliding.defender, seen["first"].dead))
 
     monkeypatch.setattr(MovementSystem, "resolve_move", staticmethod(frozen))
     _, after = generation(*e4_state(1))
