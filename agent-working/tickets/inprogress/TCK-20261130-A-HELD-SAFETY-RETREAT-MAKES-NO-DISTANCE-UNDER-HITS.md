@@ -78,6 +78,7 @@ Overlap scan (search_docs and graphify: retreat does not escape, flight with no 
 - 2026-11-30, executed read (main 56b538ac6, script 973d46f3, launcher 4e5d009d, S9 #715 7272552120 with amendment 7272554713; out_1, wrapped hash = plain hash ef6b18ec): class (b) for both newborns; rule (a) 0 ticks, rule (c) 0 ticks.
 - Cause (designer ruling 9663f631): a missing arrival end, not a failing step. `arrived_in_area` ends KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE and PANIC_RETREAT on arrival (2.113, 2.114) but not SAFETY_PRESSURE_RETREAT, which is in FLIGHT_REASONS; a held move runs no brain.
 - Fix: `SAFETY_PRESSURE_RETREAT` joins the within-a-tile group of `arrived_in_area` (src/engine/candidate_selector.py, one line). Bug Fix; divergence 2.254 (provisional) and 2.113 amended. This ticket carries NO gameplay change: the ab05828b rule (a) change and its tests are withdrawn.
+- PINNED EXPECTATION CHANGED BY THE FIX, PENDING THE OWNER: in tests/unit/engine/test_move_completes_on_arriving_in_its_area.py the row `SAFETY_PRESSURE_RETREAT` was listed in `test_a_move_without_an_area_is_not_ended_by_standing_near_its_point` ("a move without an area is not ended by standing near its point"). The fix makes that row false, so I removed it from that list and added it to the within-a-tile group. The row pinned "no area"; whether it was a choice or an omission is with the designer (the closed 2.113 ticket never names the reason), and the removal needs the owner's yes before it can land. No push until then.
 
 ## Test Summary
 

@@ -11,7 +11,7 @@ tags: []
 # Test plan
 
 Written before the first run (2026-11-30, rpg-implementer-3); nothing run. Per the designer's ruling 9663f631. The ab05828b six splits are WITHDRAWN (rule (a): 0 ticks). tests/unit/engine/test_move_completes_on_arriving_in_its_area.py:
-1. `SAFETY_PRESSURE_RETREAT` joins the parametrized within-a-tile group: ends within a tile of its point and not three tiles away (fails on main). It is removed from the "move without an area" list, where it stood as the omission.
+1. `SAFETY_PRESSURE_RETREAT` joins the parametrized within-a-tile group: ends within a tile of its point and not three tiles away (fails on main). It is removed from the "move without an area" list: that row is a PINNED EXPECTATION changed by the fix, pending the owner (the designer is asked whether it was a choice).
 2. Fractional point (40, 14.13): ends from (40,15), (40,14) and (41,14); does not end from (41,15) or (40,16) (fails on main).
 3. A point equal to the own tile ends at once.
 4. Both dispatchers (executor `_entity_move_updates` and `default_simulation_worker`) give the same completion update (idle task, target cleared); a flight still short of its point is held, task untouched.

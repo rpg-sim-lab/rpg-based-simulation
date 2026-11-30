@@ -35,6 +35,8 @@ If neither shape reproduces on main after 3b (the newborn wake and perception no
 - WITHDRAWN: the ab05828b change (the safety branch falls through for a struck, cornered subject) and its six tests: 0 ticks in the read. This ticket carries NO gameplay change.
 - (b)'s remaining part (a hit body held under a flight still short of its point) is not seen and not ruled; (c) a finding with 0 ticks.
 
+- PINNED EXPECTATION CHANGED BY THE FIX, PENDING THE OWNER: the row `SAFETY_PRESSURE_RETREAT` in `test_a_move_without_an_area_is_not_ended_by_standing_near_its_point` pinned "no area" and is removed from that list (and added to the within-a-tile group). Whether it was a choice is with the designer; the change needs the owner before it lands. No push until then.
+
 ## Tests: see test_plan.md
 
 ## Docs
