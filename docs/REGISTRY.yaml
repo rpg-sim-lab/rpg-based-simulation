@@ -8116,6 +8116,19 @@
   tags:
   - cognition
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL.md
+  ticket_id: TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL
+  title: Split BossService.check_for_boss_spawn, check_for_lair_spawn and CreatureTerritoryService.process_territories
+    by step, so the code-health ceilings raised for the spawn-tile fix can be lowered
+  tier: standard
+  ticket_type: refactor
+  date: '2026-11-30'
+  related_code_areas:
+  - src/world/boss.py, src/world/creature_territory.py
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-THE-SALIENCY-CAP-CAN-DROP-A-DECISION-CRITICAL-THREAT.md
   ticket_id: TCK-20261130-THE-SALIENCY-CAP-CAN-DROP-A-DECISION-CRITICAL-THREAT
   title: The saliency top-K cap on perceived neighbours (DEFAULT_MAX_TARGETS = 5)
