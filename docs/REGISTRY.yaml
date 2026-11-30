@@ -8133,6 +8133,20 @@
   tags:
   - cognition
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-FRONTIER-PER-BODY-TICK-COST-IS-18-PERCENT-HIGHER-AFTER-PERC-02B.md
+  ticket_id: TCK-20261130-FRONTIER-PER-BODY-TICK-COST-IS-18-PERCENT-HIGHER-AFTER-PERC-02B
+  title: 'On frontier_living_world the per-body tick cost after #1024 (PERC-02b) reads
+    1.18 times the base; it needs a profile before any change'
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/perceived_neighbours.py, src/engine/hostility.py, src/engine/tactical_threat.py,
+    src/engine/engagement_hold.py
+  artifact_files: []
+  tags:
+  - performance
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL.md
   ticket_id: TCK-20261130-SPLIT-THE-BOSS-LAIR-AND-TERRITORY-SPAWN-FUNCTIONS-SO-THEIR-COMPLEXITY-CEILINGS-FALL
   title: Split BossService.check_for_boss_spawn, check_for_lair_spawn and CreatureTerritoryService.process_territories
