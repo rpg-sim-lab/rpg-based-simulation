@@ -12,7 +12,7 @@ tags: [delivery, ai]
 
 These tests run offline, using tmp_path fixtures. The tests in `tests/tools/test_delivery_pr_render.py` that already pass on main must keep passing, except where they assert What landed or Why: update those to the new layout and name each one in the Test Summary.
 
-Command: `/mnt/data/Working/rpg-based-simulation/.venv/bin/python -m pytest tests/tools/test_delivery_pr_render.py tests/tools/test_delivery_templates.py tests/tools/test_pr_body_lint.py tests/tools/test_lifecycle_section.py <ticket_field_values test file> <done_checker_static test file> -q`. It runs only after rpg-planner gives a host slot.
+Command: `/mnt/data/Working/rpg-based-simulation/.venv/bin/python -m pytest tests/tools/test_delivery_pr_render.py tests/tools/test_delivery_templates.py tests/tools/test_pr_body_lint.py tests/tools/test_lifecycle_section.py tests/tools/test_ticket_field_values.py tests/tools/test_done_checker_static.py -q`. It runs only after rpg-planner gives a host slot.
 
 | # | Test | AC |
 |---|---|---|
