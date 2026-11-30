@@ -8183,6 +8183,17 @@
   - combat
   - lifecycle
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261129-PERF-SWAP-OUT-LABELS-RECORDED-AS-ZERO-ARE-WRONG-OR-NOT-ESTABLISHED.md
+  ticket_id: TCK-20261129-PERF-SWAP-OUT-LABELS-RECORDED-AS-ZERO-ARE-WRONG-OR-NOT-ESTABLISHED
+  title: Correct the swap-out labels that were recorded as zero by a faulty check
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - performance
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.md
   ticket_id: TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
   title: 'The replay state hash follows a declared cadence: audit runs at tick 0,
