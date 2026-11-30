@@ -179,14 +179,15 @@ def check_lifecycle_section(ticket_path: Path) -> Tuple[str, str]:
     return ("PASS", f"## {LIFECYCLE_SECTION} present ({kind})")
 
 
-_BLOCK_COMMENT_RE = re.compile(r"^[ \t]*<!--.*?(?:-->|\Z)", re.MULTILINE | re.DOTALL)
+_BLOCK_COMMENT_RE = re.compile(r"^([ \t]*)<!--(?:.*?-->)?", re.MULTILINE | re.DOTALL)
 
 
 def strip_block_comments(text: str) -> str:
-    """`text` without each HTML comment that begins a line (after whitespace), through its `-->` or, unterminated, through
-    the end. A mid-line `<!--` stays: GitHub reads it as inline text, so it cannot hide the rest of a PR body."""
+    """`text` without each HTML comment that begins a line (after whitespace), through its `-->`. An unterminated one loses
+    only its `<!--` marker, so no text is lost. A mid-line `<!--` stays: GitHub reads it as inline text, so it cannot hide
+    the rest of a PR body."""
     while True:
-        stripped = _BLOCK_COMMENT_RE.sub("", text)
+        stripped = _BLOCK_COMMENT_RE.sub(r"\1", text)
         if stripped == text:
             return text
         text = stripped

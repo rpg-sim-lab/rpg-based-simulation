@@ -666,7 +666,7 @@ _PARITY_ID_RE = re.compile(r"\b[A-Z]{2,6}-\d{3}\b")
 
 def _behaviour_change_filler(ticket: dict, ctx: dict) -> str:
     src_changed = ctx.get("src_changed")
-    life = NO_SRC_NA if src_changed is False else (_collapse_whitespace(ticket.get("lifecycle_section", "")) or NOT_RECORDED)
+    life = NO_SRC_NA if src_changed is False else (_collapse_whitespace(strip_block_comments(ticket.get("lifecycle_section", ""))) or NOT_RECORDED)
     lifecycle = textwrap.shorten(f"{LIFECYCLE_LINE} {ticket['ticket_id']}: {life}", WRAP_WIDTH, placeholder="\u2026")
     lines = [lifecycle, f"- src: {'unknown' if src_changed is None else 'yes' if src_changed else 'no'}"]
     files_changed = ticket.get("files_changed", "")
@@ -688,6 +688,11 @@ def _summary_lines(ticket: dict) -> list:
 
 def _is_result_line(line: str) -> bool:
     return line.lstrip("-* ").startswith("Result:")
+
+
+def _has_result_value(line: str) -> bool:
+    """A `Result:` line that states something; a bare `Result:` (counts on the lines below) does not."""
+    return _is_result_line(line) and bool(line.lstrip("-* ").removeprefix("Result:").strip())
 
 
 def _verification_filler(ticket: dict, ctx: dict) -> str:
@@ -751,10 +756,10 @@ def _gap_key(line: str) -> str:
 
 
 def _more_lines_pointer(ticket: dict, rendered: list) -> list:
-    """The full-text pointer when the one line shown is not a `Result:` line and the Test Summary has more, unless the cap
-    already added one."""
+    """The full-text pointer when the Test Summary has more than one line and no `Result:` line that states something,
+    unless the cap already added one."""
     lines = _summary_lines(ticket)
-    if len(lines) < 2 or any(map(_is_result_line, lines)) or any(ln.startswith("\u2026 (full text:") for ln in rendered):
+    if len(lines) < 2 or any(map(_has_result_value, lines)) or any(ln.startswith("\u2026 (full text:") for ln in rendered):
         return []
     return [f"\u2026 (full text: {_ticket_path(ticket)} ## Test Summary)"]
 

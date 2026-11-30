@@ -1769,12 +1769,20 @@ def _one_ticket_body(tmp_path, **sections):
 
 
 def test_more_ac1_a_long_line_start_comment_is_never_cut_open(tmp_path):
-    body = _one_ticket_body(tmp_path, Problem=_LONG_COMMENT + "\nThe real problem.", Approach="Guard it.\n  <!-- unterminated\na\nb\nc\nd\ne")
+    body = _one_ticket_body(tmp_path, Problem=_LONG_COMMENT + "\nThe real problem.", Approach="Guard it.\n  <!-- note\nover lines -->")
     before_review = body.split("## Review notes")[0]
     assert "<!--" not in before_review and "hidden" not in body
     assert _section(body, "## Problem").strip() == "The real problem." and _section(body, "## Change").strip() == "Guard it."
     for heading in ("## Behaviour change", "## Verification", "## Revert path", "## Tickets", "## Review notes"):
         assert heading in body
+
+
+def test_more_ac1_an_unterminated_line_start_comment_loses_only_its_marker(tmp_path):
+    body = _one_ticket_body(tmp_path, Approach="Guard it.\n  <!-- unterminated\nkept a\nkept b", **{"Out of Scope": "- a thing"})
+    change = _section(body, "## Change").strip().splitlines()
+    assert change[:4] == ["Guard it.", "unterminated", "kept a", "Leaves out: a thing"] and len(change) == 5
+    assert change[-1].startswith("\u2026 (full text:")  # five lines over the cap of 4: cut with the pointer, no text lost to the marker
+    assert "<!--" not in body.split("## Review notes")[0] and "## Revert path" in body
 
 
 def test_more_ac1_a_mid_line_comment_stays_and_a_fenced_one_gives_only_the_placeholder(tmp_path):
@@ -1804,6 +1812,17 @@ def test_more_ac2_a_comment_only_field_counts_as_missing(tmp_path):
     assert _section(body, "## Problem").strip() == "From the investigation."
 
 
+def test_more_ac2_a_comment_only_summary_result_and_lifecycle_are_never_shown(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    path = _write_ticket(tmp_path / TICKETS, "TCK-20261201-A", "ai", "The title", test_summary="<!-- Result: 9 passed -->\nResult: 3 passed",
+                         completion_summary="<!-- filled during Finalize -->")
+    path.write_text(path.read_text(encoding="utf-8") + "\n## Durable state, lifecycle and clocks\n<!-- answer\nhere -->\n", encoding="utf-8")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["src/a.py"])["body"]
+    assert _section(body, "## Summary").strip() == "The title"
+    assert _section(body, "## Verification").splitlines()[0] == "- Result: 3 passed"
+    assert pr_render.NOT_RECORDED in _section(body, "## Behaviour change")
+
+
 def _gap_summary_body(tmp_path, summary, completion="Done."):
     return _section(_render_with_summary(tmp_path, test_summary=summary, completion_summary=completion), "## Verification").strip().splitlines()
 
@@ -1824,6 +1843,11 @@ def test_more_ac3_a_multi_line_summary_with_no_result_line_gets_one_pointer_befo
 def test_more_ac3_no_pointer_with_a_result_line_or_a_one_line_summary(tmp_path):
     for i, summary in enumerate(["intro\nResult: 3 passed\nmore detail", "- Result: 3 passed\nmore", "3 passed.", "3 passed.\n<!-- note -->"]):
         assert _pointers(_gap_summary_body(tmp_path / str(i), summary)) == [], summary
+
+
+def test_more_ac3a_a_bare_result_line_with_counts_below_gets_the_pointer(tmp_path):
+    ver = _gap_summary_body(tmp_path, "Result:\n- 12 passed\n- 1 failed")
+    assert ver[0] == "- Result:" and ver[1].startswith("- Record: ") and _pointers(ver) == [2]
 
 
 def test_more_ac3b_an_empty_result_line_does_not_hide_an_empty_known_gap(tmp_path):
