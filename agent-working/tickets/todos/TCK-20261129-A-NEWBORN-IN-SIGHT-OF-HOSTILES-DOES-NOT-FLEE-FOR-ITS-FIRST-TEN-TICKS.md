@@ -87,6 +87,15 @@ Facts (executed, from tests/integration/world/test_controlled_natural_path_newbo
 - To be stated at plan time. Any newborn grace or age-gated rule reads the life stage from data (TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA), never a code constant.
 
 ## Implementation Notes
+- 2026-11-30, the designer's ruling: drafts/rpg-designer-newborn-flee-ruling.md (7b668cf8; code a6500f95e inspected, pre-3b traces recounted, nothing re-run).
+  - Cause: not an exception and not a grace. The brain cadence (scheduler.py `_throttled`, cadence.py should_run) lets an idle body decide only when (tick + id) % 10 == 0. All four newborns acted right after their first such tick (waits 0, 9, 0, 9). The title's "ten ticks" is that wait.
+  - R1: AGENCY-07 stays. No flee on sight, no life-stage, species or person test. No owner ruling needed.
+  - R2, this ticket's fix: the scheduler treats a body as woken when state.tick == lifecycle.birth_tick + 1 and lifecycle.parent_a_entity_id is not None (not birth_tick alone: world-generated bodies have 0). It changes when, not what. Law for ch04: "A body born into the world makes its first decision on the first tick it exists; from then on it decides on its cadence." Docs: ch04, a divergence entry (Bug Fix), a parity row, and one limits line (risen, raid and spawned bodies, with a SKIPPABLE ticket).
+  - First step, still to EXECUTE: on main after 3b, name newborn 40's present_threat_terms on its first state (needs a host slot). If it's empty there, staying is the law and the test needs a scenario with a term.
+  - Acceptance: in flight in the state after birth + 1, given a present-threat term. Tests 1 to 5 and the mutant are in the ruling.
+  - A moved hash in a world with births is expected, and its repin is an owner ask. A hash change in a world with NO births is a STOP.
+  - Scope item 3 is SPLIT: TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS. The #1020 SETUP is not relaxed by this ticket.
+  - The wider wake (any idle body, a perceived threat) stays in TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET (parked, owner-confirm).
 
 ## Test Summary
 
