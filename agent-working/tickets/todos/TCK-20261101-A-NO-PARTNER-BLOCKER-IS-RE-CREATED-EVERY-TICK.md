@@ -64,6 +64,7 @@ None yet.
 - Not dispatched. Counts need a go for the run set unless the churn ticket's re-measure can carry the field.
 
 ## Implementation Notes
+- 2026-11-30: designer's addendum to 72a43c47 (drafts/rpg-designer-no-partner-optional-paths-addendum.md, sha256 396fce47, INSPECTED) after the owner's view: N1-N3 and the hold unchanged; N4 replaced before any run (intelligence.py:248 and detour.py also read the blocker, so "only ResolveBlockerScorer" was wrong). A stable id alone no longer meets the owner's principle; the first candidate is no record for a preference. TCK-20261117's partner half follows, its material half is untouched.
 - 2026-11-30: owner input (#715 7285385479, owner's words; 7285386268, the ubuntu lead's inspected code reading), sent to rpg-designer by the lead: partner and similar cognition paths should be optional, not hard blockers, unless the activity truly requires them (a ritual needing exactly 2). Weigh it before the fix shape is settled. No approval; the N1 measure and the cognition hold stand.
 - 2026-11-30, rpg-designer ruling (72a43c47, drafts/rpg-designer-no-partner-blocker-ruling.md, INSPECTED only, owner #715 7277785508 item 1, no code). Word for word, the answers that decide this ticket:
   - "a real REPRESENTATION defect today, and a HARD CANDIDATE on liveness that nobody has measured. Not HARD on the counts."
