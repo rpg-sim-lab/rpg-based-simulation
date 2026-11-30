@@ -93,6 +93,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 **File**: `src/engine/pipeline_phases/movement.py`  
 **Responsibility**: Resolves physical movement steps, terrain traversal costs, and dynamic collision avoidance.
 - **Spatial Locomotion Indexing**: To prevent O(N) entity collection scans during collision and proximity checks, this stage queries the spatial grid (`grid.get_entities_in_radius`) to evaluate local obstacles and adjacent entity interactions in O(K) time where K is local density.
+- **Killed This Tick**: A body whose update merged earlier this tick kills it (not alive or not active once applied) takes no move, so no second opportunity-attack kill and no second kill reward (divergence 2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). The other later phases still read the tick-start snapshot.
 
 ## 🗺️ Ecological Dynamics
 **Logic ID**: `INFRA-001`, `LEG-RPG-139`  
