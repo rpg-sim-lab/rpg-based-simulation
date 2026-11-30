@@ -11,7 +11,11 @@ from typing import Any, Dict, Optional, Tuple
 
 from src.content.common_knowledge_seed import install_warm_catalog_provider
 from src.core.species import species_of
-from src.engine.engagement_hold import ENGAGEMENT_SETTINGS_ID, closing_recent_ticks, engagement_hold_ticks
+from src.engine.engagement_hold import (
+    ENGAGEMENT_SETTINGS_ID,
+    closing_recent_ticks,
+    engagement_hold_ticks,
+)
 from src.engine.perception_signals import emitted_signals
 
 _perception_gate = None
