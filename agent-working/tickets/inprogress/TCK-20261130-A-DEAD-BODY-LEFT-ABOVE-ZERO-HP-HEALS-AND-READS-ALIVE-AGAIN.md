@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN
-phase: open
+phase: inprogress
 date: 2026-11-30
 tags: [combat, lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 A dead body left above 0 hp heals and reads combat.alive True again, with its death record still set
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -68,8 +68,17 @@ Filed by rpg-planner on 2026-11-30, HARD (death authority; own ticket by rpg-des
 - None new expected.
 
 ## Problem
+A body that died at hp 1 (a lethal hit that left it at 1, or a same-tick heal) keeps `combat.hp > 0` with `combat.alive False`, `lifecycle.active False` and a death record. The passive branch in `src/engine/apply.py` still runs for an inactive body on the lifecycle cadence, natural healing grants +1 about every 96 generations, and the branch writes `alive=(new_hp > 0)`. The dead body then reads `combat.alive True` with its death record still set. Executed on main 6d7b8f93c by lane A: 6 heals and 7 such states in 600 generations (30 and 31 at max_hp 1000). A second, narrower hole: `patches.py` computes `alive=(new_hp > 0)` when `alive_set` is None, so a bare positive `hp_delta` on a dead body at hp 1 reads alive (DIRECT apply: hp 2, alive True; through `refine` the update never arrives).
+
 ## Approach
+Owner yes #715 7281007424 item 2, designer ruling drafts/rpg-designer-dead-body-heals-ruling.md, plan text /mnt/data2/rpg-measure/zero_hp_alive/dead_body_heals_plan_text.md (bf3c4662).
+(a) `apply.py` passive branch: a body whose `combat.alive` is False gets no heal, no starving drain and no `alive` rewrite; age and the rest of the branch keep running.
+(b) `patches.py` CombatPatch: with `alive_set` None, `alive = new_combat.alive and new_hp > 0`; an explicit `alive_set` is untouched. Reachability through refine is NOT shown (two tries did not exercise it, and the living control did not level up); the direct-apply test is the evidence.
+(c) `hard_law_monitor.py`: a second law id (a death record with `combat.alive` True) in its own pass over dirty ids BEFORE the inactive skip; kept a separate method from lane A's zero-hp flag.
+Not changed: the heal writers (town heal, level-up +20), hp 0 on death, an explicit `alive_set=True`. A dead body with hp > 0 is class B, post-M1.
+
 ## Revert Path
+Revert the PR: the three guards and the new law id are independent of data and of every pin; no state shape or registry changes.
 ## Implementation Notes
 - 2026-11-30: rpg-designer ruling (drafts/rpg-designer-dead-body-heals-ruling.md): HARD, own branch, after the zero-hp branch, both before item 4 slice 1. Fix: (a) apply.py passive branch: a body with combat.alive False gets no heal, no drain and no alive rewrite; (b) patches.py:430 with alive_set None: alive = stored alive and new_hp > 0, only after a row shows it on main (a bare hp_delta on a dead body at hp 1). hp > 0 while dead is class B, post-M1. A second hard-law id (death record with combat.alive True, checked before the monitor's inactive skip) goes in this branch. Tests, mutants, own job R1-R3 are in the file.
 ## Test Summary
