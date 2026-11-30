@@ -8046,6 +8046,24 @@
   - delivery
   - ai
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON.md
+  ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
+  title: A body that enters the world mid-run can be placed outside the world, or
+    on a wall, a blocked tile or a building, because the spawn search tests occupancy
+    only
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/systems/world_systems/generator.py, src/world/births.py, src/engine/risen.py,
+    src/core/spawn_errors.py, src/core/region_resolution.py (is_inside_world)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON/test_plan.md
+  tags:
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE.md
   ticket_id: TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE
   title: A body killed earlier in the tick may still make interaction progress at
@@ -8165,6 +8183,23 @@
   - combat
   - lifecycle
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED.md
+  ticket_id: TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED
+  title: A goblin in crowded_frontier (seed 46, entity 25) starves at t2635 with FORAGE,
+    INN_MEAL and SCAVENGE untried; the cause is unread
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/ai/goals/ways.py, src/ai/goals/opening_steps.py (_forage_step, _scavenge_step),
+    src/engine/service_admission.py, src/observability/starvation_record.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED/test_plan.md
+  tags:
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK.md
   ticket_id: TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK
   title: 'A resolved kill is lost when the victim also has an action that same tick:
@@ -8181,6 +8216,24 @@
   tags:
   - combat
   - lifecycle
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS.md
+  ticket_id: TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS
+  title: A newborn that sees hostiles stands still for its first ten ticks instead
+    of fleeing, and once it flees it often doesn't get away.
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-29'
+  related_code_areas:
+  - src/engine/tactical_threat.py (safety_retreat_warranted), src/ai/goals/present_threat.py,
+    src/engine/tactical_avoid.py (_retreat), src/engine/tactical.py, src/world/births.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS/plan.md
+  - agent-working/stored_artifacts/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS/test_plan.md
+  tags:
+  - lifecycle
+  - combat
 - type: ticket
   path: agent-working/tickets/done/TCK-20261129-PERF-SWAP-OUT-LABELS-RECORDED-AS-ZERO-ARE-WRONG-OR-NOT-ESTABLISHED.md
   ticket_id: TCK-20261129-PERF-SWAP-OUT-LABELS-RECORDED-AS-ZERO-ARE-WRONG-OR-NOT-ESTABLISHED
@@ -8252,20 +8305,6 @@
   - combat
   - lifecycle
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED.md
-  ticket_id: TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED
-  title: A goblin in crowded_frontier (seed 46, entity 25) starves at t2635 with FORAGE,
-    INN_MEAL and SCAVENGE untried; the cause is unread
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-29'
-  related_code_areas:
-  - src/ai/goals/ways.py, src/ai/goals/opening_steps.py (_forage_step, _scavenge_step),
-    src/engine/service_admission.py, src/observability/starvation_record.py
-  artifact_files: []
-  tags:
-  - lifecycle
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD.md
   ticket_id: TCK-20261129-A-HARD-LAW-FLAG-FOR-A-SECOND-DEATH-OR-A-SECOND-KILL-REWARD
   title: A hard-law flag fires on a second death transition or a second kill reward
@@ -8280,21 +8319,6 @@
   tags:
   - combat
   - lifecycle
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS.md
-  ticket_id: TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS
-  title: A newborn that sees hostiles stands still for its first ten ticks instead
-    of fleeing, and once it flees it often doesn't get away.
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-29'
-  related_code_areas:
-  - src/engine/tactical_threat.py (safety_retreat_warranted), src/ai/goals/present_threat.py,
-    src/engine/tactical_avoid.py (_retreat), src/engine/tactical.py, src/world/births.py
-  artifact_files: []
-  tags:
-  - lifecycle
-  - combat
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE.md
   ticket_id: TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE
@@ -9024,6 +9048,21 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM.md
+  ticket_id: TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM
+  title: 'Three bodies starve to death with ways untried (V3) once #991 stops the
+    illegal town heal: the cause is unread'
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-22'
+  related_code_areas:
+  - src/ai/goals/opening_steps.py (earn_then_buy); the strategic objective lifecycle
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM/investigation.md
+  - agent-working/stored_artifacts/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM/plan.md
+  - agent-working/stored_artifacts/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261122-TOWN-TILE-HEALING-IGNORES-STARVATION-SO-A-STARVING-BODY-IN-TOWN-NEVER-DIES.md
   ticket_id: TCK-20261122-TOWN-TILE-HEALING-IGNORES-STARVATION-SO-A-STARVING-BODY-IN-TOWN-NEVER-DIES
   title: Town-tile healing has no hunger check, so a starving body standing in town
@@ -9139,18 +9178,6 @@
   date: '2026-11-22'
   related_code_areas:
   - is_person
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM.md
-  ticket_id: TCK-20261122-THREE-STARVING-BODIES-DIE-WITH-WAYS-UNTRIED-ONCE-THE-TOWN-HEAL-STOPS-HIDING-THEM
-  title: 'Three bodies starve to death with ways untried (V3) once #991 stops the
-    illegal town heal: the cause is unread'
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-22'
-  related_code_areas:
-  - src/ai/goals/opening_steps.py (earn_then_buy); the strategic objective lifecycle
   artifact_files: []
   tags: []
 - type: ticket
@@ -13688,6 +13715,22 @@
   - agent-working/stored_artifacts/TCK-20261103-THE-STARVATION-RECORD-MISSES-MEALS-WITHOUT-AN-INTENT-RESULT/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX.md
+  ticket_id: TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX
+  title: 'Two unowned V3 starvation deaths show on main in crowded_frontier after
+    #826, and the advisory gate report that showed them was not routed'
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-03'
+  related_code_areas:
+  - tools/test_architecture/rpg_gate_known.yaml, .github/workflows/rpg-gate-report.yml
+  - src/ai/goals/present_threat.py, src/systems/strategic_systems/intelligence.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX/investigation.md
+  - agent-working/stored_artifacts/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX/plan.md
+  - agent-working/stored_artifacts/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH.md
   ticket_id: TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH
   title: 'A wild creature with hunger and sleep both pressing collapses again and
@@ -13737,19 +13780,6 @@
   - src/core/strategic.py, src/core/cognition.py, src/core/self_model.py, src/core/models/
   artifact_files:
   - agent-working/stored_artifacts/TCK-20261103-STATE-DIGEST-MAY-OMIT-FIELDS-THAT-DECISIONS-READ/digest_coverage_report.md
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX.md
-  ticket_id: TCK-20261103-TWO-UNOWNED-V3-STARVATIONS-APPEARED-ON-MAIN-WITH-THE-RETREAT-FIX
-  title: 'Two unowned V3 starvation deaths show on main in crowded_frontier after
-    #826, and the advisory gate report that showed them was not routed'
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-03'
-  related_code_areas:
-  - tools/test_architecture/rpg_gate_known.yaml, .github/workflows/rpg-gate-report.yml
-  - src/ai/goals/present_threat.py, src/systems/strategic_systems/intelligence.py
-  artifact_files: []
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261102-A-PRINTED-QUEUE-VIEW-OF-OPEN-TICKETS.md

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS
-phase: open
+phase: done
 date: 2026-11-29
 tags: [lifecycle, combat]
 ---
@@ -15,7 +15,7 @@ tags: [lifecycle, combat]
 A newborn that sees hostiles stands still for its first ten ticks instead of fleeing, and once it flees it often doesn't get away.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -98,7 +98,19 @@ Facts (executed, from tests/integration/world/test_controlled_natural_path_newbo
   - The wider wake (any idle body, a perceived threat) stays in TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET (parked, owner-confirm).
 
 ## Test Summary
+Executed (rpg-implementer-3, 2026-11-30), S10 filter "not slow and not extra_slow", outputs in /mnt/data2/rpg-measure/newborn_flee/:
+- Red then green: on main a6500f95e (after 3b, before the change) the new unit file failed 22 of 48 and the kernel file 2 of 5 (the struck off-cadence id 21, and the mutant test, which fails there only because the attribute does not exist). On the branch: unit 48 passed, kernel 5 passed, including the semantic mutant (rule patched off: id 21 does not flee, id 29 does).
+- Executed read, controlled natural-path scenario on main a6500f95e (terms uncapped: 10 perceived bodies; the decision uses perceived_neighbours' cap of 5, so OUTMATCHED may not hold under the cap; re-reading with the cap is SKIPPABLE): state tick 121 == birth_tick 120 + 1 for both. Newborn 39, t121: 8 threats, terms TARGETED, CLOSING; first change t122 (SAFETY_PRESSURE_RETREAT). Newborn 40, t121: 8 threats, terms TARGETED, CLOSING, OUTMATCHED; first change t131 on main (6 threats at t131), t122 on the branch (wait 9 -> 0).
+- Totals: tests/unit/engine 1669 passed; tests/unit 11928 passed, 1 failed; tests/integration 1148 passed, 2 xfailed; tests/architecture 262 passed; tests/mechanic_scenarios 149 passed, 2 xfailed; checkpoint+digest 279 passed; mypy rc 0; code health rc 0; import contracts 17 kept.
+- The one red: tests/unit/observability/test_live_anomaly_worker.py::test_worker_lifecycle_in_process, passes alone (9 passed): the known TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.
+- Pinned hashes: no pinned test failed, so no pin moved. I did NOT check which pinned worlds had births in the window, so this is not a claim that a birth world was exercised.
+- Wiring check: tests/integration/campaigns/test_catalog_entity_spawn_wiring.py with -m "" (slow included) on head 8e2350c7f: 13 passed in 65.19s (executed 2026-11-30, /mnt/data2/rpg-measure/newborn_flee/wiring.out).
+- Gaps: other slow tests are deselected throughout; no gate world run; the parity-ledger baseline "tighten" is left alone, by the planner's ruling.
 
 ## Files Changed
+- src/engine/scheduler.py
+- tests/unit/engine/test_born_body_decides_on_its_first_tick.py, tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py
+- docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md (2.251), docs/parity_ledger/strategic_cognition.yaml (STRAT-361)
 
 ## Completion Summary
+A born body now makes its first decision on the first tick it exists (state tick == birth_tick + 1 with a parent and no held action), skipping the brain cadence. It changes when, not what: AGENCY-07 stands. Limits: risen, raid and spawned bodies keep the wait (TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION); a later threat can still wait up to nine ticks (TCK-20261020-A-PURSUING-HOSTILE-WAKES-ITS-TARGET); the held-retreat distance problem is TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS.
