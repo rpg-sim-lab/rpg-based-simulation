@@ -8115,6 +8115,18 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-SKILL-LEGALITY-CHECK-HAS-NO-CALLER-AND-READS-A-COOLDOWN-WRONG.md
+  ticket_id: TCK-20261201-THE-SKILL-LEGALITY-CHECK-HAS-NO-CALLER-AND-READS-A-COOLDOWN-WRONG
+  title: The skill legality check has no caller and reads a cooldown wrong
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/legality.py, src/engine/domain/skill_actions.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
   ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
   title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
