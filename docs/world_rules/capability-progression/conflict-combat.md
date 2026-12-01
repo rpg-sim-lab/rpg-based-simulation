@@ -396,12 +396,13 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
   - `hates_living`: the kind engages a perceived body whose body model declares `living`. `living` is a REQUIRED body-model property with no
     default: true for flesh bodies, false for spirit and amorphous bodies.
   - `guards_place`: the kind engages a perceived body, not of its own species, within a reach declared per species in content, of its home
-    tile. The home tile is set at spawn to the spawn tile and never changes. It keeps no territory record; revisit when places land (milestone 1, item 4).
-  - `hunts_by_diet`: the existing PREDATION appraisal (hungry, the diet can eat the body, the hunter believes it can overcome it); no other trigger.
+    tile. The home tile is the body's home position (`navigation.home_position`, written at placement or spawn, milestone 1 item 4 slice 0) and never changes. A kind that declares this reason declares a home range other than none; the content check refuses it otherwise. It keeps no territory record.
+  - `hunts_by_diet`: the PREDATION appraisal (hungry, the diet can eat the body, and the hunter judges it can overcome it, by the one power judgement of CONFLICT-03); no other trigger.
+- **A reason says whom, a way of fighting says how.** A reason makes a perceived body a target; whether the subject then attacks, waits or leaves is its way of fighting and its appraisal (AGENCY-07, CONFLICT-03). A kind with no reason may still strike back; a kind that always flees doesn't attack even a body its reason names.
 - **People regard a declared aggressor as hostile.** A people-kind regards a body as an aggressor when THAT body's declared reason names it, so a guard
   still answers an undead sentinel with no faction label.
 - **Permission is symmetric (extends CONFLICT-03).** An attack is permitted in both directions whenever either side's declared reason names the other.
-- **The same species is never a target**, as `relation` does today (`src/engine/hostility.py:87-88`). This replaces "a faction does not hunt its own".
+- **The same species is never a target**, as `relation` does today (`src/engine/hostility.py`). This replaces "a faction does not hunt its own".
 - **No declared reason: the kind only fights back.** The content-load check requires a reason of any monster kind that gets an archetype, and refuses
   a value outside the closed set. The slime declares nothing now: no slime archetype exists.
 - **One source of hostility for a monster pair (species relations).** For any pair where either side is a non-people kind, the declared reason is the
@@ -409,7 +410,7 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
   monster entries are removed in the same change, each listed in the ticket with its current effect.
 - **Alternatives not taken:** the reason as a drive weight (a band, not a vocabulary); derive it from a trait name (a name check, decision 46);
   keep the invader verdict for monsters (a label decides); defence and appraisal only for people (the largest unmeasured behaviour change); coexisting species relations (two sources for one fact).
-- **Disposition:** Accepted by the owner on 2026-11-19 (#715 6985558474), the recommended option on all eight questions. Not implemented yet: until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands, monsters keep faction hostility (divergence 2.107, INTERIM).
+- **Disposition:** Accepted by the owner on 2026-11-19 (#715 6985558474), the recommended option on all eight questions. Not implemented yet: until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands, monsters keep faction hostility (divergence 2.107, INTERIM). Currency read 2026-12-01 (rpg-designer): the home tile is `home_position`, the power judgement is the one of CONFLICT-03, and the way-of-fighting sentence is added.
 
 ---
 

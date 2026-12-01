@@ -80,3 +80,8 @@ Branch from main 51a6516cf+; no defaulted night or tick; species only through `s
 
 **Lifecycle (T3).** The home tile is durable state: see the ticket's `## Durable state, lifecycle and clocks`.
 
+
+
+## Currency read, 2026-12-01 (rpg-designer 34e5b06b; rpg-planner)
+- F2's dependencies: TCK-20261117-SPLIT-INTELLIGENCE-PY-BELOW-ITS-LINE-CEILINGS is DONE. The legality ceiling and the order against the one power seam and Item 2 stand and are re-read at the code step.
+- "13 direct sites" in this plan is a count of 2026-11-18: today there are 12 call sites by grep (phase.py and combat_rewards.py no longer match). The static test counts them, not the number in this text.

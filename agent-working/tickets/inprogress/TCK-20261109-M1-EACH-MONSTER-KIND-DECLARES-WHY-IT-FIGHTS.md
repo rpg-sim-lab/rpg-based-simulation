@@ -79,8 +79,8 @@ Owner answers, #715 6985558474 (lead-planner, 2026-11-19), the recommended optio
 - Q8 (A): REPLACE. For any pair where either side is a non-people kind, the declared reason is the only hostility source; species_relations keeps people-people pairs only; a load-time check refuses a non-people entry; the monster entries are removed in the same change, each listed in the ticket with its current effect.
 
 ## Durable state, lifecycle and clocks
-- Durable field: a guard's home tile (`guards_place` only), a coordinate on the body.
-- Creation: spawn sets it to the spawn tile; one writer (the spawn path); creation is idempotent across two passes (the same spawn tile).
+- Durable field: none new. A guard reads the body's `navigation.home_position` (written at placement or spawn, milestone 1 item 4 slice 0); a kind that declares `guards_place` declares a home range other than none (content check). (Currency read 2026-12-01: this replaces the earlier home-tile field.)
+- Creation: the home position's own writer (item 4 slice 0), not this item.
 - Update: it never changes; there is no merge and no replace after spawn.
 - Exit and bound: none to exit; it dies with the body, so one per guarding body.
 - Clearing: removed with the entity; no other writer clears it.

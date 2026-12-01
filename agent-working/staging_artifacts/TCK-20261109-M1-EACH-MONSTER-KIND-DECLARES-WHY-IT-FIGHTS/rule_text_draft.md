@@ -10,6 +10,8 @@ date: 2026-11-19
 
 # Final rule text: why each monster kind fights (decision 62)
 
+Superseded by the docs where they differ (currency read 2026-12-01).
+
 ACCEPTED by the owner on 2026-11-19 (#715 6985558474): the recommended option on all eight questions (`owner_batch.md`). The real edits are applied to the docs in the same commit as this file; each section shows the exact before (verbatim at origin/main 51a6516cf) and after. The slime declares no reason (Q4); text for options not chosen is removed.
 
 ## 1. World-rules catalog, `docs/world_rules/capability-progression/conflict-combat.md`

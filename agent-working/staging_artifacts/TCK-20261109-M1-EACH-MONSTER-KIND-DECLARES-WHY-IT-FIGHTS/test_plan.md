@@ -22,6 +22,7 @@ Phase 1 is docs only: no test runs needed. The list below is for the code step (
 - Content load: a kind that declares no reason fails the check or is explicit about it; unknown reason value rejected.
 - Source scans: no production caller passes a defaulted night or tick; no call site outside the extracted hostility module asks the faction question for a monster (pins the 13 sites in investigation.md section 2).
 - Determinism: twin run hash spread 0.
+- (2026-12-01) ALWAYS_FLEES with a non-empty reason list is refused at load; an empty reason list loads and a missing field doesn't; the guard reads `home_position`; an undead passes over a body it doesn't perceive (PERC-02). "Hungry troll or dragonkin" waits on the dragonkin answer.
 
 ## Regression pins to re-read
 `tests/unit/engine/test_wild_creature_regarded_by_appraisal.py`, `test_hungry_wolf_hunts_prey_it_out_bands.py`, COMB-334 and the CONFLICT-03 legality tests, the strict xfail naming M1's single-appraisal child.
