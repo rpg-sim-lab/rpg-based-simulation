@@ -15,15 +15,20 @@ from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.observability.hard_law_monitor import HardLawMonitor, HardLawViolationError
 from src.engine.runtime_status import RuntimeStatus
 
+# A living body at hp -5 trips exactly these two laws (owner answer, #715 7297207030: "Expect both law IDs").
+BOTH_HP_LAWS = {"LAW-HP-NONNEGATIVE", "LAW-ZERO-HP-NOT-ALIVE"}
+
+
 def test_hard_law_monitor_individual_laws():
     # 1. Test LAW-HP-NONNEGATIVE
     e1 = V2EntityBuilder(1).combat(hp=-5, alive=True).build()
     state = AuthoritativeState(tick=1, seed=42, entities={1: e1})
     dirty = DirtySet(combat_entities={1})
     violations = HardLawMonitor.check(state, dirty)
-    assert len(violations) == 1
-    assert violations[0].law_id == "LAW-HP-NONNEGATIVE"
-    assert violations[0].entity_id == 1
+    # A living body at hp -5 breaks two laws, and both are true: negative hp, and alive at hp <= 0 (LAW-ZERO-HP-NOT-ALIVE).
+    assert len(violations) == 2
+    assert {v.law_id for v in violations} == BOTH_HP_LAWS
+    assert {v.entity_id for v in violations} == {1}
 
     # Test that dead entity with negative HP does NOT violate HP law
     e1_dead = V2EntityBuilder(1).combat(hp=-5, alive=False).build()
@@ -96,7 +101,8 @@ def test_observability_modes_and_kernel_integration(request):
 
     # OFF mode should run checks but not fail
     violations = HardLawMonitor.check(state, dirty)
-    assert len(violations) == 1
+    assert len(violations) == 2
+    assert {v.law_id for v in violations} == BOTH_HP_LAWS
 
     # Test Kernel integration under LIGHT mode
     ObservabilityConfig.set_override_mode(ObservabilityMode.LIGHT)
@@ -137,8 +143,9 @@ def test_observability_modes_and_kernel_integration(request):
     mk = MockKernel()
     mk._run_hard_law_checks(dirty)
     # Under LIGHT mode, it should record to status without raising
-    assert len(status.hard_law_violations) == 1
-    assert status.cumulative_violations["LAW-HP-NONNEGATIVE"] == 1
+    assert len(status.hard_law_violations) == 2
+    assert {v.law_id for v in status.hard_law_violations} == BOTH_HP_LAWS
+    assert status.cumulative_violations == {"LAW-HP-NONNEGATIVE": 1, "LAW-ZERO-HP-NOT-ALIVE": 1}
 
     # Under DEBUG mode, it should raise HardLawViolationError
     ObservabilityConfig.set_override_mode(ObservabilityMode.DEBUG)

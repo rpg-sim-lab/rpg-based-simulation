@@ -58,6 +58,20 @@ def _lodger_violations(state: AuthoritativeState, e_id: int, entity: Any) -> Lis
     )]
 
 
+def _zero_hp_alive_violations(e_id: int, entity: Any) -> List[HardLawViolation]:
+    """LAW-ZERO-HP-NOT-ALIVE (ch02: every hit in a tick is judged against the health the body has left, and a body whose health reaches 0 is dead in that tick):
+    a body at hp <= 0 that still reads combat.alive is a death nobody classified (no cause, no record, no reward). Read-only."""
+    if not (entity.combat.alive and entity.combat.hp <= 0):
+        return []
+    return [HardLawViolation(
+        law_id="LAW-ZERO-HP-NOT-ALIVE",
+        entity_id=e_id,
+        severity="ERROR",
+        message=f"Entity {e_id} has hp {entity.combat.hp} but combat.alive is True",
+        details={"hp": entity.combat.hp, "active": entity.lifecycle.active, "has_death_record": entity.lifecycle.death_record is not None},
+    )]
+
+
 class HardLawMonitor:
     """
     Performs lightweight, O(1)-efficient, DirtySet-scoped check execution at the end of each tick.
@@ -95,6 +109,8 @@ class HardLawMonitor:
             entity = state.entities.get(e_id)
             if entity is None:
                 continue
+
+            violations.extend(_zero_hp_alive_violations(e_id, entity))  # LAW-ZERO-HP-NOT-ALIVE: BEFORE the skip below, which would hide an inactive body from it
 
             # Only check if active and alive
             if not entity.lifecycle.active or not entity.combat.alive:
