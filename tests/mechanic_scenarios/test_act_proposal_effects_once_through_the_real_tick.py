@@ -7,7 +7,7 @@ drained (at tick 0 regeneration hides a drain). The expected outcome of every te
 
 K  a landed ATTACK that kills: wear -1.0, HUNT +1 (no stamina: the kill's XP refills an armed body, see the K docstring).   N  a landed non-kill: wear -1.0, quest 0, stamina 5.0 once.   A  AOE_ATTACK that kills: quest +1, stamina 10.0 once.
 R2 attackers 1 and 2, 1 kills, 2 is refused on the dead target: 2 changes nothing (main: -1.0 and +1).
-S1 a ready SKILL lands once.   S2 the same held skill, readiness and stamina refilled, is refused with SKILL_ON_COOLDOWN and costs nothing.   S3 it lands again when the cooldown ends.
+S1 a ready SKILL lands once (hp, cooldown, wear; S1u: the same skill UNARMED, the single stamina drain).   S2 the same held skill, readiness and stamina refilled, is refused with SKILL_ON_COOLDOWN and costs nothing.   S3 it lands again when the cooldown ends.
 C1 a conclusive kill with ENABLE_COMBAT_ENGAGEMENT ON: the attacker learns the opponent once.   C2 memory_update's own write (subjective.time.urgency) is in the final bundle.   C3 a refused swing teaches nothing.
 D  the defender's armour: a landed hit changes its TORSO leather_armor durability by 0.0 on main AND branch (src/core/items.py:53, data/content/world/items.yaml:26).
 AP ALLOCATE_AP spends ONE point and adds ONE attribute point (main: -2/+2 for a 1-point allocation; atk +2 once).  Not emitted by any decision today (text search): a unit-level reachability row.
@@ -65,14 +65,25 @@ def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):
 
 
 def test_S1_a_ready_skill_lands_once(route):
+    """hp, cooldown and wear only. Stamina is NOT asserted for an ARMED user: EvolutionSystem runs on ANY identity update (evolution.py:37) and a skill's identity update is its cooldown, so `evolution_level_set` is set with no XP and
+    the weapon wear makes the stats dirty: any identity update + a stat recalculation refills hp and stamina to max (apply.py:657-690; the same finding as K, own ticket). S1u carries the single drain with an UNARMED user."""
     start = S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True)
+    after = _one_tick([start, S.victim(10, (11.0, 10.0), 1000)], route)
+    a = after.entities[1]
+    assert after.entities[10].combat.hp < 1000, "the skill must land (on main it never did)"
+    assert "power_strike" in a.identity.cooldowns
+    assert a.equipment.durability[EquipSlot.MAIN_HAND] - S.START_DURABILITY == -1.0
+
+
+def test_S1u_the_same_skill_by_an_unarmed_body_lands_once_and_drains_stamina_once(route):
+    """No weapon, so no wear and no dirty stats: no refill. Lands once, the cooldown is set, stamina is spent exactly once (the skill's cost). On main the skill never lands (RED)."""
+    start = S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True, armed=False)
     one_drain = StaminaService.drain_skill(start.stamina, SKILL_REGISTRY["power_strike"].cost)
     after = _one_tick([start, S.victim(10, (11.0, 10.0), 1000)], route)
     a = after.entities[1]
     assert after.entities[10].combat.hp < 1000, "the skill must land (on main it never did)"
     assert "power_strike" in a.identity.cooldowns
     assert S.stamina_spent(after, 1) == one_drain, "stamina drained once"
-    assert a.equipment.durability[EquipSlot.MAIN_HAND] - S.START_DURABILITY == -1.0
 
 
 def _refill(state, eid):
@@ -90,7 +101,7 @@ def test_S2_the_same_skill_again_before_its_cooldown_is_refused_for_the_cooldown
     mid = S.tick(state, route)._state
     hp_mid, wear_mid = mid.entities[10].combat.hp, mid.entities[1].equipment.durability[EquipSlot.MAIN_HAND]
     again = S.tick(_refill(mid, 1), route)._state
-    assert again.entities[10].combat.hp == hp_mid, "refused: no second hit while the cooldown runs"
+    assert again.entities[10].combat.hp >= hp_mid, "refused: no second hit while the cooldown runs (the victim may heal 1 a tick, so no lower hp)"
     assert "SKILL_ON_COOLDOWN" in str(again.entities[1].navigation.last_failure_reason), "refused for the cooldown, not for readiness"
     assert again.entities[1].equipment.durability[EquipSlot.MAIN_HAND] == wear_mid, "no wear for a refused use"
     assert S.stamina_spent(again, 1) == 0.0, "no stamina cost for a refused use"

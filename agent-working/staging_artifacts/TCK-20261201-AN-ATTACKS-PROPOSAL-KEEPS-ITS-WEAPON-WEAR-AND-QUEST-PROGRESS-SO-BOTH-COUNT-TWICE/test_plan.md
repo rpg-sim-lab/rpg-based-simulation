@@ -78,3 +78,10 @@ RED needs a BEHAVIOUR reason; a red by import is "ERROR (import)" and is NOT evi
 | interaction V1 | RED | progress +2 (executed) |
 | interaction I1 | GREEN (preservation) | status kept, progress 3 -> 0, one GLOBAL_PROPOSAL (executed d45eb2bf) |
 | interaction I2 | GREEN (preservation) | damage 39, progress 0, INTERACTION_RESET 1 (executed d45eb2bf) |
+
+## Green-run read (designer 1999b585; green run 3 of 111 non-GREEN: S1 and S2 on both routes; the strip is not the cause)
+| test | on main | on the branch | reason |
+|---|---|---|---|
+| effects S1 (hp, cooldown, wear only; no stamina) | RED | GREEN | the skill never lands on main (`the skill must land`); stamina is not asserted for an armed user: any identity update (a skill's cooldown) + a stat recalculation refills (evolution.py:37, apply.py:657-690) |
+| effects S1u (the same skill UNARMED) | RED | GREEN | main: never lands; branch: lands once, cooldown set, stamina spent exactly the skill's cost (10.0) |
+| effects S2 (`hp >= hp_mid`) | GREEN | GREEN | refused for the cooldown on both; the victim heals 1 a tick, so "no second hit" is hp not lower |

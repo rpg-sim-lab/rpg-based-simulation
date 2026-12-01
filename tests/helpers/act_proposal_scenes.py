@@ -97,11 +97,12 @@ START_STAMINA = 50.0
 START_TICK = 5  # regeneration at tick 0 hides a drain; the strip rows run at state tick 5 as ruled
 
 
-def attacker(eid: int, pos: Tuple[float, float], payload: Dict[str, Any], *, with_skill: bool = False, hp: int = 500, atk: int = 10, stamina: float = START_STAMINA, quest_target: str = "goblin") -> Any:
+def attacker(eid: int, pos: Tuple[float, float], payload: Dict[str, Any], *, with_skill: bool = False, hp: int = 500, atk: int = 10, stamina: float = START_STAMINA, quest_target: str = "goblin", armed: bool = True) -> Any:
     b = (V2EntityBuilder(eid).kind("hero").location(*pos).identity(faction=Faction.HERO_GUILD)
          .combat(hp=hp, max_hp=500, atk=atk, def_stat=5, readiness=100.0, attack_range=1).lifecycle(active=True).stamina(current=stamina)
-         .equipment(slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: START_DURABILITY})
          .task(work_kind="ENTITY_ACT", payload=payload))
+    if armed:
+        b = b.equipment(slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: START_DURABILITY})
     if with_skill:
         b = b.identity(learned_skills={"power_strike"})
     quest = QuestState(id="hunt_goblins", kind=ProjectKind.QUEST, status=ProjectStatus.ACTIVE, created_tick=0, quest_kind=QuestKind.HUNT, quest_status=QuestStatus.ACTIVE,
