@@ -46,6 +46,8 @@ class TrustBoundaryPhase:
         - navigation intent
         - interaction progress
         - non-authoritative resource transfer intent
+    (except an ENTITY_ACT proposal's: Kernel._phase_resolution reduces it with `strip_act_proposal`, before this phase, to its task, navigation and an interaction without progress, and
+    no resource transfer)
 
     But workers are not allowed to directly mutate authoritative world state,
     such as:
@@ -74,6 +76,7 @@ class TrustBoundaryPhase:
             - EntityUpdate.navigation as intent
             - EntityUpdate.interaction as progress proposal
             - ResourceTransferIntent, except blocked reward/tax kinds
+          (an ENTITY_ACT proposal arrives here already reduced: see ACT_PROPOSAL_KEPT_FIELDS)
             - QuestUpdate.progress_delta, but not direct status_set
 
         Stripped from raw workers:
