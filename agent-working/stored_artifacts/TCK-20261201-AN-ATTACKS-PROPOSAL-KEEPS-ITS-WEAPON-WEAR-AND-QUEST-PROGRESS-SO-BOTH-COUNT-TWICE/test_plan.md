@@ -44,7 +44,7 @@ FINAL (2026-12-01): `lodged_in_set` KEPT; row E stays a BLOCKER and both consume
 RED needs a BEHAVIOUR reason; a red by import is "ERROR (import)" and is NOT evidence for its row. A GREEN where RED is listed, a RED where GREEN is listed, or a RED for another reason = STOP to rpg-planner (not an edit).
 | test | on main | reason |
 |---|---|---|
-| tests/unit/pipeline/test_trust_boundary_act_allowlist.py (all, 6 + one per non-kept field) | ERROR (import) | `strip_act_proposal`, `ACT_PROPOSAL_KEPT_FIELDS` do not exist; counted as nothing |
+| tests/unit/engine/test_trust_boundary_act_allowlist.py (all, 6 + one per non-kept field) | ERROR (import) | `strip_act_proposal`, `ACT_PROPOSAL_KEPT_FIELDS` do not exist; counted as nothing |
 | interaction file: mutant a, b, c, d | ERROR (AttributeError on `trust.strip_act_proposal`) | the module attribute does not exist; counted as nothing |
 | origin file (a) strip called for the ACT body only (ACT, MOVE and a newborn BRAIN body, threads) | ERROR (AttributeError on monkeypatch) | same; not counted |
 | origin file (b) owed grief write kept | GREEN (preservation) | there is no strip on main; the kernel's write is drained as today |
@@ -85,3 +85,5 @@ RED needs a BEHAVIOUR reason; a red by import is "ERROR (import)" and is NOT evi
 | effects S1 (hp, cooldown, wear only; no stamina) | RED | GREEN | the skill never lands on main (`the skill must land`); stamina is not asserted for an armed user: any identity update (a skill's cooldown) + a stat recalculation refills (evolution.py:37, apply.py:657-690) |
 | effects S1u (the same skill UNARMED) | RED | GREEN | main: never lands; branch: lands once, cooldown set, stamina spent exactly the skill's cost (10.0) |
 | effects S2 (`hp >= hp_mid`) | GREEN | GREEN | refused for the cooldown on both; the victim heals 1 a tick, so "no second hit" is hp not lower |
+
+Moved at close (written at the move, 2026-12-01): the allowlist unit test id tests/unit/pipeline/test_trust_boundary_act_allowlist.py is now tests/unit/engine/test_trust_boundary_act_allowlist.py (a new tests/unit/pipeline directory was in no CI job path list, so tests/tools/test_ci_workflow_test_coverage.py failed; content unchanged, R100).

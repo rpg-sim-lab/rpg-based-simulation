@@ -12,7 +12,7 @@ tags: [combat]
 # Kept / dropped table, one row per EntityUpdate field (written before any src; INSPECTED, nothing run)
 
 Source: the class `EntityUpdate` (src/core/updates.py:257-299 on main 8e7dee82a), 31 fields, in declaration order. The rule is an ALLOWLIST computed from `dataclasses.fields(EntityUpdate)`: the function
-builds the result from the kept fields only, so a field added to EntityUpdate later comes back as its default unless it is listed (the unit file `tests/unit/pipeline/test_trust_boundary_act_allowlist.py` sets every
+builds the result from the kept fields only, so a field added to EntityUpdate later comes back as its default unless it is listed (the unit file `tests/unit/engine/test_trust_boundary_act_allowlist.py` sets every
 non-kept field to a sentinel and requires the default back). Applied to an ENTITY_ACT proposal only: the result whose `work_id == packet_work_id(tick, entity_id, "ENTITY_ACT")`, through `trust.authoritative_result_update(result, tick)`, the kernel's one line in `Kernel._phase_resolution`.
 The FINAL ALLOWLIST (plan.md CURRENT RULE): `entity_id`, `task`, `navigation` (with `lodged_in_set`), `interaction` with `progress_delta=0`, `resource_transfers=[]`, nothing else.
 
