@@ -8007,6 +8007,24 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
+  ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
+  title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
+    together take its last hp
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/core/update_models/combat.py, src/engine/combat.py, src/engine/patches.py,
+    src/engine/movement.py, src/systems/lifecycle_systems/lifecycle.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON.md
   ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
   title: A body that enters the world mid-run can be placed outside the world, or
@@ -8149,21 +8167,6 @@
   - delivery
   - ai
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
-  ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
-  title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
-    together take its last hp
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-30'
-  related_code_areas:
-  - src/core/update_models/combat.py, src/engine/combat.py, src/engine/patches.py,
-    src/engine/movement.py, src/systems/lifecycle_systems/lifecycle.py
-  artifact_files: []
-  tags:
-  - combat
-  - lifecycle
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-BODY-FLEEING-ONE-HOSTILE-DOES-NOT-COUNT-A-STILL-ONE-WHEN-CHOOSING-ITS-DIRECTION.md
   ticket_id: TCK-20261130-A-BODY-FLEEING-ONE-HOSTILE-DOES-NOT-COUNT-A-STILL-ONE-WHEN-CHOOSING-ITS-DIRECTION
   title: While fleeing one predator, a body doesn't count a still one in range when
@@ -8176,6 +8179,21 @@
   artifact_files: []
   tags:
   - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN.md
+  ticket_id: TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN
+  title: A dead body left above 0 hp heals and reads combat.alive True again, with
+    its death record still set
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/apply.py, src/engine/natural_healing.py, src/engine/town_resolution.py,
+    src/engine/evolution.py
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-HELD-TARGET-ENDS-UNPERCEIVED-AFTER-IT-HIT-THE-SUBJECT-BECAUSE-THE-TWO-QUERIES-DISAGREE.md
   ticket_id: TCK-20261130-A-HELD-TARGET-ENDS-UNPERCEIVED-AFTER-IT-HIT-THE-SUBJECT-BECAUSE-THE-TWO-QUERIES-DISAGREE
@@ -8216,6 +8234,20 @@
   artifact_files: []
   tags:
   - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE.md
+  ticket_id: TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE
+  title: An old-age death sets active False and a death record but leaves combat.alive
+    True
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/systems/lifecycle_systems/lifecycle.py, src/engine/apply.py
+  artifact_files: []
+  tags:
+  - combat
+  - lifecycle
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT.md
   ticket_id: TCK-20261130-COMING-FOR-ME-READS-ONE-CLOSING-STEP-AS-INTENT
@@ -8286,6 +8318,18 @@
   artifact_files: []
   tags:
   - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK.md
+  ticket_id: TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK
+  title: Two navigation-tracking tests fail only after the engine and architecture
+    chunk in one process, on main too
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md
   ticket_id: TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN

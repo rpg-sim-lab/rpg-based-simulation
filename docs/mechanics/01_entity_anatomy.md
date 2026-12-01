@@ -118,6 +118,7 @@ A death records exactly one `death_reason`: the first cause, in declared pipelin
 - If a combat outcome alone reached 0 HP (`KILL` or terminal `DEFEAT`), its classification stands (`COMBAT` or `DEFEAT`). Same-tick hazard drain applied afterwards is recorded as an exposure event, not as a cause of the death.
 - If combat damage alone did not reach 0 HP and hazard drain then did, the death records `HAZARD`. The earlier combat damage stays traceable through its own events as part of the accumulated condition.
 - Hazard drain can cause death only where `EnvironmentService.calculate_hazard_drain()` returns a nonzero drain after the subject's immunities.
+- Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause, including a movement-phase opportunity attack after a non-lethal actions-phase hit (`DEFEAT`, one reward to that group's primary attacker; `intentional_divergences.md` §2.255).
 Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). Declared by `TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND`.
 
 ### Death Record (Typed, Durable)

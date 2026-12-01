@@ -143,11 +143,11 @@ def test_invariant_no_step_with_an_engaged_adjacent_hostile_on_a_tick_without_a_
             decided.add((entity.id, kernel_ref["k"].state.tick))
         return r
 
-    def move(state_or_context, entity, target_pos, mode=MovementMode.WANDER):
+    def move(state_or_context, entity, target_pos, mode=MovementMode.WANDER, **kwargs):
         tick = kernel_ref["k"].state.tick
         if is_step_without_a_decision(entity, (entity.id, tick) in decided, state_or_context.entities):
             violations.append((tick, entity.id))
-        return orig_move(state_or_context, entity, target_pos, mode=mode)
+        return orig_move(state_or_context, entity, target_pos, mode=mode, **kwargs)
 
     TacticalDecisionSystem.evaluate_entity_intent = staticmethod(decide)
     MovementSystem.resolve_move = staticmethod(move)

@@ -5154,3 +5154,13 @@
   test_path: tests/unit/movement/test_body_killed_this_tick_does_not_move.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.231.
   support_boundary: "Movement phase only: the designer law (a body whose death is resolved in a tick takes no further action in that tick) is not yet enforced in the other later phases, listed and tagged in 2.231. KILL_REWARD is not deduplicated at apply."
+- id: COMB-363
+  text: "TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP: the opportunity attack of a mover's step is judged against the mover's body with its merged update applied (two hits only lethal together end it as one DEFEAT, one reward to the group's primary attacker), and a hostile its merged updates already left dead (live within the movement pass) strikes nobody; LAW-ZERO-HP-NOT-ALIVE flags hp <= 0 with combat.alive."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/pipeline_phases/movement.py (_applied_this_tick, dead_this_tick), src/engine/movement.py (resolve_move defender and dead_this_tick, the opportunity block), src/observability/hard_law_monitor.py (LAW-ZERO-HP-NOT-ALIVE)."
+  proof_type: regression
+  test_path: tests/unit/movement/test_opportunity_hit_resolves_on_the_sliding_hp.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.255.
+  support_boundary: "Only the movement phase's opportunity group; the felt-lethal hold, evasive style and navigation read the tick-start mover. A dead body left at hp above 0 healing back to alive is its own ticket."
