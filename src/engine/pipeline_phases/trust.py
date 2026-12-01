@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from src.core.updates import (
+    EntityUpdate,
     NavigationUpdate,
     QuestUpdate,
     RejectionEvent,
@@ -12,6 +13,21 @@ from src.core.updates import (
 
 if TYPE_CHECKING:
     from src.core.updates import StateUpdate
+
+# An ENTITY_ACT work item runs `execute_action` twice: as a PROPOSAL on the tick-start state (the worker's result) and again in the routing on the sliding state. What the proposal kept was
+# counted twice (weapon wear, quest steps, stamina, learning, a service's transfers). The proposal keeps ONLY these fields; every other field of EntityUpdate comes back as its declared default,
+# so a field added to EntityUpdate later is dropped unless it is listed here. The kernel makes the one call (Kernel._phase_resolution), for a result of an ENTITY_ACT work item only.
+ACT_PROPOSAL_KEPT_FIELDS = frozenset({"entity_id", "task", "navigation", "interaction"})
+
+
+def strip_act_proposal(update: EntityUpdate) -> EntityUpdate:
+    """The ENTITY_ACT proposal reduced to its allowlist: the task (which keeps a blocked actor cleaned and rejected), the navigation (a swing waiting for readiness shows its failure reason through it;
+    a bed claim's `lodged_in_set` stays), the interaction with its progress removed (`progress_delta=0.0`; target, kind and reset stay, so actor_validity still resets a blocked gatherer and the compactor
+    does not prune an empty one) and nothing else (`resource_transfers` is `[]`). The routing makes the act's real effects once."""
+    kept = {name: getattr(update, name) for name in ACT_PROPOSAL_KEPT_FIELDS}
+    if kept["interaction"] is not None:
+        kept["interaction"] = replace(kept["interaction"], progress_delta=0.0)
+    return EntityUpdate(**kept)
 
 
 class TrustBoundaryPhase:

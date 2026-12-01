@@ -599,6 +599,8 @@ class Kernel:
         from src.core.updates import StateUpdate, EntityUpdate
         from src.core.protocol_validator import ProtocolViolationError
         from src.engine.pipeline import AuthoritativeApplyPipeline
+        from src.engine.pipeline_phases import trust
+        from src.core.work import packet_work_id
         self._final_results.sort(key=ConcurrencyLaw.commit_key)
         
         entity_updates: Dict[int, EntityUpdate] = {}
@@ -616,7 +618,9 @@ class Kernel:
                 raise ProtocolViolationError(f"Duplicate authoritative result for entity {res.entity_id}")
             
             if res.status == ResultStatus.SUCCESS:
-                entity_updates[res.entity_id] = res.update
+                # An ENTITY_ACT result is a PROPOSAL (the routing runs the act again): it keeps only its allowlist. The strip is here, before the kernel's own grief write below, so that write is never stripped.
+                is_act_proposal = res.work_id == packet_work_id(self._state.tick, res.entity_id, "ENTITY_ACT")
+                entity_updates[res.entity_id] = trust.strip_act_proposal(res.update) if is_act_proposal else res.update
             else:
                 entity_updates[res.entity_id] = EntityUpdate(entity_id=res.entity_id)
 
