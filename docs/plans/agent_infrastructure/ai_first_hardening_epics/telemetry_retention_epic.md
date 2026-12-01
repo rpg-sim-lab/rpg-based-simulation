@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
@@ -8,6 +8,8 @@ tags: [ai, agent-monitoring, data-quality]
 ---
 
 # Epic Plan — Telemetry & Retention
+
+> **Historical (2026-12-01).** M1 was superseded before work began; M2 shipped (`TCK-20260904-ARTIFACT-RETENTION-CLASSIFICATION`, `docs/guidelines/artifact_retention_classification.md`); M3 shipped (`TCK-20260904-OWNERSHIP-LIFECYCLE-DOC`, `docs/guidelines/subsystem_ownership_lifecycle.md`).
 
 **Tracking ticket**: not yet created (planning stage — detail plan and milestones only).
 **Source**: `AI_FIRST_ENGINEERING_NEXT_EVOLUTION_PROPOSAL` Rev.3, Bucket A / Horizon 1 item

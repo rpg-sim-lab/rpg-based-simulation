@@ -2281,7 +2281,7 @@
 - type: doc
   path: docs/plans/agent_infrastructure/ai_first_hardening_epics/agent_evaluation_foundation_experiment.md
   title: Experiment Specification — Agent Evaluation Foundation
-  status: active
+  status: historical
   layer: ai
   authority: P1
   audience: agent
@@ -2312,7 +2312,7 @@
 - type: doc
   path: docs/plans/agent_infrastructure/ai_first_hardening_epics/standalone_items.md
   title: Standalone Items — Horizon 0 &amp; Horizon 2
-  status: active
+  status: historical
   layer: ai
   authority: P1
   audience: agent
@@ -2335,7 +2335,7 @@
 - type: doc
   path: docs/plans/agent_infrastructure/ai_first_hardening_epics/telemetry_retention_epic.md
   title: Epic Plan — Telemetry & Retention
-  status: active
+  status: historical
   layer: observability
   authority: P1
   audience: agent
@@ -5817,7 +5817,7 @@
 - type: doc
   path: docs/plans/agent_infrastructure/github_delivery_process/plan.md
   title: GitHub Delivery Process — epic plan
-  status: active
+  status: historical
   layer: ai
   authority: P2
   audience: agent
@@ -8006,6 +8006,23 @@
   - world
   - content
   last_verified: '2026-10-09'
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261201-PLAN-AND-PARKED-EPIC-STATUS-MATCHES-WHAT-SHIPPED.md
+  ticket_id: TCK-20261201-PLAN-AND-PARKED-EPIC-STATUS-MATCHES-WHAT-SHIPPED
+  title: Agent-working plan files, parked epics and paused epics carry the status
+    their own records already state
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-01'
+  related_code_areas:
+  - tools/agent-monitoring/epic_staleness_check.py (read only)
+  - tools/gate_checks/planning_doc_staleness_check.py (read only)
+  artifact_files: []
+  tags:
+  - ai
+  - documentation
+  - governance
+  - planning
 - type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
   ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
@@ -15515,7 +15532,21 @@
   - testing
   - determinism
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261027-SESSION-ROUTE-OTHERS-OWNS-BEAT-CATCHALL-ROUTE.md
+  path: agent-working/tickets/todos/TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER.md
+  ticket_id: TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER
+  title: The Bible's "Hungry halves cognitive capacity" law may have no live producer
+  tier: standard
+  ticket_type: bug
+  date: '2026-10-27'
+  related_code_areas:
+  - src/strategy/cognition_capacity.py, src/strategy/capacity.py
+  - src/systems/strategic_systems/intelligence.py (around L1827, and L1610 for u24's
+    ticket)
+  - src/engine/starvation.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261027-SESSION-ROUTE-OTHERS-OWNS-BEAT-CATCHALL-ROUTE.md
   ticket_id: TCK-20261027-SESSION-ROUTE-OTHERS-OWNS-BEAT-CATCHALL-ROUTE
   title: '`route --from <domain>`: another domain''s `owns` claim should beat the
     asking domain''s catch-all `tools/**` route'
@@ -15530,20 +15561,6 @@
   tags:
   - ai
   - governance
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER.md
-  ticket_id: TCK-20261027-HUNGER-CAPACITY-DERIVATION-HAS-NO-LIVE-CALLER
-  title: The Bible's "Hungry halves cognitive capacity" law may have no live producer
-  tier: standard
-  ticket_type: bug
-  date: '2026-10-27'
-  related_code_areas:
-  - src/strategy/cognition_capacity.py, src/strategy/capacity.py
-  - src/systems/strategic_systems/intelligence.py (around L1827, and L1610 for u24's
-    ticket)
-  - src/engine/starvation.py
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261027-WORLD-COMPOSITION-AUTHORED-FIELDS-SILENTLY-IGNORED.md
   ticket_id: TCK-20261027-WORLD-COMPOSITION-AUTHORED-FIELDS-SILENTLY-IGNORED

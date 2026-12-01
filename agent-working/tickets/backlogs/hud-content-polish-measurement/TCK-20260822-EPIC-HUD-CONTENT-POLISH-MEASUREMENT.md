@@ -16,7 +16,7 @@ Cross-panel consistency pass plus the first real measurement against M1's baseli
 `docs/plans/hud_delivery_roadmap.md`, revised)
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 epic
@@ -115,6 +115,7 @@ None.
 - Where the measurement result gets stored durably (a new `docs/` doc, a `agent-working/stored_artifacts/` entry,
   something else) is not decided here — worth resolving at this epic's own Scope phase once child tickets
   are broken out, not assumed now.
+- BLOCKED (2026-12-01): parked by the owner on 2026-10-14; see `PARKED.md` in this folder.
 
 ## Implementation Notes
 

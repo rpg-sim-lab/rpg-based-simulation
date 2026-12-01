@@ -16,7 +16,7 @@ One real end-to-end entity-investigation workflow through Sidebar/InspectPanel/E
 only M1's thin foundation — gated on M1 (M2 of `docs/plans/hud_delivery_roadmap.md`, revised)
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 epic
@@ -120,6 +120,7 @@ None.
 - Whether `EntityList.tsx`'s search/filter needs client-side or server-side filtering at the ~10,000-entity
   target scale is not resolved here — worth a real measurement once M1's metrics rubric exists to test
   against, rather than assumed.
+- BLOCKED (2026-12-01): parked by the owner on 2026-10-14; see `PARKED.md` in this folder.
 
 ## Implementation Notes
 

@@ -9,7 +9,7 @@ tags: [ai, audit, governance, delivery, planning]
 
 # AI-First SDLC: Decision Summary and Evidence Refresh
 
-Status: proposal, nothing implemented. It summarises `AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md`, written at `1f749c1aa` and revised in Round 2 on 2026-10-31. Numbers here were re-measured at `ba7aa11bd` from host ubuntu on 2026-10-30. W44 is partial: it holds only rows already on main, and the week runs to 11-01.
+Status (2026-12-01): Phase 0 and the safe slice of Phase 1 have shipped (7 done tickets: six `TCK-20261031-SDLC-*` and `TCK-20261115-SDLC-BASELINE-TAG-RULESET`). The owner's decisions are in `SDLC_DECISION_RECORD.md`, which wins over this summary. The rest of this document is the proposal as written. It summarises `AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md`, written at `1f749c1aa` and revised in Round 2 on 2026-10-31. Numbers here were re-measured at `ba7aa11bd` from host ubuntu on 2026-10-30. W44 is partial: it holds only rows already on main, and the week runs to 11-01.
 
 **How far to trust this.** The plan's citations do not cover an operating model like this one (about 20 long-lived seats, two hosts, one owner), and no experiment has tested the proposed design. The one experiment run, E1, read the current system's history. Some sources were read second-hand, because arxiv and openai were blocked from the host (plan §7).
 

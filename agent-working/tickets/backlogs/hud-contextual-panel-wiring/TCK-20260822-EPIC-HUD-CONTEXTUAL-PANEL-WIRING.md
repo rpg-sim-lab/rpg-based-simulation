@@ -17,7 +17,7 @@ Extract the chassis pieces the M2 vertical slice proved needed, then migrate the
 (M3 of `docs/plans/hud_delivery_roadmap.md`, revised)
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 epic
@@ -120,6 +120,7 @@ None.
 - Whether Half 1 extracts anything beyond M1's original thin pieces at all is a genuinely open outcome —
   it's possible M2's slice proves the thin foundation was already sufficient, in which case Half 1 is
   a no-op and this epic is really just Half 2 (migration).
+- BLOCKED (2026-12-01): parked by the owner on 2026-10-14; see `PARKED.md` in this folder.
 
 ## Implementation Notes
 

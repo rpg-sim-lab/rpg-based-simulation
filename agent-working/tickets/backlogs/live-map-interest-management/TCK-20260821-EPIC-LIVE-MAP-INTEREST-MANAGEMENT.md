@@ -15,7 +15,7 @@ tags: [architecture, performance]
 Server-side spatial broadcast filtering (Area of Interest) for the live map, at real scale — gated on M1
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 epic
@@ -110,6 +110,7 @@ None.
 - Whether this epic's filtering interacts with the minimap's existing display (which currently shows a
   full-world overview even when spectating, per `GameCanvas.tsx`) is unresolved — a real product question
   about whether the minimap should also become filtered, not assumed either way here.
+- BLOCKED (2026-12-01): parked by the owner on 2026-10-14; see `PARKED.md` in this folder.
 
 ## Implementation Notes
 
