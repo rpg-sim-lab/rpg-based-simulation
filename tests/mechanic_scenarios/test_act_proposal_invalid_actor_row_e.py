@@ -24,7 +24,7 @@ def _only_rejection(rec: S.Recorder, body_id: int) -> None:
 
 
 def test_E_stunned_attack_on_a_would_be_kill_leaves_no_wear_no_quest_no_stamina_no_cooldown_no_learning(route, monkeypatch):
-    """The victim is at 1 hp, so a proposal that ran would be a kill: the quest and learning asserts are not vacuous."""
+    """PRESERVATION (GREEN on main, with its reason): `execute_attack` calls `verify_attack_legality`, which refuses a stunned attacker (legality.py:280) on the worker's view, so the PROPOSAL itself is refused and carries nothing to leak. The victim is at 1 hp so a proposal that ran would be a kill. The row that shows row E biting is the killed-in-the-pass case and the stunned ALLOCATE_AP below."""
     rec = S.Recorder().install(monkeypatch)
     hero = S.tuples(S.stunned(S.attacker(1, (10.0, 10.0), {"action": "ATTACK", "target_id": 10})))
     state = S.combat_state([hero, S.victim(10, (11.0, 10.0), 1)], combat_learning=True)
@@ -100,3 +100,15 @@ def test_E_stunned_work_at_its_paying_tick_pays_no_wage(route, monkeypatch):
     assert after.entities[body.id].inventory.gold == 200, "no wage"
     assert not rec.accepted_for(body.id)
     _only_rejection(rec, body.id)
+
+
+def test_E_stunned_allocate_ap_spends_no_point_and_adds_no_attribute(route, monkeypatch):
+    """ALLOCATE_AP has no stun check and actor_validity cleans neither identity nor attributes, so on main a stunned body's proposal still spends a point and adds strength (by reading: unspent 3 -> 2, strength +1, one GLOBAL_PROPOSAL). Branch: unspent 3, strength +0."""
+    rec = S.Recorder().install(monkeypatch)
+    hero = S.tuples(S.stunned(S.attacker(1, (10.0, 10.0), {"action": "ALLOCATE_AP", "attribute": "strength", "amount": 1})))
+    hero = replace(hero, identity=replace(hero.identity, unspent_ap=3))
+    str0 = hero.attributes.strength
+    after = S.tick(S.combat_state([hero]), route)._state
+    a = after.entities[1]
+    assert (a.identity.unspent_ap, a.attributes.strength - str0) == (3, 0)  # main (2, 1)
+    _only_rejection(rec, 1)

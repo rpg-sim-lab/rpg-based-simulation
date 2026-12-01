@@ -5,7 +5,7 @@ main (executed on bb1e4a661: weapon wear -2.0 and HUNT quest +2 for a kill; a SK
 route (worker_logic.default_simulation_worker). The state is at tick 5 and every body starts at stamina 50.0; an idle control body (id 99) regenerates identically, so `control - actor` is what the act
 drained (at tick 0 regeneration hides a drain). The expected outcome of every test on main, with the reason, is in test_plan.md ("Expected outcome on main").
 
-K  a landed ATTACK that kills: wear -1.0, HUNT +1, stamina 5.0 once.   N  a landed non-kill: wear -1.0, quest 0, stamina 5.0 once.   A  AOE_ATTACK that kills: quest +1, stamina 10.0 once.
+K  a landed ATTACK that kills: wear -1.0, HUNT +1 (no stamina: the kill's XP refills an armed body, see the K docstring).   N  a landed non-kill: wear -1.0, quest 0, stamina 5.0 once.   A  AOE_ATTACK that kills: quest +1, stamina 10.0 once.
 R2 attackers 1 and 2, 1 kills, 2 is refused on the dead target: 2 changes nothing (main: -1.0 and +1).
 S1 a ready SKILL lands once.   S2 the same held skill, readiness and stamina refilled, is refused with SKILL_ON_COOLDOWN and costs nothing.   S3 it lands again when the cooldown ends.
 C1 a conclusive kill with ENABLE_COMBAT_ENGAGEMENT ON: the attacker learns the opponent once.   C2 memory_update's own write (subjective.time.urgency) is in the final bundle.   C3 a refused swing teaches nothing.
@@ -33,11 +33,12 @@ def _one_tick(entities, route, **kw):
     return S.tick(S.combat_state(entities, **kw), route)._state
 
 
-def test_K_a_killing_attack_wears_the_weapon_once_advances_the_hunt_once_and_drains_stamina_once(route):
+def test_K_a_killing_attack_wears_the_weapon_once_and_advances_the_hunt_once(route):
+    """Stamina is NOT asserted here: the kill's XP refills an armed body's hp and stamina to max (apply.py:657-690: stats dirty from the weapon wear and `evolution_level_set` set on every XP gain, evolution.py:121), a finding about main with its own repro and ticket. N, A and R2 carry the drain."""
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route)
     wear, quest = S.wear_and_quest(after, 1)
     assert after.entities[10].combat.alive is False or 10 not in after.entities, "the row needs a kill"
-    assert (wear - S.START_DURABILITY, quest, S.stamina_spent(after, 1)) == (-1.0, 1.0, 5.0)  # one tuple so every part shows in the message; main (-2.0, 2.0, 10.0)
+    assert (wear - S.START_DURABILITY, quest) == (-1.0, 1.0)  # one tuple so every part shows in the message; main (-2.0, 2.0)
 
 
 def test_N_a_landed_non_kill_wears_the_weapon_once_and_advances_no_quest(route):
@@ -115,11 +116,19 @@ def test_C1_a_conclusive_kill_teaches_the_attacker_once(route):
     assert S.opponent_samples(after, 1, 10) == 1, "main learns it twice: the proposal's bundle and the routing's"
 
 
+def _with_deadline(body):
+    """A deadline on the attacker so `calculate_urgencies` has something to write: at state tick 5, expiry 50, urgency = 1.0 - (45 / 100) * 0.9 = 0.595 (domains/time/service.py); `{}` without it."""
+    from src.core.cognition import DeadlineEntry
+
+    time = replace(body.cognition.subjective.time, deadlines={"d": DeadlineEntry(target_id="d", expiry_tick=50)})
+    return replace(body, cognition=replace(body.cognition, subjective=replace(body.cognition.subjective, time=time)))
+
+
 def test_C2_memory_updates_own_write_survives_the_combat_learning_bundle(route):
     """ENABLE_MEMORY_UPDATE defaults OFF, so it is ON in both runs. memory_update (runs first) read-through-merges the staged bundle and writes `subjective.time.urgency`; the routing then sets the
     combat-learning bundle. With the proposal's bundle gone the final urgency must equal the learning-OFF run's. The urgency must also have CHANGED from its start, else the row is NOT PRODUCED."""
     def run(learning):
-        state = S.combat_state([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], combat_learning=learning, memory_update=True)
+        state = S.combat_state([_with_deadline(S.attacker(1, (10.0, 10.0), ATK)), S.victim(10, (11.0, 10.0), 1)], combat_learning=learning, memory_update=True)
         before = state.entities[1].cognition.subjective.time.urgency
         return before, S.tick(state, route)._state.entities[1].cognition.subjective.time.urgency
 

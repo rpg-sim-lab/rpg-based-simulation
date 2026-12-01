@@ -74,13 +74,20 @@ def test_REPAIR_is_charged_once(route, monkeypatch):
 
 
 def test_S1_SELL_is_one_sale_made_by_the_routing_alone(route, monkeypatch):
-    """S1: the strip leaves the sale to the routing: one intent, accepted, gold +25, three units out, shop -27/+3 (on main the surviving copy was the PROPOSAL's)."""
+    """S1: the strip leaves the sale to the routing: one intent, accepted, three units out, the shop paying 3p and the seller receiving 3p less the place tax. The price is read from the state (the test registry
+    prices iron_ore at 1, the catalog at 12 -> 9 in the executed repro): p and the tax are read before the tick and p again after it (a price that moved mid-test is a failure of its own)."""
+    from src.engine.place_tax import tax_on
+    from src.engine.shop import shop_price
+
     st, bid, eid = S.service_scene("shop", "SELL", items=[stack("iron_ore", 3)])
+    p = shop_price(st, st.buildings[bid], "iron_ore", is_buy=False)
+    tax = tax_on(st, st.buildings[bid], 3 * p)[1]
     rec, after = _run(st, route, monkeypatch)
     _one_delivery(rec, eid, "SELL")
     b = after.entities[eid]
-    assert (b.inventory.gold - 200, _units(b) - 3) == (25, -3)
-    assert (after.buildings[bid].inventory.gold - st.buildings[bid].inventory.gold, _units(after.buildings[bid]) - _units(st.buildings[bid])) == (-27, 3)
+    assert (b.inventory.gold - 200, _units(b) - 3) == (3 * p - tax, -3)
+    assert (after.buildings[bid].inventory.gold - st.buildings[bid].inventory.gold, _units(after.buildings[bid]) - _units(st.buildings[bid])) == (-3 * p, 3)
+    assert shop_price(after, after.buildings[bid], "iron_ore", is_buy=False) == p
 
 
 def test_WORK_at_its_paying_tick_pays_one_wage_with_no_refused_copy(route, monkeypatch):

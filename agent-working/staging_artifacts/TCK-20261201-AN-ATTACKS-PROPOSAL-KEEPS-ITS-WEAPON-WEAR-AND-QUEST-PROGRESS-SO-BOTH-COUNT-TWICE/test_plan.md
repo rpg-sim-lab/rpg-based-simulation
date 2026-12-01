@@ -48,7 +48,7 @@ RED needs a BEHAVIOUR reason; a red by import is "ERROR (import)" and is NOT evi
 | interaction file: mutant a, b, c, d | ERROR (AttributeError on `trust.strip_act_proposal`) | the module attribute does not exist; counted as nothing |
 | origin file (a) strip called for the ACT body only (ACT, MOVE and a newborn BRAIN body, threads) | ERROR (AttributeError on monkeypatch) | same; not counted |
 | origin file (b) owed grief write kept | GREEN (preservation) | there is no strip on main; the kernel's write is drained as today |
-| effects K | RED | wear -2.0, quest +2, stamina 10.0 (the proposal's equipment, quest and stamina_update are kept, executed 79ec3982) |
+| effects K | RED | wear -2.0, quest +2 (executed, red-first run a3976ba1); stamina is NOT asserted: an armed body's kill refills hp and stamina to max (apply.py:657-690, a finding about main with its own repro) |
 | effects N | RED | wear -2.0, stamina 10.0 |
 | effects A (AOE) | RED | quest +2 (executed), stamina 20.0 by reading (execute_aoe_attack drains 10.0 on the own id twice) |
 | effects R2 | RED | attacker 2 (refused on the dead target) keeps the proposal's wear -1.0 and quest +1 (executed a682d997 R2 row) |
@@ -56,11 +56,12 @@ RED needs a BEHAVIOUR reason; a red by import is "ERROR (import)" and is NOT evi
 | effects S2 | GREEN by reading | with the cooldown set by the first use, the second use is refused for the cooldown on main too (SKILL_ON_COOLDOWN); a RED here = STOP |
 | effects S3 | RED | the skill never lands: hits == [] where [1, 4] is expected (ready again at state tick 5 + 3 = 8; skill_actions.py:48,104-110) |
 | effects C1 | RED | the attacker learns the opponent twice (samples 2): the proposal's bundle and the routing's |
-| effects C2 | GREEN by reading | urgency only (ENABLE_MEMORY_UPDATE ON in both runs, the urgency must have changed else NOT PRODUCED); memory_update read-through-merges whatever bundle is staged, so the learning-ON urgency equals the learning-OFF run; the opponent count is C1's. A RED = STOP |
+| effects C2 | GREEN by reading (deadline staged: urgency 0.595 at state tick 5, {} before) | urgency only (ENABLE_MEMORY_UPDATE ON in both runs, the urgency must have changed else NOT PRODUCED); memory_update read-through-merges whatever bundle is staged, so the learning-ON urgency equals the learning-OFF run; the opponent count is C1's. A RED = STOP |
 | effects C3 | RED | the refused attacker's proposal ran on the tick-start state where the victim was alive and a conclusive kill taught a win that did not happen (samples 1) |
 | effects D | GREEN (preservation) | executed d: delta 0.0 per slot on main with a landed hit; leather_armor TORSO (src/core/items.py:53) |
 | effects AP | RED | unspent_ap 1 and strength +2 (the proposal's summed deltas); atk is reported, not asserted (a derived-stat recalculation can overwrite the delta, apply.py:645-690) |
-| row E stunned ATTACK (would-be kill) | RED | actor_validity cleans task, navigation, transfers, interaction and combat but not equipment, quest, stamina_update, identity or cognition: wear -1.0, quest +1, stamina 5.0, learning kept |
+| row E stunned ATTACK (would-be kill) | GREEN (preservation) | `execute_attack` calls `verify_attack_legality`, which refuses a stunned attacker (legality.py:280) on the worker's view, so the PROPOSAL itself is refused and carries nothing to leak (red-first run: GREEN) |
+| row E stunned ALLOCATE_AP | RED by reading | no stun check in that action and actor_validity cleans neither identity nor attributes: unspent 3 -> 2, strength +1 (`assert (2, 1) == (3, 0)`), one GLOBAL_PROPOSAL; branch 3, +0 |
 | row E dead at tick start | GREEN (preservation) | the body is not scheduled, so there is no proposal on main either |
 | row E killed earlier in the same pass | RED by reading | the proposal was built on the tick-start state where body 2 was alive (hunt targets kind hero); the routing refuses it but the proposal's wear -1.0, quest +1, stamina (about 45) and learning (1 sample) are kept |
 | row E stunned EAT carried / SELL / paying WORK | GREEN (preservation) | actor_validity cleans the proposal's `resource_transfers` and the routing refuses a stunned body: nothing delivered or paid, one GLOBAL_PROPOSAL |
@@ -68,7 +69,7 @@ RED needs a BEHAVIOUR reason; a red by import is "ERROR (import)" and is NOT evi
 | services EAT at an inn | RED | 2 intents, charged 10 (executed) |
 | services REST at an inn (beside and on-tile) | RED | 2 intents, charged 20 (executed, on-tile; beside by reading) |
 | services REPAIR | RED | 2 intents, charged 60 (executed) |
-| services S1 SELL | GREEN (preservation) | ONE intent (the proposal's copy), +25/-3, shop -27/+3: the same observation; only the surviving copy's provenance differs |
+| services S1 SELL | GREEN (preservation) | ONE intent (the proposal's copy), price-agnostic: gold 3p - tax, units -3, shop -3p/+3 with p read from the state before and after (the test registry prices iron_ore at 1, so p = 1, tax 0; the executed catalog repro read +25) |
 | services WORK at its paying tick | RED | 2 WAGE intents, the 2nd refused IDEMPOTENCY_VIOLATION: `len(intents) == 1` fails (executed cabc8d8d) |
 | services corpse meal | RED | 2 intents, the 2nd refused (executed) |
 | services coin for one service (EAT, 5 gold) | RED by reading | ONE intent, accepted; the RED is the failure code: the proposal's meal spent the coin on the working body and the routing refuses its own (INSUFFICIENT_GOLD); hunger about 20.05 on the branch |
