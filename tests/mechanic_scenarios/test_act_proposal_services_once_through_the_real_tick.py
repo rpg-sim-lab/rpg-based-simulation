@@ -106,15 +106,14 @@ def test_corpse_meal_is_one_meal_with_no_refused_copy(route, monkeypatch):
 
 
 def test_coin_for_one_service_only_a_meal_is_served_once_and_not_refused_after_being_paid_for(route, monkeypatch):
-    """The cross effect: with exactly 5 gold (one meal), main serves the proposal's meal, which spends the coin on the routing's working body, and the routing then REFUSES its own meal (task reason
-    INSUFFICIENT_GOLD or the typed refusal). On the branch: one accepted meal, no refusal, no failure reason."""
+    """The cross effect: with exactly 5 gold (one meal), main by reading has ONE intent, accepted, and the RED is the failure code: the proposal's meal spent the coin on the routing's working body and the routing REFUSES its own (INSUFFICIENT_GOLD). On the branch: one accepted meal, no refusal, no failure reason."""
     st, bid, eid = S.service_scene("inn", "EAT", gold=5, bio={"hunger": 80.0})
     rec, after = _run(st, route, monkeypatch)
     _one_delivery(rec, eid, "EAT")
     b = after.entities[eid]
     assert b.inventory.gold == 0
     assert b.navigation.last_failure_reason is None
-    assert b.biological.hunger < 10.0
+    assert b.biological.hunger == pytest.approx(20.05, abs=0.1), "one inn meal relieves 60 (80 -> about 20.05)"
 
 
 def test_N1_a_healthy_rest_from_beside_the_inn_records_no_false_rejection_and_no_failure_code(route, monkeypatch):

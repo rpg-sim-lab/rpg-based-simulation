@@ -97,7 +97,7 @@ START_STAMINA = 50.0
 START_TICK = 5  # regeneration at tick 0 hides a drain; the strip rows run at state tick 5 as ruled
 
 
-def attacker(eid: int, pos: Tuple[float, float], payload: Dict[str, Any], *, with_skill: bool = False, hp: int = 500, atk: int = 10, stamina: float = START_STAMINA) -> Any:
+def attacker(eid: int, pos: Tuple[float, float], payload: Dict[str, Any], *, with_skill: bool = False, hp: int = 500, atk: int = 10, stamina: float = START_STAMINA, quest_target: str = "goblin") -> Any:
     b = (V2EntityBuilder(eid).kind("hero").location(*pos).identity(faction=Faction.HERO_GUILD)
          .combat(hp=hp, max_hp=500, atk=atk, def_stat=5, readiness=100.0, attack_range=1).lifecycle(active=True).stamina(current=stamina)
          .equipment(slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: START_DURABILITY})
@@ -105,7 +105,7 @@ def attacker(eid: int, pos: Tuple[float, float], payload: Dict[str, Any], *, wit
     if with_skill:
         b = b.identity(learned_skills={"power_strike"})
     quest = QuestState(id="hunt_goblins", kind=ProjectKind.QUEST, status=ProjectStatus.ACTIVE, created_tick=0, quest_kind=QuestKind.HUNT, quest_status=QuestStatus.ACTIVE,
-                       goal_value=100.0, current_value=0.0, name="hunt", metadata={"target_kind": "goblin"})
+                       goal_value=100.0, current_value=0.0, name="hunt", metadata={"target_kind": quest_target})
     return b.strategic(projects={"hunt_goblins": quest}).build()
 
 
@@ -123,13 +123,15 @@ def stamina_spent(state: AuthoritativeState, actor_id: int) -> float:
     return state.entities[CONTROL_ID].stamina.current - state.entities[actor_id].stamina.current
 
 
-def combat_state(entities: Iterable[Any], *, combat_learning: bool = False, tick: int = START_TICK, control: bool = True) -> AuthoritativeState:
+def combat_state(entities: Iterable[Any], *, combat_learning: bool = False, memory_update: bool = False, tick: int = START_TICK, control: bool = True) -> AuthoritativeState:
     ents = {e.id: e for e in entities}
     if control:
         ents[CONTROL_ID] = idle_control()
     state = AuthoritativeState(tick=tick, seed=SEED, entities=ents)
-    if combat_learning:
-        state.feature_flags["ENABLE_COMBAT_ENGAGEMENT"] = "ON"
+    # explicit in both branches: the kernel fills manager defaults and ENABLE_COMBAT_ENGAGEMENT defaults ON (feature_flags.py:42), so "not asked for" must still say OFF
+    state.feature_flags["ENABLE_COMBAT_ENGAGEMENT"] = "ON" if combat_learning else "OFF"
+    if memory_update:
+        state.feature_flags["ENABLE_MEMORY_UPDATE"] = "ON"  # defaults OFF: without it memory_update writes nothing
     return state
 
 

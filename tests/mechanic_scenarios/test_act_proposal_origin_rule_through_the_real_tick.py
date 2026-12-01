@@ -2,7 +2,7 @@
 
 The strip is ONE call in `Kernel._phase_resolution`, made only for a result whose work id is the ENTITY_ACT packet id of its own entity, and made BEFORE the kernel adds its own owed GRIEF write (so the
 kernel's write is never stripped). Two rows, both routes:
-(a) one real tick with an ACT body, a BRAIN body and a MOVE body, `trust.strip_act_proposal` replaced by a recorder: it is called for the ACT body only, and the other bodies' updates reach refine as the
+(a) one real tick with an ACT body, a BRAIN body (a newborn, woken and so never throttled) and a MOVE body, on the thread worker route (a process pool would hand back copies: out of scope), `trust.strip_act_proposal` replaced by a recorder: it is called for the ACT body only, and the other bodies' updates reach refine as the
     very objects their results carried.
 (b) an ACT body with an owed grief trigger keeps the kernel's strategic write (the grief concern), which a strip at the trust boundary would drop.
 """
@@ -51,6 +51,7 @@ def _hero(eid, pos, **task):
 def test_the_strip_is_called_for_the_act_body_only_and_the_other_updates_pass_through_untouched(route, monkeypatch):
     act = S.attacker(1, (10.0, 10.0), {"action": "ATTACK", "target_id": 10})
     brain = _hero(2, (30.0, 30.0))
+    brain = replace(brain, lifecycle=replace(brain.lifecycle, birth_tick=4, parent_a_entity_id=1))  # a newborn: `_is_first_decision_of_a_born_body` wakes it and a wake is not throttled
     mover = _hero(3, (40.0, 40.0), work_kind="ENTITY_MOVE", payload={"target_position": (40.0, 45.0), "reason": "TEST"})
     state = S.combat_state([act, S.victim(10, (11.0, 10.0), 1000), brain, mover], control=False)
 
@@ -78,7 +79,7 @@ def test_the_strip_is_called_for_the_act_body_only_and_the_other_updates_pass_th
 
     kinds = {r.entity_id: r.work_id.rsplit(":", 1)[-1] for r in executor.results}
     assert kinds.get(1) == "ENTITY_ACT", f"the scene needs an ACT body, saw {kinds}"
-    assert {k for k in kinds.values()} >= {"ENTITY_ACT", "ENTITY_MOVE"}, f"the scene needs a MOVE body too, saw {kinds}"
+    assert {k for k in kinds.values()} >= {"ENTITY_ACT", "ENTITY_MOVE", "ENTITY_BRAIN"}, f"the scene needs a MOVE and a BRAIN body too, saw {kinds}"
     assert called == [1], "the strip is called for the ACT body only"
     for r in executor.results:
         if not r.work_id.endswith(":ENTITY_ACT"):

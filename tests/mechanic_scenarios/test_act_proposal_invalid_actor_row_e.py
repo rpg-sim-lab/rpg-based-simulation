@@ -51,16 +51,16 @@ def test_E_an_actor_killed_earlier_in_the_same_routing_pass_leaves_no_wear_no_qu
     from src.core.enums import Faction
 
     killer = S.attacker(1, (10.0, 10.0), {"action": "ATTACK", "target_id": 2})
-    doomed = S.attacker(2, (11.0, 10.0), {"action": "ATTACK", "target_id": 3}, hp=1)
+    doomed = S.attacker(2, (11.0, 10.0), {"action": "ATTACK", "target_id": 3}, hp=1, quest_target="hero")
     doomed = replace(doomed, kind="goblin", identity=replace(doomed.identity, faction=Faction.MONSTER_HORDE))
     third = replace(S.victim(3, (12.0, 10.0), 1), kind="hero", identity=replace(S.victim(3, (12.0, 10.0), 1).identity, faction=Faction.HERO_GUILD))
     after = S.tick(S.combat_state([killer, doomed, third], combat_learning=True), route)._state
-    assert 2 not in after.entities or after.entities[2].combat.alive is False, "the row needs body 2 killed in this pass"
+    assert 2 in after.entities and after.entities[2].combat.alive is False, "the row needs body 2 killed in this pass"
     assert 3 in after.entities and after.entities[3].combat.hp == 1, "the dead body's swing hit nobody"
     assert S.opponent_samples(after, 2, 3) == 0
-    if 2 in after.entities:
-        assert after.entities[2].equipment.durability[EquipSlot.MAIN_HAND] == S.START_DURABILITY
-        assert after.entities[2].strategic.projects["hunt_goblins"].current_value == 0.0
+    assert after.entities[2].equipment.durability[EquipSlot.MAIN_HAND] == S.START_DURABILITY
+    assert after.entities[2].strategic.projects["hunt_goblins"].current_value == 0.0, "the hunt targets kind hero (body 3), so a kept quest step would show"
+    assert after.entities[2].stamina.current >= S.START_STAMINA, "a body that swung would have spent stamina"
 
 
 def test_E_stunned_eat_carried_delivers_no_ration_and_feeds_nothing(route, monkeypatch):
