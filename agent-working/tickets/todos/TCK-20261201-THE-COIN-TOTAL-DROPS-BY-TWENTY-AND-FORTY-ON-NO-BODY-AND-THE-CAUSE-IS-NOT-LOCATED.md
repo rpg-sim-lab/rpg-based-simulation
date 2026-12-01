@@ -45,7 +45,8 @@ Any economy change before 1.
 
 ## Related Tickets
 - TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE (found while measuring it)
-- overlap scan: open tickets on coin totals and conservation, 2026-12-01; no open duplicate found by grep.
+- TCK-20261119-RECRUIT-CHEST-AND-CRAFTING-COSTS-DEBIT-THE-PAYER-WITH-NO-PAYEE: a likely explanation to check first (a recruit, chest or crafting cost debits a payer and has no payee); if it explains both amounts, close this one into it.
+- overlap scan: grep of open tickets for coin total, 2026-12-01; the one above is related, not a duplicate by its text.
 
 ## Related Docs
 - docs/mechanics/03_economic_laws.md
