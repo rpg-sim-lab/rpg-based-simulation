@@ -1,5 +1,5 @@
 """An INTERACT/WORK proposal adds no progress of its own and a blocked or hit gatherer is still reset (TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE;
-designer f7360bf1 section 2: an EMPTY InteractionUpdate does not survive the compactor, so the proposal keeps `replace(interaction, progress_delta=0.0)`).
+designer f7360bf1 section 2: an EMPTY InteractionUpdate does not survive the compactor, so the proposal keeps `replace(interaction, progress_delta=0)`).
 
 V1  a gatherer's held INTERACT adds +1 progress in one tick (main: +2, the proposal's +1 and the routing's).
 I1  a STUNNED gatherer (tuple wounds/scars): the status is still there after, progress 3 -> 0, one GLOBAL_PROPOSAL rejection, and the act did not run.
@@ -42,7 +42,7 @@ def _hit_gatherer(route, monkeypatch):
 @pytest.mark.parametrize("route", S.ROUTES)
 def test_V1_a_gatherers_held_interact_adds_one_progress_in_one_tick(route, monkeypatch):
     _rec, _gid, after = _run_gatherer(route, monkeypatch, progress=0)
-    assert after.interaction.progress == 1, "main reads 2: the proposal's +1 and the routing's +1"
+    assert after.interaction.progress == 1 and type(after.interaction.progress) is int, "main reads 2: the proposal's +1 and the routing's +1"
 
 
 @pytest.mark.parametrize("route", S.ROUTES)

@@ -24,11 +24,11 @@ ACT_PROPOSAL_KEPT_FIELDS = frozenset({"entity_id", "task", "navigation", "intera
 
 def strip_act_proposal(update: EntityUpdate) -> EntityUpdate:
     """The ENTITY_ACT proposal reduced to its allowlist: the task (which keeps a blocked actor cleaned and rejected), the navigation (a swing waiting for readiness shows its failure reason through it;
-    a bed claim's `lodged_in_set` stays), the interaction with its progress removed (`progress_delta=0.0`; target, kind and reset stay, so actor_validity still resets a blocked gatherer and the compactor
+    a bed claim's `lodged_in_set` stays), the interaction with its progress removed (`progress_delta=0`, an int, the field's own kind in the INTERACT act's `progress_delta=1`, so the merged progress stays an int; target, kind and reset stay, so actor_validity still resets a blocked gatherer and the compactor
     does not prune an empty one) and nothing else (`resource_transfers` is `[]`). The routing makes the act's real effects once."""
     kept = {name: getattr(update, name) for name in ACT_PROPOSAL_KEPT_FIELDS}
     if kept["interaction"] is not None:
-        kept["interaction"] = replace(kept["interaction"], progress_delta=0.0)
+        kept["interaction"] = replace(kept["interaction"], progress_delta=0)
     return EntityUpdate(**kept)
 
 

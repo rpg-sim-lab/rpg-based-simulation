@@ -1,7 +1,7 @@
 """The ENTITY_ACT proposal allowlist (TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE; designer CURRENT RULE and FINAL ALLOWLIST).
 
 `strip_act_proposal(update)` (src/engine/pipeline_phases/trust.py) keeps, for an ENTITY_ACT proposal: `entity_id`, `task`, `navigation` (with `lodged_in_set`), `interaction` with its
-progress removed (`replace(interaction, progress_delta=0.0)`), `resource_transfers = []`, and NOTHING else. The rule is read from the class: a field added to EntityUpdate later is
+progress removed (`replace(interaction, progress_delta=0)`, an int), `resource_transfers = []`, and NOTHING else. The rule is read from the class: a field added to EntityUpdate later is
 dropped unless it is listed here, so the test sets EVERY field of EntityUpdate that is not kept to a sentinel and requires its default back.
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ def test_the_interaction_keeps_its_target_kind_and_reset_but_not_its_progress():
     out = strip_act_proposal(_proposal(interaction=InteractionUpdate(target_node_id=10000, kind="harvest", progress_delta=1.0, reset=False)))
     assert out.interaction is not None
     assert (out.interaction.target_node_id, out.interaction.kind, out.interaction.reset) == (10000, "harvest", False)
-    assert out.interaction.progress_delta == 0.0
+    assert out.interaction.progress_delta == 0 and type(out.interaction.progress_delta) is int
     assert strip_act_proposal(_proposal(interaction=InteractionUpdate(reset=True, progress_delta=1.0))).interaction.reset is True
 
 
@@ -85,7 +85,7 @@ def test_the_interaction_survives_the_compactor_with_its_target_and_progress_zer
     compacted = StateUpdateCompactor.compact_with_metrics(AuthoritativeState(tick=1, seed=1, entities={}), StateUpdate(entity_updates={7: stripped}))[0]
     kept = compacted.entity_updates[7]
     assert kept.interaction is not None and kept.interaction.target_node_id == 10000
-    assert kept.interaction.progress_delta == 0.0
+    assert kept.interaction.progress_delta == 0 and type(kept.interaction.progress_delta) is int
 
 
 def test_a_work_proposals_reset_survives_the_strip_and_the_compactor():
