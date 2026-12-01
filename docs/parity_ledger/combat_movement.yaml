@@ -5175,7 +5175,7 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.256.
   support_boundary: "A dead body with hp > 0 (town heal same-tick, level-up) is class B and unchanged. Reachability of the patch hole through refine is not shown; the direct-apply test is the evidence."
 - id: COMB-365
-  text: "TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE: an ENTITY_ACT's effects are made once. A landed swing wears the weapon -1.0 and a kill advances a HUNT quest by one; a learned ready skill lands once and is not refused by its own proposal's cooldown; a service (meal, bed, repair, sale, wage, corpse meal) is delivered and charged once; a stunned, frozen or killed actor's proposal leaves nothing behind."
+  text: "TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE: an ENTITY_ACT's effects are made once. A landed swing wears the weapon -1.0 and a kill advances a HUNT quest by one; a learned ready skill lands once and is not refused by its own proposal's cooldown; a service (meal, bed, repair, sale, wage, corpse meal) is delivered and charged once; a killed actor's or a stunned actor's proposal leaves no wear, quest step, stamina, learning, attribute point or transfer (the proposal's `lodged_in_set` stays)."
   status: verified
   priority: P0
   legacy_evidence: null

@@ -218,5 +218,9 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 ## 3. Tooling / Observability
 - **Metric Granularity**: Some runtime signals (e.g., per-entity strategic bandwidth) are visible in the engine but not yet exported to the external Prometheus/Grafana baseline.
 
+## 4. Combat
+- **Refill on an identity update**: an armed body's hp and stamina are refilled to the maximum on any identity update in a tick where its stats are recalculated (a kill's XP, a skill's cooldown), without a level being gained (`apply.py`; executed on main in single staged ticks; frequency in a full run not counted). Ticket: `TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA`.
+- **Ordinary attack wears no defender armour**: the defender's `HEAD`, `TORSO` and `LEGS` durability does not change on a landed ordinary attack (executed, `0.0` per slot), where ch02 section 3 states -0.5. Ticket: `TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR`.
+
 ---
 *Last updated: 2026-08-19.*
