@@ -427,7 +427,7 @@ class CombatPatch(ComponentPatch):
                 last_hit_attackers=hit_attackers if hit_landed else new_combat.last_hit_attackers,
                 last_hit_damages=hit_damages if hit_landed else new_combat.last_hit_damages,
                 permanent_max_hp_bonus=new_combat.permanent_max_hp_bonus + u_com.permanent_max_hp_bonus_delta,
-                alive=(new_hp > 0) if u_com.alive_set is None else u_com.alive_set,
+                alive=(new_combat.alive and new_hp > 0) if u_com.alive_set is None else u_com.alive_set,  # a dead body is not read alive by a bare hp_delta (explicit alive_set unchanged)
                 atk=new_combat.atk + u_com.atk_delta,
                 def_stat=new_combat.def_stat + u_com.def_delta,
                 speed=new_combat.speed + u_com.speed_delta,
