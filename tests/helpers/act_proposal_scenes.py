@@ -92,9 +92,14 @@ def tick(state: AuthoritativeState, route: str, ticks: int = 1) -> Kernel:
 
 # ---- bare combat scenes (the shape of wear_quest_twice_repro) ----
 
-def attacker(eid: int, pos: Tuple[float, float], payload: Dict[str, Any], *, with_skill: bool = False, hp: int = 500, atk: int = 10) -> Any:
+CONTROL_ID = 99
+START_STAMINA = 50.0
+START_TICK = 5  # regeneration at tick 0 hides a drain; the strip rows run at state tick 5 as ruled
+
+
+def attacker(eid: int, pos: Tuple[float, float], payload: Dict[str, Any], *, with_skill: bool = False, hp: int = 500, atk: int = 10, stamina: float = START_STAMINA) -> Any:
     b = (V2EntityBuilder(eid).kind("hero").location(*pos).identity(faction=Faction.HERO_GUILD)
-         .combat(hp=hp, max_hp=500, atk=atk, def_stat=5, readiness=100.0, attack_range=1).lifecycle(active=True)
+         .combat(hp=hp, max_hp=500, atk=atk, def_stat=5, readiness=100.0, attack_range=1).lifecycle(active=True).stamina(current=stamina)
          .equipment(slots={EquipSlot.MAIN_HAND: "iron_sword"}, durability={EquipSlot.MAIN_HAND: START_DURABILITY})
          .task(work_kind="ENTITY_ACT", payload=payload))
     if with_skill:
@@ -109,8 +114,20 @@ def victim(eid: int, pos: Tuple[float, float], hp: int) -> Any:
             .combat(hp=hp, max_hp=max(hp, 1), atk=1, def_stat=0, readiness=100.0, attack_range=1).lifecycle(active=True).build())
 
 
-def combat_state(entities: Iterable[Any], *, combat_learning: bool = False) -> AuthoritativeState:
-    state = AuthoritativeState(tick=0, seed=SEED, entities={e.id: e for e in entities})
+def idle_control() -> Any:
+    """A hero far from everyone with no task and the same starting stamina: its stamina after the tick is the regeneration alone, so `control - actor` is what the act drained."""
+    return V2EntityBuilder(CONTROL_ID).kind("hero").location(60.0, 60.0).identity(faction=Faction.HERO_GUILD).combat(hp=500, max_hp=500, readiness=100.0).lifecycle(active=True).stamina(current=START_STAMINA).build()
+
+
+def stamina_spent(state: AuthoritativeState, actor_id: int) -> float:
+    return state.entities[CONTROL_ID].stamina.current - state.entities[actor_id].stamina.current
+
+
+def combat_state(entities: Iterable[Any], *, combat_learning: bool = False, tick: int = START_TICK, control: bool = True) -> AuthoritativeState:
+    ents = {e.id: e for e in entities}
+    if control:
+        ents[CONTROL_ID] = idle_control()
+    state = AuthoritativeState(tick=tick, seed=SEED, entities=ents)
     if combat_learning:
         state.feature_flags["ENABLE_COMBAT_ENGAGEMENT"] = "ON"
     return state
@@ -162,7 +179,7 @@ def building_of(state: AuthoritativeState, kind: str) -> Any:
     return next(b for b in sorted(state.buildings.values(), key=lambda b: b.id) if b.kind == kind and b.functional)
 
 
-def service_scene(kind: str, action: str, *, gold: int = 200, bio: Optional[Dict[str, Any]] = None, stun: bool = False, extra: Optional[Dict[str, Any]] = None,
+def service_scene(kind: str, action: str, *, dx: float = 0.0, gold: int = 200, bio: Optional[Dict[str, Any]] = None, stun: bool = False, extra: Optional[Dict[str, Any]] = None,
                   items: Optional[list] = None, tick_no: Optional[int] = None) -> Tuple[AuthoritativeState, int, int]:
     """(state, building id, body id): one human on the tile of the first functional building of `kind`, `gold` coin, a held ENTITY_ACT {action}."""
     state = world()
@@ -173,7 +190,7 @@ def service_scene(kind: str, action: str, *, gold: int = 200, bio: Optional[Dict
         upd["biological"] = replace(e.biological, **bio)
     if extra:
         upd.update(extra)
-    st = staged(state, upd, (float(b.position[0]), float(b.position[1])))
+    st = staged(state, upd, (float(b.position[0]) + dx, float(b.position[1])))  # dx 0.0 stands ON the building's tile (the compactor then prunes a claim's own move); 1.0 stands beside it
     only = next(iter(st.entities.values()))
     if stun:
         only = stunned(only)

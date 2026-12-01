@@ -23,24 +23,44 @@ def _only_rejection(rec: S.Recorder, body_id: int) -> None:
     assert len(mine) == 1, f"one GLOBAL_PROPOSAL rejection for the invalid actor, saw {rec.global_proposals}"
 
 
-def test_E_stunned_attack_leaves_no_wear_no_quest_no_stamina_no_cooldown(route, monkeypatch):
+def test_E_stunned_attack_on_a_would_be_kill_leaves_no_wear_no_quest_no_stamina_no_cooldown_no_learning(route, monkeypatch):
+    """The victim is at 1 hp, so a proposal that ran would be a kill: the quest and learning asserts are not vacuous."""
     rec = S.Recorder().install(monkeypatch)
     hero = S.tuples(S.stunned(S.attacker(1, (10.0, 10.0), {"action": "ATTACK", "target_id": 10})))
-    state = S.combat_state([hero, S.victim(10, (11.0, 10.0), 1000)])
+    state = S.combat_state([hero, S.victim(10, (11.0, 10.0), 1)], combat_learning=True)
     after = S.tick(state, route)._state
     a = after.entities[1]
     assert (a.equipment.durability[EquipSlot.MAIN_HAND], a.strategic.projects["hunt_goblins"].current_value) == (S.START_DURABILITY, 0.0)
-    assert a.stamina.current == hero.stamina.current and dict(a.identity.cooldowns) == dict(hero.identity.cooldowns)
-    assert after.entities[10].combat.hp == 1000, "a stunned body does not hit"
+    assert S.stamina_spent(after, 1) == 0.0 and dict(a.identity.cooldowns) == dict(hero.identity.cooldowns)
+    assert S.opponent_samples(after, 1, 10) == 0
+    assert after.entities[10].combat.hp == 1 and after.entities[10].combat.alive, "a stunned body does not hit"
     _only_rejection(rec, 1)
 
 
-def test_E_dead_actor_attack_leaves_no_wear_no_quest(route):
+def test_E_dead_at_tick_start_actor_is_never_scheduled_so_nothing_is_proposed(route):
+    """Preservation: a body dead at tick start makes no proposal at all (it is not scheduled), on main and branch."""
     hero = S.attacker(1, (10.0, 10.0), {"action": "ATTACK", "target_id": 10})
     hero = replace(hero, combat=replace(hero.combat, alive=False, hp=0), lifecycle=replace(hero.lifecycle, active=False))
-    after = S.tick(S.combat_state([hero, S.victim(10, (11.0, 10.0), 1000)]), route)._state
+    after = S.tick(S.combat_state([hero, S.victim(10, (11.0, 10.0), 1)], combat_learning=True), route)._state
     assert S.wear_and_quest(after, 1) == (S.START_DURABILITY, 0.0)
-    assert after.entities[10].combat.hp == 1000
+    assert after.entities[10].combat.hp == 1
+
+
+def test_E_an_actor_killed_earlier_in_the_same_routing_pass_leaves_no_wear_no_quest_no_stamina_no_learning(route):
+    """The reachable dead case: body 1 (lower id, routed first) kills body 2, which holds a pending killing ATTACK on body 3. Body 2's proposal was built on the tick-start state, where it was alive."""
+    from src.core.enums import Faction
+
+    killer = S.attacker(1, (10.0, 10.0), {"action": "ATTACK", "target_id": 2})
+    doomed = S.attacker(2, (11.0, 10.0), {"action": "ATTACK", "target_id": 3}, hp=1)
+    doomed = replace(doomed, kind="goblin", identity=replace(doomed.identity, faction=Faction.MONSTER_HORDE))
+    third = replace(S.victim(3, (12.0, 10.0), 1), kind="hero", identity=replace(S.victim(3, (12.0, 10.0), 1).identity, faction=Faction.HERO_GUILD))
+    after = S.tick(S.combat_state([killer, doomed, third], combat_learning=True), route)._state
+    assert 2 not in after.entities or after.entities[2].combat.alive is False, "the row needs body 2 killed in this pass"
+    assert 3 in after.entities and after.entities[3].combat.hp == 1, "the dead body's swing hit nobody"
+    assert S.opponent_samples(after, 2, 3) == 0
+    if 2 in after.entities:
+        assert after.entities[2].equipment.durability[EquipSlot.MAIN_HAND] == S.START_DURABILITY
+        assert after.entities[2].strategic.projects["hunt_goblins"].current_value == 0.0
 
 
 def test_E_stunned_eat_carried_delivers_no_ration_and_feeds_nothing(route, monkeypatch):

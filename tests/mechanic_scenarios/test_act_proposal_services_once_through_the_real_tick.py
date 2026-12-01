@@ -56,8 +56,9 @@ def test_EAT_at_an_inn_is_charged_once(route, monkeypatch):
     assert after.buildings[bid].inventory.gold - st.buildings[bid].inventory.gold == 5
 
 
-def test_REST_at_an_inn_is_charged_once(route, monkeypatch):
-    st, bid, eid = S.service_scene("inn", "REST", bio={"rest_pressure": 80.0})
+@pytest.mark.parametrize("dx", (1.0, 0.0), ids=("beside_the_inn", "on_the_inns_tile"))
+def test_REST_at_an_inn_is_charged_once(route, monkeypatch, dx):
+    st, bid, eid = S.service_scene("inn", "REST", dx=dx, bio={"rest_pressure": 80.0})
     rec, after = _run(st, route, monkeypatch)
     _one_delivery(rec, eid, "REST")
     assert 200 - after.entities[eid].inventory.gold == 10, "main charged 20 for two copies"
@@ -104,17 +105,34 @@ def test_corpse_meal_is_one_meal_with_no_refused_copy(route, monkeypatch):
     assert 80.0 - after.entities[body.id].biological.hunger == pytest.approx(29.95, abs=0.1), "one meal of 30 (main: the second copy was refused)"
 
 
-def test_coin_for_one_service_only_pays_it_once_and_is_not_refused(route, monkeypatch):
-    """A body with coin for ONE bed: the proposal no longer spends it before the routing's own judgement."""
-    st, bid, eid = S.service_scene("inn", "REST", gold=10, bio={"rest_pressure": 80.0})
+def test_coin_for_one_service_only_a_meal_is_served_once_and_not_refused_after_being_paid_for(route, monkeypatch):
+    """The cross effect: with exactly 5 gold (one meal), main serves the proposal's meal, which spends the coin on the routing's working body, and the routing then REFUSES its own meal (task reason
+    INSUFFICIENT_GOLD or the typed refusal). On the branch: one accepted meal, no refusal, no failure reason."""
+    st, bid, eid = S.service_scene("inn", "EAT", gold=5, bio={"hunger": 80.0})
     rec, after = _run(st, route, monkeypatch)
-    _one_delivery(rec, eid, "REST")
-    assert after.entities[eid].inventory.gold == 0
+    _one_delivery(rec, eid, "EAT")
+    b = after.entities[eid]
+    assert b.inventory.gold == 0
+    assert b.navigation.last_failure_reason is None
+    assert b.biological.hunger < 10.0
 
 
-def test_R_control_a_healthy_rest_lodges_once_for_ten(route, monkeypatch):
+def test_N1_a_healthy_rest_from_beside_the_inn_records_no_false_rejection_and_no_failure_code(route, monkeypatch):
+    """N1 (disclosed behaviour change; owner fyi 7300011852). A real lodger stands BESIDE the inn, so the bed claim's own move (`new_position` onto the building's tile) is not pruned by the compactor and
+    the trust boundary writes a GLOBAL_PROPOSAL rejection (UNTRUSTED_DIRECT_MOVEMENT) and `navigation.failure_reason` on main. The strip drops the proposal's `new_position` earlier: 0 rejections and no
+    failure code; the body lodges either way. (information/phase.py:130 can turn the code into a claim_failed_search observation: a belief path, no frequency claim.)"""
+    st, bid, eid = S.service_scene("inn", "REST", dx=1.0, gold=20)
+    rec, after = _run(st, route, monkeypatch)
+    b = after.entities[eid]
+    assert b.navigation.lodged_in == bid, "it lodges on main and on the branch"
+    assert [e for e in rec.global_proposals if e["actor"] == eid] == [], "main: one GLOBAL_PROPOSAL (UNTRUSTED_DIRECT_MOVEMENT)"
+    assert b.navigation.last_failure_reason is None, "main: UNTRUSTED_DIRECT_MOVEMENT"
+
+
+@pytest.mark.parametrize("dx", (1.0, 0.0), ids=("beside_the_inn", "on_the_inns_tile"))
+def test_R_control_a_healthy_rest_lodges_once_for_ten(route, monkeypatch, dx):
     """R control (BLOCKER on the branch): ONE claim, ONE accepted REST, gold 20 -> 10, inn +10, hp +5 plus the same untraced +1 if it repeats (a different remainder is reported, not judged)."""
-    st, bid, eid = S.service_scene("inn", "REST", gold=20)
+    st, bid, eid = S.service_scene("inn", "REST", dx=dx, gold=20)
     body = next(iter(st.entities.values()))
     body = replace(body, combat=replace(body.combat, hp=50))
     st = replace(st, entities={eid: body})

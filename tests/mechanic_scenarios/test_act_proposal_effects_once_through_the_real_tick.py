@@ -1,16 +1,20 @@
-"""An attack's effects land ONCE (TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE; designer 8020e8fb, 300e4b2e, 8adecba1, CURRENT RULE).
+"""An attack's effects land ONCE (TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE; designer 8020e8fb, 300e4b2e, 8adecba1, CURRENT RULE, red-tests review v2).
 
-An ENTITY_ACT work item runs `execute_action` as a PROPOSAL on the tick-start state, then ActionRoutingPhase runs it again on the sliding state. Every effect the proposal kept was counted
-twice on main (executed on bb1e4a661: weapon wear -2.0 and HUNT quest +2 for a kill; a SKILL never lands; AOE quest +2). Each row runs through the REAL tick, once on the local executor and once
-on the worker route (worker_logic.default_simulation_worker), and is RED on main.
+An ENTITY_ACT work item runs `execute_action` as a PROPOSAL on the tick-start state, then ActionRoutingPhase runs it again on the sliding state. Every effect the proposal kept was counted twice on
+main (executed on bb1e4a661: weapon wear -2.0 and HUNT quest +2 for a kill; a SKILL never lands; AOE quest +2). Each row runs through the REAL tick, once on the local executor and once on the worker
+route (worker_logic.default_simulation_worker). The state is at tick 5 and every body starts at stamina 50.0; an idle control body (id 99) regenerates identically, so `control - actor` is what the act
+drained (at tick 0 regeneration hides a drain). The expected outcome of every test on main, with the reason, is in test_plan.md ("Expected outcome on main").
 
-K  a landed ordinary ATTACK that kills: MAIN_HAND wear -1.0 and HUNT progress +1 (ch02 section 3).      N  a landed non-kill: wear -1.0, quest 0.
-A  AOE_ATTACK that kills: quest +1.                                                                         R2 attackers 1 and 2 both swing, 1 kills, 2 is refused on the dead target: 2 changes nothing.
-S1 a ready SKILL lands once: hp lost, cooldown set, stamina drained ONCE, wear -1.0.                         S2 the same skill again before its cooldown is refused and costs no wear and no stamina.
-C1 a conclusive kill with ENABLE_COMBAT_ENGAGEMENT ON: the attacker learns the opponent ONCE (main: twice).  C3 a refused swing on a dead target teaches the refused attacker nothing.
-(C2, memory_update's own write surviving in the final bundle, is NOT written here: it needs the memory_update field read, listed in the report.)
+K  a landed ATTACK that kills: wear -1.0, HUNT +1, stamina 5.0 once.   N  a landed non-kill: wear -1.0, quest 0, stamina 5.0 once.   A  AOE_ATTACK that kills: quest +1, stamina 10.0 once.
+R2 attackers 1 and 2, 1 kills, 2 is refused on the dead target: 2 changes nothing (main: -1.0 and +1).
+S1 a ready SKILL lands once.   S2 the same held skill, readiness and stamina refilled, is refused with SKILL_ON_COOLDOWN and costs nothing.   S3 it lands again when the cooldown ends.
+C1 a conclusive kill with ENABLE_COMBAT_ENGAGEMENT ON: the attacker learns the opponent once.   C2 memory_update's own write (subjective.time.urgency) is in the final bundle.   C3 a refused swing teaches nothing.
+D  the defender's armour: a landed hit changes its TORSO leather_armor durability by 0.0 on main AND branch (src/core/items.py:53, data/content/world/items.yaml:26).
+AP ALLOCATE_AP spends ONE point and adds ONE attribute point (main: -2/+2 for a 1-point allocation; atk +2 once).  Not emitted by any decision today (text search): a unit-level reachability row.
 """
 from __future__ import annotations
+
+from dataclasses import replace
 
 import pytest
 
@@ -22,17 +26,19 @@ from tests.helpers import act_proposal_scenes as S
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
 
 ATK = {"action": "ATTACK", "target_id": 10}
+SKILL = {"action": "SKILL", "skill_id": "power_strike", "target_id": 10}
 
 
 def _one_tick(entities, route, **kw):
     return S.tick(S.combat_state(entities, **kw), route)._state
 
 
-def test_K_a_killing_attack_wears_the_weapon_once_and_advances_the_hunt_once(route):
+def test_K_a_killing_attack_wears_the_weapon_once_advances_the_hunt_once_and_drains_stamina_once(route):
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route)
     wear, quest = S.wear_and_quest(after, 1)
     assert after.entities[10].combat.alive is False or 10 not in after.entities, "the row needs a kill"
     assert (wear - S.START_DURABILITY, quest) == (-1.0, 1.0)
+    assert S.stamina_spent(after, 1) == 5.0
 
 
 def test_N_a_landed_non_kill_wears_the_weapon_once_and_advances_no_quest(route):
@@ -40,13 +46,15 @@ def test_N_a_landed_non_kill_wears_the_weapon_once_and_advances_no_quest(route):
     wear, quest = S.wear_and_quest(after, 1)
     assert after.entities[10].combat.hp < 1000, "the row needs a landed hit"
     assert (wear - S.START_DURABILITY, quest) == (-1.0, 0.0)
+    assert S.stamina_spent(after, 1) == 5.0
 
 
-def test_A_an_aoe_kill_advances_the_hunt_once(route):
+def test_A_an_aoe_kill_advances_the_hunt_once_and_drains_ten_stamina_once(route):
     payload = {"action": "AOE_ATTACK", "target_pos": (11.0, 10.0), "radius": 1}
     after = _one_tick([S.attacker(1, (10.0, 10.0), payload), S.victim(10, (11.0, 10.0), 1)], route)
     _, quest = S.wear_and_quest(after, 1)
     assert quest == 1.0
+    assert S.stamina_spent(after, 1) == 10.0
 
 
 def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):
@@ -54,32 +62,54 @@ def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):
     w1, q1 = S.wear_and_quest(after, 1)
     w2, q2 = S.wear_and_quest(after, 2)
     assert (w1 - S.START_DURABILITY, q1) == (-1.0, 1.0)
-    assert (w2 - S.START_DURABILITY, q2) == (0.0, 0.0), "a swing the routing refuses must leave no wear and no quest step"
+    assert (w2 - S.START_DURABILITY, q2) == (0.0, 0.0), "main: -1.0 and +1: the refused swing kept the proposal's wear and quest step"
+    assert S.stamina_spent(after, 2) == 0.0
 
 
 def test_S1_a_ready_skill_lands_once(route):
-    skill = {"action": "SKILL", "skill_id": "power_strike", "target_id": 10}
-    start = S.attacker(1, (10.0, 10.0), dict(skill), with_skill=True)
+    start = S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True)
     one_drain = StaminaService.drain_skill(start.stamina, SKILL_REGISTRY["power_strike"].cost)
     after = _one_tick([start, S.victim(10, (11.0, 10.0), 1000)], route)
     a = after.entities[1]
     assert after.entities[10].combat.hp < 1000, "the skill must land (on main it never did)"
     assert "power_strike" in a.identity.cooldowns
-    assert start.stamina.current - a.stamina.current == one_drain, "stamina drained once"
+    assert S.stamina_spent(after, 1) == one_drain, "stamina drained once"
     assert a.equipment.durability[EquipSlot.MAIN_HAND] - S.START_DURABILITY == -1.0
 
 
-def test_S2_the_same_skill_again_before_its_cooldown_is_refused_and_costs_nothing(route):
-    skill = {"action": "SKILL", "skill_id": "power_strike", "target_id": 10}
-    state = S.combat_state([S.attacker(1, (10.0, 10.0), dict(skill), with_skill=True), S.victim(10, (11.0, 10.0), 100000)])
-    kernel = S.tick(state, route, ticks=1)
-    mid = kernel._state
-    stamina_mid, wear_mid, hp_mid = mid.entities[1].stamina.current, mid.entities[1].equipment.durability[EquipSlot.MAIN_HAND], mid.entities[10].combat.hp
-    again = S.tick(mid, route, ticks=1)._state
-    a = again.entities[1]
+def _refill(state, eid):
+    """The attacker's readiness and stamina back to full, and the control's stamina to full, so a refusal cannot be a readiness or stamina refusal."""
+    ents = dict(state.entities)
+    a = ents[eid]
+    ents[eid] = replace(a, combat=replace(a.combat, readiness=100.0), stamina=replace(a.stamina, current=100.0))
+    c = ents[S.CONTROL_ID]
+    ents[S.CONTROL_ID] = replace(c, stamina=replace(c.stamina, current=100.0))
+    return replace(state, entities=ents)
+
+
+def test_S2_the_same_skill_again_before_its_cooldown_is_refused_for_the_cooldown_and_costs_nothing(route):
+    state = S.combat_state([S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True), S.victim(10, (11.0, 10.0), 100000)])
+    mid = S.tick(state, route)._state
+    hp_mid, wear_mid = mid.entities[10].combat.hp, mid.entities[1].equipment.durability[EquipSlot.MAIN_HAND]
+    again = S.tick(_refill(mid, 1), route)._state
     assert again.entities[10].combat.hp == hp_mid, "refused: no second hit while the cooldown runs"
-    assert a.equipment.durability[EquipSlot.MAIN_HAND] == wear_mid, "no wear for a refused use"
-    assert a.stamina.current >= stamina_mid, "no stamina cost for a refused use"
+    assert "SKILL_ON_COOLDOWN" in str(again.entities[1].navigation.last_failure_reason), "refused for the cooldown, not for readiness"
+    assert again.entities[1].equipment.durability[EquipSlot.MAIN_HAND] == wear_mid, "no wear for a refused use"
+    assert S.stamina_spent(again, 1) == 0.0, "no stamina cost for a refused use"
+
+
+def test_S3_the_same_held_skill_lands_again_when_the_cooldown_ends(route):
+    state = S.combat_state([S.attacker(1, (10.0, 10.0), dict(SKILL), with_skill=True), S.victim(10, (11.0, 10.0), 100000)])
+    hits = []
+    hp = state.entities[10].combat.hp
+    for n in range(1, 7):
+        state = S.tick(state if n == 1 else _refill(state, 1), route)._state
+        now = state.entities[10].combat.hp
+        if now < hp:
+            hits.append(n)
+        hp = now
+    assert hits and hits[0] == 1 and not {2, 3} & set(hits), f"landed on ticks {hits}: nothing lands while the cooldown (3) runs"
+    assert any(h in (4, 5) for h in hits), f"landed on ticks {hits}: it must land again when the cooldown ends"
 
 
 def test_C1_a_conclusive_kill_teaches_the_attacker_once(route):
@@ -87,7 +117,34 @@ def test_C1_a_conclusive_kill_teaches_the_attacker_once(route):
     assert S.opponent_samples(after, 1, 10) == 1, "main learns it twice: the proposal's bundle and the routing's"
 
 
+def test_C2_memory_updates_own_write_is_in_the_final_bundle_beside_the_combat_learning(route):
+    """memory_update (runs first) read-through-merges the cognition bundle staged before it and writes `subjective.time.urgency`; the routing then sets the combat-learning bundle. With the
+    proposal's bundle gone, the final bundle must still carry BOTH: the same urgency as a run with the learning flag OFF, and one opponent sample."""
+    on = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route, combat_learning=True)
+    off = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route, combat_learning=False)
+    assert S.opponent_samples(on, 1, 10) == 1 and S.opponent_samples(off, 1, 10) == 0
+    assert on.entities[1].cognition.subjective.time.urgency == off.entities[1].cognition.subjective.time.urgency
+
+
 def test_C3_a_refused_swing_on_a_dead_target_teaches_the_refused_attacker_nothing(route):
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.attacker(2, (12.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route, combat_learning=True)
-    assert S.opponent_samples(after, 2, 10) == 0
+    assert S.opponent_samples(after, 2, 10) == 0, "main: the refused swing's proposal bundle taught a win that did not happen"
     assert S.opponent_samples(after, 1, 10) == 1
+
+
+def test_D_a_landed_hit_wears_no_armour_on_main_or_branch(route):
+    """Catalog item: leather_armor, TORSO (src/core/items.py:53, data/content/world/items.yaml:26): a preservation row, 0.0 on both."""
+    vic = S.victim(10, (11.0, 10.0), 1000)
+    vic = replace(vic, equipment=replace(vic.equipment, slots={EquipSlot.TORSO: "leather_armor"}, durability={EquipSlot.TORSO: 100.0}))
+    after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), vic], route)
+    assert after.entities[10].combat.hp < 1000, "the row needs a landed hit"
+    assert after.entities[10].equipment.durability[EquipSlot.TORSO] == 100.0
+
+
+def test_AP_allocate_ap_spends_one_point_and_adds_one_attribute_point(route):
+    hero = S.attacker(1, (10.0, 10.0), {"action": "ALLOCATE_AP", "attribute": "strength", "amount": 1})
+    hero = replace(hero, identity=replace(hero.identity, unspent_ap=3))
+    str0, atk0 = hero.attributes.strength, hero.combat.atk
+    after = _one_tick([hero], route)
+    a = after.entities[1]
+    assert (a.identity.unspent_ap, a.attributes.strength - str0, a.combat.atk - atk0) == (2, 1, 2), "main: unspent 1 and strength +2 (the proposal's deltas are summed); atk +2 once"

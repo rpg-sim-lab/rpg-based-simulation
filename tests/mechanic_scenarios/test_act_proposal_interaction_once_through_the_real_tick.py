@@ -82,11 +82,11 @@ def _healthy_progress_after(monkeypatch, make):
 
 
 def test_mutant_a_interaction_none_fails_I1(monkeypatch):
-    assert _stunned_progress_after(monkeypatch, lambda stripped, original: replace(stripped, interaction=None)) != 0, "None lets a stunned gatherer keep its progress"
+    assert _stunned_progress_after(monkeypatch, lambda stripped, original: replace(stripped, interaction=None)) == 3, "None lets a stunned gatherer keep its progress"
 
 
 def test_mutant_b_an_empty_interaction_update_fails_I1(monkeypatch):
-    assert _stunned_progress_after(monkeypatch, lambda stripped, original: replace(stripped, interaction=InteractionUpdate())) != 0, "the compactor prunes the empty update to None"
+    assert _stunned_progress_after(monkeypatch, lambda stripped, original: replace(stripped, interaction=InteractionUpdate())) == 3, "the compactor prunes the empty update to None"
 
 
 def test_mutant_c_keeping_progress_delta_fails_V1(monkeypatch):
