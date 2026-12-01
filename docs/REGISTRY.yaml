@@ -8092,6 +8092,17 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT.md
+  ticket_id: TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT
+  title: The frontend lockfile pins cross-spawn 7.0.6, with an open critical alert
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-01'
+  related_code_areas:
+  - frontend/package-lock.json
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS.md
   ticket_id: TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS
   title: The read-only view deletes a body's status effects when its wounds or scars
