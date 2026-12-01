@@ -23241,6 +23241,23 @@
   - world
   - engine
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL.md
+  ticket_id: TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
+  title: 'EAT beside the inn feeds a subject that cannot pay: `CoreActions.execute_survival("EAT")`
+    cuts hunger by 40 with no building and no gold, and the inn''s 5-gold charge clamps
+    at zero, so the meal is free.'
+  tier: standard
+  ticket_type: bug
+  date: '2026-10-07'
+  related_code_areas:
+  - src/engine/domain/core_actions.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/investigation.md
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/plan.md
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/removal_evidence_divergence_2_89_as_drafted.md
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS.md
   ticket_id: TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS
   title: 'Decision core: make motivation live for compiled characters, make biology
@@ -23663,20 +23680,6 @@
   artifact_files: []
   tags:
   - simulation-quality
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL.md
-  ticket_id: TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
-  title: 'EAT beside the inn feeds a subject that cannot pay: `CoreActions.execute_survival("EAT")`
-    cuts hunger by 40 with no building and no gold, and the inn''s 5-gold charge clamps
-    at zero, so the meal is free.'
-  tier: standard
-  ticket_type: bug
-  date: '2026-10-07'
-  related_code_areas:
-  - src/engine/domain/core_actions.py
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/removal_evidence_divergence_2_89_as_drafted.md
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD.md
   ticket_id: TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD
