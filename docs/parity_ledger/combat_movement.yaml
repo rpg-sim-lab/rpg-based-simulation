@@ -5179,7 +5179,7 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: "src/engine/kernel.py (Kernel._phase_resolution: one call of trust.strip_act_proposal for a result whose work id is the ENTITY_ACT packet id), src/engine/pipeline_phases/trust.py (ACT_PROPOSAL_KEPT_FIELDS, strip_act_proposal: task, navigation, interaction without progress, transfers [], every other field its default)"
+  v2_evidence: "src/engine/kernel.py (Kernel._phase_resolution: one line, trust.authoritative_result_update(res, tick)), src/engine/pipeline_phases/trust.py (authoritative_result_update: strips a result whose work id is the ENTITY_ACT packet id of its own entity and returns any other result's update unchanged; ACT_PROPOSAL_KEPT_FIELDS, strip_act_proposal: task, navigation, interaction without progress, transfers [], every other field its default)"
   proof_type: regression
   test_path: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.257.

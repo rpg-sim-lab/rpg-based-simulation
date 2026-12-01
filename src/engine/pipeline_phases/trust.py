@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from src.core.updates import (
     EntityUpdate,
@@ -10,6 +10,7 @@ from src.core.updates import (
     QuestUpdate,
     RejectionEvent,
 )
+from src.core.work import packet_work_id
 
 if TYPE_CHECKING:
     from src.core.updates import StateUpdate
@@ -28,6 +29,14 @@ def strip_act_proposal(update: EntityUpdate) -> EntityUpdate:
     if kept["interaction"] is not None:
         kept["interaction"] = replace(kept["interaction"], progress_delta=0.0)
     return EntityUpdate(**kept)
+
+
+def authoritative_result_update(result: Any, tick: int) -> EntityUpdate:
+    """The update of a successful worker result as the kernel hands it to refine: an ENTITY_ACT result (its work id is the ENTITY_ACT packet id of its own entity at `tick`) is reduced to its
+    allowlist by `strip_act_proposal`; every other result keeps its update, the very same object."""
+    if result.work_id == packet_work_id(tick, result.entity_id, "ENTITY_ACT"):
+        return strip_act_proposal(result.update)
+    return result.update
 
 
 class TrustBoundaryPhase:
@@ -74,9 +83,8 @@ class TrustBoundaryPhase:
         Allowed from raw workers:
             - EntityUpdate.task
             - EntityUpdate.navigation as intent
-            - EntityUpdate.interaction as progress proposal
+            - EntityUpdate.interaction as progress proposal (an ENTITY_ACT's arrives already reduced: ACT_PROPOSAL_KEPT_FIELDS)
             - ResourceTransferIntent, except blocked reward/tax kinds
-          (an ENTITY_ACT proposal arrives here already reduced: see ACT_PROPOSAL_KEPT_FIELDS)
             - QuestUpdate.progress_delta, but not direct status_set
 
         Stripped from raw workers:
