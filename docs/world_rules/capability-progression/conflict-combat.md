@@ -396,7 +396,7 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
   - `hates_living`: the kind engages a perceived body whose body model declares `living`. `living` is a REQUIRED body-model property with no
     default: true for flesh bodies, false for spirit and amorphous bodies.
   - `guards_place`: the kind engages a perceived body, not of its own species, within a reach declared per species in content, of its home
-    tile. The home tile is the body's home position (`navigation.home_position`, written at placement or spawn, milestone 1 item 4 slice 0) and never changes. A kind that declares this reason declares a home range other than none; the content check refuses it otherwise. It keeps no territory record.
+    tile. The home tile is the body's home position (`navigation.home_position`, written at placement or spawn, milestone 1 item 4 slice 0; when slice 0 lands; until then a spawned body only) and never changes. A kind that declares this reason declares a home range other than none; the content check refuses it otherwise. It keeps no territory record.
   - `hunts_by_diet`: the PREDATION appraisal (hungry, the diet can eat the body, and the hunter judges it can overcome it, by the one power judgement of CONFLICT-03); no other trigger.
 - **A reason says whom, a way of fighting says how.** A reason makes a perceived body a target; whether the subject then attacks, waits or leaves is its way of fighting and its appraisal (AGENCY-07, CONFLICT-03). A kind with no reason may still strike back; a kind that always flees doesn't attack even a body its reason names.
 - **People regard a declared aggressor as hostile.** A people-kind regards a body as an aggressor when THAT body's declared reason names it, so a guard
