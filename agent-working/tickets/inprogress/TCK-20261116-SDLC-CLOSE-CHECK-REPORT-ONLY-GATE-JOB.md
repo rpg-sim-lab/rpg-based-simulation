@@ -27,7 +27,11 @@ feature
 P2
 
 ## Request Summary
-SDLC Phase 2, filed by agent-working-planner on 2026-11-16. Filing only: dispatch needs a separate owner go.
+SDLC Phase 2, filed by agent-working-planner on 2026-11-16. Dispatch go: owner, #715 7300145763 (2026-12-01), to the u24 agent-working seats. Ubuntu released its 2026-11-17 claim (#634 7300295764, owner #715 7300295321).
+
+**Recheck by agent-working-planner-u24, 2026-12-01, against origin/main b7ae07560** (changes are marked "12-01" below):
+- `test.yml` has 21 jobs, 14 with a job-level `if`. No always-run aggregate job exists. Not rechecked: the rulesets, and the expected replay counts.
+- The filed "no job-level `if`" contradicts plan §28a and cannot work: a job with `needs` and no `if` is SKIPPED when a needed job fails or is skipped, and several always skip.
 
 The owner's decisions on the SDLC decision pack are recorded at #715 6910853925:
 - OD-4, in the owner's words: "the test (deep layer testings, not just the project tests but the agent working gates". agent-working-designer confirmed lead-planner's reading of it as three layers.
@@ -60,10 +64,15 @@ Under the owner's 11-15 rescope (#715 6889309909, 6889318166), Phase 1 (authorit
    - (3) the gate ledger: no unresolved blocking gate verdict for any ticket the PR closes (condition 8).
 3. **OD-12 detection line:** a ticket closed by this PR that another open PR also closes is reported, not blocked.
 4. **One always-run gate job** in `.github/workflows/test.yml`:
-   - It has no path filter and no job-level `if`, so it never reports Success by being skipped (§28a).
+   - It has no path filter. Its only job-level condition is `if: always()`, with `needs` on every other job of the workflow (§28a; 12-01 correction). A drift test compares the job list with `needs`, with a reasoned exclusion list.
+   - It runs on `pull_request` only as a step condition; on push, schedule and dispatch it concludes with one line saying nothing was checked.
+   - Permissions are least privilege: `contents: read`, `pull-requests: read` (OD-12 line), and `actions: read` only if reading prior runs needs it. No `pull_request_target`, no `workflow_run`.
+   - PR-controlled text (titles, bodies, branch names, ticket text) reaches the step through `env:` or files, never by `${{ }}` inside `run:`.
+   - It prints the head SHA, the result of every needed lane, and the governing paths the PR touches (§28a), reusing the single definition from TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER.
+   - Each skipped lane is reported with its stated reason (unchanged re-sync, no affected path, or `unexplained`).
    - It reads the other lanes' results and runs the condition set on the tickets the PR adds to `done/`. Legacy tickets the PR merely touches are out of scope.
    - It is **report-only**: it writes the step summary and does not fail the PR on a close-check finding. A crash of the check itself is shown as a crash.
-   - The workflow-file edit is a governing change, so the exact diff goes to the owner through lead-planner before commit.
+   - The workflow-file edit is a governing change, and `test.yml` is testing's file. The exact diff goes to testing-planner and to the owner, through lead-planner-u24, **before commit**.
 5. **E1-replay:**
    - Run the condition set read-only over the last 50 merged PRs that closed a ticket.
    - Report per condition and per layer: flags, the ones judged false positives (with the reason), and the expected ~5 unresolved verdicts and 1-2 premature closes (§39 Phase 2 item 8).
@@ -71,6 +80,8 @@ Under the owner's 11-15 rescope (#715 6889309909, 6889318166), Phase 1 (authorit
    - The replay is a read-only tool run, not a heavy run.
 
 ## Out of Scope
+- (12-01) The workaround-flag line: TCK-20261116-WORKAROUND-FLAG-REPORT-ONLY owns its function and its line. Closure records: TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS, which has no owner go.
+- (12-01) Any fail-on-lane-failure behaviour from §28a. Report-only means a needed lane's failure is printed; that lane's own red is what the PR shows.
 - Making the gate job blocking or a named required check. After a report-only window of at least 2 weeks, the owner decides from the measured false-positive rate (§39 Phase 2 item 9). That needs its own ask.
 - Rulesets and M1/M2 (deferred).
 - The `work close` CLI: TCK-20261116-SDLC-WORK-CLOSE-CLI.
@@ -85,6 +96,8 @@ Under the owner's 11-15 rescope (#715 6889309909, 6889318166), Phase 1 (authorit
 5. Both OD-5 lines, the test-scope floor and the architecture verdict, appear in the gate job's step summary on a PR that touches `src/` and tests.
 6. The E1-replay reports, per flagged close, how often the floor line and the verdict line would have fired, and which firings were false positives.
 7. The ticket states the Phase 4 clock rule: the 2 weeks start on the first day the check carries both lines (`SDLC_DECISION_RECORD.md`, "2026-11-16 (later)"), and the close records that date.
+8. (12-01) The drift test fails when a job is added to `test.yml` without being in `needs` or in the exclusion list, and a test shows a failed and a skipped needed lane each still let the gate job run and report (the `if: always()` and `needs` shape is asserted from the parsed YAML).
+9. (12-01) A failed GitHub API read or a missing lane result is reported as `unknown`, never as a pass.
 
 ## Related Tickets
 - TCK-20261031-EPIC-AI-FIRST-SDLC-EVOLUTION
@@ -110,6 +123,22 @@ Under the owner's 11-15 rescope (#715 6889309909, 6889318166), Phase 1 (authorit
 - Whether the org repo offers an organization-level required workflow (OD-13 C) is not checked. It matters only if M1 or M2 is reopened.
 - A sync-only push skips lanes as `pr_content_unchanged`. The job must read a skip as "ran on the prior content head", not as a pass, and say which it was.
 - OD-4, OD-6, OD-11, OD-12 and OD-13 are recorded in `docs/plans/agent_infrastructure/SDLC_DECISION_RECORD.md` (section "2026-11-16"), filed with this ticket.
+
+- (12-01) **Order of work:** pure condition set and tests, then the replay, then the workflow diff last. The replay decides nothing in the code. Its window is the last 50 merged ticket-closing PRs at the start of the replay, and the PR list is committed with the report.
+- (12-01) **Historic replay limits, to be stated not hidden:** a squash-merged PR's tree stands in for its head; a past lane result comes from the Actions API where retention allows, else `unknown`; a test command in a ticket is self-reported.
+- (12-01) No full `pytest tests/`, and no pytest at all without rpg-planner's slot.
+
+## Durable state, lifecycle and clocks
+N/A: no src change. Tooling, CI workflow and docs. The clock here is OD-5's: it starts on the first day main carries both required lines, and the close records the date.
+
+## Problem
+Closing a ticket on the hand path is certified by bookkeeping only, and nothing on the PR shows whether its tests covered the changed paths, an architecture verdict exists, or a gate verdict is unresolved.
+
+## Approach
+A post-close condition set in tools, a report-only always-run CI job that prints it for tickets the PR closes, and a read-only replay over 50 merged PRs to measure false positives.
+
+## Revert Path
+Revert the PR: the job and condition set go away. No state, ruleset or required check depends on it.
 
 ## Implementation Notes
 (to be filled by the implementer)
