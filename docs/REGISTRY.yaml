@@ -8007,6 +8007,18 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS.md
+  ticket_id: TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS
+  title: The docs website's lockfile pins cross-spawn 7.0.6 and webpack-dev-middleware
+    7.4.5, which have open critical and high Dependabot alerts
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-01'
+  related_code_areas:
+  - website/package-lock.json
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261201-A-BED-CLAIM-SHIELDS-AND-LODGES-A-BODY-BEFORE-THE-BED-IS-GRANTED.md
   ticket_id: TCK-20261201-A-BED-CLAIM-SHIELDS-AND-LODGES-A-BODY-BEFORE-THE-BED-IS-GRANTED
   title: A bed claim carried by an act's proposal shields and lodges a body before
