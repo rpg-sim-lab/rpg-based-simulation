@@ -8152,6 +8152,20 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM.md
+  ticket_id: TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM
+  title: The town fallback of the strategic pass resets a gatherer that carries an
+    item, and the gather's progress is lost
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py, src/strategy/destination_suppression.py,
+    src/engine/interaction.py
+  artifact_files: []
+  tags:
+  - strategy
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
   ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
   title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
