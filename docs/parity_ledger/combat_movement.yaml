@@ -5174,3 +5174,13 @@
   test_path: tests/unit/engine/test_dead_body_takes_no_passive_heal.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.256.
   support_boundary: "A dead body with hp > 0 (town heal same-tick, level-up) is class B and unchanged. Reachability of the patch hole through refine is not shown; the direct-apply test is the evidence."
+- id: COMB-365
+  text: "TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE: an ENTITY_ACT's effects are made once. A landed swing wears the weapon -1.0 and a kill advances a HUNT quest by one; a learned ready skill lands once and is not refused by its own proposal's cooldown; a service (meal, bed, repair, sale, wage, corpse meal) is delivered and charged once; a stunned, frozen or killed actor's proposal leaves nothing behind."
+  status: verified
+  priority: P0
+  legacy_evidence: null
+  v2_evidence: "src/engine/kernel.py (Kernel._phase_resolution: one call of trust.strip_act_proposal for a result whose work id is the ENTITY_ACT packet id), src/engine/pipeline_phases/trust.py (ACT_PROPOSAL_KEPT_FIELDS, strip_act_proposal: task, navigation, interaction without progress, transfers [], every other field its default)"
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.257.
+  support_boundary: "The proposal's navigation (including `lodged_in_set`, a bed claim a refused body's proposal can still make: its own ticket) and `service_refusal_*` are kept. An armed body's hp and stamina refill on an identity update with a stat recalculation is not changed here (its own ticket). Executed: red on main b7ae07560 and green on the branch, both executor routes."

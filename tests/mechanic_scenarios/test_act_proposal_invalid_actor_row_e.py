@@ -31,7 +31,7 @@ def test_E_stunned_attack_on_a_would_be_kill_leaves_no_wear_no_quest_no_stamina_
     after = S.tick(state, route)._state
     a = after.entities[1]
     kept = (a.equipment.durability[EquipSlot.MAIN_HAND] - S.START_DURABILITY, a.strategic.projects["hunt_goblins"].current_value, S.stamina_spent(after, 1), S.opponent_samples(after, 1, 10))
-    assert kept == (0.0, 0.0, 0.0, 0), "wear, quest, stamina, learning samples: main keeps the proposal's (-1.0, 1.0, 5.0, 1)"
+    assert kept == (0.0, 0.0, 0.0, 0), "wear, quest, stamina, learning samples: preservation: a stunned attacker's proposal is refused at its source (legality.py:280), so nothing is kept on main or the branch"
     assert dict(a.identity.cooldowns) == dict(hero.identity.cooldowns)
     assert after.entities[10].combat.hp == 1 and after.entities[10].combat.alive, "a stunned body does not hit"
     _only_rejection(rec, 1)
