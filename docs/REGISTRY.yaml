@@ -8007,6 +8007,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE.md
+  ticket_id: TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
+  title: An attack's proposal keeps its weapon wear and quest progress, so both may
+    count twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/executor.py, src/engine/worker_logic.py, src/engine/pipeline_phases/trust.py,
+    src/engine/pipeline_phases/actions.py, src/engine/domain/combat_actions.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
   ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
   title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
