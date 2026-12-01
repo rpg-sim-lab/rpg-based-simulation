@@ -61,9 +61,10 @@ def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.attacker(2, (12.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route)
     w1, q1 = S.wear_and_quest(after, 1)
     w2, q2 = S.wear_and_quest(after, 2)
-    assert (w1 - S.START_DURABILITY, q1) == (-1.0, 1.0)
+    # attacker 2 (this row's own claim) is asserted FIRST: on main attacker 1 also fails (-2.0, 2.0), which is K's cause, and must not hide this row's point
     assert (w2 - S.START_DURABILITY, q2) == (0.0, 0.0), "main: -1.0 and +1: the refused swing kept the proposal's wear and quest step"
     assert S.stamina_spent(after, 2) == 0.0
+    assert (w1 - S.START_DURABILITY, q1) == (-1.0, 1.0)
 
 
 def test_S1_a_ready_skill_lands_once(route):
