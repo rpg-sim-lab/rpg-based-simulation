@@ -671,7 +671,7 @@ main `7a39acc5d` to the #407 head `77fc6bc4c` (the same `src` as the merge):
     (wildlife starvation accepted); close the inn to animals now but keep the free meal for
     people (animals lose their only meal).
 - **Opening step SEEK_WORK (decision 73, divergence 2.218, TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1): the last step, after forage, scavenge, hunt, earn-then-buy and ask.** A subject that keeps coin and has no other step it can take (it cannot pay, carries no food, finds no node, carcass or prey, has nothing to sell and no shift it can finish) goes to the town centre, where paid work or a buyer may be; `earn_then_buy` opens on arrival if there is one. The goal stays a HUNGER goal with that step, so the escalated need is admitted at a full project cap through the need itself (SURV-07), with no cap change and no bypass for another kind of project. It is closed for a kind that does not keep coin, for a subject already at the centre and for a range-bound subject whose range does not hold it. On arrival the project ends with the existing typed end WAY_CLOSED and the subject re-decides (work or a buyer there opens `earn_then_buy`; otherwise it stays honestly hungry). **Limit, stated plainly: the target is the town centre; a known-building target waits for a building-knowledge fact type (none exists in code).** Sleep is unchanged (decision 41): a broke subject at a full cap still gets no fatigue project, a recorded asymmetry.
-- **RESOLVED by owner decision 73 (TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1, divergence 2.218; Measured pending): a paid meal is 5 gold for 60 hunger, a bed 10 gold, each applied with the full payment or not at all.** The clause below is the history of the conflict, kept as it was. It broke "for a price" and
+- **RESOLVED by owner decision 73 (TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1, divergence 2.218; measured by the W995E read of TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1, #715 7151845769: validity, V1 and P1 pass, P2 fails in urban_political only and the owner accepted it): a paid meal is 5 gold for 60 hunger, a bed 10 gold, each applied with the full payment or not at all.** The clause below is the history of the conflict, kept as it was. It broke "for a price" and
   "no engine charity". **Still CONFLICTING after #454 (2026-10-09):** the removal is parked on
   the local branch `d27-free-meal-removal`, and its ticket stays open until earning (EXCH-02,
   decisions 34 and 37) gives a broke worker a way in all three measured worlds (decision 31's
@@ -686,7 +686,7 @@ main `7a39acc5d` to the #407 head `77fc6bc4c` (the same `src` as the merge):
     `urban_political` were by subjects holding under 5 gold, and gold fell in only 1 of them.
   - The same action also consumed no carried food. **Fixed by #454:** a subject carrying food
     now eats its own item first.
-  - Tracked: `TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL` (P1). It
+  - Tracked (history; landed in #995, divergence 2.218): `TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL` (P1). It
     lands together with decision 27 (a need with no open way pulls toward the step that opens
     one), so fixing the free meal does not leave poor subjects with no behaviour at all.
 - **The meal place is the inn.** `EatScorer` targets the nearest `inn`, and the town EAT is
@@ -938,7 +938,7 @@ the escalation and the present-threat gate shipped in #414 (`c2e18b182`).** Lane
   `TCK-20261007-A-NEED-WITH-NO-OPEN-WAY-PULLS-TOWARD-THE-STEP-THAT-OPENS-ONE-SURV-07-AMENDMENT`
   (Lane B), divergence 2.91. The paired free-meal removal
   (`TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL`) did NOT land with
-  it, and is parked by the owner's earlier ruling until earning works.
+  it, and is parked by the owner's earlier ruling until earning works (history; landed in #995, divergence 2.218).
   - **Live:** the forage pull for a subject with no inn within reach (`NO_WAY_WITHIN_REACH`), and
     eating carried food.
   - **Parked:** the "only a subject that can pay is offered the inn" gate (`NO_AFFORDABLE_WAY`,
