@@ -19928,7 +19928,7 @@
   tags:
   - platform
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE.md
+  path: agent-working/tickets/todos/TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE.md
   ticket_id: TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE
   title: '`decision_diverged_by_belief` fires once per divergence episode (on the
     update that moves an entity into the diverged state), not on every update the
@@ -22252,7 +22252,7 @@
   - architecture
   - testing
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261009-RPG-REGRESSION-METRICS-COMPUTED-FROM-TYPED-RECORDS.md
+  path: agent-working/tickets/todos/TCK-20261009-RPG-REGRESSION-METRICS-COMPUTED-FROM-TYPED-RECORDS.md
   ticket_id: TCK-20261009-RPG-REGRESSION-METRICS-COMPUTED-FROM-TYPED-RECORDS
   title: 'RPG regression metrics: validity checks V1-V7 and outcome figures O1-O7,
     computed only from typed run records, each citing its rule.'
