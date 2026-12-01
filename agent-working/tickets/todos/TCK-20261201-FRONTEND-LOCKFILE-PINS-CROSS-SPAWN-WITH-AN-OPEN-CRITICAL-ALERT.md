@@ -29,7 +29,7 @@ P2
 ## Request Summary
 Filed by rpg-planner on 2026-12-01 on the owner's answer "file tickets now" (#715 7299985954). Filing only: it approves no change. The website half is the ubuntu lead's own ticket.
 
-- Dependabot alert #253 (read through the API): cross-spawn, GHSA-ghv9-86vm-4v8m, critical, vulnerable >= 7.0.0 and < 7.1.0, fixed in 7.1.0, frontend/package-lock.json, scope development. As relayed, it is a command injection on Windows when batch files are spawned; I haven't read the advisory.
+- Dependabot alert #253 (read through the API): cross-spawn, GHSA-ghv9-86vm-4v8m, critical, vulnerable >= 7.0.0 and < 7.1.0, fixed in 7.1.0, frontend/package-lock.json, scope development. As relayed, it is a command injection on Windows when batch files are spawned; I haven't read the advisory. From the ubuntu lead (relayed): Windows-only, fixed in 7.1.0 (7.1.2 newest), fits the parent ranges, no override needed.
 - INSPECTED on main b7ae07560: the lock holds cross-spawn 7.0.6, `"dev": true`, required as ^7.0.6 by one package in the lock; frontend/package.json does not name it. So it is build tooling, not shipped in the page.
 
 ## Scope
