@@ -8019,6 +8019,17 @@
   tags:
   - lifecycle
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-GATHER-STARTED-BY-AN-ARRIVAL-DECISION-COUNTS-ITS-FIRST-PROGRESS-TWICE.md
+  ticket_id: TCK-20261201-A-GATHER-STARTED-BY-AN-ARRIVAL-DECISION-COUNTS-ITS-FIRST-PROGRESS-TWICE
+  title: A gather started by an arrival decision counts its first progress twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/ai/ (arrival decisions), src/engine/pipeline_phases/actions.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT.md
   ticket_id: TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT
   title: A kill by a skill does not advance a HUNT quest
@@ -8068,6 +8079,18 @@
   artifact_files: []
   tags:
   - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS.md
+  ticket_id: TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS
+  title: The read-only view deletes a body's status effects when its wounds or scars
+    are lists
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/core/state.py
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON.md
   ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
