@@ -24,6 +24,8 @@ from src.core.models.world_records import CorpseState, GroundItemState, OwedReco
 from src.core.immutability import shallow_freeze
 from src.core.self_model import SelfModelBundle
 from src.core.cognition import CognitionModel
+from src.core.intent_result import IntentResult
+from src.core.pregnancy import PregnancyState
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 from src.core.calendar import TICKS_PER_FANTASY_YEAR
 
@@ -184,10 +186,14 @@ class LifecycleComponent:
     dependent_entity_ids: list[int] = field(default_factory=list)
     birth_tick: int = 0
     birth_city_id: Optional[int] = None
-    reproduction_cooldowns: Dict[int, int] = field(default_factory=dict)  # partner_entity_id -> cooldown_expiry_tick
+    # The birth interval: partner_entity_id -> the tick before which this body cannot birth with that partner. A body is eligible when its largest expiry is at or
+    # before the tick; the births system drops expired entries through LifecycleUpdate.reproduction_cooldowns_remove, so the map stays bounded.
+    reproduction_cooldowns: Dict[int, int] = field(default_factory=dict)
     active: bool = True
     genetic_profile: Optional[GeneticProfile] = None
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
+    # Appended LAST (checkpoint_fields.FIELD_RULES fills an older checkpoint); omitted from the canonical dict while None.
+    pregnancy: Optional[PregnancyState] = None
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         if self._canonical_cache is not None:
@@ -212,6 +218,8 @@ class LifecycleComponent:
             "active": self.active,
             "genetic_profile": asdict(self.genetic_profile) if self.genetic_profile else None
         }
+        if self.pregnancy is not None:
+            res["pregnancy"] = self.pregnancy.to_canonical_dict()
         object.__setattr__(self, "_canonical_cache", res)
         return res
 
@@ -426,7 +434,7 @@ class CombatComponent:
     action_style: int = 0 # ActionStyle.BALANCED
     alive: bool = True
     readiness: float = 0.0
-    readiness_speed: float = 10.0
+    readiness_speed: float = 10.0  # the default speed; `combat_constants.DEFAULT_READINESS_SPEED` is the same value (pinned equal by tests/unit/engine/test_engagement_hold.py)
     wounds: List[WoundState] = field(default_factory=list)
     scars: List[ScarState] = field(default_factory=list)
     status_effects: List[StatusEffectState] = field(default_factory=list)
@@ -818,15 +826,6 @@ class EquipmentComponent:
 
 
 
-@dataclass(frozen=True, slots=True)
-class IntentResult:
-    """The outcome of a specific resource transfer intent."""
-    transaction_id: str | None
-    accepted: bool
-    reason: Any
-    source_kind: str
-    source_id: str | int
-
 def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
     """The canonical dict of an entity's strategic stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
     return {
@@ -916,7 +915,7 @@ class EntityState:
     timeline: Any = field(default=None, init=False, repr=False, compare=False)
 
     def to_canonical_dict(self, memo: Any = None) -> Dict[str, Any]:
-        """The canonical dict. `memo` (a CanonicalFragmentMemo, from the kernel's per-tick replay digest only) supplies the strategic and social blocks of components it has already
+        """The canonical dict. `memo` (a CanonicalFragmentMemo, from the kernel's per-tick replay digest only, which runs with `replay_digest_every_tick` on) supplies the strategic and social blocks of components it has already
         built; None is the plain path. The value is the same either way. A memo-path build is NOT stored in `_canonical_cache` (it would carry the memo's dicts into every later memo-free
         call on this entity, the final digest included); an existing cache, which only a plain build can have set, is still read."""
         if self._canonical_cache is not None:

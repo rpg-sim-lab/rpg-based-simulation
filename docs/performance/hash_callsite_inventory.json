@@ -10,6 +10,8 @@
     "CanonicalStateHasher.get_hash": "flat SHA-256 over compact canonical JSON of the whole state",
     "CanonicalHashScheduler.compute_hash": "same flat SHA-256 (flat-sha256-v3) at a sanctioned boundary; raises elsewhere",
     "CanonicalHashScheduler.compute_digest": "same flat SHA-256 as a typed record (scheme, tick, status, value); reports 'not computed' elsewhere",
+    "CanonicalHashScheduler.replay_digest": "same typed record for a tick's TICK_END: computed where the replay hash cadence (or the per-tick switch) says, else 'not computed'",
+    "CanonicalHashScheduler.run_start_digest": "same typed record for the tick-0 RUN_START event of an audit_mode run with replay, else no record",
     "StateFingerprinter.get_fingerprint": "dict whose 'state_hash' is an MD5 over a hand-built string of selected state domains",
     "AuthoritativeState.fingerprint": "delegates to StateFingerprinter.get_fingerprint (same dict, MD5 state_hash)",
     "hashlib digest of canonical state data": "hashlib digest computed by the caller itself, not through CanonicalStateHasher.get_hash"
@@ -30,7 +32,7 @@
     {
       "kind": "delegation inside a mechanism",
       "file": "src/core/state.py",
-      "line": 1603,
+      "line": 1536,
       "enclosing_function": "AuthoritativeState.fingerprint",
       "mechanism": "StateFingerprinter.get_fingerprint",
       "call": "StateFingerprinter.get_fingerprint",
@@ -42,7 +44,7 @@
     {
       "kind": "delegation inside a mechanism",
       "file": "src/engine/checkpoint.py",
-      "line": 247,
+      "line": 392,
       "enclosing_function": "CanonicalHashScheduler.compute_digest",
       "mechanism": "CanonicalStateHasher.get_hash",
       "call": "CanonicalStateHasher.get_hash",
@@ -54,7 +56,7 @@
     {
       "kind": "delegation inside a mechanism",
       "file": "src/engine/checkpoint.py",
-      "line": 266,
+      "line": 411,
       "enclosing_function": "CanonicalHashScheduler.compute_hash",
       "mechanism": "CanonicalStateHasher.get_hash",
       "call": "CanonicalStateHasher.get_hash",
@@ -66,7 +68,19 @@
     {
       "kind": "caller",
       "file": "src/engine/kernel.py",
-      "line": 422,
+      "line": 402,
+      "enclosing_function": "Kernel._emit_run_start",
+      "mechanism": "CanonicalHashScheduler.run_start_digest",
+      "call": "CanonicalHashScheduler().run_start_digest",
+      "receiver_resolved_by_name": true,
+      "guards": [],
+      "guarded": false,
+      "ordinal": 5
+    },
+    {
+      "kind": "caller",
+      "file": "src/engine/kernel.py",
+      "line": 418,
       "enclosing_function": "Kernel._tick_once_inner",
       "mechanism": "AuthoritativeState.fingerprint",
       "call": "self._state.fingerprint",
@@ -75,12 +89,12 @@
         "if self._audit_mode"
       ],
       "guarded": true,
-      "ordinal": 5
+      "ordinal": 6
     },
     {
       "kind": "caller",
       "file": "src/engine/kernel.py",
-      "line": 667,
+      "line": 663,
       "enclosing_function": "Kernel._phase_resolution",
       "mechanism": "AuthoritativeState.fingerprint",
       "call": "self._state.fingerprint",
@@ -89,41 +103,27 @@
         "if self._current_policy.replay_allowed"
       ],
       "guarded": true,
-      "ordinal": 6
+      "ordinal": 7
     },
     {
       "kind": "caller",
       "file": "src/engine/kernel.py",
-      "line": 1091,
+      "line": 1087,
       "enclosing_function": "Kernel._guard_stability",
       "mechanism": "AuthoritativeState.fingerprint",
       "call": "self._state.fingerprint",
       "receiver_resolved_by_name": false,
       "guards": [],
       "guarded": false,
-      "ordinal": 7
-    },
-    {
-      "kind": "caller",
-      "file": "src/engine/kernel.py",
-      "line": 1126,
-      "enclosing_function": "Kernel._phase_persistence",
-      "mechanism": "CanonicalHashScheduler.compute_digest",
-      "call": "CanonicalHashScheduler().compute_digest",
-      "receiver_resolved_by_name": true,
-      "guards": [
-        "if self._current_policy.replay_allowed and (self._audit_mode or self._current_policy.replay_richness == 'FULL')"
-      ],
-      "guarded": true,
       "ordinal": 8
     },
     {
       "kind": "caller",
       "file": "src/engine/kernel.py",
-      "line": 1197,
-      "enclosing_function": "Kernel.shutdown",
-      "mechanism": "CanonicalHashScheduler.compute_digest",
-      "call": "CanonicalHashScheduler(self._state.tick).compute_digest",
+      "line": 1121,
+      "enclosing_function": "Kernel._phase_persistence",
+      "mechanism": "CanonicalHashScheduler.replay_digest",
+      "call": "CanonicalHashScheduler().replay_digest",
       "receiver_resolved_by_name": true,
       "guards": [],
       "guarded": false,
@@ -131,11 +131,11 @@
     },
     {
       "kind": "caller",
-      "file": "src/worldbuilding/compiler.py",
-      "line": 913,
-      "enclosing_function": "WorldCompiler.compile",
-      "mechanism": "StateFingerprinter.get_fingerprint",
-      "call": "StateFingerprinter.get_fingerprint",
+      "file": "src/engine/kernel.py",
+      "line": 1193,
+      "enclosing_function": "Kernel.shutdown",
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "call": "CanonicalHashScheduler(self._state.tick).compute_digest",
       "receiver_resolved_by_name": true,
       "guards": [],
       "guarded": false,
@@ -144,21 +144,55 @@
     {
       "kind": "caller",
       "file": "src/worldbuilding/compiler.py",
-      "line": 924,
+      "line": 926,
+      "enclosing_function": "WorldCompiler.compile",
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "call": "StateFingerprinter.get_fingerprint",
+      "receiver_resolved_by_name": true,
+      "guards": [],
+      "guarded": false,
+      "ordinal": 11
+    },
+    {
+      "kind": "caller",
+      "file": "src/worldbuilding/compiler.py",
+      "line": 937,
       "enclosing_function": "WorldCompiler.compile",
       "mechanism": "CanonicalStateHasher.get_hash",
       "call": "CanonicalStateHasher.get_hash",
       "receiver_resolved_by_name": true,
       "guards": [],
       "guarded": false,
-      "ordinal": 11
+      "ordinal": 12
     }
   ],
-  "unresolved_candidates": [],
+  "unresolved_candidates": [
+    {
+      "file": "src/engine/checkpoint.py",
+      "line": 374,
+      "enclosing_function": "CanonicalHashScheduler.replay_digest",
+      "call": "self.compute_digest",
+      "reason": "method name matches a hash mechanism but the receiver is not a known class by name"
+    },
+    {
+      "file": "src/engine/checkpoint.py",
+      "line": 376,
+      "enclosing_function": "CanonicalHashScheduler.replay_digest",
+      "call": "self.compute_digest",
+      "reason": "method name matches a hash mechanism but the receiver is not a known class by name"
+    },
+    {
+      "file": "src/engine/checkpoint.py",
+      "line": 383,
+      "enclosing_function": "CanonicalHashScheduler.run_start_digest",
+      "call": "self.compute_digest",
+      "reason": "method name matches a hash mechanism but the receiver is not a known class by name"
+    }
+  ],
   "digest_producers": [
     {
       "file": "src/core/state.py",
-      "line": 1597,
+      "line": 1530,
       "function": "AuthoritativeState.fingerprint",
       "hashlib_algorithms": [],
       "delegates_to": [
@@ -167,7 +201,7 @@
     },
     {
       "file": "src/engine/checkpoint.py",
-      "line": 94,
+      "line": 202,
       "function": "CanonicalStateHasher.get_hash",
       "hashlib_algorithms": [
         "sha256"
@@ -176,7 +210,7 @@
     },
     {
       "file": "src/engine/checkpoint.py",
-      "line": 240,
+      "line": 385,
       "function": "CanonicalHashScheduler.compute_digest",
       "hashlib_algorithms": [],
       "delegates_to": [
@@ -185,7 +219,7 @@
     },
     {
       "file": "src/engine/checkpoint.py",
-      "line": 249,
+      "line": 394,
       "function": "CanonicalHashScheduler.compute_hash",
       "hashlib_algorithms": [],
       "delegates_to": [
@@ -194,7 +228,7 @@
     },
     {
       "file": "src/replay/fingerprint.py",
-      "line": 33,
+      "line": 59,
       "function": "StateFingerprinter.get_fingerprint",
       "hashlib_algorithms": [
         "md5"
@@ -204,6 +238,12 @@
   ],
   "test_references": [
     {
+      "file": "tests/architecture/state_digest_probe.py",
+      "line": 313,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "probe_state.digest"
+    },
+    {
       "file": "tests/certification/test_event_observability_parity.py",
       "line": 55,
       "mechanism": "CanonicalStateHasher.get_hash",
@@ -211,7 +251,7 @@
     },
     {
       "file": "tests/certification/test_evidence_levels.py",
-      "line": 396,
+      "line": 407,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_full_evidence_final_state_hash_in_artifact"
     },
@@ -390,6 +430,12 @@
       "enclosing_function": "test_concurrency_limit_stability"
     },
     {
+      "file": "tests/integration/kernel/test_executor_equivalence_long.py",
+      "line": 128,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "snapshots"
+    },
+    {
       "file": "tests/integration/kernel/test_kernel_boundaries.py",
       "line": 85,
       "mechanism": "CanonicalStateHasher.get_hash",
@@ -424,6 +470,12 @@
       "line": 504,
       "mechanism": "StateFingerprinter.get_fingerprint",
       "enclosing_function": "test_committed_intentions_included_in_replay_fingerprint"
+    },
+    {
+      "file": "tests/integration/kernel/test_read_models_do_not_move_the_run.py",
+      "line": 31,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_run"
     },
     {
       "file": "tests/integration/kernel/test_replay_fidelity.py",
@@ -529,7 +581,7 @@
     },
     {
       "file": "tests/integration/kernel/test_tied_worker_result_order.py",
-      "line": 139,
+      "line": 144,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "PermutingKernel.tick_once"
     },
@@ -577,15 +629,27 @@
     },
     {
       "file": "tests/integration/scenarios/test_scenario_runtime_service.py",
-      "line": 354,
+      "line": 357,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "TestCheckpointRestore.test_checkpoint_restore_determinism"
     },
     {
       "file": "tests/integration/scenarios/test_scenario_runtime_service.py",
-      "line": 369,
+      "line": 372,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "TestCheckpointRestore.test_checkpoint_restore_determinism"
+    },
+    {
+      "file": "tests/integration/scenarios/test_scenario_runtime_service.py",
+      "line": 414,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "TestCheckpointRestore.test_restore_keeps_the_state_seed_and_the_per_tick_digest._digests"
+    },
+    {
+      "file": "tests/integration/world/test_controlled_natural_path_newborn_in_a_group.py",
+      "line": 221,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "scenario"
     },
     {
       "file": "tests/integration/world/test_long_run_stability.py",
@@ -652,6 +716,30 @@
       "line": 84,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_dirty_set_vs_full_scan_parity"
+    },
+    {
+      "file": "tests/tools/test_perf_scenarios_placement.py",
+      "line": 32,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_metropolis_is_deterministic_in_positions_and_proof_digest"
+    },
+    {
+      "file": "tests/tools/test_perf_scenarios_placement.py",
+      "line": 32,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_metropolis_is_deterministic_in_positions_and_proof_digest"
+    },
+    {
+      "file": "tests/tools/test_perf_scenarios_placement.py",
+      "line": 88,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_mixed_state_is_deterministic_in_positions_and_proof_digest"
+    },
+    {
+      "file": "tests/tools/test_perf_scenarios_placement.py",
+      "line": 88,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_mixed_state_is_deterministic_in_positions_and_proof_digest"
     },
     {
       "file": "tests/unit/core/test_engine_integrity.py",
@@ -769,7 +857,7 @@
     },
     {
       "file": "tests/unit/core/test_operational_flags.py",
-      "line": 120,
+      "line": 122,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "_run_with_flags"
     },
@@ -840,10 +928,28 @@
       "enclosing_function": "test_snapshot_is_not_mutating_state"
     },
     {
+      "file": "tests/unit/engine/access_audit/test_audit_flag_and_equivalence.py",
+      "line": 30,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_run"
+    },
+    {
       "file": "tests/unit/engine/test_acting_hostile_is_an_act_not_a_state.py",
-      "line": 147,
+      "line": 209,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_last_hit_tick_is_canonical_state_and_in_the_proof_digest.digest"
+    },
+    {
+      "file": "tests/unit/engine/test_beds_survive_a_checkpoint_restore.py",
+      "line": 24,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_beds_and_a_lodger_round_trip_through_a_checkpoint_and_lodging_still_works"
+    },
+    {
+      "file": "tests/unit/engine/test_beds_survive_a_checkpoint_restore.py",
+      "line": 29,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_beds_and_a_lodger_round_trip_through_a_checkpoint_and_lodging_still_works"
     },
     {
       "file": "tests/unit/engine/test_campaign_bridge_fields_state_hash_coverage.py",
@@ -942,6 +1048,228 @@
       "enclosing_function": "test_event_fidelity_difference_changes_hash"
     },
     {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 75,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_assert_equals_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 76,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_assert_equals_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 111,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_every_tick_of_a_real_world_digests_to_the_reference_warm_and_cold"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 152,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_force_full_scan_and_the_certification_path_digest_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 153,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_force_full_scan_and_the_certification_path_digest_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 154,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_force_full_scan_and_the_certification_path_digest_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 238,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_an_in_place_write_into_a_memoized_component_is_found_by_the_audit"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 238,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_an_in_place_write_into_a_memoized_component_is_found_by_the_audit"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 284,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_memo_is_not_state_and_a_restored_state_digests_the_same_cold_or_warm"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 285,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_memo_is_not_state_and_a_restored_state_digests_the_same_cold_or_warm"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 304,
+      "mechanism": "AuthoritativeState.fingerprint",
+      "enclosing_function": "test_the_replay_form_and_the_fingerprint_do_not_depend_on_the_memo"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 305,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_replay_form_and_the_fingerprint_do_not_depend_on_the_memo"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 306,
+      "mechanism": "AuthoritativeState.fingerprint",
+      "enclosing_function": "test_the_replay_form_and_the_fingerprint_do_not_depend_on_the_memo"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 308,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_replay_form_and_the_fingerprint_do_not_depend_on_the_memo"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 374,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_restore_that_fills_a_strategic_field_starts_with_an_empty_memo_and_digests_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 375,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_restore_that_fills_a_strategic_field_starts_with_an_empty_memo_and_digests_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 406,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_grief_flush_on_a_warm_kernel_digests_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 411,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_grief_flush_on_a_warm_kernel_digests_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 414,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_grief_flush_on_a_warm_kernel_digests_to_the_reference"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 506,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_tick_that_is_not_a_multiple_of_the_period_runs_no_audit_and_the_audit_changes_nothing"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 509,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_tick_that_is_not_a_multiple_of_the_period_runs_no_audit_and_the_audit_changes_nothing"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 540,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_poisoned_memo_entry_never_reaches_the_plain_final_digest_nor_an_entity_cache"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 543,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_a_poisoned_memo_entry_never_reaches_the_plain_final_digest_nor_an_entity_cache"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 545,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_poisoned_memo_entry_never_reaches_the_plain_final_digest_nor_an_entity_cache"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_digest_equals_reference.py",
+      "line": 583,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_no_cache_written_on_the_memo_path_holds_a_dict_the_memo_owns"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 41,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_same_state_hashes_the_same"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 41,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_same_state_hashes_the_same"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 46,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_change_to_each_world_component_changes_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 46,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_change_to_each_world_component_changes_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 51,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_the_kernel_final_digest_is_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 52,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_kernel_final_digest_is_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 59,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_spawned_world_boss_changes_the_canonical_hash_and_so_does_wounding_it"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 59,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_spawned_world_boss_changes_the_canonical_hash_and_so_does_wounding_it"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 62,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_spawned_world_boss_changes_the_canonical_hash_and_so_does_wounding_it"
+    },
+    {
+      "file": "tests/unit/engine/test_canonical_hash_covers_world_components.py",
+      "line": 62,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_spawned_world_boss_changes_the_canonical_hash_and_so_does_wounding_it"
+    },
+    {
+      "file": "tests/unit/engine/test_default_run_id_cannot_collide.py",
+      "line": 92,
+      "mechanism": "CanonicalHashScheduler.compute_digest",
+      "enclosing_function": "test_the_id_is_naming_only_same_seed_runs_end_with_the_same_state_hash"
+    },
+    {
+      "file": "tests/unit/engine/test_group_hit_records_every_attacker.py",
+      "line": 132,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_two_fields_are_canonical_and_move_the_digest.digest"
+    },
+    {
       "file": "tests/unit/engine/test_hash_scheduler.py",
       "line": 36,
       "mechanism": "CanonicalHashScheduler.compute_hash",
@@ -1015,63 +1343,189 @@
     },
     {
       "file": "tests/unit/engine/test_kernel_digest_via_scheduler.py",
-      "line": 54,
+      "line": 55,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "_tick_end_payload"
     },
     {
       "file": "tests/unit/engine/test_kernel_digest_via_scheduler.py",
-      "line": 88,
+      "line": 89,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_shutdown_digest_goes_through_the_scheduler_and_keeps_its_value"
     },
     {
       "file": "tests/unit/engine/test_kernel_digest_via_scheduler.py",
-      "line": 117,
+      "line": 118,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_certification_harness_takes_its_digests_from_the_scheduler"
     },
     {
-      "file": "tests/unit/engine/test_proof_digest_contract.py",
-      "line": 102,
+      "file": "tests/unit/engine/test_last_hit_damage.py",
+      "line": 76,
       "mechanism": "CanonicalStateHasher.get_hash",
-      "enclosing_function": "test_flat_hash_of_carried_fixture_is_pinned_under_v3"
+      "enclosing_function": "test_it_is_in_the_proof_digest"
+    },
+    {
+      "file": "tests/unit/engine/test_last_hit_damage.py",
+      "line": 76,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_it_is_in_the_proof_digest"
+    },
+    {
+      "file": "tests/unit/engine/test_lodged_in_stays_in_the_apply_path.py",
+      "line": 32,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_the_fingerprint_changes_only_while_someone_lodges"
+    },
+    {
+      "file": "tests/unit/engine/test_lodged_in_stays_in_the_apply_path.py",
+      "line": 36,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_the_fingerprint_changes_only_while_someone_lodges"
+    },
+    {
+      "file": "tests/unit/engine/test_lodged_in_stays_in_the_apply_path.py",
+      "line": 38,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_the_fingerprint_changes_only_while_someone_lodges"
     },
     {
       "file": "tests/unit/engine/test_proof_digest_contract.py",
-      "line": 125,
+      "line": 106,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_flat_hash_of_carried_fixture_is_pinned_under_v5"
+    },
+    {
+      "file": "tests/unit/engine/test_proof_digest_contract.py",
+      "line": 112,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_v5_is_v4_plus_the_last_hit_attackers_and_their_shares"
+    },
+    {
+      "file": "tests/unit/engine/test_proof_digest_contract.py",
+      "line": 118,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_v4_is_v3_plus_the_last_felt_blow"
+    },
+    {
+      "file": "tests/unit/engine/test_proof_digest_contract.py",
+      "line": 157,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_v3_is_v2_plus_the_seven_carried_state_fields"
     },
     {
       "file": "tests/unit/engine/test_proof_digest_contract.py",
-      "line": 152,
+      "line": 191,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_each_carried_state_field_alone_changes_the_v3_digest"
     },
     {
       "file": "tests/unit/engine/test_proof_digest_contract.py",
-      "line": 152,
+      "line": 191,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_each_carried_state_field_alone_changes_the_v3_digest"
     },
     {
       "file": "tests/unit/engine/test_proof_digest_contract.py",
-      "line": 185,
+      "line": 224,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_certification_harness_digest_equals_get_hash"
     },
     {
       "file": "tests/unit/engine/test_proof_digest_contract.py",
-      "line": 244,
+      "line": 283,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_no_cached_canonical_dict_is_stale_after_a_real_run"
     },
     {
       "file": "tests/unit/engine/test_proof_digest_contract.py",
-      "line": 252,
+      "line": 291,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_audit_detects_a_cached_dict_mutated_in_place"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_chunks_are_reproducible.py",
+      "line": 55,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_Run.__init__"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 110,
+      "mechanism": "CanonicalHashScheduler.replay_digest",
+      "enclosing_function": "test_the_scheduler_decides_the_replay_digest"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 125,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_scheduler_decides_the_replay_digest"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 144,
+      "mechanism": "CanonicalHashScheduler.run_start_digest",
+      "enclosing_function": "test_the_scheduler_decides_the_run_start_digest"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 146,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_scheduler_decides_the_run_start_digest"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 174,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_LongRun.__init__.spy_emit"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 197,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_LongRun.__init__"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 201,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_LongRun.__init__"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 282,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_run_start_is_emitted_once_with_the_switch_off_or_on"
+    },
+    {
+      "file": "tests/unit/engine/test_replay_digest_cadence.py",
+      "line": 311,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_an_audit_run_in_degraded_still_hashes_at_the_cadence_tick"
+    },
+    {
+      "file": "tests/unit/engine/test_restored_body_senses.py",
+      "line": 92,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_restore_under_content_b_is_refused_before_any_tick_and_under_unchanged_content_succeeds"
+    },
+    {
+      "file": "tests/unit/engine/test_restored_body_senses.py",
+      "line": 102,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_restore_under_content_b_is_refused_before_any_tick_and_under_unchanged_content_succeeds"
+    },
+    {
+      "file": "tests/unit/kernel/test_run_conditions_record.py",
+      "line": 49,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_run"
+    },
+    {
+      "file": "tests/unit/kernel/test_run_conditions_record.py",
+      "line": 232,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_threads_run"
     },
     {
       "file": "tests/unit/kernel/test_worker_equivalence.py",
@@ -1096,6 +1550,78 @@
       "line": 85,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_zero_worker_fallback_equivalence"
+    },
+    {
+      "file": "tests/unit/movement/test_giveup_records.py",
+      "line": 112,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_the_canonical_form_and_the_fingerprint_omit_the_field_while_empty_and_show_it_while_held"
+    },
+    {
+      "file": "tests/unit/movement/test_giveup_records.py",
+      "line": 113,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_the_canonical_form_and_the_fingerprint_omit_the_field_while_empty_and_show_it_while_held"
+    },
+    {
+      "file": "tests/unit/movement/test_giveup_records.py",
+      "line": 116,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_the_canonical_form_and_the_fingerprint_omit_the_field_while_empty_and_show_it_while_held"
+    },
+    {
+      "file": "tests/unit/movement/test_giveup_records.py",
+      "line": 136,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_held_records_round_trip_through_the_real_checkpoint_writer"
+    },
+    {
+      "file": "tests/unit/movement/test_giveup_records.py",
+      "line": 136,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_held_records_round_trip_through_the_real_checkpoint_writer"
+    },
+    {
+      "file": "tests/unit/movement/test_osc_replan_ladder.py",
+      "line": 227,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_the_anchor_fields_omit_when_none_and_show_in_the_canonical_form_and_fingerprint_only_while_a_count_is_open.fp"
+    },
+    {
+      "file": "tests/unit/movement/test_osc_replan_ladder.py",
+      "line": 299,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_an_open_count_round_trips_through_the_real_checkpoint_writer_and_continues"
+    },
+    {
+      "file": "tests/unit/movement/test_osc_replan_ladder.py",
+      "line": 299,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_an_open_count_round_trips_through_the_real_checkpoint_writer_and_continues"
+    },
+    {
+      "file": "tests/unit/movement/test_osc_replan_ladder.py",
+      "line": 300,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_an_open_count_round_trips_through_the_real_checkpoint_writer_and_continues"
+    },
+    {
+      "file": "tests/unit/movement/test_osc_replan_ladder.py",
+      "line": 300,
+      "mechanism": "StateFingerprinter.get_fingerprint",
+      "enclosing_function": "test_an_open_count_round_trips_through_the_real_checkpoint_writer_and_continues"
+    },
+    {
+      "file": "tests/unit/perf/test_proof_digest_populated_parity.py",
+      "line": 107,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_digest_covers_each_seeded_field"
+    },
+    {
+      "file": "tests/unit/perf/test_proof_digest_populated_parity.py",
+      "line": 107,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_digest_covers_each_seeded_field"
     },
     {
       "file": "tests/unit/progression/test_death_record_projection.py",
@@ -1206,6 +1732,126 @@
       "enclosing_function": "test_a_purse_on_the_ground_keeps_its_coin_and_provenance_in_the_hash_checkpoint_data_and_view"
     },
     {
+      "file": "tests/unit/strategic/test_death_ends_live_projects.py",
+      "line": 131,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_death_is_typed_round_trip_through_the_checkpoint_and_the_hash_moves_only_with_it"
+    },
+    {
+      "file": "tests/unit/strategic/test_death_ends_live_projects.py",
+      "line": 131,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_death_is_typed_round_trip_through_the_checkpoint_and_the_hash_moves_only_with_it"
+    },
+    {
+      "file": "tests/unit/strategic/test_giveup_record_digest.py",
+      "line": 15,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_hash"
+    },
+    {
+      "file": "tests/unit/strategic/test_giveup_record_digest.py",
+      "line": 31,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_state_with_no_record_hashes_differently_from_one_holding_a_record"
+    },
+    {
+      "file": "tests/unit/strategic/test_navigation_experience.py",
+      "line": 99,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_memory_form_is_omitted_while_empty_and_hashed_once_it_holds_a_record"
+    },
+    {
+      "file": "tests/unit/strategic/test_navigation_experience.py",
+      "line": 127,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_need_services_are_a_sorted_list_of_values_in_the_canonical_form_and_move_the_hash"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_end_record.py",
+      "line": 56,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_threat_cleared_is_omitted_from_the_canonical_dict_until_set_and_changes_the_hash_only_then"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_end_record.py",
+      "line": 56,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_threat_cleared_is_omitted_from_the_canonical_dict_until_set_and_changes_the_hash_only_then"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_end_record.py",
+      "line": 63,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_threat_cleared_round_trips_through_the_checkpoint_blob"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_end_record.py",
+      "line": 63,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_threat_cleared_round_trips_through_the_checkpoint_blob"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_lookup_live_record_first.py",
+      "line": 190,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_state_with_no_superseded_project_hashes_exactly_as_it_did_before_the_field_existed"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_lookup_live_record_first.py",
+      "line": 190,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_a_state_with_no_superseded_project_hashes_exactly_as_it_did_before_the_field_existed"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_lookup_live_record_first.py",
+      "line": 199,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_ended_by_round_trips_through_the_state_checkpoint_and_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_lookup_live_record_first.py",
+      "line": 199,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_ended_by_round_trips_through_the_state_checkpoint_and_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_lookup_live_record_first.py",
+      "line": 201,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_ended_by_round_trips_through_the_state_checkpoint_and_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/strategic/test_project_lookup_live_record_first.py",
+      "line": 201,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_ended_by_round_trips_through_the_state_checkpoint_and_the_canonical_hash"
+    },
+    {
+      "file": "tests/unit/strategic/test_service_refusal_blocker.py",
+      "line": 117,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_field_is_omitted_from_the_canonical_dict_while_empty_and_round_trips_when_held"
+    },
+    {
+      "file": "tests/unit/strategic/test_service_refusal_blocker.py",
+      "line": 117,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_field_is_omitted_from_the_canonical_dict_while_empty_and_round_trips_when_held"
+    },
+    {
+      "file": "tests/unit/strategic/test_service_refusal_blocker.py",
+      "line": 117,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "test_the_field_is_omitted_from_the_canonical_dict_while_empty_and_round_trips_when_held"
+    },
+    {
+      "file": "tests/unit/strategic/test_target_purpose.py",
+      "line": 122,
+      "mechanism": "CanonicalStateHasher.get_hash",
+      "enclosing_function": "_hash"
+    },
+    {
       "file": "tests/unit/worldassembly/test_world_build_helper_matches_the_gate.py",
       "line": 22,
       "mechanism": "CanonicalStateHasher.get_hash",
@@ -1231,13 +1877,13 @@
     },
     {
       "file": "tests/unit/worldbuilding/test_place_wiring.py",
-      "line": 322,
+      "line": 319,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_campstate_place_bridge_participates_in_canonical_hash"
     },
     {
       "file": "tests/unit/worldbuilding/test_place_wiring.py",
-      "line": 323,
+      "line": 320,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_campstate_place_bridge_participates_in_canonical_hash"
     },

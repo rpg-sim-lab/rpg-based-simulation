@@ -86,12 +86,14 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 **File**: `src/engine/pipeline_phases/actions.py`  
 **Responsibility**: Routes combat intents through `SimulationDomainLogic`.
 - **Causal Rule**: Uses "Sliding State". If Actor A kills Target T in this tick, Actor B (later in the queue) will see T as dead and cannot receive a kill reward.
+- **Rejection Keeps The Merge**: A rejected action (failed legality or readiness) or an action with no update for its own actor changes only that actor's task; every update already merged for it earlier in the pass (a kill, a hit) is kept (`intentional_divergences.md` §2.230).
 
 ## 🏃 Locomotion Routing
 **Logic ID**: `COMB-046`  
 **File**: `src/engine/pipeline_phases/movement.py`  
 **Responsibility**: Resolves physical movement steps, terrain traversal costs, and dynamic collision avoidance.
 - **Spatial Locomotion Indexing**: To prevent O(N) entity collection scans during collision and proximity checks, this stage queries the spatial grid (`grid.get_entities_in_radius`) to evaluate local obstacles and adjacent entity interactions in O(K) time where K is local density.
+- **Killed This Tick**: A body whose update merged earlier this tick kills it (not alive or not active once applied) takes no move, so no second opportunity-attack kill and no second kill reward (divergence 2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). The other later phases still read the tick-start snapshot.
 
 ## 🗺️ Ecological Dynamics
 **Logic ID**: `INFRA-001`, `LEG-RPG-139`  
@@ -99,6 +101,7 @@ Phase names in the table match `run_phase()` call identifiers in `src/engine/pip
 **Responsibility**: Resolves macro-simulation laws.
 - **Trauma Law**: Deaths increase regional trauma.
 - **Sovereignty Law**: Influence shifts between Hero and Monster factions based on regional kills.
+- **Births Law**: Every 30 ticks (absolute kernel tick), a mother eligible under her species' reproduction profile, with an eligible same-species mate in range, may bear one newborn at life stage CHILD, by the profile's chance per check, drawn from the run's seeded RNG. The step runs inside this phase, outside its 50-tick gate, and commits only typed updates (the newborn, its birth source, the parents' cooldowns and the mother's hunger cost, the region's birth count).
 
 ## 🧠 Cognitive Refinement
 **Logic ID**: `STRAT-002`  

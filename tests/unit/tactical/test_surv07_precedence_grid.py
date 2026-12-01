@@ -12,7 +12,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.engine.service_prices import EAT_PRICE_GOLD
+from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.movement_modes import MovementMode
@@ -51,13 +51,27 @@ def _hungry_hero(hunger, hostile_at=None, hostile_task=None, hero_at=(39.0, 31.0
                    .combat(hp=300, max_hp=300, atk=60, def_stat=5, alive=True, readiness=100.0)
                    .navigation(movement_mode=MovementMode.WANDER).lifecycle(active=True).build())
         if hostile_task is not None:
-            monster = replace(monster, task=hostile_task)
+            monster = _with_task(monster, hostile_task)
         entities[2] = monster
     inn = BuildingState(id=INN_ID, kind="inn", position=INN, functional=True)
     return AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities=entities, buildings={INN_ID: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={}), hero
 
 
 ATTACKS_THE_HERO = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1})
+# PERC-02b (divergence 2.211): a hostile ACTS on the hero by what the hero can observe, a closing step (or a hit), never by its task. So the "acting" rows give the hostile
+# ATTACKS_THE_HERO and a last step that closed the distance (one tile farther north than it stands); NAMES_THE_HERO is the still targeter: the same task, no closing step.
+NAMES_THE_HERO = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1, "still": True})
+
+
+def _with_task(monster, task):
+    """The hostile with ``task``; ATTACKS_THE_HERO also carries the closing step that makes it an observable act."""
+    monster = replace(monster, task=task)
+    if task is ATTACKS_THE_HERO:
+        x, y = monster.navigation.position
+        monster = replace(monster, navigation=replace(monster.navigation, last_position=(x, y - 1.0), last_moved_tick=0))  # the step was made at tick 0: recent at the tick 1 these states read (closing is an act only while recent)
+    return monster
+
+
 ROWS_266 = [
     # (hunger, hostile position, hostile task, label, the winner)
     (PRESSING_HUNGER, None, None, "pressing, no hostile", "need"),
@@ -68,6 +82,7 @@ ROWS_266 = [
     (CALM_HUNGER, (39.0, 26.0), None, "calm, hostile perceived only", "not the need"),
     (CALM_HUNGER, (39.0, 30.0), None, "calm, hostile adjacent but not acting", "not the need"),
     (CALM_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "calm, hostile acting", "threat"),
+    (PRESSING_HUNGER, (39.0, 30.0), NAMES_THE_HERO, "pressing, hostile adjacent and targeting but not closing or striking", "need"),
 ]
 
 
@@ -114,7 +129,7 @@ def test_a_pressing_follower_takes_no_part_in_the_groups_target_unless_it_is_act
     from src.core.state import GroupRecord
 
     for task, eats in ((None, True), (ATTACKS_THE_HERO, False)):
-        state, hero = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 26.0), hostile_task=task)
+        state, hero = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 27.0), hostile_task=task)  # 27, not 26: the closing step acts only within THREAT_RANGE (4) of the hero at y=31
         hero = replace(hero, identity=replace(hero.identity, group_id=7))
         leader = (V2EntityBuilder(3).kind("HERO").location(38.0, 26.0).identity(faction=Faction.HERO_GUILD)
                   .combat(hp=85, max_hp=85, atk=10, def_stat=5, alive=True, readiness=100.0).lifecycle(active=True).build())
@@ -149,7 +164,7 @@ def _sleepy_arrival(beds, hostile_at, hostile_task=None):
     hero = (V2EntityBuilder(1).kind("human").properties({"species_id": "human"}).location(39.0, 31.0).identity(faction=Faction.HERO_GUILD)   # a person: it keeps coin, so a bed can be delivered
             .combat(hp=85, max_hp=85, atk=10, def_stat=5, alive=True, readiness=100.0)
             .navigation(movement_mode=MovementMode.WANDER, target=INN).lifecycle(active=True).build())
-    hero = replace(hero, biological=replace(hero.biological, hunger=0.0, sleep_debt=PRESSING_DEBT))
+    hero = replace(hero, biological=replace(hero.biological, hunger=0.0, sleep_debt=PRESSING_DEBT), inventory=replace(hero.inventory, gold=REST_PRICE_GOLD))  # [TAG A FUND] holds the bed's price: these rows are about SURV-07 precedence, not payment; a keeps_coin hero without it correctly ends the arrival WAY_CLOSED (TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER, divergence 2.227)
     objective = ObjectiveState(id="fatigue_20003", kind=ObjectiveKind.REACH_LOCATION, target="20003", status=ObjectiveStatus.ACTIVE)
     project = ProjectState(id="proj_fatigue_1", kind="fatigue", status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
     hero = replace(hero, strategic=replace(hero.strategic, projects={project.id: project}, current_project_id=project.id, current_objective_id=objective.id))
@@ -157,7 +172,7 @@ def _sleepy_arrival(beds, hostile_at, hostile_task=None):
                .combat(hp=300, max_hp=300, atk=60, def_stat=5, alive=True, readiness=100.0)
                .navigation(movement_mode=MovementMode.WANDER).lifecycle(active=True).build())
     if hostile_task is not None:
-        monster = replace(monster, task=hostile_task)
+        monster = _with_task(monster, hostile_task)
     inn = BuildingState(id=INN_ID, kind="inn", position=INN, functional=True, beds=beds)
     state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities={1: hero, 2: monster}, buildings={INN_ID: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={})
     return state, hero
@@ -170,6 +185,7 @@ FATIGUE_ROWS = [
     (0, (39.0, 26.0), None, "fatigue arrival, no-bed building, AGENCY-07 terms clear", True),
     (0, (39.0, 30.0), None, "fatigue arrival, no-bed building, AGENCY-07 terms true (adjacent)", False),
     (2, (39.0, 30.0), ATTACKS_THE_HERO, "fatigue arrival, the REST lodges, hostile acting (the threat wins)", False),
+    (2, (39.0, 30.0), NAMES_THE_HERO, "fatigue arrival, the REST lodges, hostile adjacent and targeting but not closing or striking", True),
 ]
 
 
@@ -244,16 +260,19 @@ def test_rest_in_place_pressing_rows_keep_the_agency_07_terms():
     assert rest_in_place_update(_rest_state(hero, attacking), hero, [attacking]) is None                              # acting: the threat wins
 
 
-def test_rest_in_place_a_hostile_targeting_by_payload_alone_is_not_acting_but_still_blocks_the_rest():
-    """The old test's targeting=1 row at distance 9, past the onset: not an act (`acting_threat_to` False, `need_yields` False) and yet AGENCY-07's TARGETED term
-    still blocks the rest, so it lands on None (the original expectation), not REST."""
+def test_rest_in_place_a_hostile_targeting_by_payload_alone_is_neither_acting_nor_blocking_the_rest():
+    """PERC-02b: the old row (a payload target at distance 9, past the onset) no longer blocked only because of the payload. A hostile that names the hero but has not closed or struck
+    is neither acting (`acting_threat_to` False, `need_yields` False) nor a TARGETED threat, so the rest goes ahead; once its last step closes the distance the TARGETED term holds and
+    it blocks the rest again (the original expectation, driven by the observable)."""
     from src.ai.goals.present_threat import acting_threat_to
 
     hero = _sleepy_hero(PRESSING_DEBT)
     targeting = replace(_hostile((9, 0)), task=replace(_hostile((9, 0)).task, payload={"target_id": 1}))
     state = _rest_state(hero, targeting)
     assert not acting_threat_to(hero, state)
-    assert rest_in_place_update(state, hero, [targeting]) is None
+    assert _rests(rest_in_place_update(state, hero, [targeting]))
+    near = replace(_hostile((4, 0)), navigation=replace(_hostile((4, 0)).navigation, last_position=(5.0, 0.0), last_moved_tick=499))  # closing within THREAT_RANGE
+    assert rest_in_place_update(_rest_state(hero, near), hero, [near]) is None
 
 
 # ---- site 3: tactical_rest eat carried food -----------------------------------------------------------------------------------------------------------------
@@ -268,7 +287,7 @@ def test_eat_carried_rows_keep_the_agency_07_terms():
     attacking = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1})
 
     def run(entity, hostile_at, task=None):
-        h = replace(_hostile(hostile_at), task=task) if task is not None else _hostile(hostile_at)
+        h = _with_task(_hostile(hostile_at), task) if task is not None else _hostile(hostile_at)
         return eat_carried_update(entity, [h])
 
     assert run(pressing, (10, 12)) is not None              # pressing, far hostile: eats

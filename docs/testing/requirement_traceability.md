@@ -77,7 +77,7 @@ All of these are tested in `test_transaction_completion.py` under `TestSourceMut
 **Engine Contract reference:** `docs/engine/kernel.md` — deterministic loop.  
 **Parity ledger:** `docs/parity_ledger/substrate.yaml`
 
-Standard: same seed, same scenario → `CanonicalStateHasher` produces identical hash at every tick across independent runs.
+Standard: same seed, same scenario → `CanonicalStateHasher` produces identical hash at every tick where it is computed across independent runs. A replay records it on the PERF-D5 replay hash cadence (`docs/engine/deterministic_execution.md`, "When it is computed"); for a per-tick check, run both with the profile switch `replay_digest_every_tick` on. The standard covers the state at every tick: a tick with no recorded hash is not evidence that two runs agree there.
 
 ---
 

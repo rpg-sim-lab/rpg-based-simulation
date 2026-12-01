@@ -229,11 +229,10 @@ HELD_V1_KEYS = {
 
 
 @pytest.mark.parametrize("test_name, key", [(t, k) for t, keys in HELD_V1_KEYS.items() for k in keys])
-def test_real_file_owns_each_held_v1_anchor_key_under_the_held_rows_ticket(test_name, key):
+def test_real_file_no_longer_owns_a_held_v1_anchor_band_key(test_name, key):
+    # Retired at their 2026-11-29 expiry (TCK-20261123-RETIRE-THE-HELD-ROW-ENTRIES-THAT-OWN-ONLY-SKIPPED-ANCHOR-BAND-TESTS): these tests never run in the slow job.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
-    entry = srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[{key}]", known)
-    assert entry is not None and entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and entry["kind"] == "broken"
-    assert srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[some_other_key_200t]", known) is None
+    assert srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[{key}]", known) is None
 
 
 def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id():
@@ -241,7 +240,7 @@ def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_i
     test_id = f"{CORPUS}hero_guild_routing_seed42_1000t_cognition_grade_stability"
     entry = srr.owner_of(test_id, known)
     assert entry is not None and entry["match"] == test_id and entry["kind"] == "broken"
-    assert entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and str(entry["expires_on"]) == "2026-11-29"
+    assert entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and str(entry["expires_on"]) == "2026-12-13"
     # the other two former catch-all keys read re-anchored COGNITION rows and stay unowned
     for other in ("simq_routing_test_seed42_500t", "simq_routing_test_seed42_1000t"):
         assert srr.owner_of(f"{CORPUS}{other}_cognition_grade_stability", known) is None
@@ -553,7 +552,7 @@ def test_main_fails_on_a_lint_problem_in_the_known_reds_file(tmp_path, capsys):
         "generated_frontier_3_42_extended_population_stability",
     ],
 )
-def test_real_file_gives_each_population_stability_test_its_own_entry_before_the_catch_all(test_id):
+def test_real_file_no_longer_owns_a_population_stability_test(test_id):
+    # Retired after expiring on 2026-11-04 (TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES): a new failure reports as UNOWNED.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
-    entry = srr.owner_of(f"{CORPUS}{test_id}", known)
-    assert entry["ticket"] == "TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2" and entry["kind"] == "flaky" and not entry["match"].endswith("*")
+    assert srr.owner_of(f"{CORPUS}{test_id}", known) is None

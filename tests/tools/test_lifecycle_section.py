@@ -155,14 +155,18 @@ def test_src_change_with_a_ticket_lacking_the_section_says_so(tmp_path):
 
 
 def test_ticketless_body_carries_the_line_and_passes_the_lint(tmp_path):
-    body = pr_render.render_ticketless_body("theme", "why", ["docs/x.md"], _spec(), [])
+    body = pr_render.render_ticketless_body("theme", "why", ["docs/x.md"], pr_render.load_template(), [])
     assert f"{pr_body_lint.LIFECYCLE_LINE} {pr_render.NO_TICKET_NA}" in body
-    assert pr_body_lint.find_missing_lifecycle(body) is None
+    dated = body.replace("(none: this PR closes no ticket)", "| TCK-20261201-X | s | t |")  # inside the body's own ## Tickets
+    assert dated != body and pr_body_lint.find_missing_lifecycle(dated) is None
+    without = "\n".join(line for line in dated.splitlines() if not line.startswith(pr_body_lint.LIFECYCLE_LINE))
+    assert pr_body_lint.find_missing_lifecycle(without) is not None
 
 
-def _spec():
-    import json
-    return json.loads((_ROOT / "tools/delivery/pr_template_spec.json").read_text(encoding="utf-8"))
+def test_the_lifecycle_line_belongs_to_the_behaviour_change_section_of_the_template():
+    """TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE: the lint reads the template, not a hard-coded heading."""
+    section = next(s for s in pr_render.load_template() if s.filler == "behaviour_change")
+    assert pr_body_lint.lifecycle_heading() == section.heading == "## Behaviour change"
 
 
 def test_ticket_section_name_is_one_string_in_both_tools():
@@ -193,7 +197,7 @@ def test_lint_skips_bodies_that_are_not_template_shaped():
 
 
 def test_lint_fails_a_shaped_body_with_no_verification_section():
-    assert pr_body_lint.find_missing_lifecycle("## Tickets\n| TCK-20261120-NEW | s | t |\n") == "no ## Verification section"
+    assert pr_body_lint.find_missing_lifecycle("## Tickets\n| TCK-20261120-NEW | s | t |\n") == "no ## Behaviour change section"
 
 
 def test_lint_cli_exit_codes(capsys):

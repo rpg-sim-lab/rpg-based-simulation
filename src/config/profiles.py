@@ -56,6 +56,15 @@ class RuntimeProfile(BaseModel):
     # reference-millisecond work model. ``audit_mode`` wins over both: it zeroes the pressure signals.
     signal_contract: SignalContract = Field(default=SignalContract.LIVE, description="How the governors' cost inputs are produced")
 
+    # Replay (PERF-D5 amendment 2026-11-29)
+    replay_digest_every_tick: bool = Field(
+        default=False,
+        description=(
+            "Put a state hash in every tick's replay TICK_END, as before the 2026-11-29 cadence. Off: an audit_mode run hashes at tick 0, "
+            "every 100 ticks and the end; a live run only at the end."
+        ),
+    )
+
     # Cadence (Scheduling)
     cadence: SystemCadence = Field(default_factory=SystemCadence, description="System execution frequencies")
 

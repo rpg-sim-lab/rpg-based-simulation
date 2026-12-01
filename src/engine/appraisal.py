@@ -19,6 +19,7 @@ from src.engine.behavior_consumers import (
     get_kind_properties,
     get_perception_gate,
 )
+from src.engine.tactical_threat import coming_for
 from src.engine.tile_distance import chebyshev_tile_distance, manhattan_tile_distance
 
 logger = logging.getLogger(__name__)
@@ -44,10 +45,11 @@ class Relation(str, Enum):
     NONE = "NONE"
 
 
-def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int]) -> bool:
+def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int], include_dead: bool = False) -> bool:
     """True when ``entity`` perceives the living ``other`` through the perception gate. ``night`` (the caller's ``is_night(state.world_time)``) lowers vision two levels
-    for a kind whose senses do not declare night vision (PERC-02). A gate error is NOT perception: it is logged at ERROR and the other is not perceived."""
-    if not other.combat.alive:
+    for a kind whose senses do not declare night vision (PERC-02). A gate error is NOT perception: it is logged at ERROR and the other is not perceived.
+    ``include_dead`` (default False) skips only the alive requirement, for the sites that read a body lying in reach (grief, danger salience): the gate is the same."""
+    if not include_dead and not other.combat.alive:
         return False
     if entity.navigation.lodged_in is not None or other.navigation.lodged_in is not None:
         return False  # F3 (divergence 2.155): a lodger sees no one outside and is seen by no one outside
@@ -113,17 +115,6 @@ def _distance(entity: "EntityState", other: "EntityState") -> float:
     return float(manhattan_tile_distance(entity.navigation.position, other.navigation.position))
 
 
-def _coming_for(other: "EntityState", entity: "EntityState") -> bool:
-    """True when ``other`` has committed to ``entity`` or its last step closed the distance to it."""
-    if other.task.payload.get("target_id") == entity.id:
-        return True
-    previous = other.navigation.last_position
-    if previous is None:
-        return False
-    before = manhattan_tile_distance(previous, entity.navigation.position)
-    return _distance(entity, other) < before
-
-
 def appraise(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int]) -> Relation:
     """The non-faction relation of ``entity`` toward the perceived ``other``: PREDATION, THREATENING, WARY or NONE."""
     if entity.id == other.id or not perceives(entity, other, night=night, tick=tick):
@@ -132,7 +123,7 @@ def appraise(entity: "EntityState", other: "EntityState", *, night: bool, tick: 
     if can_eat(entity, other) and entity.biological.hunger >= HUNT_HUNGER and can_overcome(entity, other):
         return Relation.PREDATION
     if can_eat(other, entity):
-        if _distance(entity, other) <= THREAT_RANGE and _coming_for(other, entity):
+        if _distance(entity, other) <= THREAT_RANGE and coming_for(other, entity, tick):
             return Relation.THREATENING
         if not can_overcome(entity, other):
             return Relation.WARY

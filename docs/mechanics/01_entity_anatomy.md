@@ -118,6 +118,7 @@ A death records exactly one `death_reason`: the first cause, in declared pipelin
 - If a combat outcome alone reached 0 HP (`KILL` or terminal `DEFEAT`), its classification stands (`COMBAT` or `DEFEAT`). Same-tick hazard drain applied afterwards is recorded as an exposure event, not as a cause of the death.
 - If combat damage alone did not reach 0 HP and hazard drain then did, the death records `HAZARD`. The earlier combat damage stays traceable through its own events as part of the accumulated condition.
 - Hazard drain can cause death only where `EnvironmentService.calculate_hazard_drain()` returns a nonzero drain after the subject's immunities.
+- Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause, including a movement-phase opportunity attack after a non-lethal actions-phase hit (`DEFEAT`, one reward to that group's primary attacker; `intentional_divergences.md` §2.255).
 Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). Declared by `TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND`.
 
 ### Death Record (Typed, Durable)
@@ -205,8 +206,12 @@ here identically to `heir_entity_id`). `birth_record()` also seeds the new entit
 the parents' reciprocal `EntityUpdate`s at the same 0.8/0.8 values, for a caller to apply through
 the standard `SocialUpdate.bond_updates` path.
 
-Reproduction (idea 32) is explicitly decoupled from Marriage (idea 33): no marriage/contract
-precondition gates any part of this schema or its write path.
+This schema carries no marriage or contract field. Whether a pair may conceive is decided by the
+species' declared mate gate (05, Births Law): for a species whose reproduction profile declares
+`mate_gate: bond`, an ACCEPTED `MarriageState` between the two, or both directed
+`SocialBond.sentiment` values at or above the profile's `min_mutual_sentiment`, passes the gate.
+This reverses the 2026-08-29 decoupling of Reproduction (idea 32) from Marriage (idea 33);
+see `docs/guidelines/intentional_divergences.md` 2.225.
 
 ### Genetic Inheritance (Combination)
 

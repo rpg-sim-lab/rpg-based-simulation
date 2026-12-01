@@ -452,6 +452,15 @@ def cmd_memory_pass(name: str, out: Path) -> int:
     return 0
 
 
+def _report_failed_run_counters(watch: qg.RunWatch) -> None:
+    """Close the watch of a failed run and print its steal and swap counters. Diagnostics only: the run stays invalid, and a gate error here is printed, never raised over the run's own failure."""
+    try:
+        watch.finish()
+    except qg.GateError as exc:  # includes SwapMovedError
+        print(f"counters of the failed run: the in-run check also failed: {exc}", file=sys.stderr)
+    print(f"counters of the failed run: {json.dumps(getattr(watch, 'fields', {}))}", file=sys.stderr)
+
+
 def cmd_record(name: str, out_root: Path, cause: str, keep_samples: bool = False, wait_s: float = QUIET_WAIT_S, memory_pass: bool = False, max_probe_ms: Optional[float] = None) -> int:
     spec_for(name)  # raises RerunError for an unknown name before anything runs
     out_dir = out_root / name
@@ -478,6 +487,7 @@ def cmd_record(name: str, out_root: Path, cause: str, keep_samples: bool = False
         done = subprocess.run(argv, env=_child_env(), check=False)
         if done.returncode != 0 or not path.exists():
             print(f"cannot run: run {index} of {name} exited {done.returncode}", file=sys.stderr)
+            _report_failed_run_counters(watch)
             return 1
         try:
             foreign = watch.finish()

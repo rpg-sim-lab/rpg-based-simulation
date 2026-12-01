@@ -170,7 +170,7 @@ provides it.
 | `content.content_hash` | string | required | not yet (M1/M3 identity work; no content hash exists today) |
 | `content.rules_version` | string | optional | not yet |
 | `config.profile_name` | string | required | today: `RuntimeProfile.name` |
-| `config.profile_hash` | string | required | not yet; hash of the resolved `RuntimeProfile` fields |
+| `config.profile_hash` | string | required | not yet; hash of the resolved `RuntimeProfile` fields. `replay_digest_every_tick` is left out while it is false (code changes are tracked by `engine.commit`); a replay-on record carries that field's value as a key of `config.flags` instead (TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE) |
 | `config.flags` | object of boolean | required | today: `replay_enabled`, `frame_pacing_enabled`; `audit_mode` and other flags are not recorded yet |
 | `rng.seed` | integer | required | today: scenario builder argument (default 42), not written by the harness |
 | `runtime.python_version` | string | required | today: `platform.python_version()` |

@@ -31,6 +31,7 @@ from src.systems.strategic_systems.entity_target_objective import (
 )
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
+from tests.helpers.clock import DAY_WORLD_TIME
 
 TICK = 60
 
@@ -161,8 +162,11 @@ def test_other_kinds_return_what_they_returned_before_with_no_end():
 
 # --- the scorer begins on the test the retreat ends on (R1, AC9) ------------------------------------------------------------
 
-def _projects_adopted(hero, *others, tick=TICK):
-    update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(hero, *others, tick=tick), hero, force=True)
+def _projects_adopted(hero, *others, tick=TICK, world_time=None):
+    state = _state(hero, *others, tick=tick)
+    if world_time is not None:
+        state = replace(state, world_time=world_time)
+    update = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
     return {p.kind for p in update.projects_add_or_update if p.status == ProjectStatus.ACTIVE}
 
 
@@ -176,9 +180,11 @@ def test_a_hurt_subject_with_no_hostile_in_view_recovers_and_adopts_no_retreat()
 
 
 def test_a_hurt_subject_with_a_closing_hostile_adopts_a_retreat():
+    """By day (PERC-02b: the hostile has to be perceived; at night a baseline body does not see a still hostile two tiles off), the foe's last step closed the distance."""
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=20)
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 12.0))
-    assert GoalKind.COMBAT_RETREAT in _projects_adopted(hero, foe)
+    foe = replace(foe, navigation=replace(foe.navigation, last_position=(10.0, 13.0), last_moved_tick=TICK - 1))  # the step is dated the tick before the one read: closing is an act only while recent
+    assert GoalKind.COMBAT_RETREAT in _projects_adopted(hero, foe, world_time=DAY_WORLD_TIME)
 
 
 def test_the_retreat_scorer_is_zero_without_a_present_threat_whatever_the_hp_or_panic():

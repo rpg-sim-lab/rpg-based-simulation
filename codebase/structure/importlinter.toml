@@ -159,6 +159,7 @@ ignore_imports = [
     "src.engine.shop -> src.systems.market",
     "src.engine.tactical -> src.world.motivation.pressure_resolver",
     "src.engine.world_dynamics -> src.systems.world_systems.generator",
+    "src.engine.world_dynamics -> src.world.births",
     "src.engine.world_dynamics -> src.world.boss",
     "src.engine.world_dynamics -> src.world.calamity",
     "src.engine.world_dynamics -> src.world.camp",
@@ -167,7 +168,6 @@ ignore_imports = [
     "src.engine.world_dynamics -> src.world.ecology",
     "src.engine.world_dynamics -> src.world.environment",
     "src.engine.world_dynamics -> src.world.influence",
-    "src.engine.world_dynamics -> src.world.reproduction_humanoid",
     "src.engine.world_dynamics -> src.world.threat",
     "src.engine.world_dynamics -> src.world.transformation",
     "src.scenarios.catalog_state_builder -> src.certification.models",
@@ -285,9 +285,7 @@ unmatched_ignore_imports_alerting = "warn"
 ignore_imports = [
     # phase18 pins: nine systems modules may import the named engine modules
     "src.systems.strategic_systems.intelligence -> src.engine.policy",
-    "src.systems.strategic_systems.intelligence -> src.engine.spatial_query",
     "src.systems.strategic_systems.intelligence -> src.engine.cadence",
-    "src.systems.strategic_systems.intelligence -> src.engine.domain_logic",
     "src.systems.strategic_systems.intelligence -> src.engine.cognition",
     "src.systems.strategic_systems.detour -> src.engine.domain.lead_routing",
     "src.systems.strategic_systems.redirection -> src.engine.cadence",

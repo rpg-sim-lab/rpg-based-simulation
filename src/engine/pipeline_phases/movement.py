@@ -14,8 +14,9 @@ from src.core.updates import (
     StrategicUpdate,
     StaminaUpdate,
 )
+from src.engine.apply import ApplyPath
 from src.engine.candidate_selector import MovementCandidateSelector
-from src.engine.movement import MovementSystem
+from src.engine.movement import MovementSystem, SlidingTick
 from src.engine.policy import GovernorPolicy
 
 if TYPE_CHECKING:
@@ -59,6 +60,52 @@ def _already_settled_this_tick(ent_upd: EntityUpdate | None) -> bool:
         return False
     nav = ent_upd.navigation
     return ent_upd.moved_this_tick or bool(nav and nav.target_clear and nav.target_set is None)
+
+
+def _killed_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> bool:
+    """True when the update merged for this body earlier in the tick (the actions phase) leaves it dead: the body with that
+    update applied, by the one apply rule (``ApplyPath._apply_entity_update``, the call ``ActionRoutingPhase`` makes for its
+    working entities), is not alive or not active. The loop's own liveness test reads the tick-start snapshot, which still says
+    alive, so without this a body killed this tick took its queued step, the opportunity attack of that step killed it again,
+    and the killer was paid a second KILL_REWARD (TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN)."""
+    # Short-circuit: an update with no combat and no lifecycle part cannot change liveness, so the tick-start snapshot's answer stands and
+    # the apply below (run per movement candidate per tick) is skipped for almost every mover.
+    after = _applied_this_tick(entity, ent_upd)
+    return after is not entity and (not after.combat.alive or not after.lifecycle.active)
+
+
+def _applied_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> EntityState:
+    """The body with the update merged for it earlier in the tick applied (by the one apply rule, ``ApplyPath._apply_entity_update``), or ``entity``
+    itself when that update has no combat and no lifecycle part and so cannot change its health or liveness (the short-circuit that keeps the apply off
+    almost every mover). Its ``combat.hp`` is the health the body has left after the hits already resolved this tick: the opportunity attack of the
+    body's own step is judged against it (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-...)."""
+    if ent_upd is None or (ent_upd.combat is None and ent_upd.lifecycle is None):
+        return entity
+    return ApplyPath._apply_entity_update(entity, ent_upd)
+
+
+def _count_rejection(new_rejections_delta: dict[str, int], u_upd: EntityUpdate) -> None:
+    """Record a movement step's navigation failure reason in the phase's rejection counts."""
+    if u_upd.navigation and u_upd.navigation.failure_reason:
+        reason_key = u_upd.navigation.failure_reason.value if hasattr(u_upd.navigation.failure_reason, "value") else str(u_upd.navigation.failure_reason)
+        new_rejections_delta[reason_key] = new_rejections_delta.get(reason_key, 0) + 1
+
+
+def _left_dead(entity: EntityState, applied: EntityState) -> bool:
+    """True when `applied` (the body with its merged update applied; `entity` itself when nothing was merged) is dead or inactive."""
+    return applied is not entity and (not applied.combat.alive or not applied.lifecycle.active)
+
+
+def _dead_this_tick_seed(state: Any, refined_entity_updates: dict[int, EntityUpdate]) -> set[int]:
+    """The bodies this tick's merged updates already leave dead. An opportunity attack never comes from one of them. The movement loop adds to the set as
+    steps resolve (LIVE), so a mover killed by its own step earlier in the pass does not strike a later mover that was adjacent to it."""
+    return {u_id for u_id, u_upd in refined_entity_updates.items() if (u_body := state.entities.get(u_id)) is not None and _killed_this_tick(u_body, u_upd)}
+
+
+def _note_step_deaths(dead_this_tick: set[int], u_id: int, u_upd: EntityUpdate) -> None:
+    """A step whose own group resolved on the applied hp ended the body (`alive_set` False is its answer, `resolve_multi_attack`) strikes nobody later in this pass; no apply is needed."""
+    if u_upd.combat is not None and u_upd.combat.alive_set is False:
+        dead_this_tick.add(u_id)
 
 
 class MovementPhase:
@@ -239,6 +286,7 @@ class MovementPhase:
         metric_counters = dict(update.metric_counters) if getattr(update, "metric_counters", None) is not None else {}
         metric_counters["movement_candidates"] = len(selected_ids)
         
+        dead_this_tick = _dead_this_tick_seed(state, refined_entity_updates)  # LIVE: steps add to it below
         movement_codes: dict[int, tuple[Any, Any]] = {}  # per body: the code THIS phase last wrote, and the code it carried before the phase's first write
         # Unified Pass over selected candidate IDs
         for e_id in selected_ids:
@@ -246,6 +294,9 @@ class MovementPhase:
             entity = state.entities.get(e_id)
             if not entity or not entity.lifecycle.active:
                 continue
+            applied = _applied_this_tick(entity, ent_upd)
+            if _left_dead(entity, applied):
+                continue  # killed earlier this tick: no move, so no second opportunity-attack kill and no second reward
             
             # Already moved by a prior phase or position swap, or its walk ends this tick?
             if _already_settled_this_tick(ent_upd):
@@ -255,7 +306,7 @@ class MovementPhase:
             # snapshot of an earlier decision: it is live-refreshed for an entity-tracking move (TCK-20260809-COMBAT-PURSUIT-PER-
             # TICK-TRACE, TCK-20260810-COMBAT-PURSUIT-STALE-TARGET-SNAPSHOT-NEVER-RETARGETS) and ignored for an entity holding an
             # action task, which moves only on a tick that sets a target. MovementCandidateSelector.select uses the same rule.
-            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, position_index)
+            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, position_index, MovementCandidateSelector.clock_of(state))
 
             if not nav_target or entity.navigation.position == nav_target:
                 continue
@@ -282,7 +333,7 @@ class MovementPhase:
             if base_cognition is not entity.cognition:
                 entity = replace(entity, cognition=base_cognition)
 
-            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode)
+            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=SlidingTick(None if applied is entity else applied, frozenset(dead_this_tick)))
             for u_id, u_upd in move_updates.items():
                 existing = refined_entity_updates.get(u_id)
                 if existing is not None and existing.new_position is not None and u_upd.new_position is not None:
@@ -295,6 +346,7 @@ class MovementPhase:
                             live_claims.discard(prev_new_pos)
 
                 refined_entity_updates[u_id] = _merge_move_update(existing, u_upd, movement_codes)
+                _note_step_deaths(dead_this_tick, u_id, u_upd)
 
                 if u_upd.new_position is not None:
                     u_ent = state.entities.get(u_id)
@@ -306,10 +358,7 @@ class MovementPhase:
                     live_occ_map[new_pos] = u_id
                     live_claims.add(new_pos)
                 
-                # Record rejections
-                if u_upd.navigation and u_upd.navigation.failure_reason:
-                    reason_key = u_upd.navigation.failure_reason.value if hasattr(u_upd.navigation.failure_reason, "value") else str(u_upd.navigation.failure_reason)
-                    new_rejections_delta[reason_key] = new_rejections_delta.get(reason_key, 0) + 1
+                _count_rejection(new_rejections_delta, u_upd)
 
         try:
             object.__setattr__(state, "_occupancy_map_cache", live_occ_map)

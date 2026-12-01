@@ -74,6 +74,13 @@ LIFECYCLE_SECTION = "Durable state, lifecycle and clocks"
 LIFECYCLE_SECTION_REQUIRED_FROM = "2026-11-19"
 _NA_PREFIX_RE = re.compile(r"^N/A\s*:\s*(.*)$", re.IGNORECASE | re.DOTALL)
 
+# TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE: `## Problem`, `## Approach` and `## Revert Path` feed the PR body
+# (tools/delivery/templates/pr_body.md). Tickets dated before PR_FIELDS_REQUIRED_FROM and epic tickets are grandfathered.
+# The date must fall after the PR that adds it merges, so tickets open meanwhile are not flagged; the same date is in
+# CLAUDE.md's Ticket Format sentence ("required from <date>") and a test pins the two together.
+PR_FIELDS = ("Problem", "Approach", "Revert Path")
+PR_FIELDS_REQUIRED_FROM = "2026-12-07"
+
 
 def has_body_section(body: str, section: str) -> bool:
     """True if a `## <section>` heading line exists (even with an empty body)."""
@@ -170,6 +177,46 @@ def check_lifecycle_section(ticket_path: Path) -> Tuple[str, str]:
         return ("FAIL", f"## {LIFECYCLE_SECTION} says N/A with no reason (write N/A: <reason>)")
     kind = "N/A with a reason" if na is not None else "answers present"
     return ("PASS", f"## {LIFECYCLE_SECTION} present ({kind})")
+
+
+_BLOCK_COMMENT_RE = re.compile(r"^([ \t]*)<!--(?:.*?-->)?", re.MULTILINE | re.DOTALL)
+
+
+def strip_block_comments(text: str) -> str:
+    """`text` without each HTML comment that begins a line (after whitespace), through its `-->`. An unterminated one loses
+    only its `<!--` marker, so no text is lost. A mid-line `<!--` stays: GitHub reads it as inline text, so it cannot hide
+    the rest of a PR body."""
+    while True:
+        stripped = _BLOCK_COMMENT_RE.sub(r"\1", text)
+        if stripped == text:
+            return text
+        text = stripped
+
+
+def check_pr_fields(ticket_path: Path) -> Tuple[str, str]:
+    """Presence check for the PR-body fields (`PR_FIELDS`). Returns ("PASS"|"FAIL"|"NA", evidence). NA: the ticket is dated before
+    `PR_FIELDS_REQUIRED_FROM` (or has no parseable date), or is an epic. FAIL: a field is missing or empty; or a bug or
+    repair ticket's `## Problem` has neither a `path:line` citation nor `N/A: <reason>`. Length is never judged: the
+    renderer cuts a long field."""
+    text = ticket_path.read_text(encoding="utf-8")
+    date = str((extract_frontmatter(text) or {}).get("date") or "")[:10]
+    body = _strip_frontmatter(text)
+    tier = parse_body_section(body, "Tier").strip().lower()
+    if not _ISO_DATE_RE.fullmatch(date) or date < PR_FIELDS_REQUIRED_FROM:
+        return ("NA", f"ticket dated {date or 'unknown'} predates {PR_FIELDS_REQUIRED_FROM}: PR fields not required (grandfathered)")
+    if tier == "epic":
+        return ("NA", "epic tickets do not carry the PR fields")
+    missing = [f for f in PR_FIELDS if not strip_block_comments(parse_body_section(body, f)).strip()]  # comment-only is empty
+    if missing:
+        return ("FAIL", f"{', '.join('## ' + f for f in missing)} missing or empty (required for tickets dated "
+                        f"{PR_FIELDS_REQUIRED_FROM} or later; a few lines each)")
+    kind = parse_body_section(body, "Type").strip().lower()
+    if kind in ("bug", "repair"):
+        problem = parse_body_section(body, "Problem")
+        na = _NA_PREFIX_RE.match(problem)
+        if not _FILE_LINE_RE.search(problem) and not (na is not None and na.group(1).strip()):
+            return ("FAIL", f"## Problem of a {kind} ticket needs a path:line citation or N/A: <reason>")
+    return ("PASS", "## Problem, ## Approach and ## Revert Path present")
 
 
 def check_body_field_enum(body: str, field: str, valid: FrozenSet[str]) -> Tuple[str, str]:

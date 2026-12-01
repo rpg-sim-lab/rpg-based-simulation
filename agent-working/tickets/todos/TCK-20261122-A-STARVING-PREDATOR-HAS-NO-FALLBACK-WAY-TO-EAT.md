@@ -92,6 +92,7 @@ None.
 
 ## Implementation Notes
 - The read kit's next version stores the first NON-null DeathRecord, and classifies hunt ends by reason (OUT_OF_RANGE as out of range). Both are disclosed defects of kit ecd6f8d8 (rpg-designer).
+- 2026-11-30 note: its rows (frontier_living_world s42 e47, s45 e49) are absent on main a6500f95e in gate runs 46349547413 and 46351293965 (designer's read 5cd36047; cause unread, no attribution). This ticket stays open (HELD by the owner); it is not closed. Its known entry was removed in the same PR as the close of the three row tickets; a returning row reads UNOWNED and turns the gate red.
 
 ## Test Summary
 

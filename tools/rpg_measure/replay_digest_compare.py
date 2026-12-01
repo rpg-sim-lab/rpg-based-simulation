@@ -3,6 +3,8 @@
 (a) the FINAL HASH: raw equal, NEW vs BASE, per world.
 (b) per CHUNK: the chunk's canonical JSON (sort_keys, compact separators) with EXACTLY the wall-clock leaves of `replay_digest_wall_clock_keys.jsonl` masked to null (the key stays, so a changed key SET still differs), equal NEW vs BASE.
 (c) the RAW chunk sha256s: recorded for information only (they cannot match across two processes: the wall-clock leaves differ).
+RUN_START (TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE): a tree with `replay_digest_every_tick` writes one tick-0 RUN_START replay event, a tree without it writes none. So (b) leaves RUN_START events out of the chunk JSON, and each arm
+must hold exactly 1 of them if its document says `has_replay_digest_every_tick`, else 0 (a document without the key counts as a tree without the switch); when both arms hold one, their payloads must be equal (a difference is FAIL).
 (d) a POSITIVE CONTROL run before the real compare, on a copy of one chunk: a timer-only change must compare EQUAL (PASS), a non-timer change must compare DIFFERENT (FAIL), and without the mask the timer-only change must differ.
 The key list is frozen in the record set before any process starts; this script reads it and never adds to it.
 
@@ -12,7 +14,8 @@ Usage: python replay_digest_compare.py control <chunk.json> <keys.json>         
        python replay_digest_compare.py pair <chunk_a.json> <chunk_b.json> <keys.json> [out.json]   exit 0 = equal masked AND different unmasked; 1 = key list incomplete (differing leaf paths listed) or a meaningless control
        python replay_digest_compare.py compare <OUT> <keys.json> <world>... [--context-prefix P --context-world W]
 Reads OUT/cells/<arm>_<world>.json (the arm documents), OUT/cells/<arm>_<world>.rc (the exit codes), OUT/rundirs/<arm>_<world>/chunk_*.json. Writes OUT/compare.json and OUT/compare.md.
-Exit 0 = PASS; 1 = FAIL (a content difference) or VOID (the evidence is not valid). VOID: an arm exit code that is not 0, a missing arm document, a missing final hash, no chunk, chunk counts that differ between the arms.
+Exit 0 = PASS; 1 = FAIL (a content difference) or VOID (the evidence is not valid). VOID: an arm exit code that is not 0, a missing arm document, a missing final hash, no chunk, chunk counts that differ between the arms, a RUN_START count other than the arm's expected one, a TICK_END with a null hash (an empty trail compares nothing),
+or chunk boundaries that differ although the events, joined in order and without RUN_START, are equal.
 """
 import copy
 import hashlib
@@ -58,8 +61,21 @@ def canonical(events: list, mask: list) -> str:
     return json.dumps(masked, sort_keys=True, separators=(",", ":"))
 
 
-def chunk_digest(path: Path, mask: list) -> str:
-    return hashlib.sha256(canonical(json.loads(path.read_text()), mask).encode("utf-8")).hexdigest()
+def events_digest(events: list, mask: list) -> str:
+    return hashlib.sha256(canonical(events, mask).encode("utf-8")).hexdigest()
+
+
+def trail_voids(name: str, events: list, doc: dict | None) -> list:
+    """The reasons one arm's replay events are not valid evidence: a wrong RUN_START count, or a TICK_END with no hash."""
+    voids = []
+    expected = 1 if (doc or {}).get("has_replay_digest_every_tick") else 0
+    starts = sum(1 for e in events if e.get("event_type") == "RUN_START")
+    if starts != expected:
+        voids.append(f"{name}: {starts} RUN_START events, expected {expected}")
+    nulls = sum(1 for e in events if e.get("event_type") == "TICK_END" and (e.get("payload") or {}).get("hash") is None)
+    if nulls:
+        voids.append(f"{name}: {nulls} TICK_END events with a null hash")
+    return voids
 
 
 def run_control(chunk: Path, keys_file: Path) -> dict:
@@ -152,9 +168,16 @@ def arm_facts(out: Path, arm: str, world: str, mask: list) -> dict:
     chunks = sorted(run_dir.glob("chunk_*.json")) if run_dir.is_dir() else []
     if not chunks:
         facts["void"].append(f"{name}: no chunk_*.json in {run_dir}")
+    events = []
     for c in chunks:
+        chunk_events = json.loads(c.read_text())
+        events += chunk_events
         facts["raw_sha256"][c.name] = sha256(c)
-        facts["masked_sha256"][c.name] = chunk_digest(c, mask)
+        facts["masked_sha256"][c.name] = events_digest([e for e in chunk_events if e.get("event_type") != "RUN_START"], mask)
+    if chunks:
+        facts["void"] += trail_voids(name, events, facts["doc"])
+    facts["stream_sha256"] = events_digest([e for e in events if e.get("event_type") != "RUN_START"], mask)
+    facts["run_start"] = [e.get("payload") for e in events if e.get("event_type") == "RUN_START"]
     return facts
 
 
@@ -165,12 +188,17 @@ def compare_world(out: Path, world: str, mask: list) -> dict:
         void.append(f"{world}: chunk counts differ (new {len(new['masked_sha256'])}, base {len(base['masked_sha256'])})")
     names = sorted(set(new["masked_sha256"]) | set(base["masked_sha256"]))
     differing = [n for n in names if new["masked_sha256"].get(n) != base["masked_sha256"].get(n)]
+    both_chunked = bool(new["masked_sha256"] and base["masked_sha256"])
+    if both_chunked and differing and new["stream_sha256"] == base["stream_sha256"]:
+        void.append(f"{world}: chunk boundaries differ although the events without RUN_START are equal (RUN_START or the writer moved a boundary)")
+    run_start_differs = bool(new["run_start"] and base["run_start"]) and new["run_start"] != base["run_start"]
     raw_equal = sum(1 for n in names if new["raw_sha256"].get(n) == base["raw_sha256"].get(n))
     nh, bh = (new["doc"] or {}).get("final_hash"), (base["doc"] or {}).get("final_hash")
     return {"world": world, "void": void, "new_chunks": len(new["masked_sha256"]), "base_chunks": len(base["masked_sha256"]), "differing_masked_chunks": differing,
             "raw_chunk_sha256_equal_count": raw_equal, "new_final_hash": nh, "base_final_hash": bh, "final_hash_equal": bool(nh) and nh == bh,
             "new_final_tick": (new["doc"] or {}).get("final_tick"), "base_final_tick": (base["doc"] or {}).get("final_tick"),
             "new_masked_sha256": new["masked_sha256"], "base_masked_sha256": base["masked_sha256"], "new_raw_sha256": new["raw_sha256"], "base_raw_sha256": base["raw_sha256"],
+            "new_run_start": new["run_start"], "base_run_start": base["run_start"], "run_start_differs": run_start_differs,
             "new_memo": (new["doc"] or {}).get("memo")}
 
 
@@ -184,7 +212,7 @@ def main_compare(args: list) -> int:
     mask = load_mask(keys_file)
     results = [compare_world(out, w, mask) for w in worlds]
     void = [v for r in results for v in r["void"]]
-    passed = not void and all(r["final_hash_equal"] and not r["differing_masked_chunks"] and r["new_chunks"] == r["base_chunks"] > 0 for r in results)
+    passed = not void and all(r["final_hash_equal"] and not r["differing_masked_chunks"] and not r["run_start_differs"] and r["new_chunks"] == r["base_chunks"] > 0 for r in results)
     context = None
     if ctx_prefix:
         base_hash = next((r["base_final_hash"] for r in results if r["world"] == ctx_world), None)
@@ -196,7 +224,8 @@ def main_compare(args: list) -> int:
     lines = [f"# Replay bytes, NEW vs BASE: {verdict}", "", f"Pre-registered: (a) final hash raw equal; (b) per chunk the canonical JSON with the frozen wall-clock leaves masked equal ({keys_file.name} sha256 {doc['keys_file_sha256'][:16]}); (c) raw chunk sha256 information only.", ""]
     for r in results:
         lines.append(f"- {r['world']}: final hash equal={r['final_hash_equal']} (new {r['new_final_hash']}, base {r['base_final_hash']}); chunks new {r['new_chunks']} / base {r['base_chunks']}; "
-                     f"differing masked chunks: {r['differing_masked_chunks'] or 'none'}; raw-sha256-equal chunks (information only): {r['raw_chunk_sha256_equal_count']} of {r['new_chunks']}; final ticks {r['new_final_tick']}/{r['base_final_tick']}")
+                     f"differing masked chunks: {r['differing_masked_chunks'] or 'none'}; raw-sha256-equal chunks (information only): {r['raw_chunk_sha256_equal_count']} of {r['new_chunks']}; final ticks {r['new_final_tick']}/{r['base_final_tick']}; "
+                     f"RUN_START new {len(r['new_run_start'])} / base {len(r['base_run_start'])}, payloads differ={r['run_start_differs']}")
     for v in void:
         lines.append(f"- VOID: {v}")
     if context:

@@ -47,11 +47,14 @@ def _state(*entities, inn=(200.0, 0.0)):
     return AuthoritativeState(tick=500, seed=1, entities={e.id: e for e in entities}, buildings=buildings)
 
 
-def _monster(pos, targeting=None):
+def _monster(pos, targeting=None, from_pos=None):
+    """``from_pos`` is the tile the monster stepped from (its ``last_position``): a step that closed the distance is how a hostile is observably coming (PERC-02b, divergence 2.211)."""
     m = (V2EntityBuilder(2).kind("monster").location(float(pos[0]), float(pos[1])).identity(faction=Faction.MONSTER_HORDE)
          .combat(hp=100, max_hp=100, alive=True, readiness=100.0).lifecycle(active=True).build())
     if targeting is not None:
         m = replace(m, task=replace(m.task, payload={"target_id": targeting}))
+    if from_pos is not None:
+        m = replace(m, navigation=replace(m.navigation, last_position=(float(from_pos[0]), float(from_pos[1])), last_moved_tick=499))  # the step is dated the tick before the 500 these states read at: closing is an act only while recent
     return m
 
 
@@ -89,7 +92,8 @@ def test_a_fatigue_project_that_names_no_place_rests_in_place():
 def test_a_present_threat_means_no_rest():
     hero = _hero(sleep_debt=90.0)
     assert rest_in_place_update(_state(hero), hero, [_monster((1, 0))]) is None  # adjacent
-    assert rest_in_place_update(_state(hero), hero, [_monster((9, 0), targeting=1)]) is None  # targeting it
+    assert rest_in_place_update(_state(hero), hero, [_monster((4, 0), from_pos=(5, 0))]) is None  # coming for it: its last step closed the distance within threat range
+    assert _action(rest_in_place_update(_state(hero), hero, [_monster((9, 0), targeting=1)])) == "REST"  # PERC-02b: a still targeter 9 tiles off is no threat (its task is not read)
 
 
 def test_a_hostile_merely_seen_is_not_a_threat_so_the_subject_still_rests():

@@ -64,6 +64,14 @@ None yet.
 - Not dispatched. Counts need a go for the run set unless the churn ticket's re-measure can carry the field.
 
 ## Implementation Notes
+- 2026-11-30, rpg-designer ruling (72a43c47, drafts/rpg-designer-no-partner-blocker-ruling.md, INSPECTED only, owner #715 7277785508 item 1, no code). Word for word, the answers that decide this ticket:
+  - "a real REPRESENTATION defect today, and a HARD CANDIDATE on liveness that nobody has measured. Not HARD on the counts."
+  - "Dead bodies holding blockers: neither HARD nor balance; inert retained state (representation)."
+  - The rule, "fixed now: N1 >= 300 t on any body = HARD (liveness, K-list, back to the owner). 100 to 299 t = post-M1 FINDING. < 100 t everywhere = representation only". N1 = the longest chain per living body of consecutive `resolve_blocker` projects whose target starts with `block_no_partner_`, gaps <= 10 t; 3 gate worlds x s42 x 5000 t. N2, N3 and N4 are in the file.
+  - Cheapest first step: count from an existing 5000 t dump that stores strategic projects, if one exists.
+  - Guard: a dead body's `nemesis_*` blockers are read by feud inheritance, so dropping every blocker at death isn't allowed.
+- Counts the ruling used (ubuntu lead, #715 7276101040, PROVISIONAL, one 2000-tick run per world at db86097db): frontier s42 4128 blockers on 56 bodies (4086 no-partner, max 850), dead bodies 1721; crowded s46 3389 on 38 (3356, max 526), dead bodies 2826. Not per living body; urban_political not measured.
+- Docs finding (small, post-M1): docs/simulation/domains/cooperation_contract.md says the adventure domain reads this blocker; the code doesn't. Fix at the next touch.
 ## Test Summary
 ## Files Changed
 ## Completion Summary

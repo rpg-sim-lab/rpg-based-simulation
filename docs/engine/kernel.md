@@ -190,18 +190,25 @@ still attempted after its file handle has closed. See
 ## State Hashing in Phase 7 (Persistence)
 
 Phase 7 emits a `TICK_END` replay event whose `hash` field is either a SHA-256 canonical
-hash or `null` (with a `digest_status`), depending on the active `GovernorPolicy`:
+hash or `null` (with a `digest_status`). Which one is the replay hash cadence (PERF-D5 amendment
+2026-11-29), decided by `CanonicalHashScheduler.replay_digest` from the active `GovernorPolicy`,
+`audit_mode`, the tick number and the profile switch `replay_digest_every_tick` (default off):
 
 ```
-NORMAL / CONSTRAINED  →  replay_richness = "FULL"   →  TICK_END.hash = SHA-256
-DEGRADED              →  replay_richness = "MINIMAL" →  TICK_END.hash = null (not_computed_live_policy)
-SURVIVAL              →  replay_allowed  = False      →  no TICK_END event
+switch off, audit_mode  →  hash at every multiple of 100;       other ticks null (not_computed_cadence)
+switch off, live        →  NORMAL / CONSTRAINED: null (not_computed_cadence)
+                           DEGRADED:             null (not_computed_live_policy)
+switch on               →  audit_mode, or richness "FULL": hash every tick
+                           live DEGRADED:        null (not_computed_live_policy)
+SURVIVAL, or replay off →  no TICK_END event
 ```
+
+Before the first tick's phases, and outside every phase timer, an `audit_mode` run with replay allowed
+whose state is at tick 0 emits one `RUN_START` replay event with the tick-0 hash.
 
 The **canonical hash** (`CanonicalStateHasher.get_hash()`) is a full SHA-256 over all
 authoritative state fields — entities, regions, resources, buildings, groups, RNG
-checkpoint, and more. It is the complete determinism proof. In NORMAL and CONSTRAINED
-modes it runs every tick.
+checkpoint, and more. It is the complete determinism proof. Phase 7 computes it only at the ticks above.
 
 The **lightweight fingerprint** (`StateFingerprinter.get_fingerprint()`) is an MD5 over
 the most gameplay-visible state (entities, strategic state, resources, regions, groups).

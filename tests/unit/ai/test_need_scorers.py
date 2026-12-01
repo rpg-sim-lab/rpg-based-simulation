@@ -99,20 +99,43 @@ def _acting(state, task):
     return state
 
 
+def _struck_by_2(hero, state, tick=500):
+    """The subject felt a hit from hostile 2 at ``tick`` (the observable form of "attacking", PERC-02b / divergence 2.211)."""
+    hero = replace(hero, combat=replace(hero.combat, last_attacker_id=2, last_hit_attackers=(2,), last_hit_tick=tick))
+    object.__setattr__(state, "entities", {**state.entities, 1: hero})
+    return hero, state
+
+
 def test_a_hostile_acting_on_the_subject_takes_the_escalation_away_so_a_need_never_outbids_combat():
-    """Memo row 88: a hostile holds back an escalated need by an act (its current task attacks or pursues the subject, or it hit the subject), not by standing adjacent."""
+    """Memo row 88: a hostile holds back an escalated need by an act the subject can observe (it hit the subject, or its last step closed the distance within THREAT_RANGE), not by standing adjacent
+    and not by its task (PERC-02b: the attack or pursuit task is intent and is not read)."""
     from src.core.state import TaskComponent
 
     hunger = 0.75 * HUNGER_LINE
     hero, near = _with_hostile(_hero(hunger=hunger), (1.0, 0.0))
     attacking = _acting(near, TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hero.id}))
-    assert EatScorer().score(hero, attacking).utility == pytest.approx(hunger)  # a targeting attacker: the escalation gives way
+    hero, attacking = _struck_by_2(hero, attacking)
+    assert EatScorer().score(hero, attacking).utility == pytest.approx(hunger)  # an attacker that landed a blow: the escalation gives way
+    hero, near = _with_hostile(_hero(hunger=hunger), (1.0, 0.0))
+    pursuing = _acting(near, TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": hero.id}))
+    object.__setattr__(pursuing, "entities", {**pursuing.entities, 2: replace(pursuing.entities[2], navigation=replace(pursuing.entities[2].navigation, movement_mode=MovementMode.PURSUE, last_position=(2.0, 0.0), last_moved_tick=499))})  # the step is dated the tick before the 500 this state reads at: closing is an act only while recent
+    assert EatScorer().score(hero, pursuing).utility == pytest.approx(hunger)  # a pursuer whose last step closed the distance
+    hero, far = _with_hostile(_hero(hunger=hunger), (9.0, 0.0))   # perceived but not acting
+    assert EatScorer().score(hero, far).utility > BLOCKER_CEILING
+
+
+def test_a_hostile_whose_task_names_the_subject_but_has_not_hit_or_closed_does_not_take_the_escalation_away():
+    """PERC-02b changed expectation: the old "attacking" and "pursuing" scenes built by task and mode alone are not an act; the need's escalation stays."""
+    from src.core.state import TaskComponent
+
+    hunger = 0.75 * HUNGER_LINE
+    hero, near = _with_hostile(_hero(hunger=hunger), (1.0, 0.0))
+    attacking = _acting(near, TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hero.id}))
+    assert EatScorer().score(hero, attacking).utility > BLOCKER_CEILING
     hero, near = _with_hostile(_hero(hunger=hunger), (1.0, 0.0))
     pursuing = _acting(near, TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (0.0, 0.0), "target_id": hero.id}))
     object.__setattr__(pursuing, "entities", {**pursuing.entities, 2: replace(pursuing.entities[2], navigation=replace(pursuing.entities[2].navigation, movement_mode=MovementMode.PURSUE))})
-    assert EatScorer().score(hero, pursuing).utility == pytest.approx(hunger)
-    hero, far = _with_hostile(_hero(hunger=hunger), (9.0, 0.0))   # perceived but not acting
-    assert EatScorer().score(hero, far).utility > BLOCKER_CEILING
+    assert EatScorer().score(hero, pursuing).utility > BLOCKER_CEILING
 
 
 def test_a_hostile_merely_adjacent_does_not_take_the_escalation_away():

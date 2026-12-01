@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_gives_cover, terrain_is_high_ground
-from src.core.region_resolution import is_inside_world
+from src.core.standable_tile import static_obstruction
 from src.core.species import species_of
 from src.content_semantics.faction import (
     are_entities_hostile,
@@ -74,30 +74,7 @@ def _state_invalid_reason(attacker: Any, target: Any) -> Optional[ReasonCode]:
     return ReasonCode.ATTACKER_INCAPACITATED if is_lodged(attacker) else None
 
 
-def _static_obstruction(target_grid_pos: Tuple[int, int], state_or_context: Any) -> Optional[ReasonCode]:
-    """The reason a tile can never be stood on (outside the world, wall, blocked, a building), or None.
-
-    0. The world's extent: a tile outside every declared region is not part of the world (Bible 06).
-    Logic ID: COMB-253 (Movement tests include invalid terrain vs occupied terrain distinction)
-    1. Static Terrain (WALL / blocked_tiles)
-    2. Buildings (Solid structures); uses the building_tiles map for O(1) when available, else scans."""
-    if not is_inside_world(state_or_context, target_grid_pos):
-        return ReasonCode.OUT_OF_BOUNDS
-    terrain_map = getattr(state_or_context, 'terrain', {})
-    if terrain_map.get(target_grid_pos) == "WALL":
-        return ReasonCode.PATH_NOT_FOUND
-    if target_grid_pos in getattr(state_or_context, 'blocked_tiles', set()):
-        return ReasonCode.PATH_NOT_FOUND
-    building_tiles = getattr(state_or_context, 'building_tiles', None)
-    if building_tiles is not None:
-        return ReasonCode.BUILDING_OBSTRUCTION if target_grid_pos in building_tiles else None
-    for b in getattr(state_or_context, 'buildings', {}).values():
-        if (int(b.position[0]), int(b.position[1])) == target_grid_pos:
-            return ReasonCode.BUILDING_OBSTRUCTION
-    return None
-
-
-static_obstruction = _static_obstruction  # the public name for callers outside this module (F3: lodging.leave_tile)
+_static_obstruction = static_obstruction  # moved to src/core/standable_tile.py; the old private name stays for this module's own callers (F3: lodging.leave_tile uses the public one)
 
 
 class LegalityServiceV2:

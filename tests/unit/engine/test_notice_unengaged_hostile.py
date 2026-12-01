@@ -52,9 +52,14 @@ def _walker(posture=None, target=GOAL, task=None):
                    identity=replace(e.identity, properties=props), task=task or TaskComponent(work_kind="ENTITY_ACT", payload={}))
 
 
-def _hostile(pos=(10.0, 11.0), targets_walker=False):
+def _hostile(pos=(10.0, 11.0), targets_walker=False, closing=True):
+    """PERC-02b (divergence 2.211): the pair is engaged by what is observable. ``targets_walker`` gives the hostile the attack task naming the walker AND (``closing``) the step that just brought
+    it onto the walker (its previous tile one further away); ``closing=False`` is the still targeter, whose task alone engages nothing."""
     m = _fighter(2, pos, Faction.MONSTER_HORDE)
-    return replace(m, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1} if targets_walker else {}))
+    m = replace(m, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1} if targets_walker else {}))
+    if targets_walker and closing:
+        m = replace(m, navigation=replace(m.navigation, last_position=(pos[0], pos[1] + 1.0), last_moved_tick=0))  # the step was made at tick 0: recent at the brain ticks 1-4 read below (closing is an act only while recent)
+    return m
 
 
 def _ents(walker, hostile):
@@ -64,7 +69,8 @@ def _ents(walker, hostile):
 def test_the_predicate_is_true_for_an_adjacent_unengaged_perceived_hostile_only():
     w = _walker()
     assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile())) is True
-    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(targets_walker=True))) is False  # engaged: CONFLICT-04's case
+    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(targets_walker=True)), None, False, 1) is False  # engaged: CONFLICT-04's case (it came up beside the walker); read at tick 1, the step made at tick 0
+    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(targets_walker=True, closing=False))) is True  # names the walker but neither closed nor hit: unengaged (2.211)
     assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(pos=(11.0, 11.0)))) is False      # diagonal
     assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(pos=(10.0, 14.0)))) is False      # far
 
@@ -129,6 +135,12 @@ def test_avoid_with_no_route_away_holds_instead_of_falling_through_to_an_attack(
 def test_any_other_verdict_leaves_the_decision_to_fight_as_before(posture):
     w, h = _walker(posture=posture), _hostile()
     assert notice_unengaged_hostile(_state(w, h), w, h, [h], None) is None
+
+
+def test_a_still_targeter_beside_the_walker_is_noticed():
+    w = _walker(posture="ignore")
+    h = _hostile(targets_walker=True, closing=False)
+    assert notice_unengaged_hostile(_state(w, h), w, h, [h], None) is not None
 
 
 def test_an_engaged_or_non_adjacent_target_is_not_noticed():

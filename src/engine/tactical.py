@@ -249,10 +249,8 @@ class TacticalDecisionSystem:
 
         # 2. Context retrieval
         if neighbors is None:
-             from src.engine.domain_logic import SimulationDomainLogic
-             from src.engine.cognition import SensoryFilter
-             raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0)
-             neighbors = SensoryFilter.filter_saliency(entity, raw_neighbors, max_targets=5)
+             from src.engine.perceived_neighbours import perceived_neighbours
+             neighbors = perceived_neighbours(entity, state, 10.0)
         
         if region_trauma is None:
              from src.engine.domain_logic import SimulationDomainLogic
@@ -266,7 +264,7 @@ class TacticalDecisionSystem:
             social_context=entity.social
         )
         
-        threats = present_threats(entity, perceived_threats(entity, neighbors))  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
+        threats = present_threats(entity, perceived_threats(entity, neighbors), state.tick)  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
         purpose = purpose_of(entity, None, MovementMode.RETREAT)
         panic_destination = retreat_destination(state, entity, threats, purpose) if (emotion.is_fleeing and threats) else None
         # A flight with no destination is not flight (designer ruling, V3): a panic that resolves to the subject's own tile is not taken, and the tick
@@ -312,7 +310,7 @@ class TacticalDecisionSystem:
         strat_up = None if (need_first and _serves_a_need(entity)) or (hunt_prey and _hunt_project_names_prey(entity, hunt_prey)) else _suspend_project_for_threat(entity, hostiles, state.tick)
 
         # Safety pressure (AGENCY-07): a cautious entity retreats from a present threat, never from a hostile merely seen
-        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure):
+        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure, state.tick):
             purpose = purpose_of(entity, None, MovementMode.RETREAT)
             retreat_dest = retreat_destination(state, entity, hostiles, purpose)
             retreat_to = _destination_or_hold(entity, retreat_dest)

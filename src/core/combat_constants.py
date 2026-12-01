@@ -27,6 +27,12 @@ TERMINAL_COMBAT_OUTCOME_KINDS = ("KILL", "DEFEAT")
 # threat reads (`perceived_hostiles`) use. A foundation constant so the objective lifecycle (systems) and the goal scorers (ai) share it without importing each other.
 ENTITY_TARGET_PERCEPTION_RADIUS = 10.0
 
+# The readiness an attack spends, and the readiness a body regains per tick by default (`CombatComponent.readiness_speed`; level-up recomputes it as DEFAULT + (agility - 5)). Together
+# they set the shortest default interval between a body's blows: ceil(COST / SPEED) + 1 ticks, the figure the engagement hold must cover (`src.engine.engagement_hold`). The one source
+# for combat_actions.py (the cost), state.py and leveling.py (the speed).
+ATTACK_READINESS_COST: float = 100.0
+DEFAULT_READINESS_SPEED: float = 10.0
+
 # A COMBAT_RETREAT project ends THREAT_CLEARED (divergence 2.156, STRAT-295) when `present_threat_to` is false AND the subject has reached the retreat's destination (within
 # RETREAT_ARRIVAL_RADIUS, Manhattan: the same "arrived" line a detour's reach-location objective uses) OR the threat has stayed absent for CLEAR_TICKS consecutive ticks
 # (`ProjectState.cleared_since`; a returning threat restarts the window, a suspension restarts it on resume).

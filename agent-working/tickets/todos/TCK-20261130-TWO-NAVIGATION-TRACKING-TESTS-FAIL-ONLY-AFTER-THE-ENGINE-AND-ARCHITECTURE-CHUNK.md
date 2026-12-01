@@ -1,0 +1,68 @@
+---
+status: active
+layer: testing
+authority: P2
+audience: agent
+ticket_id: TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK
+phase: open
+date: 2026-11-30
+tags: []
+---
+
+# TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK
+
+## Title
+Two navigation-tracking tests fail only after the engine and architecture chunk in one process, on main too
+
+## Status
+OPEN
+
+## Tier
+hotfix
+
+## Type
+bug
+
+## Priority
+P3
+
+## Request Summary
+Filed by rpg-planner on 2026-11-30. EXECUTED by lane A (same order and flags): tests/unit/engine + tests/architecture + tests/mechanic_scenarios in one process, -m "not slow and not extra_slow", gives 2 failed, 2102 passed on branch head 406a6c389 and the SAME 2 on main 6d7b8f93c: tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py::test_navigation_target_tracks_the_opponents_live_position and ::test_navigation_target_is_not_frozen_while_the_opponent_moves ("entity 44: 0 pursuit ticks (skipped: {'no_target': 60})"). They pass alone, in mechanic_scenarios alone and in a 3-file run on main.
+
+- INFERRED: the test kernel degrades (a probe printed a WatchdogTrip, 21.56 ms vs 20 ms) after a long process; TCK-20261116-A-TEST-KERNEL-DOES-NOT-DEGRADE-BECAUSE-AN-EARLIER-TEST-USED-MEMORY (done) is the same family. Not traced.
+
+## Scope
+1. Find what makes the kernel degrade or the target go missing after the long chunk; make the two tests not depend on it (a pinned governor, as that family's fix did). No assertion weakened.
+
+## Out of Scope
+- Any RPG logic.
+
+## Acceptance Criteria
+- The 2100-test chunk is green on main with those two tests, and both still fail on a broken navigation read.
+
+## Related Tickets
+- TCK-20261116-A-TEST-KERNEL-DOES-NOT-DEGRADE-BECAUSE-AN-EARLIER-TEST-USED-MEMORY (done)
+- TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP (found in its gate)
+
+## Related Docs
+None.
+
+## Related Stored Artifacts
+- /mnt/data2/rpg-measure/closing_focused/zh_big_main.out, /mnt/data2/rpg-measure/zero_hp_alive/zh_big_branch.out
+
+## Related Code Areas
+- tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+
+## Assumptions / Open Questions
+- Cause not traced.
+
+## Durable state, lifecycle and clocks
+- None.
+
+## Problem
+## Approach
+## Revert Path
+## Implementation Notes
+## Test Summary
+## Files Changed
+## Completion Summary

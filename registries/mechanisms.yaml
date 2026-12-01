@@ -192,9 +192,11 @@ mechanisms:
         and cannot be targeted or hit from outside; combat skips it as a target, and its own attack is refused as illegal (ATTACKER_INCAPACITATED) while lodged.
 
         **Note, added 2026-11-16 (TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER):** `resolve_multi_attack` now records every attacker of a group hit and its share (`hit_attackers_set` / `hit_damages_set`, applied in `CombatPatch.apply` onto `CombatComponent.last_hit_attackers` / `last_hit_damages`; a single hit records a 1-tuple), beside `last_attacker_id` / `last_hit_damage`. Recording only: it does not change whether or how a hit resolves.
+
+        **Note, added 2026-11-30 (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP):** an opportunity-attack group is resolved against the mover's health after the hits already taken that tick (the movement phase passes the applied body as `defender`) and drops a hostile already dead this tick; a death is a DEFEAT with one reward to the group's primary attacker. It changes when a body dies, not how a hit is computed.
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit."
     systems: [combat]
     depends_on: []
     state: done
@@ -206,6 +208,11 @@ mechanisms:
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
       - src/ai/goals/present_threat.py::acting_threat_to
+      - src/engine/tactical_threat.py::coming_for
+      - src/engine/hostility.py::is_engaged
+      - src/engine/engagement_hold.py::engagement_hold_ticks
+      - src/engine/engagement_hold.py::longest_default_attack_interval
+      - src/engine/engagement_hold.py::closing_recent_ticks
       - src/engine/tactical_hold.py::held_swing_update
       - src/engine/tactical_hold.py::stalemate_break_update
       - src/engine/tactical_hold.py::notice_unengaged_hostile
@@ -306,6 +313,11 @@ mechanisms:
         acting on the subject only while that hitter can still reach it (`tactical_threat._hit_acts_on`: Manhattan
         distance <= max(1, hitter range), each member of a group hit judged on its own reach). Below the line the
         10-tick window is unchanged. `attacked_me_recently` (target selection, D-13) is untouched.
+
+        **Note, added 2026-11-30 (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP,
+        divergence 2.253):** closing is an act only while recent: `closed_the_distance` reads a closing step only
+        while the other moved within `closing_recent_ticks` (data, 10) of the tick, so a hostile that closed and
+        then stands still or sleeps stops acting, engaging and targeting. The verdict and its date are unchanged.
   - id: combat_engagement
     layer: entity
     summary: "Before a creature starts a fight it sizes up the odds, and it skips a fight that looks too risky for its nature. This only changes outcomes in busy, combat-heavy worlds, because in most worlds few attacks are chosen at all."
@@ -358,6 +370,7 @@ mechanisms:
       - src/systems/world_systems/navigation.py::NavigationSystem
       - src/engine/route_search.py::route_next_step
       - src/content/terrain_cost.py::terrain_cost
+      - src/core/standable_tile.py::static_obstruction
     verified:
       instrument: code_trace
       verdict: observed
@@ -374,6 +387,9 @@ mechanisms:
         stored target; only a decision this tick moves it. The shared predicate is `src/engine/hostility.py`, bound under `tactical_decision`.
         Decision 32's alternative (a movement-layer freeze beside any adjacent hostile) was not taken: it froze entities for up to 219 ticks in the
         three-arm measurement.
+        2026-11-30 (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON): the standable-tile test moved from legality.py to core;
+        also used by the spawn search and lodging; the entry's verdict and state are unchanged.
+        `resolve_move` takes `defender` and `dead_this_tick` from the phase (as one `SlidingTick`; TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP), tick-start defaults for every other caller.
   # SPLIT 2026-09-17 (TCK-20260917-MECHANISM-IDENTITY-RULES-AND-CHANGE-TAXONOMY, the falsification
   # test for the identity rule -- "if the rule doesn't split this, the rule is wrong"): this entry
   # used to be action_pacing_readiness covering both the readiness gate and the agility-scaling
@@ -770,6 +786,7 @@ mechanisms:
     state: done
     implemented_by:
       - src/systems/lifecycle_systems/lifecycle.py::LifecycleSystem::resolve_lifecycle
+      - src/systems/lifecycle_systems/lifecycle.py::LifecycleSystem::_apply_death
       - src/ai/life_stage.py::LifeStageService
       - src/core/death_cause.py::DeathRecord
     verified:
@@ -854,6 +871,8 @@ mechanisms:
         `docs/guidelines/intentional_divergences.md` §2.59 for the resulting one-tick death-tick
         shift and `tests/mechanic_scenarios/test_natural_aging_old_age_dispatch.py` for the new
         ordinary-per-tick-progression regression coverage this fix required.
+        M1 reproduction: a mother who dies pregnant has her PregnancyState cleared in the same death update, inside the already-bound `LifecycleSystem.resolve_lifecycle` (`_death_lifecycle`), which emits PREGNANCY_ENDED (reason MOTHER_DIED); no second death path exists.
+
   - id: succession
     layer: entity
     summary: "When a creature dies, an heir is chosen (by the strength of their bond, if none is named) and inherits its heirlooms."
@@ -908,21 +927,18 @@ mechanisms:
         test_natural_aging_death_is_recorded_as_old_age_and_dispatches_succession`.
   - id: genetics_aptitude
     layer: entity
-    summary: "Offspring would inherit a blend of their parents' natural aptitudes. This is switched off for now, so it has no effect on the world."
+    summary: "Offspring inherit a blend of their parents' natural aptitudes."
     systems: [progression]
     depends_on: []
-    state: gated
+    state: partial
     implemented_by: [src/systems/lifecycle_systems/genetics.py::GeneticsSystem]
     verified:
       instrument: code_trace
       verdict: observed
-      date: "2026-09-16"
+      date: "2026-11-18"
       note: >-
-        Was mis-registered `orphan`; GeneticsSystem.generate_profile_from_seed()/combine_profiles()
-        have a real caller (src/world/reproduction_humanoid.py, real genetic-profile combination
-        for offspring), so `orphan` (zero callers) was factually wrong. That caller is itself
-        gated behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF, feature_flags.py), which is
-        what `gated` means. Found via TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION.
+        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND: no longer gated. Births (src/world/births.py::BirthService, unflagged) give a parent with no genetic profile a fallback from GeneticsSystem.generate_profile_from_seed keyed by (world seed, parent id), and combine the two profiles through V2EntityBuilder.birth_record (src/core/builder.py, GeneticsSystem.combine_profiles). Code trace only; the births own-job is the runtime evidence, so the state is `partial`, not `done`. Effect size on aptitudes is not measured.
+        Superseded (2026-09-16, TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION): `gated`, because the only caller then was src/world/reproduction_humanoid.py behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF); before that it was mis-registered `orphan`.
   - id: evolution
     layer: entity
     summary: "Creatures earn experience from kills and level up. The rule works, but fights are too few for most creatures to reach a level-up in practice."
@@ -1323,11 +1339,11 @@ mechanisms:
         decision 8). Its runtime reach is measured there; its effect is not.
   - id: sense_gated_detection
     layer: entity
-    summary: "A creature notices a neighbour only if it can sense it, using the senses its species has (derived at read from the shared resolver, not stored) and the signals the neighbour gives off; at night vision drops two levels unless the species has night vision. A body next to another (distance 1 or less) is always felt by touch."
+    summary: "A creature notices a neighbour only if it can sense it, using the senses its species has (derived at read from the shared resolver, not stored) and the signals the neighbour gives off; at night vision drops two levels unless the species has night vision. A body next to another (distance 1 or less) is always felt by touch. The gate's threshold, fall-off, night steps and size visibility are data (perception_settings.yaml, divergence 2.229): an ordinary observer sees a still small body to 13 Manhattan tiles by day and a still medium one to 6 at night; a still body is never heard or smelled. Since PERC-02b (divergence 2.211) a decision sees another body only through the one perceived_neighbours query (radius, this gate, then the saliency cap), a body lying in reach is seen through the same gate for salience and for a held target (include_dead), and a body that hit the subject within the hit window counts as perceived for that window (pain locates it)."
     systems: [cognition]
     depends_on: []
     state: done
-    implemented_by: [src/world/perception/gate.py::PerceptionGate, src/content/species_senses.py::species_sense_profile, src/engine/perception_signals.py::emitted_signals, src/engine/tile_distance.py::chebyshev_tile_distance, src/engine/checkpoint_senses.py::check_restored_body_senses, src/entities/checked_builder.py::species_builder]
+    implemented_by: [src/world/perception/gate.py::PerceptionGate, src/content/sense_resolution.py::species_sense_profile, src/content/species_senses.py::require_species_sense_profile, src/engine/perception_signals.py::emitted_signals, src/engine/tile_distance.py::chebyshev_tile_distance, src/engine/checkpoint_senses.py::check_restored_body_senses, src/entities/checked_builder.py::species_builder, src/content/perception_settings.py::perception_settings, src/engine/perceived_neighbours.py::perceived_neighbours, src/ai/goals/perceived_view.py::perceived_nearby, src/ai/goals/perceived_view.py::perceived_nearby_with_ids, src/ai/goals/perceived_view.py::held_target_perceived]
     verified:
       instrument: corpus_run
       verdict: observed
@@ -1620,7 +1636,7 @@ mechanisms:
         claim, not an accident of staging.
   - id: goal_hierarchy
     layer: entity
-    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while."
+    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211)."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -1635,12 +1651,17 @@ mechanisms:
       - src/systems/strategic_systems/entity_target_objective.py::objective_outcome
       - src/systems/strategic_systems/entity_target_objective.py::contract_objective_outcome
       - src/ai/goals/escalation.py::escalated_need_wins
+      - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
       - src/engine/need_pull.py::step_travel_tiles
       - src/ai/goals/live_record_route.py::route_live_record
       - src/ai/goals/live_record_route.py::orphan_switch_candidate
       - src/ai/goals/live_record_route.py::supersede_on_win
       - src/core/strategic.py::note_threat_state
       - src/core/strategic.py::restart_clear_window
+      - src/core/service_refusals.py::consecutive_refusals
+      - src/systems/strategic_systems/blocker_lifecycle.py::infer_blockers
+      - src/core/strategic.py::end_live_on_death
+      - src/systems/lifecycle_systems/lifecycle.py::LifecycleSystem::_end_projects_on_death
     verified:
       instrument: scenario
       verdict: observed
@@ -1892,7 +1913,7 @@ mechanisms:
         surface, per this batch's own explicit instruction.
   - id: strategic_intelligence_core
     layer: entity
-    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue."
+    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211)."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -2983,7 +3004,7 @@ mechanisms:
         `navigation.lodged_in` names it (`town_services`).
   - id: town_services
     layer: world
-    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world."
+    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there."
     systems: [economy]
     depends_on: [buildings]
     state: done
@@ -3014,6 +3035,7 @@ mechanisms:
       - src/engine/work_shift.py::shift_takeable
       - src/engine/work_wake.py::held_work_is_threatened
       - src/engine/serves.py::serves
+      - src/engine/service_admission.py::no_bed_for
     verified:
       instrument: code_trace
       verdict: observed
@@ -3124,7 +3146,6 @@ mechanisms:
       - src/core/state.py::CampState
       - src/world/camp.py::CampService
       - src/world/creature_territory.py::CreatureTerritoryService
-      - src/systems/world_systems/generator.py::EntityGenerator  # re-bound 2026-10-14: the retired regional_monster_spawn was its other binding (2.122); D70 (2.125) removed the camp spawn; the camp still calls it for the flag-OFF nest-spread offspring, which retires with the M1 births
     verified:
       instrument: corpus_run
       verdict: observed
@@ -3142,6 +3163,7 @@ mechanisms:
         ABSENCE-VERDICTS-NEED-RUNTIME-EVIDENCE/runtime_probe_output_1000ticks.jsonl (probe:
         runtime_probe.py, same folder). Bound to CampState itself 2026-09-20
         (TCK-20260920-MECHANISM-WORLD-FACTION- REGION-GROUP-UNBOUND-CLAIMS-RESOLUTION).
+        EntityGenerator binding removed by TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND: the flag-OFF nest-spread offspring path it served was deleted with the M1 births, and CampService.process_camps takes no generator argument any more (D70, 2.125: a camp spawns nothing).
   - id: nest
     layer: region
     summary: "Creature nests are proposed but not yet built."
@@ -3665,20 +3687,77 @@ mechanisms:
 
   - id: humanoid_reproduction
     layer: entity
-    summary: "Adults would pair up and have children. This is switched off by default."
+    summary: "Adults pair up and have children, who are born into the world with tracked parents."
     systems: [world]
-    depends_on: []
-    state: gated
+    depends_on: [affection_relationship_bonds]
+    state: partial
     implemented_by:
-      - src/world/reproduction_humanoid.py::HumanoidReproductionService
+      - src/world/births.py::BirthService
+      - src/world/mate_gate.py::passes_mate_gate
+      - src/entities/archetype_factory.py::ArchetypeEntityFactory::build_newborn
+      - src/core/spawn_source.py::SpawnSource
+      - src/systems/world_systems/generator.py::EntityGenerator
+    verified:
+      instrument: code_trace
+      verdict: observed
+      date: "2026-11-18"
+      note: >-
+        Re-bound by TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND (v2.2 Q5): src/world/births.py::BirthService replaces the retired src/world/reproduction_humanoid.py::HumanoidReproductionService, and the ENABLE_REPRODUCTION_HUMANOID_PATH flag is removed, so births run unflagged. Code trace: WorldDynamicsSystem.resolve_dynamics (src/engine/world_dynamics.py) calls BirthService.process_births every cadence.births ticks (30); the world_dynamics phase passes no feature flag and is must_run_every_tick (phase_graph.py). Runtime evidence is the births own-job; this entry stays `partial` until that is recorded. Earlier record (2026-09-30, corpus_run): 0 calls under the retired flag.
+        BirthService draws each birth from the world_dynamics EntityGenerator's seeded RNG (generator.rng, Domain.SPAWN) and allocates each newborn's id and spawn position through it (get_next_id, free_spawn_position), so EntityGenerator is bound here; the camp entry held its last binding until the nest-spread offspring path was deleted by TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND.
+        Pairs existing adults into a tracked-parent birth (atlas idea 32). `aging_death`/`succession` are lifecycle exits; `demographic_cohort_cycle` is aggregate.
+
+  - id: pregnancy_gestation
+    layer: entity
+    summary: "A conceived child grows for a species-set gestation period before it is born; a death ends the pregnancy."
+    systems: [world]
+    depends_on: [humanoid_reproduction, aging_death]
+    state: partial
+    implemented_by:
+      - src/core/pregnancy.py::PregnancyState
+    verified:
+      instrument: code_trace
+      verdict: observed
+      date: "2026-11-18"
+      note: >-
+        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND. PregnancyState is a typed frozen record on the mother's lifecycle (appended last, None-omitted from the canonical dict, FIELD_RULES row, checkpoint round trip),
+        set at conception by BirthService and cleared at the birth at term or in the mother's death update. Partial until the births own-job instrument gives runtime evidence (rows G1-G6); code_trace alone does not support done.
+        The draft's `src/core/state.py::PregnancyState` binding is `src/core/pregnancy.py::PregnancyState` here: the class lives in pregnancy.py and state.py only carries the LifecycleComponent field.
+
+  - id: corpse_rising
+    layer: entity
+    summary: "Some dead bodies rise again as undead; the risen keep the dead body's goods rules (purse, meat, ground items)."
+    systems: [world]
+    depends_on: [corpse_goods_conservation]
+    state: partial
+    implemented_by:
+      - src/engine/risen.py::RisenService
+      - src/engine/rise_trigger.py::rise_triggers_phase
+      - src/entities/archetype_factory.py::ArchetypeEntityFactory::build_risen
       - src/core/spawn_source.py::SpawnSource
     verified:
-      instrument: corpus_run
+      instrument: code_trace
       verdict: observed
-      date: "2026-09-30"
+      date: "2026-11-18"
       note: >-
-        TCK-20260920-MECHANISM-COMPLETENESS-CHECK-SCOPE-GAP: registered from the wider-scope completeness sweep (identity call: rpg-feature-planning 2026-09-30). Runtime probe: a positive-controlled per-method call counter wrapped around every method of the class, Kernel.tick_once() over crowded_frontier, quest_dense_frontier and frontier_living_world, seed 42, 1000 ticks each. 0 calls, consistent with the gate: ENABLE_REPRODUCTION_HUMANOID_PATH is FeatureMode.OFF in src/domains/optimization/feature_flags.py, and the probe ran the default PROD_SMALL profile. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/. Reachability at runtime only; effect size was not measured.
-        Pairs existing adults into a tracked-parent birth (atlas idea 32). `aging_death`/`succession` are lifecycle exits; `demographic_cohort_cycle` is aggregate.
+        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND. A corpse a declared kind's risen profile names as a source may rise as a NEW subject (STR-02): RisenService.process_rises runs as the end sub-step of the resource_transactions
+        phase (after the post-transfer outcome, so a corpse looted or eaten that tick does not rise), on the `cadence.rises` check (default 30). `rise_triggers_phase` (risen.py, a pure state read: absolute tick on `cadence.rises` and a non-empty `state.corpses`) is called from `phase_graph.py`, which stays unbound shared scheduling config like `lodging_triggers_phase`; it makes the phase run on a rise check when the dirty set would have skipped it. Partial until the births own-job instrument gives runtime evidence (rows R1-R4);
+        code_trace alone does not support done.
+
+  - id: corpse_goods_conservation
+    layer: world
+    summary: "A dead body's goods are never lost: its coin becomes a purse, its meat leaves through decay, and every other item is left on the ground where it lies."
+    systems: [economy]
+    depends_on: [inventory_trade_conservation]
+    state: partial
+    implemented_by:
+      - src/engine/corpse_goods.py::corpse_remains
+    verified:
+      instrument: code_trace
+      verdict: observed
+      date: "2026-11-18"
+      note: >-
+        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND. Partial until TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK switches _decay_corpses to the helper. Today only the rising path
+        uses it. It must never be called at world_dynamics time (a loot or meal may still undo the decay): a guard test pins that.
 
   - id: role_model_imitation
     layer: entity

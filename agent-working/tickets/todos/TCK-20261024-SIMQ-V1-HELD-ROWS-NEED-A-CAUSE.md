@@ -62,6 +62,7 @@ src/ (route_search; the cognition, faction and social event producers)
 
 ## Implementation Notes
 - 2026-11-23 (OWNER, #715 7097550602, Q2 = h2): #995 (TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1, the free-meal removal) moves the HELD row hero_guild_routing s42 1000t COGNITION from 2.1021 to 2.6891 (measured at e293a8c71, grade_rows.py ef35c736, audit_mode, deterministic; main 878403208 gives 2.0896, IN). The row stays HELD at its value and owned here until 2026-11-29. This ticket's re-date or resolution MUST account for that move as a named, explained cause, separate from the suspected #645 routing regression this row is held for. Evidence: /mnt/data2/rpg-wt/freemeal-logs/gr_base_878403208.out and gr_fix_e293a8c71.out.
+- 2026-11-29, rpg-planner, owner #715 7250856410: the slow_known_reds entry for test_hero_guild_routing_seed42_1000t_cognition_grade_stability is RE-DATED to 2026-12-13. Owner 7097550602 kept the row held. #995 moved it 2.1021 -> 2.6891 (a named, explained cause on #995). The latest measure, 2.6201 on 6331ff211 (testing-planner's report, inspected, not rerun here), is within 2.6% of 2.6891. So the residual against the held anchor 2.102 is #995's move; the held anchor is what's stale. Resolution: re-measure on a main with PERC-02b (3b) merged, then propose an anchor update to the owner, which closes this ticket. Record rule: if the re-measure moves the value more than 20% from 2.6891, it's a NEW drift and goes back to the lead, not under this entry.
 
 ## Test Summary
 
