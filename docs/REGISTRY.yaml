@@ -8054,6 +8054,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-NEWLY-LEARNED-OPPONENT-MODEL-CAN-BE-EVICTED-THE-SAME-TICK-BY-A-LOWER-SALIENCE-OBSERVATION.md
+  ticket_id: TCK-20261201-A-NEWLY-LEARNED-OPPONENT-MODEL-CAN-BE-EVICTED-THE-SAME-TICK-BY-A-LOWER-SALIENCE-OBSERVATION
+  title: A newly learned opponent model can be evicted in the tick it is learned by
+    an observation of lower salience, because the newcomer is never compared
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/domains/combat_engagement/memory_store.py, phase.py, learning_outcome.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT.md
   ticket_id: TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT
   title: A kill by a skill does not advance a HUNT quest
@@ -8140,6 +8153,19 @@
   tags:
   - combat
   - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED.md
+  ticket_id: TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED
+  title: The world coin total drops by 20 (tick 142) and 40 (tick 2196) on no body
+    in frontier_living_world, and the cause is not located
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-01'
+  related_code_areas:
+  - src/core/conservation.py
+  artifact_files: []
+  tags:
+  - economy
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS.md
   ticket_id: TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS
