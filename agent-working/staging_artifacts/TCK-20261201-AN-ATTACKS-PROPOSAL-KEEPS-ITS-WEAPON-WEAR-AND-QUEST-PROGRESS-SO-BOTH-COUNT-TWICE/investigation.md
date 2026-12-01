@@ -92,3 +92,6 @@ After the routing the readers (interaction routing and enforcement, movement can
 - P6 (+1 at most per body and tick for an ENTITY_ACT work item) still holds; report P6 violations by body, do not explain them away. Pre-existing, not this branch: interaction routing (interactions.py:54-58) stages +1 for a body whose navigation target is a node, acted or not.
 - SKIPPABLE: the sleeping body (`status_sleeping` has no writer in src; note it on the status-effects ticket).
 - No strip code before the designer has this corrected plan back and both death fixes have landed.
+
+## CURRENT RULE addendum (designer review b771624e)
+The final allowlist (task; navigation, `lodged_in_set` OPEN with the lead; interaction with progress_delta 0.0; transfers []; nothing else), P6 with both halves (interaction progress, and at most one ACCEPTED TOWN_SERVICE / CARRIED_FOOD / CORPSE_FOOD transfer per body, tick and (kind, source) from accepted resolver results, BASE 0 doubles = NOT EXERCISED), the grant_beds reader line and the open bed-claim finding with rows R and R2 are stated once in plan.md's CURRENT RULE. The reader table's `grant_beds` row: it reads `navigation.lodged_in_set` after the routing.

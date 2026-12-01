@@ -21,14 +21,17 @@ Written by rpg-implementer, 2026-12-01; NOTHING RUN for this plan. See plan.md f
 
 
 ## UPDATE after the designer's rulings (8adecba1) -- SUPERSEDED in part (KEEP text), see CURRENT RULE below
-Rows added to the mechanic scenario file: C1, C2, C3, E (see plan.md); D 0.0; S1 stamina read at state tick 5; AOE drains 10.0 once. P5 HARD joins the measure. V1 and V2 run on main first (scripts in /mnt/data2/rpg-measure/wear_quest/, S9 pending).
+Rows added to the mechanic scenario file: C1, C2, C3, E (see plan.md); D 0.0; S1 stamina read at state tick 5; AOE drains 10.0 once. P5 HARD joins the measure. V1 and V2 were run on main (kept-twice out bfa7930d; stage rows cabc8d8d).
 
 
 ## AMENDMENT rows (designer): I1, I2, B1 and the mutant
-I1 stunned gatherer reset; I2 gatherer hit for >= 10 reset; mutants None and empty InteractionUpdate() fail I1, keeping progress_delta fails V1; B1 decision-tick +2 by reading (ticket only if it reproduces); P6 as in plan.md. Main-first scripts: wear_quest_interaction_repro.py (S9 pending).
+I1 stunned gatherer reset; I2 gatherer hit for >= 10 reset; mutants None and empty InteractionUpdate() fail I1, keeping progress_delta fails V1; B1 decision-tick +2 by reading (ticket only if it reproduces); P6 as in plan.md. Main-first scripts: wear_quest_interaction_repro.py was run (66760a9b: I1 NOT EXERCISED, I2 NOT PRODUCED) and is superseded by wear_quest_strip_rows_repro.py (run, d45eb2bf).
 
 ## CORRECTION (2026-12-01)
-Main-first rows: S1, I1 (tuple wounds/scars) and I2 (`range` field) are in wear_quest_strip_rows_repro.py (sha e25fe365, NOT RUN, S9 pending); the earlier 30f8bbdc I1/I2 are superseded (I1 NOT EXERCISED, I2 SETUP FAILED). Branch rows: WORK and corpse EAT D 1 with no refused copy; SELL by the routing alone; "coin for one service only" kept.
+Main-first rows: S1, I1 (tuple wounds/scars) and I2 (`range` field) are in wear_quest_strip_rows_repro.py (sha e25fe365, RUN: out d45eb2bf; S1 equals expected, I1 and I2 produced); the earlier 30f8bbdc I1/I2 are superseded (I1 NOT EXERCISED, I2 SETUP FAILED). Branch rows: WORK and corpse EAT D 1 with no refused copy; SELL by the routing alone; "coin for one service only" kept.
 
 ## CURRENT RULE (2026-12-01; designer f7360bf1)
 The interaction is kept as `replace(interaction, progress_delta=0.0)` (the target, kind and reset are kept; progress, the only summed field, comes from the routing alone), never None and never empty (the compactor prunes an empty one). The reader table, the BLOCKER rows (S1 real strip, I1, I2, row E with stunned EAT/SELL/paying WORK, WORK and corpse D 1 with no refused copy, coin for one service only), the mutants (None, empty, kept progress_delta) and condition 5 / the owner's 'any consumer = STOP' term (open, the lead's) are in plan.md's CURRENT RULE section; all rows run through the real kernel tick.
+
+## CURRENT RULE addendum (designer review b771624e)
+The final allowlist (task; navigation, `lodged_in_set` OPEN with the lead; interaction with progress_delta 0.0; transfers []; nothing else), P6 with both halves (interaction progress, and at most one ACCEPTED TOWN_SERVICE / CARRIED_FOOD / CORPSE_FOOD transfer per body, tick and (kind, source) from accepted resolver results, BASE 0 doubles = NOT EXERCISED), the grant_beds reader line and the open bed-claim finding with rows R and R2 are stated once in plan.md's CURRENT RULE. Tests: the allowlist unit row asserts the final allowlist; the services rows differ between main (twice) and branch (once); mutant: keeping `lodged_in_set` fails row R.
