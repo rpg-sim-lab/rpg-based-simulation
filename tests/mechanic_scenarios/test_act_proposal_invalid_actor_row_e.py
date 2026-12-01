@@ -30,9 +30,9 @@ def test_E_stunned_attack_on_a_would_be_kill_leaves_no_wear_no_quest_no_stamina_
     state = S.combat_state([hero, S.victim(10, (11.0, 10.0), 1)], combat_learning=True)
     after = S.tick(state, route)._state
     a = after.entities[1]
-    assert (a.equipment.durability[EquipSlot.MAIN_HAND], a.strategic.projects["hunt_goblins"].current_value) == (S.START_DURABILITY, 0.0)
-    assert S.stamina_spent(after, 1) == 0.0 and dict(a.identity.cooldowns) == dict(hero.identity.cooldowns)
-    assert S.opponent_samples(after, 1, 10) == 0
+    kept = (a.equipment.durability[EquipSlot.MAIN_HAND] - S.START_DURABILITY, a.strategic.projects["hunt_goblins"].current_value, S.stamina_spent(after, 1), S.opponent_samples(after, 1, 10))
+    assert kept == (0.0, 0.0, 0.0, 0), "wear, quest, stamina, learning samples: main keeps the proposal's (-1.0, 1.0, 5.0, 1)"
+    assert dict(a.identity.cooldowns) == dict(hero.identity.cooldowns)
     assert after.entities[10].combat.hp == 1 and after.entities[10].combat.alive, "a stunned body does not hit"
     _only_rejection(rec, 1)
 
@@ -57,10 +57,9 @@ def test_E_an_actor_killed_earlier_in_the_same_routing_pass_leaves_no_wear_no_qu
     after = S.tick(S.combat_state([killer, doomed, third], combat_learning=True), route)._state
     assert 2 in after.entities and after.entities[2].combat.alive is False, "the row needs body 2 killed in this pass"
     assert 3 in after.entities and after.entities[3].combat.hp == 1, "the dead body's swing hit nobody"
-    assert S.opponent_samples(after, 2, 3) == 0
-    assert after.entities[2].equipment.durability[EquipSlot.MAIN_HAND] == S.START_DURABILITY
-    assert after.entities[2].strategic.projects["hunt_goblins"].current_value == 0.0, "the hunt targets kind hero (body 3), so a kept quest step would show"
-    assert after.entities[2].stamina.current >= S.START_STAMINA, "a body that swung would have spent stamina"
+    b2 = after.entities[2]
+    kept = (b2.equipment.durability[EquipSlot.MAIN_HAND] - S.START_DURABILITY, b2.strategic.projects["hunt_goblins"].current_value, b2.stamina.current >= S.START_STAMINA, S.opponent_samples(after, 2, 3))
+    assert kept == (0.0, 0.0, True, 0), "wear, quest (the hunt targets kind hero, body 3), stamina not spent, learning samples: main keeps the proposal's (-1.0, 1.0, False, 1)"
 
 
 def test_E_stunned_eat_carried_delivers_no_ration_and_feeds_nothing(route, monkeypatch):

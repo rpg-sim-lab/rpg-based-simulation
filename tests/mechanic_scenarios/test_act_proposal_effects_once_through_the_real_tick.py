@@ -37,24 +37,21 @@ def test_K_a_killing_attack_wears_the_weapon_once_advances_the_hunt_once_and_dra
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1)], route)
     wear, quest = S.wear_and_quest(after, 1)
     assert after.entities[10].combat.alive is False or 10 not in after.entities, "the row needs a kill"
-    assert (wear - S.START_DURABILITY, quest) == (-1.0, 1.0)
-    assert S.stamina_spent(after, 1) == 5.0
+    assert (wear - S.START_DURABILITY, quest, S.stamina_spent(after, 1)) == (-1.0, 1.0, 5.0)  # one tuple so every part shows in the message; main (-2.0, 2.0, 10.0)
 
 
 def test_N_a_landed_non_kill_wears_the_weapon_once_and_advances_no_quest(route):
     after = _one_tick([S.attacker(1, (10.0, 10.0), ATK), S.victim(10, (11.0, 10.0), 1000)], route)
     wear, quest = S.wear_and_quest(after, 1)
     assert after.entities[10].combat.hp < 1000, "the row needs a landed hit"
-    assert (wear - S.START_DURABILITY, quest) == (-1.0, 0.0)
-    assert S.stamina_spent(after, 1) == 5.0
+    assert (wear - S.START_DURABILITY, quest, S.stamina_spent(after, 1)) == (-1.0, 0.0, 5.0)  # main (-2.0, 0.0, 10.0)
 
 
 def test_A_an_aoe_kill_advances_the_hunt_once_and_drains_ten_stamina_once(route):
     payload = {"action": "AOE_ATTACK", "target_pos": (11.0, 10.0), "radius": 1}
     after = _one_tick([S.attacker(1, (10.0, 10.0), payload), S.victim(10, (11.0, 10.0), 1)], route)
     _, quest = S.wear_and_quest(after, 1)
-    assert quest == 1.0
-    assert S.stamina_spent(after, 1) == 10.0
+    assert (quest, S.stamina_spent(after, 1)) == (1.0, 10.0)  # main (2.0, 20.0)
 
 
 def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):
@@ -62,8 +59,7 @@ def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):
     w1, q1 = S.wear_and_quest(after, 1)
     w2, q2 = S.wear_and_quest(after, 2)
     # attacker 2 (this row's own claim) is asserted FIRST: on main attacker 1 also fails (-2.0, 2.0), which is K's cause, and must not hide this row's point
-    assert (w2 - S.START_DURABILITY, q2) == (0.0, 0.0), "main: -1.0 and +1: the refused swing kept the proposal's wear and quest step"
-    assert S.stamina_spent(after, 2) == 0.0
+    assert (w2 - S.START_DURABILITY, q2, S.stamina_spent(after, 2)) == (0.0, 0.0, 0.0), "main: the refused swing kept the proposal's wear (-1.0), quest step (+1) and stamina"
     assert (w1 - S.START_DURABILITY, q1) == (-1.0, 1.0)
 
 
