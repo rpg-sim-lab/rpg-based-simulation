@@ -31,6 +31,7 @@ Filed by rpg-planner on 2026-12-01, post-M1, not HARD, on rpg-designer's ruling 
 
 - INSPECTED on bb1e4a661 by the designer, and executed once by lane A (repro row I1: the stun was gone before any phase read it). `AuthoritativeState.to_readonly` replaces `self.entities` in place with the read-only bodies, and `EntityState.to_readonly` sets `status_effects=[]` when `wounds` or `scars` isn't yet a tuple (src/core/state.py:1044-1047). So the authoritative state is written outside the apply path, silently.
 - Latent: no code in src constructs a StatusEffectUpdate (text search by the designer), so no stun or freeze arises in play today.
+- `status_sleeping` (read by actor_validity) has no writer in src either (text search, designer f7360bf1).
 - The parity rows near combat_movement.yaml 1385 and 4300 rest on unit fixtures only.
 
 ## Scope
