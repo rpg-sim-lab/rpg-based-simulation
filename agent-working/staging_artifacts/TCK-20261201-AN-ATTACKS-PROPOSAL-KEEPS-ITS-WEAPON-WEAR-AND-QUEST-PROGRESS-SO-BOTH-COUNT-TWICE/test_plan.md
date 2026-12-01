@@ -26,3 +26,6 @@ Rows added to the mechanic scenario file: C1, C2, C3, E (see plan.md); D 0.0; S1
 
 ## AMENDMENT rows (designer): I1, I2, B1 and the mutant
 I1 stunned gatherer reset; I2 gatherer hit for >= 10 reset; mutant None-instead-of-empty fails I1; B1 decision-tick +2 by reading (ticket only if it reproduces); P6 as in plan.md. Main-first scripts: wear_quest_interaction_repro.py (S9 pending).
+
+## CORRECTION (2026-12-01)
+Main-first rows: S1, I1 (tuple wounds/scars) and I2 (`range` field) are in wear_quest_strip_rows_repro.py (sha e25fe365, NOT RUN, S9 pending); the earlier 30f8bbdc I1/I2 are superseded (I1 NOT EXERCISED, I2 SETUP FAILED). Branch rows: WORK and corpse EAT D 1 with no refused copy; SELL by the routing alone; "coin for one service only" kept.
