@@ -8066,6 +8066,19 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING.md
+  ticket_id: TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING
+  title: A still body whose navigation target is a node gathers one point a tick without
+    acting, about ten times the act's rate, and may gain a point from a tile away
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/pipeline_phases/interactions.py, src/engine/interaction.py, src/engine/domain/core_actions.py
+  artifact_files: []
+  tags:
+  - economy
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON.md
   ticket_id: TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON
   title: An AOE attack wears no weapon
