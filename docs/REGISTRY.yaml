@@ -8007,6 +8007,239 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE.md
+  ticket_id: TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
+  title: An attack's proposal keeps its weapon wear and quest progress, so both may
+    count twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/executor.py, src/engine/worker_logic.py, src/engine/pipeline_phases/trust.py,
+    src/engine/pipeline_phases/actions.py, src/engine/domain/combat_actions.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/kept_dropped_table.md
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/plan.md
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/test_plan.md
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS.md
+  ticket_id: TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS
+  title: The docs website's lockfile pins cross-spawn 7.0.6 and webpack-dev-middleware
+    7.4.5, which have open critical and high Dependabot alerts
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-01'
+  related_code_areas:
+  - website/package-lock.json
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT.md
+  ticket_id: TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT
+  title: 'Item 4 slice 0: species home_range content and a home position at placement,
+    no reader'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-01'
+  related_code_areas:
+  - src/content/schema.py, src/content/validator.py, src/content/home_range.py, data/content/living/species.yaml,
+    src/worldbuilding/compiler.py, src/entities/archetype_factory.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-BED-CLAIM-SHIELDS-AND-LODGES-A-BODY-BEFORE-THE-BED-IS-GRANTED.md
+  ticket_id: TCK-20261201-A-BED-CLAIM-SHIELDS-AND-LODGES-A-BODY-BEFORE-THE-BED-IS-GRANTED
+  title: A bed claim carried by an act's proposal shields and lodges a body before
+    the bed is granted
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/lodging.py, src/engine/pipeline_phases/actions.py, src/engine/legality.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT.md
+  ticket_id: TCK-20261201-A-BODYS-DEFAULT-HEIR-CAN-BE-AN-ENEMY-THAT-STRUCK-IT
+  title: A body's default heir can be an enemy that struck it
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/systems/lifecycle_systems/lifecycle.py (_select_default_heir, _apply_death)
+  artifact_files: []
+  tags:
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-GATHER-STARTED-BY-AN-ARRIVAL-DECISION-COUNTS-ITS-FIRST-PROGRESS-TWICE.md
+  ticket_id: TCK-20261201-A-GATHER-STARTED-BY-AN-ARRIVAL-DECISION-COUNTS-ITS-FIRST-PROGRESS-TWICE
+  title: A gather started by an arrival decision counts its first progress twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/ai/ (arrival decisions), src/engine/pipeline_phases/actions.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-NEWLY-LEARNED-OPPONENT-MODEL-CAN-BE-EVICTED-THE-SAME-TICK-BY-A-LOWER-SALIENCE-OBSERVATION.md
+  ticket_id: TCK-20261201-A-NEWLY-LEARNED-OPPONENT-MODEL-CAN-BE-EVICTED-THE-SAME-TICK-BY-A-LOWER-SALIENCE-OBSERVATION
+  title: A newly learned opponent model can be evicted in the tick it is learned by
+    an observation of lower salience, because the newcomer is never compared
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/domains/combat_engagement/memory_store.py, phase.py, learning_outcome.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT.md
+  ticket_id: TCK-20261201-A-SKILL-KILL-DOES-NOT-ADVANCE-A-HUNT
+  title: A kill by a skill does not advance a HUNT quest
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/domain/aoe_actions.py, src/engine/domain/skill_actions.py, src/engine/combat.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING.md
+  ticket_id: TCK-20261201-A-STILL-BODY-ON-A-NODE-GATHERS-ONE-POINT-A-TICK-WITHOUT-ACTING
+  title: A still body whose navigation target is a node gathers one point a tick without
+    acting, about ten times the act's rate, and may gain a point from a tile away
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/pipeline_phases/interactions.py, src/engine/interaction.py, src/engine/domain/core_actions.py
+  artifact_files: []
+  tags:
+  - economy
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON.md
+  ticket_id: TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON
+  title: An AOE attack wears no weapon
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/domain/aoe_actions.py, src/engine/domain/skill_actions.py, src/engine/combat.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR.md
+  ticket_id: TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR
+  title: An ordinary attack never wears the defender's armour
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/domain/aoe_actions.py, src/engine/domain/skill_actions.py, src/engine/combat.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT.md
+  ticket_id: TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT
+  title: The frontend lockfile pins cross-spawn 7.0.6, with an open critical alert
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-01'
+  related_code_areas:
+  - frontend/package-lock.json
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA.md
+  ticket_id: TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA
+  title: Gaining XP without a level refills an armed body's health and stamina
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/apply.py:657-690, src/engine/evolution.py:121
+  artifact_files: []
+  tags:
+  - combat
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED.md
+  ticket_id: TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED
+  title: The world coin total drops by 20 (tick 142) and 40 (tick 2196) on no body
+    in frontier_living_world, and the cause is not located
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-01'
+  related_code_areas:
+  - src/core/conservation.py
+  artifact_files: []
+  tags:
+  - economy
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS.md
+  ticket_id: TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS
+  title: The read-only view deletes a body's status effects when its wounds or scars
+    are lists
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/core/state.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-SKILL-LEGALITY-CHECK-HAS-NO-CALLER-AND-READS-A-COOLDOWN-WRONG.md
+  ticket_id: TCK-20261201-THE-SKILL-LEGALITY-CHECK-HAS-NO-CALLER-AND-READS-A-COOLDOWN-WRONG
+  title: The skill legality check has no caller and reads a cooldown wrong
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/legality.py, src/engine/domain/skill_actions.py
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM.md
+  ticket_id: TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM
+  title: The town fallback of the strategic pass resets a gatherer that carries an
+    item, and the gather's progress is lost
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py, src/strategy/destination_suppression.py,
+    src/engine/interaction.py
+  artifact_files: []
+  tags:
+  - strategy
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
+  ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
+  title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
+    together take its last hp
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/core/update_models/combat.py, src/engine/combat.py, src/engine/patches.py,
+    src/engine/movement.py, src/systems/lifecycle_systems/lifecycle.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
   path: agent-working/tickets/done/TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON.md
   ticket_id: TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON
   title: A body that enters the world mid-run can be placed outside the world, or
@@ -8040,6 +8273,24 @@
   - agent-working/stored_artifacts/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE/investigation.md
   - agent-working/stored_artifacts/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE/plan.md
   - agent-working/stored_artifacts/TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE/test_plan.md
+  tags:
+  - combat
+  - lifecycle
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN.md
+  ticket_id: TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN
+  title: A dead body left above 0 hp heals and reads combat.alive True again, with
+    its death record still set
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-30'
+  related_code_areas:
+  - src/engine/apply.py, src/engine/natural_healing.py, src/engine/town_resolution.py,
+    src/engine/evolution.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/test_plan.md
   tags:
   - combat
   - lifecycle
@@ -8149,21 +8400,6 @@
   - delivery
   - ai
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP.md
-  ticket_id: TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP
-  title: A body at 0 hp stays alive and acts when two non-lethal hits in one tick
-    together take its last hp
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-30'
-  related_code_areas:
-  - src/core/update_models/combat.py, src/engine/combat.py, src/engine/patches.py,
-    src/engine/movement.py, src/systems/lifecycle_systems/lifecycle.py
-  artifact_files: []
-  tags:
-  - combat
-  - lifecycle
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-BODY-FLEEING-ONE-HOSTILE-DOES-NOT-COUNT-A-STILL-ONE-WHEN-CHOOSING-ITS-DIRECTION.md
   ticket_id: TCK-20261130-A-BODY-FLEEING-ONE-HOSTILE-DOES-NOT-COUNT-A-STILL-ONE-WHEN-CHOOSING-ITS-DIRECTION
   title: While fleeing one predator, a body doesn't count a still one in range when
@@ -8187,7 +8423,10 @@
   related_code_areas:
   - src/engine/apply.py, src/engine/natural_healing.py, src/engine/town_resolution.py,
     src/engine/evolution.py
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/test_plan.md
   tags:
   - combat
   - lifecycle
@@ -13017,6 +13256,20 @@
   - agent-working/stored_artifacts/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS.md
+  ticket_id: TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS
+  title: Each kind perceives by its own senses, and signals follow the body
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas:
+  - src/strategy/ and perception code, content schemas
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS/plan.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD.md
   ticket_id: TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD
   title: '`kind` always means species, and occupation is a separate field'
@@ -13160,14 +13413,15 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS.md
-  ticket_id: TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS
-  title: Each kind perceives by its own senses, and signals follow the body
+  path: agent-working/tickets/inprogress/TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS.md
+  ticket_id: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+  title: Each monster kind declares why it fights, replacing faction hostility for
+    monsters (decision 62)
   tier: standard
   ticket_type: feature
   date: '2026-11-09'
   related_code_areas:
-  - src/strategy/ and perception code, content schemas
+  - src/domains/combat_engagement/, hostility predicates, content
   artifact_files: []
   tags: []
 - type: ticket
@@ -13218,18 +13472,6 @@
   date: '2026-11-09'
   related_code_areas:
   - content schemas, src/strategy/ (appraisal)
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS.md
-  ticket_id: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-  title: Each monster kind declares why it fights, replacing faction hostility for
-    monsters (decision 62)
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas:
-  - src/domains/combat_engagement/, hostility predicates, content
   artifact_files: []
   tags: []
 - type: ticket
@@ -19802,7 +20044,7 @@
   tags:
   - platform
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE.md
+  path: agent-working/tickets/todos/TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE.md
   ticket_id: TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE
   title: '`decision_diverged_by_belief` fires once per divergence episode (on the
     update that moves an entity into the diverged state), not on every update the
@@ -22126,7 +22368,7 @@
   - architecture
   - testing
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261009-RPG-REGRESSION-METRICS-COMPUTED-FROM-TYPED-RECORDS.md
+  path: agent-working/tickets/todos/TCK-20261009-RPG-REGRESSION-METRICS-COMPUTED-FROM-TYPED-RECORDS.md
   ticket_id: TCK-20261009-RPG-REGRESSION-METRICS-COMPUTED-FROM-TYPED-RECORDS
   title: 'RPG regression metrics: validity checks V1-V7 and outcome figures O1-O7,
     computed only from typed run records, each citing its rule.'
@@ -23037,6 +23279,23 @@
   - world
   - engine
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL.md
+  ticket_id: TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
+  title: 'EAT beside the inn feeds a subject that cannot pay: `CoreActions.execute_survival("EAT")`
+    cuts hunger by 40 with no building and no gold, and the inn''s 5-gold charge clamps
+    at zero, so the meal is free.'
+  tier: standard
+  ticket_type: bug
+  date: '2026-10-07'
+  related_code_areas:
+  - src/engine/domain/core_actions.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/investigation.md
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/plan.md
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/removal_evidence_divergence_2_89_as_drafted.md
+  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS.md
   ticket_id: TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS
   title: 'Decision core: make motivation live for compiled characters, make biology
@@ -23459,20 +23718,6 @@
   artifact_files: []
   tags:
   - simulation-quality
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL.md
-  ticket_id: TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
-  title: 'EAT beside the inn feeds a subject that cannot pay: `CoreActions.execute_survival("EAT")`
-    cuts hunger by 40 with no building and no gold, and the inn''s 5-gold charge clamps
-    at zero, so the meal is free.'
-  tier: standard
-  ticket_type: bug
-  date: '2026-10-07'
-  related_code_areas:
-  - src/engine/domain/core_actions.py
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL/removal_evidence_divergence_2_89_as_drafted.md
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD.md
   ticket_id: TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD
