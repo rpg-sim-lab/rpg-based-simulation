@@ -38,3 +38,5 @@ Mutant (own run, on a scratch archive): dropping the level test fails the red ro
 Food: the change touches only apply.py's hp/stamina refill, no hunger or eating code; the 11-19 hunger rows do not apply by reading. Whether M1 measurements leaned on the accidental stamina refill is not verified (plan 7).
 
 Amended 2026-12-02 after the red-first run (red_first.out 12680996): 19 reds and 9 greens matched; B' and C' main stamina is 47.0, not 42 (42 was pre-strip). S gained a regen-equality precondition. A rerun needs a new S9.
+
+Written at close: the 2026-12-02 run results are in the ticket and in refill_fix/red_first_rerun.out (43063c10); the numbers above are the pre-registered table, amended 2026-12-02 (B1: the 42 was pre-strip).

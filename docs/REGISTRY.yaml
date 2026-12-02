@@ -8025,6 +8025,23 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA.md
+  ticket_id: TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA
+  title: Gaining XP without a level refills an armed body's health and stamina
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/apply.py:657-690, src/engine/evolution.py:121
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA/investigation.md
+  - agent-working/stored_artifacts/TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA/plan.md
+  - agent-working/stored_artifacts/TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA/red_first_table.md
+  - agent-working/stored_artifacts/TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA/test_plan.md
+  tags:
+  - combat
+  - progression
+- type: ticket
   path: agent-working/tickets/done/TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS.md
   ticket_id: TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS
   title: The docs website's lockfile pins cross-spawn 7.0.6 and webpack-dev-middleware

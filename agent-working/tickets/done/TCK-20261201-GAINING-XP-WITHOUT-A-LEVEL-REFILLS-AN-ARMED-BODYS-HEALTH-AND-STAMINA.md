@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA
-phase: open
+phase: done
 date: 2026-12-01
 tags: [combat, progression]
 ---
@@ -15,7 +15,7 @@ tags: [combat, progression]
 Gaining XP without a level refills an armed body's health and stamina
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -74,6 +74,25 @@ Owner "M1, after the draft fix (Recommended)", #715 7300561524 (ask cfb0f713): o
 
 ## Durable state, lifecycle and clocks
 - None new.
+
+## Implementation Notes
+- One condition in `ApplyPath._apply_entity_update_to_dict` (src/engine/apply.py): the first clause refills only when `evolution_level_set` is above the current level; the reward clause is unchanged (designer: no fold). Docs: Bible 01 restore line, divergence 2.259 (Bug Fix; renumbered from 2.258 because slice 0 of the M1 track took it), parity COMB-366.
+- Commits: fac36f3b6 (red-first state), aa0c779a5 (fix), 49828a32e (renumber), then the REGISTRY regeneration and the close. Plan 04841d62, test plan (v5 kept) with dated amendments (B1 47 then back to 47.0 after the red-first run: the 42 was pre-strip).
+- S2 (pin the exact after-fix AP hp) declined by rpg-planner, bound kept (hp rises by at most 10 + 1 and stays below max).
+- The 567 data/runs entries the tests wrote in the worktree are NOT cleaned by this session: they go on the owner delete list (rpg-planner ruling 2026-12-02).
+- Not done here: the own job (R1/R2 rows, its own S9) decides the merge and runs after this close; push waits for it.
+
+## Test Summary
+- Red-first on main b602b8305 (executed): refill_fix/red_first_rerun.out 43063c10 (junit f8bc3930): 21 red, 13 green, every row as pre-registered; S9 #1045 7332611445 amended 7333207822; owner #1045 7333204403 (42 to 47). The first run, red_first.out 12680996, was a STOP (B'/C' typed the pre-strip 42).
+- Green chain on 49828a32 (script ba368122, HOST GO rpg-planner, no S9 by its ruling): refill_fix/green_chain_49828a32/chain_status.txt (sha256 f004fe6ba69f5d0e...): green 34 passed; mypy rc 0; code health rc 0 (the report-only duplicate rows are in files this branch does not touch); architecture 262; engine 21; tests/tools 6553 passed with ONE red, test_generate_registry.py::TestRealDocsTree::test_check_flag_detects_no_drift_against_real_registry (the five new docs of this ticket; fixed by regenerating docs/REGISTRY.yaml in the close commit); unit/tools 1455; docs 92; unit dirs 4667; mechanic scenarios 239; integration 258.
+- The registry test is rerun alone on the close head (recorded in the PR body).
+- Not run: the own job.
+
+## Files Changed
+src/engine/apply.py; tests/unit/engine/test_xp_without_a_level_does_not_refill.py; tests/mechanic_scenarios/test_xp_without_a_level_does_not_refill_through_the_real_tick.py; tests/helpers/xp_refill_scenes.py; docs/mechanics/01_entity_anatomy.md; docs/guidelines/intentional_divergences.md (2.259); docs/parity_ledger/combat_movement.yaml (COMB-366); docs/REGISTRY.yaml; this ticket and its stored artifacts; agent-monitoring shards.
+
+## Completion Summary
+Gaining XP without a level no longer refills an armed body's health and stamina: only a real level rise does, to the new maximum. Executed red-first (21 red, 13 green) and green (34 of 34), with the close set green apart from the registry drift test of this ticket's own new docs. The own-job counts (BASE exercised, FIX 0 refills) are still to come and decide the merge.
 
 ## Problem
 An armed body's kill restores its health and stamina to maximum whenever it gains XP, with no level-up.
