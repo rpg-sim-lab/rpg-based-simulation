@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
-phase: open
+phase: done
 date: 2026-10-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 EAT beside the inn feeds a subject that cannot pay: `CoreActions.execute_survival("EAT")` cuts hunger by 40 with no building and no gold, and the inn's 5-gold charge clamps at zero, so the meal is free.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -47,9 +47,9 @@ A broke subject therefore eats for free. SURV-06 rules this out ("no engine char
 - Shop and blacksmith paths, except where the buy step needs them (`TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD`).
 
 ## Acceptance Criteria
-- [ ] Zero EAT executions that reduce hunger without payment or a consumed food item, shown by a constructed test and by pinned corpus counts.
-- [ ] Lands in the same PR as decision 27, and the combined 5-seed result is reported against SURV-07's main.
-- [ ] Divergence and parity entries corrected, together with #407's eat figures that included free meals.
+- [x] (superseded by #995, divergence 2.218) Zero EAT executions that reduce hunger without payment or a consumed food item, shown by a constructed test and by pinned corpus counts.
+- [x] (superseded: decision 73 landed as its own step, #995, not with decision 27) Lands in the same PR as decision 27, and the combined 5-seed result is reported against SURV-07's main.
+- [x] (divergence 2.218 and the survival-needs lines) Divergence and parity entries corrected, together with #407's eat figures that included free meals.
 
 ## Related Tickets
 - `TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07` (where it was found)
@@ -68,17 +68,33 @@ A broke subject therefore eats for free. SURV-06 rules this out ("no engine char
 ## Assumptions / Open Questions
 - A gold clamp that silently swallows an unpaid charge may also affect other town services (REST costs 10). Check them in the same pass.
 
+## Durable state, lifecycle and clocks
+- None; a registry entry and document text.
+
+## Problem
+The gate carried a known-red entry for a fault that #995 removed, and its ticket was still open.
+
+## Approach
+Retire the entry on the gate's own record, close the ticket as superseded, correct the two stale survival-needs lines.
+
+## Revert Path
+Revert the closing commit; the entry returns.
+
 ## Implementation Notes
 _(not started)_
 
 ## Test Summary
-_(not started)_
+No code. The known-reds lint and registry tests run at the close (tests/unit/tools/test_known_reds.py); the gate evidence is in the Completion Summary.
 
 ## Files Changed
-_(not started)_
+tools/test_architecture/rpg_gate_known.yaml, docs/world_rules/life-body/survival-needs.md, this ticket and its artifacts.
 
 ## Completion Summary
-_(not started)_
+Closed as superseded by #995 (decision 73, divergence 2.218: an inn meal is one paid transfer, SERVICE_PAYMENT_LAW = ATOMIC). Nothing is coded here: this close retires the V1 known entry and corrects two stale lines in survival-needs.md.
+- The gate reads V1 as passing in every cell: rolling issue #669 comment 7168315247 (2026-11-25, run 45648987760, head d084b9248) lists V1 RESOLVED in all 15 cells by name; the 2026-11-30 reports of runs 46349547413 (rpg-gate-report.json sha256 c3348b26) and 46351293965 (14bac742) show V1 state=pass, 0 known and 0 fail in all 15 cells (read by the ubuntu lead); main's bb1e4a661 report (run 46470331002) has three fails, all V3. The entry expired 2026-12-31 and matched nothing failing.
+- TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1's own acceptance said "the V1 known entry removed", and it closed with the entry still there; this close does it.
+- The 2026-10-29 reverse evidence (worker 4 paid 5 gold and got no meal): that run's own cause was never traced; the path it fits no longer exists (the meal is one intent: price and hunger relief ride together, pinned in tests/unit/engine/test_free_meal_removed.py).
+- Out of scope and left open: the three V3 starvation rows on bb1e4a661, read on the next main gate run.
 
 ## Evidence 2026-10-29 (the reverse direction: gold taken, no meal)
 - From rpg-implementer-2 trace3, base d914bace7, urban_political s46: /mnt/data/scratch-rpg-implementer-2/d73/trace3/base_s46.jsonl.
