@@ -8007,6 +8007,21 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS.md
+  ticket_id: TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS
+  title: Two unowned V3 starvations on main, and the V3 cells that come and go between
+    gate runs
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - src/ai/goals/ways.py, src/engine/service_admission.py, src/observability/rpg_gate_metrics.py
+    (V3)
+  artifact_files: []
+  tags:
+  - regression
+  - root-cause
+- type: ticket
   path: agent-working/tickets/done/TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS.md
   ticket_id: TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS
   title: The docs website's lockfile pins cross-spawn 7.0.6 and webpack-dev-middleware

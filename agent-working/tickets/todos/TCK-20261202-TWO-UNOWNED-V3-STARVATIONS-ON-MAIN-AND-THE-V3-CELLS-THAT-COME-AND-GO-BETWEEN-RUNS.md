@@ -1,0 +1,92 @@
+---
+status: active
+layer: simulation
+authority: P1
+audience: agent
+ticket_id: TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS
+phase: open
+date: 2026-12-02
+tags: [regression, root-cause]
+---
+
+# TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS
+
+## Title
+Two unowned V3 starvations on main, and the V3 cells that come and go between gate runs
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Request Summary
+Filed by rpg-planner on 2026-12-02 on the owner's answer (#1045 7332356365): "Trace ticket, after #1044". Main's gate stays red until this is read. No known entry and no waiver are approved.
+
+Two V3 fail rows are unowned on main (copied verbatim from gate run 46657586458 by the owner, #1045 7332349929; both also in main's scheduled run 46470331002 on bb1e4a661, #669 7286683570):
+- crowded_frontier/46: goblin 30 starves at t982 with CARRIED_FOOD, FORAGE, INN_MEAL and SCAVENGE untried.
+- frontier_living_world/45: wolf 49 starves at t3191 with HUNT_EAT_RAW untried.
+
+Churn: V3 cells come and go between main's runs (#669, 11-29 to 11-30: crowded_frontier/43, /44, /45, /46 and urban_political/42 appeared and resolved). The same cell names a different body on a different head, for example crowded_frontier/44 goblin 30 at t4330 on bb1e4a661. TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED closed as NOT REPRODUCING (no cause read), and it says such a row may return.
+
+## Scope
+1. Starts after #1044 merges, alongside the slow-suite triage. Each run needs its own short S9 (lead-planner-u24) and rpg-planner's HOST GO.
+2. Read-only traces on main's head at that time, one per row, answered by fields from the last meal to death: the project, objective and step held; which ways were open per tick (ways.py's filtered list); and, for INN_MEAL, the walk target (K5's mechanism).
+   - Goblin 30 at s46 dies at t982: early in the run. Check whether it ever ate, and what its hunger was at spawn.
+3. Wolf 49 at s45 is already a named row of TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT (open; owner direction #715 7094165498: a bounded hunt, prey slightly easier to catch). This trace only confirms that the cause is still that one. If it is, the row is owned there, by an owner-visible link, not by a known entry. If it isn't, report it.
+4. Churn: from the #669 runs, list each V3 row per head (cell, body, kind, tick, untried ways). Say whether the bodies share one shape. The read separates same-sha instability (a same-SHA rerun shows 0 unstable) from head-to-head drift.
+5. Each cause found becomes a fix ticket or an owner question. rpg-designer reads the traces first.
+
+## Out of Scope
+- Any known entry, waiver or gate-rule change.
+- The fix itself (own tickets).
+
+## Acceptance Criteria
+- Each of the two rows has a cause read from executed traces, or an executed reason why none can be read.
+- The churn table exists with sources.
+- Main's next gate run shows each row either gone with a cause or owned by a ticket the owner has seen.
+
+## Related Tickets
+- TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT (wolf 49 s45, open)
+- TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED (done, not reproducing)
+- TCK-20261115-PAST-THE-STARVING-LINE-THE-TACTICAL-STEP-TURNS-AWAY-FROM-A-MEAL-WITHOUT-WEIGHING-HUNGER (K5)
+- TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE (#1044; its hunger run, #1045 7311358508)
+- overlap scan: search_docs on V3 starvation churn. No open ticket covers the goblin row or the churn.
+
+## Related Docs
+- docs/world_rules/life-body/survival-needs.md (SURV-06/07), the M1 epic's gate H6
+
+## Related Stored Artifacts
+- Gate runs 46657586458 (dispatch on ea8209ab4) and 46470331002 (main bb1e4a661); #669
+
+## Related Code Areas
+- src/ai/goals/ways.py, src/engine/service_admission.py, src/observability/rpg_gate_metrics.py (V3)
+
+## Assumptions / Open Questions
+- Whether the two rows are stable on a same-SHA rerun at the trace head. Read first; it decides whether this is drift or instability.
+
+## Durable state, lifecycle and clocks
+- None: read-only traces.
+
+## Problem
+Main's gate is red on two starvations that no ticket explains.
+
+## Approach
+Trace each row read-only on main, have the designer read the traces, then file a fix or an owner question per cause.
+
+## Revert Path
+Nothing to revert: no code.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
