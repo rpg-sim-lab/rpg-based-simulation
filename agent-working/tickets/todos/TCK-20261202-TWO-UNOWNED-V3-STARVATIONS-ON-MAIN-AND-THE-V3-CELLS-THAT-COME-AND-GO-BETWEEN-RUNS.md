@@ -84,6 +84,12 @@ Trace each row read-only on main, have the designer read the traces, then file a
 Nothing to revert: no code.
 
 ## Implementation Notes
+- 2026-12-02, traces executed by lane A (S9 #1045 7332589149, amended 7332644070; script 61dc4b94; facts file /mnt/data2/rpg-measure/v3_trace/v3_trace_result.md 88ff5170; churn table v3_churn_table.md e88065d1). On 86cf9178 both rows reproduce exactly (pre-registered rule: death tick and untried list): goblin 30 t982, wolf 49 t3191; neither ever ate. On b602b8305 (with #1044) neither row is a starvation death (report-only, one seed, no fix claim).
+- 2026-12-02, rpg-designer's cause read (drafts/rpg-designer-v3-trace-cause-read-v2.md 4b6a7ea9; INSPECTED from the traces and the source, nothing run):
+  - Goblin 30: took raw_meat x5 from a corpse at t851; CARRIED_FOOD open from t895; held it until death while its hunger project stayed pointed at the inn 83 tiles away. Missing: a hunger project re-points to food in hand once it is edible (the shape of #995 case (c)). Before that, a camp-edge project held it to t630 with FORAGE in reach, and fights pinned it at [32,25] from t832 to t980.
+  - Wolf 49: not TCK-20261122's shape as the cause (only its last 620 ticks). From escalation at t1900 the switch was lost for about 670 ticks to combat_engage, town_return, guild and resolve_blocker projects, with HUNT/SCAVENGE open at times. A wolf holding guild and town_return projects: the project sources don't ask what the body is.
+  - Flags: (1) V3's UNTRIED_STEP for the wolf may be a recorder gap (attempted stays [] through about 600 ticks of pursuit and one attack): check the recorder's definition of a hunt attempt. (2) Neither trace has hp or the death cause; both died below 100 hunger after fights, so starvation vs wounds is NOT SHOWN.
+  - Next: trace v2 (hp, role, occupation, faction, death cause, the recorder's trigger), its own S9; then a fix ticket or owner question per cause.
 
 ## Test Summary
 
