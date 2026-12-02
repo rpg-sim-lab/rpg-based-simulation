@@ -8025,6 +8025,22 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT.md
+  ticket_id: TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT
+  title: 'Item 4 slice 0: species home_range content and a home position at placement,
+    no reader'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-01'
+  related_code_areas:
+  - src/content/schema.py, src/content/validator.py, src/content/home_range.py, data/content/living/species.yaml,
+    src/worldbuilding/compiler.py, src/entities/archetype_factory.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT/plan.md
+  - agent-working/stored_artifacts/TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS.md
   ticket_id: TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS
   title: The docs website's lockfile pins cross-spawn 7.0.6 and webpack-dev-middleware

@@ -11,6 +11,7 @@ from src.platform.rng import DeterministicRNG
 from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
+from src.content.home_range import keeps_a_home
 from src.core.state import (
     AuthoritativeState,
     RegionState,
@@ -781,7 +782,7 @@ class WorldCompiler:
                         V2EntityBuilder(next_entity_id)
                         .kind(species_kind)
                         .location(float(x), float(y))
-                        .navigation(region_id=region_id)
+                        .navigation(region_id=region_id, home_position=(float(x), float(y)) if keeps_a_home(species_kind) else None)  # slice 0: a kind with a home range keeps the tile it is placed on as its home; leash_radius stays 0
                         .identity(
                             role=role_enum,
                             faction=faction_enum,
