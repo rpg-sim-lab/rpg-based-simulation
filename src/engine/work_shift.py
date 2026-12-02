@@ -147,7 +147,7 @@ def work_update(entity: Any, payload: Dict[str, Any], tick: int, context: Any) -
         return {entity.id: EntityUpdate(entity_id=entity.id, interaction=InteractionUpdate(reset=True))}
     if tick - int(payload.get(SHIFT_START, tick)) + 1 < SHIFT_TICKS:
         return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
-    # A held action runs twice a tick (the worker, then the routing phase); one shift is paid once, by its transaction id.
+    # A held action is built twice a tick (the worker's proposal, which keeps no transfer, then the routing phase), so one wage intent reaches the resolver; one shift is still paid once, by its transaction id (a second copy would be refused IDEMPOTENCY_VIOLATION).
     shift = f"wage:{entity.id}:{inn.id}:{payload.get(SHIFT_START, tick)}"
     holder, tax = tax_on(context, inn, WAGE_GOLD)
     maintenance = maintenance_open(inn)  # maintenance first: the capped, counted, treasury-backed shift; else commercial, from the purse alone
