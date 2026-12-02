@@ -18,3 +18,6 @@ Written by rpg-implementer, 2026-12-01; NOTHING RUN. New: tests/unit/content/tes
 - oracle source: Item 6 stage R1 text, owner #715 7280814649, designer b5594205.
 - expected effect: homed bodies carry home_position = placement tile; no decision moves.
 - selected commands: pytest on the files above (marker filter: not slow and not extra_slow); mypy, make code-health, make import-contracts.
+
+## Written at close
+Written at close, 2026-12-02: the plan above was written 2026-12-01 with nothing run. What was run, and what was not (G1 to G3, the final unit_tools and drift run), is in the ticket's Test Summary and Completion Summary.
