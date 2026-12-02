@@ -25,6 +25,7 @@
   compatible_roles: ["hero", "worker", "citizen", "guard", "merchant", "blacksmith", "healer", "hunter", "mage", "ranger", "priest", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
   common_knowledge:
     danger: "medium"
 
@@ -52,6 +53,7 @@
   compatible_roles: ["predator_hunter", "alpha"]
   power: "medium"
   wits: "small"
+  home_range: "medium"
   common_knowledge:
     danger: "medium"
 
@@ -80,6 +82,7 @@
   camp_spawn_kind: "goblin_warrior"
   power: "small"
   wits: "medium"
+  home_range: "medium"
   common_knowledge:
     danger: "low"
 
@@ -107,6 +110,7 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  home_range: "small"
   common_knowledge:
     danger: "medium"
 
@@ -135,6 +139,7 @@
   camp_spawn_kind: "orc_warrior"
   power: "large"
   wits: "medium"
+  home_range: "medium"
   common_knowledge:
     danger: "high"
 
@@ -163,6 +168,7 @@
   compatible_roles: ["ranger", "mage", "healer", "guard", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
 
 # STATE: ADDITIONAL
 - id: "dwarf"
@@ -187,6 +193,7 @@
   compatible_roles: ["miner", "blacksmith", "guard", "merchant", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
 
 # STATE: ADDITIONAL
 - id: "undead"
@@ -209,6 +216,7 @@
   compatible_roles: ["sentinel", "raider", "leader"]
   power: "medium"
   wits: "small"
+  home_range: "none"
   common_knowledge:
     danger: "high"
 
@@ -234,6 +242,7 @@
   compatible_roles: ["brute", "leader"]
   power: "large"
   wits: "small"
+  home_range: "medium"
 
 # STATE: ADDITIONAL
 - id: "lizardfolk"
@@ -257,6 +266,7 @@
   compatible_roles: ["hunter", "guard", "shaman", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
   common_knowledge:
     danger: "medium"
 
@@ -281,6 +291,7 @@
   compatible_roles: ["dragon_champion", "mage", "leader"]
   power: "large"
   wits: "large"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 - id: "slime"
@@ -302,6 +313,7 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 - id: "spirit"
@@ -321,6 +333,7 @@
   compatible_roles: ["guardian", "healer", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 # Decision 45 (generic, decision 50): a small wild creature that eats plants. Properties only: it is edible to meat diets by its body model and is
@@ -348,5 +361,6 @@
   compatible_roles: ["wild_creature"]
   power: "small"
   wits: "small"
+  home_range: "large"
   common_knowledge:
     danger: "low"

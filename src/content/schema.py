@@ -69,6 +69,7 @@ MODELLED_BIOLOGICAL_NEEDS = ("hunger", "sleep")
 COMMON_KNOWLEDGE_DANGER_LEVELS = ("low", "medium", "high", "extreme")
 # Decisions 46 and 50: a kind declares PROPERTIES in coarse bands, never a label (no predator/prey/grazer/hunter flag).
 PROPERTY_BANDS = ("small", "medium", "large")
+HOME_RANGE_BANDS = ("none",) + PROPERTY_BANDS  # a kind's home range: none keeps no home, else the coarse band (the tiles table is Item 6 stage R1)
 # Decision 44: food classes name what a body can eat (diet) and what its own body feeds (edibility). Behaviour derives
 # hunting, grazing and fleeing from these properties; no module may read a role or trait list for it.
 FOOD_CLASSES = ("plant", "meat", "prepared", "graze")
@@ -247,6 +248,15 @@ class SpeciesDefinition(CatalogBaseDefinition):
     wits: Optional[str] = Field(None, description="Coarse wits band of the kind: small, medium or large (absent = undeclared)")
     common_knowledge: Optional[CommonKnowledgeDefinition] = Field(
         None, description="KNOW-04: declared folk belief about this kind; absent means nothing is commonly believed")
+    home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
+
+    @field_validator("home_range")
+    @classmethod
+    def validate_home_range(cls, v: Optional[str]) -> Optional[str]:
+        """Reject a home range outside none, small, medium, large."""
+        if v is not None and v not in HOME_RANGE_BANDS:
+            raise ValueError(f"home_range must be one of {HOME_RANGE_BANDS}")
+        return v
 
     @field_validator("power", "wits")
     @classmethod
