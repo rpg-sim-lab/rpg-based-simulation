@@ -141,7 +141,7 @@ XP_Required = int(100 * (level ** 1.5))
 ```
 
 ### Level Up Rewards
-*   **Restore**: XP alone restores nothing; only a level-up restores health and stamina in full (to the NEW maximum). An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.258).
+*   **Restore**: XP alone restores nothing; only a level-up restores health and stamina in full (to the NEW maximum). An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
 *   **Attribute Points (AP)**: +5 AP per level.
 *   **Level Cap**: 99.
 *   **Skill Unlocks**:

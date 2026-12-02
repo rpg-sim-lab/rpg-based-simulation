@@ -5192,5 +5192,5 @@
   v2_evidence: "src/engine/apply.py (ApplyPath._apply_entity_update_to_dict, the refill condition)."
   proof_type: regression
   test_path: tests/unit/engine/test_xp_without_a_level_does_not_refill.py
-  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.258.
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.259.
   support_boundary: "A killer that dies in the same tick and a wound plus a real level rise (still refills) are unchanged; creature territory maturity is not exercised in the gate worlds (flag OFF) and is carried by a direct unit row."
