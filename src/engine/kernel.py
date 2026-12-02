@@ -599,6 +599,7 @@ class Kernel:
         from src.core.updates import StateUpdate, EntityUpdate
         from src.core.protocol_validator import ProtocolViolationError
         from src.engine.pipeline import AuthoritativeApplyPipeline
+        from src.engine.pipeline_phases import trust
         self._final_results.sort(key=ConcurrencyLaw.commit_key)
         
         entity_updates: Dict[int, EntityUpdate] = {}
@@ -616,7 +617,7 @@ class Kernel:
                 raise ProtocolViolationError(f"Duplicate authoritative result for entity {res.entity_id}")
             
             if res.status == ResultStatus.SUCCESS:
-                entity_updates[res.entity_id] = res.update
+                entity_updates[res.entity_id] = trust.authoritative_result_update(res, self._state.tick)  # an ENTITY_ACT proposal keeps only its allowlist, before the grief write below
             else:
                 entity_updates[res.entity_id] = EntityUpdate(entity_id=res.entity_id)
 

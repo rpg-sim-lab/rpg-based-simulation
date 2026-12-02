@@ -47,6 +47,7 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 *   **Attacker**: `-1.0` durability to the `MAIN_HAND` item.
 *   **Defender**: `-0.5` durability to `HEAD`, `TORSO`, and `LEGS` items.
+*   **Once per swing** (divergence 2.257): the attacker's `MAIN_HAND` wear is applied **once** for each landed swing, and a HUNT quest step once for each credited kill. The worker's proposal of an act (ENTITY_ACT) is reduced to its task, navigation and an interaction without progress, so the action routing alone makes the act's effects. Before, a landed swing wore the weapon -2.0 and a HUNT kill advanced the quest by 2.
 
 ---
 

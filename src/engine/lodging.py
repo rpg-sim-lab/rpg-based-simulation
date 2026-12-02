@@ -144,8 +144,9 @@ def lodge_claim(entity: Any, building: Any) -> EntityUpdate:
     """The CLAIM a bed service makes for ``entity`` at ``building``: lodge from this tick, standing on the building's tile. No bed is delivered by the claim; `grant_beds` grants
     it (the lowest entity id first, up to the beds) and only then adds the bed's service. Idempotent: the same claim merged twice is one claim."""
     # One marker per execution of the REST. Updates of one subject are merged by concatenating their transfers, so the number of markers on the merged update is the number of
-    # times main would have delivered the bed (today a REST is executed by the worker and again by the actions phase, a defect tracked on its own ticket): `grant_beds` delivers
-    # the bed that many times, so F3 changes where the subject sleeps and not what a bed costs.
+    # beds `grant_beds` delivers. A REST is built by the worker (a proposal, reduced by `strip_act_proposal` to its task, navigation and an interaction without progress, so it keeps no
+    # transfer) and again by the actions phase, so the routing's marker is the only one: a bed is delivered and charged once. (The proposal's own `navigation.lodged_in_set` is kept;
+    # the bed claim a refused or stunned body's proposal can still make is its own ticket, TCK-20261201-A-BED-CLAIM-SHIELDS-AND-LODGES-A-BODY-BEFORE-THE-BED-IS-GRANTED.)
     marker = ResourceTransferIntent(source_id=building.id, source_kind="TOWN_SERVICE", transfer_kind=CLAIM_MARKER)
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(lodged_in_set=building.id, target_clear=True, clear_path=True), resource_transfers=[marker],
                         new_position=(float(building.position[0]), float(building.position[1])), moved_this_tick=True)
