@@ -5184,3 +5184,13 @@
   test_path: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.257.
   support_boundary: "The proposal's navigation (including `lodged_in_set`, a bed claim a refused body's proposal can still make: its own ticket) and `service_refusal_*` are kept. An armed body's hp and stamina refill on an identity update with a stat recalculation is not changed here (its own ticket). Executed: red on main b7ae07560 and green on the branch, both executor routes."
+- id: COMB-366
+  text: "TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA: an update refills the body's hp and stamina to max only when its level really rises (evolution_level_set above the current level); XP alone, a skill cooldown, a role change or weapon wear beside an identity update that restates the level leave them as the act left them."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/apply.py (ApplyPath._apply_entity_update_to_dict, the refill condition)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_xp_without_a_level_does_not_refill.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.258.
+  support_boundary: "A killer that dies in the same tick and a wound plus a real level rise (still refills) are unchanged; creature territory maturity is not exercised in the gate worlds (flag OFF) and is carried by a direct unit row."
