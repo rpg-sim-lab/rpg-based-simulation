@@ -77,6 +77,7 @@ Owner answers, #715 6985558474 (lead-planner, 2026-11-19), the recommended optio
 - Q6 (A): attack permission is symmetric whenever either side's reason names the other (extends CONFLICT-03).
 - Q7 (A): the same species is never a target, as relation does today.
 - Q8 (A): REPLACE. For any pair where either side is a non-people kind, the declared reason is the only hostility source; species_relations keeps people-people pairs only; a load-time check refuses a non-people entry; the monster entries are removed in the same change, each listed in the ticket with its current effect.
+- 2026-12-02, #1045 7332882672: D (A) dragonkin guards a place; its `home_range` becomes small (in item 4 slice 0 or this code step, whichever writes it first). E (A) an explicit empty `fight_reasons` list is allowed; the field is required. Q4's slime therefore declares `fight_reasons: []`.
 
 ## Durable state, lifecycle and clocks
 - Durable field: none new. A guard reads the body's `navigation.home_position` (written at placement or spawn, milestone 1 item 4 slice 0); a kind that declares `guards_place` declares a home range other than none (content check). (Currency read 2026-12-01: this replaces the earlier home-tile field.)

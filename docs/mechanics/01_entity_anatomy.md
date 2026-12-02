@@ -141,7 +141,7 @@ XP_Required = int(100 * (level ** 1.5))
 ```
 
 ### Level Up Rewards
-*   **Attribute Points (AP)**: +5 AP per level.
+*   **Attribute Points (AP)**: +5 AP per level. (Accepted, not implemented: item 8 Q6 A, owner 2026-12-02, #1045 7332882672: a subject whose wits band is medium or more gains AP and spends it by choice; any other grows by its body's aptitude. Until item 8's code stage, `src/engine/evolution.py` gives points by `EntityRole.HERO`.)
 *   **Level Cap**: 99.
 *   **Skill Unlocks**:
     *   Level 2: `power_strike`

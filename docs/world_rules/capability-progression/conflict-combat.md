@@ -128,8 +128,8 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
     applying decision 47, no new ruling), which discloses its effect on attacks on people.
   - **Scope of the change, by milestone (decided by the owner directly, 2026-10-11; row 62 of the memo; completed in milestone 1 by CONFLICT-05).** In the
     hunting batch, only a kind with a diet in a faction declared wild dropped faction hostility and went by the appraisal. In milestone 1,
-    every non-people kind goes by its declared reason to fight (CONFLICT-05): the undead hate the living, a spirit guards a place, a troll
-    or dragonkin hunts by its diet and the appraisal. Faction is a reason to fight only between people-kinds (a species with the trait `keeps_coin_and_trades`, 2.103).
+    every non-people kind goes by its declared reason to fight (CONFLICT-05): the undead hate the living, a spirit or a dragonkin guards a place, a troll
+    hunts by its diet and the appraisal (dragonkin moved from hunting to guarding by the owner, 2026-12-02, #1045 7332882672: it declares no hunger, so hunting would never fire). Faction is a reason to fight only between people-kinds (a species with the trait `keeps_coin_and_trades`, 2.103).
     **Alternatives not taken:** every non-people kind at once in the hunting batch (the undead, slimes and spirits had no diet
     and would have ignored people until a drive existed); wild animals only, for good (monsters would stay enemies by a label).
 
@@ -403,14 +403,13 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
   still answers an undead sentinel with no faction label.
 - **Permission is symmetric (extends CONFLICT-03).** An attack is permitted in both directions whenever either side's declared reason names the other.
 - **The same species is never a target**, as `relation` does today (`src/engine/hostility.py`). This replaces "a faction does not hunt its own".
-- **No declared reason: the kind only fights back.** The content-load check requires a reason of any monster kind that gets an archetype, and refuses
-  a value outside the closed set. The slime declares nothing now: no slime archetype exists.
+- **No declared reason: the kind starts no fight by itself;** what it does when attacked is its declared way of fighting (AGENCY-07). Every non-people kind states the field, as a list that may be empty: an empty list is a visible choice (a plant-eater, the slime), a missing field is a content error. The check refuses a value outside the closed set. (Owner 2026-12-02, #1045 7332882672, E A: the load check requires the field, not a reason in it, for every kind, archetype or not.)
 - **One source of hostility for a monster pair (species relations).** For any pair where either side is a non-people kind, the declared reason is the
   only hostility source. `species_relations` keeps people-people pairs only; a load-time check refuses an entry naming a non-people kind; the existing
   monster entries are removed in the same change, each listed in the ticket with its current effect.
 - **Alternatives not taken:** the reason as a drive weight (a band, not a vocabulary); derive it from a trait name (a name check, decision 46);
   keep the invader verdict for monsters (a label decides); defence and appraisal only for people (the largest unmeasured behaviour change); coexisting species relations (two sources for one fact).
-- **Disposition:** Accepted by the owner on 2026-11-19 (#715 6985558474), the recommended option on all eight questions. Not implemented yet: until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands, monsters keep faction hostility (divergence 2.107, INTERIM). Currency read 2026-12-01 (rpg-designer): the home tile is `home_position`, the power judgement is the one of CONFLICT-03, and the way-of-fighting sentence is added.
+- **Disposition:** Accepted by the owner on 2026-11-19 (#715 6985558474), the recommended option on all eight questions. Not implemented yet: until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands, monsters keep faction hostility (divergence 2.107, INTERIM). Currency read 2026-12-01 (rpg-designer): the home tile is `home_position`, the power judgement is the one of CONFLICT-03, and the way-of-fighting sentence is added. Owner 2026-12-02 (#1045 7332882672): dragonkin guards a place, with home range small; a kind may declare an empty reason list (the field is required, a reason in it is not).
 
 ---
 
