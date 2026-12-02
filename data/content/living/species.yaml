@@ -291,7 +291,7 @@
   compatible_roles: ["dragon_champion", "mage", "leader"]
   power: "large"
   wits: "large"
-  home_range: "none"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 - id: "slime"

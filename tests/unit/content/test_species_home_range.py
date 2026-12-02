@@ -46,7 +46,8 @@ def test_the_declared_table_by_relations(repo):
     assert ranges["small_plant_eater"] == "large"  # a grazer
     assert ranges["spider"] == "small"
     assert ranges["troll"] == "medium" and ranges["slime"] == ranges["spirit"] == "small"  # a territorial, hungry or place-guarding kind keeps ground
-    assert ranges["lizardfolk"] == ranges["dragonkin"] == ranges["undead"] == "none"  # settlement, duty or purpose-bound kinds
+    assert ranges["lizardfolk"] == ranges["undead"] == "none"  # settlement or purpose-bound kinds
+    assert ranges["dragonkin"] == "small"  # guards a place (owner item 7 D, #1045 7332882672)
 
 
 def test_every_species_with_a_territorial_drive_keeps_a_home(repo):

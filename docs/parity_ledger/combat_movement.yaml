@@ -5154,3 +5154,33 @@
   test_path: tests/unit/movement/test_body_killed_this_tick_does_not_move.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.231.
   support_boundary: "Movement phase only: the designer law (a body whose death is resolved in a tick takes no further action in that tick) is not yet enforced in the other later phases, listed and tagged in 2.231. KILL_REWARD is not deduplicated at apply."
+- id: COMB-363
+  text: "TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP: the opportunity attack of a mover's step is judged against the mover's body with its merged update applied (two hits only lethal together end it as one DEFEAT, one reward to the group's primary attacker), and a hostile its merged updates already left dead (live within the movement pass) strikes nobody; LAW-ZERO-HP-NOT-ALIVE flags hp <= 0 with combat.alive."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/pipeline_phases/movement.py (_applied_this_tick, dead_this_tick), src/engine/movement.py (resolve_move defender and dead_this_tick, the opportunity block), src/observability/hard_law_monitor.py (LAW-ZERO-HP-NOT-ALIVE)."
+  proof_type: regression
+  test_path: tests/unit/movement/test_opportunity_hit_resolves_on_the_sliding_hp.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.255.
+  support_boundary: "Only the movement phase's opportunity group; the felt-lethal hold, evasive style and navigation read the tick-start mover. A dead body left at hp above 0 healing back to alive is its own ticket."
+- id: COMB-364
+  text: "TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN: a body whose stored combat.alive is False takes no passive heal, no starving drain and no alive rewrite in the apply path's passive branch, a bare hp_delta (alive_set None) does not read a dead body alive, and a body with a death record other than OLD_AGE never reads combat.alive True (LAW-DEAD-BODY-READS-ALIVE)."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/apply.py (_compute_entity_changes, passive branch guard), src/engine/patches.py (CombatPatch alive when alive_set is None), src/observability/hard_law_monitor.py (_dead_body_violations)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_dead_body_takes_no_passive_heal.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.256.
+  support_boundary: "A dead body with hp > 0 (town heal same-tick, level-up) is class B and unchanged. Reachability of the patch hole through refine is not shown; the direct-apply test is the evidence."
+- id: COMB-365
+  text: "TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE: an ENTITY_ACT's effects are made once. A landed swing wears the weapon -1.0 and a kill advances a HUNT quest by one; a learned ready skill lands once and is not refused by its own proposal's cooldown; a service (meal, bed, repair, sale, wage, corpse meal) is delivered and charged once; a killed actor's or a stunned actor's proposal leaves no wear, quest step, stamina, learning, attribute point or transfer (the proposal's `lodged_in_set` stays)."
+  status: verified
+  priority: P0
+  legacy_evidence: null
+  v2_evidence: "src/engine/kernel.py (Kernel._phase_resolution: one line, trust.authoritative_result_update(res, tick)), src/engine/pipeline_phases/trust.py (authoritative_result_update: strips a result whose work id is the ENTITY_ACT packet id of its own entity and returns any other result's update unchanged; ACT_PROPOSAL_KEPT_FIELDS, strip_act_proposal: task, navigation, interaction without progress, transfers [], every other field its default)"
+  proof_type: regression
+  test_path: tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.257.
+  support_boundary: "The proposal's navigation (including `lodged_in_set`, a bed claim a refused body's proposal can still make: its own ticket) and `service_refusal_*` are kept. An armed body's hp and stamina refill on an identity update with a stat recalculation is not changed here (its own ticket). Executed: red on main b7ae07560 and green on the branch, both executor routes."

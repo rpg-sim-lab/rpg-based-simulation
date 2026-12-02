@@ -56,7 +56,7 @@ Slice 0 of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY (owner #7
 - src/content/schema.py, src/content/validator.py, src/content/home_range.py, data/content/living/species.yaml, src/worldbuilding/compiler.py, src/entities/archetype_factory.py
 
 ## Assumptions / Open Questions
-- The per-species values beyond the kernel spec's generic ones (people none, pack and camp kinds medium, grazers large, spiders small) are mine: troll, slime, spirit, dragonkin, undead, lizardfolk are none. To be confirmed by the designer.
+- The per-species values beyond the kernel spec's generic ones (people none, pack and camp kinds medium, grazers large, spiders small) are mine: troll medium, slime and spirit small, undead and lizardfolk none; dragonkin is small (it guards a place: owner item 7 D, #1045 7332882672). To be confirmed by the designer.
 
 ## Durable state, lifecycle and clocks
 `navigation.home_position` already exists and is in the canonical form (always emitted, value None until now); it is written once at placement, never moved, read by nothing while the leash is 0. No new field, no clock.

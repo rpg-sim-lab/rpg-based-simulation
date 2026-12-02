@@ -26,8 +26,8 @@ src/engine/rpg_depth.py LeashService: is_beyond_leash (:190), in_home_area (:200
 1. `navigation.home_position` is ALREADY in the canonical form (`to_canonical_dict` emits it always, None today): so the state hash and every checkpoint/digest moves ONLY for bodies that now carry a value, by that one field; no new canonical key, but a canonical/digest pin that contains a homed body moves (an owner ask per file). The catalog fingerprint also moves (species.yaml is a hashed family).
 2. A second placement path exists beyond the compiler and the generator: `ArchetypeEntityFactory.build_entity` (spawner and risen), which writes no navigation today.
 3. `kind_property_gap_issues` (CAT-PROP-001) is the existing check for a declared band; home_range joins it as a WARNING-level gap like power and wits.
-4. Divergence numbering: 2.255 is taken by the zero-hp branch; slice 0 uses 2.257.
-5. Per-species values past the kernel spec's generic four are mine (troll, slime, spirit, dragonkin, undead, lizardfolk: none): designer to confirm.
+4. Divergence numbering: 2.255 is taken by the zero-hp branch; slice 0 uses 2.258 (2.255 zero-hp, 2.256 heals and 2.257 the ENTITY_ACT strip are taken on main).
+5. Per-species values past the kernel spec's generic four are mine (troll, slime, spirit, undead, lizardfolk; dragonkin is small by the owner's item 7 D answer, #1045 7332882672): designer to confirm.
 
 ## Not run
 Nothing executed: no pytest, no state-hash comparison.
