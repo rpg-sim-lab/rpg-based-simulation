@@ -8007,6 +8007,17 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS.md
+  ticket_id: TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS
+  title: No body ever holds a REST or SLEEP task in the gate worlds
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - src/engine/evolution.py, src/engine/apply.py, src/ai/goals (rest and sleep choice)
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED.md
   ticket_id: TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED
   title: No gate-world body carries a weapon or armour, so durability, wear, repair
@@ -8017,6 +8028,17 @@
   related_code_areas:
   - src/engine/combat.py, src/core/state.py (EquipmentComponent), src/domains/progression/resolver.py,
     src/worldbuilding/compiler.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-NO-GATE-WORLD-BODY-SEEMS-TO-GAIN-A-LEVEL-IN-5000-TICKS.md
+  ticket_id: TCK-20261202-NO-GATE-WORLD-BODY-SEEMS-TO-GAIN-A-LEVEL-IN-5000-TICKS
+  title: No gate-world body seems to gain a level in 5000 ticks, though XP flows
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - src/engine/evolution.py, src/engine/apply.py, src/ai/goals (rest and sleep choice)
   artifact_files: []
   tags: []
 - type: ticket
