@@ -8413,24 +8413,6 @@
   tags:
   - cognition
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN.md
-  ticket_id: TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN
-  title: A dead body left above 0 hp heals and reads combat.alive True again, with
-    its death record still set
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-30'
-  related_code_areas:
-  - src/engine/apply.py, src/engine/natural_healing.py, src/engine/town_resolution.py,
-    src/engine/evolution.py
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/investigation.md
-  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/plan.md
-  - agent-working/stored_artifacts/TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN/test_plan.md
-  tags:
-  - combat
-  - lifecycle
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261130-A-HELD-TARGET-ENDS-UNPERCEIVED-AFTER-IT-HIT-THE-SUBJECT-BECAUSE-THE-TWO-QUERIES-DISAGREE.md
   ticket_id: TCK-20261130-A-HELD-TARGET-ENDS-UNPERCEIVED-AFTER-IT-HIT-THE-SUBJECT-BECAUSE-THE-TWO-QUERIES-DISAGREE
   title: A held target can end as unperceived right after it hit the subject, because
