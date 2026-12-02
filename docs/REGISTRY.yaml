@@ -8022,6 +8022,24 @@
   - regression
   - root-cause
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE.md
+  ticket_id: TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
+  title: An attack's proposal keeps its weapon wear and quest progress, so both may
+    count twice
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-01'
+  related_code_areas:
+  - src/engine/executor.py, src/engine/worker_logic.py, src/engine/pipeline_phases/trust.py,
+    src/engine/pipeline_phases/actions.py, src/engine/domain/combat_actions.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/kept_dropped_table.md
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/plan.md
+  - agent-working/stored_artifacts/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE/test_plan.md
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/done/TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS.md
   ticket_id: TCK-20261201-WEBSITE-LOCKFILE-PINS-CROSS-SPAWN-AND-WEBPACK-DEV-MIDDLEWARE-WITH-OPEN-ALERTS
   title: The docs website's lockfile pins cross-spawn 7.0.6 and webpack-dev-middleware
