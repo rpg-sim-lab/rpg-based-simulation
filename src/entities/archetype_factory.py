@@ -145,7 +145,7 @@ class ArchetypeEntityFactory:
             V2EntityBuilder(entity_id)
             .kind(contract.kind)
             .location(*spawn.position)
-            .navigation(home_position=tuple(float(c) for c in spawn.position) if keeps_a_home(contract.kind) else None)  # slice 0: a kind with a home range keeps its placement tile as its home; leash_radius stays 0, a newborn (build_newborn) is not given one
+            .navigation(home_position=(float(spawn.position[0]), float(spawn.position[1])) if keeps_a_home(contract.kind) else None)  # slice 0: a kind with a home range keeps its placement tile as its home; leash_radius stays 0, a newborn (build_newborn) is not given one
             .identity(
                 role=legacy_role_int,
                 faction=legacy_faction_int,
