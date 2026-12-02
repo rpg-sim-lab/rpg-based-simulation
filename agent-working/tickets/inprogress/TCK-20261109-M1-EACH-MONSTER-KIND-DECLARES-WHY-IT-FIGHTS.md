@@ -88,6 +88,7 @@ Owner answers, #715 6985558474 (lead-planner, 2026-11-19), the recommended optio
 - Clock: none. The reach is a content number declared per species, not a code constant. Reasons themselves (the declared `fight_reasons`) are content, not state.
 
 ## Implementation Notes
+- 2026-12-02, owner answers #1045 7332882672 (ask m1close/item7_dragonkin_and_empty_reasons_owner_ask.md 2c0de8cf; designer currency read 34e5b06b section 4): D = A, dragonkin guards a place and declares `home_range` small (in slice 0 or this code step), and the rule text moves it from hunts to guards; E = A, an explicit empty reason list is allowed (edit (d): the load check requires the field, not a reason in it). Rule text only; the text edits go in with the next docs change, and the code step is its own ask.
 - 2026-11-22, the owner's direction (#715 7078469868, relayed by lead-planner-u24), scoped by rpg-designer: fight dispositions differ by kind, declared from properties and kind-neutral in code. This ticket owns the declaration. SLICE 1, which TCK-20261122-AN-ATTACKED-SUBJECT-CHOOSES-TO-FIGHT-BACK-WHEN-FLIGHT-FAILS-OR-IT-CAN-WIN (Step B) DEPENDS on:
   - a typed per-kind `fight_disposition` in content with the values ALWAYS_FLEES, FIGHTS_BACK (the visible default for an undeclared kind, AGENCY-08) and STRIKES_FIRST_IF_CAN_WIN;
   - a load-time validation;
