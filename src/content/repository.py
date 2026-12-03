@@ -70,6 +70,7 @@ from src.content.schema import (
     EngagementSettingsDefinition,
     NavigationExperienceSettingsDefinition,
     PerceptionSettingsDefinition,
+    ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
     DefaultCompileProfile,
     ItemDefinition,
@@ -157,6 +158,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("perception.perception_settings", "perception/perception_settings.yaml", PerceptionSettingsDefinition, "perception_settings", required=False),  # PERC 3a: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("progression.progression_settings", "progression/progression_settings.yaml", ProgressionSettingsDefinition, "progression_settings", required=False),  # levelling step 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.navigation_experience_settings", "strategy/navigation_experience_settings.yaml", NavigationExperienceSettingsDefinition, "navigation_experience_settings", required=False),  # the #996 rework: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("spawn_tables", "spawn_tables.yaml", SpawnTableDefinition, "spawn_tables", required=False,
                       schema_version_map={"spawntabledefinition.v1": SpawnTableDefinition, "classtable.v1": ClassTableDefinition}),
@@ -345,6 +347,7 @@ class CatalogRepository(ProfileLookups):
         self.navigation_experience_settings: Dict[str, NavigationExperienceSettingsDefinition] = {}
         self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
+        self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         
         # Compatibility Projection
@@ -681,6 +684,7 @@ class CatalogRepository(ProfileLookups):
             "navigation_experience_settings": self.navigation_experience_settings,
             "engagement_settings": self.engagement_settings,
             "perception_settings": self.perception_settings,
+            "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,
             "legacy_enemy_projection": self.legacy_enemy_projections,
         }
@@ -729,6 +733,7 @@ class CatalogRepository(ProfileLookups):
             ("navigation_experience_settings", self.navigation_experience_settings),
             ("engagement_settings", self.engagement_settings),
             ("perception_settings", self.perception_settings),
+            ("progression_settings", self.progression_settings),
             ("wayround_settings", self.wayround_settings),
             ("legacy_enemy_projection", self.legacy_enemy_projections),
         ]:

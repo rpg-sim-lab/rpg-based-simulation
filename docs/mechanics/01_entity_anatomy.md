@@ -134,6 +134,8 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
+**Source of the values:** the curve's numbers, the kill XP grants and the level-up gains (AP per level, the skill unlocks, and the evolution system's milestone AP, attribute gains and HP per level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+
 ### Experience (XP) Curve
 The XP required to reach the **next** level scales exponentially.
 ```python

@@ -1,22 +1,35 @@
 from __future__ import annotations
 import math
-from typing import Dict, Any, Optional, Set
+from typing import TYPE_CHECKING, Dict, Any, Optional, Set
 from src.core.state import CombatComponent, AttributeComponent, EquipmentComponent, IdentityComponent
 from src.core.updates import IdentityUpdate
 from src.core.enums import EntityRole
 from src.core.combat_constants import DEFAULT_READINESS_SPEED
 
+if TYPE_CHECKING:
+    from src.content.progression_settings import ProgressionSettings
+
+
+def _settings(settings: Optional["ProgressionSettings"]) -> "ProgressionSettings":
+    """The given levelling values, else the warmed catalog's (data/content/progression/progression_settings.yaml; no code default)."""
+    if settings is not None:
+        return settings
+    from src.content.progression_settings import progression_settings
+    return progression_settings()
+
+
 class LevelingService:
     @staticmethod
-    def get_xp_required(level: int) -> int:
+    def get_xp_required(level: int, settings: Optional["ProgressionSettings"] = None) -> int:
         """
         Calculate XP required to REACH the next level.
-        Formula: 100 * (level ** 1.5)
+        Formula: int(xp_curve_base * (level ** xp_curve_exponent)), data/content/progression/progression_settings.yaml
         VERIFIED v2: xp_threshold_formula
         """
+        s = _settings(settings)
         if level <= 0:
-            return 100
-        return int(100 * (level ** 1.5))
+            return s.xp_required_at_level_zero
+        return int(s.xp_curve_base * (level ** s.xp_curve_exponent))
 
     @staticmethod
     def process_progression(identity: IdentityComponent, xp_gain: int) -> IdentityUpdate:
@@ -34,37 +47,33 @@ class LevelingService:
         # VERIFIED v2: level_cap_enforced
         if current_level >= 99:
             return IdentityUpdate(evolution_points_delta=xp_gain) # Still track XP but no level up
-            
-        xp_needed = LevelingService.get_xp_required(current_level)
+
+        settings = _settings(None)
+        xp_needed = LevelingService.get_xp_required(current_level, settings)
         
         if new_xp >= xp_needed:
             # Level Up!
-            return LevelingService._execute_level_up(identity, new_xp, xp_needed)
+            return LevelingService._execute_level_up(identity, new_xp, xp_needed, settings)
         else:
             return IdentityUpdate(evolution_points_delta=xp_gain)
 
     @staticmethod
-    def get_unlocked_skills(level: int) -> list[str]:
-        """Returns skills that unlock at a specific level."""
-        # PH8: Skill Unlock thresholds
-        thresholds = {
-            2: ["power_strike"],
-            5: ["swift_reflexes"],
-            10: ["fireball"]
-        }
-        return thresholds.get(level, [])
+    def get_unlocked_skills(level: int, settings: Optional["ProgressionSettings"] = None) -> list[str]:
+        """Returns skills that unlock at a specific level (skill_unlocks, data/content/progression/progression_settings.yaml)."""
+        return list(_settings(settings).skill_unlocks.get(level, ()))
 
     @staticmethod
-    def _execute_level_up(identity: IdentityComponent, total_xp: int, cost: int) -> IdentityUpdate:
+    def _execute_level_up(identity: IdentityComponent, total_xp: int, cost: int, settings: Optional["ProgressionSettings"] = None) -> IdentityUpdate:
         """Handles the actual level-up state change."""
+        s = _settings(settings)
         new_level = identity.evolution_level + 1
         rem_xp = total_xp - cost
         
-        # Rewards: 5 AP per level
-        ap_gain = 5
+        # Rewards: AP per level (ap_per_level)
+        ap_gain = s.ap_per_level
         
         # Skill Unlocks
-        unlocked = LevelingService.get_unlocked_skills(new_level)
+        unlocked = LevelingService.get_unlocked_skills(new_level, s)
         
         return IdentityUpdate(
             evolution_level_set=new_level,

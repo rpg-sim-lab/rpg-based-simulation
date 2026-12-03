@@ -41,6 +41,8 @@ Entities grow through experience. XP is earned by defeating enemies and completi
 
 ## Core Rules
 
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; AP 5 per level; the skill unlocks; the kill XP per victim level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the evolution system's milestone AP (+5 at every 5th level), attribute gains (5/5/2 x aptitude) and HP per level (20). The caps in rule 3 and the evolution system's cap 100 are code.
+
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
 2. **Level threshold formula:**
@@ -72,8 +74,8 @@ Entities grow through experience. XP is earned by defeating enemies and completi
 
 | Source | XP Grant |
 |---|---|
-| Monster kill | `defender.identity.evolution_level * 10` |
-| Hero kill | `defender.identity.evolution_level * 20` |
+| Monster kill | `defender.identity.evolution_level * 10` (`kill_xp_per_victim_level.monster_kill`; the KILL_REWARD transfer's `kill_transfer_xp_per_victim_level` is also 10) |
+| Hero kill | `defender.identity.evolution_level * 20` (`kill_xp_per_victim_level.hero_kill`) |
 | Quest reward | `evolution_points_delta` from `QUEST` source kind in conservation path |
 
 XP source is traceable via `trace["REWARD_SOURCE"]` in `CombatUpdate`.

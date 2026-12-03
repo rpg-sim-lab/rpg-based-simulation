@@ -15,6 +15,7 @@ from src.core.lodging_rules import is_lodged
 from src.core.state import EquipSlot
 from src.engine.sleep_debt import is_weakened
 from src.engine.starvation import attack_scale
+from src.content.progression_settings import progression_settings
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -469,7 +470,7 @@ class CombatResolutionSystem:
                 if is_kill:
                     all_transfers.append(ResourceTransferIntent(
                         source_id=defender.id, source_kind="COMBAT",
-                        xp_reward=defender.identity.evolution_level * 10,
+                        xp_reward=defender.identity.evolution_level * progression_settings().kill_transfer_xp_per_victim_level,  # data/content/progression/progression_settings.yaml
                         transfer_kind="KILL_REWARD",
                         is_group_required=False
                     ))
@@ -534,7 +535,7 @@ class CombatResolutionSystem:
                     if is_kill and other_ent.combat.alive:
                         all_transfers.append(ResourceTransferIntent(
                             source_id=other_id, source_kind="COMBAT",
-                            xp_reward=other_ent.identity.evolution_level * 10,
+                            xp_reward=other_ent.identity.evolution_level * progression_settings().kill_transfer_xp_per_victim_level,  # data/content/progression/progression_settings.yaml
                             transfer_kind="KILL_REWARD",
                             is_group_required=False
                         ))
