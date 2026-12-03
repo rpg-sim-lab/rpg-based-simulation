@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
-from src.content.progression_settings import ProgressionSettings, progression_settings
+from src.content.progression_settings import progression_settings
 from src.core.fight import FightOpponent, FightRecord
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import EntityUpdate
@@ -142,14 +142,14 @@ def _route(update: "StateUpdate", entity_updates: Dict[int, EntityUpdate]) -> Di
     return routed
 
 
-def _close(body: "EntityState", upd: Optional[EntityUpdate], fighting: bool, state: "AuthoritativeState", s: ProgressionSettings) -> Optional[EntityUpdate]:
-    """The body's update after its close check (module docstring, step 2), or None when its fight goes on."""
-    record = body.combat.fight_record
+def _close(body: "EntityState", record: FightRecord, upd: Optional[EntityUpdate], fighting: bool, state: "AuthoritativeState") -> Optional[EntityUpdate]:
+    """The body's update after the close check of its open ``record`` (module docstring, step 2), or None when its fight goes on."""
     prior = upd or EntityUpdate(entity_id=body.id)
     if not _present(body) or _dies_this_tick(upd):
         return replace(prior, fight_record_clear=True)
     if fighting:
         return None
+    s = progression_settings()
     quiet = state.tick - record.last_blow_tick >= s.fight_quiet_ticks
     if not quiet and any(_present(state.entities.get(o.opponent_id)) for o in record.opponents):
         return None
@@ -170,13 +170,12 @@ class FightRecordPhase:
         entity_updates: Dict[int, EntityUpdate] = dict(update.entity_updates)
         routed = _route(update, entity_updates)
         changed = bool(routed)
-        settings: Optional[ProgressionSettings] = None
         for body_id in sorted(state.entities):
             body = state.entities[body_id]
-            if body.combat.fight_record is None:
+            record = body.combat.fight_record
+            if record is None:
                 continue
-            settings = settings or progression_settings()
-            closed = _close(body, entity_updates.get(body_id), body_id in routed, state, settings)
+            closed = _close(body, record, entity_updates.get(body_id), body_id in routed, state)
             if closed is not None:
                 entity_updates[body_id] = closed
                 changed = True
