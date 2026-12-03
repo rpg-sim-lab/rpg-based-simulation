@@ -324,7 +324,7 @@ def test_wider_scope_numbers_pinned():
     # 399 -> 402 on 2026-11-29 (merge of main 001ba6538 into TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION; from the check's own output: main's 399 plus this branch's three new scope files, 388 -> 391 above; a PIN update, rpg-planner ruling at the S7 review)
     # 402 -> 403 on 2026-11-30 (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON; owner #715 7271329042, ask m1close/spawn_tile_ceiling_raise_owner_ask.md 1c9d800a): +src/core/standable_tile.py (the one standable-tile test, moved out of src/engine/legality.py; one public function, no class, so it adds no unbound mechanism-shaped candidate); none removed
     # 403 -> 404 on 2026-12-02 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT; owner #1045 7334148935, ask m1close/slice0_scope_pin_owner_ask.md d8bb607d): +src/content/home_range.py
-    # 404 -> 405 on 2026-12-03 (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, rpg-planner ruling D1 (a), the same as 398 -> 399): +src/content/progression_settings.py (the levelling values' accessor)
+    # 404 -> 405 on 2026-12-03 (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7370574131): +src/content/progression_settings.py (the levelling values' accessor)
     assert wider["scope_files"] == 405
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
