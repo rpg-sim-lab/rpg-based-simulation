@@ -59,6 +59,7 @@ tests/integration/scenarios/test_entity_differentiation.py; tests/helpers/kernel
 Owner: rpg-planner. A known_reds entry is allowed until this lands: owner rpg-planner, ticket this, expiry 2026-11-30. About 22 other files use PinnedNormalGovernor; tests that use neither it nor audit_mode are a wider sweep for testing-planner, not this ticket.
 
 ## Implementation Notes
+- 2026-12-02 (rpg-planner): the known entry in tools/test_architecture/slow_known_reds.yaml was retired under the owner's slow-suite answer (#715 7307994271): the test was not failing in run 46579968287 at 86cf9178 (#390 listed the entry as a stale mapping). The ticket stays open: the cause (a wall-clock or host-speed dependence) is not fixed, so a recurrence reads UNOWNED and comes back here.
 
 ## Test Summary
 
