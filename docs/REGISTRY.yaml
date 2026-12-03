@@ -8042,23 +8042,6 @@
   - progression
   - content
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
-  ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
-  title: A body gains XP for surviving a fight, and kill XP reads properties, not
-    roles
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-03'
-  related_code_areas:
-  - src/engine/combat.py (the grant sites :197, :284, :380, :472, :537); src/engine/combat_rewards.py;
-    src/engine/evolution.py; src/progression/leveling.py.
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/investigation.md
-  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/plan.md
-  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/test_plan.md
-  tags:
-  - progression
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261203-A-MULTI-ATTACK-KILL-TRACES-THE-LAST-ATTACKERS-REWARD-CLASS-BUT-PAYS-THE-FIRST.md
   ticket_id: TCK-20261203-A-MULTI-ATTACK-KILL-TRACES-THE-LAST-ATTACKERS-REWARD-CLASS-BUT-PAYS-THE-FIRST
   title: A multi-attack kill traces the last attacker's reward class but pays the
@@ -8153,24 +8136,6 @@
   artifact_files: []
   tags:
   - progression
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA.md
-  ticket_id: TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA
-  title: The XP curve, the kill grants and the level-up gains live in data/, with
-    no behaviour change
-  tier: standard
-  ticket_type: refactor
-  date: '2026-12-03'
-  related_code_areas:
-  - src/progression/leveling.py; src/engine/evolution.py; src/engine/combat_rewards.py;
-    src/engine/combat.py; src/content/ (new settings module); data/content/ (new record).
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/investigation.md
-  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/plan.md
-  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/test_plan.md
-  tags:
-  - progression
-  - content
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS.md
   ticket_id: TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS
