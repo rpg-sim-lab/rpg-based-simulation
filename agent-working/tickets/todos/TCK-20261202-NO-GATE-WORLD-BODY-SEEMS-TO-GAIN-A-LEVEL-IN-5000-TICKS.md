@@ -72,6 +72,12 @@ No code yet.
 ## Implementation Notes
 - 2026-12-03, trace v2's level reads, executed by lane A on a fresh archive of main 848448ed3 (S9 #1045 7341377485; recorded 7365239965; result bb30e3f3). These are reads before each tick, plus one after the last tick. 0 level rises in crowded_frontier s46 (38 bodies) and frontier_living_world s45 (65 bodies); every body stays at level 1 to t5000. Alive at the end: 6 (orc 5, human 1) and 22 (spider 10, wolf 5, undead 4, human 3). Limits: two cells of 15; a level change counts falls too; the histogram covers only bodies still in state.
   - Next: v3 adds evolution_points and kills per body, over all 15 gate cells on a fresh archive, with its own S9. It is meant to separate "no XP is gained" from "XP is gained but stays under the 100 needed for level 2".
+- 2026-12-03, trace v3 over all 15 gate cells, executed by lane A on a fresh archive of 848448ed3. S9 #1045 7365286868, tabulation S9 7366674785, result recorded 7366717526. Result fd37d669 (recorded bytes 7991dfab), tabulation 29d9faf8.
+  - Totals: 671 bodies, 3 level rises, 341 points changes, 377 kills credited and 47 unattributed. All 3 rises are the crowded_frontier goblin leader e30, 1 -> 2, in s43 t2000, s44 t2030 and s45 t1171; it reached 90 in s42 and 80 in s46 without rising.
+  - Alive at t5000: 199 of 247 bodies (80.6%) have 0 points, and none has 100+. Points changes trail kills credited by 0-8 per cell.
+  - Source read (inspected, rpg-planner, git grep): kill XP is victim level x10 (or x xp_multiplier) in src/engine/combat.py, and ch01 gives XP_Required = int(100 * level^1.5). So level 2 takes about 10 level-1 kills, and no non-kill grant was found. leveling.py and evolution.py also set evolution_points_delta; whether those are only the apply and level-up paths is for rpg-designer to confirm.
+  - Reading: this is the XP design (kills only) against the gate's kill rate, not a defect. The levelling-design options go to rpg-designer, and any XP-rule or curve change is an owner ask through the lead.
+  - Related fact (inspected): frontier_living_world s42, s44 and s46 wrote no decision_trace.jsonl. DecisionTraceWriter opens the file only on the first adventure-route trace ("no eligible heroes" means no file). So in 3 of 5 frontier seeds no body had an adventure route scored in 5000 ticks.
 
 ## Test Summary
 
