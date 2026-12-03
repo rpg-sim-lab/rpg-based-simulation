@@ -118,18 +118,24 @@ def _present(entity: "Optional[EntityState]") -> bool:
     return entity is not None and entity.combat.alive and entity.lifecycle.active
 
 
+def _carried_blows(update: "StateUpdate") -> List["FightBlow"]:
+    """This tick's blows in defender-id order, each taken from its defender's CombatUpdate only (where the resolve sites put it)."""
+    blows: List["FightBlow"] = []
+    for e_id in sorted(update.entity_updates):
+        com = update.entity_updates[e_id].combat
+        if com is not None:
+            blows.extend(b for b in com.fight_blows if b.defender_id == e_id)
+    return blows
+
+
 def _route(update: "StateUpdate", entity_updates: Dict[int, EntityUpdate]) -> Dict[int, List["FightBlow"]]:
     """Each blow carried on its defender's CombatUpdate, appended to both bodies' EntityUpdate.fight_blows (in entity_updates), except a body that dies
     this tick. Returns the routed blows by body (a body in it is still fighting this tick)."""
     routed: Dict[int, List["FightBlow"]] = {}
-    for e_id in sorted(update.entity_updates):
-        com = update.entity_updates[e_id].combat
-        for blow in (com.fight_blows if com is not None else ()):
-            if blow.defender_id != e_id:
-                continue  # a blow is carried on its defender's update only
-            for body_id in (blow.defender_id, blow.attacker_id):
-                if not _dies_this_tick(entity_updates.get(body_id)):
-                    routed.setdefault(body_id, []).append(blow)
+    for blow in _carried_blows(update):
+        for body_id in (blow.defender_id, blow.attacker_id):
+            if not _dies_this_tick(entity_updates.get(body_id)):
+                routed.setdefault(body_id, []).append(blow)
     for body_id in sorted(routed):
         prior = entity_updates.get(body_id) or EntityUpdate(entity_id=body_id)
         entity_updates[body_id] = replace(prior, fight_blows=prior.fight_blows + tuple(routed[body_id]))

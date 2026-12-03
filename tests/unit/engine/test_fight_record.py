@@ -169,9 +169,9 @@ def test_a_dead_participant_is_cleared_with_no_grant(dead):
 
 
 def test_with_a_fight_base_of_0_a_close_clears_the_record_and_emits_no_transfer(monkeypatch):
-    import src.content.progression_settings as ps
+    import src.engine.pipeline_phases.fight_record as fr
     zero = dataclasses.replace(progression_settings(), fight_xp_base=0)
-    monkeypatch.setattr(ps, "progression_settings", lambda *a, **k: zero)
+    monkeypatch.setattr(fr, "progression_settings", lambda *a, **k: zero)  # the phase's own binding (imported at its module top)
     upd = _close(_record(FightOpponent(ORC, 5, "large"), last=1), _body(ORC, "orc"), tick=500)
     assert upd.fight_record_clear and upd.resource_transfers == []
 
@@ -310,7 +310,7 @@ def test_a_body_with_a_real_update_beside_its_blow_still_gets_the_plateau_check(
     assert routed.entity_updates[GOBLIN].fight_blows
     try:
         with_blow = _events(ProgressionShaper(), state, routed)
-        on_main = _events(ProgressionShaper(), state, StateUpdate(entity_updates={GOBLIN: moved}))
+        on_main = _events(ProgressionShaper(), state, StateUpdate(entity_updates={ORC: _hit(_blow()), GOBLIN: moved}))  # the same hit and move, no routing
         assert with_blow == on_main and any(t == "progression_plateau_detected" and e == GOBLIN for t, e, _ in with_blow)
     finally:
         ProgressionShaper.reset_run_state()

@@ -47,7 +47,11 @@ from src.core.update_models.combat import (  # noqa: F401  (re-exported)
 )
 from src.core.update_models.inventory import InventoryUpdate, ItemInstanceUpdate
 from src.core.update_models.quests import QuestUpdate
-from src.core.update_models.resources import ResourceTransferIntent, XpGrant, XpGrantTerm  # noqa: F401  (XpGrant, XpGrantTerm re-exported)
+from src.core.update_models.resources import (  # noqa: F401  (XpGrant, XpGrantTerm re-exported)
+    ResourceTransferIntent,
+    XpGrant,
+    XpGrantTerm,
+)
 from src.core.update_models.social import RejectionEvent, SocialBondUpdate, SocialUpdate  # noqa: F401  (re-exported)
 from src.core.update_models.strategic import StrategicUpdate  # noqa: F401  (re-exported)
 from src.core.update_models.world import (  # noqa: F401  (re-exported)
