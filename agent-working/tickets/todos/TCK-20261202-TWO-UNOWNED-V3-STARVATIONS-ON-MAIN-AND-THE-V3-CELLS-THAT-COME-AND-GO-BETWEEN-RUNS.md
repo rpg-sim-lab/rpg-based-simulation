@@ -90,6 +90,10 @@ Nothing to revert: no code.
   - Wolf 49: not TCK-20261122's shape as the cause (only its last 620 ticks). From escalation at t1900 the switch was lost for about 670 ticks to combat_engage, town_return, guild and resolve_blocker projects, with HUNT/SCAVENGE open at times. A wolf holding guild and town_return projects: the project sources don't ask what the body is.
   - Flags: (1) V3's UNTRIED_STEP for the wolf may be a recorder gap (attempted stays [] through about 600 ticks of pursuit and one attack): check the recorder's definition of a hunt attempt. (2) Neither trace has hp or the death cause; both died below 100 hunger after fights, so starvation vs wounds is NOT SHOWN.
   - Next: trace v2 (hp, role, occupation, faction, death cause, the recorder's trigger), its own S9; then a fix ticket or owner question per cause.
+- 2026-12-03, trace v2 executed by lane A on a fresh archive of main 848448ed3 (S9 #1045 7341377485; result recorded 7365239965; script c3ebaee1, launcher a1ebb48c, chain dc234f23; result file /mnt/data2/rpg-measure/v3_trace_v2/v3_trace_v2_result.md bb30e3f3). Rows are read before each tick. Neither row is a starvation death on 848448ed3; no V3 record and no recorder trigger in either cell.
+  - Goblin 30 (crowded_frontier s46) dies of COMBAT at t1893, killed by body 37; death ledger HIT 196, STARVATION 5. Its last alive row is hp 1/135 at hunger 100.0, so it was at full hunger when combat killed it. It ate at t971 and t1221.
+  - Wolf 49 (frontier_living_world s45) is alive at t4999 (hp 45/45, hunger 69.97) and ate 4 times (t3022 to t4132).
+  - The designer's flags (1) and (2) above stay open for the 86cf9178 shape: v2 shows that shape no longer occurs on main, not why it occurred.
 
 ## Test Summary
 

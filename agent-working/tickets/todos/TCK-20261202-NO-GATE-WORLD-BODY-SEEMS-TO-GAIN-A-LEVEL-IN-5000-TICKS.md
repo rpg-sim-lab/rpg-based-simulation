@@ -70,6 +70,8 @@ Count first, then read the cause.
 No code yet.
 
 ## Implementation Notes
+- 2026-12-03, trace v2's level reads, executed by lane A on a fresh archive of main 848448ed3 (S9 #1045 7341377485; recorded 7365239965; result bb30e3f3). These are reads before each tick, plus one after the last tick. 0 level rises in crowded_frontier s46 (38 bodies) and frontier_living_world s45 (65 bodies); every body stays at level 1 to t5000. Alive at the end: 6 (orc 5, human 1) and 22 (spider 10, wolf 5, undead 4, human 3). Limits: two cells of 15; a level change counts falls too; the histogram covers only bodies still in state.
+  - Next: v3 adds evolution_points and kills per body, over all 15 gate cells on a fresh archive, with its own S9. It is meant to separate "no XP is gained" from "XP is gained but stays under the 100 needed for level 2".
 
 ## Test Summary
 
