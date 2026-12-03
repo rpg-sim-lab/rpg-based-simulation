@@ -217,6 +217,12 @@ monster) against a real level-1 threshold of 100 XP (`LevelingService.get_xp_req
 only 3-5 real kills population-wide, spread across different attackers rather than concentrated,
 no entity in either real run crosses even the first level threshold.
 
+> **Update 2026-12-03 (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES):** the
+> `evolution_level * xp_multiplier` kill formula quoted above is retired. Kill XP is now a bonus of `kill_xp_bonus x level ratio x power-band
+> ratio` (clamped), and a body that survives a fight also gains fight XP when its fight closes; every value is in
+> `data/content/progression/progression_settings.yaml` (see `docs/mechanics/attribute_progression_contract.md`). The finding above is kept as
+> the record of that time; the growth-vs-stall imbalance it describes was not re-measured by step 2.
+
 **A real fix candidate (raising the per-kill XP multiplier) was evaluated and found insufficient
 by the numbers** — even doubling the growth-event count (via unlocking `level_up` on the first
 kill) remains tiny against the real ~63-64 stall-tag count; the imbalance is ~13-21x, not ~2x. Not
