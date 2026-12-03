@@ -134,6 +134,16 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (AP per level, the skill unlocks, and the evolution system's milestone AP, attribute gains and HP per level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+
+### Combat Experience (fight XP and the kill bonus)
+Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:
+*   **Fight XP:** a body that dealt or took at least one damaging blow (damage > 0, not rejected) takes part in a fight. Its fight ends when `fight_quiet_ticks` (30) pass with no blow, or when every opponent in it is dead, inactive or gone. A body **alive at the start of the tick its fight closes** gains `fight_xp_base` (5) × factor for each of its first `fight_xp_max_opponents` (3) opponents in first-blow order. A body that dies before its fight closes gains none. The record is `CombatComponent.fight_record` (state.py `FightRecord`): opened by the first blow, extended by each blow, closed by `FightRecordPhase` (src/engine/pipeline_phases/fight_record.py, every tick, just before `resource_transactions`).
+*   **Kill bonus:** the killer gains `kill_xp_bonus` (10) × factor(victim, killer) on top, at the killing blow (every kill site: attack, skill, multi-attack — the first attacker —, AOE primary and splash). Any legal kill pays; there is no reward category or relation gate on XP.
+*   **The factor:** `clamp(opp_level / own_level, level_factor_min, level_factor_max) × clamp(band_weight[opp band] / band_weight[own band], band_factor_min, band_factor_max)`, with the levels clamped to [0.25, 3.0] and the band weights small 1.0, medium 1.5, large 2.25 clamped to [0.25, 3.0]. The band is the kind's species `power` (data/content/living/species.yaml); an undeclared band on either side makes that term 1. A fight grant uses the levels and bands as they were at the first blow (the opponent's and the body's own, copied into the record); the kill bonus reads both bodies at the killing blow.
+*   **Rounding:** half up (`floor(x + 0.5)`), once per grant; at least 1 when the unrounded amount is above 0. A base of 0 (`fight_xp_base: 0` or `kill_xp_bonus: 0`) pays nothing and emits no XP, which is the data-only switch-off.
+*   **Path:** both are `ResourceTransferIntent`s (`FIGHT_XP`, `KILL_REWARD`) carrying their terms (`XpGrant`), resolved by `resource_transactions` into `evolution_points`, then levelled by `evolution` in the same tick. Raw workers cannot emit either kind. Gold is unchanged (the AOE kill gold, level × 5).
+
 ### Experience (XP) Curve
 The XP required to reach the **next** level scales exponentially.
 ```python

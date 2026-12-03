@@ -125,6 +125,7 @@ class TrustBoundaryPhase:
             "QUEST_REWARD",
             "REWARD",
             "KILL_REWARD",
+            "FIGHT_XP",  # levelling step 2: granted only by FightRecordPhase
             "TAX",
         }
 
@@ -203,6 +204,9 @@ class TrustBoundaryPhase:
                 readiness_delta=0.0,
                 biological=None,
                 combat=None,
+                # The fight record (levelling step 2) is written only from blows FightRecordPhase routes.
+                fight_blows=(),
+                fight_record_clear=False,
 
                 # Direct final position mutation is not trusted. Workers may
                 # submit NavigationUpdate intent, but not the final position.

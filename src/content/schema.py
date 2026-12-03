@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional, Any, Dict, List, Literal, Tuple
 from enum import Enum
-from pydantic import BaseModel, Field, ConfigDict, field_validator
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from src.core.enums import ReasonCode
 
 
@@ -519,6 +519,71 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
         rank = {level: len(SIGNAL_LEVELS) - i for i, level in enumerate(SIGNAL_LEVELS)}  # a higher rank is a stronger signal
         if not rank[value["small"]] < rank[value["medium"]] < rank[value["large"]]:
             raise ValueError(f"size_visibility must be strictly increasing small < medium < large; got {value}")
+        return value
+
+
+class ProgressionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA; owner #1045 7367991071): the XP curve, the combat XP grants (step 2: fight XP and the kill bonus) and the level-up gains.
+    A one-record family like `perception_settings`, so the values are part of the catalog fingerprint (the run's identity). Read through the warmed catalog by `src.content.progression_settings`."""
+    xp_curve_base: int = Field(..., ge=1, strict=True, description="XP to reach the next level = int(xp_curve_base * level ** xp_curve_exponent)")
+    xp_curve_exponent: float = Field(..., gt=0.0, strict=True, description="The curve's exponent")
+    xp_required_at_level_zero: int = Field(..., ge=1, strict=True, description="XP needed when the level is 0 or below")
+    # Combat XP (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): read by src/progression/combat_xp.py.
+    fight_xp_base: int = Field(..., ge=0, strict=True, description="Fight XP per counted opponent at factor 1, to a body alive when its fight ends")
+    fight_quiet_ticks: int = Field(..., ge=1, strict=True, description="A fight ends for a body after this many ticks with no blow (or once every opponent is gone)")
+    fight_xp_max_opponents: int = Field(..., ge=1, strict=True, description="At most this many opponents, in first-blow order, count toward one fight grant")
+    kill_xp_bonus: int = Field(..., ge=0, strict=True, description="The killer's bonus at factor 1, on top of its fight XP (the KILL_REWARD transfer)")
+    level_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of opp_level / own_level")
+    level_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of opp_level / own_level")
+    band_weight: Dict[str, float] = Field(..., description="Weight of each species power band (small, medium, large); each > 0")
+    band_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of band_weight[opp] / band_weight[own]")
+    band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
+    ap_per_level: int = Field(..., ge=0, strict=True, description="Attribute points per level gained (the leveling path and the evolution hero branch)")
+    milestone_every_levels: int = Field(..., ge=1, strict=True, description="The evolution hero branch grants milestone_ap more at every level divisible by this")
+    milestone_ap: int = Field(..., ge=0, strict=True, description="The extra attribute points at a milestone level")
+    attribute_gain_per_level: Dict[str, int] = Field(..., description="The evolution non-hero branch's gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
+    hp_per_level: int = Field(..., ge=0, strict=True, description="hp_delta per level gained (evolution)")
+    skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
+
+    @field_validator("band_weight")
+    @classmethod
+    def validate_band_weight(cls, value: Dict[str, float]) -> Dict[str, float]:
+        """Exactly the power bands (PROPERTY_BANDS), each a number > 0."""
+        if set(value) != set(PROPERTY_BANDS):
+            raise ValueError(f"band_weight keys must be exactly {list(PROPERTY_BANDS)}; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0}
+        if bad:
+            raise ValueError(f"band_weight values must be numbers > 0; got {bad}")
+        return {k: float(v) for k, v in value.items()}
+
+    @model_validator(mode="after")
+    def validate_clamps(self) -> "ProgressionSettingsDefinition":
+        """Each clamp's min is at most its max."""
+        if self.level_factor_min > self.level_factor_max:
+            raise ValueError(f"level_factor_min {self.level_factor_min} > level_factor_max {self.level_factor_max}")
+        if self.band_factor_min > self.band_factor_max:
+            raise ValueError(f"band_factor_min {self.band_factor_min} > band_factor_max {self.band_factor_max}")
+        return self
+
+    @field_validator("attribute_gain_per_level")
+    @classmethod
+    def validate_attribute_gain(cls, value: Dict[str, int]) -> Dict[str, int]:
+        """Exactly vitality, strength and endurance, each an integer >= 0."""
+        expected = {"vitality", "strength", "endurance"}
+        if set(value) != expected:
+            raise ValueError(f"attribute_gain_per_level keys must be exactly {sorted(expected)}; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if type(v) is not int or v < 0}
+        if bad:
+            raise ValueError(f"attribute_gain_per_level values must be integers >= 0; got {bad}")
+        return value
+
+    @field_validator("skill_unlocks")
+    @classmethod
+    def validate_skill_unlocks(cls, value: Dict[int, List[str]]) -> Dict[int, List[str]]:
+        """Levels >= 1, each with a list of non-empty skill ids."""
+        bad = {k: v for k, v in value.items() if k < 1 or not all(isinstance(s, str) and s for s in v)}
+        if bad:
+            raise ValueError(f"skill_unlocks needs levels >= 1 and non-empty skill ids; got {bad}")
         return value
 
 

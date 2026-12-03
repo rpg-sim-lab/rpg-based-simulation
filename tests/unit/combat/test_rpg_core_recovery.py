@@ -36,8 +36,8 @@ def test_combat_progression_rewards():
     # Verify Hero (ID 1) rewards
     hero = new_state.entities[1]
     assert hero.inventory.gold == 0  # a kill mints no coin (EXCH-02, decision 38)
-    # Base rewards: 10 XP. 
-    assert hero.identity.evolution_points >= 10
+    # Kill XP (levelling step 2, owner #1045 7374417532 E1): 10 x level 1/1 x power band small/medium (1/1.5) = 6.67, rounded half up.
+    assert hero.identity.evolution_points == 7
     
     # Verify Monster (ID 2) state
     monster = new_state.entities[2]
