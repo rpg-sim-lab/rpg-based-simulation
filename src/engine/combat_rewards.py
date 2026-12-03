@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 from src.core.enums import EntityRole, Faction
+from src.content.progression_settings import progression_settings
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -35,7 +36,6 @@ class _RewardBase:
 
 def _with_xp(base: _RewardBase) -> RewardClassification:
     """``base`` with its XP multiplier from data/content/progression/progression_settings.yaml (no code default)."""
-    from src.content.progression_settings import progression_settings
     return RewardClassification(
         category=base.category,
         xp_multiplier=progression_settings().kill_xp_per_victim_level[base.category.value],

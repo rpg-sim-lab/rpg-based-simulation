@@ -6,10 +6,10 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 from src.core.state import EntityState
 from src.core.updates import EntityUpdate, IdentityUpdate, CombatUpdate, RewardUpdate
+from src.content.progression_settings import ProgressionSettings, progression_settings
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
-    from src.content.progression_settings import ProgressionSettings
     from src.core.updates import StateUpdate
 
 class EvolutionSystem:
@@ -52,7 +52,6 @@ class EvolutionSystem:
             # 3. Evaluate Level Ups (PROG-001: Dynamic Thresholds)
             from src.progression.leveling import LevelingService
             if settings is None:
-                from src.content.progression_settings import progression_settings
                 settings = progression_settings()
             levels_gained = 0
             remaining_points = total_points
