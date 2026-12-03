@@ -522,6 +522,55 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
         return value
 
 
+class ProgressionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA; owner #1045 7367991071): the XP curve, the kill XP grants and the level-up gains.
+    A one-record family like `perception_settings`, so the values are part of the catalog fingerprint (the run's identity). Read through the warmed catalog by `src.content.progression_settings`."""
+    xp_curve_base: int = Field(..., ge=1, strict=True, description="XP to reach the next level = int(xp_curve_base * level ** xp_curve_exponent)")
+    xp_curve_exponent: float = Field(..., gt=0.0, strict=True, description="The curve's exponent")
+    xp_required_at_level_zero: int = Field(..., ge=1, strict=True, description="XP needed when the level is 0 or below")
+    kill_xp_per_victim_level: Dict[str, int] = Field(..., description="XP per victim level by reward category (monster_kill, hero_kill, none, hostile_creature); each an integer >= 0")
+    kill_transfer_xp_per_victim_level: int = Field(..., ge=0, strict=True, description="xp_reward per victim level of the KILL_REWARD transfer (combat resolution, primary target and splash victim)")
+    ap_per_level: int = Field(..., ge=0, strict=True, description="Attribute points per level gained (the leveling path and the evolution hero branch)")
+    milestone_every_levels: int = Field(..., ge=1, strict=True, description="The evolution hero branch grants milestone_ap more at every level divisible by this")
+    milestone_ap: int = Field(..., ge=0, strict=True, description="The extra attribute points at a milestone level")
+    attribute_gain_per_level: Dict[str, int] = Field(..., description="The evolution non-hero branch's gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
+    hp_per_level: int = Field(..., ge=0, strict=True, description="hp_delta per level gained (evolution)")
+    skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
+
+    @field_validator("kill_xp_per_victim_level")
+    @classmethod
+    def validate_kill_xp(cls, value: Dict[str, int]) -> Dict[str, int]:
+        """Exactly the four reward categories, each an integer >= 0."""
+        expected = {"monster_kill", "hero_kill", "none", "hostile_creature"}
+        if set(value) != expected:
+            raise ValueError(f"kill_xp_per_victim_level keys must be exactly {sorted(expected)}; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if type(v) is not int or v < 0}
+        if bad:
+            raise ValueError(f"kill_xp_per_victim_level values must be integers >= 0; got {bad}")
+        return value
+
+    @field_validator("attribute_gain_per_level")
+    @classmethod
+    def validate_attribute_gain(cls, value: Dict[str, int]) -> Dict[str, int]:
+        """Exactly vitality, strength and endurance, each an integer >= 0."""
+        expected = {"vitality", "strength", "endurance"}
+        if set(value) != expected:
+            raise ValueError(f"attribute_gain_per_level keys must be exactly {sorted(expected)}; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if type(v) is not int or v < 0}
+        if bad:
+            raise ValueError(f"attribute_gain_per_level values must be integers >= 0; got {bad}")
+        return value
+
+    @field_validator("skill_unlocks")
+    @classmethod
+    def validate_skill_unlocks(cls, value: Dict[int, List[str]]) -> Dict[int, List[str]]:
+        """Levels >= 1, each with a list of non-empty skill ids."""
+        bad = {k: v for k, v in value.items() if k < 1 or not all(isinstance(s, str) and s for s in v)}
+        if bad:
+            raise ValueError(f"skill_unlocks needs levels >= 1 and non-empty skill ids; got {bad}")
+        return value
+
+
 class WayroundSettingsDefinition(CatalogBaseDefinition):
     """Schema for the way-round law's two numbers (F1, divergence 2.213): a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). Both are integers >= 1; there is no cross-check between them (one counts steps, the other ticks)."""
     wayround_limit: int = Field(..., ge=1, strict=True, description="Way-round steps allowed on one target with no net progress before the oscillation replan is the real one; an integer >= 1")

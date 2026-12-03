@@ -1,0 +1,40 @@
+# data/content/progression/progression_settings.yaml
+# The levelling values: the XP curve, the kill XP grants and the level-up gains (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, levelling step 1;
+# owner answer #1045 7367991071). Moved out of src with no value change. A one-record catalog family like perception_settings.yaml, so the values are part of the catalog
+# fingerprint (the run's identity); read through the warmed catalog by src/content/progression_settings.py, never from the file at tick time. There is no code default.
+#
+# xp_curve_base, xp_curve_exponent: XP to reach the next level = int(xp_curve_base * level ** xp_curve_exponent) (LevelingService.get_xp_required; read by
+#   LevelingService.process_progression and EvolutionSystem.evaluate). xp_required_at_level_zero: the XP a level of 0 or below needs.
+# kill_xp_per_victim_level: a kill's XP = the victim's level x this, by reward category (CombatRewardClassificationService). The keys name today's role-keyed
+#   categories; step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES) replaces this shape.
+# kill_transfer_xp_per_victim_level: the KILL_REWARD transfer's xp_reward per victim level (CombatResolutionSystem, the primary target and a splash victim).
+# ap_per_level: attribute points per level gained (LevelingService._execute_level_up and the EvolutionSystem hero branch).
+# milestone_every_levels, milestone_ap: the EvolutionSystem hero branch adds milestone_ap at every level divisible by milestone_every_levels.
+# attribute_gain_per_level: the EvolutionSystem non-hero branch adds int(gain x aptitude x levels gained) to each attribute.
+# hp_per_level: EvolutionSystem's hp_delta per level gained.
+# skill_unlocks: level -> the skills learned on reaching it (LevelingService.get_unlocked_skills).
+- id: "progression_settings"
+  display_name: "Progression settings"
+  description: "The XP curve, the kill XP grants and the level-up gains"
+  schema_version: "progressionsettings.v1"
+  xp_curve_base: 100
+  xp_curve_exponent: 1.5
+  xp_required_at_level_zero: 100
+  kill_xp_per_victim_level:
+    monster_kill: 10
+    hero_kill: 20
+    none: 0
+    hostile_creature: 10
+  kill_transfer_xp_per_victim_level: 10
+  ap_per_level: 5
+  milestone_every_levels: 5
+  milestone_ap: 5
+  attribute_gain_per_level:
+    vitality: 5
+    strength: 5
+    endurance: 2
+  hp_per_level: 20
+  skill_unlocks:
+    2: ["power_strike"]
+    5: ["swift_reflexes"]
+    10: ["fireball"]

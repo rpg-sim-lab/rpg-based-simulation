@@ -693,7 +693,8 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: "`src/engine/combat_rewards.py` (`CombatRewardClassificationService.classify()`,\
+  v2_evidence: "The kill XP per victim level (kill_xp_per_victim_level 10/20/0/10, and the KILL_REWARD transfer's kill_transfer_xp_per_victim_level 10 in src/engine/combat.py) is read from data/content/progression/progression_settings.yaml (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, values unchanged; tests/unit/progression/test_progression_settings_in_data.py::test_the_reward_classification_follows_the_record).\
+    \ `src/engine/combat_rewards.py` (`CombatRewardClassificationService.classify()`,\
     \ `RewardClassification.source` field), `src/engine/combat.py` (trace[\"REWARD_SOURCE\"\
     ] and full_trace[\"REWARD_SOURCE\"] in resolve_attack and resolve_multi_attack);\
     \ src/engine/pipeline_phases/quest_opportunity_rewards.py::QuestOpportunityRewardSystem.enforce()\
@@ -708,9 +709,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "Level-up thresholds: src/progression/leveling.py::LevelingService.get_xp_required reads xp_curve_base, xp_curve_exponent and xp_required_at_level_zero from data/content/progression/progression_settings.yaml (src/content/progression_settings.py; TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, values unchanged 100/1.5/100). Implementation proven via exhaustive checklist audit Phase 1-11"
   proof_type: null
-  test_path: null
+  test_path: tests/unit/progression/test_progression_settings_in_data.py::test_the_curve_matches_the_formula_for_levels_0_to_99
   divergence_note: null
   support_boundary: null
 - id: PROG-066
@@ -718,9 +719,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "Attribute point grant: ap_per_level (LevelingService._execute_level_up and the EvolutionSystem hero branch) and milestone_every_levels/milestone_ap are read from data/content/progression/progression_settings.yaml (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, values unchanged 5, every 5th +5). Implementation proven via exhaustive checklist audit Phase 1-11"
   proof_type: null
-  test_path: null
+  test_path: tests/unit/progression/test_progression_settings_in_data.py::test_the_data_values_equal_todays_literals
   divergence_note: null
   support_boundary: null
 - id: PROG-067
@@ -942,9 +943,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "Skill unlocks: LevelingService.get_unlocked_skills reads skill_unlocks from data/content/progression/progression_settings.yaml (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, unchanged {2: power_strike, 5: swift_reflexes, 10: fireball}). Implementation proven via exhaustive checklist audit Phase 1-11"
   proof_type: null
-  test_path: null
+  test_path: tests/unit/progression/test_progression_settings_in_data.py::test_the_data_values_equal_todays_literals
   divergence_note: null
   support_boundary: null
 - id: PROG-088

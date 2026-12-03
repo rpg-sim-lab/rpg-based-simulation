@@ -949,7 +949,7 @@ mechanisms:
     systems: [progression]
     depends_on: []
     state: partial
-    implemented_by: [src/engine/evolution.py::EvolutionSystem]
+    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/content/progression_settings.py::progression_settings]
     verified:
       instrument: scenario
       verdict: observed
