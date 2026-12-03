@@ -56,6 +56,7 @@ docs/mechanics/02_combat_laws.md; docs/mechanics/03_economic_laws.md.
 src/engine/combat_rewards.py; src/engine/combat.py.
 
 ## Assumptions / Open Questions
+- Lane A's step 2 investigation (91155e42 §2, inspected on 078210b4b): `gold_multiplier` and `gold_eligible` are read nowhere in src outside combat_rewards.py, so no kill pays coin through them (EXCH-02, test_combat_matrix.py:86). The only live kill gold is the AOE `level x 5`. This ticket may become "remove the unread gold fields and move the AOE x5 to data".
 - Which property gold should read (power band, or something else) is a design question. It waits on the owner's economy timing.
 
 ## Durable state, lifecycle and clocks
