@@ -18,9 +18,12 @@ Data-only ticket: no new src, so no new unit tests. The proof is the measurement
   tick of reaching each level; the max level; the count at level 5 or above (at any tick). Plus the distributions behind the bands: fights survived per
   body (p50, p90, max), blow gaps inside one fight (p50, p90, p95, p99, max), closes by cause, re-opens within 60 t, and time-to-level-3 over
   time-to-level-2 per active fighter (the F3 check).
-- Verdicts B1-B4 printed by the tabulator, per band, with the judged-cell set.
-- Untraced XP (the AC 6 trace) must be 0 in every cell of every iteration; a non-zero count is a stop.
-- Kit checks before I0: a control cut from a real cell JSON, and one mutant per band that flips that band (plan.md section 7).
+- Verdicts B1-B4 printed by the tabulator for both readings (a) and (c), per band, with the judged-cell set; the summary uses the owner's D1 reading.
+- The quiet-window table: closes, re-opens and share for W = 30..60 from the raw blow stream, and the chosen W (plan.md section 5 step 1).
+- Stops: untraced XP (the AC 6 trace) must be 0 in every cell of every iteration; the fight balance must hold for every body in every cell
+  (opened = survived + quiet_no_grant + opponents_gone_no_grant + death + open at the end). Either one off is a stop.
+- Kit checks before I0's tabulation (plan.md section 7): a control cut from a real cell JSON; one mutant per band under both readings; a balance mutant; a
+  split-fight mutant for the window rule. A synthetic cell was used only to check that the code runs (executed, not evidence).
 
 ## 2. Existing tests on the final values (AC 4), under a HOST GO, one chain script
 - The correctness bar: tests/unit/progression/test_fight_xp_correctness_bar.py.

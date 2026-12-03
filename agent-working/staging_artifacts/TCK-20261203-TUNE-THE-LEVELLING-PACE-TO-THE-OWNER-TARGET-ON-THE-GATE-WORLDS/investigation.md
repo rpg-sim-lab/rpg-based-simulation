@@ -69,3 +69,19 @@ The exact moved lines come from the chain on the final values, not from this gre
 ## F9. Run cost (EXECUTED, earlier runs)
 trace v3: 3.5-6 min per cell and 218M-427M of data/runs per cell (chain_v3.log); AC 6: 261M per cell, 0.042-0.052 s per tick on crowded s43. One 15-cell
 iteration is therefore about 1-1.5 h and 4-6G; /mnt/data2 had 14G free at the end of step 2.
+
+## F10. Dead bodies stay in the state (INSPECTED; answer to the kit's known limit)
+The only removal path is StateUpdate.entities_remove, applied at src/engine/apply.py:290-294. Nothing in src fills it: src/core/updates.py:518/586/644 only
+merges the two sides' removals, and the rest only read it (apply_plan.py:138/153, core/dirty.py:391, event_shapers.py:1158/1407, extraction/combat.py:129).
+The one `replace(state, entities=...)` is the in-tick sliding copy (pipeline_phases/actions.py:234). So a body that dies keeps its entry; FightRecordPhase
+clears its record that tick (no grant), and the kit counts the close as "death". event_shapers.py:1357's docstring ("dead entities are removed") is stale
+(rpg-planner files a ticket; not edited here).
+
+## F11. In-record blow gaps cannot show a split (INSPECTED; rpg-designer's review ab774e72, BLOCKER 1)
+src/engine/pipeline_phases/fight_record.py: blows are routed before the close check, and a record closes once tick - last_blow_tick >= fight_quiet_ticks
+with no blow that tick. So no gap inside one record exceeds fight_quiet_ticks, and a rule on in-record gaps can never fire. The quiet-window rule is
+therefore recomputed from each body's raw blow stream (plan.md section 5 step 1).
+
+## F12. The owner's wording (INSPECTED; review section 1)
+The option text the owner picked says "within about 1 game day"; the ask file the owner read (L21) and the meaning on #1045 say "in about 1 game day". The
+designer wrote the pace target before step 2's level factor existed, which is why its two halves now conflict (F3). D1 goes to the owner with (a), (c), (b).
