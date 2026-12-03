@@ -57,6 +57,7 @@ Files: tests/unit/progression/test_fight_xp_correctness_bar.py and tests/unit/en
 - **S2:** a blow on a body whose update sets alive_set False is not routed to it; its record is cleared, with no grant; the attacker's side is recorded.
 - **S3:** a body that levels up mid-fight (between the first blow and the close) is paid at its level from the first blow; own_level/own_band round-trip in to_canonical_dict.
 - **Slot:** fight_record runs on a tick whose dirty set gates resource_transactions off; `fight_xp_triggers_phase` then runs resource_transactions, and the close's XP lands that tick (and is False for any other phase name, and with no FIGHT_XP).
+- **Grant-only tick level-up (designer's check):** a tick where nothing but the close happens: a grant crossing the threshold levels the body that tick (evolution woken by fight_xp_triggers_phase), and the well-rested multiplier applies. The trigger is False for "evolution" with a clear but no XP (a death).
 - **Audit limit (ruling (i)):** a fight_record written to a body in no dirty set survives a checkpoint round-trip and is in the digest.
 - **Owner ask D:** the golden re-record's diff touches only the fight_record entries and the phase_runs count (checked by diffing the JSON, after the owner's answer).
 - **Trust:** a raw worker's fight_blows / fight_record_clear are stripped.
