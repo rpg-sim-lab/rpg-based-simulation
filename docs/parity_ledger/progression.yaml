@@ -1806,7 +1806,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/core/state.py (FightOpponent, FightRecord, CombatComponent.fight_record), src/core/update_models/combat.py (FightBlow, CombatUpdate.fight_blows), src/core/updates.py (EntityUpdate.fight_blows/fight_record_clear), src/engine/patches.py (FightRecordPatch), src/engine/pipeline_phases/fight_record.py (FightRecordPhase, fight_xp_triggers_phase), src/engine/phase_graph.py (3c triggers), src/engine/pipeline.py (run_phase fight_record before resource_transactions), src/progression/combat_xp.py (power_band, level_factor, band_factor, kill_xp, fight_xp), src/engine/checkpoint_fields.py (fight_record FIELD_RULES row), src/engine/checkpoint.py (flat-sha256-v6), data/content/progression/progression_settings.yaml."
+  v2_evidence: "src/core/state.py (FightOpponent, FightRecord, CombatComponent.fight_record), src/core/update_models/combat.py (FightBlow, CombatUpdate.fight_blows), src/core/updates.py (EntityUpdate.fight_blows/fight_record_clear), src/engine/patches.py (FightRecordPatch), src/engine/pipeline_phases/fight_record.py (FightRecordPhase, fight_xp_triggers_phase), src/engine/phase_graph.py (3c triggers), src/engine/pipeline.py (run_phase fight_record before resource_transactions), src/progression/combat_xp.py (power_band, level_factor, band_factor, kill_xp, fight_xp), src/engine/checkpoint_fields.py (fight_record FIELD_RULES row), data/content/progression/progression_settings.yaml."
   proof_type: regression
   test_path: tests/unit/engine/test_fight_record.py
   divergence_note: See docs/guidelines/intentional_divergences.md (combat XP reads properties, not roles).

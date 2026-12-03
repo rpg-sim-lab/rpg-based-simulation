@@ -12870,7 +12870,6 @@
     selects only CRITICAL entity work and its dropped count is a constant 0. The proof digest scheme is
     flat-sha256-v2: v1 minus the two removed state keys, with nothing else changed (the v1 form of the pinned
     fixture, rebuilt, reproduces the old v1 digest exactly). A v2 digest is never compared with a v1 digest. Superseded as the current scheme by
-    flat-sha256-v6 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): v5 plus CombatComponent.fight_record, with nothing else changed.
     flat-sha256-v5 (TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER): v4 plus CombatComponent.last_hit_attackers and last_hit_damages, with nothing else changed (the v4 form of the pinned carried-state fixture reproduces the v4 digest exactly).
     flat-sha256-v4 (TCK-20261109-A-FLIGHT-WEIGHS-THE-FREE-SWING-IT-WOULD-TAKE): v3 plus CombatComponent.last_hit_damage, with nothing else changed.
     flat-sha256-v3 (TCK-20261024-PROOF-DIGEST-HASHES-THE-CARRIED-STATE-IT-OMITS): v2 plus item_instances, recent_world_events, quest_registry, factions, clans,

@@ -44,7 +44,7 @@ Files: tests/unit/progression/test_fight_xp_correctness_bar.py and tests/unit/en
   - one grant per record.
   - The opponent level and band are copied at the first blow: a later level-up of the opponent does not change the grant.
   - Only the first `fight_xp_max_opponents` opponents count, in first-blow order.
-- **Checkpoint:** a v5-shaped CombatComponent header with no fight_record is filled with None by the FIELD_RULES row. A v6 digest differs from v5 only by the fight_record key (the migration proof, as test_v5_is_v4_plus_….).
+- **Checkpoint:** a CombatComponent pickled without fight_record is filled with None by the FIELD_RULES row. Ruling (b): a body with no open fight has main's canonical dict byte for byte, and the scheme stays flat-sha256-v5.
 - **Trust:** a raw-worker FIGHT_XP transfer is stripped.
 
 ## 2a. New tests from rpg-designer's review (rulings B1, B2, S2, S3; plan §2a, §3)

@@ -63,7 +63,7 @@ tags: [progression]
 - **Worker trust:** trust.py:124-129 strips direct CombatUpdates from raw workers and blocks reward transfer kinds (QUEST_REWARD, REWARD, KILL_REWARD, TAX). FIGHT_XP joins that set, so a worker cannot forge it.
 
 ## 4. Durable-state footprint of a new CombatComponent field (inspected; precedent #933, 7bf4a5670)
-- **to_canonical_dict** (state.py:460-490) gains a key. That changes the proof digest, so PROOF_DIGEST_SCHEME goes from flat-sha256-v5 to v6 (checkpoint.py:22-30) and HashScheme gains FLAT_SHA256_V6 (benchmark_record.py:108-114).
+- **to_canonical_dict** (state.py:460-490): under rpg-planner ruling (b) the key is added only when a record is set (the pregnancy precedent, #1019), so a state with no open fight hashes as on main and PROOF_DIGEST_SCHEME stays flat-sha256-v5. The rows below that assumed v6 are expected NOT to move; the read-only run of the pin tests decides, and ask C shrinks to what moves.
 - **Checkpoint:** a new field of a slotted record is appended after `_canonical_cache` with a FIELD_RULES row whose record is "CombatComponent" (checkpoint_fields.py:106-141, 165). A pre-v6 state had no fight open, so the fill is None.
 - **Tests that pin the field set or the scheme** (each an owner ask; listed in §6 C):
   - test_proof_digest_contract;

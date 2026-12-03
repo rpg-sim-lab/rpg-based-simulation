@@ -256,7 +256,25 @@ def test_the_record_is_in_the_canonical_dict():
     assert _body(GOBLIN, "goblin", record=rec).combat.to_canonical_dict()["fight_record"] == {
         "opponents": [{"opponent_id": ORC, "level": 2, "band": "large", "dealt": 3, "taken": 4}], "started_tick": 90, "last_blow_tick": 95,
         "own_level": 1, "own_band": "small"}
-    assert _body(GOBLIN, "goblin").combat.to_canonical_dict()["fight_record"] is None
+    assert "fight_record" not in _body(GOBLIN, "goblin").combat.to_canonical_dict()
+
+
+# The keys of CombatComponent.to_canonical_dict on main 078210b4b, in order (src/core/state.py there).
+MAIN_COMBAT_KEYS = ["base_hp", "base_atk", "base_def", "base_evasion", "permanent_max_hp_bonus", "last_attacker_id", "last_hit_tick", "last_hit_damage",
+                    "last_hit_attackers", "last_hit_damages", "hp", "max_hp", "atk", "def_stat", "speed", "range", "evasion", "move_cost", "tactical_role",
+                    "action_style", "alive", "readiness", "readiness_speed", "wounds", "scars", "status_effects", "latest_result"]
+
+
+def test_a_body_with_no_open_fight_has_main_s_canonical_shape_byte_for_byte():
+    # rpg-planner's ruling (b), the pregnancy precedent: the record is hashed only when set, so the digest scheme stays flat-sha256-v5.
+    import json
+    from src.engine.checkpoint import PROOF_DIGEST_SCHEME
+    body = _body(GOBLIN, "goblin").combat
+    d = body.to_canonical_dict()
+    assert list(d) == MAIN_COMBAT_KEYS
+    with_record = dataclasses.replace(body, fight_record=_record(FightOpponent(ORC, 1, "large"))).to_canonical_dict()
+    assert json.dumps({k: v for k, v in with_record.items() if k != "fight_record"}, default=str) == json.dumps(d, default=str)
+    assert PROOF_DIGEST_SCHEME == "flat-sha256-v5"
 
 
 def test_the_event_shapers_emit_nothing_new_for_a_routed_blow():

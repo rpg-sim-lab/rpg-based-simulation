@@ -491,13 +491,13 @@ class CombatComponent:
     last_hit_damages: Tuple[int, ...] = ()
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
     # The body's open fight, None when it is in none (FightRecord). Declared after _canonical_cache: a new slotted field is appended last, with its FIELD_RULES row (checkpoint_fields.py).
+    # Hashed only when set (to_canonical_dict), so the proof digest scheme is unchanged: a state with no open fight hashes as before.
     fight_record: Optional[FightRecord] = None
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         if self._canonical_cache is not None:
             return self._canonical_cache
         res = {
-            "fight_record": self.fight_record.to_dict() if self.fight_record is not None else None,
             "base_hp": self.base_hp,
             "base_atk": self.base_atk,
             "base_def": self.base_def,
@@ -526,6 +526,8 @@ class CombatComponent:
             "status_effects": [asdict(s) for s in self.status_effects],
             "latest_result": asdict(self.latest_result) if self.latest_result else None
         }
+        if self.fight_record is not None:  # None-omitted (the pregnancy precedent): a body with no open fight hashes exactly as before the field existed
+            res["fight_record"] = self.fight_record.to_dict()
         object.__setattr__(self, "_canonical_cache", res)
         return res
 
