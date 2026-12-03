@@ -24,7 +24,8 @@ tags: [progression]
 - **S1:** the Bible text says "alive at the start of the tick its fight closes" (§6). No code change.
 - **S2:** no blow is routed to a body whose update sets `alive_set False` this tick (it dies); tested.
 - **S3:** `FightRecord.own_level` and `own_band` are copied from the first blow, so the whole grant is "as the fight was". D5 amended. The investigation §6 A values are one-tick kill grants (kill_xp reads both bodies at the blow) and are unaffected.
-- **Found while coding (rulings needed, §2a and §3):** (a) the dirty audit guard exists, in audit mode only; (b) the phase moves inside the `resource_transactions` run_phase, because the live-signal golden counts every run_phase's clock reads.
+- **Found while coding, ruled by rpg-planner:** (a) the dirty audit guard exists, in audit mode only: option (i) accepted, stated in §2a and as a known_limitations line citing this ticket, with a checkpoint round-trip test; (b) my move of the phase inside resource_transactions is REVERSED: FightRecordPhase keeps its own ungated run_phase("fight_record"), and the live-signal golden re-record is owner ask D (§9).
+- **Found while reversing (b):** resource_transactions is dirty-gated and its dirty set is refreshed only after it, and an unresolved transfer reaches apply as items/gold only (InventoryService.apply_transfer), so a FIGHT_XP on a gated-off tick would clear the record and lose its XP. Fix: `fight_xp_triggers_phase` (§3), the lodging_triggers_phase pattern, so resource_transactions runs on any tick that carries a FIGHT_XP. No grant depends on unrelated dirty state.
 
 ## Decisions for rpg-planner (my proposals; each is yours to rule)
 - **D1, the blow record (forced by investigation §3; amended by B2):** CombatUpdate.merge keeps only the last hit's attacker. So a new field, `CombatUpdate.fight_blows: Tuple[FightBlow, ...]`, concatenates in merge, and every resolve site appends one FightBlow per landed blow to the DEFENDER's CombatUpdate.
@@ -76,7 +77,7 @@ tags: [progression]
 ## 2a. Readers of "this body has a CombatUpdate" (B2; each stays as on main for the attacker, each with a test)
 - **dirty.py mark_from_update (:181, :355):** keyed on `e_upd.combat`; the attacker has none, and the new fields are not read, so its combat and strategic marking for one landed blow is the same as main. Test: the pre-apply DirtySet for one blow equals main's shape (attacker in neither set from the blow alone).
 - **Apply-time DirtySet (apply_plan.py:404-415):** tags `combat` when `changes["combat"]` is written. On main the attacker's readiness cost already writes it on an attack tick, so this is not new on a blow tick; a quiet-window close writes it on a tick with no attack. It feeds only the API read-model cache invalidation (read_model_cache.py) and the audit collector.
-- **The audit guard (FOUND, ruling needed):** `AuthoritativeState.validate_dirty_set` (state.py, not dirty.py) raises DirtySetLeakError for an entity that changed but is not in the PRE-apply set. An attacker whose only change is fight_record would trip it. It runs only under the kernel flag `audit_dirty_set` (default False; set only by tests/perf/test_dirty_set_integrity.py with hand-built updates). Main has the same gap for a readiness-only change (readiness_delta is not marked). Digest and checkpoint read no dirty set, so no new dirty category is needed for them. Options for rpg-planner: (i) accept and state it (my proposal; same class as readiness); (ii) mark a carrier-only body in `combat` in mark_from_update, which marks strategic too and so brings back the B2 effect.
+- **The audit guard (ruled: option (i), accepted):** `AuthoritativeState.validate_dirty_set` (state.py) raises DirtySetLeakError for an entity that changed but is not in the PRE-apply set. An attacker whose only change is fight_record is not in it, so `audit_dirty_set` would flag it, as it would a readiness-only change on main. The flag is off by default (only tests/perf/test_dirty_set_integrity.py sets it, with hand-built updates). Digest and checkpoint read no dirty set. Stated as a limits line in docs/engine/known_limitations.md citing this ticket. Test: a fight_record written to a body that is in no dirty set survives a checkpoint round-trip and is in the digest.
 - **apply.py:383 hostile cache:** reads `u.combat is not None`; untouched for the attacker. Test: one blow leaves the attacker's update with `combat is None`.
 - **event_shapers.py:199+:** the `combat_upd is not None` path does not run for the attacker. Test: one blow's events equal main's (no new event).
 - **actor_validity.py:90:** runs before the phase; reads `combat is not None`; untouched.
@@ -93,10 +94,8 @@ tags: [progression]
   - no other writer.
 
 ## 3. The phase: FightRecordPhase.resolve(state, update)
-**Slot (changed while coding; ruling needed):** inside the `resource_transactions` run_phase, composed before `grant_beds` (the F3 pattern), not a run_phase of its own. tests/unit/kernel/test_live_signal_golden.py records the governor's signals on a call-counting clock, and every run_phase reads the clock, so a new run_phase would change golden/live_signals_v1.json (a re-record = an owner ask, plus a Live divergence; the same reason pipeline.py:_resolve_death_transfers is not a phase).
-- Consequence: the phase runs when resource_transactions runs (dirty-gated on inventory/strategic). A tick with a landed blow always runs it: the defender's CombatUpdate marks it strategic at the dirty refresh after the combat phases (pipeline.py:358), so no blow is lost. A quiet-window close on a tick that marks nothing is taken on the next tick that runs it, with the same grant (the record's snapshot); the "dead" check then reads that later tick. Test: a close on a gated-off tick is taken on the next run, with the same amount.
-- The FIGHT_XP intent goes straight into the resolver in the same call, so no dirty refresh is needed in between.
-- Alternative: its own run_phase, and the golden re-record as an owner ask.
+**Slot (rpg-planner's ruling):** its own `run_phase("fight_record")`, just before `resource_transactions`, after `paid_information`, every tick with no flag. "fight_record" is not in PhaseDependencyGraph.PHASES, so it is never dirty-gated: it runs every tick, also on a tick whose dirty state gates resource_transactions off. The new run_phase changes the live-signal golden (owner ask D, §9).
+- **resource_transactions trigger:** `fight_xp_triggers_phase(phase_name, update)` (in fight_record.py, wired into PhaseDependencyGraph 3c beside lodging_triggers_phase/rise_triggers_phase) runs resource_transactions on any tick whose update carries a FIGHT_XP transfer. Without it, a close on a tick with no inventory/strategic dirt would reach apply unresolved and lose its XP. Test: a close on such a tick lands its XP the same tick.
 1. **Route blows:** for each entity update whose CombatUpdate has a blow with `defender_id == entity_id`, append the blow to BOTH bodies' `EntityUpdate.fight_blows` (B2), except a body whose update sets `alive_set False` this tick (S2).
    - Only defender-side blows are read, so no blow is routed twice.
    - A missing update is created.
@@ -149,7 +148,9 @@ tags: [progression]
   - AOE kills follow the same formula;
   - survivors gain fight XP.
 - **Digest:** the v6 line in deterministic_execution.md, known_limitations.md and the parity infrastructure and combat_movement yaml where they name v5.
-- **docs/performance/phase_inventory.{md,json}:** regenerated with tools/perf/phase_inventory.py if the resource_transactions row's dispatch text moves (no new row: the phase is not a run_phase). Generated output; test_perf_inventories_committed_in_sync checks it.
+- **docs/performance/phase_inventory.{md,json}:** regenerated with tools/perf/phase_inventory.py in step 6; it gains a fight_record row. Generated output; test_perf_inventories_committed_in_sync checks it.
+- **known_limitations.md:** a limits line citing this ticket: an attacker whose only change is fight_record is not in the pre-apply dirty set, so `audit_dirty_set` would flag it, as it would a readiness-only change.
+- **intentional_divergences.md:** the live-signal golden re-record (owner ask D) follows the precedent at :3320, with a Disclosed line.
 
 ## 7. Tests
 test_plan.md has the details. New tests go under tests/unit/progression and tests/unit/engine. The AC 3 scan is in tests/unit/progression (ruling 4), not tests/architecture.
@@ -177,6 +178,7 @@ Each gate needs your HOST GO; a run needs its own S9.
 - **C, the new field and new files:**
   - the 7 digest and schema pins in investigation §6 C (scheme v5 → v6, a new fixture digest, FIELD_RULES set, the field sentinel);
   - the registry pin `scope_files` 405 → 407 (D2).
+- **D, the live-signal golden:** tests/unit/kernel/golden/live_signals_v1.json, regenerated by its own GOLDEN_RECORD mechanism for the added fight_record phase only. Its diff must touch only the new fight_record entries and the phase_runs count; anything more is a stop. Disclosed in intentional_divergences.md (precedent :3320).
 - Anything the chain finds beyond these comes back to you as a new ask before any edit.
 
 ## 10. Stop conditions

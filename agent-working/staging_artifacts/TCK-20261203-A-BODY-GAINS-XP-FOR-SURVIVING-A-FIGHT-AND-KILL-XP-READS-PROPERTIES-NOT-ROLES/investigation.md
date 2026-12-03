@@ -150,7 +150,7 @@ tests/unit/progression/test_progression_settings_in_data.py:
   - test_mutation_boundary.py;
   - test_transaction_completion.py.
 - **After the designer's review (B2, slot), inspected:**
-  - tests/unit/kernel/test_live_signal_golden.py (golden/live_signals_v1.json counts every run_phase's clock reads): unchanged, because FightRecordPhase runs inside the resource_transactions run_phase, not as its own (plan §3). A separate run_phase would move it.
+  - tests/unit/kernel/test_live_signal_golden.py (golden/live_signals_v1.json counts every run_phase's clock reads): CHANGES, because FightRecordPhase has its own run_phase (rpg-planner's ruling). Owner ask D: re-recorded by GOLDEN_RECORD, diff limited to the fight_record entries and phase_runs.
   - tests/perf/test_dirty_set_integrity.py (the only `audit_dirty_set=True` kernel): hand-built movement/combat/node updates, no blow, so no fight_record write; unchanged.
   - tests/unit/domains/optimization/test_semantic_entity_index.py:266/444 (audit on apply_generation): hand-built updates with no blow; unchanged.
   - The S3 snapshot moves no listed value: §6 A rows are one-tick kill grants (kill_xp reads both bodies at the blow), and no fight closes inside them.
@@ -164,5 +164,5 @@ tests/unit/progression/test_progression_settings_in_data.py:
 - **R2, gate-world rows:** levelling now happens on gate worlds, and level-ups raise max_hp and attributes, so combat and death rows can move. The rpg gate has no XP row, but AC 6's run reports the shift. A baseline re-record, if needed, is a separate owner ask; nothing is re-recorded here.
 - **R3, per-tick cost:** the close step scans every body each time it runs (O(bodies), one attribute read each) and works only on those with an open record. It is measured in AC 6's run, and a slowdown is a flag only (no engine optimisation now).
 - **R4, the intent field (checked):** ResourceTransferIntent gains a typed grant-terms field (plan §4). `git grep ResourceTransferIntent` over src/core/state.py, src/core/models, src/core/strategic.py and src/engine/checkpoint*.py finds nothing (inspected): no intent is held in checkpointed state, so the field needs no FIELD_RULES row and no digest change.
-- **R5, the dirty audit guard (found while coding; plan §2a):** `validate_dirty_set` (audit mode only, off in every run) would flag an attacker whose only change is fight_record, as it would a readiness-only change on main. Ruling asked.
-- **R6, a deferred close (plan §3):** with the phase inside resource_transactions, a quiet-window close on a tick that marks no inventory/strategic body waits for the next tick that does. The grant is the same (snapshot); a body that dies in between gets none.
+- **R5, the dirty audit guard (found while coding; plan §2a):** `validate_dirty_set` (audit mode only, off in every run) would flag an attacker whose only change is fight_record, as it would a readiness-only change on main. Ruled (i): accepted, a known_limitations line.
+- **R6, an unresolved FIGHT_XP (found while reversing the slot move; plan §3):** resource_transactions is dirty-gated and its dirty set is refreshed only after it; an unresolved transfer reaches apply as items/gold only (src/core/inventory.py InventoryService.apply_transfer, inspected). So a FIGHT_XP on a gated-off tick would lose its XP. Fixed by fight_xp_triggers_phase.
