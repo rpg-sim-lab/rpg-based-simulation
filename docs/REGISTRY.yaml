@@ -8043,6 +8043,18 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT.md
+  ticket_id: TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT
+  title: 'The frontend lockfile pins cross-spawn 7.0.6 (critical alert #253) and minimatch
+    11.0.5 (high alert #257)'
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-01'
+  related_code_areas:
+  - frontend/package-lock.json, frontend/package.json (the minimatch override only)
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA.md
   ticket_id: TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA
   title: Gaining XP without a level refills an armed body's health and stamina
@@ -8184,17 +8196,6 @@
   artifact_files: []
   tags:
   - combat
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT.md
-  ticket_id: TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT
-  title: The frontend lockfile pins cross-spawn 7.0.6, with an open critical alert
-  tier: hotfix
-  ticket_type: repair
-  date: '2026-12-01'
-  related_code_areas:
-  - frontend/package-lock.json
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED.md
   ticket_id: TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED
