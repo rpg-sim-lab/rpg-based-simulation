@@ -14,7 +14,7 @@ from src.content.progression_settings import PROGRESSION_SETTINGS_ID, progressio
 from src.content.repository import CatalogRepository
 from src.content.schema import ProgressionSettingsDefinition
 from src.core.builder import V2EntityBuilder
-from src.core.state import FightOpponent, FightRecord
+from src.core.fight import FightOpponent, FightRecord
 from src.progression.combat_xp import FIGHT, KILL, _round_grant, band_factor, fight_xp, kill_xp, level_factor, power_band
 
 

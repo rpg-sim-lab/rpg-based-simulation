@@ -1,12 +1,12 @@
-"""FightRecordPhase: route this tick's blows to both bodies and close ended fights with a FIGHT_XP grant.
+"""FightRecordPhase: route this tick's blows to both bodies and close ended fights with a FIGHT_XP grant; FightRecordPatch writes the record.
 
 Levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES (owner #1045 7367991071, Q1 A).
-Bible 01 §5 (combat experience). Runs every tick, after paid_information and just before resource_transactions, so a grant takes the same
+Bible 01 §5 (Combat Experience). Runs every tick as its own run_phase, just before resource_transactions, so a grant takes the same
 conservation -> IdentityUpdate -> evolution path as a kill.
 
 1. Route: each FightBlow on a defender's CombatUpdate (written by the resolve sites) goes to the top-level EntityUpdate.fight_blows of BOTH
    bodies, the one carrier FightRecordPatch writes CombatComponent.fight_record from. The attacker gets no CombatUpdate (dirty marking, the hostile
-   cache and the event shapers read `combat is not None`). A body whose update sets alive_set False this tick gets no blow (it dies; S2).
+   cache and the event shapers read `combat is not None`). A body whose update sets alive_set False this tick gets no blow (it dies).
 2. Close, in id order, for each body holding a fight_record at the start of the tick:
    - dead (not alive or not active at the start of the tick, or alive_set False this tick): clear, no grant;
    - a blow this tick: still fighting;
@@ -14,15 +14,19 @@ conservation -> IdentityUpdate -> evolution path as a kill.
      its grant is above 0 (src/progression/combat_xp.py::fight_xp; with fight_xp_base 0 the record is only cleared).
    "Survives" means alive at the start of the tick its fight closes (a starvation death decided later in the same tick is not seen).
 
-Reads state, writes typed update fields only; no durable state is mutated here.
+Reads state, writes typed update fields only; the record itself is written by FightRecordPatch at apply.
 """
 from __future__ import annotations
 
-from dataclasses import replace
-from typing import TYPE_CHECKING, Dict, List
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
-from src.core.updates import EntityUpdate
+from src.content.progression_settings import ProgressionSettings, progression_settings
+from src.core.fight import FightOpponent, FightRecord
 from src.core.update_models.resources import ResourceTransferIntent
+from src.core.updates import EntityUpdate
+from src.engine.patches import ComponentPatch
+from src.progression.combat_xp import fight_xp
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -33,13 +37,14 @@ FIGHT_XP = "FIGHT_XP"
 
 
 def fight_xp_triggers_phase(phase_name: str, update: "StateUpdate") -> bool:
-    """A fight's XP must not wait on unrelated dirty state (PhaseDependencyGraph 3c, like lodging_triggers_phase):
-    - resource_transactions runs on a tick whose update carries a FIGHT_XP transfer: its dirty set is refreshed only after it, and an unresolved transfer
-      reaches apply as items/gold only (InventoryService.apply_transfer), so the XP would be lost;
-    - evolution (gated on biological/combat/attributes/inventory) runs on a tick where a closed fight paid XP: after resolution the transfer is gone and the
-      grantee holds only an IdentityUpdate, which marks none of those, so the points would land with no level rise and no well-rested multiplier.
-      The signal is typed: the grantee's update has fight_record_clear and a positive evolution_points_delta (set only by a close with a grant;
-      a dead body's clear carries no XP)."""
+    """A fight's XP must not wait on unrelated dirty state (PhaseDependencyGraph 3c, like lodging_triggers_phase).
+
+    - resource_transactions runs on a tick whose update carries a FIGHT_XP transfer: its dirty set is refreshed only after it, and an unresolved
+      transfer reaches apply as items/gold only (InventoryService.apply_transfer), so the XP would be lost;
+    - evolution (gated on biological/combat/attributes/inventory) runs on a tick where a closed fight paid XP: after resolution the transfer is gone and
+      the grantee holds only an IdentityUpdate, which marks none of those, so the points would land with no level rise. The signal is typed: the
+      grantee's update has fight_record_clear and a positive evolution_points_delta (set together only by a close with a grant; a death's clear has no XP).
+    """
     if phase_name == "resource_transactions":
         return any(t.transfer_kind == FIGHT_XP for u in update.entity_updates.values() for t in u.resource_transfers)
     if phase_name == "evolution":
@@ -47,12 +52,107 @@ def fight_xp_triggers_phase(phase_name: str, update: "StateUpdate") -> bool:
     return False
 
 
-def _dies_this_tick(upd: EntityUpdate | None) -> bool:
+def _sides(blow: "FightBlow", me: int) -> Optional[Tuple[int, int, Optional[str], int, Optional[str], int, int]]:
+    """The blow from ``me``'s side: (opponent id, opponent level, opponent band, own level, own band, dealt, taken), or None when ``me`` is neither body."""
+    if blow.defender_id == me:
+        return blow.attacker_id, blow.attacker_level, blow.attacker_band, blow.defender_level, blow.defender_band, 0, blow.damage
+    if blow.attacker_id == me:
+        return blow.defender_id, blow.defender_level, blow.defender_band, blow.attacker_level, blow.attacker_band, blow.damage, 0
+    return None
+
+
+def _with_blow(record: Optional[FightRecord], blow: "FightBlow", me: int) -> Optional[FightRecord]:
+    """``record`` after one blow: opened at the blow's tick with ``me``'s own level and band from it, the opponent appended (level and band from the
+    blow) or its dealt/taken added, and last_blow_tick the latest blow's."""
+    sides = _sides(blow, me)
+    if sides is None:
+        return record
+    opp_id, opp_level, opp_band, own_level, own_band, dealt, taken = sides
+    if record is None:
+        record = FightRecord(opponents=(), started_tick=blow.tick, last_blow_tick=blow.tick, own_level=own_level, own_band=own_band)
+    opponents = list(record.opponents)
+    index = next((i for i, o in enumerate(opponents) if o.opponent_id == opp_id), None)
+    if index is None:
+        opponents.append(FightOpponent(opponent_id=opp_id, level=opp_level, band=opp_band, dealt=dealt, taken=taken))
+    else:
+        o = opponents[index]
+        opponents[index] = FightOpponent(opponent_id=o.opponent_id, level=o.level, band=o.band, dealt=o.dealt + dealt, taken=o.taken + taken)
+    return replace(record, opponents=tuple(opponents), last_blow_tick=max(record.last_blow_tick, blow.tick))
+
+
+@dataclass(frozen=True, slots=True)
+class FightRecordPatch(ComponentPatch):
+    """Writes CombatComponent.fight_record from EntityUpdate.fight_blows / fight_record_clear: the clear first (a grant or a death), then each blow this
+    body dealt or took, in update order (_with_blow). Its own patch, not CombatPatch, so a blow's attacker gets no CombatUpdate. Built by extract_patches
+    right after CombatPatch, so it reads the staged combat component."""
+
+    fight_blows: Tuple[Any, ...] = ()
+    fight_record_clear: bool = False
+
+    def is_noop(self) -> bool:
+        """No blow and no clear."""
+        return not self.fight_blows and not self.fight_record_clear
+
+    def merge(self, other: FightRecordPatch) -> FightRecordPatch:
+        """Blows concatenate; a clear in either side stays."""
+        if not other or other.is_noop():
+            return self
+        return FightRecordPatch(entity_id=self.entity_id, fight_blows=self.fight_blows + other.fight_blows,
+                                fight_record_clear=self.fight_record_clear or other.fight_record_clear)
+
+    def apply(self, entity: "EntityState", changes: Dict[str, Any]) -> None:
+        """Stages the combat component with its new record (only when the record changed)."""
+        combat = changes.get("combat", entity.combat)
+        record = None if self.fight_record_clear else combat.fight_record
+        for blow in self.fight_blows:
+            record = _with_blow(record, blow, self.entity_id)
+        if record is not combat.fight_record:
+            changes["combat"] = replace(combat, fight_record=record)
+
+
+def _dies_this_tick(upd: Optional[EntityUpdate]) -> bool:
     return upd is not None and upd.combat is not None and upd.combat.alive_set is False
 
 
-def _present(entity: "EntityState | None") -> bool:
+def _present(entity: "Optional[EntityState]") -> bool:
     return entity is not None and entity.combat.alive and entity.lifecycle.active
+
+
+def _route(update: "StateUpdate", entity_updates: Dict[int, EntityUpdate]) -> Dict[int, List["FightBlow"]]:
+    """Each blow carried on its defender's CombatUpdate, appended to both bodies' EntityUpdate.fight_blows (in entity_updates), except a body that dies
+    this tick. Returns the routed blows by body (a body in it is still fighting this tick)."""
+    routed: Dict[int, List["FightBlow"]] = {}
+    for e_id in sorted(update.entity_updates):
+        com = update.entity_updates[e_id].combat
+        for blow in (com.fight_blows if com is not None else ()):
+            if blow.defender_id != e_id:
+                continue  # a blow is carried on its defender's update only
+            for body_id in (blow.defender_id, blow.attacker_id):
+                if not _dies_this_tick(entity_updates.get(body_id)):
+                    routed.setdefault(body_id, []).append(blow)
+    for body_id in sorted(routed):
+        prior = entity_updates.get(body_id) or EntityUpdate(entity_id=body_id)
+        entity_updates[body_id] = replace(prior, fight_blows=prior.fight_blows + tuple(routed[body_id]))
+    return routed
+
+
+def _close(body: "EntityState", upd: Optional[EntityUpdate], fighting: bool, state: "AuthoritativeState", s: ProgressionSettings) -> Optional[EntityUpdate]:
+    """The body's update after its close check (module docstring, step 2), or None when its fight goes on."""
+    record = body.combat.fight_record
+    prior = upd or EntityUpdate(entity_id=body.id)
+    if not _present(body) or _dies_this_tick(upd):
+        return replace(prior, fight_record_clear=True)
+    if fighting:
+        return None
+    quiet = state.tick - record.last_blow_tick >= s.fight_quiet_ticks
+    if not quiet and any(_present(state.entities.get(o.opponent_id)) for o in record.opponents):
+        return None
+    grant = fight_xp(record, s)
+    transfers = list(prior.resource_transfers)
+    if grant.amount > 0:
+        transfers.append(ResourceTransferIntent(source_id=f"fight:{body.id}:{record.started_tick}", source_kind="COMBAT", transfer_kind=FIGHT_XP,
+                                                xp_reward=grant.amount, is_group_required=False, xp_grant=grant))
+    return replace(prior, fight_record_clear=True, resource_transfers=transfers)
 
 
 class FightRecordPhase:
@@ -60,55 +160,18 @@ class FightRecordPhase:
 
     @staticmethod
     def resolve(state: "AuthoritativeState", update: "StateUpdate") -> "StateUpdate":
-        from src.content.progression_settings import progression_settings
-        from src.progression.combat_xp import fight_xp  # here, not at module top: phase_graph imports this module for fight_xp_triggers_phase
-
+        """This tick's update with the blows routed and every ended fight closed."""
         entity_updates: Dict[int, EntityUpdate] = dict(update.entity_updates)
-        routed: Dict[int, List["FightBlow"]] = {}
-        for e_id in sorted(update.entity_updates):
-            com = update.entity_updates[e_id].combat
-            if com is None or not com.fight_blows:
-                continue
-            for blow in com.fight_blows:
-                if blow.defender_id != e_id:
-                    continue  # a blow is carried on its defender's update only
-                for body_id in (blow.defender_id, blow.attacker_id):
-                    if not _dies_this_tick(entity_updates.get(body_id)):
-                        routed.setdefault(body_id, []).append(blow)
-
-        changed = False
-        for body_id in sorted(routed):
-            prior = entity_updates.get(body_id) or EntityUpdate(entity_id=body_id)
-            entity_updates[body_id] = replace(prior, fight_blows=prior.fight_blows + tuple(routed[body_id]))
-            changed = True
-
-        settings = None
-        tick = state.tick
+        routed = _route(update, entity_updates)
+        changed = bool(routed)
+        settings: Optional[ProgressionSettings] = None
         for body_id in sorted(state.entities):
             body = state.entities[body_id]
-            record = body.combat.fight_record
-            if record is None:
-                continue
-            upd = entity_updates.get(body_id)
-            if not _present(body) or _dies_this_tick(upd):
-                entity_updates[body_id] = replace(upd or EntityUpdate(entity_id=body_id), fight_record_clear=True)
-                changed = True
-                continue
-            if body_id in routed:
+            if body.combat.fight_record is None:
                 continue
             settings = settings or progression_settings()
-            quiet = tick - record.last_blow_tick >= settings.fight_quiet_ticks
-            all_gone = all(not _present(state.entities.get(o.opponent_id)) for o in record.opponents)
-            if not (quiet or all_gone):
-                continue
-            prior = upd or EntityUpdate(entity_id=body_id)
-            grant = fight_xp(record, settings)
-            transfers = list(prior.resource_transfers)
-            if grant.amount > 0:
-                transfers.append(ResourceTransferIntent(
-                    source_id=f"fight:{body_id}:{record.started_tick}", source_kind="COMBAT",
-                    transfer_kind=FIGHT_XP, xp_reward=grant.amount, is_group_required=False, xp_grant=grant))
-            entity_updates[body_id] = replace(prior, fight_record_clear=True, resource_transfers=transfers)
-            changed = True
-
+            closed = _close(body, entity_updates.get(body_id), body_id in routed, state, settings)
+            if closed is not None:
+                entity_updates[body_id] = closed
+                changed = True
         return replace(update, entity_updates=entity_updates) if changed else update

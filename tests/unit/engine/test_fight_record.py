@@ -14,7 +14,8 @@ import pytest
 from src.content.progression_settings import progression_settings
 from src.core.builder import V2EntityBuilder
 from src.core.dirty import DirtySet
-from src.core.state import AuthoritativeState, FightOpponent, FightRecord, RegionState
+from src.core.fight import FightOpponent, FightRecord
+from src.core.state import AuthoritativeState, RegionState
 from src.core.updates import CombatUpdate, EntityUpdate, FightBlow, ResourceTransferIntent, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher
@@ -277,16 +278,39 @@ def test_a_body_with_no_open_fight_has_main_s_canonical_shape_byte_for_byte():
     assert PROOF_DIGEST_SCHEME == "flat-sha256-v5"
 
 
+def _events(shaper, state, update):
+    # The shapers keep per-run class state (ProgressionShaper's plateau sets); each call starts from a fresh run, so two calls compare like with like.
+    if hasattr(type(shaper), "reset_run_state"):
+        type(shaper).reset_run_state()
+    return sorted((e.event_type, e.entity_id, repr(sorted((e.payload or {}).items()))) for e in shaper.shape(state, update, 100))
+
+
 def test_the_event_shapers_emit_nothing_new_for_a_routed_blow():
-    # B2: the attacker carries the blow on EntityUpdate.fight_blows only; the shapers read `combat`, so the events equal those of the same hit without any carrier.
+    # B2 (rpg-planner ruling ii): the attacker carries the blow on EntityUpdate.fight_blows only; no shaper reads it, and ProgressionShaper's plateau check
+    # skips an update holding nothing but fight bookkeeping, so the events equal those of the same hit without any carrier.
     from src.observability.event_shapers import CombatShaper, ProgressionShaper
     state = _state(_body(GOBLIN, "goblin"), _body(ORC, "orc"))
     routed = FightRecordPhase.resolve(state, StateUpdate(entity_updates={ORC: _hit(_blow())}))
+    assert routed.entity_updates[GOBLIN].fight_blows  # the attacker's own update exists, carrying only the blow
     bare_orc = routed.entity_updates[ORC]
     bare = StateUpdate(entity_updates={ORC: dataclasses.replace(bare_orc, fight_blows=(), combat=dataclasses.replace(bare_orc.combat, fight_blows=()))})
+    try:
+        for shaper in (CombatShaper(), ProgressionShaper()):
+            assert _events(shaper, state, routed) == _events(shaper, state, bare)
+    finally:
+        ProgressionShaper.reset_run_state()
 
-    def key(events):
-        return sorted((e.event_type, e.entity_id, repr(sorted((e.payload or {}).items()))) for e in events)
 
-    for shaper in (CombatShaper(), ProgressionShaper()):
-        assert key(shaper.shape(state, routed, 100)) == key(shaper.shape(state, bare, 100))
+def test_a_body_with_a_real_update_beside_its_blow_still_gets_the_plateau_check():
+    # The skip is only for a bookkeeping-only update: the same attacker with another change this tick is checked as on main (here: no XP for 100 ticks).
+    from src.observability.event_shapers import ProgressionShaper
+    state = _state(_body(GOBLIN, "goblin"), _body(ORC, "orc"))
+    moved = EntityUpdate(entity_id=GOBLIN, new_position=(2.0, 1.0))
+    routed = FightRecordPhase.resolve(state, StateUpdate(entity_updates={ORC: _hit(_blow()), GOBLIN: moved}))
+    assert routed.entity_updates[GOBLIN].fight_blows
+    try:
+        with_blow = _events(ProgressionShaper(), state, routed)
+        on_main = _events(ProgressionShaper(), state, StateUpdate(entity_updates={GOBLIN: moved}))
+        assert with_blow == on_main and any(t == "progression_plateau_detected" and e == GOBLIN for t, e, _ in with_blow)
+    finally:
+        ProgressionShaper.reset_run_state()

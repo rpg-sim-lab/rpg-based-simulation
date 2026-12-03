@@ -325,7 +325,9 @@ def test_wider_scope_numbers_pinned():
     # 402 -> 403 on 2026-11-30 (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON; owner #715 7271329042, ask m1close/spawn_tile_ceiling_raise_owner_ask.md 1c9d800a): +src/core/standable_tile.py (the one standable-tile test, moved out of src/engine/legality.py; one public function, no class, so it adds no unbound mechanism-shaped candidate); none removed
     # 403 -> 404 on 2026-12-02 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT; owner #1045 7334148935, ask m1close/slice0_scope_pin_owner_ask.md d8bb607d): +src/content/home_range.py
     # 404 -> 405 on 2026-12-03 (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7370574131): +src/content/progression_settings.py (the levelling values' accessor)
-    assert wider["scope_files"] == 405
+    # 405 -> 407 on 2026-12-03 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, owner #1045 7373111350 (C), from the check's own output): +src/progression/combat_xp.py, +src/engine/pipeline_phases/fight_record.py (both bound under `evolution`); unbound_files stays 277
+    # 407 -> 408 on 2026-12-03 (same ticket, owner #1045 7373276507): +src/core/fight.py (FightOpponent/FightRecord moved out of state.py, the src/core/pregnancy.py pattern; bound under `evolution`)
+    assert wider["scope_files"] == 408
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).

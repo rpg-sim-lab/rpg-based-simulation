@@ -26,6 +26,7 @@ from src.core.self_model import SelfModelBundle
 from src.core.cognition import CognitionModel
 from src.core.intent_result import IntentResult
 from src.core.pregnancy import PregnancyState
+from src.core.fight import FightRecord
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 from src.core.calendar import TICKS_PER_FANTASY_YEAR
 
@@ -420,39 +421,6 @@ class PlaceState:
 
 
 @dataclass(frozen=True, slots=True)
-class FightOpponent:
-    """One opponent in a body's open fight (FightRecord): its id, its level and species power band copied at the first blow between them (so a later level-up or death does
-    not change the grant), and the damage this body dealt to it and took from it in this fight."""
-    opponent_id: int
-    level: int
-    band: Optional[str]
-    dealt: int = 0
-    taken: int = 0
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {"opponent_id": self.opponent_id, "level": self.level, "band": self.band, "dealt": self.dealt, "taken": self.taken}
-
-
-@dataclass(frozen=True, slots=True)
-class FightRecord:
-    """A body's open fight (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; Durable State Rule).
-
-    Opened by the first damaging blow the body deals or takes, with the body's own level and band copied from that blow, so the whole grant is "as the fight was"; extended by
-    every later one (FightRecordPatch, from EntityUpdate.fight_blows), and ended by FightRecordPhase:
-    `fight_quiet_ticks` with no blow, or every opponent dead or gone, grants FIGHT_XP to a living body and clears the record in the same update; a dead body's record is cleared
-    with no grant. Opponents are kept in first-blow order (determinism; the grant counts the first `fight_xp_max_opponents`)."""
-    opponents: Tuple[FightOpponent, ...]
-    started_tick: int
-    last_blow_tick: int
-    own_level: int
-    own_band: Optional[str]
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {"opponents": [o.to_dict() for o in self.opponents], "started_tick": self.started_tick, "last_blow_tick": self.last_blow_tick,
-                "own_level": self.own_level, "own_band": self.own_band}
-
-
-@dataclass(frozen=True, slots=True)
 class CombatComponent:
     """State for authoritative combat resolution."""
     hp: int = 100
@@ -490,8 +458,7 @@ class CombatComponent:
     last_hit_attackers: Tuple[int, ...] = ()
     last_hit_damages: Tuple[int, ...] = ()
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
-    # The body's open fight, None when it is in none (FightRecord). Declared after _canonical_cache: a new slotted field is appended last, with its FIELD_RULES row (checkpoint_fields.py).
-    # Hashed only when set (to_canonical_dict), so the proof digest scheme is unchanged: a state with no open fight hashes as before.
+    # The open fight (src/core/fight.py), or None; appended after _canonical_cache with its FIELD_RULES row, and hashed only when set (the pregnancy precedent).
     fight_record: Optional[FightRecord] = None
 
     def to_canonical_dict(self) -> Dict[str, Any]:

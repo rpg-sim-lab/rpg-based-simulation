@@ -4,7 +4,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, List, Tuple, Dict, Any
 from dataclasses import replace, field
-from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate
+from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent
 import logging
 
 logger = logging.getLogger(__name__)
@@ -15,6 +15,7 @@ from src.core.lodging_rules import is_lodged
 from src.core.state import EquipSlot
 from src.engine.sleep_debt import is_weakened
 from src.engine.starvation import attack_scale
+from src.progression.combat_xp import kill_xp, power_band
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -43,8 +44,6 @@ def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int) -> Tuple[
     one FightBlow with both bodies' level and power band at the blow, or none when no damage landed."""
     if damage <= 0:
         return ()
-    from src.core.update_models.combat import FightBlow
-    from src.progression.combat_xp import power_band
     return (FightBlow(attacker_id=attacker.id, defender_id=defender.id, damage=int(damage), tick=tick,
                       attacker_level=attacker.identity.evolution_level, attacker_band=power_band(attacker),
                       defender_level=defender.identity.evolution_level, defender_band=power_band(defender)),)
@@ -53,8 +52,6 @@ def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int) -> Tuple[
 def _kill_transfer(killer: Any, victim: Any) -> Any:
     """The killer's KILL_REWARD XP transfer: kill_xp_bonus x factor(victim, killer), read from properties only (src/progression/combat_xp.py), with its terms.
     The transfer is emitted even at 0 XP (kill_xp_bonus 0, the data-only revert): the KILL_REWARD event stays, it carries no XP."""
-    from src.core.updates import ResourceTransferIntent
-    from src.progression.combat_xp import kill_xp
     grant = kill_xp(killer, victim)
     return ResourceTransferIntent(source_id=victim.id, source_kind="COMBAT", xp_reward=grant.amount, transfer_kind="KILL_REWARD",
                                   is_group_required=False, xp_grant=grant)

@@ -29,6 +29,7 @@ from src.engine.pipeline_phases.capacity_enforcement import CapacityEnforcementP
 from src.systems.world_systems.generator import EntityGenerator
 from src.engine.compactor import StateUpdateCompactor
 from src.engine.phase_graph import PhaseDependencyGraph
+from src.engine.pipeline_phases.fight_record import FightRecordPhase
 from src.engine.access_audit.hook import dispatch_phase
 
 logger = logging.getLogger(__name__)
@@ -372,10 +373,7 @@ class AuthoritativeApplyPipeline:
         update = run_phase("paid_information", update, lambda u: PaidInformationTransactionSystem.enforce(state, u))
 
 
-        # Levelling step 2 (fight XP, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): route this tick's blows to both bodies and
-        # close ended fights with a FIGHT_XP grant, before resource_transactions turns it into XP. Every tick: "fight_record" is not in PhaseDependencyGraph.PHASES, so it is
-        # never dirty-gated, and it runs even on a tick whose dirty state gates resource_transactions off (its transfer then waits in the update like any other).
-        from src.engine.pipeline_phases.fight_record import FightRecordPhase
+        # Fight XP (levelling step 2): route blows and close ended fights every tick (ungated), before resource_transactions; see fight_record.py.
         update = run_phase("fight_record", update, lambda u: FightRecordPhase.resolve(state, u))
 
         update = run_phase("resource_transactions", update, lambda u: AuthoritativeApplyPipeline._resolve_resource_transactions(state, grant_beds(state, u, terms=service_terms("REST")), cadence))  # F3: a bed is granted before its service is delivered

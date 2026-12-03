@@ -53,9 +53,13 @@ def _round_grant(total: float) -> int:
     return max(1, math.floor(total + 0.5))
 
 
-def _term(opponent_id: int, opp_level: int, opp_band: Optional[str], own_level: int, own_band: Optional[str], base: int, s: ProgressionSettings) -> XpGrantTerm:
-    return XpGrantTerm(opponent_id=opponent_id, opponent_level=opp_level, opponent_band=opp_band,
-                       level_factor=level_factor(opp_level, own_level, s), band_factor=band_factor(opp_band, own_band, s), base=base)
+Side = Tuple[int, Optional[str]]
+"""A body as the factor reads it: (level, power band)."""
+
+
+def _term(opponent_id: int, opp: Side, own: Side, base: int, s: ProgressionSettings) -> XpGrantTerm:
+    return XpGrantTerm(opponent_id=opponent_id, opponent_level=opp[0], opponent_band=opp[1],
+                       level_factor=level_factor(opp[0], own[0], s), band_factor=band_factor(opp[1], own[1], s), base=base)
 
 
 def _grant(kind: str, terms: Tuple[XpGrantTerm, ...]) -> XpGrant:
@@ -65,7 +69,7 @@ def _grant(kind: str, terms: Tuple[XpGrantTerm, ...]) -> XpGrant:
 def kill_xp(killer: Any, victim: Any, s: Optional[ProgressionSettings] = None) -> XpGrant:
     """The killer's kill bonus: kill_xp_bonus x factor(victim, killer), read from both bodies at the blow."""
     s = s or progression_settings()
-    term = _term(victim.id, victim.identity.evolution_level, power_band(victim), killer.identity.evolution_level, power_band(killer), s.kill_xp_bonus, s)
+    term = _term(victim.id, (victim.identity.evolution_level, power_band(victim)), (killer.identity.evolution_level, power_band(killer)), s.kill_xp_bonus, s)
     return _grant(KILL, (term,))
 
 
@@ -74,4 +78,5 @@ def fight_xp(record: Any, s: Optional[ProgressionSettings] = None) -> XpGrant:
     record's snapshot from the first blow (FightOpponent for each opponent, FightRecord.own_level/own_band for the body), so the grant is "as the fight was"; rounded once."""
     s = s or progression_settings()
     counted = tuple(record.opponents)[: s.fight_xp_max_opponents]
-    return _grant(FIGHT, tuple(_term(o.opponent_id, o.level, o.band, record.own_level, record.own_band, s.fight_xp_base, s) for o in counted))
+    own = (record.own_level, record.own_band)
+    return _grant(FIGHT, tuple(_term(o.opponent_id, (o.level, o.band), own, s.fight_xp_base, s) for o in counted))
