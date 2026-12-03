@@ -97,6 +97,8 @@ level_factor_max, fight_xp_max_opponents, and every level-up gain (ap, hp, attri
    the last tick). 640 sits inside level 3's band (382 to 900) and far below level 5 (1701). New values: fight_xp_base = max(1, round(5 x k)),
    kill_xp_bonus = 2 x fight_xp_base. Levels feed back (+20 HP per level), so the next iteration re-applies the same rule to its own numbers.
    **Under (c):** k = 120 / (median over judged cells of the active fighter's combat XP granted by t2400), the same rounding.
+   **Ruling at I1 (rpg-planner):** k scales the CURRENT fight_xp_base: the next value is round(current fight_xp_base x k), not round(5 x k); the 5 above was
+   I0's base. (I2 = round(25 x 1.633) = 41, kill 82.)
 3. **Only if B4 fails while B1-B3 pass:** move weight from the kill to the fight: kill_xp_bonus = 1.5 x fight_xp_base, then 1 x.
 4. **Only if B3 fails in some cells while B2 fails in others** (cells spread wider than one scale can fit): stop and report. Under D1 (a) no curve key moves.
 
