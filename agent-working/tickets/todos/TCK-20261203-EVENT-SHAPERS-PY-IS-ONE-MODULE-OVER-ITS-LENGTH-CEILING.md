@@ -33,7 +33,7 @@ Filed by rpg-planner as the retiring ticket for code-health ceiling raises taken
 Split src/observability/event_shapers.py into one module per shaper family, and move ProgressionShaper's per-entity eligibility guards into one helper.
 
 Rows this ticket retires (as measured in step 2):
-- src/observability/event_shapers.py module-length.
+- (module-length is retired by the existing TCK-20261117-SPLIT-EVENT-SHAPERS-BELOW-ITS-LINE-CEILINGS, which the ceiling row cites; not this ticket.)
 - src/observability/event_shapers.py ProgressionShaper.shape complexipy.
 
 ## Out of Scope
