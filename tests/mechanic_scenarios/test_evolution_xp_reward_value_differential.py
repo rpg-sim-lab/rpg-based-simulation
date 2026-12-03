@@ -120,24 +120,25 @@ def _run_arm(*, orc_evolution_level: int, orc_evolution_points: int):
 
 def test_baseline_kill_grants_the_documented_level_1_xp_reward():
     """Baseline arm: orc at evolution_level=1 (the default). The kill must actually happen (orc
-    dead), and the goblin's evolution_points must land at exactly 10 -- matching `evolution`'s own
-    already-verified MONSTER xp_multiplier=10 formula (src/engine/combat_rewards.py)."""
+    dead), and the goblin's evolution_points must land at exactly 23 -- kill_xp_bonus 10 x level ratio 1 x
+    power-band ratio large/small 2.25 = 22.5, rounded half up (src/progression/combat_xp.py::kill_xp; levelling step 2,
+    owner #1045 7373111350 A)."""
     goblin_after, orc_after = _run_arm(orc_evolution_level=1, orc_evolution_points=0)
 
     assert orc_after.combat.alive is False, (
         "scenario reach check: expected the staged one-hit kill (orc hp=1) to actually resolve as "
         "a kill this tick -- if it didn't, no arm below is testing a real XP reward at all."
     )
-    assert goblin_after.identity.evolution_points == 10, (
-        f"evolution/xp_leveling mechanic baseline: expected exactly 10 XP (level-1 orc, "
-        f"MONSTER xp_multiplier=10), got {goblin_after.identity.evolution_points}."
+    assert goblin_after.identity.evolution_points == 23, (
+        f"evolution/xp_leveling mechanic baseline: expected exactly 23 XP (level-1 orc killed by a level-1 goblin, "
+        f"10 x 1 x 2.25 = 22.5 -> 23), got {goblin_after.identity.evolution_points}."
     )
 
 
-def test_defender_evolution_level_scales_the_xp_reward_proportionally():
-    """Positive control: varying ONLY the defender's evolution_level (1 -> 5) must scale the
-    XP reward proportionally (10 -> 50), proving the mechanism's own input has real purchase on
-    the outcome -- not just that the mechanism runs."""
+def test_defender_evolution_level_scales_the_xp_reward_up_to_the_clamp():
+    """Positive control: varying ONLY the defender's evolution_level (1 -> 5) must raise the
+    XP reward up to the level-ratio clamp (23 -> 68: 10 x min(5/1, 3.0) x 2.25 = 67.5 -> 68), proving the
+    mechanism's own input has real purchase on the outcome -- not just that the mechanism runs."""
     baseline_goblin, baseline_orc = _run_arm(orc_evolution_level=1, orc_evolution_points=0)
     varied_goblin, varied_orc = _run_arm(orc_evolution_level=5, orc_evolution_points=0)
 
@@ -145,14 +146,13 @@ def test_defender_evolution_level_scales_the_xp_reward_proportionally():
         "scenario reach check: both arms must resolve the same real kill for this comparison to "
         "be meaningful."
     )
-    assert varied_goblin.identity.evolution_points == 50, (
-        f"evolution/xp_leveling mechanic: expected orc evolution_level=5 to grant exactly 50 XP "
-        f"(5 * MONSTER xp_multiplier=10), got {varied_goblin.identity.evolution_points}."
+    assert varied_goblin.identity.evolution_points == 68, (
+        f"evolution/xp_leveling mechanic: expected orc evolution_level=5 to grant exactly 68 XP "
+        f"(10 x min(5, 3.0) x 2.25 = 67.5 -> 68), got {varied_goblin.identity.evolution_points}."
     )
-    assert varied_goblin.identity.evolution_points == baseline_goblin.identity.evolution_points * 5, (
-        "evolution/xp_leveling mechanic: expected the XP reward to scale exactly proportionally "
-        f"with defender evolution_level (baseline {baseline_goblin.identity.evolution_points}, "
-        f"5x level got {varied_goblin.identity.evolution_points})."
+    assert varied_goblin.identity.evolution_points > baseline_goblin.identity.evolution_points, (
+        "evolution/xp_leveling mechanic: expected the XP reward to rise with defender evolution_level "
+        f"(baseline {baseline_goblin.identity.evolution_points}, 5x level got {varied_goblin.identity.evolution_points})."
     )
 
 

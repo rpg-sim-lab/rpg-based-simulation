@@ -171,6 +171,20 @@
   event_types: []
   notes: "TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON added this field (the #996 rework: a subject's navigation experience memory; reviews, upserts and evictions, written only by its strategic consume step). No observability event exists for it, a real, disclosed gap in the pattern of ENTITY-015/ENTITY-021/ENTITY-022. The memory is visible through the entity detail presenter (`navigation_experiences`) and counted by `NavigationExperienceCounts` (observability only). Wiring a navigation-experience event is out of this ticket's scope."
 
+- id: ENTITY-024
+  mutation_source: "EntityUpdate.fight_blows (Tuple[FightBlow, ...])"
+  status: silent
+  evidence: "grep -rn \"fight_blows\\|fight_record\" src/observability/ -- the only match is src/observability/event_shapers.py (the plateau check that ignores bookkeeping-only updates); no event reads or emits on them. Routed by src/engine/pipeline_phases/fight_record.py::FightRecordPhase (from the defender's CombatUpdate.fight_blows, written at the resolve sites in src/engine/combat.py) and applied by FightRecordPatch to entity.combat.fight_record."
+  event_types: []
+  notes: "TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES (levelling step 2) added this field: the per-fight participation record's blows (opponent, dealt, taken). The ledger's vocabulary has no 'internal' value, so this is silent: the record's own updates have no event. The blows themselves are observed through the defender's CombatUpdate as combat_damage (ENTITY-003), and the record's purpose surfaces when the fight closes as a FIGHT_XP xp_granted event on the IdentityUpdate path. A fight-record event is out of this ticket's scope."
+
+- id: ENTITY-025
+  mutation_source: "EntityUpdate.fight_record_clear"
+  status: silent
+  evidence: "grep -rn \"fight_blows\\|fight_record\" src/observability/ -- only src/observability/event_shapers.py (the plateau check). Set by src/engine/pipeline_phases/fight_record.py::FightRecordPhase when a fight closes (quiet or every opponent gone, with a FIGHT_XP transfer when the grant is above 0) or the body dies; FightRecordPatch clears entity.combat.fight_record."
+  event_types: []
+  notes: "TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES added this field. The clear itself has no event (silent; the vocabulary has no 'internal' value). A close that pays XP is visible as the FIGHT_XP xp_granted event from the grant's IdentityUpdate; a clear on death pays nothing and its death is observed as entity_killed / entity death events (ENTITY-003). A fight-closed event is out of this ticket's scope."
+
 # Excluded from this audit (docs/core/update_intents.md's own framing):
 # - EntityUpdate.intent_results: explicitly non-durable feedback, "not applied to durable state."
 # - EntityUpdate.property_updates: generic catch-all, too broad to classify as observed/silent.

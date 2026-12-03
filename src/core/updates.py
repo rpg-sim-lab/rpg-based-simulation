@@ -41,12 +41,17 @@ from src.core.update_models.combat import (  # noqa: F401  (re-exported)
     CombatIntent,
     CombatUpdate,
     EquipmentUpdate,
+    FightBlow,
     StaminaUpdate,
     WoundUpdate,
 )
 from src.core.update_models.inventory import InventoryUpdate, ItemInstanceUpdate
 from src.core.update_models.quests import QuestUpdate
-from src.core.update_models.resources import ResourceTransferIntent
+from src.core.update_models.resources import (  # noqa: F401  (XpGrant, XpGrantTerm re-exported)
+    ResourceTransferIntent,
+    XpGrant,
+    XpGrantTerm,
+)
 from src.core.update_models.social import RejectionEvent, SocialBondUpdate, SocialUpdate  # noqa: F401  (re-exported)
 from src.core.update_models.strategic import StrategicUpdate  # noqa: F401  (re-exported)
 from src.core.update_models.world import (  # noqa: F401  (re-exported)
@@ -297,12 +302,21 @@ class EntityUpdate:
     # construction, regardless of whether InformationIntentExecutionPhase runs.
     pending_action_intent: Optional[ActionIntent] = None
     navigation_experience: Optional[NavigationExperienceUpdate] = None  # the #996 rework: the subject's navigation experience memory update (reviews, upserts, evictions), written ONLY by its strategic consume step; applied by NavigationExperiencePatch
+    # Fight XP (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): the blows this body dealt or took this tick, routed by FightRecordPhase to
+    # both bodies (concatenated in merge), and the end of its record (a grant or a death). Written to CombatComponent.fight_record by FightRecordPatch only; marks no dirty set
+    # (nothing but FightRecordPhase reads the record). Stripped from raw workers (TrustBoundaryPhase).
+    fight_blows: Tuple[FightBlow, ...] = ()
+    fight_record_clear: bool = False
+
+    def has_fight_bookkeeping(self) -> bool:
+        """It carries fight-record bookkeeping (blows routed by FightRecordPhase, or the record's end), read by FightRecordPatch only."""
+        return bool(self.fight_blows) or self.fight_record_clear
 
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
                 not self.moved_this_tick and self.readiness_delta == 0.0 and 
                 self.active is None and (self.interaction is None or self.interaction.is_noop()) and 
-                not self.resource_transfers and (self.identity is None or self.identity.is_noop()) and 
+                not self.resource_transfers and not self.has_fight_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
                 (self.attributes is None or self.attributes.is_noop()) and 
                 (self.inventory is None or self.inventory.is_noop()) and 
                 (self.strategic is None or self.strategic.is_noop()) and 
@@ -338,6 +352,7 @@ class EntityUpdate:
         if other.active is not None: changes["active"] = other.active
         if other.interaction: changes["interaction"] = self.interaction.merge(other.interaction) if self.interaction else other.interaction
         if other.resource_transfers: changes["resource_transfers"] = self.resource_transfers + other.resource_transfers
+        if other.has_fight_bookkeeping(): changes.update(fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear)
         if other.identity: changes["identity"] = self.identity.merge(other.identity) if self.identity else other.identity
         if other.attributes: changes["attributes"] = self.attributes.merge(other.attributes) if self.attributes else other.attributes
         if other.inventory: changes["inventory"] = self.inventory.merge(other.inventory) if self.inventory else other.inventory

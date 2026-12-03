@@ -23,8 +23,8 @@ from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, IdentityUpdate, StateUpdate
 from src.engine.combat import CombatResolutionSystem
-from src.engine.combat_rewards import CombatRewardClassificationService
 from src.engine.evolution import EvolutionSystem
+from src.progression.combat_xp import kill_xp
 from src.progression.leveling import LevelingService
 
 REAL = Path("data/content")
@@ -59,8 +59,9 @@ def changed(catalog, monkeypatch):
     values = _record(catalog).model_dump()
     values.update(
         xp_curve_base=200, xp_curve_exponent=1.5, xp_required_at_level_zero=7,
-        kill_xp_per_victim_level={"monster_kill": 11, "hero_kill": 21, "none": 1, "hostile_creature": 12},
-        kill_transfer_xp_per_victim_level=13, ap_per_level=7, milestone_every_levels=2, milestone_ap=3,
+        # levelling step 2 (owner #1045 7373111350 B): the retired kill keys give way to the combat XP keys
+        fight_xp_base=6, fight_quiet_ticks=31, fight_xp_max_opponents=2, kill_xp_bonus=13, level_factor_min=0.5, level_factor_max=4.0,
+        band_weight={"small": 1.0, "medium": 2.0, "large": 4.0}, band_factor_min=0.2, band_factor_max=4.0, ap_per_level=7, milestone_every_levels=2, milestone_ap=3,
         attribute_gain_per_level={"vitality": 6, "strength": 4, "endurance": 9}, hp_per_level=17,
         skill_unlocks={2: ["changed_skill"]},
     )
@@ -75,8 +76,9 @@ def test_the_data_values_equal_todays_literals(catalog):
     # combat.py:472/537 (x 10); evolution.py:96 (AP 5), :99-100 (+5 at every 5th level), :109-111 (5/5/2 x aptitude), :114 (HP +20).
     s = progression_settings(catalog)
     assert (s.xp_curve_base, s.xp_curve_exponent, s.xp_required_at_level_zero) == (100, 1.5, 100)
-    assert dict(s.kill_xp_per_victim_level) == {"monster_kill": 10, "hero_kill": 20, "none": 0, "hostile_creature": 10}
-    assert s.kill_transfer_xp_per_victim_level == 10
+    # levelling step 2 (owner #1045 7373111350 B): the combat XP keys' first-guess values replace the retired kill keys
+    assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (5, 30, 3, 10)
+    assert dict(s.band_weight) == {"small": 1.0, "medium": 1.5, "large": 2.25}
     assert s.ap_per_level == 5
     assert (s.milestone_every_levels, s.milestone_ap) == (5, 5)
     assert dict(s.attribute_gain_per_level) == {"vitality": 5, "strength": 5, "endurance": 2}
@@ -99,9 +101,9 @@ def test_a_mock_catalog_raises_instead_of_reading_a_mock_value():
 
 @pytest.mark.parametrize("bad", [
     {"xp_curve_base": None}, {"xp_curve_base": 0}, {"xp_curve_exponent": 0.0}, {"ap_per_level": -1}, {"hp_per_level": 2.5},
-    {"kill_xp_per_victim_level": {"monster_kill": 10, "hero_kill": 20, "none": 0}},
-    {"kill_xp_per_victim_level": {"monster_kill": 10, "hero_kill": 20, "none": 0, "hostile_creature": 10, "dragon_kill": 1}},
-    {"kill_xp_per_victim_level": {"monster_kill": -1, "hero_kill": 20, "none": 0, "hostile_creature": 10}},
+    {"band_weight": {"small": 1.0, "medium": 1.5}},
+    {"band_weight": {"small": 1.0, "medium": -1.5, "large": 2.25}},
+    {"level_factor_min": 3.5, "level_factor_max": 3.0},
     {"attribute_gain_per_level": {"vitality": 5, "strength": 5}},
     {"attribute_gain_per_level": {"vitality": 5, "strength": -5, "endurance": 2}},
     {"skill_unlocks": {0: ["power_strike"]}}, {"skill_unlocks": {2: [""]}},
@@ -181,19 +183,17 @@ def test_evolution_follows_the_record(changed):
     assert monster.combat.hp_delta == 2 * 17
 
 
-def test_the_reward_classification_follows_the_record(changed):
-    assert CombatRewardClassificationService.classify(EntityRole.MONSTER).xp_multiplier == 11
-    assert CombatRewardClassificationService.classify(EntityRole.HERO).xp_multiplier == 21
-    assert CombatRewardClassificationService.classify(EntityRole.GUARD).xp_multiplier == 1
-    attacker = _body(1, role=EntityRole.HERO, faction=Faction.HERO_GUILD)
-    defender = _body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, x=1.0)
-    state = AuthoritativeState(tick=0, seed=1, entities={1: attacker, 2: defender})
-    hostile = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)
-    assert hostile.source == "relation_projection"
-    assert hostile.xp_multiplier == 12
+def test_the_kill_bonus_follows_the_record(changed):
+    # levelling step 2 (owner #1045 7373111350 B; replaces "the reward classification follows the record", whose XP multiplier is gone):
+    # kill_xp reads kill_xp_bonus, the level clamp and the band weights from the record.
+    goblin = _body(1, role=EntityRole.HERO, faction=Faction.HERO_GUILD)
+    assert kill_xp(goblin, _body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, level=5)).amount == 13 * 4   # min(5/1, 4.0) x small/small
+    orc = V2EntityBuilder(3).kind("orc").identity(evolution_level=1).location(1.0, 0.0).build()
+    assert kill_xp(goblin, orc).amount == 13 * 4                                                                         # level 1 x large/small 4.0
 
 
 def test_the_kill_transfer_follows_the_record(changed):
+    # levelling step 2 (owner #1045 7373111350 B): 39 is now kill_xp_bonus 13 x min(3/1, 4.0) x goblin/goblin 1, in place of the retired per-victim-level key
     attacker = _body(1, role=EntityRole.HERO, faction=Faction.HERO_GUILD)
     defender = _body(2, role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, level=3, hp=1, x=1.0)
     state = AuthoritativeState(tick=1, seed=1, entities={1: attacker, 2: defender})

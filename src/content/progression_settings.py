@@ -1,4 +1,5 @@
-"""The levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, levelling step 1; owner #1045 7367991071): the one-record catalog family
+"""The levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, levelling step 1; the combat XP keys since step 2,
+TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071): the one-record catalog family
 ``data/content/progression/progression_settings.yaml`` (``ProgressionSettingsDefinition``).
 
 It is a catalog family like ``perception_settings.yaml``, so its values are part of the catalog fingerprint, the run's identity. The values are read from the WARMED catalog (loaded once,
@@ -28,8 +29,15 @@ class ProgressionSettings:
     xp_curve_base: int
     xp_curve_exponent: float
     xp_required_at_level_zero: int
-    kill_xp_per_victim_level: Mapping[str, int]
-    kill_transfer_xp_per_victim_level: int
+    fight_xp_base: int
+    fight_quiet_ticks: int
+    fight_xp_max_opponents: int
+    kill_xp_bonus: int
+    level_factor_min: float
+    level_factor_max: float
+    band_weight: Mapping[str, float]
+    band_factor_min: float
+    band_factor_max: float
     ap_per_level: int
     milestone_every_levels: int
     milestone_ap: int
@@ -49,8 +57,15 @@ def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
         xp_curve_base=record.xp_curve_base,
         xp_curve_exponent=record.xp_curve_exponent,
         xp_required_at_level_zero=record.xp_required_at_level_zero,
-        kill_xp_per_victim_level=MappingProxyType(dict(record.kill_xp_per_victim_level)),
-        kill_transfer_xp_per_victim_level=record.kill_transfer_xp_per_victim_level,
+        fight_xp_base=record.fight_xp_base,
+        fight_quiet_ticks=record.fight_quiet_ticks,
+        fight_xp_max_opponents=record.fight_xp_max_opponents,
+        kill_xp_bonus=record.kill_xp_bonus,
+        level_factor_min=record.level_factor_min,
+        level_factor_max=record.level_factor_max,
+        band_weight=MappingProxyType(dict(record.band_weight)),
+        band_factor_min=record.band_factor_min,
+        band_factor_max=record.band_factor_max,
         ap_per_level=record.ap_per_level,
         milestone_every_levels=record.milestone_every_levels,
         milestone_ap=record.milestone_ap,

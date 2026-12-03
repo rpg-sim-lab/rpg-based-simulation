@@ -56,6 +56,11 @@ eventually stops or remains negligible.
   Scored as revealing a confirmed gap against PROG-05's own "must declare, never accidentally
   unlimited" requirement, not against a rule that merely permits either shape.
 
+  > **Update 2026-12-03 (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, divergence 2.260):**
+  > the combat-XP formula quoted above is retired. Kill XP is now `kill_xp(killer, victim)`: kill_xp_bonus × a clamped level ratio (victim/killer) × a clamped
+  > power-band ratio, so a trivial opponent (lower level or band) pays less, down to the clamp, and a survived fight pays fight XP by the same factor. There is
+  > still no repeat-count adjustment: repeatedly defeating the same opponent pays the same each time, so the declared-stance gap this finding names is unchanged.
+
 ## CP-S03 — Failure teaches
 
 An entity attempts a difficult action, fails, gains information/experience, and later capability

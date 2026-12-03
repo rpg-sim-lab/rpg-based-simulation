@@ -149,6 +149,11 @@ bound that the implementation does not have, not a Rule Catalog finding about re
 behavior violating a target semantic — flagged so a future reader is not misled by the doc's
 own claim.
 
+> **Update 2026-12-03 (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, divergence 2.260):**
+> the combat-XP formula quoted above is retired. Kill XP is now `kill_xp(killer, victim)`: kill_xp_bonus × a clamped level ratio (victim/killer) × a clamped
+> power-band ratio, so a trivial opponent (lower level or band) pays less, down to the clamp, and a survived fight pays fight XP by the same factor. There is
+> still no repeat-count adjustment: repeatedly defeating the same opponent pays the same each time, so the declared-stance gap this finding names is unchanged.
+
 **Scenarios:** [CP-S02](../scenarios/capability-progression-batch-07.md#cp-s02) (repetition
 without learning), [CP-S10](../scenarios/capability-progression-batch-07.md#cp-s10) (combat
 does not guarantee progression, counter-adjacent).
