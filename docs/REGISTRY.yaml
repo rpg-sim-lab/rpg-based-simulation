@@ -8007,6 +8007,41 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
+  ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
+  title: A body gains XP for surviving a fight, and kill XP reads properties, not
+    roles
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-03'
+  related_code_areas:
+  - src/engine/combat.py (the grant sites :197, :284, :380, :472, :537); src/engine/combat_rewards.py;
+    src/engine/evolution.py; src/progression/leveling.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/plan.md
+  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/test_plan.md
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA.md
+  ticket_id: TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA
+  title: The XP curve, the kill grants and the level-up gains live in data/, with
+    no behaviour change
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas:
+  - src/progression/leveling.py; src/engine/evolution.py; src/engine/combat_rewards.py;
+    src/engine/combat.py; src/content/ (new settings module); data/content/ (new record).
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/investigation.md
+  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/plan.md
+  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/test_plan.md
+  tags:
+  - progression
+  - content
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
   ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
   title: A body gains XP for surviving a fight, and kill XP reads properties, not
@@ -8017,6 +8052,104 @@
   related_code_areas:
   - src/engine/combat.py (the grant sites :197, :284, :380, :472, :537); src/engine/combat_rewards.py;
     src/engine/evolution.py; src/progression/leveling.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/plan.md
+  - agent-working/stored_artifacts/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES/test_plan.md
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-A-MULTI-ATTACK-KILL-TRACES-THE-LAST-ATTACKERS-REWARD-CLASS-BUT-PAYS-THE-FIRST.md
+  ticket_id: TCK-20261203-A-MULTI-ATTACK-KILL-TRACES-THE-LAST-ATTACKERS-REWARD-CLASS-BUT-PAYS-THE-FIRST
+  title: A multi-attack kill traces the last attacker's reward class but pays the
+    first attacker
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-03'
+  related_code_areas:
+  - src/engine/combat.py (resolve_multi_attack); src/engine/movement.py
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-ENTITYUPDATE-AND-COMBATUPDATE-MERGE-AND-IS-NOOP-ARE-HAND-WRITTEN-FIELD-CHAINS.md
+  ticket_id: TCK-20261203-ENTITYUPDATE-AND-COMBATUPDATE-MERGE-AND-IS-NOOP-ARE-HAND-WRITTEN-FIELD-CHAINS
+  title: EntityUpdate and CombatUpdate merge and is_noop are hand-written per-field
+    chains, so every new field adds complexity
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-EVENT-SHAPERS-PY-IS-ONE-MODULE-OVER-ITS-LENGTH-CEILING.md
+  ticket_id: TCK-20261203-EVENT-SHAPERS-PY-IS-ONE-MODULE-OVER-ITS-LENGTH-CEILING
+  title: event_shapers.py is one module over its length ceiling, and ProgressionShaper.shape
+    keeps growing guards
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE.md
+  ticket_id: TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE
+  title: Kill gold still reads the victim's role, and the AOE gold multiplier is hard-coded
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas:
+  - src/engine/combat_rewards.py; src/engine/combat.py.
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE.md
+  ticket_id: TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
+  title: 'Level-up gains still branch on the HERO role: a hero gets AP, and every
+    other body gets attributes'
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas:
+  - src/engine/evolution.py; src/progression/leveling.py.
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-PATCHES-PY-IS-TOO-LONG-FOR-A-NEW-PATCH-CLASS-AND-THE-FIGHT-PATCH-IMPORT-IS-A-CYCLE.md
+  ticket_id: TCK-20261203-PATCHES-PY-IS-TOO-LONG-FOR-A-NEW-PATCH-CLASS-AND-THE-FIGHT-PATCH-IMPORT-IS-A-CYCLE
+  title: patches.py is too long to take a new patch class, so the fight-record patch
+    is imported lazily through a cycle
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS.md
+  ticket_id: TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS
+  title: state.py, the apply pipeline's refine and the trust strip are over their
+    length ceilings
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-THE-PLATEAU-EXTRACTOR-REPORTS-NO-XP-ON-THE-TICK-AFTER-A-KILL-GRANTED-XP.md
+  ticket_id: TCK-20261203-THE-PLATEAU-EXTRACTOR-REPORTS-NO-XP-ON-THE-TICK-AFTER-A-KILL-GRANTED-XP
+  title: The plateau extractor reports 'no XP for 194 ticks' on the tick right after
+    a kill granted XP
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-03'
+  related_code_areas:
+  - src/observability/ (the extractor and/or ProgressionShaper plateau tracking)
   artifact_files: []
   tags:
   - progression
@@ -8031,7 +8164,10 @@
   related_code_areas:
   - src/progression/leveling.py; src/engine/evolution.py; src/engine/combat_rewards.py;
     src/engine/combat.py; src/content/ (new settings module); data/content/ (new record).
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/investigation.md
+  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/plan.md
+  - agent-working/stored_artifacts/TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA/test_plan.md
   tags:
   - progression
   - content
