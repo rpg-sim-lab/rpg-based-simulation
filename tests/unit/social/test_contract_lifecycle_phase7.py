@@ -143,6 +143,26 @@ def test_reap_expired_recruitment_offer_sets_retry_cooldown():
     assert ent_upd.identity.cooldown_updates["cooperation_offer_retry"] == current_tick + COOPERATION_OFFER_COOLDOWN_TICKS
 
 
+def test_reaping_an_expired_recruitment_offer_keeps_the_tick_s_identity_update():
+    """The reaper adds its cooldown to the body's identity update for the tick; it does not replace it (owner #1045 7376151015, the AC 6 lost-XP cause:
+    an XP grant, a level set and an existing cooldown on the same tick were thrown away; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES)."""
+    from src.core.updates import EntityUpdate, IdentityUpdate, StateUpdate
+    from src.systems.social_systems.contracts import COOPERATION_OFFER_COOLDOWN_TICKS
+
+    entity = create_mock_entity(1)
+    contract = ContractService.create_recruitment_contract("c_expired_recruit", source_id=1, target_id=99, tick=100)
+    entity = replace(entity, strategic=replace(entity.strategic, contracts={contract.id: contract}))
+    current_tick = 111
+    state = AuthoritativeState(entities={1: entity}, tick=current_tick, seed=42)
+    earlier = IdentityUpdate(evolution_points_delta=7, evolution_level_set=2, cooldown_updates={"other_cooldown": 140})
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, identity=earlier)})
+
+    identity = ContractService.reap_expired_offers(state, update).entity_updates[1].identity
+
+    assert (identity.evolution_points_delta, identity.evolution_level_set) == (7, 2)
+    assert identity.cooldown_updates == {"other_cooldown": 140, "cooperation_offer_retry": current_tick + COOPERATION_OFFER_COOLDOWN_TICKS}
+
+
 def test_reap_expired_loan_offer_does_not_set_cooperation_cooldown():
     """
     Verify that reaping an expired LOAN offer still removes the contract but
