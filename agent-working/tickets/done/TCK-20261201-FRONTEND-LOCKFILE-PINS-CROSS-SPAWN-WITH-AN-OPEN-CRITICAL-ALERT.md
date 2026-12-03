@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: frontend
 authority: P1
 audience: agent
 ticket_id: TCK-20261201-FRONTEND-LOCKFILE-PINS-CROSS-SPAWN-WITH-AN-OPEN-CRITICAL-ALERT
-phase: open
+phase: done
 date: 2026-12-01
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The frontend lockfile pins cross-spawn 7.0.6 (critical alert #253) and minimatch 11.0.5 (high alert #257)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -49,7 +49,7 @@ Filed by rpg-planner on 2026-12-01 on the owner's answer "file tickets now" (#71
 - Any other dependency, package.json ranges other than the minimatch override, src/, the website lockfile, venv-sync2 (frozen by #715 7299932380; npm only here).
 
 ## Acceptance Criteria
-- No cross-spawn < 7.1.1 and no minimatch < 11.0.7 in frontend/package-lock.json; vitest, build and lint pass locally; CI green; alerts #253 and #257 closed.
+- No cross-spawn < 7.1.1 and no minimatch < 11.0.7 in frontend/package-lock.json; vitest and build pass locally; lint findings unchanged from main (pre-existing red, TCK-20261124-FRONTEND-LINT-IS-RED-ON-MAIN-AND-CI-DOES-NOT-RUN-IT) (planner ruling 2026-12-03); CI green; alerts #253 and #257 closed.
 
 ## Related Tickets
 - TCK-20261025-FRONTEND-LOCKFILE-SECURITY-REFRESH, TCK-20261109-FRONTEND-LINT-TOOLING-PULLS-A-MINIMATCH-OPEN-TO-GLOB-DOS (the same shape, done)
@@ -70,6 +70,10 @@ None.
 ## Durable state, lifecycle and clocks
 - None.
 
+## Implementation Notes
+- Lock splice (planner ruling 2026-12-03: accepted). `npm update cross-spawn minimatch --package-lock-only` with the local npm 11.6.1 on node v24.10.0 resolved cross-spawn 7.1.2 and minimatch 11.0.10, and also rewrote about 40 unrelated entries that no version change explains: `libc` dropped on 15 native bindings (rolldown, tailwind oxide, lightningcss linux gnu/musl), `peer` flags flipped on about 25 packages, and two `@emnapi` entries under `@tailwindcss/oxide-wasm32-wasi` removed. That is metadata from a different npm writer than the one that wrote main's lock; dropping `libc` could make installs fetch both gnu and musl bindings. So only npm's resolved `node_modules/cross-spawn` and `node_modules/minimatch` entries were copied by script onto main's lock (the planner checked them equal field for field to npm's output). npm ci accepts the result. npm's full output is kept outside the repo: /mnt/data2/rpg-measure/frontend_bump/lock_npm_update_full.json.
+- Lint (planner ruling): `npm run lint` is red with 17 errors and 4 warnings, byte-identical findings on main's package.json and lock; already ticketed as TCK-20261124-FRONTEND-LINT-IS-RED-ON-MAIN-AND-CI-DOES-NOT-RUN-IT.
+
 ## Problem
 Two dev-only transitive packages in the frontend lockfile (eslint's) have open alerts: cross-spawn (critical) and minimatch (high).
 
@@ -78,3 +82,13 @@ Raise the minimatch override to ^11.0.7, then `npm update cross-spawn minimatch 
 
 ## Revert Path
 Revert the lockfile and package.json change (one commit).
+
+## Test Summary
+Executed on branch frontend-lockfile-fixes-cross-spawn-and-minimatch (off 848448ed3), under systemd-run MemoryMax=3G, outputs in /mnt/data2/rpg-measure/frontend_bump/: `npm ci` rc 0 (found 0 vulnerabilities); `npx vitest run` rc 0 (31 files, 369 tests passed); `npm run build` rc 0; `npm ls cross-spawn minimatch` shows only cross-spawn 7.1.2 and minimatch 11.0.10; `npm audit` found 0 vulnerabilities; `npm run lint` rc 1 with 17 errors and 4 warnings, findings byte-identical to main's (pre-existing, TCK-20261124-FRONTEND-LINT-IS-RED-ON-MAIN-AND-CI-DOES-NOT-RUN-IT). S10 #1045 7366704957.
+
+## Files Changed
+- frontend/package.json (minimatch override ^11.0.1 to ^11.0.7)
+- frontend/package-lock.json (cross-spawn 7.0.6 to 7.1.2; minimatch 11.0.5 to 11.0.10)
+
+## Completion Summary
+cross-spawn and minimatch in the frontend lockfile are raised past alerts #253 and #257; the minimatch override keeps a later lock regeneration at or above 11.0.7. Only the two lock entries moved (splice; see Implementation Notes). The alerts close after the merge.
