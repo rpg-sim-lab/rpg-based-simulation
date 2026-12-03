@@ -47,6 +47,18 @@ Files: tests/unit/progression/test_fight_xp_correctness_bar.py and tests/unit/en
 - **Checkpoint:** a v5-shaped CombatComponent header with no fight_record is filled with None by the FIELD_RULES row. A v6 digest differs from v5 only by the fight_record key (the migration proof, as test_v5_is_v4_plus_….).
 - **Trust:** a raw-worker FIGHT_XP transfer is stripped.
 
+## 2a. New tests from rpg-designer's review (rulings B1, B2, S2, S3; plan §2a, §3)
+- **B1:** with `fight_xp_base: 0`, a closed fight emits no FIGHT_XP transfer and the record is cleared; with `kill_xp_bonus: 0`, a kill emits no KILL_REWARD XP (its xp_reward is 0 and no XP lands). `_round_grant(0)` is 0; a tiny positive sum is 1.
+- **B2, one landed blow** (refine on a hand-built state):
+  - the attacker's EntityUpdate has `combat is None` and carries the blow in `fight_blows`; the defender carries it too;
+  - the pre-apply DirtySet (mark_from_update) has the attacker in neither combat nor strategic from the blow alone, the same as main;
+  - the event shapers emit the same events as for the same hit without the carrier (nothing new);
+  - FightRecordPatch writes both records; two merged EntityUpdates keep both blows.
+- **S2:** a blow on a body whose update sets alive_set False is not routed to it; its record is cleared, with no grant; the attacker's side is recorded.
+- **S3:** a body that levels up mid-fight (between the first blow and the close) is paid at its level from the first blow; own_level/own_band round-trip in to_canonical_dict.
+- **Slot:** the phase runs inside resource_transactions; a quiet close on a tick that does not run it is taken on the next tick that does, with the same amount.
+- **Trust:** a raw worker's fight_blows / fight_record_clear are stripped.
+
 ## 3. New tests: kill XP and the formula
 - `xp_factor` at the clamps:
   - level 1 vs 5 gives 3.0;

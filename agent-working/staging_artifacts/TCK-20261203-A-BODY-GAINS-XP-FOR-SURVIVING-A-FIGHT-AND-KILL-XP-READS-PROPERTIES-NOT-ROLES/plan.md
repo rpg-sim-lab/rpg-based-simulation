@@ -16,20 +16,27 @@ tags: [progression]
   - rpg-planner's dispatch rulings 1-6.
 - **Findings and line numbers:** investigation.md (on 078210b4b).
 - **Branch:** rpg-fight-xp-and-property-kill-bonus, off 078210b4b, carrying 444e54c30 (the step 1 review record).
-- **Phase:** plan only. No code until rpg-planner has read this and the owner asks in §9 are answered.
+- **Phase:** code in the worktree (§8 steps 1-4 and 6); no existing-test edit before the owner's answer; no host use before a HOST GO.
+
+## Changes after rpg-designer's review (drafts/rpg-designer-fightxp-plan-review.md 61615f08; rpg-planner's rulings)
+- **B1:** the minimum of 1 applies only when the unrounded sum base × factor is above 0. With `fight_xp_base: 0` a closed fight emits NO FIGHT_XP transfer (the record is only cleared); with `kill_xp_bonus: 0` a kill emits no KILL_REWARD XP. Tested (test_plan §3). D4 amended.
+- **B2:** the attacker gets no CombatUpdate. One carrier, a top-level `EntityUpdate.fight_blows` (concatenated in merge like resource_transfers) plus `EntityUpdate.fight_record_clear`, written by its own `FightRecordPatch`; the phase routes each blow to BOTH bodies' carrier. The resolve sites still put the blow on the defender's `CombatUpdate.fight_blows` (it exists there anyway), read only by the phase. D1 amended; the readers are listed in §2a, each with a test.
+- **S1:** the Bible text says "alive at the start of the tick its fight closes" (§6). No code change.
+- **S2:** no blow is routed to a body whose update sets `alive_set False` this tick (it dies); tested.
+- **S3:** `FightRecord.own_level` and `own_band` are copied from the first blow, so the whole grant is "as the fight was". D5 amended. The investigation §6 A values are one-tick kill grants (kill_xp reads both bodies at the blow) and are unaffected.
+- **Found while coding (rulings needed, §2a and §3):** (a) the dirty audit guard exists, in audit mode only; (b) the phase moves inside the `resource_transactions` run_phase, because the live-signal golden counts every run_phase's clock reads.
 
 ## Decisions for rpg-planner (my proposals; each is yours to rule)
-- **D1, the blow record (forced by investigation §3):** CombatUpdate.merge keeps only the last hit's attacker. So a new field, `CombatUpdate.fight_blows: Tuple[FightBlow, ...]`, concatenates in merge, and every resolve site appends one FightBlow per landed blow.
-  - The new pipeline phase copies each blow onto the attacker's update. CombatPatch then writes the record on both sides from that one typed field (ruling 1).
-  - Alternative: each of the 4 call sites also builds an attacker-side CombatUpdate. That gives the same result in 4 places; I recommend the single phase.
+- **D1, the blow record (forced by investigation §3; amended by B2):** CombatUpdate.merge keeps only the last hit's attacker. So a new field, `CombatUpdate.fight_blows: Tuple[FightBlow, ...]`, concatenates in merge, and every resolve site appends one FightBlow per landed blow to the DEFENDER's CombatUpdate.
+  - The phase routes each blow to both bodies' top-level `EntityUpdate.fight_blows`; `FightRecordPatch` (its own patch, after CombatPatch in extract_patches) writes the record from that one carrier. CombatPatch does not read fight_blows, and the attacker gets no CombatUpdate.
 - **D2, files:** two new src files.
   - `src/progression/combat_xp.py`: the pure grant functions, which the AC 3 scan reads.
   - `src/engine/pipeline_phases/fight_record.py`: `FightRecordPhase`.
   - This moves the mechanism-registry pin `scope_files` 405 → 407. That is an owner ask (§9 C). FightRecordPhase is a wider-tier candidate, so it needs an `implemented_by` binding, which is your call in mechanisms.yaml. My proposal: the `evolution` entry, or a new `fight_xp` mechanism.
   - Alternative with no pin change: put the functions in src/progression/leveling.py and the phase in src/engine/pipeline.py. I recommend the new files.
 - **D3, the grant terms:** a typed `XpGrant` record (kind FIGHT or KILL, and the terms per opponent) on a new field `ResourceTransferIntent.xp_grant`. It is what makes "every XP point traced" testable. Intents are never checkpointed (investigation R4), so there is no digest change from it.
-- **D4, rounding:** half up, `floor(x + 0.5)`, once per grant, with a minimum of 1 when the factor is above 0. The designer wrote `int(round())`, which is half-to-even (22.5 → 22). I propose half up so 22.5 → 23 reads as expected. The values in investigation §6 use half up.
-- **D5, own level and band:** read at grant time, from the tick-start state. An opponent's level and band are copied at the first blow (designer §1).
+- **D4, rounding:** half up, `floor(x + 0.5)`, once per grant, with a minimum of 1 when the unrounded sum (base × factor) is above 0 (B1): a base of 0 gives 0 and no transfer. The designer wrote `int(round())`, which is half-to-even (22.5 → 22). I propose half up so 22.5 → 23 reads as expected. The values in investigation §6 use half up.
+- **D5, own level and band (amended by S3):** copied at the first blow into `FightRecord.own_level`/`own_band`, like each opponent's level and band (designer §1), so the whole fight grant is "as the fight was". The kill bonus reads both bodies at the killing blow.
 - **D6, counted opponents:** the first `fight_xp_max_opponents` in first-blow order, which is deterministic.
 - **D7, the classification after step 2:** it keeps category, source and gold (ruling 3), loses `xp_multiplier`, and still feeds the REWARD_SOURCE/REWARD_CATEGORY trace keys. Flagged for your gold follow-up: its gold fields have no reader in src today (investigation §2).
 
@@ -53,19 +60,27 @@ tags: [progression]
 ## 2. State and updates (Durable State Rule; ruling 1)
 - **src/core/state.py**, frozen and slotted:
   - `FightOpponent(opponent_id: int, level: int, band: Optional[str], dealt: int, taken: int)`;
-  - `FightRecord(opponents: Tuple[FightOpponent, ...], started_tick: int, last_blow_tick: int)`;
+  - `FightRecord(opponents: Tuple[FightOpponent, ...], started_tick: int, last_blow_tick: int, own_level: int, own_band: Optional[str])` (S3);
   - `CombatComponent.fight_record: Optional[FightRecord] = None`, appended after `_canonical_cache` (checkpoint rule);
   - to_canonical_dict gains `"fight_record"`: None, or opponents as a list of dicts plus the two ticks.
 - **src/core/update_models/combat.py:**
   - `FightBlow(attacker_id, defender_id, damage, tick, attacker_level, attacker_band, defender_level, defender_band)`, frozen;
-  - `CombatUpdate.fight_blows: Tuple[FightBlow, ...] = ()`, concatenated in merge;
-  - `CombatUpdate.fight_record_clear: bool = False`, OR in merge;
-  - both counted in is_noop.
-- **src/engine/patches.py, CombatPatch.apply:**
+  - `CombatUpdate.fight_blows: Tuple[FightBlow, ...] = ()`, concatenated in merge, counted in is_noop; the resolve sites' output, read only by the phase.
+- **src/core/updates.py, EntityUpdate (B2):** `fight_blows: Tuple[FightBlow, ...] = ()` concatenated in merge, and `fight_record_clear: bool = False` OR in merge; both counted in is_noop; both stripped from raw workers in trust.py.
+- **src/engine/patches.py, FightRecordPatch.apply** (built by extract_patches right after CombatPatch, reading the staged combat component):
   - `fight_record_clear` is applied first.
   - Then, for each blow where the entity is the defender: opponent = the attacker, `taken += damage`.
   - Where the entity is the attacker: opponent = the defender, `dealt += damage`.
-  - A new opponent is appended with the level and band from the blow. `started_tick` is set when the record opens, and `last_blow_tick = max(…, blow.tick)`.
+  - A new opponent is appended with the level and band from the blow. When the record opens, `started_tick` and this body's `own_level`/`own_band` come from that blow; `last_blow_tick = max(…, blow.tick)`.
+
+## 2a. Readers of "this body has a CombatUpdate" (B2; each stays as on main for the attacker, each with a test)
+- **dirty.py mark_from_update (:181, :355):** keyed on `e_upd.combat`; the attacker has none, and the new fields are not read, so its combat and strategic marking for one landed blow is the same as main. Test: the pre-apply DirtySet for one blow equals main's shape (attacker in neither set from the blow alone).
+- **Apply-time DirtySet (apply_plan.py:404-415):** tags `combat` when `changes["combat"]` is written. On main the attacker's readiness cost already writes it on an attack tick, so this is not new on a blow tick; a quiet-window close writes it on a tick with no attack. It feeds only the API read-model cache invalidation (read_model_cache.py) and the audit collector.
+- **The audit guard (FOUND, ruling needed):** `AuthoritativeState.validate_dirty_set` (state.py, not dirty.py) raises DirtySetLeakError for an entity that changed but is not in the PRE-apply set. An attacker whose only change is fight_record would trip it. It runs only under the kernel flag `audit_dirty_set` (default False; set only by tests/perf/test_dirty_set_integrity.py with hand-built updates). Main has the same gap for a readiness-only change (readiness_delta is not marked). Digest and checkpoint read no dirty set, so no new dirty category is needed for them. Options for rpg-planner: (i) accept and state it (my proposal; same class as readiness); (ii) mark a carrier-only body in `combat` in mark_from_update, which marks strategic too and so brings back the B2 effect.
+- **apply.py:383 hostile cache:** reads `u.combat is not None`; untouched for the attacker. Test: one blow leaves the attacker's update with `combat is None`.
+- **event_shapers.py:199+:** the `combat_upd is not None` path does not run for the attacker. Test: one blow's events equal main's (no new event).
+- **actor_validity.py:90:** runs before the phase; reads `combat is not None`; untouched.
+- **The grant tick:** the FIGHT_XP transfer marks the body inventory + strategic at the refresh after resource_transactions, as a KILL_REWARD does on main. That is the grant itself, not a blow.
 - **Checkpoint:**
   - a FIELD_RULES row `FieldRule("fight_record", _combats, "fight_record", fill=None-lambda, ruling=…, record="CombatComponent")`, with a `_combats` iterator;
   - PROOF_DIGEST_SCHEME becomes "flat-sha256-v6", with a v6 line in its comment;
@@ -78,20 +93,25 @@ tags: [progression]
   - no other writer.
 
 ## 3. The phase: FightRecordPhase.resolve(state, update)
-It sits in pipeline.py just before `resource_transactions`, after `paid_information`, and runs every tick with no flag.
-1. **Route blows:** for each entity update whose CombatUpdate has a blow with `defender_id == entity_id`, merge `CombatUpdate(fight_blows=(blow,))` into the attacker's entity update.
-   - Only defender-side blows are routed, so no blow is routed twice.
-   - A missing attacker update is created.
+**Slot (changed while coding; ruling needed):** inside the `resource_transactions` run_phase, composed before `grant_beds` (the F3 pattern), not a run_phase of its own. tests/unit/kernel/test_live_signal_golden.py records the governor's signals on a call-counting clock, and every run_phase reads the clock, so a new run_phase would change golden/live_signals_v1.json (a re-record = an owner ask, plus a Live divergence; the same reason pipeline.py:_resolve_death_transfers is not a phase).
+- Consequence: the phase runs when resource_transactions runs (dirty-gated on inventory/strategic). A tick with a landed blow always runs it: the defender's CombatUpdate marks it strategic at the dirty refresh after the combat phases (pipeline.py:358), so no blow is lost. A quiet-window close on a tick that marks nothing is taken on the next tick that runs it, with the same grant (the record's snapshot); the "dead" check then reads that later tick. Test: a close on a gated-off tick is taken on the next run, with the same amount.
+- The FIGHT_XP intent goes straight into the resolver in the same call, so no dirty refresh is needed in between.
+- Alternative: its own run_phase, and the golden re-record as an owner ask.
+1. **Route blows:** for each entity update whose CombatUpdate has a blow with `defender_id == entity_id`, append the blow to BOTH bodies' `EntityUpdate.fight_blows` (B2), except a body whose update sets `alive_set False` this tick (S2).
+   - Only defender-side blows are read, so no blow is routed twice.
+   - A missing update is created.
 2. **Close fights:** for each body in tick-start state with `combat.fight_record` set, in id order:
    - **dead**: not alive at tick start, or `alive_set is False` in this tick's update. It gets `fight_record_clear`, with no grant (AC 2).
    - **ongoing**: a blow involving it in this tick's update. It is skipped.
    - **ended**: `tick - last_blow_tick >= fight_quiet_ticks`, or every opponent is gone (not in state, not alive, or lifecycle inactive). It gets `fight_record_clear` plus a `ResourceTransferIntent`:
      - `source_id = f"fight:{id}:{started_tick}"`, `source_kind="COMBAT"`, `transfer_kind="FIGHT_XP"`, `is_group_required=False`;
-     - `xp_reward = fight_xp(record, body, settings)`;
-     - `xp_grant` = the terms.
+     - `xp_reward = fight_xp(record, settings).amount`, from the record's snapshot only (S3);
+     - `xp_grant` = the terms;
+     - no transfer when the amount is 0 (B1); the clear still lands.
    - The grant and the clear sit in one update, so it is applied once.
 3. **The transfer** then goes resource_transactions → IdentityUpdate → evolution, the same path as a kill (investigation §1).
-- **trust.py:** "FIGHT_XP" is added to blocked_transfer_kinds.
+- **trust.py:** "FIGHT_XP" is added to blocked_transfer_kinds, and a raw worker's `fight_blows`/`fight_record_clear` are stripped.
+- **"Survives" (S1):** alive and active at the start of the tick its fight closes; a starvation or old-age death decided later in that tick (lifecycle, after this phase) is not seen.
 
 ## 4. The grant functions: src/progression/combat_xp.py (AC 3 scans this module)
 - `power_band(entity) -> Optional[str]`: `get_kind_properties(species_of(entity))[0].power`, or None. This is a property lookup; no name is compared.
@@ -119,7 +139,7 @@ It sits in pipeline.py just before `resource_transactions`, after `paid_informat
 - **The role-keyed level-up gain branch** (evolution.py HERO → AP, else attributes) is not needed for the property grant. Per the ticket it stays, and a follow-up is noted for you to file.
 
 ## 6. Docs (AC 5)
-- **Bible 01_entity_anatomy §5:** the XP sources are fight XP plus the kill bonus, with the formula and that the values are data.
+- **Bible 01_entity_anatomy §5:** the XP sources are fight XP plus the kill bonus, with the formula and that the values are data; "survives" is "alive at the start of the tick its fight closes" (S1).
 - **02_combat_laws:** victory outcomes; the kill bonus reads properties.
 - **attribute_progression_contract.md:** the XP Gain Sources table is rewritten, with no role rows.
 - **parity_ledger/progression.yaml:** update PROG-064/065/066/087, and add a new entry for fight XP (P1, test_path the new tests).
@@ -129,7 +149,7 @@ It sits in pipeline.py just before `resource_transactions`, after `paid_informat
   - AOE kills follow the same formula;
   - survivors gain fight XP.
 - **Digest:** the v6 line in deterministic_execution.md, known_limitations.md and the parity infrastructure and combat_movement yaml where they name v5.
-- **docs/performance/phase_inventory.{md,json}:** regenerated with tools/perf/phase_inventory.py. This is generated output; test_perf_inventories_committed_in_sync checks it.
+- **docs/performance/phase_inventory.{md,json}:** regenerated with tools/perf/phase_inventory.py if the resource_transactions row's dispatch text moves (no new row: the phase is not a run_phase). Generated output; test_perf_inventories_committed_in_sync checks it.
 
 ## 7. Tests
 test_plan.md has the details. New tests go under tests/unit/progression and tests/unit/engine. The AC 3 scan is in tests/unit/progression (ruling 4), not tests/architecture.
@@ -137,7 +157,7 @@ test_plan.md has the details. New tests go under tests/unit/progression and test
 ## 8. Order of work
 Each gate needs your HOST GO; a run needs its own S9.
 1. Data, schema and accessor, then the grant functions and their unit tests.
-2. State, updates, the CombatPatch apply, the checkpoint row, digest v6, and the record tests.
+2. State, updates, FightRecordPatch, the checkpoint row, digest v6, and the record tests.
 3. The phase, the trust kind, the pipeline slot, and the phase tests.
 4. The combat sites and the classification.
 5. Existing-test expectation edits: ONLY those in §9 A-C, and only after the owner's answer.
@@ -165,5 +185,5 @@ Each gate needs your HOST GO; a run needs its own S9.
 - A design point the code contradicts goes back to you before I continue.
 
 ## 11. Revert
-- **Data-only partial revert:** `fight_xp_base: 0` turns off fight XP. The kill bonus stays property-based.
+- **Data-only partial revert:** `fight_xp_base: 0` turns off fight XP: closed fights emit no transfer (B1). `kill_xp_bonus: 0` turns off the kill bonus the same way. Records still open and close (digest-visible, no XP).
 - **Full revert:** revert the PR. The checkpoint v6 → v5 is reverted with it. A v6 checkpoint is refused by a v5 build (the schema check), which is the existing behaviour for scheme bumps.

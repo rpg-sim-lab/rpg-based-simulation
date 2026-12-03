@@ -149,6 +149,11 @@ tests/unit/progression/test_progression_settings_in_data.py:
   - test_body_killed_this_tick_does_not_move.py:48;
   - test_mutation_boundary.py;
   - test_transaction_completion.py.
+- **After the designer's review (B2, slot), inspected:**
+  - tests/unit/kernel/test_live_signal_golden.py (golden/live_signals_v1.json counts every run_phase's clock reads): unchanged, because FightRecordPhase runs inside the resource_transactions run_phase, not as its own (plan §3). A separate run_phase would move it.
+  - tests/perf/test_dirty_set_integrity.py (the only `audit_dirty_set=True` kernel): hand-built movement/combat/node updates, no blow, so no fight_record write; unchanged.
+  - tests/unit/domains/optimization/test_semantic_entity_index.py:266/444 (audit on apply_generation): hand-built updates with no blow; unchanged.
+  - The S3 snapshot moves no listed value: §6 A rows are one-tick kill grants (kill_xp reads both bodies at the blow), and no fight closes inside them.
 - **tests/architecture:**
   - name_switch_allowlist.yaml:354-365 (combat_rewards.py MONSTER/HERO, count 1 each) stays, since the class stays for gold (ruling 3);
   - test_legacy_enum_usage_boundaries.py:67-69 stays.
@@ -157,5 +162,7 @@ tests/unit/progression/test_progression_settings_in_data.py:
 ## 7. Risks
 - **R1, test-run unknowns:** a test the survey did not reach may sum XP across a multi-tick run, where a fight grant now lands (tests/mechanic_scenarios with the kernel over many ticks). The first test chain finds it. Any red is reported as a new owner ask, never edited silently.
 - **R2, gate-world rows:** levelling now happens on gate worlds, and level-ups raise max_hp and attributes, so combat and death rows can move. The rpg gate has no XP row, but AC 6's run reports the shift. A baseline re-record, if needed, is a separate owner ask; nothing is re-recorded here.
-- **R3, per-tick cost:** the close step visits every body with an open record each tick (O(open records)). It is measured in AC 6's run, and a slowdown is a flag only (no engine optimisation now).
+- **R3, per-tick cost:** the close step scans every body each time it runs (O(bodies), one attribute read each) and works only on those with an open record. It is measured in AC 6's run, and a slowdown is a flag only (no engine optimisation now).
 - **R4, the intent field (checked):** ResourceTransferIntent gains a typed grant-terms field (plan §4). `git grep ResourceTransferIntent` over src/core/state.py, src/core/models, src/core/strategic.py and src/engine/checkpoint*.py finds nothing (inspected): no intent is held in checkpointed state, so the field needs no FIELD_RULES row and no digest change.
+- **R5, the dirty audit guard (found while coding; plan §2a):** `validate_dirty_set` (audit mode only, off in every run) would flag an attacker whose only change is fight_record, as it would a readiness-only change on main. Ruling asked.
+- **R6, a deferred close (plan §3):** with the phase inside resource_transactions, a quiet-window close on a tick that marks no inventory/strategic body waits for the next tick that does. The grant is the same (snapshot); a body that dies in between gets none.
