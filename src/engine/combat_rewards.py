@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 from src.core.enums import EntityRole, Faction
-from src.content.progression_settings import progression_settings
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -18,38 +17,22 @@ class RewardCategory(Enum):
 
 @dataclass(frozen=True)
 class RewardClassification:
+    """A defeated target's reward category, source and gold terms. It carries no XP since levelling step 2
+    (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): kill XP reads level and power band (src/progression/combat_xp.py),
+    never a role. The category and source still feed the REWARD_CATEGORY/REWARD_SOURCE trace keys; the gold fields have no reader in src (rpg-planner's gold follow-up)."""
     category: RewardCategory
-    xp_multiplier: int      # Multiplier against evolution_level; kill_xp_per_victim_level[category] in data/content/progression/progression_settings.yaml
     gold_multiplier: int    # Multiplier against evolution_level; MONSTER=5, HERO=50, else=0
     gold_eligible: bool
     source: str             # e.g. "EntityRole.MONSTER"
 
 
-@dataclass(frozen=True)
-class _RewardBase:
-    """A reward classification without its XP multiplier, which is data (``kill_xp_per_victim_level``, read at classify time)."""
-    category: RewardCategory
-    gold_multiplier: int
-    gold_eligible: bool
-    source: str
-
-
-def _with_xp(base: _RewardBase) -> RewardClassification:
-    """``base`` with its XP multiplier from data/content/progression/progression_settings.yaml (no code default)."""
-    return RewardClassification(
-        category=base.category,
-        xp_multiplier=progression_settings().kill_xp_per_victim_level[base.category.value],
-        gold_multiplier=base.gold_multiplier,
-        gold_eligible=base.gold_eligible,
-        source=base.source,
-    )
+_RewardBase = RewardClassification  # the table entries below; one record now that the XP multiplier is gone
 
 
 class CombatRewardClassificationService:
     """
     Owns all entity-role -> reward-category mapping.
-    Reads entity role. Does not mutate any state.
-    The XP multiplier per category is data (kill_xp_per_victim_level, data/content/progression/progression_settings.yaml).
+    Reads entity role. Does not mutate any state. No XP: kill XP is src/progression/combat_xp.py::kill_xp (levelling step 2).
     Logic IDs: COMB-279, COMB-280, PROG-004, PROG-064
     """
 
@@ -91,7 +74,7 @@ class CombatRewardClassificationService:
 
     @classmethod
     def classify(cls, entity_role: EntityRole) -> RewardClassification:
-        return _with_xp(cls._CLASSIFICATIONS.get(entity_role, cls._NONE_CLASSIFICATION))
+        return cls._CLASSIFICATIONS.get(entity_role, cls._NONE_CLASSIFICATION)
 
     @classmethod
     def classify_defeated_target(
@@ -117,12 +100,12 @@ class CombatRewardClassificationService:
             hostile = svc.is_hostile_compat(attacker_faction_id, defender_faction_id, context)
         except Exception:
             pass
-        if hostile:  # outside the try: a missing progression settings record raises, never falls through to the role fallback
-            return _with_xp(cls._RELATION_PROJECTION)
+        if hostile:
+            return cls._RELATION_PROJECTION
         # Step 2: legacy EntityRole fallback — reached when factions are not hostile
         # or when the relation service is unavailable.
         try:
             role = EntityRole(defender.identity.role)
         except ValueError:
-            return _with_xp(cls._NONE_CLASSIFICATION)
+            return cls._NONE_CLASSIFICATION
         return cls.classify(role)

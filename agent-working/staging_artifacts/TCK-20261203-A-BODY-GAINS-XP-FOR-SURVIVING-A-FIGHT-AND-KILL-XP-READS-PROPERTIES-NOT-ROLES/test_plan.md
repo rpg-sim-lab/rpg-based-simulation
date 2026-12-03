@@ -57,7 +57,7 @@ Files: tests/unit/progression/test_fight_xp_correctness_bar.py and tests/unit/en
 - **S2:** a blow on a body whose update sets alive_set False is not routed to it; its record is cleared, with no grant; the attacker's side is recorded.
 - **S3:** a body that levels up mid-fight (between the first blow and the close) is paid at its level from the first blow; own_level/own_band round-trip in to_canonical_dict.
 - **Slot:** fight_record runs on a tick whose dirty set gates resource_transactions off; `fight_xp_triggers_phase` then runs resource_transactions, and the close's XP lands that tick (and is False for any other phase name, and with no FIGHT_XP).
-- **Grant-only tick level-up (designer's check):** a tick where nothing but the close happens: a grant crossing the threshold levels the body that tick (evolution woken by fight_xp_triggers_phase), and the well-rested multiplier applies. The trigger is False for "evolution" with a clear but no XP (a death).
+- **Grant-only tick level-up (designer's check):** a tick where nothing but the close happens: a grant crossing the threshold levels the body that tick with the remainder kept (evolution woken by fight_xp_triggers_phase). No well-rested assertion: nothing on main writes well-rested (rpg-planner's note), so it would only show that evolution ran. The trigger is False for "evolution" with a clear but no XP (a death).
 - **Audit limit (ruling (i)):** a fight_record written to a body in no dirty set survives a checkpoint round-trip and is in the digest.
 - **Owner ask D:** the golden re-record's diff touches only the fight_record entries and the phase_runs count (checked by diffing the JSON, after the owner's answer).
 - **Trust:** a raw worker's fight_blows / fight_record_clear are stripped.
@@ -102,3 +102,9 @@ Files: tests/unit/progression/test_fight_xp_correctness_bar.py and tests/unit/en
 - **Pass:** the share is above 0, and every XP point traces to a grant.
 - **Information only:** the reach numbers, against the Q2 pace target, for step 3.
 - **Revert path:** stated in plan §11.
+
+## 6. New test files (written before any host use; run only under rpg-planner's HOST GO)
+- tests/unit/progression/test_combat_xp.py: the data values, power_band, the level and band factors and clamps, half-up rounding with the B1 minimum, kill_xp and fight_xp (snapshot, counted opponents, base 0), and the schema validators.
+- tests/unit/progression/test_fight_xp_correctness_bar.py: the AC 3 AST scan of combat_xp.py and fight_record.py, with five mutant controls.
+- tests/unit/engine/test_fight_record.py: carriers and merge; routing (B2, S2, no double route); the pre-apply dirty marking; FightRecordPatch (open, snapshot, extend, clear first); the close (quiet window exact, opponents gone, ongoing, dead cleared, base 0); both triggers and the grant-only-tick level-up; one grant per record; the terms recompute the amount; trust; the checkpoint round-trip for a body in no dirty set; old-shape fill; the canonical dict.
+- Still to write after the site edits are reviewed: the kill-site tests (test_plan §3: the five sites pay kill_xp, one blow per landed hit, multi one per attacker, AOE gold unchanged) and the event-shaper equality (§2a).

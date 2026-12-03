@@ -133,7 +133,7 @@ Source: D09 Finding 5 (Risk 11/15). Ticket: TCK-20260627-P1G-STABILITY-GUARD.
 
 `_phase_persistence()` in `src/engine/kernel.py` records a per-tick digest value under the payload
 key `"hash"` of the `TICK_END` replay event. Whether that value is a real SHA-256 (the proof
-digest, `flat-sha256-v5`; see `docs/engine/deterministic_execution.md`) or not computed (`null` with a
+digest, `flat-sha256-v6`; see `docs/engine/deterministic_execution.md`) or not computed (`null` with a
 `digest_status`) depends on the active `GovernorPolicy`, and on `audit_mode`. Replays recorded before
 `TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER` carry the string `"SKIPPED"` instead; see the `TICK_END` schema note in `deterministic_execution.md`:
 
@@ -219,6 +219,7 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 - **Metric Granularity**: Some runtime signals (e.g., per-entity strategic bandwidth) are visible in the engine but not yet exported to the external Prometheus/Grafana baseline.
 
 ## 4. Combat
+- **A fight record alone does not mark a body dirty**: an attacker whose only change in a tick is its `CombatComponent.fight_record` (the blow is routed to it through `EntityUpdate.fight_blows`, with no CombatUpdate) is not in the pre-apply dirty set, so the `audit_dirty_set` check (`AuthoritativeState.validate_dirty_set`; off by default) would flag it, as it would a readiness-only change. The checkpoint and the proof digest read no dirty set and hold the record (inspected; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, `tests/unit/engine/test_fight_record.py::test_a_record_on_a_body_in_no_dirty_set_survives_a_checkpoint_round_trip_and_is_in_the_digest`).
 - **Refill on an identity update**: an armed body's hp and stamina are refilled to the maximum on any identity update in a tick where its stats are recalculated (a kill's XP, a skill's cooldown), without a level being gained (`apply.py`; executed on main in single staged ticks; frequency in a full run not counted). Ticket: `TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA`.
 - **A gather interrupted loses all its progress**: an interruption loses all gather progress, and a longer gather meets more of them (by reading and timing, not executed as the cause: the fused strategic pass's town fallback, `regroup_to_town_update`, resets the interaction of a gatherer that carries an item, at ticks that are multiples of 20; progress 2 -> 0 at tick 240 on main; 1 -> 0 at 260 and 7 -> 0 at 420 on the branch; the strip makes a gather 88 ticks instead of 44 (uninterrupted, in that scene)), ticket `TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM`.
 - **Ordinary attack wears no defender armour**: the defender's `HEAD`, `TORSO` and `LEGS` durability does not change on a landed ordinary attack (executed, `0.0` per slot), where ch02 section 3 states -0.5. Ticket: `TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR`.

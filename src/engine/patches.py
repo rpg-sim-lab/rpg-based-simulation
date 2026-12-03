@@ -1,7 +1,7 @@
 # Compliance IDs: PERF-015
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
+from typing import Dict, Any, List, Optional, Self, Tuple, TYPE_CHECKING
 
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
@@ -812,6 +812,55 @@ class StatusEffectPatch(ComponentPatch):
 
 
 @dataclass(frozen=True, slots=True)
+class FightRecordPatch(ComponentPatch):
+    """Writes CombatComponent.fight_record from EntityUpdate.fight_blows / fight_record_clear (levelling step 2,
+    TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES). Its own patch, not CombatPatch, so a blow's attacker gets no CombatUpdate
+    (dirty marking, the hostile cache and the event shapers read `combat is not None`). The clear first (a grant or a death), then each blow this body dealt or took, in update
+    order: a new opponent is appended with its level and band from the blow; the record opens at the first blow's tick with this body's own level and band from that blow
+    (the grant is "as the fight was"), and last_blow_tick is the latest blow's."""
+    fight_blows: Tuple[Any, ...] = ()
+    fight_record_clear: bool = False
+
+    def is_noop(self) -> bool:
+        return not self.fight_blows and not self.fight_record_clear
+
+    def merge(self, other: FightRecordPatch) -> FightRecordPatch:
+        if not other or other.is_noop():
+            return self
+        return FightRecordPatch(entity_id=self.entity_id, fight_blows=self.fight_blows + other.fight_blows,
+                                fight_record_clear=self.fight_record_clear or other.fight_record_clear)
+
+    def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
+        from src.core.state import FightOpponent, FightRecord
+        from src.engine.apply import replace
+        combat = changes.get("combat", entity.combat)
+        record = None if self.fight_record_clear else combat.fight_record
+        me = self.entity_id
+        for blow in self.fight_blows:
+            if blow.defender_id == me:
+                opp_id, opp_level, opp_band, own_level, own_band, dealt, taken = (blow.attacker_id, blow.attacker_level, blow.attacker_band,
+                                                                                  blow.defender_level, blow.defender_band, 0, blow.damage)
+            elif blow.attacker_id == me:
+                opp_id, opp_level, opp_band, own_level, own_band, dealt, taken = (blow.defender_id, blow.defender_level, blow.defender_band,
+                                                                                  blow.attacker_level, blow.attacker_band, blow.damage, 0)
+            else:
+                continue
+            if record is None:
+                record = FightRecord(opponents=(), started_tick=blow.tick, last_blow_tick=blow.tick, own_level=own_level, own_band=own_band)
+            opponents = list(record.opponents)
+            index = next((i for i, o in enumerate(opponents) if o.opponent_id == opp_id), None)
+            if index is None:
+                opponents.append(FightOpponent(opponent_id=opp_id, level=opp_level, band=opp_band, dealt=dealt, taken=taken))
+            else:
+                o = opponents[index]
+                opponents[index] = FightOpponent(opponent_id=o.opponent_id, level=o.level, band=o.band, dealt=o.dealt + dealt, taken=o.taken + taken)
+            record = FightRecord(opponents=tuple(opponents), started_tick=record.started_tick, last_blow_tick=max(record.last_blow_tick, blow.tick),
+                                 own_level=record.own_level, own_band=record.own_band)
+        if record is not combat.fight_record:
+            changes["combat"] = replace(combat, fight_record=record)
+
+
+@dataclass(frozen=True, slots=True)
 class SelfModelPatch(ComponentPatch):
     self_model_bundle_set: Optional[Any] = None  # SelfModelBundle
 
@@ -916,6 +965,8 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     if update.combat is not None or update.readiness_delta != 0.0:
         p = CombatPatch(entity_id, combat=update.combat, readiness_delta=update.readiness_delta)
         if not p.is_noop(): patches.append(p)
+    if update.fight_blows or update.fight_record_clear:  # after CombatPatch: it reads the staged combat component
+        patches.append(FightRecordPatch(entity_id, fight_blows=tuple(update.fight_blows), fight_record_clear=update.fight_record_clear))
     if update.stamina_update is not None:
         p = StaminaPatch(entity_id, stamina_update=update.stamina_update)
         if not p.is_noop(): patches.append(p)
