@@ -1810,4 +1810,4 @@
   proof_type: regression
   test_path: tests/unit/engine/test_fight_record.py
   divergence_note: See docs/guidelines/intentional_divergences.md (combat XP reads properties, not roles).
-  support_boundary: "An attacker whose only change in a tick is its fight_record is not in the pre-apply dirty set; the audit_dirty_set check would flag it, as it would a readiness-only change (docs/engine/known_limitations.md). Values are first guesses; levelling step 3 tunes them."
+  support_boundary: "An attacker whose only change in a tick is its fight_record is not in the pre-apply dirty set; the audit_dirty_set check would flag it, as it would a readiness-only change (docs/engine/known_limitations.md). Values are interim (levelling step 3, TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703): fight_xp_base 25, kill_xp_bonus 50, fight_quiet_ticks 40 (were 5, 10, 30); the level 3-4 target is met in 8 of 15 gate cells (TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3) and level 2 is broad and early (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL)."

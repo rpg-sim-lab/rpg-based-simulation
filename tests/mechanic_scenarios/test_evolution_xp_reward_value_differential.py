@@ -120,25 +120,29 @@ def _run_arm(*, orc_evolution_level: int, orc_evolution_points: int):
 
 def test_baseline_kill_grants_the_documented_level_1_xp_reward():
     """Baseline arm: orc at evolution_level=1 (the default). The kill must actually happen (orc
-    dead), and the goblin's evolution_points must land at exactly 23 -- kill_xp_bonus 10 x level ratio 1 x
-    power-band ratio large/small 2.25 = 22.5, rounded half up (src/progression/combat_xp.py::kill_xp; levelling step 2,
-    owner #1045 7373111350 A)."""
+    dead), and the goblin must reach level 2 with exactly 13 evolution_points left -- kill_xp_bonus 50 x level ratio 1 x
+    power-band ratio large/small 2.25 = 112.5, rounded half up to 113, of which level 2 costs 100 (src/progression/combat_xp.py::kill_xp;
+    levelling step 2, owner #1045 7373111350 A; step 3 interim values, owner #1045 7400822834 B (ii))."""
     goblin_after, orc_after = _run_arm(orc_evolution_level=1, orc_evolution_points=0)
 
     assert orc_after.combat.alive is False, (
         "scenario reach check: expected the staged one-hit kill (orc hp=1) to actually resolve as "
         "a kill this tick -- if it didn't, no arm below is testing a real XP reward at all."
     )
-    assert goblin_after.identity.evolution_points == 23, (
-        f"evolution/xp_leveling mechanic baseline: expected exactly 23 XP (level-1 orc killed by a level-1 goblin, "
-        f"10 x 1 x 2.25 = 22.5 -> 23), got {goblin_after.identity.evolution_points}."
+    assert goblin_after.identity.evolution_level == 2, (
+        f"evolution/xp_leveling mechanic baseline: expected the kill to level the goblin to 2, got {goblin_after.identity.evolution_level}."
+    )
+    assert goblin_after.identity.evolution_points == 13, (
+        f"evolution/xp_leveling mechanic baseline: expected exactly 13 XP left at level 2 (level-1 orc killed by a level-1 goblin, "
+        f"50 x 1 x 2.25 = 112.5 -> 113, level 2 costs 100), got {goblin_after.identity.evolution_points}."
     )
 
 
 def test_defender_evolution_level_scales_the_xp_reward_up_to_the_clamp():
     """Positive control: varying ONLY the defender's evolution_level (1 -> 5) must raise the
-    XP reward up to the level-ratio clamp (23 -> 68: 10 x min(5/1, 3.0) x 2.25 = 67.5 -> 68), proving the
-    mechanism's own input has real purchase on the outcome -- not just that the mechanism runs."""
+    XP reward up to the level-ratio clamp (113 -> 338: 50 x min(5/1, 3.0) x 2.25 = 337.5 -> 338; both arms reach level 2, which costs 100,
+    so 13 -> 238 points are left), proving the mechanism's own input has real purchase on the outcome -- not just that the mechanism runs
+    (levelling step 3 interim values, owner #1045 7400822834 B (ii), 7401483496)."""
     baseline_goblin, baseline_orc = _run_arm(orc_evolution_level=1, orc_evolution_points=0)
     varied_goblin, varied_orc = _run_arm(orc_evolution_level=5, orc_evolution_points=0)
 
@@ -146,9 +150,12 @@ def test_defender_evolution_level_scales_the_xp_reward_up_to_the_clamp():
         "scenario reach check: both arms must resolve the same real kill for this comparison to "
         "be meaningful."
     )
-    assert varied_goblin.identity.evolution_points == 68, (
-        f"evolution/xp_leveling mechanic: expected orc evolution_level=5 to grant exactly 68 XP "
-        f"(10 x min(5, 3.0) x 2.25 = 67.5 -> 68), got {varied_goblin.identity.evolution_points}."
+    assert varied_goblin.identity.evolution_level == 2, (
+        f"evolution/xp_leveling mechanic: expected the kill to level the goblin to 2, got {varied_goblin.identity.evolution_level}."
+    )
+    assert varied_goblin.identity.evolution_points == 238, (
+        f"evolution/xp_leveling mechanic: expected orc evolution_level=5 to grant exactly 338 XP, 238 left at level 2 "
+        f"(50 x min(5, 3.0) x 2.25 = 337.5 -> 338, level 2 costs 100), got {varied_goblin.identity.evolution_points}."
     )
     assert varied_goblin.identity.evolution_points > baseline_goblin.identity.evolution_points, (
         "evolution/xp_leveling mechanic: expected the XP reward to rise with defender evolution_level "

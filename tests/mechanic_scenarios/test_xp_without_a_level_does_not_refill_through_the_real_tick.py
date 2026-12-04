@@ -30,10 +30,10 @@ def _run(route, **scene):
 
 
 def test_A_prime_an_armed_kill_that_gains_xp_without_a_level_keeps_hp_and_spends_stamina(route):
-    """PREDICTION (executed on main): main hp 100 = max and stamina 100 = max. After: hp unchanged (half of max), stamina equal to C' on the same route (the SAME armed attack without a kill: B1 amendment 2026-12-02 corrected back: C' reads 47.0 on b602b8305, red_first.out 12680996; the 42 was pre-strip b7ae07560), level 1, XP 10 (7 since levelling step 2's kill_xp), wear 1.0."""
+    """PREDICTION (executed on main): main hp 100 = max and stamina 100 = max. After: hp unchanged (half of max), stamina equal to C' on the same route (the SAME armed attack without a kill: B1 amendment 2026-12-02 corrected back: C' reads 47.0 on b602b8305, red_first.out 12680996; the 42 was pre-strip b7ae07560), level 1, XP 10 (7 since levelling step 2's kill_xp; 33 at step 3's interim kill_xp_bonus 50), wear 1.0."""
     before, after, goblin = _run(route, armed=True, goblin_hp=1)
     assert goblin is None or goblin.combat.alive is False, "the row needs a kill"
-    assert (after.identity.evolution_level, after.identity.evolution_points) == (1, 7)  # kill_xp: 10 x 1 x small/medium 1/1.5 = 6.67 -> 7 (levelling step 2, owner #1045 7373111350 A)
+    assert (after.identity.evolution_level, after.identity.evolution_points) == (1, 33)  # kill_xp: 50 x 1 x small/medium 1/1.5 = 33.3 -> 33 (levelling step 3 interim; step 2 owner #1045 7373111350 A)
     assert after.equipment.durability[EquipSlot.MAIN_HAND] == 99.0
     assert after.combat.hp == before.combat.hp, "hp refilled by XP alone"
     _, c_after, _ = _run(route, armed=True, goblin_hp=1000)
