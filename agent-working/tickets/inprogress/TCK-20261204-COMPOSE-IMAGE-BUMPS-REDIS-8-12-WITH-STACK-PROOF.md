@@ -189,6 +189,92 @@ Revert the PR's compose.yaml hunk to the previous 5 pins. Volumes are untouched 
 the AOF; if 8.10.3 can't read it after a revert, stop and report before removing any volume (deletes are the user's).
 
 ## Implementation Notes
+### Phase 1 (platform-implementer, 2026-12-04, no containers started)
+**Digests (validated).** `docker buildx imagetools inspect` on 2026-12-04; each is an index (OCI index or Docker manifest list) and equals #1038's:
+redis:8.12.0-alpine `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` (amd64, arm64, arm v6/v7, 386, ppc64le, riscv64, s390x);
+ntfy:v2.38.3 `sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51`; redis_exporter:v1.99.0
+`sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad`; grafana:13.3.2
+`sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101`; loki:3.7.11
+`sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e`. No mismatch.
+
+**Comments.** redis block: 8.12.0, verified 2026-12-04, redis-py 8.2.0 (uv.lock). redis_exporter block: v1.99.0 and
+"this file's redis:8.12.0 is proven by the live run in docs/runbooks/records/2026-12-DD-compose-image-bumps.md"; `DD`
+becomes the run's day when the record is written. Not changed, reported to platform-planner: the ntfy block (line 182)
+still says "binwiederhier/ntfy v2.37.2 (2026-11-04 ...)" although the pin has been v2.38.1 since before this ticket; line 16
+cites "cmd/access.go, ntfy v2.37.2" as a source reference, which is correct as written.
+
+**Release notes (validated by reading; sources fetched 2026-12-04).**
+- redis 8.12.0 (https://redis.io/docs/latest/develop/whats-new/8-12/ in full, GitHub releases 8.12-rc1..8.12.0; there is
+  no 8.11). "Behavior changes" lists only Redis Search and Probabilistic items, none core. No new or changed default in an
+  existing config parameter (new ones `stream-stats`, `bitmap-default-roaring`, `json-*` are off by default). Streams: no
+  syntax or reply change for XADD, XREADGROUP, XINFO GROUPS, XACK, XAUTOCLAIM, XDELEX; fixes only (#15569 XDELEX DELREF
+  propagation to AOF, #15815 XTRIM/RDB load, #15489 XSETID/RDB load, #15955 XADD IDMP lost on AOF replay, #15930
+  XCLAIM-created consumers propagation). AOF: no format change; fixes #16175 (double replay after a write error),
+  #15916 (legacy AOF upgrade). `redis-cli ping`: unchanged. INFO: no field renamed or removed (additions: opt-in
+  `INFO STREAMS`, stream sizes in `INFO keysizes`); client memory now counts watched keys and pub/sub names (#16069).
+  RESP/HELLO/CLIENT: no change; one fix, a protocol error now reaches a client when a malformed command spans reads
+  (#15795). Core default: x86 uses the processor monotonic clock (#15018). Security: TLS-only and Search-only fixes.
+  **Verdict: no config, redis-py or src/ change needed.**
+  Two notes for the planner: (1) downgrade from 8.12 to 8.10 is not documented anywhere, and the 8.10.4 notes (#16110)
+  say listpack entries of certain exact lengths written by 8.8.0-8.10.3 can't be read by other versions; the Revert Path
+  should name 8.10.4 or later rather than 8.10.3 if a revert is ever needed. (2) redis 8.12.1 came out 2026-12-04 (only a
+  TLS handshake fix, #16307; this stack runs no TLS), so 8.12.0 stays as #1038 has it.
+- redis_exporter v1.98.0, v1.99.0: no metric rename or flag change. v1.98.0 #1215 stops reporting unknown stream-group lag
+  and entries-read as 0; no rule or dashboard under `docker/` reads `redis_stream_*` (grep, 2026-12-04), so nothing moves.
+  v1.98.0 #1214 changes latency-histogram sums for commands containing `_` or `-`. v1.99.0: scrape-error text fix only.
+- ntfy v2.38.2, v2.38.3: security releases (go-smtp GO-2026-7029; reservation and wildcard-ACL fixes; X-Forwarded-For rate
+  limiting; web push endpoint host validation, GHSA-j5px-666m-5p3f, GHSA-h4w9-5cmv-92hv). Nothing changes
+  `auth-default-access deny-all`, tokens or the metrics listener; this stack uses no SMTP, reservations or web push. No config change.
+- grafana 13.3.2: CVE-2026-107561, CVE-2026-88960; provisioning keeps folder identities (#137552). No alerting or
+  contact-point change. No config change.
+- loki 3.7.11: bug fixes (loghttp time bounds, pattern push retries, compactor FD leak, querier reconnect) and a
+  containerd dependency security bump. No ingester, WAL or limits change. No config change.
+
+**Disk, read-only (observed 2026-12-04).** `DockerRootDir` /data/docker (daemon.json `data-root`), driver overlayfs on the
+containerd snapshotter, containerd root /data/containerd (`/etc/containerd/config.toml`); named volumes under
+/data/docker/volumes. `df`: /data (sdb1, holds all three) 99G, 60G used, 35G free, **64 %**; / (sda2) 49G, 16G free,
+**67 %**. Start rule (each under 80 %, at least 10 GiB free on the image store) holds today; it is read again at start.
+MemAvailable 5056 MiB at the read. Cached on the host: only untagged older redis, ntfy, grafana, alloy, tempo,
+redis_exporter, prometheus, node-exporter and socket-proxy images, and loki 3.7.9; none of the 5 new tags.
+`platform-backend:latest` was built 2026-11-12 23:59 +07, before the last `src/` commit on main (7c8a8503a,
+2026-12-04 20:38 +07), so step 3 rebuilds it.
+
+**Tests (validated).** `docker compose --profile observability config -q` parses. Compose hygiene, repo-root and
+platform-domain tests: `tests/architecture/test_docker_compose_dependency_hygiene.py`,
+`tests/architecture/test_compose_frontend_api_key_boundary.py`, `tests/codebase/test_repo_root_allowlist.py`,
+`tests/tools/test_session_platform_domain.py`: 21 passed.
+
+### Run plan, step by step (phase 2; gated, nothing runs before lead-planner's GO on #1045)
+Scripts in `agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/run-plan/`:
+`env.sh` (project, services, guard settings), `sampler.sh` (memory every 10 s), `checks.sh` (checks 1-6),
+`mem_summary.py` (check 7). Evidence goes to `RUN=.../run-2026-12-<dd>/` on /data (the worktree is on /data).
+Two choices in it, for the planner to confirm with the sha:
+- **Project `-p platform`.** This worktree's directory name would make a new project with new, empty volumes. `-p platform`
+  reuses the platform_* volumes of the 11-11/11-12 runs, so redis 8.12 really opens the 8.10.3 AOF (the ticket's
+  durable-state line) and no volume is created. It also overwrites the `platform-backend` image with the rebuild.
+- **Secrets.** `docker/secrets/` is gitignored and absent here; step 0 makes a gitignored symlink
+  `docker/secrets -> ../../platform/docker/secrets` (that worktree has grafana_admin_password, ntfy_topic, ntfy_token;
+  names listed, contents never read). The symlink is removed after the run.
+
+0. `source run-plan/env.sh` with RUN set; `mkdir -p $RUN`; symlink as above. Gate reads into `$RUN/preflight.txt`:
+   `df -h / /data/docker /data/containerd`, `docker info` root, MemAvailable (>= 3.5 GB), `docker ps` of other projects,
+   no pytest or measurement process on the host. Any start rule failing: stop, report.
+1. `MIN_AVAIL_MIB=999999 tools/loadtest/stack_guard.sh $RUN dry` -> `guard_dry.txt` must show `WOULD DOWN`; then
+   `MAX_DISK_PCT=1 DISK_PATHS=/data tools/loadtest/stack_guard.sh $RUN dry` must show a disk `WOULD DOWN` (proves the disk path).
+2. `$DC pull redis ntfy redis-exporter grafana loki alloy prometheus tempo node-exporter docker-socket-proxy` -> `pull.txt`.
+3. `$DC build backend ai_worker` -> `build.txt` (image dates recorded).
+4. `df` again -> `df_after_pull.txt`; any filesystem at 85 % or more: don't start, report.
+5. Start the guard in real mode (setsid, its own log) with env.sh's settings: MIN_AVAIL_MIB 1500, MAX_SWAP_MIB 7500,
+   MAX_DISK_PCT 85, DISK_PATHS "/ /data/docker /data/containerd", COMPOSE_ARGS "-p platform --profile observability".
+6. `$DC up -d $SERVICES` -> `up.txt` (12 services, no watchdog, no frontend); start `sampler.sh` (setsid).
+7. After about 3 min (Grafana first start, Alloy first push): `checks.sh all`. Checks 1-6 as in the ticket's Run plan.
+   A red check: `touch $RUN/guard.stop $RUN/sampler.stop`, `$DC down` (no -v), report to platform-planner, change nothing.
+8. About 12 min in: `checks.sh 5` and `checks.sh 3` again (Loki still accepts; ai_worker still healthy), `docker stats --no-stream`.
+9. At 15 min (never past 30): `touch $RUN/sampler.stop`, `python3 run-plan/mem_summary.py $RUN/cgroup_mem.csv > $RUN/memory_summary.txt`
+   (check 7), `$DC down` (no -v, scoped to project platform) -> `down.txt`, `touch $RUN/guard.stop`, `df` and
+   `docker volume ls` -> `end_state.txt`, remove the secrets symlink.
+10. Record `docs/runbooks/records/2026-12-<dd>-compose-image-bumps.md` in the 11-11 shape, fix `DD` in the exporter comment,
+    raise a `mem_limit` only if check 7 measures one over its limit.
 
 ## Test Summary
 
