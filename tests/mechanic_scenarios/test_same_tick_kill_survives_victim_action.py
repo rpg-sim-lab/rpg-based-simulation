@@ -62,8 +62,8 @@ def test_baseline_kill_without_a_victim_action_lands_and_grants_the_reward():
     """Negative control: the victim takes no action, the kill lands (the behaviour on main before the fix)."""
     final = _tick(_force_lethal_attack(_compile_world()))
     _assert_orc_killed(final)
-    assert final.entities[GOBLIN_ID].identity.evolution_level == 2  # the kill levels the goblin (levelling step 3 interim, owner #1045 7400822834 B (ii))
-    assert final.entities[GOBLIN_ID].identity.evolution_points == 13  # kill_xp: 50 x 1 x large/small 2.25 = 112.5 -> 113; level 2 costs 100, 13 left (step 2: owner #1045 7374417532 E2)
+    assert final.entities[GOBLIN_ID].identity.evolution_level == 1  # 18 XP does not reach level 2 (fight-XP shape values, owner #1045 7410894649)
+    assert final.entities[GOBLIN_ID].identity.evolution_points == 18  # kill_xp: 8 x 1 x large/small 2.25 = 18, held at level 1 (step 2: owner #1045 7374417532 E2)
 
 
 def test_kill_lands_when_the_victim_also_attacks_in_the_same_tick_legality_branch():
@@ -71,8 +71,8 @@ def test_kill_lands_when_the_victim_also_attacks_in_the_same_tick_legality_branc
     state = _with_orc(_force_lethal_attack(_compile_world()), task=_attack(GOBLIN_ID))
     final = _tick(state)
     _assert_orc_killed(final)
-    assert final.entities[GOBLIN_ID].identity.evolution_level == 2, "the kill reward must be granted"  # owner #1045 7400822834 B (ii)
-    assert final.entities[GOBLIN_ID].identity.evolution_points == 13, "the kill reward must be granted"  # 112.5 -> 113, level 2 at 100, 13 left (step 2: owner #1045 7374417532 E2)
+    assert final.entities[GOBLIN_ID].identity.evolution_level == 1, "the kill reward must be granted"  # 18 XP, below level 2 (owner #1045 7410894649)
+    assert final.entities[GOBLIN_ID].identity.evolution_points == 18, "the kill reward must be granted"  # 8 x 2.25 = 18, held at level 1 (step 2: owner #1045 7374417532 E2)
     assert final.entities[ORC_ID].task.payload.get("outcome") == "FAILURE"
     assert final.entities[ORC_ID].task.payload.get("reason") == "TARGET_INVALID"
 

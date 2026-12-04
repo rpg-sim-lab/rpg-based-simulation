@@ -14,6 +14,7 @@
 # fight_quiet_ticks: a fight ends for a body after this many ticks with no blow, or once every opponent is dead or gone (FightRecordPhase).
 # fight_xp_max_opponents: at most this many opponents (first-blow order) count toward one fight grant.
 # kill_xp_bonus: the killer's bonus on top of its fight XP: kill_xp_bonus x factor (the KILL_REWARD transfer, every legal kill and every attack path).
+# fight_xp_max_factor_sum: caps one fight grant's sum of opponent factors: fight XP = fight_xp_base x min(sum, cap); null = no cap. The kill bonus has no cap.
 # level_factor_min/max, band_weight, band_factor_min/max: the factor's terms above.
 # ap_per_level: attribute points per level gained (LevelingService._execute_level_up and the EvolutionSystem hero branch).
 # milestone_every_levels, milestone_ap: the EvolutionSystem hero branch adds milestone_ap at every level divisible by milestone_every_levels.
@@ -27,10 +28,11 @@
   xp_curve_base: 100
   xp_curve_exponent: 1.5
   xp_required_at_level_zero: 100
-  fight_xp_base: 25 # levelling step 3 INTERIM (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703 "Round 1 interim + tickets"): I1 value; was 5; k = 640 / median active-fighter combat XP 129 = 4.961 (I0 tabulation 6a2bd2d6), round(5 x k). B2 FAILED 8/15 at I1; I2 (41) and I3 (42) not landed
-  fight_quiet_ticks: 40 # levelling step 3 INTERIM (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703 "Round 1 interim + tickets"): I1 value; was 30; smallest W with re-open share <= 10% (I0 tabulation 6a2bd2d6: W=40, 9.67%)
+  fight_xp_base: 40 # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: I1 first guess (rpg-designer design read b8f5a1b4); was 25 (levelling step 3 interim, owner #1045 7398417703)
+  fight_quiet_ticks: 40 # levelling step 3 (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703): smallest W with re-open share <= 10% (I0 tabulation 6a2bd2d6: W=40, 9.67%); was 30
   fight_xp_max_opponents: 3
-  kill_xp_bonus: 50 # levelling step 3 INTERIM (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703 "Round 1 interim + tickets"): I1 value; was 10; 2 x fight_xp_base (the 1:2 ratio kept); follow-up ticket: fight XP carries levelling, the kill bonus shrinks
+  fight_xp_max_factor_sum: 1.5 # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: I1 first guess; null = no cap (the exact revert)
+  kill_xp_bonus: 8 # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: I1, kept at round(0.2 x fight_xp_base) by this ticket's tuning rule (checked by its kit); was 50 (step 3 interim)
   level_factor_min: 0.25
   level_factor_max: 3.0
   band_weight:
