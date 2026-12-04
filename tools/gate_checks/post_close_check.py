@@ -338,26 +338,28 @@ def lane_state(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, str,
 
 
 def _skip_reason(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, str, bool]":
-    """Why a lane was skipped, in order: unchanged re-sync, covered by perf, no affected path, event-limited."""
+    """Why a lane was skipped, in order: no affected path, covered by perf, unchanged re-sync (only for a lane that
+    would otherwise have run), event-limited. A path skip is the reason whatever the re-sync gate said."""
     needs = ctx.needs or {}
-    if "resync-gate" in job.if_expr and _output(needs, "resync-gate", "pr_content_unchanged") == "true":
-        return _resync_walk(ctx, job)
+    flags = re.findall(r"needs\.changed-files\.outputs\.(\w+)", job.if_expr)
+    if flags and not any(_output(needs, "changed-files", f) == "true" for f in flags):
+        return "skipped (no affected path)", "", True
     if job.name == "scenario-lane" and _output(needs, "changed-files", "run_perf_cert_arena") == "true":
         perf = jobs.get("perf-cert-arena")
         if perf is None:
             return "unknown (perf-cert-arena not in test.yml)", "", False
         state, detail, ok = lane_state(ctx, perf, jobs)
         return f"skipped (covered by perf-cert-arena: {state})", detail, ok
-    flags = re.findall(r"needs\.changed-files\.outputs\.(\w+)", job.if_expr)
-    if flags and not any(_output(needs, "changed-files", f) == "true" for f in flags):
-        return "skipped (no affected path)", "", True
+    if "resync-gate" in job.if_expr and _output(needs, "resync-gate", "pr_content_unchanged") == "true":
+        return _resync_walk(ctx, job)
     if "needs." not in job.if_expr and ("github.event_name" in job.if_expr or "github.ref" in job.if_expr):
         return f"skipped (not run on {ctx.event})", "", True
     return FLAG, "skipped, unexplained", False
 
 
 def _resync_walk(ctx: Context, job: Job) -> "tuple[str, str, bool]":
-    """An unchanged re-sync skipped the lane: find the newest earlier run of this branch where it passed."""
+    """An unchanged re-sync skipped the lane: walk earlier runs of this branch, newest first, at most RESYNC_WALK, to
+    the first that ran it. `success` is an accepted skip, `failure` a flag; a skipped or cancelled run is stepped over."""
     if ctx.api is None or not ctx.repo or not ctx.head_ref:
         return "unknown (unchanged re-sync; earlier runs not readable)", "", False
     status, runs = ctx.api(f"/repos/{ctx.repo}/actions/workflows/test.yml/runs?branch={ctx.head_ref}"
@@ -373,11 +375,13 @@ def _resync_walk(ctx: Context, job: Job) -> "tuple[str, str, bool]":
         match = [j for j in jobs.get("jobs") or [] if job.matches_api_name(j.get("name"))]
         if not match:
             continue
-        sha = str(run.get("head_sha", ""))[:9]
-        if match[0].get("conclusion") == "success":
+        sha, conclusion = str(run.get("head_sha", ""))[:9], match[0].get("conclusion")
+        if conclusion == "success":
             return f"skipped (unchanged re-sync; passed on {sha})", "", True
-        return FLAG, f"unchanged re-sync; last run on {sha} concluded {_safe(match[0].get('conclusion'), 20)}", False
-    return "unknown (unchanged re-sync; no earlier run of this lane found)", "", False
+        if conclusion == "failure":
+            return FLAG, f"unchanged re-sync; last run that ran it, on {sha}, failed", False
+        # skipped (an earlier re-sync), cancelled or still running: not evidence either way; keep walking
+    return f"unknown (unchanged re-sync; no earlier run in the last {RESYNC_WALK} passed or failed this lane)", "", False
 
 
 def expected_dirs(changed: list[str]) -> "tuple[list[str], list[str]]":

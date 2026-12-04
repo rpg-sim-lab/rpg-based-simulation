@@ -149,6 +149,10 @@ Revert the PR: the job and condition set go away. No state, ruleset or required 
   - Never called: `_disposition_migration_result`, `_git_touched_paths`, `check_docs_to_update_coverage` (git reads). `done_checker_static.py` is not edited.
   - "info" is a header-only line state (head SHA, closing tickets, governing paths, limits); no condition uses it.
 - Known limit (planner, 2026-12-04, review of a7b1df737): floor 2b's bare-line rule still reads prose that starts with the command word as a command, e.g. "Result: pytest run passed" gives `not named` instead of `no command recorded`. Not changed now; the replay will show whether it matters.
+- 2026-12-04, replay run 1 (kit b6fb87acd, S9 #1045 7416825528 + 7417023148) exposed two defects the code review missed, fixed per planner ruling (a):
+  - D1: the re-sync walk flagged the first earlier run that had the lane, even when that run had itself skipped it (a PR re-synced twice). It now steps over skipped and cancelled runs; only `failure` flags; still at most 10 runs.
+  - D2: the re-sync walk ran before the path skip, so a path-filtered lane that was not affected was walked. Order is now: no affected path, covered by perf, re-sync walk (only for a lane that would have run), event-limited.
+  - Run-1 outputs are kept as replay_report_draft_run1.md / replay_lines_run1.jsonl under /mnt/data2/tmp-u24/gate_job_replay/ for the before and after.
 
 ## Test Summary
 (to be filled by the implementer)

@@ -54,7 +54,7 @@ jobs:
           pytest tests/unit/api tests/unit/cli
   perf-cert-arena:
     needs: [changed-files, resync-gate]
-    if: ${{ needs.changed-files.outputs.run_perf_cert_arena == 'true' }}
+    if: ${{ needs.resync-gate.outputs.pr_content_unchanged != 'true' && needs.changed-files.outputs.run_perf_cert_arena == 'true' }}
     runs-on: x
     steps:
       - run: |
@@ -299,15 +299,16 @@ def resync_needs() -> dict:
 
 
 RUNS = "/repos/o/r/actions/workflows/test.yml/runs"
+WALK_UNKNOWN = "unknown (unchanged re-sync; no earlier run in the last 10 passed or failed this lane)"
 
 
 @pytest.mark.parametrize("api_name,conclusion,expected", [
     ("Unit · infra / observability", "success", "skipped (unchanged re-sync; passed on prev12345)"),
     ("Unit · infra / observability (3.12)", "success", "skipped (unchanged re-sync; passed on prev12345)"),
     ("Unit · infra / observability", "failure", pcc.FLAG),
-    (None, None, "unknown (unchanged re-sync; no earlier run of this lane found)"),
+    (None, None, WALK_UNKNOWN),
     # the Actions API never reports the job id; a row carrying only the id is not this lane
-    ("unit-infra", "success", "unknown (unchanged re-sync; no earlier run of this lane found)"),
+    ("unit-infra", "success", WALK_UNKNOWN),
 ])
 def test_t6_resync_walk_matches_the_display_name(tmp_path: Path, api_name: str | None, conclusion: str | None,
                                                  expected: str) -> None:
@@ -317,6 +318,39 @@ def test_t6_resync_walk_matches_the_display_name(tmp_path: Path, api_name: str |
     c = ctx(tmp_path, [], needs=resync_needs(), api=api)
     job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
     assert pcc.lane_state(c, job["unit-infra"], job)[0] == expected
+
+
+DISPLAY = "Unit · infra / observability"
+
+
+@pytest.mark.parametrize("earlier", ["skipped", "cancelled"])
+def test_t6_d1_the_walk_steps_over_a_skipped_or_cancelled_run_to_an_older_success(tmp_path: Path, earlier: str) -> None:
+    runs = [{"id": 1, "head_sha": "abc123"}, {"id": 2, "head_sha": "newer0000"}, {"id": 3, "head_sha": "older1234567"}]
+    api = fake_api({RUNS: (200, {"workflow_runs": runs}),
+                    "/repos/o/r/actions/runs/2/jobs": (200, {"jobs": [{"name": DISPLAY, "conclusion": earlier}]}),
+                    "/repos/o/r/actions/runs/3/jobs": (200, {"jobs": [{"name": DISPLAY, "conclusion": "success"}]})})
+    job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
+    state = pcc.lane_state(ctx(tmp_path, [], needs=resync_needs(), api=api), job["unit-infra"], job)
+    assert state == ("skipped (unchanged re-sync; passed on older1234)", "", True)
+
+
+def test_t6_d1_ten_skipped_runs_give_unknown_not_a_flag(tmp_path: Path) -> None:
+    runs = [{"id": i, "head_sha": f"sha{i:06d}"} for i in range(1, 11)]
+    routes = {RUNS: (200, {"workflow_runs": runs})}
+    routes.update({f"/repos/o/r/actions/runs/{i}/jobs": (200, {"jobs": [{"name": DISPLAY, "conclusion": "skipped"}]})
+                   for i in range(1, 11)})
+    job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
+    state = pcc.lane_state(ctx(tmp_path, [], needs=resync_needs(), api=fake_api(routes)), job["unit-infra"], job)
+    assert state == (WALK_UNKNOWN, "", False)
+
+
+def test_t6_d2_a_path_unaffected_lane_on_a_resync_is_a_path_skip_with_no_api_call(tmp_path: Path) -> None:
+    needs = resync_needs()  # pr_content_unchanged true; perf-cert-arena skipped and run_perf_cert_arena false
+    calls: list[str] = []
+    job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
+    state = pcc.lane_state(ctx(tmp_path, [], needs=needs, api=fake_api({}, calls)), job["perf-cert-arena"], job)
+    assert state == ("skipped (no affected path)", "", True)
+    assert calls == []
 
 
 def test_t6_path_skip_scenario_covered_by_perf_and_unexplained(tmp_path: Path) -> None:
