@@ -141,7 +141,8 @@ A post-close condition set in tools, a report-only always-run CI job that prints
 Revert the PR: the job and condition set go away. No state, ruleset or required check depends on it.
 
 ## Implementation Notes
-(to be filled by the implementer)
+- 2026-12-04, planner ruling (review R7, agent-working-planner-u24, `/mnt/data2/tmp-u24/gate_job_plan/planner_plan_review_651b359a6.md`): AC2 and AC5 are shown without throwaway PRs. Before merge: this PR's own run, plus `ci` mode run locally against three merged PRs' real diffs (docs only; tools only; src and tests) with their real lane results as NEEDS_JSON. After merge: the first natural docs-only, tools-only and src PRs are quoted on the epic. The close states that as a known gap.
+- 2026-12-04, owner answers (#715 7300604743): `MAX_JOB_COUNT` 21 to 22 for this one aggregate job (no retiring ticket; back to 21 if the job is dropped); the architecture line ships reading `missing`, no RPG practice change during M1, decision after M1.
 
 ## Test Summary
 (to be filled by the implementer)
