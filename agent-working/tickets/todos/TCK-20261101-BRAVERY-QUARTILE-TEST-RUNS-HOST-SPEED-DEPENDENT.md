@@ -24,7 +24,7 @@ hotfix
 bug
 
 ## Priority
-P2
+P3
 
 ## Request Summary
 testing-planner finding 2026-11-01: `test_bravery_quartile_combat_rate_2x` (tests/integration/scenarios/test_entity_differentiation.py) is red on main e523f92b2 (Slow regression run 41230865672): top 0.2519 vs bottom 0.1698 = 1.48x, under the 1.5x floor (calibrated about 1.74x by TCK-20260810-COMBAT-BRAVERY-QUARTILE-ENGAGEMENT-INVERSION). Tracker #390 shows it flapping: NEW 10-18, NEW and FIXED 10-24, NEW 10-31. It passed at 6fdfdf555. The only src change between the two runs is #803 (the OFF-mode import move), which is behaviour-neutral by its own hash check.
@@ -62,6 +62,8 @@ Owner: rpg-planner. A known_reds entry is allowed until this lands: owner rpg-pl
 - 2026-12-02 (rpg-planner): the known entry in tools/test_architecture/slow_known_reds.yaml was retired under the owner's slow-suite answer (#715 7307994271): the test was not failing in run 46579968287 at 86cf9178 (#390 listed the entry as a stale mapping). The ticket stays open: the cause (a wall-clock or host-speed dependence) is not fixed, so a recurrence reads UNOWNED and comes back here.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Passed in 12 of 12 runs (11-24 to 12-04), so the flap did not recur in that window. The cause by reading (no audit_mode or pinned governor, so the world depends on host speed) is unchanged. Recommendation: lower to P3 and close as not reproduced if it stays green through 12-31. A red before then reopens it with its run id. The disposition needs the owner's yes.
+
+Owner 2026-12-04 (#1045 7417934176 item 3): "Yes, P3 then close if green (Recommended)". The priority is now P3. Re-check on 2026-12-31: if the test is still green in every Slow regression run since 47299646558, close it as not reproduced. Any red before then keeps it open, with that run id.
 
 ## Test Summary
 
