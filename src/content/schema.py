@@ -533,6 +533,8 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     fight_quiet_ticks: int = Field(..., ge=1, strict=True, description="A fight ends for a body after this many ticks with no blow (or once every opponent is gone)")
     fight_xp_max_opponents: int = Field(..., ge=1, strict=True, description="At most this many opponents, in first-blow order, count toward one fight grant")
     kill_xp_bonus: int = Field(..., ge=0, strict=True, description="The killer's bonus at factor 1, on top of its fight XP (the KILL_REWARD transfer)")
+    # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: one fight's factor sum is capped (required key; null = no cap, the exact revert).
+    fight_xp_max_factor_sum: Optional[float] = Field(..., gt=0.0, strict=True, description="Cap on one fight grant's sum of opponent factors: fight XP = fight_xp_base x min(sum, cap); null = no cap")
     level_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of opp_level / own_level")
     level_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of opp_level / own_level")
     band_weight: Dict[str, float] = Field(..., description="Weight of each species power band (small, medium, large); each > 0")
