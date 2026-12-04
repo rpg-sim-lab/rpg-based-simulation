@@ -16,7 +16,7 @@ Separate the kernel from the RPG logic behind an explicit phase contract, so exe
 measured parallel one), with exact legacy equivalence and the current engine kept as the reference.
 
 ## Status
-EPIC_SCOPED
+BLOCKED
 
 ## Tier
 epic
@@ -132,6 +132,7 @@ Scoping only. Nothing is built under this epic until child 0 (the ADR) is accept
 ## Assumptions / Open Questions
 - A within-world speed-up is unproven in CPython. E's value (testable phases, a swappable kernel) does not depend on it.
 - Whether the dependencies support free-threaded CPython is unknown (stage 5's question).
+- BLOCKED (2026-12-01, owner go #715 7300145763): paused. Per this folder's `SEQUENCE.md`, stages 3 to 5 are not cut; they come after Milestone 1 completes and the contract spec is accepted, and `src/engine` stages are sequenced around Milestone 1 with RPG work first (#715 6911759453). Children keep their own statuses: the step-registry ticket is open.
 
 ## Implementation Notes
 Filing rides in a later implementation PR on this track (owner rule, #715 6697748243), not a PR of its own.

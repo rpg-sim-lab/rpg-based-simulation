@@ -15,7 +15,7 @@ tags: [architecture, engine, determinism, platform, planning]
 An opt-in experiment mode that runs Collection work in separate worker containers, with one writer kept and the default path unchanged.
 
 ## Status
-EPIC_SCOPED
+BLOCKED
 
 ## Tier
 epic
@@ -151,6 +151,7 @@ code those children write). The testing strategy for all children is §8 of chil
 - graphify was not run for this scoping: the new worktree has no linked graph. Facts were read directly on main and cited above.
 - Whether the mode is reachable from the API (fact 1: the manager passes no executor) or only from the CLI and test harness is
   child 1's question; the cheaper answer (CLI and harness only) is the default.
+- BLOCKED (2026-12-01, owner go #715 7300145763): paused. Per this folder's `SEQUENCE.md`, children 3 and 4 are shelved until after Milestone 1 and the next-gen contract spec (#715 6917359910), all `src/engine` work here stays after Milestone 1, and RPG work comes first (#715 6911759453). Children keep their own statuses: the contract-docs child may proceed, doc only.
 
 ## Implementation Notes
 Filing rides in a later implementation PR on this track (owner rule, #715 6697748243), not a PR of its own.
