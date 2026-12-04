@@ -149,6 +149,16 @@ C2 (7400822834 C2, 4 rows): tests/fixtures/event_extractor_characterization/kern
 932b4394 (31 lines): calls 192/193 xp_granted 7->33 and 3->17; calls 170/180 a fight grant and a plateau event swap places (the 40-tick window).
 No test renamed.
 
+**PR #1054 follow-up edits (CI and slow reds), owner #1045 7403334258, lead ruling #1045 7403352074.** CI on 6b26e8d4 failed Unit · gameplay on one
+test; a CI-gap chain (9f4dd945) and an A/B on main (S9 7402871489) found one more value-caused red (green on main, red on the branch); the other 9 slow
+reds are red on main too (their tickets and known_reds entries, information only). Edits:
+- tests/unit/resource/test_resource_v2_boundary.py:213 `evolution_level * 10` -> `* 50` (kill_xp_bonus 50; 7403334258 (1)).
+- tests/mechanic_scenarios/test_entity_death_authority_boundary.py: CORPUS_SEED 43 -> 44, CORPUS_DEFEAT_WINDOW stays 400; the sizing comment above it
+  rewritten with the defeat-window measurement (S9 7403038379; first DEFEAT main -> interim s42 196->412, s43 393->870, s44 158->158, s45 225->225,
+  s46 260->317) and rpg-designer's step-1 rule (7403334258 (2)); the docstring's premise parenthetical (s43, t110, ...) -> (s44, t158 ...) (7403352074).
+  Seed 44 is a seed the interim values did not move, so the new seed is not evidence that DEFEAT timing is unchanged.
+Not run: the extra_slow tests/arena/test_arena_quests.py, tests/integration/world/test_long_run_stability.py, tests/regression/test_behavioral_5k.py.
+
 **Final chain** /mnt/data2/rpg-measure/levelpace/chain_levelpace_final.v2.sh (7752e8d4, HOST GO rpg-planner) on f09bfbe9: exit 0, 0 failures. mypy
 0 new errors (baseline 1332); code-health OK (5 report-only rows, the same 5 on main); registry 14, progression 306, combat 183, engine 1814, movement_perf
 641, kernel_obs 1405, pipeline 82, scenarios 40 (1 xfailed), content 479, social 375, inventories 34, tools 6554, architecture 262 passed. The first final

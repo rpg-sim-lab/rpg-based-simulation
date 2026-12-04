@@ -177,11 +177,14 @@ def test_hazard_drain_no_longer_destroys_a_same_tick_combat_kill_record():
     )
 
 
-# The corpus run ends at the first terminal DEFEAT or at this many ticks, whichever comes first. It runs `frontier_marches` seed 43 (CORPUS_SEED).
-# Measured figures, in this test's own pinned kernel: fix tree (S1, 2.204): 1 terminal DEFEAT by tick 400 on seed 43, the first at tick 110.
-# Base 5c6990e51 on seed 42: 2 by tick 400, the first at tick 90. The earlier figure of 8 by tick 400 did not reproduce on 5c6990e51 (2 measured), so it was stale.
-# S1 (2.204) holds felt-lethal steps off engagement, so the early free-swing DEFEATs fall. rpg-designer ruling, 2026-11-12, session message.
-CORPUS_SEED = 43
+# The corpus run ends at the first terminal DEFEAT or at this many ticks, whichever comes first. It runs `frontier_marches` seed 44 (CORPUS_SEED).
+# Re-sized for levelling step 3's interim XP values (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7403334258).
+# Measured figures (S9 #1045 7403038379), in this test's own path and pinned kernel, 1200 ticks, first terminal DEFEAT tick on main 5657dc16e -> the
+# interim values: s42 196 -> 412, s43 393 -> 870, s44 158 -> 158, s45 225 -> 225, s46 260 -> 317. rpg-designer's rule (fixed before the results): step 1,
+# a first DEFEAT at or before t200 keeps the window at 400, the earliest such seed wins: seed 44. Seed 44 is a seed the interim values did not move, so the
+# new seed is not evidence that DEFEAT timing is unchanged (s42 and s43 moved later).
+# Earlier sizing (S1, 2.204; rpg-designer ruling, 2026-11-12): seed 43, 1 DEFEAT by tick 400, the first at tick 110 on the fix tree.
+CORPUS_SEED = 44
 CORPUS_DEFEAT_WINDOW = 400
 
 
@@ -197,7 +200,7 @@ def test_defeat_deaths_are_recorded_in_unscripted_corpus_play():
     DEFEAT, bounded at `CORPUS_DEFEAT_WINDOW` ticks, and a run with no DEFEAT inside the bound still fails (so the test cannot pass
     vacuously). The window and seed are sized by the figures in the comment above CORPUS_DEFEAT_WINDOW (S1, 2.204; rpg-designer ruling, 2026-11-12, session message).
 
-    The premise rests on one DEFEAT (s43, t110, fix tree 824483949). If a later change removes it, re-size from measured cells per this ruling. Do not delete the test or script the DEFEAT.
+    The premise rests on one DEFEAT (s44, t158 on 6b26e8d4 and main 5657dc16e; see the comment above CORPUS_DEFEAT_WINDOW). If a later change removes it, re-size from measured cells per this ruling. Do not delete the test or script the DEFEAT.
 
     The remaining combat-dead / lifecycle-active / unrecorded residue is the hazard route
     (world_dynamics.py:39 overwrites outcome_kind), owned by
