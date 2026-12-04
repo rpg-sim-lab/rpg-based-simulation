@@ -185,8 +185,11 @@ Take the same 5 pins by hand, update the two comments, read the release notes, a
 a short live run on the observability stack (owner go #1045 7407581962).
 
 ## Revert Path
-Revert the PR's compose.yaml hunk to the previous 5 pins. Volumes are untouched by the run, but redis 8.12 may rewrite
-the AOF; if 8.10.3 can't read it after a revert, stop and report before removing any volume (deletes are the user's).
+Revert the PR's compose.yaml hunk to the previous pins for ntfy, redis_exporter, grafana and loki. Redis does not go back to
+8.10.3: it goes to redis 8.10.4 or later, with its multi-arch index digest verified at revert time. A downgrade from 8.12 is not
+documented, and the 8.10.4 notes (#16110) say listpack entries of certain exact lengths written by 8.8.0-8.10.3 can't be read
+by other Redis versions (8.10.4 converts them on load). Volumes are untouched by the run, but redis 8.12 may rewrite the AOF; if
+the reverted redis can't read it, stop and report before removing any volume (deletes are the user's).
 
 ## Implementation Notes
 ### Phase 1 (platform-implementer, 2026-12-04, no containers started)
@@ -199,9 +202,9 @@ ntfy:v2.38.3 `sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b
 
 **Comments.** redis block: 8.12.0, verified 2026-12-04, redis-py 8.2.0 (uv.lock). redis_exporter block: v1.99.0 and
 "this file's redis:8.12.0 is proven by the live run in docs/runbooks/records/2026-12-DD-compose-image-bumps.md"; `DD`
-becomes the run's day when the record is written. Not changed, reported to platform-planner: the ntfy block (line 182)
-still says "binwiederhier/ntfy v2.37.2 (2026-11-04 ...)" although the pin has been v2.38.1 since before this ticket; line 16
-cites "cmd/access.go, ntfy v2.37.2" as a source reference, which is correct as written.
+becomes the run's day when the record is written. ntfy block (line 182): it said "binwiederhier/ntfy v2.37.2" as current
+although the pin was already v2.38.1; it now says v2.38.3 (platform-planner, in scope under this ticket's own rule). Line 16
+cites "cmd/access.go, ntfy v2.37.2" as a source reference and stays as written.
 
 **Release notes (validated by reading; sources fetched 2026-12-04).**
 - redis 8.12.0 (https://redis.io/docs/latest/develop/whats-new/8-12/ in full, GitHub releases 8.12-rc1..8.12.0; there is
@@ -218,7 +221,8 @@ cites "cmd/access.go, ntfy v2.37.2" as a source reference, which is correct as w
   Two notes for the planner: (1) downgrade from 8.12 to 8.10 is not documented anywhere, and the 8.10.4 notes (#16110)
   say listpack entries of certain exact lengths written by 8.8.0-8.10.3 can't be read by other versions; the Revert Path
   should name 8.10.4 or later rather than 8.10.3 if a revert is ever needed. (2) redis 8.12.1 came out 2026-12-04 (only a
-  TLS handshake fix, #16307; this stack runs no TLS), so 8.12.0 stays as #1038 has it.
+  TLS handshake fix, #16307; this stack runs no TLS), so 8.12.0 stays as #1038 has it. Both confirmed by platform-planner
+  2026-12-04: the Revert Path now names 8.10.4 or later; 8.12.0 is kept.
 - redis_exporter v1.98.0, v1.99.0: no metric rename or flag change. v1.98.0 #1215 stops reporting unknown stream-group lag
   and entries-read as 0; no rule or dashboard under `docker/` reads `redis_stream_*` (grep, 2026-12-04), so nothing moves.
   v1.98.0 #1214 changes latency-histogram sums for commands containing `_` or `-`. v1.99.0: scrape-error text fix only.
@@ -254,7 +258,9 @@ Two choices in it, for the planner to confirm with the sha:
   durable-state line) and no volume is created. It also overwrites the `platform-backend` image with the rebuild.
 - **Secrets.** `docker/secrets/` is gitignored and absent here; step 0 makes a gitignored symlink
   `docker/secrets -> ../../platform/docker/secrets` (that worktree has grafana_admin_password, ntfy_topic, ntfy_token;
-  names listed, contents never read). The symlink is removed after the run.
+  names listed, contents never read, never copied). The symlink is removed after the run and the record says so. If the
+  platform worktree is gone on run day (it is on the owner's delete list), stop and report to platform-planner.
+Both confirmed by platform-planner 2026-12-04.
 
 0. `source run-plan/env.sh` with RUN set; `mkdir -p $RUN`; symlink as above. Gate reads into `$RUN/preflight.txt`:
    `df -h / /data/docker /data/containerd`, `docker info` root, MemAvailable (>= 3.5 GB), `docker ps` of other projects,
