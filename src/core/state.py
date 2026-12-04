@@ -26,6 +26,7 @@ from src.core.self_model import SelfModelBundle
 from src.core.cognition import CognitionModel
 from src.core.intent_result import IntentResult
 from src.core.pregnancy import PregnancyState
+from src.core.fight import FightRecord
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 from src.core.calendar import TICKS_PER_FANTASY_YEAR
 
@@ -457,6 +458,8 @@ class CombatComponent:
     last_hit_attackers: Tuple[int, ...] = ()
     last_hit_damages: Tuple[int, ...] = ()
     _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
+    # The open fight (src/core/fight.py), or None; appended after _canonical_cache with its FIELD_RULES row, and hashed only when set (the pregnancy precedent).
+    fight_record: Optional[FightRecord] = None
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         if self._canonical_cache is not None:
@@ -490,6 +493,8 @@ class CombatComponent:
             "status_effects": [asdict(s) for s in self.status_effects],
             "latest_result": asdict(self.latest_result) if self.latest_result else None
         }
+        if self.fight_record is not None:  # None-omitted (the pregnancy precedent): a body with no open fight hashes exactly as before the field existed
+            res["fight_record"] = self.fight_record.to_dict()
         object.__setattr__(self, "_canonical_cache", res)
         return res
 

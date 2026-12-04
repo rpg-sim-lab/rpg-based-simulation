@@ -194,6 +194,9 @@ mechanisms:
         **Note, added 2026-11-16 (TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER):** `resolve_multi_attack` now records every attacker of a group hit and its share (`hit_attackers_set` / `hit_damages_set`, applied in `CombatPatch.apply` onto `CombatComponent.last_hit_attackers` / `last_hit_damages`; a single hit records a 1-tuple), beside `last_attacker_id` / `last_hit_damage`. Recording only: it does not change whether or how a hit resolves.
 
         **Note, added 2026-11-30 (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP):** an opportunity-attack group is resolved against the mover's health after the hits already taken that tick (the movement phase passes the applied body as `defender`) and drops a hostile already dead this tick; a death is a DEFEAT with one reward to the group's primary attacker. It changes when a body dies, not how a hit is computed.
+
+        **Note, added 2026-12-01 (TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE):** an ENTITY_ACT's worker proposal is reduced in `Kernel._phase_resolution` (`trust.strip_act_proposal`) to task, navigation and an interaction without progress, so the routing makes the act's effects once: one wear per landed swing, one HUNT step per kill, a learned ready skill lands, a service is delivered and charged once, and a killed actor's or a stunned actor's proposal leaves no wear, quest step, stamina, learning, attribute point or transfer (divergence 2.257). Executed red on main b7ae07560 and green on the branch, both executor routes.
+
   - id: tactical_decision
     layer: entity
     summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit."
@@ -390,6 +393,7 @@ mechanisms:
         2026-11-30 (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON): the standable-tile test moved from legality.py to core;
         also used by the spawn search and lodging; the entry's verdict and state are unchanged.
         `resolve_move` takes `defender` and `dead_this_tick` from the phase (as one `SlidingTick`; TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP), tick-start defaults for every other caller.
+        2026-12-01 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT): `species.home_range` and a home position at placement exist (item 4 slice 0); no reader until Item 6 stage R1, `leash_radius` stays 0.
   # SPLIT 2026-09-17 (TCK-20260917-MECHANISM-IDENTITY-RULES-AND-CHANGE-TAXONOMY, the falsification
   # test for the identity rule -- "if the rule doesn't split this, the rule is wrong"): this entry
   # used to be action_pacing_readiness covering both the readiness gate and the agility-scaling
@@ -941,11 +945,11 @@ mechanisms:
         Superseded (2026-09-16, TCK-20260916-MECHANISM-ORPHAN-STATE-BATCH-VERIFICATION): `gated`, because the only caller then was src/world/reproduction_humanoid.py behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF); before that it was mis-registered `orphan`.
   - id: evolution
     layer: entity
-    summary: "Creatures earn experience from kills and level up. The rule works, but fights are too few for most creatures to reach a level-up in practice."
+    summary: "Creatures earn experience from fights they survive and a kill bonus, and level up."
     systems: [progression]
     depends_on: []
     state: partial
-    implemented_by: [src/engine/evolution.py::EvolutionSystem]
+    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
     verified:
       instrument: scenario
       verdict: observed

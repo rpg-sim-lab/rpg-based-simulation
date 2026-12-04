@@ -696,7 +696,8 @@ class ApplyPath:
                 tactical_role=derived.get("tactical_role", new_com.tactical_role)
             )
             
-            if (update.identity and update.identity.evolution_level_set is not None) or (update.reward and update.reward.xp_gain > 0 and new_id.evolution_level > entity.identity.evolution_level):
+            # Refill only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, restores nothing.
+            if (update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level) or (update.reward and update.reward.xp_gain > 0 and new_id.evolution_level > entity.identity.evolution_level):
                 new_com = replace(new_com, hp=derived["max_hp"])
                 new_stam = changes.get("stamina", entity.stamina)
                 changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)

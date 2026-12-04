@@ -59,6 +59,11 @@ def _identities(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.identity)
 
 
+def _combats(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id}", e.combat)
+
+
 def _projects(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         for project in ((getattr(getattr(e, "strategic", None), "projects", None)) or {}).values():
@@ -137,6 +142,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("occupation", _identities, "occupation", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-16, kind-is-species ruling step 2: a state that predates the occupation label had none", record="IdentityComponent"),
     # M1 reproduction (rpg-designer-ubuntu Q-G1): a state that predates gestation carried no pregnancy, so None is exactly that state.
     FieldRule("pregnancy", _lifecycles, "pregnancy", fill=lambda state, owner: None, ruling="rpg-designer 2026-11-18, Q-G1: a state that predates gestation had no pregnancy", record="LifecycleComponent"),
+    # Levelling step 2 (fight XP): a state that predates the fight record had no fight open, so None is exactly that state.
+    FieldRule("fight_record", _combats, "fight_record", fill=lambda state, owner: None, ruling="rpg-planner ruling 1 on levelling step 2 (owner #1045 7367991071, Q1 A): a state that predates the fight record had no fight open", record="CombatComponent"),
 ]
 
 

@@ -14,13 +14,14 @@ gated on TCK-20260806-PUSH-SHADOW-VALIDATION-PERF's go verdict.
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 import time
 from typing import Any, Dict, List, Optional, Protocol
 
 from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
-from src.core.updates import StateUpdate, decode_owner_faction_id_set
+from src.core.updates import EntityUpdate, StateUpdate, decode_owner_faction_id_set
 from src.observability.config import ObservabilityMode
 from src.observability.divergence_episode import DivergenceEpisodes
 from src.core.species import occupation_of, species_of
@@ -940,6 +941,14 @@ SHAPER_REGISTRY: dict[str, list[EventShaper]] = {
     "faction": [FactionShaper()],
 }
 
+def _only_fight_bookkeeping(e_upd: Any) -> bool:
+    """The update carries nothing but fight-record bookkeeping (routed blows, a record's end): it makes no body eligible for a progression event
+    (rpg-planner B2: the fight record causes nothing beyond its XP, which arrives as an identity update of its own)."""
+    if not isinstance(e_upd, EntityUpdate) or not e_upd.has_fight_bookkeeping():
+        return False  # a test double or a non-entity update carries no fight bookkeeping
+    return dataclasses.replace(e_upd, fight_blows=(), fight_record_clear=False).is_noop()
+
+
 class ProgressionShaper:
     """PROGRESSION domain shaper — xp_granted, level_up, entity_evolved, skill_unlocked,
     trait_expressed, pillar_trait_unlocked, progression_conversion_applied,
@@ -984,7 +993,7 @@ class ProgressionShaper:
 
         for eid, e_upd in entity_updates.items():
             prior_ent = prior_state.entities.get(eid)
-            if prior_ent is None:
+            if prior_ent is None or _only_fight_bookkeeping(e_upd):
                 continue
             prior_id = getattr(prior_ent, "identity", None)
             if prior_id is None:

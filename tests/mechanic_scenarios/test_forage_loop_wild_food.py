@@ -39,7 +39,7 @@ pytestmark = [pytest.mark.domain("economy"), pytest.mark.level("scenario")]
 
 WORLD = "frontier_living_world"
 SEED = 42
-WINDOW = 460  # the walk out (~100 ticks), the gathering, the eating, and one regrowth interval of the stripped node
+WINDOW = 660  # the walk out (~100 ticks), the gathering, the eating, and one regrowth interval of the stripped node (gather 88 ticks since divergence 2.257)
 FOOD_KIND = "berry_thicket"
 STARTING_HUNGER = 70.0  # past the point where Decision 27's pull applies
 STAGED_CHARGES = 2  # a small patch, so that stripping it fits the window

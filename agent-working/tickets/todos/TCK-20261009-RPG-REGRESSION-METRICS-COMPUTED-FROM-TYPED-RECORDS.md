@@ -4,7 +4,7 @@ layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261009-RPG-REGRESSION-METRICS-COMPUTED-FROM-TYPED-RECORDS
-phase: investigate
+phase: open
 date: 2026-10-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 RPG regression metrics: validity checks V1-V7 and outcome figures O1-O7, computed only from typed run records, each citing its rule.
 
 ## Status
-INPROGRESS
+OPEN
 
 ## Tier
 standard
@@ -84,3 +84,6 @@ TBD
 ## 2026-10-31 cleanup re-verification (rpg-planner, owner go #715 6543261623; origin/main 96f623a62)
 - AC1 met (tests/unit/observability/test_rpg_gate_metrics.py:73-168). AC2 met partly (:190 AST import ban; no live-state mutation test under tests/architecture). AC3 NOT met as worded: :185 computes twice on staged synthetic files; the harness byte test (test_rpg_gate_harness.py:41) uses a stub; rpg_gate_candidate.py:130 compares findings, not document bytes.
 - Left: run the gate harness twice in fresh processes on one pinned (world, seed, ticks, sha) Kernel run and byte-compare the per-run JSON (needs a slot). Title O1-O7 -> O1-O6 (O7, tick time, is the harness cost document, rpg_gate_metrics.py:20).
+
+## 2026-12-01 moved back to todos (rpg-planner)
+- Owner "yes, tell it to go ahead", #715 7300173412: no seat holds it; back to todos as OPEN. No work on the remaining items is approved.

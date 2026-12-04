@@ -462,7 +462,7 @@ future imitation-driven behavior.
 Entities do not see the entire world.
 *   **Perception Radius**: **10.0 units** — all perception and neighbor-view calls use `radius=10.0` consistently (`src/engine/domain_logic.py`, `src/engine/domain/view.py`, `src/systems/strategic_systems/intelligence.py`). A 15.0-unit radius appears only in cooperation candidate search (`src/domains/cooperation/providers.py`) and is not a perception radius.
 *   **Salience Filter**: Only entities or events within the perception radius are considered "Salient." Information outside this radius is either ignored or retrieved from Memory (Leads).
-*   **Catalog hostility, not the legacy enum**: every perception-side "is this an enemy" test uses `content_semantics.faction.are_entities_hostile` (real distance, `combat_engaged=True`) and "is this an ally" uses `are_entities_allied` (same resolved catalog faction), never `identity.faction ==/!=` on the four-value legacy `Faction` enum, which collapses content factions. Sites: `ConcernIntakeSystem.evaluate_salience` (`danger` concern only for a catalog-hostile live neighbour within 3 tiles; `trauma_dead_ally` only for a dead member of the entity's own catalog faction -- a dead neutral or catalog-friendly entity of another faction is not grieved), `SensoryFilter.filter_saliency` (+200 hostility term), `AppraisalSystem.evaluate_emotional_state` (outnumbered ratio counts catalog allies vs catalog hostiles; a neutral is neither), `PartnerCandidateProvider.get_candidates` (excludes catalog-hostile, not other-bucket), and the `_threat_resolved` / lead-observation checks in `intelligence.py` (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
+*   **Catalog hostility between people, declared reasons for monsters** (CONFLICT-05, accepted 2026-11-19; implemented by the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS, until then monsters are judged by faction): every perception-side "is this an enemy" test goes through the one shared hostility predicate: `content_semantics.faction.are_entities_hostile` (real distance, `combat_engaged=True`) decides between two people-kinds, and a non-people kind is judged by its declared reason to fight. "Is this an ally" uses `are_entities_allied` (same resolved catalog faction), never `identity.faction ==/!=` on the four-value legacy `Faction` enum, which collapses content factions. Sites: `ConcernIntakeSystem.evaluate_salience` (`danger` concern only for a catalog-hostile live neighbour within 3 tiles; `trauma_dead_ally` only for a dead member of the entity's own catalog faction -- a dead neutral or catalog-friendly entity of another faction is not grieved), `SensoryFilter.filter_saliency` (+200 hostility term), `AppraisalSystem.evaluate_emotional_state` (outnumbered ratio counts catalog allies vs catalog hostiles; a neutral is neither), `PartnerCandidateProvider.get_candidates` (excludes catalog-hostile, not other-bucket), and the `_threat_resolved` / lead-observation checks in `intelligence.py` (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
 *   **Info Decay**: Strategic leads lose certainty after **50 ticks** without refresh (default `stale_threshold=50` in `BeliefCycleSystem.decay_stale_beliefs`, `src/systems/strategic_systems/belief.py:47`). Leads demote from APPROXIMATE → VAGUE → EXHAUSTED. PRECISE leads (direct observations) do not decay.
 
 ---
@@ -686,7 +686,7 @@ model this reads.
 
 **Revisit trigger:** If `blocker_frequency > 0.05` is observed in E12C regression tests, reconsider whether 2.0 is too blunt for minor blockers (e.g., gold deficit < 5).
 
-### 6.7 QUEST_OPPORTUNITY — HERO Capability Matching
+### 6.7 QUEST_OPPORTUNITY — Capability Matching for adventurers (until item 8 stage 8c: by EntityRole.HERO)
 
 `QUEST_OPPORTUNITY` routes use a capability-match multiplier on `benefit` based on entity role and trait alignment.
 
@@ -700,6 +700,8 @@ model this reads.
 | `HERO` (partial match) | 0.5 | `expected_benefit × 1.5` |
 | `HERO` (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
 | Non-HERO | N/A | `expected_benefit × 0.5` |
+
+Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 for everyone else is a privilege of the label and goes with it (category 1).
 
 #### Capability match algorithm
 
@@ -844,7 +846,7 @@ Applied in `AdventureRouteScorer.score()` block §8 when a `GroupRecord` context
 | Condition | Route | Effect |
 |---|---|---|
 | WARRIOR + MAGE both in `group.roles` | `HUNT_WEAK_ENEMY` | `final_score × 1.15` |
-| Entity is `EntityRole.HERO` | `QUEST_OPPORTUNITY` | `final_score × 1.10` |
+| Entity's occupation is an adventuring one (`EntityRole.HERO` until item 8 stage 8c) | `QUEST_OPPORTUNITY` | `final_score × 1.10` |
 
 **Source:** `src/domains/adventure/scoring.py` (TCK-20260619-E41C-REWARD-DIST, 2026-06-20)
 
@@ -897,7 +899,7 @@ faction-directive-excluded live path this section describes.
 |---|---|---|---|
 | `GUARD` | `HUNT_WEAK_ENEMY` | Any `DEFEND_BORDER` directive in faction_directives | `+2.0` |
 | `SHOPKEEPER` | `GATHER_RESOURCE`, `SELL_LOOT_FOR_GOLD` | Any faction has `diplomatic_relations[*] == "allied"` | `+1.5` |
-| `HERO` | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive in faction_directives | `+3.0` |
+| `HERO` (an adventuring occupation from item 8 stage 8c) | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive in faction_directives | `+3.0` |
 
 These are additive urgency boosts on top of the need-urgency baseline. Final scores above 1.0
 are valid and expected when faction pressure compounds with active needs.
@@ -1945,7 +1947,7 @@ by, and genuinely forgets the rest) and the reason the feature is affordable at 
 **A real, disclosed limitation, not fixed here**: per-individual memory requires the observed
 entity's own id to remain stable across the span the memory covers. Within a single run this
 holds. Across campaign episodes, survivor carry-forward (`docs/simulation/domains/
-campaigns_contract.md` / `EntityCarryForward`) preserves a *hero's* progression across episodes,
+campaigns_contract.md` / `EntityCarryForward`) preserves a survivor's progression across episodes,
 but monsters are regenerated fresh at each episode's own world compilation with a fresh id
 sequence — a rebuilt monster is a stranger to an entity that fled from it in a prior episode. This
 is a real gap in per-individual memory's own reach, not addressed by this section, and worth
