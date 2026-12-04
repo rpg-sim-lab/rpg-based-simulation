@@ -31,7 +31,7 @@ The options below assume H1. Each is labelled with the kind of change it needs. 
 
 | option | what | kind of change | notes |
 |---|---|---|---|
-| O1 | Accept that urban fighting is an opening burst by design; judge level 3 on crowded and frontier only (urban for information), from the next pace read on | bar change (pre-registered for the next read, never applied retroactively) | the designer's §2 suggestion; no sim change |
+| O1 | Urban is information only for the level-3 band until this ticket's fix lands; the band is judged on crowded and frontier | bar change (pre-registered for the next read, never applied retroactively) | the designer's §2 suggestion; worded to match lane A's fight-XP plan, which proposes the same bar to the owner; no sim change |
 | O2 | Give urban a steady hostile supply: a module that brings bandits back (an authored arrival or lair rule) | world data, if an arrival or lair rule already exists in content that urban can reference; a code change if none fits | needs checking which arrival or lair mechanics exist and are gate-safe; changes urban's gate baseline, so it needs a rebaseline ask |
 | O3 | More initial hostiles in urban (raise the bandit count, or add a wild or creature module) | world data | lengthens the burst but does not sustain it; also changes the baseline |
 | O4 | Town-side conflict (brawls, crime, guards against offenders) | code: new mechanics | a design question for rpg-designer; out of this ticket |
