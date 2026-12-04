@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
-phase: inprogress
+phase: done
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The urban_political seed42 social grade red that the fight-XP landing causes gets an owner-approved scoped known entry
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -51,9 +51,9 @@ Both runs were executed under S9 #1045 7409916686 and 7410034753; main passes al
 - The fight-XP change itself, and the score breakdown.
 
 ## Acceptance Criteria
-- [ ] AC1: the entry is in the file with the fields above, and the file's own lint (`tests/unit/tools/test_slow_regression_report.py`) passes at `-n 1` on rpg-planner's host slot.
-- [ ] AC2: the diff to `slow_known_reds.yaml` is this one entry only.
-- [ ] AC3: the PR body cites #1045 7410894649 B5 (ii) and the proposed expiry.
+- [x] AC1: the entry is in the file with the fields above, and the file's own lint (`tests/unit/tools/test_slow_regression_report.py`) passes at `-n 1` on rpg-planner's host slot.
+- [x] AC2: the diff to `slow_known_reds.yaml` is this one entry only.
+- [ ] AC3 (the PR body, written at PR time; checked by testing-planner before push): the PR body cites #1045 7410894649 B5 (ii) and the proposed expiry.
 
 ## Related Tickets
 - TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED (owner of the red)
@@ -88,9 +88,12 @@ Delete the entry.
 - Gate stop, then owner-approved exemption: the first run of `test_slow_regression_report.py` (70 passed, 1 failed) failed `test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor[urban_political_seed42_1000t_social]`, which pins (#715 7090968271) that 5 re-anchored corpus anchors have no owner or a flaky one. Stopped and reported, no edit. Owner answer #1045 7411265419, "(A) Exempt this one": only `urban_political_seed42_1000t_social` is removed from that parametrize list, with a comment citing 7410894649 and 7411265419; the other 4 anchors and the assertion are unchanged. Any further exemption (e.g. FE42) is its own owner ask.
 
 ## Test Summary
+- 2026-12-04, first run on rpg-planner's HOST FREE, `-n 1`, entry only: `pytest tests/unit/tools/test_slow_regression_report.py -n 1 -q` -> 70 passed, 1 failed (the re-anchor pin, see Implementation Notes); stopped and reported.
+- 2026-12-04, after the owner's exemption (#1045 7411265419), on rpg-planner's HOST FREE, `-n 1`: same command -> 70 passed in 1.70 s, rc 0. The pin's case count dropped by one (UP42 removed) and the file lint (`test_the_real_known_reds_file_is_loadable_and_lints_clean`) passes with the new entry (AC1). `git diff origin/main -- tools/test_architecture/slow_known_reds.yaml` is the one appended entry (AC2).
 
 ## Files Changed
 - tools/test_architecture/slow_known_reds.yaml (one appended entry, +7)
 - tests/unit/tools/test_slow_regression_report.py (UP42 removed from one parametrize list, with the citing comment; +2/-1)
 
 ## Completion Summary
+The UP42 1000t SOCIAL guard red is owned `kind: broken` by rpg-planner under TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED until 2026-12-31 (owner #1045 7410894649 B5 (ii)), and only that anchor is exempted from the re-anchor pin (owner #1045 7411265419). 70 passed at `-n 1`. AC3 is the PR body's citation.

@@ -8022,6 +8022,19 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY.md
+  ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
+  title: The urban_political seed42 social grade red that the fight-XP landing causes
+    gets an owner-approved scoped known entry
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL.md
   ticket_id: TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL
   title: Fight XP carries levelling, and the kill bonus becomes small, so one kill
