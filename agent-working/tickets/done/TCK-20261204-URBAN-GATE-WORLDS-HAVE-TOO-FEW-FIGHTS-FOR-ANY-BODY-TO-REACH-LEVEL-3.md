@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3
-phase: inprogress
+phase: done
 date: 2026-12-04
 tags: [progression]
 ---
@@ -15,7 +15,7 @@ tags: [progression]
 Urban gate worlds have too few fights for any body to reach level 3 in a run
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -69,9 +69,43 @@ Design read by rpg-designer first, then plan, then a measured change with a work
 Data-only where possible; revert the PR.
 
 ## Implementation Notes
+This was an investigation only: no src, data or test change. It ran in three steps, each with its own S9 on #1045, run by lane B:
+- **Step A:** a read-only read of the i1 cell JSONs (kit evidence/urban-fights-kit 287782d96; S9 7405761675).
+- **Step B:** a per-tick bandit spy on urban s43 and s45, through the gate's build path on a fresh archive of af27dfe22, whose src and data equal i1's 8ffc250c2 (kit 5ab33c28e; S9 7405868033).
+- **Reader:** its offline reader (kit 4e9ba16f0; S9 7407632539).
+The kits stay on evidence/urban-fights-kit. Details are in stored_artifacts/<ticket>/investigation.md and plan.md.
 
 ## Test Summary
+No behaviour change, so no test was added or changed. Evidence, all executed and cited by sha:
+- /mnt/data2/rpg-measure/urbanfights/i1_timeline.out, d4ce1412;
+- the spy JSONs, with `i1_guard_all_match=True` in both cells;
+- /mnt/data2/rpg-measure/urbanfights/spy_read.out, b1fe04a1.
 
 ## Files Changed
+- docs/engine/known_limitations.md: §1.6, gate worlds' fight supply (known limit).
+- This ticket and its stored artifacts (investigation.md, plan.md, test_plan.md).
+- docs/REGISTRY.yaml (regenerated).
+- agent-working/agent-monitoring (closure records).
 
 ## Completion Summary
+**Cause (AC1, executed):**
+- **H1, all 5 urban cells:** urban_political's only hostiles are the 4 bandit_company scouts, and nothing replaces them: no creature module, lair, calamity or arrival rule. The world-clock and camp raids are retired (divergence 2.64, owner D70).
+  - Most bandits walk into hometown and die there by about t600.
+  - s42, s44 and s46 have 0 blows at or after t1200.
+- **H2 as separation, s43 and s45:** a bandit that stays on bandit_road after its first skirmish is never met again.
+  - It sits at about (70, 50), 44-72 tiles from every other body, with no target-seeking goal.
+  - No body comes within 20 tiles after about t250.
+  - Perception, legality and permission never refused a fight.
+- **H3 (town-on-town fights) is absent.**
+- **Side finding:** the road's only town-side bodies, the caravan guards, are gone by t5. Filed as TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.
+
+**Options (AC2):** O1-O5 in plan.md, each labelled bar, world-data or behaviour change.
+
+**Owner's order** (#1045 7407915414, "(a) Yes, this order"):
+1. fix the caravan guards first, then re-measure urban;
+2. if urban still goes quiet, road motives (TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET);
+3. replenishment later (TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS);
+4. not more initial bandits.
+
+Urban is information only in the levelling bands until a fix lands. The known limit is in docs/engine/known_limitations.md §1.6.
+
