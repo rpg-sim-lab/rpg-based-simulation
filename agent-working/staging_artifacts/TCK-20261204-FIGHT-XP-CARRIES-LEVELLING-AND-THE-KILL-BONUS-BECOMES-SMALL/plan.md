@@ -47,7 +47,7 @@ time; lane B is on urban). Findings and labels are in investigation.md; checks i
 
 ## 3. The kill tie (kill_xp_bonus = round(0.2 x fight_xp_base)): a data pair checked by the kit, not a derived value
 - **Choice: keep `kill_xp_bonus` an independent data key and hold the tie in this ticket's tuning rule**, checked by the kit's launcher (STOP when the
-  data under test has kill_xp_bonus != round(0.2 x fight_xp_base)), not in src or the schema.
+  data under test has kill_xp_bonus != round half up(0.2 x fight_xp_base)), not in src or the schema.
 - Why not derived (a ratio key replacing kill_xp_bonus): it changes the data contract that step 2 made law (Bible 01 section 5, the contract table,
   PROG-139), renames the key every kill test reads, and fixes 0.2 as law when the design read only uses it as a tuning constraint. The fallback C
   (design read section 2) may want the two untied.
@@ -58,9 +58,18 @@ time; lane B is on urban). Findings and labels are in investigation.md; checks i
 
 ## 4. First values and the tuning rule (design read section 4, pre-registered)
 - **I1 (first guesses):** fight_xp_base 40, kill_xp_bonus 8, fight_xp_max_factor_sum 1.5, fight_quiet_ticks 40, fight_xp_max_opponents 3 (unchanged).
-- **Scale:** k = 640 / the median active-fighter combat XP over the judged crowded and frontier cells; base' = round(base x k), kill' = round(0.2 x base').
-- **Order:** if T2 or T3 fails while T1 passes, lower the cap to 1.25, then 1.0 (base unchanged). If T1 fails while T2 and T3 pass at cap 1.5, raise the
-  base once by k; do not raise the cap. Spread stop as in step 3: T4 failing in some cells while T1 fails in others is a stop.
+- **Scale:** k = 640 / the median active-fighter combat XP over the judged crowded and frontier cells; base' = round half up(base x k), kill' = round half
+  up(0.2 x base').
+- **Order (rpg-designer's plan review, .claude/handover/drafts/rpg-designer-fight-xp-shape-plan-review.md sha256
+  b122fe4fbe9b15d08e329925fcb7d76248169d0be9c2d91c08f06e3e0c012089, BLOCKER fix; accepted by rpg-planner).** Each iteration's result takes the FIRST rule
+  that matches:
+  1. T5 fails -> STOP.
+  2. Spread stop: T4 fails in some cells while T1 fails in others -> STOP.
+  3. T1 fails together with T2 or T3 -> STOP; the fallback is C, as a new design read.
+  4. T2 or T3 fails -> lower the cap one step (1.5 -> 1.25 -> 1.0), base unchanged; if the cap is already 1.0, STOP and fall back to C.
+  5. T1 or T4 fails, with T2 and T3 passing -> rescale the base by k at the current cap (k may be below 1; not limited to once);
+     kill' = round half up(0.2 x base').
+  6. All of T1-T5 pass -> stop: these are the values.
 - **At most 3 iterations**; stop at the first that passes T1-T5. If none passes: report the best (most of T1-T5 passed, ties by T1) and stop; the
   fallback is option C as a new design read, not more tuning.
 - Step 0 (the designer's split of I1's 42 first-fight level 2s) is **skipped**: the tuning rule tries cap 1.5 then 1.25 then 1.0 whatever the split
