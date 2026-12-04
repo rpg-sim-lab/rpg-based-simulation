@@ -8160,6 +8160,18 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED.md
+  ticket_id: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
+  title: Re-measure the four corpus scores the caravan road fix moved out of tolerance,
+    then re-anchor or fix each
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-04'
+  related_code_areas:
+  - src/simulation_quality/; src/social/; data/worlds/*
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK.md
   ticket_id: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
   title: Resume the levelling pace once the gate worlds supply enough fights, starting
