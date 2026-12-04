@@ -4,7 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
-phase: open
+phase: inprogress
 date: 2026-12-02
 tags: [regression]
 ---
@@ -15,7 +15,7 @@ tags: [regression]
 urban_political seed42 1000t SOCIAL grade-stability test fails on main and has no owner
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -75,6 +75,7 @@ Read the failing value, then decide between a fix, an owner question and a scope
 No code.
 
 ## Implementation Notes
+- 2026-12-04, rpg-implementer-ubuntu-2, branch `rpg-ubuntu-social-score-breakdown` from origin/main 183db2e9c. Dispatch: rpg-planner-ubuntu under owner #1045 7417082241 item (2), FIRST STEP ONLY (owner 7410894649 B5): a per-rule SOCIAL score breakdown for urban_political s42 1000t, arm A 6021160c4 (main before #1061 fight XP) vs arm B 183db2e9c. Investigation only: no src/test/anchor/known-entry change. rpg-designer-ubuntu pairs on the read. Plan: staging plan.md. No run without lead's S9 GO on #1045.
 
 ## Test Summary
 
