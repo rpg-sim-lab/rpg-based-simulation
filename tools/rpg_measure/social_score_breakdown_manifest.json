@@ -17,7 +17,7 @@
   },
   {
    "path": "kit_preflight.py",
-   "sha256": "1e5b178ddbc73a540a1f8c0b4b8a63af3e645621e5ec0d224d68068682b39744"
+   "sha256": "0c6ca60ac169483d1e217da5e0066c7ce84bcba1cc958d037eaf3912615e325c"
   },
   {
    "path": "person_attack_tree_check.py",

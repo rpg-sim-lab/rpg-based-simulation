@@ -77,3 +77,17 @@ The table answers which. Neither is assumed.
 - A 6021160c4: main just before #1061.
 - B 183db2e9c: main now.
 - The planner checked, and I confirmed with `git diff --stat 6021160c4 183db2e9c -- src data config`, that they differ only by #1061's 5 files: progression_settings, schema, `src/progression/combat_xp.py` and `src/core/update_models/resources.py`. The scorer, weights, profile and `tools/calibrate_simq.py` are identical in both.
+
+## 6. R0 (kit preflight): VOID, and the checker fix
+
+- R0 ran once under GO #1045 7417375906 from 07cc069b5. Out: `/data/vboxuser/social-score-breakdown/r0/out`, sealed (SHA256SUMS sha256 470bb1fc7b8d4d0f22727c4b108ab4928e6d682b40d47ac7190c344fbf5e8dff). STATUS VOID: kit_preflight gave 1 FAIL of 39, check (f).
+- Everything else passed on both trees: the tree checks before and after were EQUAL, and the positive control PASS with problems []. Both trees gave the same numbers at 100 ticks: raw 3324.0, 910 events, D 100, normalized 33.24, add() False 0.
+- Cause: check (f) collects script names with `_PY_TOKEN = [\w./${}\-]*\.py\b`. That class has no backslash, so the launcher's heavy-word regex literal `paired\.py` (line 25) yields a bare `.py` token, which matches no manifest file. Every real script the launcher names was in the manifest.
+- Fix (rpg-planner-ubuntu ruled (c), lead agreed with binding test conditions: the defect is in the checker, so the launcher stays unchanged): new `kit_preflight.py::names_a_script(basename)`, which check (f) now applies to every token. **The exact rule: the basename minus its trailing `.py` is neither empty nor ends in a backslash.** (`Path(".py").stem` is `".py"`, a dotfile, so pathlib's stem cannot express it.) The rest of (f) is unchanged.
+- Tests in `tests/unit/tools/test_kit_preflight.py`:
+  - a launcher holding `paired\.py` passes (f);
+  - a launcher holding that literal plus the unpinned real scripts `foo.py` and `./x/bar.py` FAILs, naming exactly `['bar.py', 'foo.py']` and no bare `.py`;
+  - the rule is tested directly (`foo.py`, `bar.py`, `step_probe.py`, `a.py` are scripts; `.py` and `paired\.py` are not);
+  - the existing cases are unchanged.
+  The file plus the kit test: 35 passed, 1 skipped (the pre-existing skip). Negative control: the old logic gives `['.py', 'step_probe.py']` on the first launcher text, a FAIL. The change rides in this ticket's PR.
+- R0 stays VOID as sealed. The re-run is R0b under its own GO, in a fresh root `/data/vboxuser/social-score-breakdown-r0b`.
