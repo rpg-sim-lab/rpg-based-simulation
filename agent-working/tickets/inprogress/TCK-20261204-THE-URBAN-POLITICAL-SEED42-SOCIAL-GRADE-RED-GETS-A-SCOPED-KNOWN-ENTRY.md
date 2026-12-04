@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
-phase: open
+phase: inprogress
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The urban_political seed42 social grade red that the fight-XP landing causes gets an owner-approved scoped known entry
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -84,9 +84,13 @@ One owner-approved scoped entry with an expiry, owned by the ticket that traces 
 Delete the entry.
 
 ## Implementation Notes
+- Appended one entry at the end of `tools/test_architecture/slow_known_reds.yaml` (no catch-all exists, so nothing shadows it): match the UP42 1000t SOCIAL guard, ticket TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED, owner rpg-planner, added 2026-12-04, expires 2026-12-31 (a proposal), kind broken, note citing #1045 7410894649 B5 (ii), SOCIAL main 42.108 / fight-XP branch 31.599 / anchor 51.887, S9 #1045 7409916686 and 7410034753, cause not traced, first step a per-rule score breakdown. No other line of the file changed.
+- Gate stop, then owner-approved exemption: the first run of `test_slow_regression_report.py` (70 passed, 1 failed) failed `test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor[urban_political_seed42_1000t_social]`, which pins (#715 7090968271) that 5 re-anchored corpus anchors have no owner or a flaky one. Stopped and reported, no edit. Owner answer #1045 7411265419, "(A) Exempt this one": only `urban_political_seed42_1000t_social` is removed from that parametrize list, with a comment citing 7410894649 and 7411265419; the other 4 anchors and the assertion are unchanged. Any further exemption (e.g. FE42) is its own owner ask.
 
 ## Test Summary
 
 ## Files Changed
+- tools/test_architecture/slow_known_reds.yaml (one appended entry, +7)
+- tests/unit/tools/test_slow_regression_report.py (UP42 removed from one parametrize list, with the citing comment; +2/-1)
 
 ## Completion Summary
