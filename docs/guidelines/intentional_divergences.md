@@ -610,7 +610,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
   - **Not fixed by this change:** 5 of 30 escorts in the gate cells start on a tile that resolves to another hazardous region by precedence, and are still lost to its drain.
     - 4 on goblin_camp tiles (3.0, 30 per tick): crowded_frontier and frontier_living_world, s45 id 20 and s46 id 21, gone at t3-t5.
     - 1 on an old_mine tile (2.0): frontier_living_world s43 id 20, gone at t5.
-    - The escort spawn draw is fixed by a follow-up ticket (ESCORT-DRAW-FOLLOW-UP).
+    - The escort spawn draw is fixed by a follow-up ticket (`TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD`).
   - The drain's scale and cadence are a separate world-rule question: `TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN`.
 - **Status**: ACTIVE
 

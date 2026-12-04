@@ -108,7 +108,7 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
     - goblin_camp: s45 id 20 and s46 id 21, both worlds;
     - old_mine: frontier_living_world s43 id 20.
   - Executed: `/mnt/data2/rpg-measure/caravanguards/chain_guard_trace_v2.log` sha256 7dc98309 and `chain_strip_occupants.log` sha256 94bc73bb.
-  - The spawn draw is fixed by ESCORT-DRAW-FOLLOW-UP.
+  - The spawn draw is fixed by `TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD`.
 
 ## 2. Runtime / Performance Constraints
 
