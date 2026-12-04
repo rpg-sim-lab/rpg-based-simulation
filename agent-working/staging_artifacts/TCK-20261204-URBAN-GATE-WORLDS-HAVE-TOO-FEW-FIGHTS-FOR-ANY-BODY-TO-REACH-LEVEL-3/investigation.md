@@ -80,6 +80,27 @@ Sources: tabulation.out 3b6d4e5b and breadth_info.out 83b7536e (i1), plus rpg-de
 - If, per cell, the most-struck ids are 14-17, all four are gone before the last blow, and almost no blows come after that, then H1 is shown for all 15 cells. That needs no simulation run.
 - If any bandit is alive at the end of a cell and its own blows stopped early, then H2 needs a measured run. See the plan.
 
+## Step A result (EXECUTED)
+- **Run:** kit 287782d96, S9 #1045 7405761675. Output /mnt/data2/rpg-measure/urbanfights/i1_timeline.out, sha256 d4ce14123baf815e8d88c9a5d10d391d6568ceecdca02c622afa25e5c6b5d14f.
+- **s42, s44 and s46: H1 shown.**
+  - The top struck ids are the bandits 14-17, all gone by the cell's last blow (t391, t541 and t672).
+  - There are 0 blows at or after t1200.
+  - s44's last blow (t541) is on id 31, kind undead, added mid-run.
+- **s45: H1 for bandits 14, 16 and 17**, gone by t596, with 0 blows at or after t1200.
+  - Bandit 15 is absent from the .out.
+  - rpg-planner's jq read of the i1 JSON shows id 15 alive at the end: opened 2, 4 blows from t19 to t85, then none.
+- **s43: H2 open.**
+  - Bandit 14 is alive at the end: opened 1, 4 blows from t66 to t83, then never engaged again (rpg-planner's jq read).
+  - Bandit 17 lived until t1513, which gives 24 of 129 blows at or after t1200.
+- **H3 is absent in every urban cell:** the top 3 struck are always bandits.
+- **Comparison:**
+  - crowded_frontier has 118-821 blows at or after t1200 per cell, its last blow at t3096-t4992, and goblin id 30 and the orcs alive all run.
+  - frontier_living_world has 16, 260, 147, 222 and 33 blows (s42-s46); s42 and s46 are near-burst.
+- **So H1 explains most of urban's early end, and H2 needs Step B.** In s43 and s45, a bandit survives its early fight and is never engaged again.
+- **Side finding, out of this ticket's scope:**
+  - The caravan guards (ids 20 and 21, spawned on bandit_road) are gone at t5 in 14 of 15 cells across all three worlds.
+  - Filed by rpg-planner as TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION. Divergence 2.30 calls that hazard drain slow attrition.
+
 ## Not yet known
 - Why the 3 active fighters died (bandit blows or another cause). The JSON has blows per body; the kill attribution is in `xp.KILL_REWARD` of the killer.
 - Whether a bandit that is still alive simply stays on bandit_road, out of everyone's reach.
