@@ -61,6 +61,8 @@ Owner: rpg-planner. A known_reds entry is allowed until this lands: owner rpg-pl
 ## Implementation Notes
 - 2026-12-02 (rpg-planner): the known entry in tools/test_architecture/slow_known_reds.yaml was retired under the owner's slow-suite answer (#715 7307994271): the test was not failing in run 46579968287 at 86cf9178 (#390 listed the entry as a stale mapping). The ticket stays open: the cause (a wall-clock or host-speed dependence) is not fixed, so a recurrence reads UNOWNED and comes back here.
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Passed in 12 of 12 runs (11-24 to 12-04), so the flap did not recur in that window. The cause by reading (no audit_mode or pinned governor, so the world depends on host speed) is unchanged. Recommendation: lower to P3 and close as not reproduced if it stays green through 12-31. A red before then reopens it with its run id. The disposition needs the owner's yes.
+
 ## Test Summary
 
 ## Files Changed

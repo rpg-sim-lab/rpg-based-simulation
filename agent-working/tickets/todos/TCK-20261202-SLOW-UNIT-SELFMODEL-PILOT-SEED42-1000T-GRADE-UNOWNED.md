@@ -76,6 +76,8 @@ No code.
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 12 of 12 runs. On 12-04 the failing pillar is ECONOMY (mean 0.3086 against anchor 0.4080), a score drift and not a gained-data case. Disposition: SimQ drift is deferred in M1, so rpg-planner decides between a known-reds entry (rpg's ruling) and an rpg cause. No testing action.
+
 ## Test Summary
 
 ## Files Changed

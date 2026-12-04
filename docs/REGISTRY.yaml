@@ -8192,6 +8192,22 @@
   tags:
   - progression
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS.md
+  ticket_id: TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS
+  title: A Slow regression run dispatched by the watchdog is often followed by a late
+    scheduled run on the same head, and the dispatched run is red where the scheduled
+    one is green
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - .github/workflows/slow-regression.yml
+  - .github/workflows/slow-regression-watchdog.yml
+  - tools/test_architecture/slow_regression_gate.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
   ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
   title: A body gains XP for surviving a fight, and kill XP reads properties, not
