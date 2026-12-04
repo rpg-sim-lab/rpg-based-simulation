@@ -60,13 +60,17 @@ Owner answer #1045 7398417703 ("Round 1 interim + tickets"). Pace target: readin
 To be decided in the plan.
 
 ## Problem
-See Request Summary.
+In every levelling round, urban_political's active fighters survive only 3-4 fights, and fighting is an opening burst that is over by about t600. So no urban body reaches level 3, and B2 fails 0/5 on urban.
 
 ## Approach
-Design read by rpg-designer first, then plan, then a measured change with a works/doesn't signal.
+A read-only investigation in three executed steps, each with its own S9 on #1045:
+1. the i1 cell timeline;
+2. a per-tick bandit spy on the two cells where a bandit survived, determinism-guarded against i1;
+3. an offline read of the spy output.
+The result is a known limit in docs/engine/known_limitations.md §1.6 and options for the designer and owner. No src, data or test change.
 
 ## Revert Path
-Data-only where possible; revert the PR.
+Revert the PR: it changes only docs/engine/known_limitations.md (§1.6), the ticket and its stored artifacts, REGISTRY and monitoring records.
 
 ## Implementation Notes
 This was an investigation only: no src, data or test change. It ran in three steps, each with its own S9 on #1045, run by lane B:
