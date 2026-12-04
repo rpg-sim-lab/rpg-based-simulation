@@ -8022,6 +8022,37 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3.md
+  ticket_id: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3
+  title: Urban gate worlds have too few fights for any body to reach level 3 in a
+    run
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - data/worlds/urban_political*; src/ai/; src/engine/tactical.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3/investigation.md
+  - agent-working/stored_artifacts/TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3/plan.md
+  - agent-working/stored_artifacts/TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3/test_plan.md
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS.md
+  ticket_id: TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS
+  title: The website lockfile pins websocket-driver, ws, http-proxy-middleware and
+    terser versions with 10 open security alerts (1 critical)
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-04'
+  related_code_areas:
+  - website/package.json; website/package-lock.json
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/plan.md
+  - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/inprogress/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
   ticket_id: TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION
   title: The caravan guards on bandit_road are gone by tick 5, which isn't the slow
@@ -8032,6 +8063,32 @@
   related_code_areas:
   - src/engine/environment (EnvironmentService.calculate_hazard_drain); data/content/social/factions.yaml;
     data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
+  ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS
+  title: Bandits return to the world through their own origins (turning to banditry,
+    arrivals on the road), not respawn timers
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-04'
+  related_code_areas:
+  - src/ai/ (goals and routines); src/world/raid.py (retired raids); RoutineService.get_role_utility_boost
+    (PATROLLING, currently never produced); data/worlds/*
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET.md
+  ticket_id: TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET
+  title: If urban still goes quiet after the caravan-guard fix, bandits rob road traffic
+    and the town defends its road against a known threat
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-04'
+  related_code_areas:
+  - src/ai/ (goals and routines); src/world/raid.py (retired raids); RoutineService.get_role_utility_boost
+    (PATROLLING, currently never produced); data/worlds/*
   artifact_files: []
   tags: []
 - type: ticket
@@ -8048,6 +8105,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
+  ticket_id: TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION
+  title: The caravan guards on bandit_road are gone by tick 5, which isn't the slow
+    attrition their ratified hazard exposure assumes
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - src/engine/environment (EnvironmentService.calculate_hazard_drain); data/content/social/factions.yaml;
+    data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL.md
   ticket_id: TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL
   title: Fight XP carries levelling, and the kill bonus becomes small, so one kill
@@ -8057,6 +8127,20 @@
   date: '2026-12-04'
   related_code_areas:
   - src/progression/combat_xp.py; src/engine/pipeline_phases/fight_record.py; data/content/progression/progression_settings.yaml
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK.md
+  ticket_id: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
+  title: Resume the levelling pace once the gate worlds supply enough fights, starting
+    with why the leaders die mid-run
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-04'
+  related_code_areas:
+  - src/progression/combat_xp.py; data/content/progression/progression_settings.yaml;
+    the gate world data.
   artifact_files: []
   tags:
   - progression
@@ -8073,19 +8157,6 @@
     data/worlds/*
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3.md
-  ticket_id: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3
-  title: Urban gate worlds have too few fights for any body to reach level 3 in a
-    run
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-04'
-  related_code_areas:
-  - data/worlds/urban_political*; src/ai/; src/engine/tactical.py
-  artifact_files: []
-  tags:
-  - progression
 - type: ticket
   path: agent-working/tickets/done/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
   ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
