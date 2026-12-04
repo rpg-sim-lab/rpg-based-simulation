@@ -12,7 +12,7 @@ tags: []
 # TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD
 
 ## Title
-Caravan escorts are drawn onto goblin-camp and mine tiles inside the road's rectangle, so 4 of 30 still die early after the road hazard goes to 0
+Caravan escorts are drawn onto goblin-camp and mine tiles inside the road's rectangle, so 5 of 30 still die early after the road hazard goes to 0
 
 ## Status
 OPEN
@@ -29,7 +29,7 @@ P2
 ## Request Summary
 Filed by rpg-planner as the follow-up to TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION (owner (a) #1045 7410095274 item 2; the order is in a pending owner ask, caravan_spawn_tile_method_owner_ask.md, 0edf149f).
 
-The compiler draws a population's spawn tiles from its spawn region's full bounds (compiler.py:709-712). The caravan's region is bandit_road (the merchant_caravan recipe's preferred_regions[0], trade_road → bandit_road). Where goblin_camp (crowded, frontier) or old_mine (frontier) win over bandit_road, an escort spawns in that region: goblin_camp drains 30 per tick, so it dies at t3-t5, even with the road at hazard 0 (lane B: strip read 94bc73bb and trace 7dc98309, executed). 4 of 30 gate-cell escorts are affected.
+The compiler draws a population's spawn tiles from its spawn region's full bounds (compiler.py:709-712). The caravan's region is bandit_road (the merchant_caravan recipe's preferred_regions[0], trade_road → bandit_road). Where goblin_camp (crowded, frontier) or old_mine (frontier) win over bandit_road, an escort spawns in that region: goblin_camp drains 30 per tick, so it dies at t3-t5, even with the road at hazard 0 (lane B: strip read 94bc73bb and trace 7dc98309, executed). 5 of 30 gate-cell escorts are affected: 4 on goblin_camp tiles (crowded and frontier s45 id 20 and s46 id 21, gone at t3-t5) and 1 on an old_mine tile (frontier_living_world s43 id 20 at (44, 60), 20 per tick, gone at t5; old_mine keeps its hazard after the road goes to 0).
 
 rpg-designer (drafts d709a6a3) rules out changing region precedence, because a camp-spawned body belongs to its camp. Fix the draw, not who owns the tile.
 
