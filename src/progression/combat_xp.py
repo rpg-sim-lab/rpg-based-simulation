@@ -6,7 +6,8 @@ Both use one factor read from properties of the two bodies, never a role, an occ
     factor = clamp(opp_level / own_level, level_factor_min, level_factor_max) x clamp(band_weight[opp band] / band_weight[own band], band_factor_min, band_factor_max)
 
 The band is the kind's species power (small/medium/large, data/content/living/species.yaml), looked up by the body's species id; an undeclared band on either side makes the
-band term 1. Every number is data (data/content/progression/progression_settings.yaml). A grant rounds half up once, and is at least 1 when its unrounded sum is above 0;
+band term 1. A fight grant's factor sum is capped at fight_xp_max_factor_sum (null = no cap; TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL);
+the kill bonus has no cap of its own. Every number is data (data/content/progression/progression_settings.yaml). A grant rounds half up once, and is at least 1 when its unrounded sum is above 0;
 with a base of 0 (fight_xp_base or kill_xp_bonus, the data-only revert) the sum is 0, the grant is 0 and no transfer is emitted.
 tests/unit/progression/test_fight_xp_correctness_bar.py scans this module for role and name reads (AC 3).
 """
@@ -62,8 +63,17 @@ def _term(opponent_id: int, opp: Side, own: Side, base: int, s: ProgressionSetti
                        level_factor=level_factor(opp[0], own[0], s), band_factor=band_factor(opp[1], own[1], s), base=base)
 
 
-def _grant(kind: str, terms: Tuple[XpGrantTerm, ...]) -> XpGrant:
-    return XpGrant(kind=kind, terms=terms, amount=_round_grant(sum(t.base * t.level_factor * t.band_factor for t in terms)))
+def grant_total(terms: Tuple[XpGrantTerm, ...], factor_sum_cap: Optional[float] = None) -> float:
+    """The unrounded grant: sum(base x level_factor x band_factor), capped at factor_sum_cap x base when a cap is given (every term of one grant carries the
+    same base). The trace recomputes an XpGrant's amount as _round_grant(grant_total(terms, factor_sum_cap))."""
+    total = sum(t.base * t.level_factor * t.band_factor for t in terms)
+    if factor_sum_cap is None or not terms:
+        return total
+    return min(total, factor_sum_cap * terms[0].base)
+
+
+def _grant(kind: str, terms: Tuple[XpGrantTerm, ...], factor_sum_cap: Optional[float] = None) -> XpGrant:
+    return XpGrant(kind=kind, terms=terms, amount=_round_grant(grant_total(terms, factor_sum_cap)), factor_sum_cap=factor_sum_cap)
 
 
 def kill_xp(killer: Any, victim: Any, s: Optional[ProgressionSettings] = None) -> XpGrant:
@@ -74,9 +84,10 @@ def kill_xp(killer: Any, victim: Any, s: Optional[ProgressionSettings] = None) -
 
 
 def fight_xp(record: Any, s: Optional[ProgressionSettings] = None) -> XpGrant:
-    """A survived fight's grant: fight_xp_base x factor for each of the first fight_xp_max_opponents opponents (first-blow order). Every level and band is the
-    record's snapshot from the first blow (FightOpponent for each opponent, FightRecord.own_level/own_band for the body), so the grant is "as the fight was"; rounded once."""
+    """A survived fight's grant: fight_xp_base x min(the sum of factors over the first fight_xp_max_opponents opponents (first-blow order), fight_xp_max_factor_sum),
+    with no cap when the data says null. Every level and band is the record's snapshot from the first blow (FightOpponent for each opponent,
+    FightRecord.own_level/own_band for the body), so the grant is "as the fight was"; rounded once."""
     s = s or progression_settings()
     counted = tuple(record.opponents)[: s.fight_xp_max_opponents]
     own = (record.own_level, record.own_band)
-    return _grant(FIGHT, tuple(_term(o.opponent_id, (o.level, o.band), own, s.fight_xp_base, s) for o in counted))
+    return _grant(FIGHT, tuple(_term(o.opponent_id, (o.level, o.band), own, s.fight_xp_base, s) for o in counted), s.fight_xp_max_factor_sum)
