@@ -104,8 +104,9 @@ then `df` on each of: that path, `/`, and the filesystem holding the named volum
 
 Gates, in order. Nothing starts before all three:
 1. Owner go: #1045 issuecomment-7407581962 (fetched and read by platform-planner-u24 on 2026-12-04).
-2. This revised plan's commit sha sent to lead-planner-u24 before the run.
-3. The ubuntu host's slot, given by that host's lead (lead-planner-u24 routes the ask). MemAvailable >= 3.5 GB at start,
+2. This plan's commit sha sent to lead-planner (ubuntu) before the run; it checks the sha. (Handed to the ubuntu seats
+   2026-12-04: routing #1045 7407739275 and 7407759169, owner start 7417082241 item 2.)
+3. The ubuntu host's slot and a GO on #1045, both from lead-planner (ubuntu). RPG runs go first. MemAvailable >= 3.5 GB at start,
    no pytest or measurement run on that host during the window.
 
 Run:
@@ -133,7 +134,7 @@ Checks (label each in the record: observed / validated):
 7. Memory (sampler every 10 s): anon and anon + active_file max against each limit, at least redis (256m),
    redis-exporter (32m), ntfy (96m), grafana (1024m), loki (512m).
 
-A red check stops the run: take the stack down without -v, change nothing, report to platform-planner-u24.
+A red check stops the run: take the stack down without -v, change nothing, report to platform-planner (ubuntu).
 No fire test this time (the ntfy path was proven on 11-11; check 6 covers auth).
 
 ## Out of Scope
