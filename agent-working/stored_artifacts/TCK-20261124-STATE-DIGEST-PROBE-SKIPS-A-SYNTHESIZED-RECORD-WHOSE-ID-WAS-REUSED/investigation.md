@@ -4,6 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261124-STATE-DIGEST-PROBE-SKIPS-A-SYNTHESIZED-RECORD-WHOSE-ID-WAS-REUSED
+artifact_type: investigation
 phase: done
 date: 2026-11-24
 tags: []

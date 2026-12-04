@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-04T16:38:55.004326Z", "ticket_id": "TCK-20261204-THREE-TESTING-STORED-ARTIFACT-SETS-STATE-THEIR-ARTIFACT-TYPE", "title": "Three testing stored-artifact sets state their artifact type", "status": "DONE", "summary": "9 stored-artifact files gain artifact_type; validate_frontmatter PASS on all 9", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

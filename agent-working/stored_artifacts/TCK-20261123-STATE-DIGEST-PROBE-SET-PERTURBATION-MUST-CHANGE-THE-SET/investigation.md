@@ -4,6 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261123-STATE-DIGEST-PROBE-SET-PERTURBATION-MUST-CHANGE-THE-SET
+artifact_type: investigation
 phase: done
 date: 2026-11-24
 tags: []
