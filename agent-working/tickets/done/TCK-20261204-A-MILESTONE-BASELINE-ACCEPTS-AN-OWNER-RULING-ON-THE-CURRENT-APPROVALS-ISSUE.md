@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
-phase: inprogress
+phase: done
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A milestone gate baseline accepts an owner ruling recorded on the current approvals issue (#1045), not only on #715
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -56,11 +56,11 @@ Found by agent-working and verified by its owner. lead-planner-u24 relayed it to
 - Other `#715` mentions outside this tool and rule 10. If the docs search finds another *validator* hard-coding #715, report it to its owner; don't fix it here.
 
 ## Acceptance Criteria
-- [ ] AC1: a `#1045 <id>` ruling passes `_lint_milestone_reference` and `rebaseline --milestone-reference` (test).
-- [ ] AC2: `#715 <id>` still passes, and the existing v2 baselines still lint clean (test plus the existing corpus check).
-- [ ] AC3: `#999 <id>` is refused, and the message names #715 and #1045 (test).
-- [ ] AC4: rule 10 in baseline_change_policy.md names both issues and the 2026-12-01 move.
-- [ ] AC5: `tests/unit/tools/test_rpg_gate_baseline.py` and `tests/unit/tools/test_rpg_gate_report.py` pass at `-n 1`, only on rpg-planner's host slot.
+- [x] AC1: a `#1045 <id>` ruling passes `_lint_milestone_reference` and `rebaseline --milestone-reference` (test).
+- [x] AC2: `#715 <id>` still passes, and the existing v2 baselines still lint clean (test plus the existing corpus check).
+- [x] AC3: `#999 <id>` is refused, and the message names #715 and #1045 (test).
+- [x] AC4: rule 10 in baseline_change_policy.md names both issues and the 2026-12-01 move.
+- [x] AC5: `tests/unit/tools/test_rpg_gate_baseline.py` and `tests/unit/tools/test_rpg_gate_report.py` pass at `-n 1`, only on rpg-planner's host slot.
 
 ## Related Tickets
 - TCK-20261116-RE-BASELINE-THE-RPG-GATE-REFERENCE-TO-A-MAIN-RUN-AFTER-M1-BASE
@@ -97,6 +97,8 @@ Revert the regex, messages, doc line and tests. Existing #715 refs are unaffecte
 - The cherry-pick of 976a90ae5 conflicted on `testing-planner-parking.tools.jsonl` (not on main); it was left out of this branch (the planner's shard, its rows ride #1056).
 
 ## Test Summary
+- 2026-12-04, on rpg-planner's HOST FREE slot, `-n 1`: `pytest tests/unit/tools/test_rpg_gate_baseline.py tests/unit/tools/test_rpg_gate_report.py -n 1 -q` -> 177 passed in 2.19 s, rc 0, at the head after merging origin/main db112911e. New: `test_the_approvals_issues_are_715_then_1045`; `test_a_ruling_on_either_approvals_issue_names_a_milestone_reference_and_lints_clean` [715, 1045] (AC1, AC2); `test_a_ruling_on_any_other_issue_is_refused_naming_both_approvals_issues` [#999, #10450, #104, bare #1045, #1045 abc] (AC3); `test_lint_refuses_a_recorded_ruling_on_another_issue_naming_both`; `test_cli_accepts_a_1045_ruling_and_its_help_names_both_issues` (AC1 via the CLI). The existing #715 tests and the v2 corpus lint pass unchanged (AC2).
+- Review: testing-planner, code review of 90b702e69, OK, no blockers (read the rpg_gate_baseline.py diff and both doc edits).
 
 ## Files Changed
 - tools/test_architecture/rpg_gate_baseline.py
@@ -105,3 +107,4 @@ Revert the regex, messages, doc line and tests. Existing #715 refs are unaffecte
 - docs/plans/test_architecture/reference/rpg_gate_baseline_format.md (the milestone-reference flag paragraph)
 
 ## Completion Summary
+A milestone gate baseline now accepts an owner ruling recorded on either owner approvals issue, #715 (until 2026-12-01) or #1045, through one `APPROVAL_ISSUES` tuple; any other issue is refused with a message naming both. Recorded #715 refs stay valid. Rule 10 and the baseline format doc say the same. 177 passed at `-n 1`.
