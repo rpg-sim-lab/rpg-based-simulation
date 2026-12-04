@@ -45,6 +45,7 @@ jobs:
       - run: |
           pytest tests/tools
   unit-infra:
+    name: Unit · infra / observability
     needs: [resync-gate]
     if: ${{ !cancelled() && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     runs-on: x
@@ -300,13 +301,17 @@ def resync_needs() -> dict:
 RUNS = "/repos/o/r/actions/workflows/test.yml/runs"
 
 
-@pytest.mark.parametrize("conclusion,expected", [
-    ("success", "skipped (unchanged re-sync; passed on prev12345)"),
-    ("failure", pcc.FLAG),
-    (None, "unknown (unchanged re-sync; no earlier run of this lane found)"),
+@pytest.mark.parametrize("api_name,conclusion,expected", [
+    ("Unit · infra / observability", "success", "skipped (unchanged re-sync; passed on prev12345)"),
+    ("Unit · infra / observability (3.12)", "success", "skipped (unchanged re-sync; passed on prev12345)"),
+    ("Unit · infra / observability", "failure", pcc.FLAG),
+    (None, None, "unknown (unchanged re-sync; no earlier run of this lane found)"),
+    # the Actions API never reports the job id; a row carrying only the id is not this lane
+    ("unit-infra", "success", "unknown (unchanged re-sync; no earlier run of this lane found)"),
 ])
-def test_t6_resync_walk(tmp_path: Path, conclusion: str | None, expected: str) -> None:
-    jobs = [{"name": "unit-infra", "conclusion": conclusion}] if conclusion else []
+def test_t6_resync_walk_matches_the_display_name(tmp_path: Path, api_name: str | None, conclusion: str | None,
+                                                 expected: str) -> None:
+    jobs = [{"name": api_name, "conclusion": conclusion}] if api_name else []
     api = fake_api({RUNS: (200, {"workflow_runs": [{"id": 1, "head_sha": "abc123"}, {"id": 2, "head_sha": "prev123456789"}]}),
                     "/repos/o/r/actions/runs/2/jobs": (200, {"jobs": jobs})})
     c = ctx(tmp_path, [], needs=resync_needs(), api=api)
@@ -528,7 +533,7 @@ def test_t13_failed_and_skipped_lanes_are_reported_and_exit_is_zero(tmp_path: Pa
     lines = by_label(pcc.build(ctx(tmp_path, ["tools/x.py"], needs=needs)))
     assert lines["tools-a-e"].state == pcc.FLAG
     assert lines["agent-orchestration"].state == pcc.FLAG and lines["agent-orchestration"].detail == "skipped, unexplained"
-    assert lines["code-health-sarif"].state == "continue-on-error, result not meaningful"
+    assert lines["code-health-sarif"].state == "continue-on-error, result not meaningful (advisory)"
     assert "tools-a-e" in summary.read_text() and "tools-a-e" in capsys.readouterr().out
 
 
@@ -590,6 +595,9 @@ def test_t16_a_raising_check_inside_the_tree_restores_cwd(tmp_path: Path, monkey
     ("Record: `pytest tests/unit/core`", "not named"),
     ("Record: `python3 -m tools.delivery.ci_lanes --run`", "ci_lanes run claimed"),
     ("- pytest tests/tools -q (no backticks)", "named"),
+    ("Result: no pytest run, by dispatch; tool checks only.", "no command recorded"),
+    ("Record: python3 -m pytest tests/tools -q", "named"),
+    ("1. uv run pytest tests/tools/test_a.py", "partial (files only)"),
 ])
 def test_t17_closer_floor_values(summary: str, expected: str) -> None:
     body = f"## Test Summary\n{summary}\n\n## Files Changed\nx\n"
@@ -627,3 +635,19 @@ def test_t18_the_jobs_own_text_never_says_required_without_owner_practice(tmp_pa
 
 def test_line_shape_is_a_dataclass_of_strings() -> None:
     assert Line("s", "l", "pass").detail == "" and Job("j", "", set()).paths == set()
+
+
+def test_f3_real_simq_grade_drift_is_event_limited_on_a_pull_request(tmp_path: Path) -> None:
+    """The real test.yml's simq-grade-drift `if:` must hit the event-limited rule, not `skipped, unexplained`."""
+    text = (REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8")
+    jobs = {j.name: j for j in pcc.parse_jobs(text)}
+    needs = {"simq-grade-drift": {"result": "skipped", "outputs": {}}}
+    c = Context(root=tmp_path, event="pull_request", changed=[], base_done=set(), needs=needs, workflow_text=text)
+    assert pcc.lane_state(c, jobs["simq-grade-drift"], jobs) == ("skipped (not run on pull_request)", "", True)
+
+
+def test_f1_real_jobs_carry_their_display_names() -> None:
+    jobs = {j.name: j for j in pcc.parse_jobs((REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8"))}
+    assert jobs["unit-infra"].display == "Unit · infra / observability"
+    assert jobs["unit-infra"].matches_api_name("Unit · infra / observability")
+    assert not jobs["unit-infra"].matches_api_name("unit-infra")

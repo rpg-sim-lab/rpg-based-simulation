@@ -67,7 +67,7 @@ GATE_JOB = "close-check"
 SETUP_JOBS = frozenset({"changed-files", "resync-gate"})
 LAYER2_LANES = ("tools-a-e", "tools-f-z", "agent-orchestration")
 LAYER2_PREFIXES = ("tools/", ".claude/workflows/", ".claude/agents/")
-ADVISORY_JOBS = {"code-health-sarif": "continue-on-error, result not meaningful"}
+ADVISORY_JOBS = {"code-health-sarif": "continue-on-error, result not meaningful (advisory)"}
 ARCH_PHASE, ARCH_AGENT, ARCH_GATE_ID = "Architecture-Verify", "architecture-reviewer", "Architecture-Verify:verdict"
 OD12_MAX_PRS, OD12_FILES_LIMIT, RESYNC_WALK = 50, 3000, 10
 CONDITION_6 = "off until TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS"
@@ -75,6 +75,10 @@ HEADER = ("Report-only: nothing here fails the PR. Required checks are required 
           "deferred, not by this job. This code and its path list come from the PR itself (§28a residual).")
 _TICKET_NAME = re.compile(r"^TCK-[A-Z0-9-]+\.md$")
 _CMD_SPAN = re.compile(r"`([^`]*(?:pytest|ci_lanes)[^`]*)`")
+# A bare (unquoted) Test Summary line counts as a command only when it starts like one, after list markers and an
+# optional Result:/Record: label; prose such as "no pytest run, by dispatch" does not.
+_BARE_CMD = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?(?:(?:Result|Record):\s*)?"
+                       r"((?:python3?\s+-m\s+pytest|uv\s+run\s+pytest|pytest|make|python3?\s+-m\s+tools\.delivery\.ci_lanes)\s.*)$")
 
 Api = Callable[[str], "tuple[int, object]"]
 
@@ -296,13 +300,19 @@ class Job:
     name: str
     if_expr: str
     paths: set[str]
+    display: str = ""  # `name:` in test.yml, what the Actions jobs API returns; the id when there is none
+
+    def matches_api_name(self, api_name: object) -> bool:
+        """The jobs API names a job by its display name; a matrix job adds ` (<values>)`."""
+        shown = self.display or self.name
+        return isinstance(api_name, str) and (api_name == shown or api_name.startswith(shown + " ("))
 
 
 def parse_jobs(workflow_text: str) -> list[Job]:
     """Every job in test.yml except the setup jobs and this gate job, with its `if:` text and pytest paths."""
     data = yaml.safe_load(workflow_text)
     paths = parse_job_pytest_paths(workflow_text)
-    return [Job(n, str(j.get("if", "") or ""), set(paths.get(n, set())))
+    return [Job(n, str(j.get("if", "") or ""), set(paths.get(n, set())), str(j.get("name") or n))
             for n, j in (data.get("jobs") or {}).items() if n not in SETUP_JOBS and n != GATE_JOB]
 
 
@@ -331,7 +341,7 @@ def _skip_reason(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, st
     """Why a lane was skipped, in order: unchanged re-sync, covered by perf, no affected path, event-limited."""
     needs = ctx.needs or {}
     if "resync-gate" in job.if_expr and _output(needs, "resync-gate", "pr_content_unchanged") == "true":
-        return _resync_walk(ctx, job.name)
+        return _resync_walk(ctx, job)
     if job.name == "scenario-lane" and _output(needs, "changed-files", "run_perf_cert_arena") == "true":
         perf = jobs.get("perf-cert-arena")
         if perf is None:
@@ -346,7 +356,7 @@ def _skip_reason(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, st
     return FLAG, "skipped, unexplained", False
 
 
-def _resync_walk(ctx: Context, job_name: str) -> "tuple[str, str, bool]":
+def _resync_walk(ctx: Context, job: Job) -> "tuple[str, str, bool]":
     """An unchanged re-sync skipped the lane: find the newest earlier run of this branch where it passed."""
     if ctx.api is None or not ctx.repo or not ctx.head_ref:
         return "unknown (unchanged re-sync; earlier runs not readable)", "", False
@@ -360,7 +370,7 @@ def _resync_walk(ctx: Context, job_name: str) -> "tuple[str, str, bool]":
         status, jobs = ctx.api(f"/repos/{ctx.repo}/actions/runs/{run.get('id')}/jobs?filter=latest&per_page=100")
         if status != 200 or not isinstance(jobs, dict):
             return "unknown (unchanged re-sync; jobs API failed)", "", False
-        match = [j for j in jobs.get("jobs") or [] if j.get("name") == job_name]
+        match = [j for j in jobs.get("jobs") or [] if job.matches_api_name(j.get("name"))]
         if not match:
             continue
         sha = str(run.get("head_sha", ""))[:9]
@@ -410,7 +420,7 @@ def summary_commands(body: str) -> list[str]:
     text = dcs._extract_section_text(body, "Test Summary")
     commands = _CMD_SPAN.findall(text)
     if not commands:
-        commands = [ln.strip(" -*") for ln in text.splitlines() if re.search(r"\bpytest\s|tools\.delivery\.ci_lanes", ln)]
+        commands = [m.group(1) for ln in text.splitlines() if (m := _BARE_CMD.match(ln))]
     return [c.strip() for c in commands if c.strip()]
 
 
