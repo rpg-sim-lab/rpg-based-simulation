@@ -38,10 +38,10 @@ SimQ owner's view (relayed, not an owner decision):
 2. A SOLO decision scores 0 for cooperation. The event itself is right (it records an engagement weighed and declined); the scorer's pay and label are the defect.
 
 ## Scope
-1. Normaliser: replace `effective_denominator = max(current_tick // 4, last_event_tick)` (src/simulation_quality/quality_report.py, QualityReportBuilder.build) with the run's simulated length for SOCIAL. Whether the same change applies to every pillar is decided before code (the formula is shared by all pillars; TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY introduced it so early bursts are not diluted); the SimQ owner rules, with each affected pillar listed.
+1. Normaliser: replace `effective_denominator = max(current_tick // 4, last_event_tick)` (src/simulation_quality/quality_report.py, QualityReportBuilder.build) with the run's simulated length (a fixed horizon in simulated ticks) for EVERY pillar. SimQ owner's ruling (relayed by lead-planner, 2026-12-04): going quiet is not SOCIAL-specific, and a SOCIAL-only exception would be a hidden divergence in the scoring law. The formula came from TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY (so early bursts are not diluted); this ticket replaces it. No pillar is exempted in advance: a pillar whose events are legitimately end-loaded or one-off (e.g. WORLD calamities, FACTION) is named with its measured numbers in Scope 4 and asked about then.
 2. SOCIAL scorer (src/simulation_quality/scorers/social.py): `cooperation_event` pays by its payload decision. SOLO pays 0; the pay for DEFER_NO_PARTNER, REQUEST_HELP, JOIN_PARTY, HIRE_SUPPORT is set by the SimQ owner before code, and the reason text matches what is paid.
-3. Update docs/simulation_quality/quality_scoring_contract.md §4.4 and docs/guides/simulation_quality.md "Grade scale" in the same change.
-4. Measure the effect on the corpus grade anchors before landing: every anchor and stability test that moves is listed with old and new values, and the re-anchor is ONE owner ask with those measured numbers. Nothing is re-anchored without it.
+3. Update docs/simulation_quality/quality_scoring_contract.md §4.4 (it states the horizon as simulated ticks for all pillars) and docs/guides/simulation_quality.md "Grade scale" in the same change.
+4. Measure the effect on the corpus grade anchors before landing: the move is reported per pillar per test (old and new values), so the one re-anchor ask shows each pillar's shift; any end-loaded or one-off pillar is named there with its numbers. The re-anchor is ONE owner ask with those measured numbers. Nothing is re-anchored without it.
 
 ## Out of Scope
 - Implementation before an owner go; this ticket is a filing.
@@ -52,6 +52,8 @@ SimQ owner's view (relayed, not an owner decision):
 - A run whose pillar activity stops early is not scored higher than the same activity sustained to the end of the run (a test with two event streams that differ only by a quiet tail).
 - A SOLO cooperation_event adds 0 to SOCIAL; each posture's pay matches the ruled table (tests per posture).
 - urban_political seed 42 1000t: the two arms of R1 rescored under the new rules, reported, and the known entry of TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED resolved by the owner's re-anchor answer.
+- Every pillar uses the run's simulated length as its denominator (one test per pillar class, or a parametrised test over all pillars).
+- The corpus measurement lists the move per pillar per test.
 - Docs updated as in Scope 3.
 
 ## Related Tickets
@@ -74,7 +76,7 @@ SimQ owner's view (relayed, not an owner decision):
 - tests/unit/worldassembly/test_corpus_diversity.py and config/simulation_quality grade anchors (re-anchor)
 
 ## Assumptions / Open Questions
-- Fixed horizon for SOCIAL only, or for every pillar? (SimQ owner)
+- Resolved 2026-12-04 (SimQ owner, relayed by lead-planner): the fixed horizon applies to every pillar; nothing exempted in advance (Scope 1, 4).
 - Pay per posture other than SOLO? (SimQ owner)
 - One seed, one run per arm found it; the corpus measurement in Scope 4 shows how wide it is.
 
