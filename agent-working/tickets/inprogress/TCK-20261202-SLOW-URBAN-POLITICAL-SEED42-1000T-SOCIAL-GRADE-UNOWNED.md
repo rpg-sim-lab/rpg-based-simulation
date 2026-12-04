@@ -84,6 +84,8 @@ No code.
 - SOLO finding (mine; the designer confirmed it): 78% of cooperation events are SOLO decisions, each scored +4 as "help accepted". It is the same share in both arms, so it doesn't explain the drop. For the SimQ owner.
 - Detail and evidence sha256s: staging investigation.md sections 6-7.
 
+- 2026-12-04, found cause (SimQ owner's view relayed by lead-planner from u24 rpg-planner, on #1045 issuecomment-7418151258; the owner stopped this ticket at step 1, #1045 7418182863): the red is a scorer defect, not a social regression. (1) The SOCIAL normaliser divides by the span to the last SOCIAL event, so the pre-#1061 run, whose contract chain stops at t697, is scored over 697 ticks (42.108) while the #1061 run, active to t1000 with more raw points (31599 vs 29349), is scored over 1000 (31.599). (2) The scorer pays +4 cooperation_active to every cooperation_event, 77-78% of which are SOLO decisions, in both arms alike. The fix is filed as TCK-20261204-SIMQ-NORMALISER-REWARDS-A-PILLAR-THAT-GOES-QUIET-AND-SOCIAL-PAYS-SOLO-AS-COOPERATION (post-M1, with a measured re-anchor owner ask). This ticket stays open and keeps the #1062 known entry until that lands; if 2026-12-31 comes first, u24 asks the owner for a re-date.
+
 ## Test Summary
 
 ## Files Changed
