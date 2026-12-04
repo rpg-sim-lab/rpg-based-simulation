@@ -1,7 +1,7 @@
 # Sourced by every run step (TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF). Nothing here starts a container.
 # Project "platform" (-p): the existing platform_* volumes are reused, so redis 8.12 opens the 8.10.3 AOF in place (check 3) and no new volume is created.
 # docker/secrets is gitignored and absent in this worktree: step 0 links it to the platform worktree's copy (names only, contents never read or printed).
-WT=/data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/platform-implementer-compose
+export WT=/data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/platform-implementer-compose
 cd "$WT" || return 1
 export RUN="${RUN:?set RUN=$WT/agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/run-2026-12-<dd>}"
 export COMPOSE_ARGS="-p platform --profile observability"

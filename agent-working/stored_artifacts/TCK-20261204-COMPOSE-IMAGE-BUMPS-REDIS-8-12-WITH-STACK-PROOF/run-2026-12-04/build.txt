@@ -1,0 +1,45 @@
+== 2026-12-04T16:54:52Z build at 2a6b85106
+#20 [backend runtime 5/6] COPY data/ /app/data/
+#20 DONE 0.1s
+
+#21 [ai_worker runtime 6/6] RUN groupadd --gid "1000" app     && useradd --uid "1000" --gid "1000" --no-create-home --shell /usr/sbin/nologin app     && python -m compileall -q /app/src     && chown -R app:app /app/data
+#21 DONE 2.0s
+
+#22 [ai_worker] exporting to image
+#22 exporting layers
+
+#23 [backend] exporting to image
+#23 exporting layers 11.3s done
+#23 exporting manifest sha256:9bbe3e87c9dc958d2ac7321bf84bafe80e6c55890802847b2dd60720da9afe53 0.0s done
+#23 exporting config sha256:3752f660614021abe021ab0e30174f9395942f551eead862d03bd9a2f4cb06ee 0.0s done
+#23 exporting attestation manifest sha256:82673d39ca5620f2bab2eea2281b6f4c4d28af03c7efb712afadac4c9f4a93fd 0.0s done
+#23 exporting manifest list sha256:af03132b1fd70aa5a2702562b431517fb27c44fce1f2cea607eb1e4bd92bd959 0.0s done
+#23 naming to docker.io/library/platform-backend:latest done
+#23 unpacking to docker.io/library/platform-backend:latest
+
+#22 [ai_worker] exporting to image
+#22 exporting layers 11.3s done
+#22 exporting manifest sha256:de3447f6884b809d9e62fd8063e11842257dddc57b62306b8a33091d30aaa1ed 0.0s done
+#22 exporting config sha256:6f80bec99c3c54a7884affe8928360843cb47fb7e846e23bb3c35a165b061eac 0.0s done
+#22 exporting attestation manifest sha256:cca0dfb15f444ffa15f86dd37e89a92f4ee30424814591c7b434c1bb6c1144a1 0.0s done
+#22 exporting manifest list sha256:423a0a4a01d961ed5985066d8d548b6f902016dfaacd1660170623379ad5ba00 0.0s done
+#22 naming to docker.io/library/platform-ai_worker:latest done
+#22 unpacking to docker.io/library/platform-ai_worker:latest
+#22 unpacking to docker.io/library/platform-ai_worker:latest 2.6s done
+#22 DONE 14.0s
+
+#23 [backend] exporting to image
+#23 unpacking to docker.io/library/platform-backend:latest 2.6s done
+#23 DONE 14.0s
+
+#24 [ai_worker] resolving provenance for metadata file
+#24 DONE 0.0s
+
+#25 [backend] resolving provenance for metadata file
+#25 DONE 0.0s
+ Image platform-backend Built 
+ Image platform-ai_worker Built 
+rc=0
+platform-backend:latest 2026-12-04 23:55:37 +0700 +07 656MB
+platform-ai_worker:latest 2026-12-04 23:55:37 +0700 +07 656MB
+== 2026-12-04T16:55:51Z build done

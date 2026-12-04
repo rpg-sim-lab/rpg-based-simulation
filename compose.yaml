@@ -210,7 +210,7 @@ services:
     profiles: ["observability"]
     # Redis metrics for the Redis-down cause alert (TCK-20261018-REDIS-DOWN-CAUSE-ALERT, cause alert added 2026-10-18 by lead review): `redis_up`,
     # memory, clients and stream lengths. oliver006/redis_exporter v1.99.0 (taken with redis 8.12.0, TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF), pinned by tag and index digest; Dependabot bumps it.
-    # The README names Valkey 7-9 "and Redis" but not Redis 8: compatibility with this file's redis:8.12.0 is proven by the live run in docs/runbooks/records/2026-12-DD-compose-image-bumps.md. The image is a scratch
+    # The README names Valkey 7-9 "and Redis" but not Redis 8: compatibility with this file's redis:8.12.0 is proven by the live run in docs/runbooks/records/2026-12-04-compose-image-bumps.md. The image is a scratch
     # image with no shell, so there is no healthcheck; Prometheus' `up{job="redis"}` is the probe. No host port.
     image: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
     mem_limit: 32m # measured 12 MiB peak (anon 10), 2026-10-19 re-measure

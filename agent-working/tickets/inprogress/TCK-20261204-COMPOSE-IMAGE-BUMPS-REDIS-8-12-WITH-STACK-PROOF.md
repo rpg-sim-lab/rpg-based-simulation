@@ -298,7 +298,24 @@ Both confirmed by platform-planner 2026-12-04.
     raise a `mem_limit` only if check 7 measures one over its limit.
 
 ## Test Summary
+- **Live run (observed, 2026-12-04, up 16:56:20Z, down 17:11:39Z, 15 min 19 s; GO #1045 issuecomment-7418104246; record
+  `docs/runbooks/records/2026-12-04-compose-image-bumps.md`, evidence `agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/run-2026-12-04/`):**
+  all seven checks passed and stack_guard never triggered (min MemAvailable 4814 MiB, max swap 2054 MiB, disk 67/70/70 %).
+  1 validated: all 5 running image ids equal the pins. 2: `redis_instance_info{redis_version="8.12.0"}` 1, `redis_up` 1.
+  3: redis 8.12.0 loaded the 8.10.x AOF in place; ai_worker healthy, `sim_stream_consumer_up 1.0`, group lag 0, entries-read
+  118633 -> 125926; `appendonly yes`. 4: 10 of 10 targets up; Grafana 11 rules health ok, no lastError. 5: 355 pushes all 204,
+  3035 entries sent, 0 dropped, Loki returns streams. 6: ntfy anon publish 403, anon read 403, token publish 200.
+  7: no container over its limit (alloy 90 %, grafana 85 % of limit on anon + active_file, as on 11-11); no mem_limit change.
+- Redis copy before `up`: `/data/vboxuser/platform-backups/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/redis_data_before.tgz`,
+  sha256 31b6fe16930e539df10843f795ea8facb1ad145a8ee0b0fa1366264a998c419a, 2633079 bytes (outside git, kept).
+- Script defects found during the run, both fixed or recorded: `env.sh` did not export `WT` (first `checks.sh` call stopped
+  before any check; fixed, re-run at 16:57:08Z); the pre-check wait read `16:59:30` as local time, so the first checks ran
+  50 s after `up` (re-runs of 3, 4, 5 at 17:08Z cover the settled stack).
+- **validated:** `docker compose --profile observability config -q` parses; compose hygiene, repo-root and platform-domain tests: 21 passed.
 
 ## Files Changed
+- `compose.yaml`: five image pins; the redis, redis_exporter and ntfy comments.
+- `docs/runbooks/records/2026-12-04-compose-image-bumps.md`: the record.
+- `agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/`: `run-plan/` scripts and `run-2026-12-04/` evidence.
 
 ## Completion Summary
