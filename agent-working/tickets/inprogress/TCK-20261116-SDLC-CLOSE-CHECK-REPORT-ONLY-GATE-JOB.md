@@ -148,6 +148,7 @@ Revert the PR: the job and condition set go away. No state, ruleset or required 
   - Run under `_in_tree(root)` because they take no root: `check_ticket_finalized` (`_ticket_file_candidates` reads cwd-relative `TICKETS`) and `check_frontmatter_valid`, which gets relative paths (its `check_ticket_location_consistency` reads the path's directory). The tag and layer registries inside `validate_file` come from the code checkout either way.
   - Never called: `_disposition_migration_result`, `_git_touched_paths`, `check_docs_to_update_coverage` (git reads). `done_checker_static.py` is not edited.
   - "info" is a header-only line state (head SHA, closing tickets, governing paths, limits); no condition uses it.
+- Known limit (planner, 2026-12-04, review of a7b1df737): floor 2b's bare-line rule still reads prose that starts with the command word as a command, e.g. "Result: pytest run passed" gives `not named` instead of `no command recorded`. Not changed now; the replay will show whether it matters.
 
 ## Test Summary
 (to be filled by the implementer)
