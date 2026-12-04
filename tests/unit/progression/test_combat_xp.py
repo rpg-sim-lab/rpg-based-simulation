@@ -28,7 +28,7 @@ def _body(eid, kind, level=1):
 
 
 def test_the_data_holds_the_first_guess_values(s):
-    assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (25, 40, 3, 50)   # the interim values (levelling step 3, owner #1045 7398417703; were 5, 30, 3, 10)
+    assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (40, 40, 3, 8)   # fight-XP shape values (owner #1045 7407486804; were 25, 40, 3, 50 at levelling step 3, 5, 30, 3, 10 before)
     assert (s.level_factor_min, s.level_factor_max, s.band_factor_min, s.band_factor_max) == (0.25, 3.0, 0.25, 3.0)
     assert dict(s.band_weight) == {"small": 1.0, "medium": 1.5, "large": 2.25}
 
@@ -63,11 +63,11 @@ def test_a_grant_rounds_half_up_once_with_a_minimum_of_1_only_above_0(total, exp
 
 
 @pytest.mark.parametrize("killer, victim, levels, expected", [
-    ("goblin", "orc", (1, 1), 113),   # 50 x 1 x 2.25 = 112.5 -> 113
-    ("goblin", "orc", (1, 5), 338),   # 50 x min(5, 3) x 2.25 = 337.5 -> 338
-    ("human", "goblin", (1, 1), 33),  # 50 x 1 x 1/1.5 = 33.3 -> 33
-    ("human", "human", (1, 1), 50),
-    ("orc", "goblin", (5, 1), 6),     # 50 x 0.25 x 0.444 = 5.56 -> 6
+    ("goblin", "orc", (1, 1), 18),    # 8 x 1 x 2.25 = 18
+    ("goblin", "orc", (1, 5), 54),    # 8 x min(5, 3) x 2.25 = 54
+    ("human", "goblin", (1, 1), 5),   # 8 x 1 x 1/1.5 = 5.3 -> 5
+    ("human", "human", (1, 1), 8),
+    ("orc", "goblin", (5, 1), 1),     # 8 x 0.25 x 0.444 = 0.89 -> 1
 ])
 def test_the_kill_bonus_reads_level_and_power_band(s, killer, victim, levels, expected):
     grant = kill_xp(_body(1, killer, levels[0]), _body(2, victim, levels[1]), s)
@@ -86,23 +86,23 @@ def _record(*opponents, own_level=1, own_band="small"):
 
 
 def test_a_fight_grant_sums_each_counted_opponent_and_rounds_once(s):
-    record = _record(FightOpponent(7, 1, "small", 3, 0), FightOpponent(8, 1, "large", 0, 4))   # 25 x 1 + 25 x 2.25 = 81.25 -> 81
+    record = _record(FightOpponent(7, 1, "small", 3, 0), FightOpponent(8, 1, "large", 0, 4))   # 40 x min(1 + 2.25, 1.5) = 60 (the factor-sum cap)
     grant = fight_xp(record, s)
-    assert grant.kind == FIGHT and grant.amount == 81
+    assert grant.kind == FIGHT and grant.amount == 60
     assert [t.opponent_id for t in grant.terms] == [7, 8]
 
 
 def test_only_the_first_max_opponents_count_in_first_blow_order(s):
     record = _record(*(FightOpponent(10 + i, 1, "small") for i in range(5)))
     grant = fight_xp(record, s)
-    assert [t.opponent_id for t in grant.terms] == [10, 11, 12] and grant.amount == 75
+    assert [t.opponent_id for t in grant.terms] == [10, 11, 12] and grant.amount == 60   # 40 x min(3, 1.5)
 
 
 def test_the_fight_grant_reads_the_record_s_own_snapshot_not_the_body_now(s):
     # S3: own_level/own_band copied at the first blow; nothing else is read.
     low = fight_xp(_record(FightOpponent(7, 2, "small"), own_level=1), s)
     high = fight_xp(_record(FightOpponent(7, 2, "small"), own_level=2), s)
-    assert (low.amount, high.amount) == (50, 25)
+    assert (low.amount, high.amount) == (60, 40)   # 40 x min(2, 1.5); 40 x 1
 
 
 def test_a_fight_base_of_0_pays_0(s):

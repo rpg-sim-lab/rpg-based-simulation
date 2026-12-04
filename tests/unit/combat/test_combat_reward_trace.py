@@ -127,4 +127,4 @@ def test_reward_xp_calculation_unchanged():
     result = CombatResolutionSystem.resolve_attack(attacker, defender, _state(attacker, defender))
     xp_transfers = [t for t in result.resource_transfers if t.xp_reward > 0]
     assert xp_transfers, "Expected at least one XP resource transfer"
-    assert xp_transfers[0].xp_reward == 150  # kill_xp_bonus 50 x level ratio min(3/1, 3.0) (no band); levelling step 3 interim
+    assert xp_transfers[0].xp_reward == 24  # kill_xp_bonus 8 x level ratio min(3/1, 3.0) (no band); fight-XP shape values (owner #1045 7407486804)
