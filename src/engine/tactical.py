@@ -3,7 +3,6 @@
 # Compliance IDs: COMB-014, COMB-015, COMB-016
 from __future__ import annotations
 from typing import TYPE_CHECKING, List, Optional, Tuple
-from dataclasses import replace
 import logging
 
 logger = logging.getLogger(__name__)
@@ -11,20 +10,22 @@ logger = logging.getLogger(__name__)
 from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate, NavigationUpdate
 from src.engine.legality import LegalityServiceV2
 from src.engine.positioning import PositioningService
-from src.core.strategic import GoalKind, ProjectStatus
+from src.core.strategic import GoalKind, ProjectStatus, suspend_record
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.skills import SKILL_REGISTRY, SkillDefinition
 from src.engine.rpg_depth import WoundService
 from src.cognition.common_knowledge import combat_capability_against
 from src.engine.tactical_destinations import retreat_destination, wander_destination
-from src.engine.tactical_threat import hostile_acts_on, need_yields, perceived_threats, present_threats, safety_retreat_warranted
+from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
+from src.engine.tactical_threat import attacked_me_recently, hostile_acts_on, need_yields, perceived_threats, present_threats, safety_retreat_warranted
 from src.engine.need_pull import HUNGER_LINE, SLEEP_LINE, entity_hunger_is_pressing, entity_need_is_pressing
 from src.engine.tactical_rest import in_place_survival_update
-from src.engine.behavior_consumers import get_entity_signals, get_perception_gate
 from src.engine.sleep_debt import collapse_update, must_collapse
 from src.engine.tactical_hold import held_swing_update, leash_return_update, notice_unengaged_hostile, stalemate_break_update
-from src.engine.appraisal import Relation
+from src.core.calendar import is_night
+from src.engine.appraisal import Relation, perceives
 from src.engine.hostility import relation, source_identity
 from src.engine.tactical_objective import pursue_objective
 from src.engine.tactical_avoid import avoid_what_can_eat_me, classify_neighbours
@@ -76,20 +77,10 @@ def _combined_wound_scar_distress(wounds, scars) -> float:
 
 
 def _held_target_in_view(state: "AuthoritativeState", entity: "EntityState", target_id: int) -> bool:
-    """True when the held-task target is alive and the entity still perceives it (the goal-hysteresis shortcut keeps it)."""
+    """True when the held-task target exists and the entity still perceives it (the goal-hysteresis shortcut keeps it). A chase ends at the edge of what the pursuer
+    knows, so a target it can no longer perceive is let go: ``perceives`` is the one eligibility rule (alive, neither body lodged, then the gate), the same as the decision's."""
     target = state.entities.get(target_id)
-    return bool(target and target.combat.alive and _target_still_perceived(entity, target))
-
-
-def _target_still_perceived(entity: "EntityState", target: "EntityState") -> bool:
-    """A held pursuit target the entity can no longer perceive is let go: a chase ends at the edge of what the pursuer knows.
-
-    Applies to the held-task shortcut (goal hysteresis), which used to keep a target without asking the perception gate."""
-    dist = LegalityServiceV2.get_manhattan_dist(entity.navigation.position, target.navigation.position)
-    try:
-        return bool(get_perception_gate().can_perceive(entity, get_entity_signals(target), {"distance": float(dist)}).perceived)
-    except (AttributeError, KeyError, TypeError, ValueError, RuntimeError):
-        return True  # gate failure: permissive, as the hostile list does
+    return bool(target and perceives(entity, target, night=is_night(state.world_time), tick=state.tick))
 
 
 def _panic_holds(entity: "EntityState", threats: List["EntityState"], tick: int) -> bool:
@@ -102,14 +93,27 @@ def _panic_holds(entity: "EntityState", threats: List["EntityState"], tick: int)
     return not past_line or any(hostile_acts_on(h, entity, tick) for h in threats)
 
 
-def _has_tactical_hostiles(entity: "EntityState", neighbors: List["EntityState"]) -> bool:
+def _has_tactical_hostiles(entity: "EntityState", neighbors: List["EntityState"], night: bool = False, tick: Optional[int] = None) -> bool:
     """True when the tactical pass would count a perceived neighbour as a hostile (the list the engagement branch acts on), not merely a threat the subject's appraisal fears."""
-    return bool(classify_neighbours(entity, neighbors, source_identity(entity)).hostiles)
+    return bool(classify_neighbours(entity, neighbors, source_identity(entity), night, tick).hostiles)
+
+
+def _open_or_none(entity: "EntityState", destination: Optional[Tuple[float, float]], tick: int, purpose: TargetPurpose) -> Optional[Tuple[float, float]]:
+    """A destination through `propose_target` (F2 v2.2a, class W): None when absent or suppressed, so the existing hold applies."""
+    return propose_target(entity, destination, tick, purpose) if destination is not None else None
 
 
 def _destination_or_hold(entity: "EntityState", destination: Optional[Tuple[float, float]]) -> Tuple[float, float]:
     """MOV-03: with no valid destination the entity holds position; never a sentinel coordinate."""
     return destination if destination is not None else entity.navigation.position
+
+
+def _purpose_and_gated(entity: "EntityState", destination: Optional[Tuple[float, float]], purpose: TargetPurpose, mode: MovementMode) -> Tuple[TargetPurpose, bool]:
+    """The purpose and gate flag the target of `_destination_or_hold` is stored with (the #996 rework): a destination that came through the gate carries the caller's bound ``purpose`` as gated; with none
+    the entity holds its own tile, a by-value write that skipped the gate, stored with `ungated_purpose` and as NOT gated."""
+    if destination is not None:
+        return purpose, True
+    return ungated_purpose(entity, mode), False
 
 
 def _serves_a_need(entity: "EntityState") -> bool:
@@ -145,36 +149,36 @@ def _hunt_project_names_prey(entity: "EntityState", prey: List["EntityState"]) -
     return objective is not None and objective.target_entity_id is not None and any(h.id == objective.target_entity_id for h in prey)
 
 
-def _prey_in_sight(entity: "EntityState", hostiles: List["EntityState"]) -> List["EntityState"]:
+def _prey_in_sight(entity: "EntityState", hostiles: List["EntityState"], night: bool = False, tick: Optional[int] = None) -> List["EntityState"]:
     """The hostiles the subject regards as prey (`Relation.PREDATION`, the test `opening_steps._hunt_step` uses): the fight a pressing HUNGER does not stop."""
-    return [h for h in hostiles if relation(entity, h) is Relation.PREDATION]
+    return [h for h in hostiles if relation(entity, h, night=night, tick=tick) is Relation.PREDATION]
 
 
-def _need_path_first(entity: "EntityState", hostiles: List["EntityState"], tick: int) -> Tuple[bool, List["EntityState"]]:
+def _need_path_first(entity: "EntityState", hostiles: List["EntityState"], tick: int, night: bool = False) -> Tuple[bool, List["EntityState"]]:
     """SURV-07 LAW P: whether the need path runs ahead of everything that reacts to a hostile in sight, and the prey that makes the hunt the need's way.
 
     A need past its escalation onset gives way only to a hostile ACTING on the subject (`need_yields`). The hunt exemption (designer's ruling on LAW P): with HUNGER pressing and
     prey in sight, the fight with the prey is the need's way, unless the subject has an active need project whose objective names no living target (that walk stays on the
     need path). Exempt: the need path does not run first and the target is taken from the prey only. The one place this is computed: the panic freeze and the main order read it."""
     need_first = bool(hostiles) and entity_need_is_pressing(entity) and not need_yields(entity, hostiles, tick)
-    hunt_prey = _prey_in_sight(entity, hostiles) if need_first and entity_hunger_is_pressing(entity) and not _need_way_is_not_a_hunt(entity) else []
+    hunt_prey = _prey_in_sight(entity, hostiles, night, tick) if need_first and entity_hunger_is_pressing(entity) and not _need_way_is_not_a_hunt(entity) else []
     return need_first and not hunt_prey, hunt_prey
 
 
-def _panic_yields_to_need(entity: "EntityState", neighbors: List["EntityState"], tick: int) -> bool:
+def _panic_yields_to_need(entity: "EntityState", neighbors: List["EntityState"], tick: int, night: bool = False) -> bool:
     """A panic with no destination does not freeze against a pressing need while nothing acts on the subject and no prey is in sight (rpg-designer, scope 2(c)): the same
     `need_first` the main order computes, over the same tactical hostiles, so the yielded tick takes the need path and never falls through to engagement."""
-    return _need_path_first(entity, classify_neighbours(entity, neighbors, source_identity(entity)).hostiles, tick)[0]
+    return _need_path_first(entity, classify_neighbours(entity, neighbors, source_identity(entity), night, tick).hostiles, tick, night)[0]
 
 
-def _suspend_project_for_threat(entity: "EntityState", hostiles: List["EntityState"]) -> Optional[StrategicUpdate]:
+def _suspend_project_for_threat(entity: "EntityState", hostiles: List["EntityState"], tick: int) -> Optional[StrategicUpdate]:
     """If hostiles are present, SUSPEND the entity's current project if it is active (Pillar 5.1 strategic persistence)."""
     if not (hostiles and entity.strategic.current_project_id):
         return None
     project = entity.strategic.projects.get(entity.strategic.current_project_id)
     if project and project.status == ProjectStatus.ACTIVE:
         return StrategicUpdate(
-            projects_add_or_update=[replace(project, status=ProjectStatus.SUSPENDED)],
+            projects_add_or_update=[suspend_record(project, tick)],
             current_project_id_set="",
             current_objective_id_set="",
         )
@@ -245,10 +249,8 @@ class TacticalDecisionSystem:
 
         # 2. Context retrieval
         if neighbors is None:
-             from src.engine.domain_logic import SimulationDomainLogic
-             from src.engine.cognition import SensoryFilter
-             raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0)
-             neighbors = SensoryFilter.filter_saliency(entity, raw_neighbors, max_targets=5)
+             from src.engine.perceived_neighbours import perceived_neighbours
+             neighbors = perceived_neighbours(entity, state, 10.0)
         
         if region_trauma is None:
              from src.engine.domain_logic import SimulationDomainLogic
@@ -262,18 +264,20 @@ class TacticalDecisionSystem:
             social_context=entity.social
         )
         
-        threats = present_threats(entity, perceived_threats(entity, neighbors))  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
-        panic_destination = retreat_destination(state, entity, threats) if (emotion.is_fleeing and threats) else None
+        threats = present_threats(entity, perceived_threats(entity, neighbors), state.tick)  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
+        purpose = purpose_of(entity, None, MovementMode.RETREAT)
+        panic_destination = retreat_destination(state, entity, threats, purpose) if (emotion.is_fleeing and threats) else None
         # A flight with no destination is not flight (designer ruling, V3): a panic that resolves to the subject's own tile is not taken, and the tick
         # falls through the existing order (in-place survival, then the arrival at a building). A real tactical hostile keeps the old freeze, so the
         # fall-through never turns a held panic into a fight the subject would not otherwise start.
-        if emotion.is_fleeing and _panic_holds(entity, threats, state.tick) and (panic_destination is not None or (_has_tactical_hostiles(entity, neighbors) and not _panic_yields_to_need(entity, neighbors, state.tick))):  # no threat in sight, no flight: low HP, dread and grudge feed the panic but never flee alone (divergence 2.114)
+        if emotion.is_fleeing and _panic_holds(entity, threats, state.tick) and (panic_destination is not None or (_has_tactical_hostiles(entity, neighbors, is_night(state.world_time), state.tick) and not _panic_yields_to_need(entity, neighbors, state.tick, is_night(state.world_time)))):  # no threat in sight, no flight: low HP, dread and grudge feed the panic but never flee alone (divergence 2.114)
              # PANIC: Move away from the perceived threats, inside the current region
              # (MOV-01 / LOC-01); hold position when no valid destination exists (MOV-03).
              retreat_to = _destination_or_hold(entity, panic_destination)
+             stored_for, gated = _purpose_and_gated(entity, panic_destination, purpose, MovementMode.RETREAT)
              return flight_weighs_free_swing(state, entity, EntityUpdate(
                  entity_id=entity.id,
-                 navigation=NavigationUpdate(target_set=retreat_to, movement_mode_set=MovementMode.RETREAT),
+                 navigation=NavigationUpdate(target_set=retreat_to, movement_mode_set=MovementMode.RETREAT, target_purpose_set=stored_for, target_gated_set=gated),
                  task=TaskUpdate(
                      work_kind_set="ENTITY_MOVE",
                      payload_set={"target_position": retreat_to, "reason": "PANIC_RETREAT"}
@@ -281,7 +285,7 @@ class TacticalDecisionSystem:
              ), FlightSite.PANIC_RETREAT)
 
         # Section 8: Mob Leashing (GAP-T08)
-        if (leash_return := leash_return_update(entity)) is not None:
+        if (leash_return := leash_return_update(entity, state.tick)) is not None:
             return flight_weighs_free_swing(state, entity, leash_return, FlightSite.LEASH_RETURN)
 
         from src.engine.behavior_consumers import get_pressure_resolver
@@ -294,24 +298,27 @@ class TacticalDecisionSystem:
             entity_pressures = MotivationPressureSet.empty()
 
         _src_faction_id, _src_identity_source = source_identity(entity)
-        hood = classify_neighbours(entity, neighbors, (_src_faction_id, _src_identity_source))
+        hood = classify_neighbours(entity, neighbors, (_src_faction_id, _src_identity_source), is_night(state.world_time), state.tick)
         hostiles, hostile_identity_sources = hood.hostiles, hood.hostile_identity_sources
 
         # SURV-07 LAW P (TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED): a need past its escalation onset gives way only to a hostile ACTING on the subject
         # (`need_yields`). With hostiles in sight and none acting, the need path runs first: before the presence test below, role obligation, cohesion and target
         # selection (so a follower too takes no part in the group's target). Flight keeps AGENCY-07's `present_threat_to`. The hunt exemption is inside `_need_path_first`.
-        need_first, hunt_prey = _need_path_first(entity, hostiles, state.tick)
+        need_first, hunt_prey = _need_path_first(entity, hostiles, state.tick, is_night(state.world_time))
 
         # 4. Strategic Persistence (Pillar 5.1): a need project the subject is walking to is not suspended for a hostile that is not acting on it
-        strat_up = None if (need_first and _serves_a_need(entity)) or (hunt_prey and _hunt_project_names_prey(entity, hunt_prey)) else _suspend_project_for_threat(entity, hostiles)
+        strat_up = None if (need_first and _serves_a_need(entity)) or (hunt_prey and _hunt_project_names_prey(entity, hunt_prey)) else _suspend_project_for_threat(entity, hostiles, state.tick)
 
         # Safety pressure (AGENCY-07): a cautious entity retreats from a present threat, never from a hostile merely seen
-        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure):
-            retreat_to = _destination_or_hold(entity, retreat_destination(state, entity, hostiles))
+        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure, state.tick):
+            purpose = purpose_of(entity, None, MovementMode.RETREAT)
+            retreat_dest = retreat_destination(state, entity, hostiles, purpose)
+            retreat_to = _destination_or_hold(entity, retreat_dest)
+            stored_for, gated = _purpose_and_gated(entity, retreat_dest, purpose, MovementMode.RETREAT)
             return flight_weighs_free_swing(state, entity, EntityUpdate(
                 entity_id=entity.id,
                 strategic=strat_up,
-                navigation=NavigationUpdate(target_set=retreat_to, movement_mode_set=MovementMode.RETREAT),
+                navigation=NavigationUpdate(target_set=retreat_to, movement_mode_set=MovementMode.RETREAT, target_purpose_set=stored_for, target_gated_set=gated),
                 task=TaskUpdate(
                     work_kind_set="ENTITY_MOVE",
                     payload_set={"target_position": retreat_to, "reason": "SAFETY_PRESSURE_RETREAT"}
@@ -348,10 +355,11 @@ class TacticalDecisionSystem:
                         if role in ("VANGUARD", "PROTECTOR"):
                             # Guard position near leader
                             guard_pos = PositioningService.find_guard_position(entity, leader, None, state)
-                            if guard_pos != entity.navigation.position:
+                            purpose = purpose_of(entity, None, MovementMode.GUARD)
+                            if guard_pos != entity.navigation.position and propose_target(entity, guard_pos, state.tick, purpose) is not None:
                                 return EntityUpdate(
                                     entity_id=entity.id,
-                                    navigation=NavigationUpdate(target_set=guard_pos, movement_mode_set=MovementMode.GUARD),
+                                    navigation=NavigationUpdate(target_set=guard_pos, movement_mode_set=MovementMode.GUARD, target_purpose_set=purpose, target_gated_set=True),
                                     task=TaskUpdate(
                                         work_kind_set="ENTITY_MOVE",
                                         payload_set={"target_position": guard_pos, "reason": "CONTRACT_OBLIGATION_GUARD", "target_id": leader.id}
@@ -363,10 +371,11 @@ class TacticalDecisionSystem:
                 dx = entity.navigation.position[0] - group.anchor[0]
                 dy = entity.navigation.position[1] - group.anchor[1]
                 dist_sq = dx*dx + dy*dy
-                if dist_sq > group.cohesion_radius**2:
+                purpose = purpose_of(entity, None, MovementMode.REGROUP)
+                if dist_sq > group.cohesion_radius**2 and propose_target(entity, group.anchor, state.tick, purpose) is not None:
                     return EntityUpdate(
                         entity_id=entity.id,
-                        navigation=NavigationUpdate(target_set=group.anchor, movement_mode_set=MovementMode.REGROUP),
+                        navigation=NavigationUpdate(target_set=group.anchor, movement_mode_set=MovementMode.REGROUP, target_purpose_set=purpose, target_gated_set=True),
                         task=TaskUpdate(
                             work_kind_set="ENTITY_MOVE",
                             payload_set={"target_position": group.anchor, "reason": "REGROUP", "arrival_radius": group.cohesion_radius}
@@ -379,7 +388,7 @@ class TacticalDecisionSystem:
         if hunt_prey:
             hostiles = hunt_prey    # non-prey, non-acting hostiles are not engaged by a hunter under a pressing hunger
         group = state.groups.get(entity.identity.group_id) if entity.identity.group_id is not None else None
-        def target_score(h: EntityState) -> Tuple[int, float, int, float, float, float, int]:
+        def target_score(h: EntityState) -> Tuple[int, int, float, int, float, float, float, int]:
             dist = abs(h.navigation.position[0] - entity.navigation.position[0]) + abs(h.navigation.position[1] - entity.navigation.position[1])
 
             # Logic ID: COMB-316 -- subjective capability estimate against the hostile's species, from the entity's own
@@ -417,7 +426,9 @@ class TacticalDecisionSystem:
 
             # CONFLICT-04: a fighter stands its ground, so an adjacent hostile outranks a farther one.
             not_adjacent = 0 if LegalityServiceV2.is_adjacent(entity.navigation.position, h.navigation.position) else 1
-            return (not_adjacent, group_bias, is_current_target, -capability_confidence, h.combat.hp, dist * pressure_dist_mod, h.id)
+            # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window outranks the group's shared target (D-13)
+            not_attacking_me = 0 if attacked_me_recently(h, entity, state.tick) else 1
+            return (not_adjacent, not_attacking_me, group_bias, is_current_target, -capability_confidence, h.combat.hp, dist * pressure_dist_mod, h.id)
 
         logger.debug(f"DEBUG: entity {entity.id} evaluating targets. Group target: {group.shared_target_id if group else None}")
         for h in hostiles:
@@ -461,7 +472,11 @@ class TacticalDecisionSystem:
 
         if stale_ticks > 10 and not fighting_adjacent:
              # Logic ID: COMB-277 (Anti-stalemate does not force illegal movement)
-             return stalemate_break_update(entity, strat_up, _destination_or_hold(entity, wander_destination(state, entity)))
+             purpose = purpose_of(entity, None, MovementMode.WANDER)
+             wander_dest = _open_or_none(entity, wander_destination(state, entity), state.tick, purpose)
+             wander_to = _destination_or_hold(entity, wander_dest)
+             stored_for, gated = _purpose_and_gated(entity, wander_dest, purpose, MovementMode.WANDER)
+             return stalemate_break_update(entity, strat_up, wander_to, stored_for, gated)
 
         # Decision 32: beside a hostile it is not engaged with, the subject decides now (keep walking, step away, or fight below).
         noticed = notice_unengaged_hostile(state, entity, target, hostiles, strat_up)
@@ -507,10 +522,11 @@ class TacticalDecisionSystem:
              ranged_threats = [h for h in hostiles if h.combat.range > 2]
              if ranged_threats:
                  cover_pos = PositioningService.find_nearest_cover(entity, ranged_threats[0], state)
-                 if cover_pos and cover_pos != entity.navigation.position:
+                 purpose = purpose_of(entity, None, MovementMode.REPOSITION)
+                 if cover_pos and cover_pos != entity.navigation.position and propose_target(entity, cover_pos, state.tick, purpose) is not None:
                      return EntityUpdate(
                          entity_id=entity.id,
-                         navigation=NavigationUpdate(target_set=cover_pos, movement_mode_set=MovementMode.REPOSITION),
+                         navigation=NavigationUpdate(target_set=cover_pos, movement_mode_set=MovementMode.REPOSITION, target_purpose_set=purpose, target_gated_set=True),
                          task=TaskUpdate(
                              work_kind_set="ENTITY_MOVE",
                              payload_set={"target_position": cover_pos, "reason": "SEEK_COVER", "target_id": ranged_threats[0].id}
@@ -521,15 +537,17 @@ class TacticalDecisionSystem:
              # threat here and the flight stands as before; the pressing-need rows never reach this line (`need_first` returned above, law P). With nowhere to go the
              # retreat is not taken as a move: no PANIC_RETREAT task, and the tick does not become a fight either.
              if hp_percent < 0.15:
-                  retreat_pos = retreat_destination(state, entity, hostiles)
+                  purpose = purpose_of(entity, None, MovementMode.RETREAT)
+                  retreat_pos = retreat_destination(state, entity, hostiles, purpose)
                   if retreat_pos is None:
                       # Nowhere to go: hold on the subject's own tile in RETREAT mode with no task (so no PANIC_RETREAT). An idle update would leave a stored target in place for the
                       # movement phase to walk; RETREAT mode on a pinned tile is inert (routing skips position == target). Not HOLD mode: it changes swap eligibility at movement.py.
                       return EntityUpdate(entity_id=entity.id, strategic=strat_up,
-                                          navigation=NavigationUpdate(target_set=entity.navigation.position, movement_mode_set=MovementMode.RETREAT))
+                                          navigation=NavigationUpdate(target_set=entity.navigation.position, movement_mode_set=MovementMode.RETREAT,
+                                                                      target_purpose_set=ungated_purpose(entity, MovementMode.RETREAT), target_gated_set=False))
                   return flight_weighs_free_swing(state, entity, EntityUpdate(
                       entity_id=entity.id,
-                      navigation=NavigationUpdate(target_set=retreat_pos, movement_mode_set=MovementMode.RETREAT),
+                      navigation=NavigationUpdate(target_set=retreat_pos, movement_mode_set=MovementMode.RETREAT, target_purpose_set=purpose, target_gated_set=True),
                       task=TaskUpdate(
                           work_kind_set="ENTITY_MOVE",
                           payload_set={"target_position": retreat_pos, "reason": "PANIC_RETREAT"}
@@ -546,10 +564,11 @@ class TacticalDecisionSystem:
              if targeting_ally:
                  bracket_pos = PositioningService.get_bracketing_position(entity, targeting_ally, target)
                  is_walkable, _ = LegalityServiceV2.verify_occupancy(bracket_pos, state, ignore_entity_id=entity.id)
-                 if is_walkable and bracket_pos != entity.navigation.position:
+                 purpose = purpose_of(entity, None, MovementMode.REPOSITION)
+                 if is_walkable and bracket_pos != entity.navigation.position and propose_target(entity, bracket_pos, state.tick, purpose) is not None:
                      return EntityUpdate(
                          entity_id=entity.id,
-                         navigation=NavigationUpdate(target_set=bracket_pos, movement_mode_set=MovementMode.REPOSITION),
+                         navigation=NavigationUpdate(target_set=bracket_pos, movement_mode_set=MovementMode.REPOSITION, target_purpose_set=purpose, target_gated_set=True),
                          task=TaskUpdate(
                              work_kind_set="ENTITY_MOVE",
                              payload_set={"target_position": bracket_pos, "reason": "BRACKETING", "target_id": target.id}
@@ -588,10 +607,11 @@ class TacticalDecisionSystem:
              
              if wounded_ally:
                   guard_pos = PositioningService.find_guard_position(entity, wounded_ally, target, state)
-                  if guard_pos != entity.navigation.position:
+                  purpose = purpose_of(entity, None, MovementMode.GUARD)
+                  if guard_pos != entity.navigation.position and propose_target(entity, guard_pos, state.tick, purpose) is not None:
                       return EntityUpdate(
                           entity_id=entity.id,
-                          navigation=NavigationUpdate(target_set=guard_pos, movement_mode_set=MovementMode.GUARD),
+                          navigation=NavigationUpdate(target_set=guard_pos, movement_mode_set=MovementMode.GUARD, target_purpose_set=purpose, target_gated_set=True),
                           task=TaskUpdate(
                               work_kind_set="ENTITY_MOVE",
                               payload_set={"target_position": guard_pos, "reason": "GUARDING_ALLY", "target_id": wounded_ally.id}
@@ -601,10 +621,11 @@ class TacticalDecisionSystem:
         # 5.4 Intercept Logic (Task 4.1)
         if dist_to_target > 3 and target.navigation.target:
              intercept_pos = PositioningService.find_intercept_position(entity, target, state)
-             if intercept_pos != target.navigation.position:
+             purpose = purpose_of(entity, None, MovementMode.INTERCEPT)
+             if intercept_pos != target.navigation.position and propose_target(entity, intercept_pos, state.tick, purpose) is not None:
                  return EntityUpdate(
                      entity_id=entity.id,
-                     navigation=NavigationUpdate(target_set=intercept_pos, movement_mode_set=MovementMode.INTERCEPT),
+                     navigation=NavigationUpdate(target_set=intercept_pos, movement_mode_set=MovementMode.INTERCEPT, target_purpose_set=purpose, target_gated_set=True),
                      task=TaskUpdate(
                          work_kind_set="ENTITY_MOVE",
                          payload_set={"target_position": intercept_pos, "reason": "INTERCEPTING", "target_id": target.id}
@@ -619,7 +640,7 @@ class TacticalDecisionSystem:
                   if dist_to_target > entity.combat.range:
                        return EntityUpdate(
                            entity_id=entity.id,
-                           navigation=NavigationUpdate(movement_mode_set=MovementMode.HOLD),
+                           navigation=NavigationUpdate(movement_mode_set=MovementMode.HOLD, target_clear=True),
                            task=TaskUpdate(
                                work_kind_set="ENTITY_ACT",
                                payload_set={"action": "HOLD", "reason": "HOLD_CHOKEPOINT", "target_id": target.id}
@@ -653,25 +674,28 @@ class TacticalDecisionSystem:
             
             # Verify kite position is walkable (Phase E5.2)
             kite_legal, _ = LegalityServiceV2.verify_occupancy(kite_pos, state, ignore_entity_id=entity.id)
+            kite_purpose = purpose_of(entity, None, MovementMode.RETREAT)
             if not kite_legal:
-                 # If kiting destination is blocked, fallback to pursuit
-                 return EntityUpdate(
-                     entity_id=entity.id,
-                     navigation=NavigationUpdate(target_set=target.navigation.position, movement_mode_set=MovementMode.PURSUE),
-                     task=TaskUpdate(
-                         work_kind_set="ENTITY_MOVE",
-                         payload_set={"target_position": target.navigation.position, "reason": "PURSUIT_BLOCKED_KITE", "target_id": target.id}
+                 # If kiting destination is blocked, fallback to pursuit (F2 v2.2a class C: a suppressed pursuit tile means the branch does not fire)
+                 purpose = purpose_of(entity, None, MovementMode.PURSUE)
+                 if propose_target(entity, target.navigation.position, state.tick, purpose) is not None:
+                     return EntityUpdate(
+                         entity_id=entity.id,
+                         navigation=NavigationUpdate(target_set=target.navigation.position, movement_mode_set=MovementMode.PURSUE, target_purpose_set=purpose, target_gated_set=True),
+                         task=TaskUpdate(
+                             work_kind_set="ENTITY_MOVE",
+                             payload_set={"target_position": target.navigation.position, "reason": "PURSUIT_BLOCKED_KITE", "target_id": target.id}
+                         )
                      )
-                 )
-
-            return EntityUpdate(
-                entity_id=entity.id,
-                navigation=NavigationUpdate(target_set=kite_pos, movement_mode_set=MovementMode.RETREAT),
-                task=TaskUpdate(
-                    work_kind_set="ENTITY_MOVE",
-                    payload_set={"target_position": kite_pos, "reason": "KITING", "target_id": target.id}
+            elif propose_target(entity, kite_pos, state.tick, kite_purpose) is not None:  # class C: a suppressed kite tile means the branch does not fire
+                return EntityUpdate(
+                    entity_id=entity.id,
+                    navigation=NavigationUpdate(target_set=kite_pos, movement_mode_set=MovementMode.RETREAT, target_purpose_set=kite_purpose, target_gated_set=True),
+                    task=TaskUpdate(
+                        work_kind_set="ENTITY_MOVE",
+                        payload_set={"target_position": kite_pos, "reason": "KITING", "target_id": target.id}
+                    )
                 )
-            )
 
         # (Removed, TCK-20260809-TACTICAL-DEAD-ACTIONSTYLE-SUBBRANCHES: this block previously
         # computed an ActionStyle-biased `attack_range` local variable -- AGGRESSIVE +1,
@@ -769,11 +793,14 @@ class TacticalDecisionSystem:
                     # Too far from group: only move to the edge of the cohesion zone
                     scale = (group.cohesion_radius * 1.5) / dist_from_anchor
                     target_pos = (group.anchor[0] + dx * scale, group.anchor[1] + dy * scale)
-                    
+
+            purpose = purpose_of(entity, None, MovementMode.PURSUE)
+            if propose_target(entity, target_pos, state.tick, purpose) is None:  # F2 v2.2a class C: the pursuit tile is suppressed and no branch follows, so the subject stands (idle, as a held swing does)
+                return EntityUpdate(entity_id=entity.id, strategic=strat_up)
             return EntityUpdate(
                 entity_id=entity.id,
                 strategic=strat_up,
-                navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=MovementMode.PURSUE),
+                navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=MovementMode.PURSUE, target_purpose_set=purpose, target_gated_set=True),
                 task=TaskUpdate(
                     work_kind_set="ENTITY_MOVE",
                     payload_set={

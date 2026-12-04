@@ -18,6 +18,7 @@ from src.platform.rng import DeterministicRNG
 from src.worldassembly.cover import patch_count
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
+from src.core.species import species_of
 
 pytestmark = [pytest.mark.domain("world"), pytest.mark.level("scenario")]
 
@@ -26,7 +27,7 @@ GRASS = "grass_cover"
 
 
 def _species(e):
-    return (e.identity.properties or {}).get("species_id")
+    return species_of(e)
 
 
 def _patches(state):
@@ -87,7 +88,7 @@ def test_graze_a_hungry_plant_eater_eats_the_cover_and_a_person_takes_none_of_it
 
 def test_bare_a_patch_eaten_to_zero_waits_bare_then_regrows_from_zero_never_refills():
     wait = 40
-    rows = _run(_stage("small_plant_eater", hunger=70.0, charges=1, wait=wait, regen=1), ticks=330)
+    rows = _run(_stage("small_plant_eater", hunger=70.0, charges=1, wait=wait, regen=1), ticks=530)
     emptied = next(i for i, r in enumerate(rows) if r["charges"] == 0 and r["cooldown"] > 0)
     assert rows[emptied]["cooldown"] >= wait - 2, "emptying the patch starts the declared bare wait"
     ended = next(i for i, r in enumerate(rows) if i > emptied and r["cooldown"] == 0)

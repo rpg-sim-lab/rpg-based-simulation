@@ -16,19 +16,17 @@ from src.engine.combat_rewards import (
 # ── legacy classify(EntityRole) ──────────────────────────────────────────────
 
 def test_monster_role_classify():
-    """Monster role maps to MONSTER_KILL with correct XP/gold multipliers and flags."""
+    """Monster role maps to MONSTER_KILL with the correct gold multiplier and flags."""
     result = CombatRewardClassificationService.classify(EntityRole.MONSTER)
-    assert result.category == RewardCategory.MONSTER_KILL
-    assert result.xp_multiplier == 10
+    assert result.category == RewardCategory.MONSTER_KILL  # levelling step 2 (owner #1045 7373111350 A): the classification no longer carries XP; kill XP is kill_xp (test_kill_xp_sites.py)
     assert result.gold_multiplier == 5
     assert result.gold_eligible is True
 
 
 def test_hero_role_classify():
-    """Hero role maps to HERO_KILL with correct XP/gold multipliers."""
+    """Hero role maps to HERO_KILL with the correct gold multiplier."""
     result = CombatRewardClassificationService.classify(EntityRole.HERO)
-    assert result.category == RewardCategory.HERO_KILL
-    assert result.xp_multiplier == 20
+    assert result.category == RewardCategory.HERO_KILL  # levelling step 2 (owner #1045 7373111350 A): the classification no longer carries XP; kill XP is kill_xp (test_kill_xp_sites.py)
     assert result.gold_multiplier == 50
     assert result.gold_eligible is True
 
@@ -37,8 +35,7 @@ def test_unknown_role_returns_none_category():
     """An EntityRole that is not MONSTER or HERO returns RewardCategory.NONE with zero multipliers."""
     for role in (EntityRole.SHOPKEEPER, EntityRole.CITIZEN, EntityRole.WORKER, EntityRole.GUARD):
         result = CombatRewardClassificationService.classify(role)
-        assert result.category == RewardCategory.NONE, f"Expected NONE for {role}, got {result.category}"
-        assert result.xp_multiplier == 0
+        assert result.category == RewardCategory.NONE, f"Expected NONE for {role}, got {result.category}"  # levelling step 2 (owner #1045 7373111350 A): the classification no longer carries XP; kill XP is kill_xp (test_kill_xp_sites.py)
         assert result.gold_multiplier == 0
         assert result.gold_eligible is False
     
@@ -116,16 +113,14 @@ def test_classify_defeated_target_neutral_merchant_returns_none():
     attacker = _make_entity(1, EntityRole.HERO, Faction.HERO_GUILD)
     defender = _make_entity(2, EntityRole.SHOPKEEPER, Faction.HERO_GUILD)
     result = CombatRewardClassificationService.classify_defeated_target(attacker, defender, _STATE)
-    assert result.category == RewardCategory.NONE
-    assert result.xp_multiplier == 0
+    assert result.category == RewardCategory.NONE  # levelling step 2 (owner #1045 7373111350 A): the classification no longer carries XP; kill XP is kill_xp (test_kill_xp_sites.py)
 
 
 def test_classify_defeated_target_hostile_creature_xp_and_gold_multipliers():
-    """HOSTILE_CREATURE classification uses xp_multiplier=10, gold_multiplier=5."""
+    """HOSTILE_CREATURE classification uses gold_multiplier=5 (its XP multiplier is gone: levelling step 2)."""
     attacker = _make_entity(1, EntityRole.HERO, Faction.HERO_GUILD)
     defender = _make_entity(2, EntityRole.MONSTER, Faction.MONSTER_HORDE)
     result = CombatRewardClassificationService.classify_defeated_target(attacker, defender, _STATE)
-    assert result.xp_multiplier == 10
     assert result.gold_multiplier == 5
     assert result.gold_eligible is True
     assert result.source == "relation_projection"

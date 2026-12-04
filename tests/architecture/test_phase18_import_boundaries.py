@@ -219,14 +219,11 @@ def test_domains_do_not_import_observability_outside_pinned_exceptions():
 # TCK-20260909-ARCHITECTURE-BOUNDARY-LINE-KEYED-PINNING-BRITTLE, so an unrelated line-shifting
 # edit above a pinned import no longer breaks the pin. Two keys are genuinely duplicated
 # within intelligence.py and carry expected_count 2, not 1 -- do not "fix" these back to 1:
-# `SystemCadence as DefaultCadence, should_run` at lines 832 and 904, and `SimulationDomainLogic`
-# from src.engine.domain_logic at lines 84 and 828.
+# `SystemCadence as DefaultCadence, should_run` at lines 832 and 904. (PERC-02b removed intelligence.py's
+# `SpatialQueryService` and `SimulationDomainLogic` imports: the neighbour reads go through src.ai.goals.perceived_view.)
 _SYSTEMS_ENGINE_PINNED: dict[PinnedKey, int] = {
     ("src/systems/strategic_systems/intelligence.py", "src.engine.policy", ("GovernorPolicy",)): 1,
-    ("src/systems/strategic_systems/intelligence.py", "src.engine.spatial_query", ("SpatialQueryService",)): 1,
     ("src/systems/strategic_systems/intelligence.py", "src.engine.cadence", ("SystemCadence", "should_run")): 1,
-    ("src/systems/strategic_systems/intelligence.py", "src.engine.domain_logic", ("SimulationDomainLogic",)): 2,
-    ("src/systems/strategic_systems/intelligence.py", "src.engine.cadence", ("should_run",)): 1,
     ("src/systems/strategic_systems/intelligence.py", "src.engine.cadence", ("SystemCadence as DefaultCadence", "should_run")): 2,
     ("src/systems/strategic_systems/intelligence.py", "src.engine.cognition", ("AppraisalSystem",)): 1,
     ("src/systems/strategic_systems/detour.py", "src.engine.domain.lead_routing", ("LeadRoutingSystem",)): 1,

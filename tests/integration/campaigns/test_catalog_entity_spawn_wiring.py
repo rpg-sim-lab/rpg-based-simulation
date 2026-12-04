@@ -123,9 +123,8 @@ def test_real_campaign_episode_does_not_stall_early():
 _EPISODE_TICKS = 70
 _CAMPAIGN_TICKET = "TCK-20261006-CAMPAIGN-EPISODE-COMBAT-TEST-RED-BECAUSE-NO-DELIBERATE-ATTACK-ONLY-OPPORTUNITY-ATTACKS"
 _OFFENSIVE_ACTIONS = ("ATTACK", "AOE_ATTACK", "SKILL")
-# Copied from TacticalDecisionSystem.evaluate_entity_intent's neighbour scan (tactical.py); pinned by test_perception_scan_constants_match_tactical.
+# Copied from TacticalDecisionSystem.evaluate_entity_intent's perceived_neighbours call (tactical.py); pinned by test_perception_scan_constants_match_tactical.
 _PERCEPTION_RADIUS = 10.0
-_MAX_SALIENT_TARGETS = 5
 
 
 @dataclass
@@ -149,18 +148,18 @@ def _hostiles_perceived(state, entity, neighbors):
     Mirrors the scan inside TacticalDecisionSystem.evaluate_entity_intent (same neighbour set, perception gate and faction
     check) from public calls only, with no frame inspection. If the decision's scan changes, the positive control and the
     comparison recorded in the ticket are what notice."""
-    from src.content_semantics.faction import get_faction_id_str, get_faction_semantics_service, get_species_id_str
+    from src.content_semantics.faction import get_faction_id_str, get_faction_semantics_service
+    from src.core.species import species_of
     from src.content_semantics.relation import RelationContext
     from src.engine.behavior_consumers import get_entity_signals, get_perception_gate
-    from src.engine.cognition import SensoryFilter
-    from src.engine.domain_logic import SimulationDomainLogic
+    from src.core.calendar import is_night
+    from src.engine.perceived_neighbours import perceived_neighbours
+    from src.engine.tile_distance import chebyshev_tile_distance
     from src.engine.legality import LegalityServiceV2
     from src.entities.identity_resolver import EntityIdentityResolver, IdentityResolutionError
 
     if neighbors is None:
-        neighbors = SensoryFilter.filter_saliency(
-            entity, SimulationDomainLogic.get_neighbor_view(state, entity, radius=_PERCEPTION_RADIUS), max_targets=_MAX_SALIENT_TARGETS
-        )
+        neighbors = perceived_neighbours(entity, state, _PERCEPTION_RADIUS)  # the public call tactical.py makes: radius, gate, then the saliency cap
     resolver, gate, semantics = EntityIdentityResolver(), get_perception_gate(), get_faction_semantics_service()
     try:
         src_faction = resolver.resolve(entity).faction_id
@@ -171,7 +170,8 @@ def _hostiles_perceived(state, entity, neighbors):
         if not n.combat.alive:
             continue
         dist = LegalityServiceV2.get_manhattan_dist(entity.navigation.position, n.navigation.position)
-        if not gate.can_perceive(entity, get_entity_signals(n), {"distance": float(dist)}).perceived:
+        reach = chebyshev_tile_distance(entity.navigation.position, n.navigation.position)
+        if not gate.can_perceive(entity, get_entity_signals(n, state.tick), {"distance": float(dist), "reach": float(reach), "night": is_night(state.world_time)}).perceived:
             continue
         try:
             tgt_faction = resolver.resolve(n).faction_id
@@ -180,8 +180,8 @@ def _hostiles_perceived(state, entity, neighbors):
         context = RelationContext(
             distance=float(dist),
             combat_engaged=(entity.task.payload.get("target_id") == n.id or n.task.payload.get("target_id") == entity.id),
-            source_species=get_species_id_str(entity),
-            target_species=get_species_id_str(n),
+            source_species=species_of(entity),
+            target_species=species_of(n),
         )
         if semantics.is_hostile_compat(src_faction, tgt_faction, context):
             found += 1
@@ -366,9 +366,9 @@ def test_real_campaign_episode_cooperation_volume_per_entity_tick_stays_bounded(
 @pytest.mark.slow
 @pytest.mark.xfail(
     strict=True,
-    reason=f"{_CAMPAIGN_TICKET}: under audit_mode (seed 42, 70 ticks) the episode makes 2 deliberate attacks, below the 3 required "
-           f"(267 decisions, 21 perceived a hostile). An XPASS means the expected behaviour changed and needs rpg review: it is "
-           f"not a bonus, and this marker is strict on purpose",
+    reason=f"{_CAMPAIGN_TICKET}: 1 of 3 at seed 42 since the held safety retreat ends on arrival (70 ticks, 314 decisions, 45 perceived a "
+           f"hostile; main gives 3). An XPASS means the expected behaviour changed and needs rpg review: it is not a bonus, and this "
+           f"marker is strict on purpose (owner decision #715 7277401976)",
 )
 def test_real_campaign_episode_makes_deliberate_attacks(episode):
     """>= 3 deliberate attacks attempted (decisions that set an offensive ENTITY_ACT), not combat_initiated: the latter was
@@ -460,19 +460,15 @@ def test_tactical_has_exactly_one_skill_writer():
 
 
 def test_perception_scan_constants_match_tactical():
-    """_hostiles_perceived copies the decision's neighbour radius and saliency cap; if tactical.py changes them, K would silently
-    measure a different scan than the one the decision reads."""
+    """_hostiles_perceived takes its neighbours from the same public call as the decision, perceived_neighbours(entity, state, radius);
+    if tactical.py changes the call or its radius, K would silently measure a different scan than the one the decision reads."""
     source = (Path(__file__).resolve().parents[3] / "src" / "engine" / "tactical.py").read_text()
     decision = next(
         n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.FunctionDef) and n.name == "evaluate_entity_intent"
     )
-    found = {}
+    found = []
     for call in ast.walk(decision):
-        if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and call.func.attr in ("get_neighbor_view", "filter_saliency"):
-            for kw in call.keywords:
-                if kw.arg in ("radius", "max_targets") and isinstance(kw.value, ast.Constant):
-                    found[(call.func.attr, kw.arg)] = kw.value.value
-    assert found == {
-        ("get_neighbor_view", "radius"): _PERCEPTION_RADIUS,
-        ("filter_saliency", "max_targets"): _MAX_SALIENT_TARGETS,
-    }, f"tactical.py's neighbour scan changed: {found}"
+        if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "perceived_neighbours":
+            radius = call.args[2] if len(call.args) > 2 else next((kw.value for kw in call.keywords if kw.arg == "radius"), None)
+            found.append(radius.value if isinstance(radius, ast.Constant) else None)
+    assert found == [_PERCEPTION_RADIUS], f"tactical.py's perceived_neighbours scan changed: {found}"

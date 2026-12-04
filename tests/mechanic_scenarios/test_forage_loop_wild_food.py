@@ -33,12 +33,13 @@ from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import compile_world
+from src.core.species import species_of
 
 pytestmark = [pytest.mark.domain("economy"), pytest.mark.level("scenario")]
 
 WORLD = "frontier_living_world"
 SEED = 42
-WINDOW = 460  # the walk out (~100 ticks), the gathering, the eating, and one regrowth interval of the stripped node
+WINDOW = 660  # the walk out (~100 ticks), the gathering, the eating, and one regrowth interval of the stripped node (gather 88 ticks since divergence 2.257)
 FOOD_KIND = "berry_thicket"
 STARTING_HUNGER = 70.0  # past the point where Decision 27's pull applies
 STAGED_CHARGES = 2  # a small patch, so that stripping it fits the window
@@ -58,7 +59,7 @@ def _carried(entity) -> int:
 
 def _stage(state: AuthoritativeState, *, wild_food: bool) -> Tuple[AuthoritativeState, int]:
     worker = next(e for e in state.entities.values()
-                  if e.identity.role == EntityRole.WORKER and (e.identity.properties or {}).get("species_id") == "human")
+                  if e.identity.role == EntityRole.WORKER and species_of(e) == "human")
     worker = replace(worker, biological=replace(worker.biological, hunger=STARTING_HUNGER),
                      inventory=replace(worker.inventory, gold=0, items=[]),
                      navigation=replace(worker.navigation, position=(38.0, 30.0)))  # inside the settlement, beside the inn

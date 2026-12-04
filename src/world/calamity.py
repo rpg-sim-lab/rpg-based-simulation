@@ -4,6 +4,7 @@ from typing import List, Optional, TYPE_CHECKING, Dict
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.core.updates import StateUpdate, WorldUpdate
 from src.core.enums import Domain
+from src.core.spawn_errors import NoFreeSpawnTileError
 from src.world.boss import world_boss_spawn_enabled
 
 if TYPE_CHECKING:
@@ -79,9 +80,12 @@ class CalamityService:
         """
         if not world_boss_spawn_enabled(state):
             return []
-        return [generator.spawn_monster(
-            state=state, kind="world_boss", pos=target_region.center, difficulty_tier=4
-        )]
+        try:
+            return [generator.spawn_monster(
+                state=state, species="world_boss", occupation="world_boss", pos=target_region.center, difficulty_tier=4
+            )]
+        except NoFreeSpawnTileError:
+            return []  # no tile to stand on: this calamity brings no boss (last_calamity_tick advances either way)
 
     @staticmethod
     def apply_calamity_consequences(state: AuthoritativeState, recent_deaths: List[EntityState]) -> StateUpdate:
@@ -96,7 +100,7 @@ class CalamityService:
                 continue
                 
             # Calamity intensity increases on Hero death in high-hazard regions
-            if entity.kind == "hero" and region.hazard_level > 0.5:
+            if entity.identity.occupation == "hero" and region.hazard_level > 0.5:
                 intensity_delta = 0.05
                 current_intensity = region.calamity_intensity
                 world_updates[region.id] = WorldUpdate(

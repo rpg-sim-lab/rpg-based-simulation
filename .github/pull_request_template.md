@@ -1,30 +1,37 @@
 <!--
-See docs/guides/delivery_process.md ("PR Body Template") for the full contract.
-Everything above "## Review notes" is meant to be rendered from the ticket
-files on the branch (tools/delivery/pr_template_spec.json is the
-machine-readable section spec that TCK-20260924-DELIVERY-PR-RENDERER
-consumes) -- fill it by hand only when the renderer isn't available yet.
+Mirrors tools/delivery/templates/pr_body.md (the PR body template) for hand-written PRs; see
+docs/guides/delivery_process.md ("PR Body Template"). Everything above "## Review notes" is meant to be rendered by
+tools/delivery/pr_render.py from the ticket files on the branch -- fill it by hand only when the renderer isn't available.
+Keep each section to a few lines: the PR changes show the rest.
 
 Do not add a Co-Authored-By line, a session link, or any tool-attribution
 line to this PR body. That trailer belongs in commit messages only, never
 here -- see delivery_process.md's PR Lifecycle step 3.
 -->
 
-## What landed
-<!-- one paragraph: the batch theme, or the ticket's Request Summary -->
+## Summary
+<!-- 1-2 lines: what this PR does -->
+
+## Problem
+<!-- what was broken or missing, and why (a few lines; a path:line for a bug) -->
+
+## Change
+<!-- how it works, and what it leaves out (no file list: the diff shows it) -->
+
+## Behaviour change
+- Durable state, lifecycle and clocks: <!-- `N/A: no src change` when the diff touches no src/ -->
+
+## Verification
+- Result: <!-- scoped commands run and the result -->
+- Record: <!-- where the full output is -->
+
+## Revert path
+<!-- how to undo it -->
 
 ## Tickets
 | ticket | tier | title |
 |---|---|---|
 | TCK-… | standard | … |
-
-## Why
-<!-- rendered from each ticket's Request Summary -->
-
-## Verification
-- Tests: <!-- scoped commands run, per ticket, with results -->
-- Gates: <!-- done_checker_static result per ticket, including any stated FAIL -->
-- Known gaps: <!-- anything closed with a known failure, stated not hidden -->
 
 ## Review notes
 <!-- the only hand-written section: what the user should look at first, and

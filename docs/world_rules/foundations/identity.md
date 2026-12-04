@@ -74,6 +74,15 @@ design-preparation.md` §4), not an Identity-family problem — the identity bou
     `src/`, and `Faction.HERO_GUILD` in 30. The kind string `HERO` no longer evolves to `LEGEND_HERO`
     (divergence 2.133). Retired in milestone 1 with the other name branches, in measured stages.
 
+- **Amendment, adventuring is work like any other (item 8; accepted by the owner 2026-12-02, #1045 7332882672, Q1 A, Q2 A, Q5 A; not implemented: the code stages of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP).**
+  > A person takes up adventuring by its own decision, when it knows of adventuring work and judges itself able to do it, and holds it as its occupation until it decides on other work. Nothing but its own decision makes it an adventurer or stops it: not birth, not a level, not the place it appears in. A world may start with adventurers in it: that is the world's declared past, as a starting farmer is, and no one born later starts with it.
+  > The word names no power. What an adventurer is worth to itself or another is its strength, skill, gear and deeds. No one's death counts for more because of the work it did or a group it belonged to; renown comes from deeds and reputation, for everyone alike.
+  - **Repository evidence: MISSING** (rpg-designer, inspected at 8402940ff): no writer of a live occupation change; four death readers by label (chronicle, culture, fame, belief).
+
+- **Repository evidence, occupation as its own field (M1 step 2, `TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD`).** `IdentityComponent.occupation` now exists apart
+  from `kind` (species, step 4) and `role` (the coarse enum). In step 2 every build path writes it as the exact string it writes to `kind`; the survivor rebuild and the entity copies carry
+  it. This makes the ID-02 separation of identity, kind, role and occupation a stored fact, not a convention. Step 4 (divergence 2.208) makes `kind` the species id on every path and writes the true label (`role_id` or `profession_id`, none for a newborn) into `occupation`; a writer with no species is refused, never defaulted.
+
 **Scenarios:** [FND-S01](../scenarios/foundational-batch-01.md#fnd-s01), [FND-S13](../scenarios/foundational-batch-01.md#fnd-s13) (adversarial expansion — repeated-exposure form change).
 
 ---

@@ -122,6 +122,7 @@ gracefully under load.
 The Kernel maintains a `TickAudit` record for every cycle, capturing:
 - **Phase Costs**: Millisecond duration of each phase for bottleneck analysis. Each millisecond is counted once: `resolution_overhead` is the resolution wall time minus every sub-phase cost the refinement pipeline recorded, so `sum(phase_costs)` is the tick's cost, which becomes the governor's `tick_compute_ms` (DEV-017, INFRA-425).
 - **Signal source**: The pressure signals the governor receives are built by `src/engine/signal_source.py`, chosen by `select_signal_source(profile, audit_mode)`: `audit_mode` zeroes them; otherwise the profile's `signal_contract` picks the Live (measured) or Canonical (modelled) source. The run manifest records the contract and the work-model version (DEV-018, INFRA-426, INFRA-427).
+- **Run conditions**: the run manifest also carries a typed `run_conditions` record (`RunConditions`): the governor and executor class names the kernel actually holds, `max_tick_budget_ms`, `audit_mode`, `no_frame_pacing` and `worker_manager` (the class behind a non-sequential executor, `None` when the executor is sequential, so a threads run and a remote run differ). The kernel writes it once, with one `update_manifest` call after the executor is chosen. It is run setup only: it is not in hashed state or the event stream, and a manifest without it (an older run, or one that stopped before the executor was chosen) still loads. `tools/test_architecture/pinned_runner.py` derives PINNED or NOT_PINNED from this record alone and is the one definition of the pinned runner (INFRA-440); a run on any executor other than `LocalSequentialExecutor` is NOT_PINNED, and the gate candidate, the paired arms and `rpg_measure` refuse it.
 - **Rejection Delta**: Count of proposals rejected by the refinement pipeline.
 - **Compute Ratio**: Current tick duration vs. the allowed `max_tick_budget_ms`.
 
@@ -189,18 +190,25 @@ still attempted after its file handle has closed. See
 ## State Hashing in Phase 7 (Persistence)
 
 Phase 7 emits a `TICK_END` replay event whose `hash` field is either a SHA-256 canonical
-hash or `null` (with a `digest_status`), depending on the active `GovernorPolicy`:
+hash or `null` (with a `digest_status`). Which one is the replay hash cadence (PERF-D5 amendment
+2026-11-29), decided by `CanonicalHashScheduler.replay_digest` from the active `GovernorPolicy`,
+`audit_mode`, the tick number and the profile switch `replay_digest_every_tick` (default off):
 
 ```
-NORMAL / CONSTRAINED  →  replay_richness = "FULL"   →  TICK_END.hash = SHA-256
-DEGRADED              →  replay_richness = "MINIMAL" →  TICK_END.hash = null (not_computed_live_policy)
-SURVIVAL              →  replay_allowed  = False      →  no TICK_END event
+switch off, audit_mode  →  hash at every multiple of 100;       other ticks null (not_computed_cadence)
+switch off, live        →  NORMAL / CONSTRAINED: null (not_computed_cadence)
+                           DEGRADED:             null (not_computed_live_policy)
+switch on               →  audit_mode, or richness "FULL": hash every tick
+                           live DEGRADED:        null (not_computed_live_policy)
+SURVIVAL, or replay off →  no TICK_END event
 ```
+
+Before the first tick's phases, and outside every phase timer, an `audit_mode` run with replay allowed
+whose state is at tick 0 emits one `RUN_START` replay event with the tick-0 hash.
 
 The **canonical hash** (`CanonicalStateHasher.get_hash()`) is a full SHA-256 over all
 authoritative state fields — entities, regions, resources, buildings, groups, RNG
-checkpoint, and more. It is the complete determinism proof. In NORMAL and CONSTRAINED
-modes it runs every tick.
+checkpoint, and more. It is the complete determinism proof. Phase 7 computes it only at the ticks above.
 
 The **lightweight fingerprint** (`StateFingerprinter.get_fingerprint()`) is an MD5 over
 the most gameplay-visible state (entities, strategic state, resources, regions, groups).

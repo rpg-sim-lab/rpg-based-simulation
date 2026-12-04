@@ -37,19 +37,30 @@ def test_a_starving_subject_under_a_present_threat_keeps_its_escalated_hunger_pu
     assert score.utility > 100.0, score  # the escalation (raw 100 plus the pull) is not dropped while a threat holds
 
 
-def _hunter_attacks(state, merchant):
-    """The hunter's current task attacks the merchant (an act, memo row 88)."""
+def _hunter_attacks(state, merchant, hit=True):
+    """The hunter attacks the merchant (an act, memo row 88). PERC-02b (divergence 2.211): an act is what the merchant can observe, so ``hit`` (default) lands a blow on it this tick; ``hit=False``
+    leaves the attack as a task only. Returns the merchant as it now stands in the state."""
     from src.core.state import TaskComponent
 
     hunter = replace(state.entities[HUNTER], task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": merchant.id}))
-    object.__setattr__(state, "entities", {**state.entities, HUNTER: hunter})
+    if hit:
+        merchant = replace(merchant, combat=replace(merchant.combat, last_attacker_id=HUNTER, last_hit_attackers=(HUNTER,), last_hit_tick=state.tick))
+    object.__setattr__(state, "entities", {**state.entities, HUNTER: hunter, MERCHANT: merchant})
+    return merchant
 
 
 def test_a_subject_whose_hunger_is_not_past_its_line_still_has_the_pull_dropped_while_a_hostile_attacks_it():
     """Old -> new: the scene's hunter is adjacent and merely present; since memo row 88 only an act drops the pull, so the hunter now targets the merchant."""
     state, merchant = _scene(hunger=80.0)
-    _hunter_attacks(state, merchant)
+    merchant = _hunter_attacks(state, merchant)
     assert EatScorer().score(merchant, state).utility == pytest.approx(80.0)  # raw hunger: only an acting threat outranks a need below its line
+
+
+def test_a_subject_whose_hunger_is_not_past_its_line_keeps_the_pull_beside_a_hunter_whose_task_names_it_but_has_not_hit_it():
+    """PERC-02b changed expectation: the attack as a task alone (no blow, no closing step) is not an act, so the pull is not dropped."""
+    state, merchant = _scene(hunger=80.0)
+    merchant = _hunter_attacks(state, merchant, hit=False)
+    assert EatScorer().score(merchant, state).utility > 80.0
 
 
 def test_a_subject_whose_hunger_is_not_past_its_line_keeps_the_pull_beside_a_hunter_that_is_only_adjacent():
@@ -81,7 +92,8 @@ def test_a_subject_in_the_desperation_band_with_a_hunter_really_attacking_does_n
                .combat(hp=300, max_hp=300, atk=60, def_stat=5, alive=True, readiness=100.0)
                .navigation(movement_mode=MovementMode.WANDER).lifecycle(active=True).build())
     from src.core.state import TaskComponent
-    monster = replace(monster, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1}))  # really attacking the hero
+    monster = replace(monster, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1}))  # really attacking the hero: it has landed a blow (PERC-02b: observable)
+    hero = replace(hero, combat=replace(hero.combat, last_attacker_id=2, last_hit_attackers=(2,), last_hit_tick=1))
     inn = BuildingState(id=20003, kind="inn", position=INN, functional=True)
     state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}, buildings={20003: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)

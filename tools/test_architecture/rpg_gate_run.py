@@ -66,6 +66,30 @@ def build_kernel(world: str, seed: int, run_id: str):
     )
 
 
+def runner_header(run_dir: Path) -> Dict[str, Any]:
+    """The pinned-runner verdict for one run, read from the manifest the kernel wrote (``pinned_runner.classify_manifest``): ``{verdict, differences}``.
+    A run with no readable manifest classifies NOT_PINNED, like any run with no ``run_conditions`` record (TCK-20261115-A-NON-SEQUENTIAL-RUN-IS-REFUSED-BY-THE-GATE-CANDIDATE-PAIRED-ARMS-AND-RPG-MEASURE)."""
+    from tools.test_architecture import pinned_runner
+
+    try:
+        manifest = pinned_runner.read_manifest(run_dir / "run_manifest.json")
+    except (OSError, ValueError):
+        manifest = {}
+    verdict = pinned_runner.classify_manifest(manifest if isinstance(manifest, dict) else {})
+    return {"verdict": verdict.verdict, "differences": list(verdict.differences)}
+
+
+def pooled_runner(docs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """A pooled document's runner header: PINNED only when every document it pools is PINNED; otherwise NOT_PINNED, naming each document that is not."""
+    differences = [
+        f"pooled document {i} is not PINNED" for i, d in enumerate(docs)
+        if not isinstance(d.get("runner"), dict) or d["runner"].get("verdict") != "PINNED"
+    ]
+    if not docs:
+        differences.append("no documents were pooled")
+    return {"verdict": "NOT_PINNED" if differences else "PINNED", "differences": differences}
+
+
 def _no_data(args: argparse.Namespace, reason: str, exc: BaseException, seed: Optional[int]) -> Dict[str, Any]:
     doc = {"schema": SCHEMA, "status": "no-data", "reason": reason, "error": f"{type(exc).__name__}: {exc}", "exception_type": type(exc).__name__,
            "world": args.world, "ticks": args.ticks, "sha": args.sha, "harness_hash": args.harness_hash, "metrics": []}
@@ -96,12 +120,15 @@ def run(args: argparse.Namespace) -> int:
             kernel.shutdown()  # flushes the recorded event stream before the metrics read it
     run_dir = Path("data") / "runs" / args.run_id
     try:
-        result = compute(RunArtifacts(args.world, args.seed, args.ticks, args.sha, kernel.state, run_dir, tuple(args.seeds)))
+        artifacts = RunArtifacts(args.world, args.seed, args.ticks, args.sha, kernel.state, run_dir, tuple(args.seeds))
+        result = compute(artifacts, non_eating=args.non_eating) if args.non_eating else compute(artifacts)
     except Exception as exc:  # noqa: BLE001
         _write(out, _no_data(args, "metric_error", exc, args.seed))
         return 0
     metrics = result["metrics"] if isinstance(result, dict) else result  # rpg returns a whole document; the harness writes the header itself
-    doc = {"schema": SCHEMA, "status": "ok", "world": args.world, "seed": args.seed, "ticks": args.ticks, "sha": args.sha, "harness_hash": args.harness_hash, "floor_seeds": list(args.seeds), "metrics": list(metrics)}
+    doc = {"schema": SCHEMA, "status": "ok", "world": args.world, "seed": args.seed, "ticks": args.ticks, "sha": args.sha, "harness_hash": args.harness_hash, "floor_seeds": list(args.seeds), "runner": runner_header(run_dir), "metrics": list(metrics)}
+    if isinstance(result, dict) and result.get("not_applicable"):
+        doc["not_applicable"] = result["not_applicable"]  # data from the config declaration, printed per cell by the report
     _write(out, doc)
     _write(out.with_name(out.name + ".cost.json"), {"peak_rss_mb": _peak_rss_mb()})
     return 0
@@ -111,11 +138,11 @@ def pool(args: argparse.Namespace) -> int:
     try:
         pool_fn = _resolve(args.metrics_module, "pool")
         docs = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.docs]
-        metrics = pool_fn(docs)
+        metrics = pool_fn(docs, non_eating=args.non_eating) if args.non_eating else pool_fn(docs)
     except Exception as exc:  # noqa: BLE001
         _write(Path(args.out), _no_data(args, "metric_error", exc, None))
         return 0
-    _write(Path(args.out), {"schema": SCHEMA, "status": "ok", "world": args.world, "ticks": args.ticks, "sha": args.sha, "harness_hash": args.harness_hash, "floor_seeds": list(args.seeds), "metrics": list(metrics)})
+    _write(Path(args.out), {"schema": SCHEMA, "status": "ok", "world": args.world, "ticks": args.ticks, "sha": args.sha, "harness_hash": args.harness_hash, "floor_seeds": list(args.seeds), "runner": pooled_runner(docs), "metrics": list(metrics)})
     return 0
 
 
@@ -126,6 +153,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     for name in ("--world", "--metrics-module", "--sha", "--harness-hash", "--out"):
         common.add_argument(name, required=True)
     common.add_argument("--ticks", type=int, required=True)
+    common.add_argument("--non-eating", type=json.loads, default={})  # the config's non_eating_kind_groups as JSON; empty when none is declared
     r = sub.add_parser("run", parents=[common])
     r.add_argument("--seed", type=int, required=True)
     r.add_argument("--run-id", required=True)

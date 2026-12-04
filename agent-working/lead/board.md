@@ -8,34 +8,65 @@ tags: [ai, process-improvement, governance]
 
 # Lead board
 
-Cross-domain view kept by `lead-planner`. **Advice only**: the owner sets planner queues, and the lead never
-dispatches, reorders a queue or approves anything. Rows are added by the lead. Fourth status pass: 2026-11-14 at `main` d902fc674 (third 2026-10-14 at 6adb134ea). Host ubuntu rows come from the ubuntu planners and repo state. Host u24desktop rows come from `lead-planner-u24`'s live report of 2026-11-14 (its host page `hosts/u24desktop.md` was last written 2026-10-29). The repository moved to `rpg-sim-lab/rpg-based-simulation` on 2026-11-12. Owner approvals are logged on issue #715.
+Cross-domain view kept by `lead-planner`. **Advice only**: the owner sets planner queues, and the lead never dispatches, reorders a queue
+or approves anything. Rows are added by the lead. Owner approvals are logged on issue #715, and each row cites the comment it rests on.
 
-On 2026-11-14 the owner paused the architecture re-design discussion until the epics in flight finish (#715). The rows below follow that order.
+Seventh status pass: 2026-11-17 at `main` efba7d95c (sixth 2026-11-16 at e72270894). Host ubuntu rows come from the ubuntu planners and
+repo state. Host u24desktop rows come from `lead-planner-u24`'s #715 records of 2026-11-17; its host page `hosts/u24desktop.md` was last
+written 2026-10-29. Status pages for the owner (not in git): the epic status page and the RPG status page linked from the lead's handover.
+
+**Standing directions and pauses (read these before acting on any row):**
+- **RPG first** (#715 6911759453): the RPG simulation is the product. It goes first for the heavy slot, host memory, seat time and the
+  owner's time. It lifts in M1 Phase 2 (below). On ubuntu the non-RPG seats are low priority (6941107071) and were closed (6941470432);
+  on u24 the owner closed 7 idle non-RPG seats.
+- **Milestone 1 runs in three phases** (6936893143, superseding the batch and domain-run timing of 6936783692 and 6936842047):
+  - Phase 1: implement every item. Each PR passes CI plus the HARD checks (determinism, conservation, hard laws, liveness, the fix's own
+    job). There are no full measurement runs per PR. A main commit is recorded as a boundary each time a domain group lands, and merges
+    go domain by domain (6937264378). Extinction and liveness are read on the host at each boundary (fallback (a), 6937306315).
+  - Phase 2: M1 is code-complete, and RPG-first lifts.
+  - Phase 3: back to RPG, which reclaims the host. Boundaries are measured in order (3 worlds x 5 seeds x 5000 ticks), then the strict
+    M1 record with the content-alone probe. Deeper issues found in Phase 1 are filed now and fixed here unless they are hard errors.
+  - The domain labels are 1 food and liveness, 2 how subjects see and find things, 3 who fights whom, 4 identity, 5 wild births alone
+    (6936842047). The target is about two weeks.
+- **Phase 1 grade pins** (6941107808): the slow corpus grade anchors are BALANCE pins. A behaviour PR re-pins only what its own change
+  moves, with the attribution in its PR body; the host's lead records it on #715 before the push. A move caused by a never-exit loop is
+  never re-pinned. A move past twice the pace bar, or in an unpredicted direction, is flagged to the owner.
+- **Standing approvals new on 2026-11-17:** S8, CI-fix commits inside an approved PR's scope (6936328520); S9, M1 diagnostic, own-job
+  and boundary runs on frozen trees with verified script hashes, recorded by `lead-planner-u24` before each run (6937264378,
+  6937352120). Ubuntu heavy runs still need the ubuntu lead's go per run.
+- **Re-design discussion** (languages, architecture): still PAUSED (6911604017).
+- **Perf** (6556861718): still paused (6911604017). Lifting it needs the seats fence on CPUs 0-3 and steal-time recording first
+  (6917238009, `TCK-20261116-TIMING-RUNS-SHARE-THEIR-CPUS-WITH-IDLE-SEATS`).
+- **`src/engine` work under the next-generation engine and distributed-workers epics:** not before Milestone 1, as both ADRs say.
 
 | epic or batch | owner role | state | depends-on | blocked-by | lead's recommended next step | owner decision needed (y/n) |
 |---|---|---|---|---|---|---|
-| Milestone 1, kinds by properties (`TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC`, 12 children) | rpg-planner (u24desktop) | in delivery; 0 of 12 children closed on main; the HOLD-mode repair (`TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP`) in progress | roadmap §12.5 done criteria | the HOLD repair's stage 1 waits on a spy fix, plan v4 and a free host | rpg-planner reports child progress; the four old RPG foundation epics fold in per the owner's ruling (#715 6875278006) | n |
-| GitHub Project ticket view (`github-project-ticket-view`) | agent-working-planner-u24; P2 by agent-working on ubuntu | P0 #889, P1a #893, P1b #909, P1c #910, P2 #913 merged; Project `rpg-sim-lab/1` | u24's first P2 `--apply` (owner OK #715 6878981927) lifts the u24 write hold | none | agent-working-planner-u24 drafts the P3 timer options with a recommendation (#715 6879676454) | y: P3 timer choice; optional: hide the Host facts field in the Project views |
-| Role cards follow design decisions | agent-working (ubuntu) | DONE: #908 (cards cite the amended decisions), #912 (citation index and report-only check) | none | none | none | n |
-| Docs as the review source (`docs-as-review-source`) | agent-working (ubuntu) | DONE: #859, #864, #914 (generated `docs/architecture/project_facts.md`); epic in done/ | none | none | none | n |
-| Epic dispositions (owner #715 6875225978) | each owning planner | session-layer and session-lead closed (#911); parity-ledger-paydown closed on rpg-planner-ubuntu's branch (4cb3b3e5b, rides its next PR); rpg-regression-gate-report closed on u24 testing-planner's branch (b4dc4acef, rides testing's next PR) | the owning planners' next PRs | none | push with the next PR on each track | n |
-| Next-generation engine (`next-generation-engine`) | architecture-planner-u24; stages by rpg, perf and platform | ADR accepted (#853); stage 1 audit landed (#863); contract spec open | world farm (platform, not cut); stage 0 re-measure (perf) | the perf pause (#715 6556861718); stages 3 to 5 wait for M1 | none while the re-design is paused | y, later: the perf pause |
-| Distributed-workers experiment (`distributed-workers-experiment`) | architecture-planner-u24 | ADR accepted (#861); design draft written | the owner's review of the whole plan (#715 6731938042) | the owner review gate | none while the re-design is paused | y, later: the plan review |
-| Architecture re-design discussion (languages, architecture) | architecture-planner (ubuntu) | PAUSED by the owner on 2026-11-14 | the epics above finishing | owner pause | resume when the owner says so | y, later |
-| Perf roadmap M0 to M6 | perf-planner (ubuntu) | paused (#715 6556861718) | none | owner pause | carried follow-ups: SIMQ-ANCHOR-REDS bisect, generator PYTHONHASHSEED, CHECKPOINT-HAS-NO-FORMAT-VERSION | y, later: keep or lift the pause |
-| D73, the free meal is removed (#781) | rpg-planner (u24desktop) | HELD under the owner's parking rule; PR conflicts with main | owner ruling | owner hold | re-sync only when it is picked up again | n |
-| Idle epics: ai-first-sdlc-evolution (since 2026-10-31), implement-ticket-native-port (since 2026-10-18) | agent-working | idle; SDLC has 2 children blocked on credential and ruleset asks; native port's last child needs a Workflow opt-in | owner asks | owner asks | the owner chooses to resume or close each | y |
-| ENV-06 calamity escalation producer (`TCK-20261114-ENV-06-CALAMITY-ESCALATION-PRODUCER-IS-NOT-BUILT`) | rpg (u24desktop) | todo, P2, after LAIR-REGION-TRAUMA | none | owner dispatch | none | y: dispatch |
-| Dependabot #811, #813, #881 | rpg-planner | open; no conflict with main | none | none | rpg lands them on its track | y: merges |
-| Machine resources, host ubuntu | lead-planner | managed: `/` 59 %, `/data` 84 % (85 % gate); Docker store on `/data/containerd`; heavy runs one at a time under MemoryMax=3G on CPUs 4-5 | none | none | free space on `/data` before heavy builds (owner's `Work/groups_base` 9.4 GB, `Work/simq_sweep` 4.3 GB); cap the Docker build cache (runbook step 7) | y: the `/data` cleanup and the build-cache cap |
+| Milestone 1, kinds by properties (`TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC`) | rpg-planner (u24desktop); ubuntu's rpg lane for births and why-it-fights | Phase 1. kind=species step 2 (#946) and step 3 (#949) merged; boundaries B0 = bb26e4e5f, B1 = efba7d95c. Step 4 on u24 lane B. The gate reference is re-baselined to a main run after M1-base (#948). Items 2-6 rule questions all answered (6937049127); rpg-implementer-4 (lane D, u24) takes run 2's segment. M1-base passed on both hosts with equal hashes (6921346060) | none | none | u24: steps 4-5, N10 on lane C (moved from ubuntu, 6936812819), the STALEMATE nav fix, lane D's perception segment. Ubuntu: births (run 5 domain, may start now; owner dispatch) and why-it-fights (run 3) | y: ubuntu births dispatch |
+| D73, the free meal is removed (#781) | rpg-planner (u24desktop) | held, conflicts with main; now in run 1, food and liveness (6936842047) | none | its slot in run 1 | rpg schedules it in run 1 | n |
+| Rpg gate reads the pooled extinction line | rpg-planner files a testing-track ticket (6937306315) | to file; built in Phase 2 | M1 Phase 2 | RPG first | file now, build in Phase 2 | n |
+| AI-first SDLC evolution (`ai-first-sdlc-evolution`) | agent-working (ubuntu) | every open decision made on 2026-11-16 (6910853925, 6911091662, 6911224913, 6911534263, 6913007039). Phases 2-4 filed (#943); tag ruleset applied. Seats closed under RPG first | none | RPG first | dispatch after M1 Phase 1 | y, later: dispatch |
+| Next-generation engine (`next-generation-engine`) | architecture-planner-u24 | stage 0 write-up on `perf-planner-next` (backed up at d776f0eee, not merged) | stage 0 write-up | Milestone 1 | the contract spec after stage 0 lands | n |
+| Distributed-workers experiment (`distributed-workers-experiment`) | architecture-planner-u24 | design merged (#944); ADR reads per purpose (#945). Children 3-4 shelved; child 3 re-cut after M1 (6917359910) | Milestone 1; contract spec | owner shelving | none until after M1 | n |
+| Architecture re-design discussion | architecture-planner | PAUSED (6911604017) | in-flight epics finishing | owner pause | resume when the owner says so | y, later |
+| Perf roadmap M0 to M6 | perf-planner (ubuntu, closed) | paused; lift conditions in `TCK-20261116-TIMING-RUNS-SHARE-THEIR-CPUS-WITH-IDLE-SEATS` | none | owner pause | the `nearest_town_tile` hotspot goes to rpg after M1 | y, later |
+| Code-health ceiling raises | codebase-planner (not running) | 11 raises approved for kind=species (6933841383, 6934602208), each with a paydown ticket; `lead-planner-u24` holds the fyi | none | seat not running | relay when the seat runs | n |
+| ENV-06 calamity escalation producer (`TCK-20261114-ENV-06-CALAMITY-ESCALATION-PRODUCER-IS-NOT-BUILT`) | rpg (u24desktop) | todo, P2 | none | owner dispatch | after M1 | y: dispatch |
+| Dependabot #811, #813, #881 | rpg-planner | open; clean against main | none | none | land them on rpg's track | y: merges |
+| Machine resources, host u24desktop | lead-planner-u24 | M1 runs under S9 on `/mnt/data2`; 7 idle non-RPG seats closed for memory | none | none | none | n |
+| Machine resources, host ubuntu | lead-planner | rebooted 2026-11-17 13:33. `/data` 66 % (33 GB free); about 7 GB memory available with 3 seats up (rpg-planner-ubuntu, rpg-implementer-ubuntu, lead); swap empty. Heavy runs one at a time under MemoryMax=3G on CPUs 4-5, the lead's go per run | none | none | none | n |
+
+**Merged since the sixth pass:** #945 (board sixth pass, ADR per purpose), #947 (M1 gate evidence), #946 (kind=species step 2), #948 (gate
+re-baseline; closes the nobody-eats epic), #949 (kind=species step 3).
 
 ## Residue awaiting the owner
 
 **Never push any of these again.**
 
-- Main checkout: `stored_artifacts/` at the repo root (ignored, old pre-`agent-working/` layout). Archive or keep. The repo-root `agent-monitoring/` listed on 2026-10-14 is gone.
-- Remote branches of merged PRs whose head moved after the merge, and branches with no merged PR: not re-counted since 2026-10-14. The lead lists them on request.
-- Host u24desktop: agent-working-planner-u24's scratch worktree on the P2 branch (its removal is the owner's); the u24 disk is critical (4.1 GB free on 2026-11-14, delete list with `lead-planner-u24`).
-</content>
-</invoke>
+- Main checkout: `stored_artifacts/` at the repo root (ignored, old pre-`agent-working/` layout). Archive or keep.
+- `/data/vboxuser/aw-held-w46i`, `aw-held-w47a`, `aw-held-w47b`: agent-working-implementer's shard backups, kept until their rows are on main.
+- The agent-working-designer worktree holds four untracked SDLC plan copies (two match main). Remove after the designer confirms.
+- Remote branch `platform-world-farm-step-one`: recreated by the 2026-11-17 host-stop backup push (6934643401); its PR #926 is merged.
+- Local branch `codebase-implementer-ready`: 2 commits on no remote, no seat running.
+- Idle worktrees flagged by the seat status tool (over 14 days): `/data/vboxuser/Work/rpg-asset-planner`, `/home/vboxuser/Work/rpg-aseprite-mcp`.
+- Host u24desktop: agent-working-planner-u24's scratch worktree, and the stale `rpg-sleeper-lodges` branch (squash-merged as #823).
+- Remote branches of merged PRs whose head moved after the merge: not re-counted since 2026-10-14. The lead lists them on request.

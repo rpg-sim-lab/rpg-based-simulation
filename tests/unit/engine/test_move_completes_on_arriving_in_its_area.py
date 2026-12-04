@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.navigation_purpose import TargetPurpose
 from src.core.builder import V2EntityBuilder
 from src.core.state import TaskComponent
 from src.core.work import WorkClass
@@ -22,6 +23,7 @@ HOME = (50.0, 50.0)
 def _held(reason, at, target, **payload):
     e = (V2EntityBuilder(1).kind("goblin").location(*at).combat(hp=100, max_hp=100, readiness=100.0, alive=True).lifecycle(active=True)
          .navigation(home_position=HOME, leash_radius=10.0).build())
+    e = replace(e, navigation=replace(e.navigation, target_purpose=TargetPurpose("none", "RETREAT")))  # the #996 rework: a held move carries the stored purpose of its target
     return replace(e, task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": target, "reason": reason, **payload}))
 
 
@@ -33,7 +35,7 @@ def test_the_set_other_branches_converge_on_names_the_within_a_tile_reasons():
     assert ARRIVAL_ENDS_MOVE_REASONS == frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})
 
 
-@pytest.mark.parametrize("reason", sorted(ARRIVAL_ENDS_MOVE_REASONS | {"AVOID_HOSTILE", "PANIC_RETREAT"}))
+@pytest.mark.parametrize("reason", sorted(ARRIVAL_ENDS_MOVE_REASONS | {"AVOID_HOSTILE", "PANIC_RETREAT", "SAFETY_PRESSURE_RETREAT"}))
 def test_a_step_away_ends_within_a_tile_of_its_point_and_not_before(reason):
     assert _ends(_held(reason, (30.0, 30.0), (30.0, 31.0))) is True
     assert _ends(_held(reason, (30.0, 30.0), (30.0, 33.0))) is False
@@ -58,7 +60,7 @@ def test_a_regroup_ends_within_the_cohesion_radius_it_was_issued_with():
     assert _ends(_held("REGROUP", (30.0, 30.0), (30.0, 30.0))) is False                         # no radius recorded: not an area move
 
 
-@pytest.mark.parametrize("reason", ["WANDER", "OBJECTIVE", "SAFETY_PRESSURE_RETREAT", None])
+@pytest.mark.parametrize("reason", ["WANDER", "OBJECTIVE", None])
 def test_a_move_without_an_area_is_not_ended_by_standing_near_its_point(reason):
     assert _ends(_held(reason, (30.0, 30.0), (30.0, 31.0))) is False
 
@@ -89,3 +91,50 @@ def test_a_regroup_ends_by_the_radius_it_was_issued_with_whatever_the_groups_rad
     assert _ends(issued_wide) is True and _ends(issued_narrow) is False
     # the same entity, later in the same move, with nothing about the group in view: unchanged
     assert _ends(replace(issued_wide, navigation=replace(issued_wide.navigation, position=at))) is True
+
+
+# --- SAFETY_PRESSURE_RETREAT: a held safety retreat ends on arriving too (TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS, designer ruling 9663f631) ---
+# The executed read (main 56b538ac6): two newborns decided one SAFETY_PRESSURE_RETREAT each, stood or bounced within a tile of its stored point (40, 14.13) and (40, 17.50)
+# for 23 and 28 ticks, and were killed: the reason was in FLIGHT_REASONS but in no arrival group, and a held move runs no brain. Expectations (before the first run):
+#   the move ends within a tile of a fractional point (from (40,15), (40,14), (41,14)) and not from (41,15) (two tiles); an own-tile target ends at once; the two
+#   dispatchers give the same completion update; AVOID_HOSTILE, PANIC_RETREAT and a move with no reason are unchanged; ARRIVAL_ENDS_MOVE_REASONS is unchanged.
+
+FRACTIONAL = (40.0, 14.13)
+
+
+@pytest.mark.parametrize("at", [(40.0, 15.0), (40.0, 14.0), (41.0, 14.0)])
+def test_a_safety_retreat_ends_within_a_tile_of_a_fractional_point(at):
+    assert _ends(_held("SAFETY_PRESSURE_RETREAT", at, FRACTIONAL)) is True
+
+
+def test_a_safety_retreat_two_tiles_from_its_point_is_still_held():
+    assert _ends(_held("SAFETY_PRESSURE_RETREAT", (41.0, 15.0), FRACTIONAL)) is False
+    assert _ends(_held("SAFETY_PRESSURE_RETREAT", (40.0, 16.0), FRACTIONAL)) is False
+
+
+def test_a_safety_retreat_whose_point_is_its_own_tile_ends_at_once():
+    """A cornered flight (the point clamped onto the own tile) ends at once and the brain decides again, as PANIC_RETREAT's does (2.114)."""
+    assert _ends(_held("SAFETY_PRESSURE_RETREAT", (30.0, 30.0), (30.0, 30.0))) is True
+
+
+def test_both_dispatchers_give_the_same_completion_update_for_a_safety_retreat():
+    from src.engine.executor import _entity_move_updates
+    e = _held("SAFETY_PRESSURE_RETREAT", (40.0, 14.0), FRACTIONAL)
+    from_executor = _entity_move_updates(e, dict(e.task.payload), {e.id: e}, [], (False, 1))[e.id]
+    from_worker = _worker_update(e)
+    for update in (from_executor, from_worker):
+        assert update.navigation.target_clear is True and update.task.work_kind_set == "ENTITY_ACT"
+    assert from_executor == from_worker
+    kept = _held("SAFETY_PRESSURE_RETREAT", (41.0, 15.0), FRACTIONAL)
+    assert _worker_update(kept).navigation.target_clear is not True and _worker_update(kept).task is None
+
+
+@pytest.mark.parametrize("reason", ["AVOID_HOSTILE", "PANIC_RETREAT"])
+def test_control_the_other_flights_still_end_within_a_tile_and_not_two_tiles_away(reason):
+    assert _ends(_held(reason, (40.0, 14.0), FRACTIONAL)) is True
+    assert _ends(_held(reason, (41.0, 15.0), FRACTIONAL)) is False
+
+
+def test_control_a_move_with_no_reason_is_unchanged_and_the_arrival_set_is_not_widened():
+    assert _ends(_held(None, (40.0, 14.0), FRACTIONAL)) is False
+    assert ARRIVAL_ENDS_MOVE_REASONS == frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})

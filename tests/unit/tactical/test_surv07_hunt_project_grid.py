@@ -14,6 +14,7 @@ from src.engine.appraisal import Relation
 from src.engine.hostility import relation
 from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.scenario import compile_world
+from src.core.species import species_of
 
 PRESSING_HUNGER, CALM_HUNGER, PRESSING_DEBT = 90.0, 20.0, 95.0
 
@@ -24,7 +25,7 @@ def world():
 
 
 def _species(world, species):
-    return next(e for e in world.entities.values() if (e.identity.properties or {}).get("species_id") == species)
+    return next(e for e in world.entities.values() if species_of(e) == species)
 
 
 def _at(entity, x, y):
@@ -37,18 +38,20 @@ def _with_project(subject, project_kind, objective_kind, prey):
     return replace(subject, strategic=replace(subject.strategic, projects={proj.id: proj}, current_project_id=proj.id, current_objective_id=obj.id))
 
 
-def _decide(world, hunter_species, *, prey_dx, project=("hunger", ObjectiveKind.REACH_LOCATION), hunger=PRESSING_HUNGER, debt=0.0, extra=()):
+def _decide(world, hunter_species, *, prey_dx, project=("hunger", ObjectiveKind.REACH_LOCATION), hunger=PRESSING_HUNGER, debt=0.0, extra=(), prey_moving=False, check_prey=True):
     """The hunter at (30, 30), the prey `prey_dx` tiles east; `extra` is [(species, dx, dy)] of other entities."""
     base = _species(world, hunter_species)
     herd = _species(world, "small_plant_eater")
     hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=hunger, sleep_debt=debt))
     prey = _at(herd, 30.0 + prey_dx, 30.0)
-    assert relation(hunter, prey) is Relation.PREDATION or hunger < 50.0, "the fixture must make the herd the hunter's prey"
+    if prey_moving:  # PERC-02a: the prey took a step on the tick before the decision, so it is heard (a still small prey is perceived only by touch or a strong sense)
+        prey = replace(prey, navigation=replace(prey.navigation, last_moved_tick=world.tick))
+    assert not check_prey or relation(hunter, prey, night=False, tick=world.tick + 1) is Relation.PREDATION or hunger < 50.0, "the fixture must make the herd the hunter's prey"
     if project is not None:
         hunter = _with_project(hunter, project[0], project[1], prey)
     ents = {hunter.id: hunter, prey.id: prey}
     for sp, dx, dy in extra:
-        e = next(x for x in world.entities.values() if (x.identity.properties or {}).get("species_id") == sp and x.id not in ents)
+        e = next(x for x in world.entities.values() if species_of(x) == sp and x.id not in ents)
         ents[e.id] = _at(e, 30.0 + dx, 30.0 + dy)
     state = replace(world, entities=ents, tick=world.tick + 1)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
@@ -59,9 +62,33 @@ HUNTERS = ["wolf", "human"]
 
 
 @pytest.mark.parametrize("sp", HUNTERS)
-def test_hunger_project_on_prey_walks_to_it_at_three_tiles(world, sp):
-    payload, update, hunter, prey, _ = _decide(world, sp, prey_dx=3.0)
+def test_hunger_project_on_prey_walks_to_a_moving_prey_at_three_tiles(world, sp):
+    """PERC-02a: a still small prey three tiles off is not perceived by a human (see the law row below); a prey that just stepped is heard, so the hunter walks to it."""
+    payload, update, hunter, prey, _ = _decide(world, sp, prey_dx=3.0, prey_moving=True)
     assert update.navigation is not None and update.navigation.target_set is not None, f"must walk toward the prey; got {payload}"
+
+
+def test_a_wolf_walks_to_a_still_small_prey_at_three_tiles_by_scent(world):
+    payload, update, hunter, prey, _ = _decide(world, "wolf", prey_dx=3.0)
+    assert update.navigation is not None and update.navigation.target_set is not None, f"must walk toward the prey; got {payload}"
+
+
+def test_a_human_hunter_perceives_a_still_small_prey_at_three_tiles_by_day_but_not_at_fourteen_or_at_night(world):
+    """PERC 3a changed expectation (divergence 2.229, AC1/AC2; WITH THE OWNER; it reverses the PERC-02a law of #715 6966454372 that a still small body is perceived only by touch or a strong enough sense):
+    an ordinary observer sees a still small body by day out to 13 tiles and at night only to 2. So a human hunter finds a still small prey at three tiles by day, not at fourteen, and not at three by night.
+    The moving-prey rows (a prey that just stepped is heard) are unchanged."""
+    from src.engine.behavior_consumers import get_entity_signals, get_perception_gate
+    state_tick = world.tick + 1
+    _, _, hunter, prey, _ = _decide(world, "human", prey_dx=3.0, project=None, check_prey=False)
+    gate = get_perception_gate()
+    day3 = gate.can_perceive(hunter, get_entity_signals(prey, state_tick), {"distance": 3.0, "reach": 3.0, "night": False})
+    assert day3.perceived is True and day3.signals_used == ["visibility"]
+    assert relation(hunter, prey, night=False, tick=state_tick) is Relation.PREDATION
+    day14 = gate.can_perceive(hunter, get_entity_signals(prey, state_tick), {"distance": 14.0, "reach": 14.0, "night": False})
+    assert day14.perceived is False and day14.signals_used == []
+    night3 = gate.can_perceive(hunter, get_entity_signals(prey, state_tick), {"distance": 3.0, "reach": 3.0, "night": True})
+    assert night3.perceived is False and night3.signals_used == []
+    assert relation(hunter, prey, night=True, tick=state_tick) is Relation.NONE
 
 
 @pytest.mark.parametrize("sp", HUNTERS)
@@ -90,7 +117,7 @@ def test_pressing_sleep_only_with_prey_in_view_does_not_engage_it(world):
 
 def test_prey_and_a_non_prey_hostile_both_in_view_engages_the_prey_only(world):
     payload, update, hunter, prey, ents = _decide(world, "human", prey_dx=1.0, extra=[("goblin", 0.0, 1.0)])
-    goblin_ids = {i for i, e in ents.items() if (e.identity.properties or {}).get("species_id") == "goblin"}
+    goblin_ids = {i for i, e in ents.items() if species_of(e) == "goblin"}
     assert payload.get("action") == "ATTACK" and payload.get("target_id") == prey.id and payload.get("target_id") not in goblin_ids, f"got {payload}"
 
 
@@ -98,7 +125,7 @@ def test_a_non_prey_non_acting_hostile_alone_is_not_engaged_by_a_pressing_hunter
     base = _species(world, "human")
     hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
     gob = _at(_species(world, "goblin"), 31.0, 30.0)
-    assert relation(hunter, gob) is not Relation.PREDATION
+    assert relation(hunter, gob, night=False, tick=None) is not Relation.PREDATION
     state = replace(world, entities={hunter.id: hunter, gob.id: gob}, tick=world.tick + 1)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
     payload = (update.task.payload_set if update.task is not None else None) or {}
@@ -148,10 +175,25 @@ def test_a_hostile_acting_on_a_hungry_hunter_takes_the_normal_path_unchanged(wor
     hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
     gob = _at(_species(world, "goblin"), 31.0, 30.0)
     gob = replace(gob, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hunter.id}))
+    # PERC-02b (divergence 2.211): the goblin ACTS on the hunter by the blow it landed, not by its task; the hunter felt a hit from it this tick.
+    hunter = replace(hunter, combat=replace(hunter.combat, last_attacker_id=gob.id, last_hit_attackers=(gob.id,), last_hit_tick=world.tick + 1))
     state = replace(world, entities={hunter.id: hunter, gob.id: gob}, tick=world.tick + 1)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
     payload = (update.task.payload_set if update.task is not None else None) or {}
     assert payload.get("action") == "ATTACK" and payload.get("target_id") == gob.id, f"got {payload}"
+
+
+def test_a_hostile_whose_task_names_a_hungry_hunter_but_has_not_hit_or_closed_does_not_take_the_exemption_away(world):
+    """PERC-02b changed expectation: the same scene with the goblin's ATTACK as a task only (no blow, no closing step) is not an act, so `need_yields` is false and the hunter stays on its way."""
+    from src.core.state import TaskComponent
+    base = _species(world, "human")
+    hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
+    gob = _at(_species(world, "goblin"), 31.0, 30.0)
+    gob = replace(gob, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hunter.id}))
+    state = replace(world, entities={hunter.id: hunter, gob.id: gob}, tick=world.tick + 1)
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
+    payload = (update.task.payload_set if update.task is not None else None) or {}
+    assert payload.get("action") != "ATTACK", f"got {payload}"
 
 
 # ---- the hunt project is not suspended by its own prey, and it ends with its target (designer's condition on the exemption) ------------------------------------
@@ -176,8 +218,9 @@ def test_a_combat_engage_project_on_prey_keeps_todays_suspension(world, sp):
 
 def test_a_hunt_project_naming_x_with_prey_y_also_in_view_stays_current_and_the_hunter_may_take_y(world):
     base = _species(world, "human")
-    herd = [e for e in world.entities.values() if (e.identity.properties or {}).get("species_id") == "small_plant_eater"][:2]
+    herd = [e for e in world.entities.values() if species_of(e) == "small_plant_eater"][:2]
     x, y = _at(herd[0], 33.0, 30.0), _at(herd[1], 31.0, 30.0)
+    x = replace(x, navigation=replace(x.navigation, last_moved_tick=world.tick))  # PERC-02a: x (three tiles off) just stepped, so it is heard; y is still and touched at one tile
     hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
     hunter = _with_project(hunter, "hunger", ObjectiveKind.REACH_LOCATION, x)
     state = replace(world, entities={hunter.id: hunter, x.id: x, y.id: y}, tick=world.tick + 1)
@@ -224,3 +267,22 @@ def test_the_evaluator_clears_the_current_project_when_the_prey_dies(world):
     up = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hunter, force=True)
     assert up.current_project_id_set == "" and up.current_objective_id_set == "", "no stuck current project"
     assert up.projects_add_or_update and up.projects_add_or_update[0].status == ProjectStatus.COMPLETED, "no orphan: the project is COMPLETED"
+
+
+def test_one_decision_reads_every_body_with_the_same_inputs_the_hostile_list_and_the_predation_filter_agree(world):
+    """PERC-02a rule (rpg-designer 2026-11-18): within ONE decision every perception read of another body uses the same inputs (tick, night, reach). A mover three tiles off (heard) and a still body one
+    tile off (touched) are both in the hostile list `classify_neighbours` builds AND both survive the predation filter `_prey_in_sight`; neither read may disagree about who is perceived."""
+    from src.core.calendar import is_night
+    from src.engine.hostility import source_identity
+    from src.engine.tactical import _prey_in_sight
+    from src.engine.tactical_avoid import classify_neighbours
+    base, herd = _species(world, "human"), [e for e in world.entities.values() if species_of(e) == "small_plant_eater"][:2]
+    hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
+    tick = world.tick + 1
+    mover = replace(_at(herd[0], 33.0, 30.0), navigation=replace(_at(herd[0], 33.0, 30.0).navigation, last_moved_tick=tick - 1))
+    still = _at(herd[1], 31.0, 30.0)
+    night = is_night(world.world_time)
+    hostiles = classify_neighbours(hunter, [mover, still], source_identity(hunter), night, tick).hostiles
+    prey = _prey_in_sight(hunter, hostiles, night, tick)
+    assert {h.id for h in hostiles} == {mover.id, still.id}
+    assert {h.id for h in prey} == {h.id for h in hostiles}, "the predation filter must perceive exactly who the hostile list perceived"

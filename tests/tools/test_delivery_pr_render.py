@@ -12,7 +12,7 @@ import pytest
 
 from tools.delivery import pr_render
 from tools.delivery.pr_status import CommandResult
-from tools.agent_working_paths import TICKETS, posix
+from tools.agent_working_paths import STORED_ARTIFACTS, TICKETS, posix
 
 
 def _write_ticket(root: Path, ticket_id, layer, title, tier="standard",
@@ -89,6 +89,16 @@ def _git_diff_rule(paths):
 REAL_LAYER_REGISTRY = Path("registries/layer_registry.jsonl")
 
 
+def _section(body, heading):
+    """The text under one H2 heading, up to the next H2 (TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE)."""
+    rest = body.split(heading + "\n", 1)[1]
+    return re.split(r"^## ", rest, maxsplit=1, flags=re.MULTILINE)[0]
+
+
+def _gap_lines(body):
+    return [ln for ln in _section(body, "## Verification").splitlines() if ln.startswith("- Known gap:")]
+
+
 # ---------------------------------------------------------------------------
 # AC1 / AC2 — normal flow
 # ---------------------------------------------------------------------------
@@ -148,9 +158,10 @@ def test_body_contains_all_spec_sections_in_order_and_closes(tmp_path):
     ])
     result = pr_render.render(tickets_root=tickets_root, run_command=runner)
     body = result["body"]
-    headings = ["## What landed", "## Tickets", "## Why", "## Verification", "## Review notes"]
+    headings = ["## Summary", "## Problem", "## Change", "## Behaviour change", "## Verification", "## Revert path", "## Tickets", "## Review notes"]
     positions = [body.index(h) for h in headings]
     assert positions == sorted(positions)
+    assert "## What landed" not in body and "## Why" not in body
     assert "Closes: TCK-20260924-A" in body
     assert body.index("## Review notes") < body.index("Closes:")
 
@@ -191,15 +202,14 @@ def test_known_gap_from_test_summary_renders_into_verification(tmp_path):
     tickets_root.mkdir(parents=True)
     _write_ticket(
         tickets_root, "TCK-20260924-A", "ai", "Thing",
-        test_summary="`data_runs_clean` FAIL — shared-worktree data, not this ticket's own output.",
+        test_summary="Result: 5 passed\n`data_runs_clean` FAIL — shared-worktree data, not this ticket's own output.",
     )
     runner = FakeRunner([
         _git_log_rule(["TCK-20260924-A: x"]),
         _git_diff_rule(["agent-working/tickets/TCK-20260924-A.md"]),
     ])
     result = pr_render.render(tickets_root=tickets_root, run_command=runner)
-    assert "data_runs_clean" in result["body"]
-    assert "FAIL" in result["body"]
+    assert _gap_lines(result["body"]) == ["- Known gap: `data_runs_clean` FAIL — shared-worktree data, not this ticket's own output."]
 
 
 def test_no_gap_states_none_stated(tmp_path):
@@ -228,23 +238,48 @@ def _render_with_summary(tmp_path, **sections):
 
 def test_known_gap_marker_surfaces_without_fail(tmp_path):
     body = _render_with_summary(tmp_path, completion_summary="Done.\n- Known gap: ntfy not re-proven this run.")
-    assert "  - TCK-20260924-A: Known gap: ntfy not re-proven this run." in body
+    assert _gap_lines(body) == ["- Known gap: ntfy not re-proven this run."]
     assert "none stated" not in body
 
 
 def test_star_list_marker_is_stripped_in_the_rendered_gap(tmp_path):
     body = _render_with_summary(tmp_path, completion_summary="* Known gap: star item.")
-    assert "  - TCK-20260924-A: Known gap: star item." in body
+    assert _gap_lines(body) == ["- Known gap: star item."]
 
 
 def test_line_with_fail_and_known_gap_appears_once(tmp_path):
     body = _render_with_summary(tmp_path, test_summary="Known gap: x FAIL in lane y")
-    assert body.count("  - TCK-20260924-A: Known gap: x FAIL in lane y") == 1
+    assert _section(body, "## Verification").count("x FAIL in lane y") == 1  # shown once: the Result line is that line
 
 
 def test_prose_mentioning_gap_does_not_surface(tmp_path):
     body = _render_with_summary(tmp_path, completion_summary="No gaps remain, except as stated in the record, and a known gap: lowercase.")
     assert pr_render.KNOWN_GAPS_NONE_STATED in body
+
+# TCK-20261116-PR-RENDER-REVERT-EVIDENCE-READ-AS-KNOWN-GAP
+def test_a_revert_evidence_line_with_fail_is_not_a_gap(tmp_path):
+    summary = "- Revert evidence: with the fix reverted, 3 tests FAIL\n* Revert evidence: lone star item FAIL"
+    assert pr_render.extract_known_gaps({"test_summary": summary}) == []
+    body = _render_with_summary(tmp_path, test_summary=summary)
+    assert _gap_lines(body) == [] and "none stated" in body  # the Tests line quotes the summary; only the Known gaps lines count
+
+
+def test_a_real_fail_line_that_is_not_revert_evidence_still_lands_in_known_gaps(tmp_path):
+    body = _render_with_summary(tmp_path, test_summary="- Revert evidence: with the fix reverted, 3 tests FAIL\n2 FAIL (pre-existing)")
+    assert _gap_lines(body) == ["- Known gap: 2 FAIL (pre-existing)"]
+    assert pr_render.extract_known_gaps({"test_summary": "- Revert evidence (lower: revert evidence FAIL)\nrevert evidence: 1 FAIL"}) == [
+        "revert evidence: 1 FAIL"]  # only the exact, case-sensitive prefix is skipped
+
+
+def test_a_known_gap_line_is_still_a_gap_next_to_revert_evidence(tmp_path):
+    body = _render_with_summary(tmp_path, completion_summary="- Known gap: x not proven.\n- Revert evidence: 2 tests FAIL")
+    assert _gap_lines(body) == ["- Known gap: x not proven."]
+
+
+def test_a_ticket_whose_only_fail_line_is_revert_evidence_renders_known_gaps_none_stated(tmp_path):
+    body = _render_with_summary(tmp_path, test_summary="12 passed.\n- Revert evidence: with X reverted, 3 tests FAIL")
+    assert pr_render.KNOWN_GAPS_NONE_STATED in body
+
 
 
 def test_no_ticket_path_uses_the_same_empty_wording(tmp_path):
@@ -256,7 +291,7 @@ def test_no_ticket_path_uses_the_same_empty_wording(tmp_path):
         _git_diff_rule(["docs/world_rules/foundations/state-ownership.md"]),
     ])
     result = pr_render.render(tickets_root=tickets_root, run_command=runner, theme="t", scope="ai", why="w")
-    assert pr_render.KNOWN_GAPS_NONE_STATED in result["body"]
+    assert pr_render.NO_TICKET_NA in _section(result["body"], "## Verification")
 
 
 # ---------------------------------------------------------------------------
@@ -332,29 +367,22 @@ def test_check_exits_zero_via_cli(tmp_path, monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# AC9 — spec drives section list, not hardcoded literals
+# AC9 — the template file drives the section list, not hardcoded literals
 # ---------------------------------------------------------------------------
 
-def test_rendered_output_follows_altered_spec_fixture(tmp_path):
+def test_rendered_output_follows_altered_template_fixture(tmp_path):
     tickets_root = tmp_path / TICKETS
     tickets_root.mkdir(parents=True)
     _write_ticket(tickets_root, "TCK-20260924-A", "ai", "Thing")
-    spec_path = tmp_path / "spec.json"
-    spec_path.write_text(json.dumps({
-        "sections": [
-            {"heading": "## What landed", "rendered": True},
-            {"heading": "## Review notes", "rendered": False},
-            {"heading": "Closes:", "rendered": True},
-        ],
-        "no_attribution_trailer": True,
-    }))
+    template_path = tmp_path / "t.md"
+    template_path.write_text("## Summary\n{{summary|lines=2}}\n\n## Review notes\n{{hand_filled}}\n\nCloses: {{closes}}\n")
     runner = FakeRunner([
         _git_log_rule(["TCK-20260924-A: x"]),
         _git_diff_rule(["agent-working/tickets/TCK-20260924-A.md"]),
     ])
-    result = pr_render.render(tickets_root=tickets_root, spec_path=spec_path, run_command=runner)
+    result = pr_render.render(tickets_root=tickets_root, template_path=template_path, run_command=runner)
     assert "## Tickets" not in result["body"]
-    assert "## What landed" in result["body"]
+    assert "## Summary" in result["body"]
 
 
 # ---------------------------------------------------------------------------
@@ -399,7 +427,7 @@ def test_why_section_uses_first_paragraph_only(tmp_path):
     tickets_root.mkdir(parents=True)
     _write_ticket(
         tickets_root, "TCK-20260924-A", "ai", "Thing",
-        request_summary="Only the first paragraph should appear.\n\nThis second paragraph must not.",
+        completion_summary="Only the first paragraph should appear.\n\nThis second paragraph must not.",
     )
     runner = FakeRunner([
         _git_log_rule(["TCK-20260924-A: x"]),
@@ -439,13 +467,6 @@ def test_multiline_title_with_pipe_collapses_to_one_row(tmp_path):
     # AC4: no content lost — every word from the original multi-line title is still present.
     for word in ("Report", "command,", "asserted"):
         assert word in table_rows[0]
-
-    what_landed_lines = [
-        l for l in body.splitlines()
-        if l.startswith("- TCK-") and "Report" in l
-    ]
-    assert len(what_landed_lines) == 1  # AC5: one line per ticket in "## What landed" too
-    assert "\n" not in what_landed_lines[0]
 
 
 def _two_ticket_runner(tmp_path):
@@ -589,14 +610,20 @@ def test_check_ac2_names_the_differing_section(tmp_path):
     assert result["review_notes_hand_filled"] is True
 
 
-def test_check_ac3_result_shape_distinguishes_pass_from_real_drift():
+def test_check_ac3_result_shape_distinguishes_pass_from_real_drift(tmp_path):
     """Both outcomes are readable from the result dict alone -- no diff-text parsing needed."""
-    pass_result = {"matches": True, "differing_sections": [], "review_notes_hand_filled": True,
-                    "unexpected_sections": []}
-    drift_result = {"matches": False, "differing_sections": ["## Tickets"],
-                     "review_notes_hand_filled": True, "unexpected_sections": []}
-    assert pass_result["matches"] and not pass_result["differing_sections"]
-    assert not drift_result["matches"] and drift_result["differing_sections"]
+    rules = [_git_log_rule(["TCK-20260924-A: x"]), _git_diff_rule(["agent-working/tickets/TCK-20260924-A.md"])]
+    tickets_root, rendered, live_body = _rendered_and_hand_filled_live(tmp_path, rules)
+
+    def check(body):
+        runner = FakeRunner([
+            (lambda cmd: cmd[:2] == ["gh", "pr"], CommandResult(0, json.dumps({"title": rendered["title"], "body": body}), "")),
+            *rules])
+        return pr_render.check_against_live(run_command=runner, tickets_root=tickets_root)
+
+    passed, drifted = check(live_body), check(live_body.replace("| standard |", "| hotfix |"))
+    assert passed["matches"] is True and passed["differing_sections"] == []
+    assert drifted["matches"] is False and drifted["differing_sections"] == ["## Tickets"]
 
 
 def test_check_unexpected_live_section_not_a_failure(tmp_path):
@@ -618,8 +645,8 @@ def test_check_missing_live_section_reported_not_crashed(tmp_path):
     rules = [_git_log_rule(["TCK-20260924-A: x"]), _git_diff_rule(["agent-working/tickets/TCK-20260924-A.md"])]
     tickets_root, rendered, live_body = _rendered_and_hand_filled_live(tmp_path, rules)
     lines = live_body.splitlines()
-    why_start = next(i for i, l in enumerate(lines) if l.strip() == "## Why")
-    verification_start = next(i for i, l in enumerate(lines) if l.strip() == "## Verification")
+    why_start = next(i for i, l in enumerate(lines) if l.strip() == "## Problem")
+    verification_start = next(i for i, l in enumerate(lines) if l.strip() == "## Change")
     live_body_missing_why = "\n".join(lines[:why_start] + lines[verification_start:])
 
     runner = FakeRunner([
@@ -629,7 +656,7 @@ def test_check_missing_live_section_reported_not_crashed(tmp_path):
     ])
     result = pr_render.check_against_live(run_command=runner, tickets_root=tickets_root)
     assert result["matches"] is False
-    assert "## Why" in result["differing_sections"]
+    assert "## Problem" in result["differing_sections"]
 
 
 def test_check_still_exits_zero_and_writes_nothing_on_a_real_difference(tmp_path, monkeypatch):
@@ -669,13 +696,12 @@ def test_known_gap_two_tickets_render_as_separate_tagged_entries_not_run_on(tmp_
     result = pr_render.render(tickets_root=tickets_root, run_command=runner)
     body = result["body"]
 
-    assert "  - TCK-20260924-A: `scan_a` FAIL — narrow reason for ticket A." in body
-    assert "  - TCK-20260924-B: `scan_b` FAIL — unrelated narrow reason for ticket B." in body
-    # Never glued into one semicolon-joined run-on line: each ticket's gap is its own bullet.
-    known_gap_bullets = [l for l in body.splitlines() if l.startswith("  - TCK-")]
-    assert len(known_gap_bullets) == 2
-    for line in known_gap_bullets:
-        assert "scan_a" not in line or "scan_b" not in line
+    ver = _section(body, "## Verification").splitlines()
+    a_block = ver[ver.index("**TCK-20260924-A**:"):ver.index("**TCK-20260924-B**:")]
+    b_block = ver[ver.index("**TCK-20260924-B**:"):]
+    # Each ticket's own FAIL line sits in its own tagged block, never glued into one run-on line.
+    assert any("scan_a" in l for l in a_block) and not any("scan_b" in l for l in a_block)
+    assert any("scan_b" in l for l in b_block) and not any("scan_a" in l for l in b_block)
 
 
 # ---------------------------------------------------------------------------
@@ -737,10 +763,10 @@ def test_ac1_isolated_diff_shape_matches_the_bug_that_found_this(tmp_path):
         tickets_root=tickets_root, run_command=runner,
         exclusions={"TCK-20260924-B": "already closed in a prior PR"},
     )
-    spec = json.loads(pr_render._DEFAULT_SPEC_PATH.read_text())
-    comparison = pr_render.compare_generated_body(excluded["body"], full["body"], spec)
+    sections = pr_render.load_template()
+    comparison = pr_render.compare_generated_body(excluded["body"], full["body"], sections)
     assert set(comparison["differing_sections"]) == {
-        "## What landed", "## Tickets", "## Why", "## Verification", "Closes:",
+        "## Summary", "## Problem", "## Change", "## Behaviour change", "## Verification", "## Revert path", "## Tickets", "Closes:",
     }
 
 
@@ -845,7 +871,7 @@ def test_ac7_two_or_more_discovered_tickets_one_excluded_all_sections_agree(tmp_
     # own "Discovery warnings" line (AC5: the underlying commit-subject/changed-file mismatch
     # diagnostic must still fire and name it) -- that is a required exception, not a leak.
     assert "- TCK-20260924-B:" not in body
-    assert "TCK-20260924-B:" not in body.split("## Tickets")[1].split("## Why")[0]
+    assert "TCK-20260924-B:" not in body.split("## Tickets")[1].split("## Review notes")[0]
     assert "**TCK-20260924-B**" not in body
     assert "- TCK-20260924-B Tests:" not in body
     verification_section = body.split("## Verification")[1].split("## Review notes")[0]
@@ -1014,8 +1040,9 @@ def test_a_docs_only_branch_citing_a_closed_ticket_renders_a_ticketless_body(tmp
     body = result["body"]
     assert body.rstrip().endswith("Closes: (none)")
     assert "TCK-20260924-A" not in body.split("Closes:")[-1]
-    assert "- docs/world_rules/foundations/ (1 file)" in body and "- agent-working/stored_artifacts/X/ (1 file)" in body
-    assert "Evidence for a closed ticket." in body
+    assert "Changed files" not in body and "foundations/" not in body  # no file list, even ticketless
+    assert "## Summary\nRecord the derived-stat ownership evidence" in body
+    assert "## Problem\nEvidence for a closed ticket." in body
 
 
 def test_a_ticketless_branch_without_theme_scope_and_why_says_what_to_pass(tmp_path):
@@ -1049,31 +1076,6 @@ def test_check_matches_a_ticketless_body_when_given_the_same_flags(tmp_path):
         _git_diff_rule(["docs/world_rules/foundations/state-ownership.md", "agent-working/stored_artifacts/X/evidence.jsonl"]),
     ])
     assert pr_render.check_against_live(run_command=runner, tickets_root=tickets_root, **kw)["matches"] is True
-
-
-def test_file_summary_lists_each_directory_when_it_fits():
-    summary = pr_render.summarize_changed_files(["a/x.md", "a/y.md", "b/c/z.md"])
-    assert summary == "- a/ (2 files)\n- b/c/ (1 file)"
-
-
-def test_file_summary_collapses_directories_so_a_move_sized_pr_fits_the_body_limit():
-    files = [f"root/data/week-{w:02d}/shard-{i}.jsonl" for w in range(80) for i in range(3)]
-    summary = pr_render.summarize_changed_files(files)
-    lines = summary.splitlines()
-    assert len(lines) <= pr_render._MAX_FILE_SUMMARY_LINES + 1
-    assert lines == ["- root/data/ (240 files)"]
-
-
-def test_file_summary_states_the_remainder_when_collapsing_is_not_enough():
-    files = [f"d{i:03d}/f.md" for i in range(100)]
-    lines = pr_render.summarize_changed_files(files, max_lines=10).splitlines()
-    assert len(lines) == 11
-    assert lines[-1] == "- ... and 90 more directories (90 files)"
-
-
-def test_file_summary_is_deterministic_regardless_of_input_order():
-    files = [f"d{i % 7}/e{i % 3}/f{i}.md" for i in range(300)]
-    assert pr_render.summarize_changed_files(files) == pr_render.summarize_changed_files(list(reversed(files)))
 
 
 def test_a_pure_folder_rename_of_tickets_is_not_a_changed_ticket(tmp_path):
@@ -1147,10 +1149,10 @@ def test_check_matches_a_ticketless_body_that_recorded_its_exclusions(tmp_path):
 
 
 def test_ticketless_body_without_exclusions_is_unchanged(tmp_path):
-    spec = json.loads(Path(pr_render._DEFAULT_SPEC_PATH).read_text(encoding="utf-8"))
-    plain = pr_render.render_ticketless_body("t", "w", ["a/x.md"], spec, [])
-    assert plain == pr_render.render_ticketless_body("t", "w", ["a/x.md"], spec, [], exclusions=None)
-    assert plain == pr_render.render_ticketless_body("t", "w", ["a/x.md"], spec, [], exclusions={})
+    sections = pr_render.load_template()
+    plain = pr_render.render_ticketless_body("t", "w", ["a/x.md"], sections, [])
+    assert plain == pr_render.render_ticketless_body("t", "w", ["a/x.md"], sections, [], exclusions=None)
+    assert plain == pr_render.render_ticketless_body("t", "w", ["a/x.md"], sections, [], exclusions={})
     assert "pr-render:exclude" not in plain and plain.rstrip().endswith("Closes: (none)")
 
 
@@ -1204,7 +1206,7 @@ def test_the_totals_count_scripts_and_summaries_but_a_deleted_file_counts_for_no
 
 
 def test_the_advisory_reads_the_three_dot_list_so_a_file_only_main_changed_is_not_counted(tmp_path, monkeypatch):
-    spec_path = Path(pr_render._DEFAULT_SPEC_PATH).resolve()
+    template_path = Path(pr_render._DEFAULT_TEMPLATE_PATH).resolve()
     layers = REAL_LAYER_REGISTRY.resolve()
     monkeypatch.chdir(tmp_path)
     tickets_root = tmp_path / TICKETS
@@ -1221,7 +1223,7 @@ def test_the_advisory_reads_the_three_dot_list_so_a_file_only_main_changed_is_no
         names = ["agent-working/tickets/TCK-20260924-EXAMPLE-ONE.md"] + ([only_main] if two_dot else [])
         return CommandResult(0, "\n".join(names) + "\n", "")
 
-    result = pr_render.render(tickets_root=tickets_root, run_command=runner, spec_path=spec_path, layer_registry_path=layers)
+    result = pr_render.render(tickets_root=tickets_root, run_command=runner, template_path=template_path, layer_registry_path=layers)
     assert not any(w.startswith("raw output") for w in result["warnings"])
     assert any(c[:3] == ["git", "diff", "--name-only"] and c[-1].endswith("...HEAD") for c in seen)
 
@@ -1231,7 +1233,7 @@ def test_a_deleted_probe_file_counts_for_nothing(tmp_path):
 
 
 def test_render_adds_the_probe_warning_to_the_discovery_warnings_without_changing_the_title(tmp_path, monkeypatch):
-    spec_path = Path(pr_render._DEFAULT_SPEC_PATH).resolve()
+    template_path = Path(pr_render._DEFAULT_TEMPLATE_PATH).resolve()
     layers = REAL_LAYER_REGISTRY.resolve()
     monkeypatch.chdir(tmp_path)
     tickets_root = tmp_path / TICKETS
@@ -1242,14 +1244,14 @@ def test_render_adds_the_probe_warning_to_the_discovery_warnings_without_changin
         _git_log_rule(["TCK-20260924-EXAMPLE-ONE: do the thing"]),
         _git_diff_rule(["agent-working/tickets/TCK-20260924-EXAMPLE-ONE.md", big]),
     ])
-    with_probe = pr_render.render(tickets_root=tickets_root, run_command=runner, spec_path=spec_path, layer_registry_path=layers)
+    with_probe = pr_render.render(tickets_root=tickets_root, run_command=runner, template_path=template_path, layer_registry_path=layers)
     assert sum(w.startswith("raw output") for w in with_probe["warnings"]) == 1
     assert "Discovery warnings" in with_probe["body"] and "raw output" in with_probe["body"]
     runner2 = FakeRunner([
         _git_log_rule(["TCK-20260924-EXAMPLE-ONE: do the thing"]),
         _git_diff_rule(["agent-working/tickets/TCK-20260924-EXAMPLE-ONE.md"]),
     ])
-    without = pr_render.render(tickets_root=tickets_root, run_command=runner2, spec_path=spec_path, layer_registry_path=layers)
+    without = pr_render.render(tickets_root=tickets_root, run_command=runner2, template_path=template_path, layer_registry_path=layers)
     assert with_probe["title"] == without["title"]
     assert not any(w.startswith("raw output") for w in without["warnings"])
 
@@ -1269,7 +1271,7 @@ def _render_with_files(tmp_path, files):
 def test_a_pr_touching_governing_paths_lists_them_high_in_the_body_with_the_limit(tmp_path):
     rendered, _, _ = _render_with_files(tmp_path, ["CLAUDE.md", ".github/workflows/test.yml", "tools/sessions/guard.py", "src/a.py"])
     body = rendered["body"]
-    assert body.index("## What landed") < body.index("## Governing paths touched") < body.index("## Tickets")
+    assert body.index("## Revert path") < body.index("## Governing paths touched") < body.index("## Tickets")
     for path in ("CLAUDE.md", ".github/workflows/test.yml", "tools/sessions/guard.py"):
         assert f"- `{path}`" in body
     assert "src/a.py" not in body.split("## Tickets")[0]
@@ -1400,3 +1402,489 @@ def test_cli_does_not_warn_for_a_branch_that_closes_a_ticket(tmp_path, monkeypat
     _patch_render(monkeypatch, tickets_root, runner)
     assert pr_render.main([]) == 0
     assert "Dependabot" not in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------------------
+# TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE: template file, fillers, caps
+# ---------------------------------------------------------------------------
+
+_TPL_HEAD = "## Review notes\n{{hand_filled}}\n\nCloses: {{closes}}\n"
+
+
+def _full_ticket(root, ticket_id="TCK-20261201-A", extra="", **sections):
+    """A ticket with the PR-body fields; `sections` maps a heading to its text, `extra` is appended raw."""
+    path = _write_ticket(root, ticket_id, "ai", "Thing")
+    body = path.read_text(encoding="utf-8")
+    for heading, text in sections.items():
+        body += f"\n## {heading}\n{text}\n"
+    path.write_text(body + extra, encoding="utf-8")
+    return path
+
+
+def _render_tickets(tmp_path, ids, files=None, template=None, **kw):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True, exist_ok=True)
+    runner = FakeRunner([
+        _git_log_rule([f"{i}: x" for i in ids]),
+        _git_diff_rule([f"agent-working/tickets/{i}.md" for i in ids] + (files or [])),
+    ])
+    extra = {"template_path": template} if template else {}
+    return pr_render.render(tickets_root=root, run_command=runner, **extra, **kw)
+
+
+def test_t1_template_parsing_reads_order_caps_and_optional_sections_from_the_file():
+    sections = pr_render.load_template()
+    assert [s.heading for s in sections][:6] == [
+        "## Summary", "## Problem", "## Change", "## Behaviour change", "## Verification", "## Revert path"]
+    assert {s.heading: s.cap for s in sections if s.cap} == {
+        "## Summary": 2, "## Problem": 4, "## Change": 4, "## Behaviour change": 3, "## Verification": 3, "## Revert path": 2}
+    assert [s.heading for s in sections if s.optional] == ["## Governing paths touched"]
+
+
+@pytest.mark.parametrize("text, message", [
+    ("## A\n{{nope}}\n" + _TPL_HEAD, "unknown filler"),
+    ("## Summary\n{{summary}}\n\nCloses: {{closes}}\n", "no ## Review notes"),
+    ("## Summary\n{{summary}}\n\n## Review notes\n{{hand_filled}}\n", "no Closes:"),
+    ("## Summary\n{{summary|lines=0}}\n" + _TPL_HEAD, "positive integer"),
+    ("## Summary\n{{summary|lines=x}}\n" + _TPL_HEAD, "positive integer"),
+    ("## Summary\n## Problem\n{{problem}}\n" + _TPL_HEAD, "no {{filler}}"),
+])
+def test_t1_a_malformed_template_raises_template_error(text, message):
+    with pytest.raises(pr_render.TemplateError, match=re.escape(message)):
+        pr_render.parse_template(text)
+
+
+def test_t2_reordering_or_recapping_in_a_template_needs_no_code_change(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, Problem="a\nb\nc\nd")
+    swapped = tmp_path / "swapped.md"
+    swapped.write_text("## Problem\n{{problem|lines=2}}\n\n## Summary\n{{summary|lines=2}}\n\n" + _TPL_HEAD)
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"], template=swapped)["body"]
+    assert body.index("## Problem") < body.index("## Summary")
+    assert "a\nb\n… (full text:" in body and "c\nd" not in body  # the cap 2 in the file, not in the code
+
+
+def test_t3_no_what_landed_or_why_and_missing_fields_render_none_recorded(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _write_ticket(tmp_path / TICKETS, "TCK-20261201-A", "ai", "Thing")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    assert "## What landed" not in body and "## Why" not in body
+    for heading in ("## Problem", "## Change", "## Revert path"):
+        assert _section(body, heading).strip() == "(none recorded)"
+
+
+def test_t4_caps_cut_a_long_section_with_a_pointer_and_leave_a_short_one_alone(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    ten = "\n".join(f"line {i}" for i in range(10))
+    path = _full_ticket(tmp_path / TICKETS, Problem=ten, **{"Revert Path": "one\ntwo"})
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    problem = _section(body, "## Problem").strip().splitlines()
+    assert problem[:4] == ["line 0", "line 1", "line 2", "line 3"] and len(problem) == 5
+    assert problem[4] == f"… (full text: {posix(path)} ## Problem)"
+    revert = _section(body, "## Revert path").strip()
+    assert revert == "one\ntwo" and "full text" not in revert
+    assert pr_render._line_cost(" ".join(["word"] * 60)) == 2  # a 300-character line wraps at 160, so counts as 2 lines (written as one)
+
+
+def test_t5_a_fenced_block_becomes_a_placeholder_and_change_has_no_file_list(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, Approach="Guard it.\n```python\nx = 1\nsecret = 2\n```\nDone.")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["tools/a.py", "tools/b.py"])["body"]
+    change = _section(body, "## Change")
+    assert "(code: see the diff)" in change and "x = 1" not in change and "secret" not in change
+    assert "tools/a.py" not in change and "tools/b.py" not in change
+    assert "```" not in body
+
+
+def test_t6_problem_falls_back_to_a_root_cause_section_and_change_ends_with_leaves_out(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    _full_ticket(root, Approach="How it works.", **{"Out of Scope": "- Rewriting closed tickets. More words here.\n- An LLM summary\n- A checklist\n- Fourth item"})
+    for folder in ("staging_artifacts", "stored_artifacts"):
+        (tmp_path / "agent-working" / folder / "TCK-20261201-A").mkdir(parents=True)
+    (tmp_path / "agent-working/staging_artifacts/TCK-20261201-A/investigation.md").write_text(
+        "# Inv\n\n## Root Cause Analysis\nThe guard was missing.\n\n## Next\nunrelated\n", encoding="utf-8")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    assert _section(body, "## Problem").strip() == "The guard was missing."
+    change = _section(body, "## Change").strip().splitlines()
+    assert change == ["How it works.", "Leaves out: Rewriting closed tickets; An LLM summary; A checklist"]
+    # stored_artifacts wins when both exist
+    (tmp_path / "agent-working/stored_artifacts/TCK-20261201-A/investigation.md").write_text(
+        "## Root cause\nStored text.\n", encoding="utf-8")
+    assert _section(_render_tickets(tmp_path, ["TCK-20261201-A"])["body"], "## Problem").strip() == "Stored text."
+
+
+def test_t6b_a_root_cause_heading_stops_at_the_next_heading_of_the_same_or_higher_level(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    _full_ticket(root)
+    inv = tmp_path / "agent-working/stored_artifacts/TCK-20261201-A"
+    inv.mkdir(parents=True)
+    (inv / "investigation.md").write_text(
+        "## Findings\nintro\n### Root cause\nThe real cause.\n#### Detail\nkept\n### Other\nNOT THIS\n## Next\nNOR THIS\n", encoding="utf-8")
+    problem = _section(_render_tickets(tmp_path, ["TCK-20261201-A"])["body"], "## Problem")
+    assert "The real cause." in problem and "kept" in problem and "NOT THIS" not in problem and "NOR THIS" not in problem
+
+
+def test_t7_verification_has_one_result_one_record_and_gaps_only_when_present(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    _write_ticket(root, "TCK-20261201-A", "ai", "Thing",
+                  test_summary="ran stuff\nResult: 12 passed\nlog at agent-working/x/run.out and more\nKnown gap: net untested")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    ver = _section(body, "## Verification").strip().splitlines()
+    assert ver[0] == "- Result: 12 passed"
+    assert ver[1].startswith("- Record: ") and "agent-working/x/run.out" in ver[1]
+    assert ver[2] == "- Known gap: net untested"
+    assert pr_render.KNOWN_GAPS_NONE_STATED not in body
+    clean = _write_ticket(root, "TCK-20261202-B", "ai", "Other", test_summary="12 passed.\n- Revert evidence: 3 tests FAIL")
+    body2 = _render_tickets(tmp_path, ["TCK-20261202-B"])["body"]
+    assert _gap_lines(body2) == [] and pr_render.KNOWN_GAPS_NONE_STATED in body2  # the revert-evidence skip still applies
+    assert "- Result: 12 passed." in body2
+
+
+def test_t8_several_tickets_render_one_tagged_block_each_with_the_cap_applied_per_block(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    long = "\n".join(f"p{i}" for i in range(9))
+    _full_ticket(root, "TCK-20261201-A", Problem=long)
+    _full_ticket(root, "TCK-20261202-B", Problem="short")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A", "TCK-20261202-B"])["body"]
+    problem = _section(body, "## Problem").strip().splitlines()
+    assert problem[0] == "**TCK-20261201-A**: p0" and problem[3] == "p3" and problem[4].startswith("… (full text:")
+    assert problem[5] == "**TCK-20261202-B**: short"
+    behaviour = _section(body, "## Behaviour change")
+    assert "**TCK-20261201-A**:" in behaviour and "**TCK-20261202-B**:" in behaviour
+
+
+def test_t9_check_compares_section_by_section_and_an_old_layout_reports_differences_exit_0(tmp_path, capsys):
+    rules = [_git_log_rule(["TCK-20260924-A: x"]), _git_diff_rule(["agent-working/tickets/TCK-20260924-A.md"])]
+    tickets_root, rendered, live_body = _rendered_and_hand_filled_live(tmp_path, rules)
+    runner = FakeRunner([
+        (lambda cmd: cmd[:2] == ["gh", "pr"], CommandResult(0, json.dumps({"title": rendered["title"], "body": live_body}), "")), *rules])
+    assert pr_render.check_against_live(run_command=runner, tickets_root=tickets_root)["matches"] is True
+    old = "## What landed\nx\n\n## Tickets\n| a | b | c |\n\n## Why\ny\n\n## Verification\nz\n\n## Review notes\nn\n\nCloses: TCK-20260924-A\n"
+    runner = FakeRunner([
+        (lambda cmd: cmd[:2] == ["gh", "pr"], CommandResult(0, json.dumps({"title": rendered["title"], "body": old}), "")), *rules])
+    result = pr_render.check_against_live(run_command=runner, tickets_root=tickets_root)
+    assert result["matches"] is False and "## Summary" in result["differing_sections"]
+    assert "## What landed" in result["unexpected_sections"]
+
+
+def test_t9b_the_governing_section_is_a_generated_section_under_check(tmp_path):
+    sections = pr_render.load_template()
+    with_gov = pr_render.render_ticketless_body("t", "w", ["CLAUDE.md"], sections, [])
+    without = pr_render.render_ticketless_body("t", "w", ["docs/x.md"], sections, [])
+    assert "## Governing paths touched" in with_gov and "## Governing paths touched" not in without
+    assert pr_render.compare_generated_body(with_gov, with_gov, sections)["differing_sections"] == []
+    assert pr_render.compare_generated_body(without, with_gov, sections)["differing_sections"] == ["## Governing paths touched"]
+
+
+def test_t13_the_1027_ticket_fits_every_cap_and_problem_names_movement_py(tmp_path):
+    src = Path("agent-working/tickets/done/TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN.md")
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    tid = src.stem
+    (root / src.name).write_text(src.read_text(encoding="utf-8") + (
+        "\n## Problem\nA body killed in the actions phase still moves: `_killed_this_tick` is not checked in movement.py:120.\n"
+        # four physical lines that count as five (the second is about 200 characters), so the cap of 4 has to cut the last
+        "The move is applied after the kill, " + "and the same body is processed again in the same tick " * 3 + "before cleanup.\n"
+        "It is then killed again.\nThe second kill is reported too.\n\n## Approach\nGuard movement on `_killed_this_tick`.\n\n## Revert Path\nRevert the guard in movement.py.\n"
+    ), encoding="utf-8")
+    body = _render_tickets(tmp_path, [tid])["body"]
+    caps = {"## Summary": 2, "## Problem": 4, "## Change": 4, "## Behaviour change": 3, "## Verification": 3, "## Revert path": 2}
+    for heading, cap in caps.items():
+        skip = ("… (full text:", "- Known gap:") if heading == "## Verification" else ("… (full text:",)  # gaps render outside its cap
+        lines = [l for l in _section(body, heading).strip().splitlines() if not l.startswith(skip)]
+        assert sum(map(pr_render._line_cost, lines)) <= cap, (heading, lines)  # caps count 160-wide lines, not physical ones
+    assert "movement.py" in _section(body, "## Problem")
+    gaps = _gap_lines(body)  # TCK-20261130-PR-BODY-DROPS-KNOWN-GAPS-PAST-THE-VERIFICATION-CAP: the ticket's FAIL line shows
+    assert len(gaps) == 1 and "FAIL" in gaps[0] and len(gaps[0]) <= pr_render.WRAP_WIDTH  # 397 characters in the ticket
+    assert "1 failed" in gaps[0]  # the real failure; the ticket's only FAIL is inside a ticket id further on
+    paragraphs = [l for l in body.splitlines() if len(l) > 40]
+    assert len(paragraphs) == len(set(paragraphs))  # no paragraph repeats
+
+
+def test_t14_a_ticketless_render_uses_the_template_headings_and_passes_the_lint(tmp_path):
+    from tools.delivery import pr_body_lint
+    (tmp_path / TICKETS).mkdir(parents=True)
+    runner = FakeRunner([_git_log_rule([]), _git_diff_rule(["docs/a.md", "docs/b.md"])])
+    body = pr_render.render(tickets_root=tmp_path / TICKETS, run_command=runner, theme="T", scope="ai", why="W")["body"]
+    assert _section(body, "## Summary").strip() == "T" and _section(body, "## Problem").strip() == "W"
+    assert "What landed" not in body and "## Why" not in body and "Changed files" not in body and "docs/a.md" not in body
+    behaviour = _section(body, "## Behaviour change")
+    assert f"{pr_body_lint.LIFECYCLE_LINE} {pr_render.NO_TICKET_NA}" in behaviour
+    dated = body.replace("(none: this PR closes no ticket)", "| TCK-20261201-X | s | t |")  # inside the body's own ## Tickets
+    assert dated != body and pr_body_lint.find_missing_lifecycle(dated) is None
+    without = "\n".join(l for l in dated.splitlines() if not l.startswith(pr_body_lint.LIFECYCLE_LINE))
+    assert pr_body_lint.find_missing_lifecycle(without) is not None
+
+
+def test_the_spec_flag_is_gone_with_a_pointer(capsys):
+    with pytest.raises(SystemExit):
+        pr_render.main(["--spec", "x.json"])
+    assert "--template" in capsys.readouterr().err
+
+
+def test_c1_a_long_line_is_counted_as_wrapped_but_written_as_one_physical_line(tmp_path):
+    long = "word " * 20 + "- 1 failed " + "word " * 40  # about 330 characters with a mid-line " - 1 failed"
+    lines = pr_render.cap_lines(long, 4, "p")
+    assert len(lines) == 1 and lines[0] == " ".join(long.split())
+    assert pr_render._line_cost(lines[0]) == 2
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, Problem=long + "\nsecond line")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    problem = _section(body, "## Problem").strip().splitlines()
+    assert len(problem) == 2 and problem[0] == " ".join(long.split())  # 2 + 1 lines counted, 2 physical lines written
+    for heading in ("## Problem", "## Change", "## Revert path"):
+        assert not [l for l in _section(body, heading).splitlines() if l.startswith(("- ", "1. ", "| ", "> "))]
+
+
+def test_c1_a_cap_that_falls_inside_a_line_shortens_that_line_and_adds_the_pointer():
+    long = " ".join(f"w{i}" for i in range(200))  # well over 2 x 160 characters
+    out = pr_render.cap_lines("first\n" + long + "\nlast", 3, "P")
+    assert out[0] == "first" and out[1].endswith("\u2026") and pr_render._line_cost(out[1]) <= 2
+    assert out[-1] == "\u2026 (full text: P)" and "last" not in out
+    kept = pr_render.cap_lines("first\n" + long + "\nlast line", 3, "P", keep_tail=True)
+    assert kept[0] == "first" and "last line" in kept and kept[-1] == "\u2026 (full text: P)"
+
+
+def test_c2_a_long_lifecycle_section_still_leaves_room_for_src_and_the_ledger_ids(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, extra="", **{
+        "Durable state, lifecycle and clocks": "durable " * 120,
+        "Files Changed": "- docs/parity_ledger/x.yaml: COMB-001 and COMB-002; docs/guidelines/intentional_divergences.md"})
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["src/a.py"])["body"]
+    behaviour = _section(body, "## Behaviour change").strip().splitlines()
+    assert len(behaviour) == 3 and "full text" not in " ".join(behaviour)
+    assert behaviour[0].startswith("- Durable state, lifecycle and clocks:") and behaviour[0].endswith("\u2026")
+    assert behaviour[1] == "- src: yes" and "COMB-001, COMB-002" in behaviour[2] and "divergence" in behaviour[2]
+
+
+# ---------------------------------------------------------------------------
+# TCK-20261130-PR-BODY-DROPS-KNOWN-GAPS-PAST-THE-VERIFICATION-CAP: gap lines render outside Verification's cap
+# ---------------------------------------------------------------------------
+
+_LONG_RESULT = "Result: " + "alpha " * 40 + "end of result"  # over 160 characters, counts as 2 lines
+_HUGE_RESULT = "Result: " + "alpha " * 90 + "end of result"  # over 3 x 160 characters
+_THREE_GAPS = "\nKnown gap: one.\nKnown gap: two.\nKnown gap: three."
+
+
+def test_gaps_ac1_every_gap_renders_after_a_short_or_a_long_result(tmp_path):
+    body = _render_with_summary(tmp_path / "a", test_summary="Result: ok" + _THREE_GAPS)
+    assert _gap_lines(body) == ["- Known gap: one.", "- Known gap: two.", "- Known gap: three."]
+    body = _render_with_summary(tmp_path / "b", test_summary=_LONG_RESULT + "\nKnown gap: after a long result.")
+    assert _gap_lines(body) == ["- Known gap: after a long result."]
+    assert pr_render.KNOWN_GAPS_NONE_STATED not in body
+
+
+def test_gaps_ac2_a_fail_cut_from_the_result_shows_in_a_gap_line_and_a_fully_visible_one_is_not_repeated(tmp_path):
+    result = "Result: " + "alpha " * 90 + "then 1 FAIL in lane z " + "omega " * 10
+    body = _render_with_summary(tmp_path / "a", test_summary=result)
+    rendered_result = _section(body, "## Verification").splitlines()[0]
+    assert "FAIL" not in rendered_result
+    gaps = _gap_lines(body)
+    assert len(gaps) == 1 and "FAIL" in gaps[0] and len(gaps[0]) <= 160 and gaps[0].startswith("- Known gap: \u2026")
+    body = _render_with_summary(tmp_path / "b", test_summary="Result: 3 passed, 1 FAIL in lane z")
+    assert _gap_lines(body) == [] and pr_render.KNOWN_GAPS_NONE_STATED not in body
+    # equality, not substring: "2 FAIL" is inside "12 FAIL" and must still show
+    body = _render_with_summary(tmp_path / "c", test_summary="Result: 12 FAIL\n2 FAIL")
+    assert _gap_lines(body) == ["- Known gap: 2 FAIL"]
+
+
+def test_gaps_ac2_a_long_gap_line_keeps_its_late_fail_with_an_ellipsis_at_each_cut_end(tmp_path):
+    line = "word " * 41 + "FAIL " + "tail " * 38  # about 400 characters, FAIL past character 200
+    gaps = _gap_lines(_render_with_summary(tmp_path, test_summary="Result: ok\n" + line))
+    assert len(gaps) == 1 and "FAIL" in gaps[0] and len(gaps[0]) <= 160
+    assert gaps[0].startswith("- Known gap: \u2026") and gaps[0].endswith("\u2026")
+    after = "word " * 45 + "FAIL 2 of 26 cells " + "tail " * 38  # what follows the FAIL stays in the centred window
+    kept = _gap_lines(_render_with_summary(tmp_path / "after", test_summary="Result: ok\n" + after))
+    assert "FAIL 2 of 26 cells" in kept[0] and len(kept[0]) <= 160
+    zero = "lead " * 20 + "0 failed " + "mid " * 20 + "1 failed here " + "x " * 30 + "FAILS " + "tail " * 40
+    shifted = _gap_lines(_render_with_summary(tmp_path / "count", test_summary="Result: ok\n" + zero))
+    assert shifted[0].startswith("- Known gap: \u20261 failed here") and "FAILS" in shifted[0] and len(shifted[0]) <= 160
+    in_id = "see TCK-1-TESTS-FAIL-ONLY " + "word " * 45 + "then FAIL 2 of 26 " + "tail " * 38  # the anchor skips the id
+    anchored = _gap_lines(_render_with_summary(tmp_path / "id", test_summary="Result: ok\n" + in_id))
+    assert "FAIL 2 of 26" in anchored[0] and "TCK-1" not in anchored[0] and len(anchored[0]) <= 160
+    ends = _gap_lines(_render_with_summary(tmp_path / "end", test_summary="Result: ok\n" + "word " * 60 + "FAIL"))
+    assert ends[0].endswith("FAIL") and len(ends[0]) <= 160
+
+
+def test_gaps_ac3_a_completion_summary_gap_renders_and_a_repeated_gap_renders_once(tmp_path):
+    body = _render_with_summary(tmp_path, test_summary="Result: ok\nKnown gap: both places.",
+                                completion_summary="Done.\n- Known gap: both places.\n- Known gap: only here.")
+    assert _gap_lines(body) == ["- Known gap: both places.", "- Known gap: only here."]
+
+
+def test_gaps_ac4_an_unbroken_gap_is_cut_by_characters(tmp_path):
+    for i, gap in enumerate(["x" * 300, "ab " + "y" * 300]):
+        gaps = _gap_lines(_render_with_summary(tmp_path / str(i), test_summary="Result: ok\nKnown gap: " + gap))
+        assert len(gaps) == 1 and len(gaps[0]) == 160 and gaps[0].endswith("\u2026")
+        assert gaps[0].count(gap[-1]) > 100  # never reduced to the ellipsis, or to the first short word
+
+
+def test_gaps_ac5_a_result_over_the_cap_keeps_the_record_line_and_the_pointer(tmp_path):
+    ver = _section(_render_with_summary(tmp_path, test_summary=_HUGE_RESULT), "## Verification").strip().splitlines()
+    assert ver[0].startswith("- Result: alpha") and ver[0].endswith("\u2026")
+    assert ver[1].startswith("- Record: ") and ver[2].startswith("\u2026 (full text: ")
+
+
+def test_gaps_ac6_each_tickets_gaps_render_in_its_own_block(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    _write_ticket(root, "TCK-20261201-A", "ai", "A", test_summary=_LONG_RESULT + "\nKnown gap: of A.")
+    _write_ticket(root, "TCK-20261202-B", "ai", "B", test_summary="Result: ok\nKnown gap: of B.")
+    ver = _section(_render_tickets(tmp_path, ["TCK-20261201-A", "TCK-20261202-B"])["body"], "## Verification").splitlines()
+    a, b = ver.index("**TCK-20261201-A**:"), ver.index("**TCK-20261202-B**:")
+    assert "- Known gap: of A." in ver[a:b] and "- Known gap: of B." in ver[b:] and "- Known gap: of A." not in ver[b:]
+    assert pr_render.KNOWN_GAPS_NONE_STATED not in "\n".join(ver)
+    _write_ticket(root, "TCK-20261202-B", "ai", "B", test_summary="Result: ok")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A", "TCK-20261202-B"])["body"]
+    assert pr_render.KNOWN_GAPS_NONE_STATED not in body  # one ticket with a gap is enough
+
+
+def test_gaps_ac8_check_reports_no_difference_on_a_fresh_body_with_gaps(tmp_path):
+    root = tmp_path / TICKETS
+    root.mkdir(parents=True)
+    _write_ticket(root, "TCK-20260924-A", "ai", "Thing", test_summary=_LONG_RESULT + _THREE_GAPS)
+    rules = [_git_log_rule(["TCK-20260924-A: x"]), _git_diff_rule(["agent-working/tickets/TCK-20260924-A.md"])]
+    rendered = pr_render.render(tickets_root=root, run_command=FakeRunner(rules))
+    assert len(_gap_lines(rendered["body"])) == 3
+    runner = FakeRunner([
+        (lambda cmd: cmd[:2] == ["gh", "pr"],
+         CommandResult(0, json.dumps({"title": rendered["title"], "body": rendered["body"]}), "")), *rules])
+    result = pr_render.check_against_live(run_command=runner, tickets_root=root)
+    assert result["matches"] is True and result["differing_sections"] == []
+
+
+# ---------------------------------------------------------------------------
+# TCK-20261130-PR-BODY-SHOWS-ONE-TEST-SUMMARY-LINE-WITH-NO-SIGN-OF-MORE
+# ---------------------------------------------------------------------------
+
+_LONG_COMMENT = "<!--\n" + "\n".join(f"hidden {i}" for i in range(9)) + "\n-->"
+
+
+def _one_ticket_body(tmp_path, **sections):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, **sections)
+    return _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+
+
+def test_more_ac1_a_long_line_start_comment_is_never_cut_open(tmp_path):
+    body = _one_ticket_body(tmp_path, Problem=_LONG_COMMENT + "\nThe real problem.", Approach="Guard it.\n  <!-- note\nover lines -->")
+    before_review = body.split("## Review notes")[0]
+    assert "<!--" not in before_review and "hidden" not in body
+    assert _section(body, "## Problem").strip() == "The real problem." and _section(body, "## Change").strip() == "Guard it."
+    for heading in ("## Behaviour change", "## Verification", "## Revert path", "## Tickets", "## Review notes"):
+        assert heading in body
+
+
+def test_more_ac1_an_unterminated_line_start_comment_loses_only_its_marker(tmp_path):
+    body = _one_ticket_body(tmp_path, Approach="Guard it.\n  <!-- unterminated\nkept a\nkept b", **{"Out of Scope": "- a thing"})
+    change = _section(body, "## Change").strip().splitlines()
+    assert change[:4] == ["Guard it.", "unterminated", "kept a", "Leaves out: a thing"] and len(change) == 5
+    assert change[-1].startswith("\u2026 (full text:")  # five lines over the cap of 4: cut with the pointer, no text lost to the marker
+    assert "<!--" not in body.split("## Review notes")[0] and "## Revert path" in body
+
+
+def test_more_ac1_a_mid_line_comment_stays_and_a_fenced_one_gives_only_the_placeholder(tmp_path):
+    body = _one_ticket_body(tmp_path, Problem="Prose with <!-- inline --> text.", Approach="```\n<!-- in a fence\n```\nAfter.")
+    assert _section(body, "## Problem").strip() == "Prose with <!-- inline --> text."
+    assert _section(body, "## Change").strip() == "(code: see the diff)\nAfter."
+
+
+def test_more_ac1_a_comment_in_the_test_or_completion_summary_is_not_shown_as_the_section(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _write_ticket(tmp_path / TICKETS, "TCK-20261201-A", "ai", "Thing", test_summary="<!--\nnote\n\nmore\n-->\nResult: ok",
+                  completion_summary="<!--\nnote\n\nmore\n-->\nDone.")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    assert _section(body, "## Summary").strip() == "Done." and _section(body, "## Verification").splitlines()[0] == "- Result: ok"
+    assert "<!--" not in body.split("## Review notes")[0]
+
+
+def test_more_ac2_a_comment_only_field_counts_as_missing(tmp_path):
+    only = "<!-- placeholder\n  over two lines -->\n<!-- and another --> <!-- on one line -->"
+    body = _one_ticket_body(tmp_path / "a", Problem=only, Approach=only, **{"Revert Path": only})
+    for heading in ("## Problem", "## Change", "## Revert path"):
+        assert _section(body, heading).strip() == "(none recorded)"
+    inv = tmp_path / "b" / STORED_ARTIFACTS / "TCK-20261201-A"
+    inv.mkdir(parents=True)
+    (inv / "investigation.md").write_text("## Root cause\nFrom the investigation.\n", encoding="utf-8")
+    body = _one_ticket_body(tmp_path / "b", Problem=only)
+    assert _section(body, "## Problem").strip() == "From the investigation."
+
+
+def test_more_ac2_a_comment_only_summary_result_and_lifecycle_are_never_shown(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    path = _write_ticket(tmp_path / TICKETS, "TCK-20261201-A", "ai", "The title", test_summary="<!-- Result: 9 passed -->\nResult: 3 passed",
+                         completion_summary="<!-- filled during Finalize -->")
+    path.write_text(path.read_text(encoding="utf-8") + "\n## Durable state, lifecycle and clocks\n<!-- answer\nhere -->\n", encoding="utf-8")
+    body = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["src/a.py"])["body"]
+    assert _section(body, "## Summary").strip() == "The title"
+    assert _section(body, "## Verification").splitlines()[0] == "- Result: 3 passed"
+    assert pr_render.NOT_RECORDED in _section(body, "## Behaviour change")
+
+
+def _gap_summary_body(tmp_path, summary, completion="Done."):
+    return _section(_render_with_summary(tmp_path, test_summary=summary, completion_summary=completion), "## Verification").strip().splitlines()
+
+
+def _pointers(lines):
+    return [i for i, line in enumerate(lines) if line.startswith("\u2026 (full text: ") and line.endswith("## Test Summary)")]
+
+
+def test_more_ac3_a_multi_line_summary_with_no_result_line_gets_one_pointer_before_the_gaps(tmp_path):
+    ver = _gap_summary_body(tmp_path / "a", "ran the suite\n2 failed later\nKnown gap: net untested.")
+    assert ver[0] == "- Result: ran the suite" and ver[1].startswith("- Record: ")
+    assert _pointers(ver) == [2] and ver[3] == "- Known gap: net untested."
+    long_first = "word " * 120 + "\nsecond line"
+    ver = _gap_summary_body(tmp_path / "b", long_first)
+    assert len(_pointers(ver)) == 1 and ver[1].startswith("- Record: ") and _pointers(ver) == [2]
+
+
+def test_more_ac3_no_pointer_with_a_result_line_or_a_one_line_summary(tmp_path):
+    for i, summary in enumerate(["intro\nResult: 3 passed\nmore detail", "- Result: 3 passed\nmore", "3 passed.", "3 passed.\n<!-- note -->"]):
+        assert _pointers(_gap_summary_body(tmp_path / str(i), summary)) == [], summary
+
+
+def test_more_ac3c_a_later_failure_count_beside_a_result_line_gets_one_pointer(tmp_path):
+    ver = _gap_summary_body(tmp_path / "a", "Result: 3 passed\nlater lane: 2 failed\nand again: 1 failed")
+    assert ver[0] == "- Result: 3 passed" and _pointers(ver) == [2]
+    quiet = ["Result: 3 passed\n0 failed elsewhere", "Result: 3 passed\nKnown gap: 2 failed in lane z",
+             "Result: 3 passed\n2 failed, see FAIL log", "Result: 3 passed\n- Revert evidence: 2 failed without the fix",
+             "Result: 1 failed, 3 passed\nnothing else"]
+    for i, summary in enumerate(quiet):
+        assert _pointers(_gap_summary_body(tmp_path / str(i), summary)) == [], summary
+
+
+def test_more_ac3a_a_bare_result_line_with_counts_below_gets_the_pointer(tmp_path):
+    ver = _gap_summary_body(tmp_path, "Result:\n- 12 passed\n- 1 failed")
+    assert ver[0] == "- Result:" and ver[1].startswith("- Record: ") and _pointers(ver) == [2]
+    # the line shown is the FIRST `Result:` line: a later valued one does not stand in for it
+    ver = _gap_summary_body(tmp_path / "later", "Result:\nResult: 3 passed")
+    assert ver[0] == "- Result:" and _pointers(ver) == [2]
+
+
+def test_more_ac3b_an_empty_result_line_does_not_hide_an_empty_known_gap(tmp_path):
+    ver = _gap_summary_body(tmp_path, "Result:\nKnown gap:")
+    assert "- Known gap:" in ver and pr_render.KNOWN_GAPS_NONE_STATED not in ver
+
+
+def test_more_ac4_a_long_approach_with_no_out_of_scope_is_cut_with_the_pointer_last(tmp_path):
+    approach = "\n".join(f"step {i}" for i in range(9))
+    change = _section(_one_ticket_body(tmp_path / "a", Approach=approach), "## Change").strip().splitlines()
+    assert change[:4] == ["step 0", "step 1", "step 2", "step 3"] and change[4].startswith("\u2026 (full text:") and len(change) == 5
+    change = _section(_one_ticket_body(tmp_path / "b", Approach=approach, **{"Out of Scope": "- a thing"}), "## Change").strip().splitlines()
+    assert change[:4] == ["step 0", "step 1", "step 2", "Leaves out: a thing"] and change[4].startswith("\u2026 (full text:")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("# Investigation: the root cause of X\n\n## Background\nwhole file\n", "(none recorded)"),
+    ("## Root cause\nAt level two.\n", "At level two."),
+    ("### The root cause\nAt level three.\n", "At level three."),
+])
+def test_more_ac5_the_root_cause_heading_needs_level_two_or_deeper(tmp_path, text, expected):
+    inv = tmp_path / STORED_ARTIFACTS / "TCK-20261201-A"
+    inv.mkdir(parents=True)
+    (inv / "investigation.md").write_text(text, encoding="utf-8")
+    assert _section(_one_ticket_body(tmp_path), "## Problem").strip() == expected

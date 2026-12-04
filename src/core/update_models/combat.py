@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.update_models.social import SocialUpdate
@@ -53,6 +53,21 @@ class EquipmentUpdate:
 
 
 @dataclass(frozen=True, slots=True)
+class FightBlow:
+    """One damaging blow of a fight (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): who struck whom, the damage, the tick, and both
+    bodies' level and species power band at the blow (the band None when undeclared). The resolve sites put it on the DEFENDER's CombatUpdate; FightRecordPhase routes it to both
+    bodies' EntityUpdate.fight_blows, and FightRecordPatch writes each side's FightRecord from that. Per tick only: the durable form is CombatComponent.fight_record."""
+    attacker_id: int
+    defender_id: int
+    damage: int
+    tick: int
+    attacker_level: int
+    attacker_band: Optional[str]
+    defender_level: int
+    defender_band: Optional[str]
+
+
+@dataclass(frozen=True, slots=True)
 class CombatUpdate:
     """Authoritative combat interaction results."""
     damage_taken: int = 0
@@ -60,6 +75,8 @@ class CombatUpdate:
     attacker_id: Optional[int] = None
     hit_tick_set: Optional[int] = None  # the tick a damaging hit took hp; CombatPatch writes it to CombatComponent.last_hit_tick with attacker_id
     hit_damage_set: Optional[int] = None  # the damage of that same hit; CombatPatch writes it to CombatComponent.last_hit_damage with attacker_id
+    hit_attackers_set: Optional[Tuple[int, ...]] = None  # every attacker of that same hit, in attacker-list order; CombatPatch writes it to CombatComponent.last_hit_attackers with attacker_id
+    hit_damages_set: Optional[Tuple[int, ...]] = None  # the share each of those attackers took, parallel to hit_attackers_set; CombatPatch writes it to CombatComponent.last_hit_damages
     is_opportunity_attack: bool = False
     alive_set: Optional[bool] = None
     # Regional hazard drain applied this tick, carried independently of `outcome_kind` so a hazard that lands on an entity combat already resolved stays
@@ -81,13 +98,17 @@ class CombatUpdate:
     social_upd: Optional[SocialUpdate] = None
     strategic_upd: Optional[StrategicUpdate] = None
     trace: Dict[str, float] = field(default_factory=dict) # Breakdown of modifiers
+    # Fight XP (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): the resolve site's output, every damaging blow this defender took,
+    # concatenated in merge (the hit_* fields keep only the last hit). Read only by FightRecordPhase, which routes each blow to BOTH bodies' EntityUpdate.fight_blows, the one
+    # carrier FightRecordPatch writes the record from; CombatPatch does not read it.
+    fight_blows: Tuple[FightBlow, ...] = ()
 
     def is_noop(self) -> bool:
         """True when no damage, hp, stat, hazard, intent or resource-transfer change is staged."""
         return (self.damage_taken == 0 and self.hp_delta == 0 and self.attacker_id is None and 
                 self.alive_set is None and self.hazard_damage == 0 and self.max_hp_delta == 0 and self.permanent_max_hp_bonus_delta == 0 and self.atk_delta == 0 and 
                 self.def_delta == 0 and self.speed_delta == 0 and 
-                not self.simultaneous_intents and not self.resource_transfers)
+                not self.simultaneous_intents and not self.resource_transfers and not self.fight_blows)
 
     def merge(self, other: CombatUpdate) -> CombatUpdate:
         """Merges another CombatUpdate into this one, aggregating results."""
@@ -96,7 +117,7 @@ class CombatUpdate:
         changes: Dict[str, Any] = {}
         if other.damage_taken != 0: changes["damage_taken"] = self.damage_taken + other.damage_taken
         if other.hp_delta != 0: changes["hp_delta"] = self.hp_delta + other.hp_delta
-        if other.attacker_id is not None: changes.update(attacker_id=other.attacker_id, hit_tick_set=self.hit_tick_set if other.hit_tick_set is None else other.hit_tick_set, hit_damage_set=self.hit_damage_set if other.hit_damage_set is None else other.hit_damage_set)
+        if other.attacker_id is not None: changes.update(attacker_id=other.attacker_id, hit_tick_set=self.hit_tick_set if other.hit_tick_set is None else other.hit_tick_set, hit_damage_set=self.hit_damage_set if other.hit_damage_set is None else other.hit_damage_set, hit_attackers_set=other.hit_attackers_set, hit_damages_set=other.hit_damages_set)  # the later hit replaces the whole set: its attackers and shares go together, never mixed with an earlier hit's
         if other.is_opportunity_attack: changes["is_opportunity_attack"] = True
         if other.alive_set is not None: changes["alive_set"] = other.alive_set
         if other.hazard_damage != 0: changes["hazard_damage"] = self.hazard_damage + other.hazard_damage
@@ -116,6 +137,7 @@ class CombatUpdate:
         if other.social_upd: changes["social_upd"] = self.social_upd.merge(other.social_upd) if self.social_upd else other.social_upd
         if other.strategic_upd: changes["strategic_upd"] = self.strategic_upd.merge(other.strategic_upd) if self.strategic_upd else other.strategic_upd
         if other.trace: changes["trace"] = {**self.trace, **other.trace}
+        if other.fight_blows: changes["fight_blows"] = self.fight_blows + other.fight_blows
         return replace(self, **changes)
 
 

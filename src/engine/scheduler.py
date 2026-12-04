@@ -11,6 +11,7 @@ from src.engine.cadence import should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.core.calendar import is_night
 from src.engine.sleep_debt import is_asleep
 from src.engine.work_wake import held_work_is_threatened
 
@@ -103,7 +104,19 @@ class DeterministicScheduler:
         return (
             (state.tick + ent.id) % ADJACENCY_WAKE_COOLDOWN == 0
             and not (work_kind == "ENTITY_ACT" and ent.task.payload)
-            and MovementCandidateSelector.unengaged_adjacent_hostile(ent, state.entities, wake_index)
+            and MovementCandidateSelector.unengaged_adjacent_hostile(ent, state.entities, wake_index, is_night(state.world_time), state.tick)
+        )
+
+    @staticmethod
+    def _is_first_decision_of_a_born_body(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """A body born into the world makes its first decision on the first tick it exists (ch04 scheduling; TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS).
+        Without it an idle newborn waits for its (tick + id) % cadence turn, up to nine ticks, with a hostile in sight. A birth is stamped tick T and the body first exists in
+        state T + 1; `parent_a_entity_id` marks a born body (a world-generated one has birth_tick 0 and no parent, so tick 1 is not a wake for the world start). It changes WHEN
+        the first decision runs, never WHAT it decides; an action holder is not interrupted, as in `_is_woken`."""
+        return (
+            state.tick == ent.lifecycle.birth_tick + 1
+            and ent.lifecycle.parent_a_entity_id is not None
+            and not (work_kind in ("ENTITY_ACT", "ENTITY_MOVE") and ent.task.payload)
         )
 
     @staticmethod
@@ -132,7 +145,8 @@ class DeterministicScheduler:
         # Milestone 3: Staggered Entity Execution
         # Gating non-critical work items based on strategic cadence.
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
-        woken = self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
+        woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
+                or self._is_first_decision_of_a_born_body(ent, state, work_kind))
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 
         # Readiness gate: thinking (brain) is free; only actual actions/movement

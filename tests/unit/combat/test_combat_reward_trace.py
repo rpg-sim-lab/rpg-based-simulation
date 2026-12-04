@@ -121,10 +121,10 @@ def test_resolve_skill_usage_survive_has_no_reward_trace_keys():
 # ── reward values unchanged ───────────────────────────────────────────────────
 
 def test_reward_xp_calculation_unchanged():
-    """XP = evolution_level * xp_multiplier — unchanged by adding trace keys."""
+    """The kill XP (kill_xp: kill_xp_bonus x clamped level ratio x band ratio) is unchanged by adding trace keys."""
     attacker = _hero(1)
     defender = _monster(2, evolution_level=3)
     result = CombatResolutionSystem.resolve_attack(attacker, defender, _state(attacker, defender))
     xp_transfers = [t for t in result.resource_transfers if t.xp_reward > 0]
     assert xp_transfers, "Expected at least one XP resource transfer"
-    assert xp_transfers[0].xp_reward == 3 * 10  # evolution_level=3, xp_multiplier=10
+    assert xp_transfers[0].xp_reward == 150  # kill_xp_bonus 50 x level ratio min(3/1, 3.0) (no band); levelling step 3 interim

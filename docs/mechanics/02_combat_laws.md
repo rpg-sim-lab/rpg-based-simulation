@@ -47,6 +47,7 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 *   **Attacker**: `-1.0` durability to the `MAIN_HAND` item.
 *   **Defender**: `-0.5` durability to `HEAD`, `TORSO`, and `LEGS` items.
+*   **Once per swing** (divergence 2.257): the attacker's `MAIN_HAND` wear is applied **once** for each landed swing, and a HUNT quest step once for each credited kill. The worker's proposal of an act (ENTITY_ACT) is reduced to its task, navigation and an interaction without progress, so the action routing alone makes the act's effects. Before, a landed swing wore the weapon -2.0 and a HUNT kill advanced the quest by 2.
 
 ---
 
@@ -54,15 +55,18 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 When an entity's HP reaches 0, the resolution system determines the final outcome based on the target's role and lifecycle.
 
 ### Kill Rewards
-Rewards are granted to the attacker (or their group) based on the target's level (`LVL`).
-
-| Target Role | XP Reward | Gold Reward |
-| :--- | :--- | :--- |
-| **Monster** | `LVL * 10` | `LVL * 5` |
-| **Hero** | `LVL * 20` | `LVL * 50` |
+*   **XP** (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): the killer gains the kill bonus, `kill_xp_bonus × factor(victim, killer)`, read from level and species power band, never from a role or relation; any legal kill pays. Every body that fought and is alive when its fight closes also gains fight XP. The formula, values and rounding are in `01_entity_anatomy.md` §5 "Combat Experience". A multi-attacker kill's bonus goes to the first attacker; the co-attackers gain fight XP.
+*   **Gold** (unchanged by step 2): an AOE kill pays `LVL × 5` (primary target and splash victim, `combat.py`); a single-target, skill or multi-attack kill mints no coin (EXCH-02, decision 38). The reward classification's per-role gold terms (`combat_rewards.py`) have no reader in `src`; rpg-planner holds that as a gold follow-up.
 
 ### Death (No Role Is Exempt)
-No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning.
+No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning. A body that is dead stays dead: the passive branch gives it no natural heal or starvation drain and never rewrites it alive, a bare health change does not read it alive, and a death record (other than an old-age one, which leaves `combat.alive` as it was) with `combat.alive` True is a hard-law violation (`LAW-DEAD-BODY-READS-ALIVE`, `intentional_divergences.md` §2.256).
+
+### A Kill Is Final Within The Tick
+Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: that action is rejected (`TARGET_INVALID` on the dead body) and recorded, and the rejection changes only the victim's task, never the hp, death, last-hit or reward already merged for it (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). Who strikes first (lowest id) and whether a body killed in the pass still takes its turn are not changed by this rule.
+
+A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual. Only the movement phase enforces this today: a body whose update already merged for this tick leaves it dead takes no move, so the opportunity attack of a step cannot kill it a second time and its killer is paid the kill reward once (`intentional_divergences.md` §2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). The other phases that read the tick-start liveness are listed in §2.231 and not yet covered. Executed (main 6d7b8f93c): interaction enforcement still completes the harvest of a body killed this tick by a hit under Law 159's reset (the item goes to its corpse, no double), and paid information still gives a seeker killed this tick its lead; both are class (B), post-M1, and ride with `TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN`. A living body with the same move still steps and pays its opportunity attack.
+
+Every hit in a tick is judged against the health the body has left after the hits already resolved in that tick, in phase order; a body whose health reaches 0 is dead in that tick, by the hit that took it there. The sliding state of the actions pass is extended to the movement phase: the opportunity attack of a mover's step is resolved against the mover's tick-start body with its merged update applied, so two hits that are only lethal together end it as a `DEFEAT` in that tick with one reward to the opportunity group's primary attacker (nothing for the actions-phase hitter, whose hit did not take the last hp), never as a body at `hp 0` that still reads `combat.alive`. A hostile whose update merged this tick (or earlier in the same movement pass) leaves it dead strikes nobody: no attack, no reward (`intentional_divergences.md` §2.255, `TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP`). A read-only hard-law flag, `LAW-ZERO-HP-NOT-ALIVE`, reports any applied state with `hp <= 0` and `combat.alive`.
 
 ---
 
@@ -118,6 +122,10 @@ For skills with a `splash_radius`:
 3.  **Line of Sight**: Splash damage is blocked by solid walls/terrain.
 4.  **Friendly Fire**: A splash victim is hit only if the content catalog calls it hostile to the attacker (`content_semantics.faction.are_entities_hostile`, real distance, `combat_engaged=True`) -- the same test the primary-target Friendly-Fire Law below uses. It is not decided by the four-value legacy `Faction` enum, which collapses content factions (`goblin_warband` and `orc_clan` share `MONSTER_HORDE`): same-bucket enemies are splashed, different-bucket allies and neutrals are not (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
 
+**Who is hostile to a non-people kind (CONFLICT-03, CONFLICT-05, decision 62; accepted 2026-11-19, #715 6985558474; implemented by the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS, until then the code reads faction hostility for monsters, divergence 2.107).** A kind that is not a people-kind (a species without the trait `keeps_coin_and_trades`, 2.103) is hostile by its
+declared reason to fight (it hates the living, it guards a place, or it hunts by its diet), never by the faction it belongs to. The
+friendly-fire test above reads the same declared reason for such a kind and the catalog faction only between two people-kinds.
+
 ---
 
 ## 7. Action Legality & the Readiness Gate
@@ -132,6 +140,10 @@ provokes no opportunity attack. It leaves only by a decision (flight, panic retr
 ability, a goal that outranks the fight), and that decision pays the opportunity attack.
 A fighter does not flee into a blow it knows will finish it. When a flight would provoke the free swing of an engaged hostile (COMB-009) and the swing the subject has felt from that hostile is at least its remaining health, the flight is not taken: the subject stands and fights that hostile under the hold between blows. It knows only what it has felt. An engaged hostile that has not yet hit it is not assumed lethal, and a flight the free swing cannot reach (an evasive retreat) is unaffected (divergence 2.202).
 A fighter does not step off an engagement into a blow it knows will finish it, whatever moves it (a flight, an engage or bracketing step, or a stored target): when the step would provoke the free swing of an engaged hostile and the swing the subject has felt from that hostile is at least its remaining health, the step is not taken and the subject stays on its tile (divergence 2.204). An evasive retreat, which the free swing cannot reach, is unaffected. (The movement phase still walks a stored target while engaged when no blow is felt-lethal; see TCK-20261109-A-COMBAT-RETREAT-PROJECT-WALKS-THE-SUBJECT-AGAINST-THE-HELD-FLIGHT-RULE.)
+
+A hit is recorded with every body that struck in it. A simultaneous group hit (several engaged hostiles take their opportunity attacks on a disengaging subject in one tick) lowers the subject's health once; `CombatComponent.last_hit_attackers` lists every attacker in attacker-list order and `last_hit_damages` the share each took, summing to `last_hit_damage`; `last_attacker_id` stays the first (primary) attacker for the death cause. Every other hit records one attacker holding the whole blow. The next damaging hit replaces the set, so only the latest hit is remembered. The swing the subject has felt (the two rules above) is the sum of the shares of the last hit's attackers that are engaged with it and alive now, no longer the whole blow credited to the first attacker (divergence 2.148, amends 2.204).
+
+A fighter answers what hits it before it follows the group. Among hostiles in reach, a hostile that hit the fighter within `ATTACKED_RECENTLY_WINDOW_TICKS` (10, D-13 in `docs/plans/deferred_tuning_decisions_register.md`) ranks ahead of the group's shared target; adjacency still comes first, and between hostiles of the same standing the rest of the order is unchanged (group focus by trust, the current target, capability, lower health, nearer, lower id). A hostile that targets the fighter but has not hit it does not count (divergence 2.149).
 A strategic retreat (the brain choosing COMBAT_RETREAT) is not yet such a decision: it stays a stored target and takes no step,
 so a fighter leaves a fight to retreat only by a tactical decision (panic retreat, safety retreat) until the retreat-flight
 step after M1 (divergence 2.139).
@@ -173,6 +185,14 @@ tactical pass has always chosen).
     fight, never in whether it may (decision layer, parked contextual engagement). Hostility for
     `contextual_intruder_groups`-classified relationships (real content: `data/content/social/perspectives.yaml`) resolves from
     real combat-engagement state, not a hardcoded assumption of non-intrusion. See DEV-016.
+    **Wild pairs (decision 47, 2.222):** the faction verdict is dropped, and permission is the same from both sides: an attack is legal when
+    either party hit the other within `ATTACKED_RECENTLY_WINDOW_TICKS` (10 ticks, the typed hit record read through
+    `tactical_threat.attacked_me_recently` in both directions) or *either* party appraises the other as PREDATION. No task is read: an attempted attack always names its
+    own target, so a task read would let every attempt permit itself. A task never decides permission, so a prey may strike its predator between the predator's blows; whether it *chooses* to is the decision layer's. Limits: a fed
+    attacker whose blows come more than 10 ticks apart loses permission between blows, whatever its task; `attacked_me_recently` reads the
+    victim's last hit record, so in a pack only the last hitters count (an earlier fed pack member is not covered unless it is hungry, which PREDATION covers);
+    and a fed chaser that never hits has no permission (correct). A predator's PREDATION also depends on its hunger (appraisal `HUNT_HUNGER`), so a fed predator returns permission to
+    the recent-hit test alone.
 *   **Species-hostility escalation preserves the law**: `is_hostile_compat` resolves through
     `RelationProjectionService.project_relation()`, whose species-hostility escalation step
     (`src/content_semantics/relation.py`, real content: `data/content/social/species_relations.yaml`)
@@ -228,6 +248,14 @@ tactical pass has always chosen).
     adjacency and took an opportunity attack (COMB-009/272). The cost: an attacker whose target steps away no longer closes the gap
     through live tracking; it closes after OUT_OF_RANGE returns it to the brain, which for an idle entity runs once per
     `strategic_intelligence` cadence (10 in the live NORMAL policy, `policy.py:92`).
+    A target that this tick's OWN update clears and does not set (`navigation.target_clear`: a typed wait's HOLD, an ATTACK or
+    SKILL emission, a kill, a collapse) is not walked on that tick either: the movement phase reads the tick-start entity, which
+    still carries the target the update is removing, so `movement_target` returns no target for such an update
+    (`TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP`). The movement mode HOLD means "takes no step of its own until a decision
+    moves it": the typed waits (WATCH_HOSTILE, AVOID_NO_ROUTE, HOLD_CHOKEPOINT) clear the stored target in the update that sets
+    HOLD; HOLD ends at the subject's next decision that sets a walk (reset to WANDER) and, for a collapse, when its sleep ends; a
+    reset never ends a HOLD while an action task is live (`hold_mode.hold_reset_kwargs`; the limit is stated in
+    `docs/engine/contracts/tactical_contract.md`, chokepoint hold).
 *   **Withheld-Action Task Reset**: The action router (`ActionRouter.execute_action`,
     `src/engine/domain/action_router.py`) reports `ReasonCode.ACTION_WITHHELD_BY_POSTURE` when its
     combat-posture gate withholds an `ATTACK`/`SKILL` (the attacker's recorded

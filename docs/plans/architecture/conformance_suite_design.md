@@ -8,6 +8,14 @@ tags: [architecture, determinism]
 
 # Conformance-suite design for the engine execution modes
 
+**Note, 2026-11-29 (owner decision #715 7251381014; `TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE`).** A state hash in the
+replay is no longer taken on every tick by default. With replay on, an `audit_mode` run hashes at tick 0 (`RUN_START`, only in a run that
+starts at tick 0) and every 100 ticks (`TICK_END`); a live run takes no replay hash. Both compute the final hash at shutdown
+(`ShutdownResult.final_hash`). Other `TICK_END` events carry null with status `not_computed_cadence` (or `not_computed_live_policy` where
+the replay policy would not hash at all). Where this doc says "`TICK_END` trail", "per-tick digest" or "same trail", read: the cadence
+hashes plus the final hash. These place a divergence inside a 100-tick window; `RuntimeProfile.replay_digest_every_tick` (default off)
+restores the per-tick hash, and is how the first differing tick is named. The text below predates this and is not otherwise revised.
+
 **Status:** design, advisory, not decided. Design only: no tests, code or runs were written, and every number is
 carried from the cited document, not measured here. Written by `architecture-implementer` for ticket
 `TCK-20261022-ARCHITECTURE-CONFORMANCE-SUITE-DESIGN`, dispatched by `architecture-planner` (scope approval: issue #715,

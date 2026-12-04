@@ -37,8 +37,9 @@ def derive(host, branches, current=None, main=()):
     return ps.derive_item(TID, list(main), list(branches), None, current, host, "s", STALE_BEFORE)
 
 
-def seg(state, seats="", domains="rpg"):
-    return f"state={state}" + (f" seat={seats}" if seats else "") + (f" domain={domains}" if domains else "")
+def seg(state, seats="", domains="rpg", involved=""):
+    return (f"state={state}" + (f" seat={seats}" if seats else "") + (f" domain={domains}" if domains else "")
+            + (f" involved={involved}" if involved else ""))
 
 
 def facts_text(a=None, b=None):
@@ -60,7 +61,7 @@ def test_a_segment_stores_recorded_seats_only_and_the_placeholder_is_made_at_ren
     item_, _ = derive(B, [unrecorded])
     assert "seat=" not in item_["Host facts"] and item_["Seat"] == "rpg (seat not recorded)"
     filing, _ = derive(B, [fact(B, folder="todos")])
-    assert filing["Host facts"] == f"{B}: state=filing domain=rpg" and filing["Seat"] == ""  # a filing segment gives no seat
+    assert filing["Host facts"] == f"{B}: state=filing domain=rpg involved=rpg-implementer" and filing["Seat"] == ""  # a filing segment gives no seat
 
 
 # ---- status from the union
@@ -84,8 +85,9 @@ def test_stale_only_when_every_working_host_is_stale():
 
 def test_seat_and_domain_are_the_union_of_the_segments_and_shrink_when_a_host_leaves():
     both = item(facts_text(seg("progress", "rpg-implementer-u24"), seg("progress", "rpg-implementer", "perf")))
-    derived, _ = derive(A, [fact(A)], both)
-    assert derived["Seat"] == "rpg-implementer, rpg-implementer-u24" and derived["Domain"] == "perf, rpg"
+    derived, findings = derive(A, [fact(A)], both)
+    assert derived["Seat"] == "rpg-implementer, rpg-implementer-u24" and derived["Domain"] == "perf"  # a select holds one value: the sorted first
+    assert any("held in domains perf, rpg" in f for f in findings)
     left, _ = derive(B, [fact(B)], item(facts_text(a=seg("progress", "rpg-implementer-u24"))))
     assert left["Seat"] == "rpg-implementer, rpg-implementer-u24"
     only_b, _ = derive(A, [], item(facts_text(a=seg("progress", "rpg-implementer-u24"), b=seg("progress", "rpg-implementer"))))
@@ -95,7 +97,7 @@ def test_seat_and_domain_are_the_union_of_the_segments_and_shrink_when_a_host_le
 def test_own_segment_is_replaced_and_the_other_hosts_kept_byte_for_byte():
     other = seg("blocked", "rpg-implementer", "perf")
     derived, _ = derive(A, [fact(A)], item(facts_text(a=seg("filing"), b=other)))
-    assert derived["Host facts"] == facts_text(seg("progress", "rpg-implementer-u24"), other)
+    assert derived["Host facts"] == facts_text(seg("progress", "rpg-implementer-u24", involved="rpg-implementer-u24"), other)
 
 
 # ---- content rule M4
@@ -159,7 +161,7 @@ def test_a_legacy_other_host_branch_entry_counts_as_a_segment_and_keeps_seat_and
     legacy = item("", branch=f"{B}:rpg-old", Seat="rpg-implementer", Domain="rpg", Host=B)
     derived, _ = derive(A, [fact(A)], legacy)
     assert derived["Status"] == "In progress" and "rpg-implementer" in derived["Seat"] and "rpg-implementer-u24" in derived["Seat"]
-    assert derived["Host facts"] == facts_text(seg("progress", "rpg-implementer-u24"))  # a legacy segment is never written
+    assert derived["Host facts"] == facts_text(seg("progress", "rpg-implementer-u24", involved="rpg-implementer-u24"))  # a legacy segment is never written
     assert plan_for(A, [], [legacy]).archives == []
     filing_only = item("", branch=f"{B}:rpg-old [filing]")
     assert derive(A, [], filing_only, main=[copy()])[0]["Status"] == "To do"
@@ -171,8 +173,8 @@ def test_hash_v3_a_v2_item_with_no_host_facts_is_a_hash_only_update_and_a_segmen
     v2_fields = {k: v for k, v in derived.items() if k in ps.HASH_FIELDS_V2}
     live = {**v2_fields, "Sync hash": ps.sync_hash(v2_fields, "v2"), "_item_id": "I", "_draft_id": "D"}
     plan = plan_for(A, [], [live], main=c)
-    assert plan.hand_edits == [] and [ch for _, ch in plan.updates] == [["Sync hash"]]
-    assert plan.updates[0][0]["Sync hash"].startswith("v3:")
+    assert plan.hand_edits == [] and [ch for _, ch in plan.updates] == [["Filed"]]  # the v4 field; the hash follows
+    assert plan.updates[0][0]["Sync hash"].startswith("v5:")
     with_branch = plan_for(A, [fact(A)], [live], main=c)
     assert with_branch.hand_edits == [] and "Host facts" in with_branch.updates[0][1]
 
@@ -224,7 +226,7 @@ def test_convergence_one_holder_per_ticket_a_then_b_then_a_leaves_an_empty_third
         plan = plan_multi(host, branches[host], items)
         plans.append(plan)
         items = settle(items, plan)
-    assert main and plans[0].creates and plans[1].creates
+    assert main and plans[0].creates and (plans[1].creates or plans[1].updates)  # origin's inprogress copy is a candidate on every host
     assert plans[2].updates == [] and plans[2].archives == [] and plans[2].creates == []
 
 

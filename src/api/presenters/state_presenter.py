@@ -5,6 +5,7 @@ from src.core.state import AuthoritativeState, EntityState, PlaceState, RegionSt
 from src.api.schemas import PlaceReadModel, PlaceTiles
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.enums import Faction
+from src.core.species import species_of
 from src.core.lodging_rules import lodged_in_field
 from src.core.strategic import ContractStatus, is_live_project
 
@@ -15,6 +16,25 @@ DETAIL_TERMINAL_QUESTS = 10
 DETAIL_CLOSED_CONTRACTS = 5
 MAX_ENTITY_PAGE = 500  # the most entities one list page returns, whatever `limit` asks for
 _OPEN_CONTRACT_STATUSES = frozenset({ContractStatus.OFFERED, ContractStatus.ACCEPTED, ContractStatus.COUNTERED, ContractStatus.ACTIVE})
+
+
+def _navigation_dto(nav: Any) -> Dict[str, Any]:
+    """The navigation block of the entity detail: the stored target, the movement counters, the way-round count (2.213 F1) and the last failure."""
+    return {
+        "target": nav.target,
+        "moved_recently": nav.moved_recently,
+        "wait_count": nav.wait_count,
+        "oscillation_count": nav.oscillation_count,
+        "wayround_count": nav.wayround_count,
+        "wayround_best_distance": nav.wayround_best_distance,
+        "wayround_anchor": nav.wayround_anchor,
+        "wayround_last_tick": nav.wayround_last_tick,
+        "giveup_records": [r.to_canonical() for r in nav.giveup_records],
+        "target_purpose": nav.target_purpose.to_canonical() if nav.target_purpose is not None else None,
+        "target_gated": nav.target_gated,
+        "last_failure": nav.last_failure_reason,
+        "mode": nav.movement_mode.name if hasattr(nav.movement_mode, 'name') else str(nav.movement_mode),
+    }
 
 
 def _quest_dto(q: Any) -> Dict[str, Any]:
@@ -56,7 +76,7 @@ def present_entity_quests(entity: EntityState, status: str = "all", offset: int 
 
 def _species_and_size(entity: EntityState) -> Dict[str, Optional[str]]:
     """The entity's species id and the species' declared power band (small, medium, large), or null for both. Never derived here."""
-    species_id = (entity.identity.properties or {}).get("species_id")
+    species_id = species_of(entity)
     species = get_faction_semantics_service().repo.get_species(species_id) if species_id else None
     return {"species": species_id, "size": None if species is None else species.power}
 
@@ -127,6 +147,7 @@ class StatePresenter:
         return {
             "id": entity.id,
             "kind": entity.kind,
+            "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
             "readiness": entity.readiness,
@@ -155,7 +176,7 @@ class StatePresenter:
                 "boredom": entity.strategic.boredom,
                 "primary_overload": entity.strategic.primary_overload_source,
                 "blockers": [
-                    {"id": b.id, "kind": b.kind, "subject": b.subject, "severity": b.severity, "resolved": b.resolved}
+                    {"id": b.id, "kind": b.kind, "subject": b.subject, "severity": b.severity, "resolved": b.resolved, "failure_count": b.failure_count}
                     for b in open_blockers
                 ],
                 "blockers_resolved_count": len(entity.strategic.blockers) - len(open_blockers),
@@ -178,14 +199,8 @@ class StatePresenter:
                 "notoriety": entity.social.notoriety_score,
                 "betrayals": entity.social.betrayal_count
             },
-            "navigation": {
-                "target": entity.navigation.target,
-                "moved_recently": entity.navigation.moved_recently,
-                "wait_count": entity.navigation.wait_count,
-                "oscillation_count": entity.navigation.oscillation_count,
-                "last_failure": entity.navigation.last_failure_reason,
-                "mode": entity.navigation.movement_mode.name if hasattr(entity.navigation.movement_mode, 'name') else str(entity.navigation.movement_mode)
-            },
+            "navigation": _navigation_dto(entity.navigation),
+            "navigation_experiences": [r.to_canonical() for r in entity.cognition.memory.navigation.records],  # the #996 rework: the subject's own failed approaches (shaped, not the model)
             "biological": {
                 "sleep_debt": entity.biological.sleep_debt,
                 "hunger": entity.biological.hunger
@@ -214,6 +229,7 @@ class StatePresenter:
         return {
             "id": entity.id,
             "kind": entity.kind,
+            "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "position": entity.position, **lodged_in_field(entity),  # F3: the building a lodger is indoors in; absent otherwise
             "combat": {"hp": entity.combat.hp, "max_hp": entity.combat.max_hp, "alive": entity.combat.alive},
@@ -248,6 +264,7 @@ class StatePresenter:
         return {
             "id": entity.id,
             "kind": entity.kind,
+            "occupation": entity.identity.occupation,  # M1: the role label; kind is the species id
             **_species_and_size(entity),
             "x": x,
             "y": y,
@@ -432,8 +449,7 @@ class StatePresenter:
         """Live simulation counters: {tick, world_day, alive_count, total_spawned, total_deaths, running, paused}.
 
         world_day = tick // 2400 per docs/mechanics/05_world_evolution.md:15-22 ("1 Day = 2400 ticks",
-        Certified Level 1) -- NOT V1's legacy tick // 100, NOT src/world/raid.py's unrelated
-        RaidService.TICKS_PER_DAY=100 (see agent-working/staging_artifacts/TCK-20260821-REST-MAP-STATIC-STATS/plan.md
+        Certified Level 1) -- NOT V1's legacy tick // 100 (see agent-working/staging_artifacts/TCK-20260821-REST-MAP-STATIC-STATS/plan.md
         Design Decisions).
         alive_count filters state.entities by combat.alive, ported from V1's exact semantics and
         matching the in-repo precedent at src/api/presenters/economy.py's EconomyPresenter

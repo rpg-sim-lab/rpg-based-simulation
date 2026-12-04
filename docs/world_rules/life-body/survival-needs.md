@@ -293,6 +293,8 @@ still MISSING.**
 - **Biology follows the kind's profile** (divergence 2.80, `src/engine/biological_needs.py`).
   - The profile comes from an explicit `need_profile_id`, else the species' catalog profile,
     else `humanoid_survival` for a civil role.
+  - A kind that is not a catalog species reads its role instead (FLAGGED INTERIM, rpg-designer
+    2026-11-19, divergence 2.216; retires with stage-4b item AC).
   - Levels `none`, `low`, `medium` and `high` scale the old constants by 0, 0.5, 1 and 1.5, so
     `medium` keeps the old rate.
   - Undead and spirits no longer hunger.
@@ -484,6 +486,11 @@ the world, which contradicts SURV-03 (a need is modeled for its real, causal con
     undeclared until a Rule declares it. The fixed tether is a leftover of the monster role,
     against decision 46. Milestone 1 replaces it with a home range taken from the kind's
     properties, and until then the food sits inside it.
+    - **Amendment, the home range (ruled by rpg-designer, 2026-11-17, memo row 57; Milestone 1's
+      retirement stage R1).** A kind that keeps a home declares a home range (none, small, medium,
+      large). A subject strays from it for a need or a chase and drifts back when nothing pulls it
+      away: a low-utility strategic return, never a per-tick tactical snap. No fixed leash, and no
+      role or spawn path sets the range. Home is the camp or den position. M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
     - **Evidence: SUPPORTED for goblin camps since #505 (`20f67b744`)**, divergence 2.106. The
       module `goblin_camp_forage` places one berry thicket within 4 tiles of each camp, nine
       composed worlds use it, and `src/worldbuilding/camp_food.py` reports any camp with no food
@@ -663,7 +670,8 @@ main `7a39acc5d` to the #407 head `77fc6bc4c` (the same `src` as the merge):
   - **Alternatives not taken:** remove the free meal for people now and close the inn to animals
     (wildlife starvation accepted); close the inn to animals now but keep the free meal for
     people (animals lose their only meal).
-- **CONFLICTING: the meal is free when the subject cannot pay.** This breaks "for a price" and
+- **Opening step SEEK_WORK (decision 73, divergence 2.218, TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1): the last step, after forage, scavenge, hunt, earn-then-buy and ask.** A subject that keeps coin and has no other step it can take (it cannot pay, carries no food, finds no node, carcass or prey, has nothing to sell and no shift it can finish) goes to the town centre, where paid work or a buyer may be; `earn_then_buy` opens on arrival if there is one. The goal stays a HUNGER goal with that step, so the escalated need is admitted at a full project cap through the need itself (SURV-07), with no cap change and no bypass for another kind of project. It is closed for a kind that does not keep coin, for a subject already at the centre and for a range-bound subject whose range does not hold it. On arrival the project ends with the existing typed end WAY_CLOSED and the subject re-decides (work or a buyer there opens `earn_then_buy`; otherwise it stays honestly hungry). **Limit, stated plainly: the target is the town centre; a known-building target waits for a building-knowledge fact type (none exists in code).** Sleep is unchanged (decision 41): a broke subject at a full cap still gets no fatigue project, a recorded asymmetry.
+- **RESOLVED by owner decision 73 (TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1, divergence 2.218; measured by the W995E read of TCK-20261023-FREE-MEAL-REMOVED-AS-ITS-OWN-STEP-BEFORE-M1, #715 7151845769: validity, V1 and P1 pass, P2 fails in urban_political only and the owner accepted it): a paid meal is 5 gold for 60 hunger, a bed 10 gold, each applied with the full payment or not at all.** The clause below is the history of the conflict, kept as it was. It broke "for a price" and
   "no engine charity". **Still CONFLICTING after #454 (2026-10-09):** the removal is parked on
   the local branch `d27-free-meal-removal`, and its ticket stays open until earning (EXCH-02,
   decisions 34 and 37) gives a broke worker a way in all three measured worlds (decision 31's
@@ -678,7 +686,7 @@ main `7a39acc5d` to the #407 head `77fc6bc4c` (the same `src` as the merge):
     `urban_political` were by subjects holding under 5 gold, and gold fell in only 1 of them.
   - The same action also consumed no carried food. **Fixed by #454:** a subject carrying food
     now eats its own item first.
-  - Tracked: `TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL` (P1). It
+  - Tracked (history; landed in #995, divergence 2.218): `TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL` (P1). It
     lands together with decision 27 (a need with no open way pulls toward the step that opens
     one), so fixing the free meal does not leave poor subjects with no behaviour at all.
 - **The meal place is the inn.** `EatScorer` targets the nearest `inn`, and the town EAT is
@@ -903,7 +911,7 @@ others, not a reflex.
 the escalation and the present-threat gate shipped in #414 (`c2e18b182`).** Lane A's trace, `crowded_frontier`, seed 42, on #403's tree:
 - `ResolveBlockerScorer` returns a flat 80.0 whenever an unresolved, unsuppressed blocker exists
   (`src/ai/goals/scorers.py:205-248`), or 95.3 after personality modifiers.
-- `SleepScorer`'s utility is the sleep debt itself (+30 at night), about 50 at t≈450.
+- `SleepScorer`'s utility is the sleep debt itself (+30 at night), about 50 at t≈450. "Night" is the night half of the *time of day* (`src/core/calendar.py` `is_night`: tick 1800 to 2399 and 0 to 599 of every 2400-tick day), not the raw clock, which never wraps (divergence 2.209; the two rules agree below t=3000).
 - So a tired subject walking to the inn is pulled away whenever a blocker's suppression expires.
   A biological need can win only near 80–95, which is close to its consequence line.
 - A separate engineering defect is fixed by #406 (`7a39acc5d`): the project switch compared a
@@ -930,7 +938,7 @@ the escalation and the present-threat gate shipped in #414 (`c2e18b182`).** Lane
   `TCK-20261007-A-NEED-WITH-NO-OPEN-WAY-PULLS-TOWARD-THE-STEP-THAT-OPENS-ONE-SURV-07-AMENDMENT`
   (Lane B), divergence 2.91. The paired free-meal removal
   (`TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL`) did NOT land with
-  it, and is parked by the owner's earlier ruling until earning works.
+  it, and is parked by the owner's earlier ruling until earning works (history; landed in #995, divergence 2.218).
   - **Live:** the forage pull for a subject with no inn within reach (`NO_WAY_WITHIN_REACH`), and
     eating carried food.
   - **Parked:** the "only a subject that can pay is offered the inn" gate (`NO_AFFORDABLE_WAY`,
@@ -1017,6 +1025,27 @@ the escalation and the present-threat gate shipped in #414 (`c2e18b182`).** Lane
   it can pay;
 - a hungry subject with no gold, no food and no step it can take stays hungry and is reported as
   having no open way.
+
+---
+
+## SURV-08 — Each kind declares when it is active; a subject prefers to rest outside its active period, as a pull, never a schedule that overrides a pressing need or a present threat
+
+> A kind is active by day, by night, or at any hour. Outside its active period a subject's pull
+> to rest is stronger; inside it, weaker. It is one pull among the others (SURV-07): a pressing
+> need or a present threat still wins.
+
+**Disposition: ACCEPT — ruled by rpg-designer, 2026-11-17 (RPG track), roadmap §12.2 "activity
+period"; Milestone 1's activity-period item (TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE).**
+
+- **Amendment, the clock (decided by the owner, 2026-11-17, Q1(a), owner answers #715 6937049127 (recommended option on every question)).** Time of day is one
+  helper, `world_time % TICKS_PER_DAY`; every night reader uses it
+  (TCK-20261115-THE-NIGHT-CHECK-READS-RAW-WORLD-TIME-SO-EVERY-TICK-AFTER-1800-IS-NIGHT).
+- **Amendment, the periods (decided by the owner, 2026-11-17, Q5(a)).** Diurnal: human, elf, dwarf,
+  orc, lizardfolk, small_plant_eater, dragonkin. Nocturnal: goblin, wolf, spider, undead, troll.
+  Any hour: slime, spirit.
+- **Repository evidence: MISSING (2026-11-17).** No kind declares a period; one night window applies
+  to every kind (roadmap §12.1), and the night checks read the raw clock, so every tick after 1800
+  counts as night. Fixed in Milestone 1: M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
 
 ---
 

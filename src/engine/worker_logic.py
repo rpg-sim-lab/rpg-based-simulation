@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from src.core.calendar import is_night
 from src.core.worker_protocol import WorkerPacket, WorkerResult, ResultStatus
 from src.engine.candidate_selector import MovementCandidateSelector
+from src.strategy.destination_suppression import reaffirm_move_update  # F2 v2.2 D2 (class X)
 from src.engine.domain_logic import SimulationDomainLogic
 
 
@@ -13,7 +15,7 @@ def default_simulation_worker(packet: WorkerPacket) -> List[WorkerResult]:
     M8 Logic path for concurrent entity processing.
     """
     if packet.work_kind == "ENTITY_MOVE" and MovementCandidateSelector.move_ends_here(
-        packet.subject, packet.all_entities
+        packet.subject, packet.all_entities, None, (is_night(packet.world_time), packet.tick)
     ):
         # Tracked combat move complete (see executor.py's identical branch): the live target is in reach or dead/gone.
         updates = {packet.subject.id: MovementCandidateSelector.tracked_move_completion_update(packet.subject)}
@@ -28,11 +30,7 @@ def default_simulation_worker(packet: WorkerPacket) -> List[WorkerResult]:
         target = MovementCandidateSelector.resolve_live_tracking_target(
             packet.subject, packet.all_entities, target
         )
-        from src.core.updates import EntityUpdate, NavigationUpdate
-        updates = {packet.subject.id: EntityUpdate(
-            entity_id=packet.subject.id,
-            navigation=NavigationUpdate(target_set=target)
-        )}
+        updates = {packet.subject.id: reaffirm_move_update(packet.subject, target, packet.tick)}  # F2 v2.2a class X (see executor.py): a suppressed target ends the move typed, it is not re-emitted
     elif packet.work_kind == "ENTITY_ACT":
         neighbor_view = packet.neighbor_view
         if not neighbor_view and packet.all_entities:

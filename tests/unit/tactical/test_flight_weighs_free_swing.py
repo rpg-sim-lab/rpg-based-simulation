@@ -25,7 +25,7 @@ def _scene(hp=15, damage=17, attacker=HUNTER, readiness=100.0, hunter_at=(30.0, 
     state = compile_world("frontier_living_world", 42)
     m, h = state.entities[MERCHANT], state.entities[hostile]
     attacker = hostile if attacker == HUNTER else attacker
-    combat = replace(m.combat, hp=hp, max_hp=300, readiness=readiness, last_attacker_id=attacker, last_hit_tick=state.tick, last_hit_damage=damage)
+    combat = replace(m.combat, hp=hp, max_hp=300, readiness=readiness, last_attacker_id=attacker, last_hit_tick=state.tick, last_hit_damage=damage, last_hit_attackers=(attacker,), last_hit_damages=(damage,))
     if style is not None:
         combat = replace(combat, action_style=style)
     m = replace(m, navigation=replace(m.navigation, position=HERE, movement_mode=MovementMode.REGROUP), combat=combat,
@@ -97,9 +97,32 @@ def test_6_only_the_felt_hostile_counts_among_several_engaged():
 
 
 def test_9_when_the_attack_is_illegal_for_another_reason_the_subject_holds_its_tile():
-    state, m = _scene(hp=15, damage=17, hostile=45)  # a wolf the merchant may not attack (FRIENDLY_FIRE_ILLEGAL)
+    from src.core.enums import ReasonCode
+    from src.engine.hostility import Relation, relation
+    from src.engine.legality import LegalityServiceV2
+
+    # An attacker that hit 11+ ticks ago, outside the recent-hit window, and that neither party hunts, may not be struck (FRIENDLY_FIRE_ILLEGAL). This pins today's
+    # behaviour; Step B (TCK-20261122-AN-ATTACKED-SUBJECT-CHOOSES-TO-FIGHT-BACK-WHEN-FLIGHT-FAILS-OR-IT-CAN-WIN) will change it (no stale fear), with its own owner ask.
+    state, m = _scene(hp=15, damage=17, hostile=45)
+    m = replace(m, combat=replace(m.combat, last_hit_tick=state.tick - 11))
+    object.__setattr__(state, "entities", {**state.entities, MERCHANT: m})
+    wolf = state.entities[45]
+    assert LegalityServiceV2.verify_attack_legality(m, wolf, state)[1] is ReasonCode.FRIENDLY_FIRE_ILLEGAL
+    assert relation(m, wolf, night=False, tick=state.tick) is not Relation.PREDATION and relation(wolf, m, night=False, tick=state.tick) is not Relation.PREDATION  # the wolf is fed
     up = _decide(state, m)
     assert up.task is None and up.navigation.target_set == HERE and up.navigation.movement_mode_set is MovementMode.RETREAT
+
+
+def test_9b_a_hit_merchant_strikes_back_at_the_wild_attacker_that_just_hit_it():
+    """CONFLICT-03: the wolf hit the merchant this tick, so the pair is permitted both ways (a recent hit). At full readiness and adjacent, the merchant answers with an ATTACK naming the
+    wolf (tactical_flight_guard.py: ATTACK when legal). Before the symmetric-permission fix it held its tile instead, refused FRIENDLY_FIRE_ILLEGAL."""
+    from src.core.enums import ReasonCode
+    from src.engine.legality import LegalityServiceV2
+
+    state, m = _scene(hp=15, damage=17, hostile=45)
+    assert LegalityServiceV2.verify_attack_legality(m, state.entities[45], state)[1] is ReasonCode.LEGAL
+    up = _decide(state, m)
+    assert _payload(up).get("action") == "ATTACK" and _payload(up).get("target_id") == 45
 
 
 def test_a_two_attacker_free_swing_credits_the_first_attacker_with_the_total():

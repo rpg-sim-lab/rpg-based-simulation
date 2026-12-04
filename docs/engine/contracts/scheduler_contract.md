@@ -22,6 +22,7 @@ The scheduler selects entity work according to the readiness threshold (100.0) e
   evaluation) is explicitly exempt from the readiness gate — it costs 0 readiness and is instead
   governed by the entity's `strategic_intelligence` cadence ("Action Readiness Law, COMB-266",
   `src/engine/scheduler.py`). See `docs/engine/candidate_selection.md` Tier 1 for the full gate table.
+- A body born into the world (a parent set, `state.tick == birth_tick + 1`) that holds no action is woken for its brain on that tick, past the cadence and level-of-detail throttle, so its first decision is on the first tick it exists (`_is_first_decision_of_a_born_body`; divergence 2.251, ch04). Risen, raid and spawned bodies are not covered (TCK-20261130-A-RISEN-RAID-OR-SPAWNED-BODY-WAITS-FOR-ITS-FIRST-DECISION).
 
 ## 4. Work Boundaries & Ordering
 Execution is organized into ranked buckets. Work in a higher bucket must be selected/ordered before a lower bucket.

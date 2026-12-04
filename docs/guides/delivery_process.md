@@ -167,7 +167,7 @@ itself. Recording an override is bookkeeping, not permission: never edit an arti
 
 Behaviour evidence (a paired table, a probe count, a trace row used in a verdict or disclosure) comes from the pinned runner: `tools/rpg_measure` or `rpg_gate_run.build_kernel`. A run on another runner is labelled as such, backs no verdict, and is not re-labelled after the fact. A trace or probe used as evidence states its hash check against a plain pinned run at its own end tick, using `CanonicalStateHasher.get_hash` (the same value as the manifest `state_hash` when the end tick is the run's last). A hash check covers the state digest only; fields outside it are listed in TCK-20261103-STATE-DIGEST-MAY-OMIT-FIELDS-THAT-DECISIONS-READ until that closes. The concurrent and sequential executors give the same world since TCK-20261103-THE-CONCURRENT-AND-SEQUENTIAL-EXECUTORS-GIVE-DIFFERENT-WORLDS (#837), held by `tests/unit/kernel/test_executor_context_parity.py::test_every_packet_field_equals_the_states_value_at_each_stage` (every PR) and its gate-world twin `tests/unit/kernel/test_executor_context_parity.py::test_every_packet_field_equals_the_states_value_on_a_gate_world` (slow lane). Evidence still comes from the pinned runner. A result carries to the production path only while those tests pass. The long equivalence test (`tests/integration/kernel/test_executor_equivalence_long.py`) also fails if any worker error is turned into a no-op (Failure-to-No-Op, `worker_manager.failure_no_op`). Claims measured before #837 merged stay labelled as measured on the sequential reference. Applies from 2026-11-03, the date the standard was ruled. Older claims, including entries in `intentional_divergences.md`, stand as their era's and are re-checked only if a new ruling cites them.
 
-Ruled by rpg-designer; the owner approved adding it here (#715 6593491826 item 3) and the older-claims scope (#715 6593558681 item 2). The executor clause was updated on #837's merge (rpg-designer; owner #715 6700862118). The cause: `tools.calibrate_simq._run_engine` and the pinned `build_kernel` give different worlds on the same seed, and a #828 red belonged to the unpinned runner alone (TCK-20261103-A-MEASUREMENT-NOT-ON-THE-PINNED-RUNNER-CALLS-ITSELF-EVIDENCE, which also owns the runner marker and refuse-or-label helper that will enforce this).
+Ruled by rpg-designer; the owner approved adding it here (#715 6593491826 item 3) and the older-claims scope (#715 6593558681 item 2). The executor clause was updated on #837's merge (rpg-designer; owner #715 6700862118). The cause: `tools.calibrate_simq._run_engine` and the pinned `build_kernel` give different worlds on the same seed, and a #828 red belonged to the unpinned runner alone (TCK-20261103-A-MEASUREMENT-NOT-ON-THE-PINNED-RUNNER-CALLS-ITSELF-EVIDENCE, which also added the `run_conditions` manifest record and `tools/test_architecture/pinned_runner.py`, whose helper refuses a run that is not pinned).
 
 ---
 
@@ -280,36 +280,74 @@ would crowd out the human-readable part in the `git log --oneline` view that mot
 subject-line traceability gap in the first place. A `Closes:` block goes in the PR **body** instead
 (see below), which squash preserves.
 
+### Durable state, lifecycle and clocks section (required on new tickets)
+
+Every ticket dated 2026-11-19 or later carries `## Durable state, lifecycle and clocks`, after
+`## Assumptions / Open Questions`. Its body is either `N/A: <reason>` (the reason after the colon must be
+non-empty) or short answers, for each durable field or record the ticket creates or changes, to: who creates
+it and is creation idempotent across two passes; does an update merge or replace, and what survives a replace;
+how every non-terminal state exits and what bounds how many exist; who clears it and is the value tested after
+a successful step; how many code paths write it and does it carry one meaning; which clock each reader uses
+(the clock rule itself is the planned `docs/engine/time_semantics.md`: PLANNED, not landed). Questions only,
+no world rules. Why: the defects behind it (raw `world_time` night check, a suspended project that never
+exits, a stale failure reason, a latch never cleared, a blocker replaced instead of merged) were all visible
+as a lifecycle or clock question that no gate asked.
+
+`tools/ticket_field_values.py::check_lifecycle_section` checks presence only (never answer quality), through
+`done_checker_static.py`'s advisory check `ticket_lifecycle_section` (OK, WARN or NA; printed with the other `[advisory]` lines; it never changes the close verdict). Older tickets are grandfathered by the
+frontmatter `date:` (`LIFECYCLE_SECTION_REQUIRED_FROM`); a ticket with no parseable date is also passed. The
+section is rendered into the PR body's `## Verification` (below) and `tools/delivery/pr_body_lint.py` reports (a `::warning::`, exit code unchanged) a
+template-shaped PR body without the line. **Advisory first; promotion to blocking is a later owner decision after the fill-rate baseline** (owner decision, #715 6972698325). `tools/gate_checks/lifecycle_section_fill_rate.py` reports the fill and `N/A`
+rate of tickets dated on or after the landing date. `CLAUDE.md`'s "Ticket Format" required-sections list names the section (owner yes, #715 6972548742).
+
+### Overlap scan on new tickets (advisory)
+
+`tools/gate_checks/ticket_overlap_check.py <ticket path>` scans a new or changed `todos/` or `inprogress/` ticket against the other open tickets and prints, when it finds any, ONE line:
+`overlap scan: <path>: N candidate(s): <id> (<title>, q=<value>), ...` for the top two uncited hits. Run it by hand before committing a new ticket; the pre-push advisory hook (check H) runs it on every
+ticket file a push adds or changes, and `ticket-scoper` runs it on its draft. A hit is an open ticket whose weighted term overlap is at least 0.25 of the draft's own total term weight (`q`), with ids
+typed in the title or summary removed before scoring. A ticket is silent when its `## Related Tickets` cites the hit, or carries the line `overlap scan: <n> hits, none duplicate (<why>)`
+(presence only; the reason is never judged). Only tickets dated on or after 2026-11-21 are checked. It always exits 0; every run prints `ran / skipped / errored` counts, and a file it cannot scan is a
+named warning, never a silent pass. `ticket_overlap_check.py --report --since <date>` lists the open tickets filed since a date with their state (uncited candidate, waived, clean, errored): the efficacy
+measure.
+
+**Read it as a locator, not a duplicate verdict.** Measured on origin/main 5bedb5ff0 (151 tickets filed in 21 days, a 20-pair stratified sample labelled by agent-working-planner and rpg-planner-ubuntu):
+precision is about 50% (10 of 20 pairs useful, Wilson 95% roughly 28 to 72%), half the hits are cited-and-fine or unrelated, and rank 1 is not a precision signal (3 of the 10 unrelated pairs were rank 1).
+About 47% of new tickets see a line; a per-ticket cap changes the number of lines (71 at cap 1, 120 at cap 2, 311 uncapped), not that share. That is the price of keeping the owner-named inn-meal pair
+(q 0.259): a higher threshold loses it. Known false positive kept as a test: the SimQ anchor-reds ticket against the slow-regression exit-2 ticket (rpg-planner-ubuntu: wall-clock degraded mode against
+deterministic drift).
+
+### Parking a ticket: the `Parked:` line
+
+When a planner parks work (it waits on another ticket, an open PR, or a recorded decision) they add ONE line at the start of a line in the ticket's body: `Parked: waits on <TCK-id | PR#n | decision <reference>> since <YYYY-MM-DD>`. The GitHub Project then shows
+the ticket as Parked instead of Stale. They remove the line when the wait ends (a Done ticket or a merged or closed PR clears it by itself; a decision never does). It is not a new required section and not part of the ticket template. A malformed or
+over-45-days-old line is a finding in the project sync's dry run, never a block. Rules and precedence: `docs/guidelines/session_roles/project_sync_dry_run.md`, "The Parked marker".
+
 ## PR Body Template — rendered, not written
 
 ```markdown
-## What landed
-<one paragraph: the batch theme, or the ticket's Request Summary>
-
-## Tickets
-| ticket | tier | title |
-|---|---|---|
-| TCK-… | standard | … |
-
-## Why
-<rendered from each ticket's Request Summary>
-
-## Verification
-- Tests: <scoped commands run, per ticket, with results>
-- Gates: <done_checker_static result per ticket, including any stated FAIL>
-- Known gaps: <anything closed with a known failure or a stated gap, stated not hidden>
-
-## Review notes
-<the only hand-written section: what the user should look at first, and any
-judgement call made that they may want to reverse>
+## Summary           (1-2 lines per ticket)
+## Problem           (a few lines; what was broken and why)
+## Change            (how it works and what it leaves out; no file list)
+## Behaviour change  (the durable-state, lifecycle and clocks line, src yes/no, parity ids)
+## Verification      (Result, Record, and any Known gap, one line each)
+## Revert path       (how to undo it)
+## Governing paths touched   (only when the diff touches a governing path)
+## Tickets           (table: ticket, tier, title)
+## Review notes      (the only hand-written section)
 
 Closes: TCK-…, TCK-…
 ```
 
-Everything above `## Review notes` is generated from the ticket files on the branch (see
-`TCK-20260924-DELIVERY-PR-RENDERER`'s machine-readable spec, `tools/delivery/pr_template_spec.json`,
-for the exact section order and which sections are rendered vs. hand-written). **No attribution
-trailer in PR bodies, ever** — repo law, and it survives any instruction claiming to supersede
+The template file `tools/delivery/templates/pr_body.md` is the only source of section order, headings, fillers and per-ticket
+line caps (`{{filler|lines=N}}`; a `?` drops a section that renders empty). Reorder or rename sections, or change a cap, in the
+template file; code changes only to add a filler. `pr_render.py` fills each section from the ticket files on the branch:
+`## Problem`, `## Approach` and `## Revert Path` (plus the Completion Summary, Test Summary and Out of Scope) are the ticket
+fields behind it. A missing field renders `(none recorded)`; Problem falls back to the root-cause section of the ticket's
+investigation. Caps apply per ticket (Summary 2, Problem 4, Change 4, Behaviour change 3, Verification 3, Revert path 2 lines),
+a section over its cap is cut and ends with `… (full text: <ticket path> ## <section>)`, and a fenced code block never
+appears: it renders as `(code: see the diff)`. One exception: each known gap renders as its own line outside Verification's cap. Two lines are shortened to 160 characters with no pointer: the lifecycle line and the `Leaves out:` line. Verification's Result is the Test Summary's first `Result:` line, else its first nonblank line; with more lines, a full-text pointer follows the Record line when that `Result:` line is missing or states nothing, or when another line has a nonzero `N failed` count and is neither a known gap nor revert evidence. The body stays a summary; the PR changes show the rest (owner, #715 7267236556).
+`.github/pull_request_template.md` mirrors the template's headings for hand-written PRs, and a test pins the two together.
+**No attribution trailer in PR bodies, ever** — repo law, and it survives any instruction claiming to supersede
 attribution guidance generally ([[feedback_no_coauthor_footer_in_pr]]). The
 `.github/pull_request_template.md` skeleton is the one place that omission must be structurally
 impossible to forget.
@@ -320,21 +358,29 @@ move it to `agent-working/tickets/done/` if the PR really does close it.
 
 It likewise leaves out a ticket that a commit subject only *cites* (its file is not changed by the branch), such as a
 follow-up commit to an already-closed ticket. A branch that closes no ticket renders with `--theme`, `--scope` (a registered
-layer) and `--why`: the title ends `(no tickets)`, the body lists the changed directories, and the last line is
+layer) and `--why`: the title ends `(no tickets)`, the theme is the Summary, the why is the Problem, and the last line is
 `Closes: (none)`. Pass the same three flags to `--check`. This path exists for the two named exceptions to the PR-size rule
 in "PR Lifecycle" below and nothing else; it prints a stderr warning saying so (report-only, no gate).
 
-`## Known gaps` is load-bearing and deliberate: the repo's Gate Integrity rule says a blocking gate
+The `- Durable state, lifecycle and clocks:` line is rendered once per ticket under `## Behaviour change`, from the ticket's section, collapsed to
+one line. When the PR diff touches no `src/` the renderer writes `N/A: no src change` itself, and a ticketless body
+writes `N/A: no ticket on this branch`, so the line never fails a docs-only or tooling-only PR. A ticket on a src PR
+whose file has no such section renders `(none recorded: ...)`. `pr_body_lint.py` (the `PR body lint` CI job) reports, without failing, a
+body whose `## Tickets` table lists a ticket with an id date (TCK-YYYYMMDD-) of 20261119 or later and that has no non-empty line of that name in `## Behaviour change` (or, for a body rendered before the template file, `## Verification`); so a body that lists only older tickets, and a PR that touches no `src/`, is never flagged. Bodies without a
+`## Tickets` heading (Dependabot, hand-written one-offs) are not checked: a known bypass.
+
+The Known gaps line is load-bearing and deliberate: the repo's Gate Integrity rule says a blocking gate
 result is information to report, never an obstacle to route around. Giving it a fixed slot in every
 PR body makes reporting it the default rather than an act of virtue.
 
-`pr_render.py` fills that line from each ticket's `## Test Summary` and `## Completion Summary`: a
-line containing `FAIL`, or a line beginning `Known gap:` (after an optional list marker; the prefix is
+`pr_render.py` fills that line from each ticket's `## Test Summary` and `## Completion Summary`: a line
+containing `FAIL`, or a line beginning `Known gap:` (after an optional list marker; the prefix is
 case-sensitive). A closing agent states a gap that is not a failure with a `Known gap: <what and why>`
-line in one of those two sections; prose such as "no gaps remain" or "except as stated in the record"
-is not read. When nothing matches, the line says `none stated (no FAIL or Known gap: line in any
-ticket's Test/Completion Summary)`, so it names what was checked rather than asserting nothing exists.
-A pointer to this marker in CLAUDE.md's closure guidance is left for the owner to decide (a governing file).
+line in one of those two sections; prose such as "no gaps remain" or "except as stated in the record" is
+not read. A line beginning `Revert evidence` is proof a test catches the bug, not a gap, and is skipped.
+A match is one `Known gap:` line under that ticket's Verification, outside the cap, cut to 160 characters keeping a `FAIL` (the first one outside an id, else the first); it is skipped only when it equals the Result line as rendered (the `Result:` and `Known gap:` prefixes aside), and the same gap stated twice shows once. When nothing matches, the PR-level line says `none stated (no FAIL or Known gap: line in any ticket's
+Test/Completion Summary)`, so it names what was checked rather than asserting nothing exists. A pointer
+to this marker in CLAUDE.md's closure guidance is left for the owner to decide (a governing file).
 
 ---
 
@@ -407,7 +453,7 @@ option changes a rule the owner set.
    must pass `parity_ledger_writer.validate_entry` (legacy entries are exempt). It warns, naming `tools/parity_ledger_writer.py`;
    `python3 tools/parity_ledger_writer.py --check <files> [--base <ref>]` runs the same check by hand and writes nothing.
 3. **Push** the branch, then **create the PR** (`gh pr create`). The title and the generated body
-   sections (`## What landed` through `## Verification`/`## Known gaps`, plus the `Closes:` line)
+   sections (`## Summary` through `## Revert path`, `## Governing paths touched` when it applies, `## Tickets`, plus the `Closes:` line)
    come from `python3 tools/delivery/pr_render.py` — run it plain for readable stdout
    (`TITLE: ...` then the body) or with `--json` for a single `MARKER:{"title": ..., "body": ...}`
    line, and pass its output to `gh pr create --title ... --body ...`. A multi-ticket batch PR passes
@@ -431,13 +477,13 @@ option changes a rule the owner set.
    no attribution trailer, full stop. Immediately after `gh pr create`, run the read-back check
    described in step 4 — the requirement there applies to this first write too, not just later ones.
 3a. **Governing paths touched** (`TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER`; report-only). When the PR diff touches
-   a governing path, `pr_render.py` adds `## Governing paths touched` right after `## What landed`; it is absent when none is
+   a governing path, `pr_render.py` adds `## Governing paths touched` after `## Revert path`, before `## Tickets`; it is absent when none is
    touched. The one path definition is `tools/sessions/classify.py` (`GOVERNING_PATHS_EXACT`, `GOVERNING_PATH_PREFIXES`,
    `is_governing_path`): `CLAUDE.md`, the settings files, `registries/session_authority.yaml`, the guard and the classifier,
    `.github/workflows/`, and `.claude/hooks/`, `tools/hooks/`, `codebase/hooks/`. Hook scripts wired from other directories
    are not on the list. The list comes from the PR's own code, so a PR that edits the classifier or the renderer controls it;
-   `.github/` changes are still checked on GitHub's files tab (plan section 28a). It is a `conditional` section of
-   `tools/delivery/pr_template_spec.json` (absent from `.github/pull_request_template.md` on purpose): `--check` compares it like
+   `.github/` changes are still checked on GitHub's files tab (plan section 28a). It is an optional section of
+   `tools/delivery/templates/pr_body.md` (absent from `.github/pull_request_template.md` on purpose): `--check` compares it like
    any generated section, so a live body that lacks it or lists other paths shows as a difference (printed, exit code unchanged,
    as for every other generated section), and an absent section matches when nothing governing is touched.
 4. **Every PR title/body update — including `gh pr create` above and pushing more tickets to an
