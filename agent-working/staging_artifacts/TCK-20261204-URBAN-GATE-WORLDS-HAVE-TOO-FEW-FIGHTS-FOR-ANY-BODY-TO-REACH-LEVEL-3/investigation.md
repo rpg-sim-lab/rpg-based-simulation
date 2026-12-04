@@ -101,6 +101,28 @@ Sources: tabulation.out 3b6d4e5b and breadth_info.out 83b7536e (i1), plus rpg-de
   - The caravan guards (ids 20 and 21, spawned on bandit_road) are gone at t5 in 14 of 15 cells across all three worlds.
   - Filed by rpg-planner as TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION. Divergence 2.30 calls that hazard drain slow attrition.
 
+## Step B result (EXECUTED)
+- **Runs:**
+  - Spy: kit 5ab33c28e, file ca1911c3, chain 6d7af058; S9 #1045 7405868033. Run on a fresh archive of af27dfe22, whose src and data equal i1's 8ffc250c2 (lead-verified).
+  - Reader: kit 4e9ba16f0, file b4d34906; S9 #1045 7407632539. Output /mnt/data2/rpg-measure/urbanfights/spy_read.out, sha256 b1fe04a1739a76eb3c2498e6274c7976c7c522e74121969842c4f7a68ecadab0.
+- **Determinism guard:** every bandit's blow ticks and gone tick equal i1's, in both cells (`i1_guard_all_match=True`).
+- **H2 resolves to separation, not a block.**
+  - **s43 bandit 14:** after its fight (t66-t83) it sits at about (70, 50) on bandit_road from t250 to about t4250, task ENTITY_ACT with no target. The nearest town_council, hero_guild or merchant_league body is 44-72 tiles away. From about t4500 it drifts into trading_hometown, still about 34 tiles from anyone.
+  - **s45 bandit 15:** the same; after t85 it sits at (70, 50) to the end. Its nearest body is 44-70 tiles away.
+  - In both cases no body is within 20 tiles in any sample after about t250.
+- **Permission never blocked a fight.**
+  - In every sample with a body within 20 tiles, the pair permission (`attack_allowed`) held.
+  - The legality refusals were OUT_OF_RANGE and INSUFFICIENT_READINESS, the normal ones between blows.
+- **The bandits that died walked into hometown.** The town converged on them there (nearest town_council 1 tile), and they died at t150-t1513.
+- **Cause (AC1):**
+  - Urban's hostile pool is 4 bandits, and nothing replaces them (H1).
+  - The bandits that enter hometown die there by about t600.
+  - A bandit that stays on bandit_road is never met again: no town body travels or patrols that stretch, and the bandit holds no target-seeking goal there (H2 as separation).
+  - Nothing in perception, legality or permission blocks a fight.
+- **Related mechanics (search_docs, INSPECTED):**
+  - The global tick-cadence raid was retired (divergence 2.64).
+  - Camp-based raids exist (docs/world/raid_boss_camp_contract.md); urban has no camp.
+
 ## Not yet known
 - Why the 3 active fighters died (bandit blows or another cause). The JSON has blows per body; the kill attribution is in `xp.KILL_REWARD` of the killer.
 - Whether a bandit that is still alive simply stays on bandit_road, out of everyone's reach.
