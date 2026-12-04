@@ -8046,6 +8046,21 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF.md
+  ticket_id: TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF
+  title: 'Take Dependabot #1038''s five compose image bumps by hand, with the redis
+    and exporter comments updated and a short live proof run'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - compose.yaml
+  - tools/loadtest/stack_guard.sh
+  artifact_files: []
+  tags:
+  - platform
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE
   title: 'The cross-session guide names #715 as the approvals log, which is full;
@@ -8148,21 +8163,6 @@
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/plan.md
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/test_plan.md
   tags: []
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF.md
-  ticket_id: TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF
-  title: 'Take Dependabot #1038''s five compose image bumps by hand, with the redis
-    and exporter comments updated and a short live proof run'
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-04'
-  related_code_areas:
-  - compose.yaml
-  - tools/loadtest/stack_guard.sh
-  artifact_files: []
-  tags:
-  - platform
-  - observability
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
   ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS

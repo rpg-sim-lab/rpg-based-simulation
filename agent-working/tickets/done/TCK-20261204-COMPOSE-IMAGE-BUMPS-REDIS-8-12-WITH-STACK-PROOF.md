@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: platform
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF
-phase: open
+phase: done
 date: 2026-12-04
 tags: [platform, observability]
 ---
@@ -15,7 +15,7 @@ tags: [platform, observability]
 Take Dependabot #1038's five compose image bumps by hand, with the redis and exporter comments updated and a short live proof run
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -319,3 +319,9 @@ Both confirmed by platform-planner 2026-12-04.
 - `agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/`: `run-plan/` scripts and `run-2026-12-04/` evidence.
 
 ## Completion Summary
+Done 2026-12-04. The five #1038 image bumps are in compose.yaml with verified index digests and updated comments, and one
+15-minute live run on ubuntu proved them together: all seven checks green, no mem_limit change, stack_guard never
+triggered (record docs/runbooks/records/2026-12-04-compose-image-bumps.md). Supersedes Dependabot #1038, which closes
+when this PR merges (user). Left open, stated in the record: no 8.12 -> 8.10.x read-back was tried; the revert goes to
+8.10.4 or later with the pre-run copy of platform_redis_data. Watch items as on 11-11: alloy 90 % and grafana 85 % of
+their limits on anon + active_file.
