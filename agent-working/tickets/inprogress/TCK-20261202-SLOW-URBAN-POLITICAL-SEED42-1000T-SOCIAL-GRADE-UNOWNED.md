@@ -77,6 +77,13 @@ No code.
 ## Implementation Notes
 - 2026-12-04, rpg-implementer-ubuntu-2, branch `rpg-ubuntu-social-score-breakdown` from origin/main 183db2e9c. Dispatch: rpg-planner-ubuntu under owner #1045 7417082241 item (2), FIRST STEP ONLY (owner 7410894649 B5): a per-rule SOCIAL score breakdown for urban_political s42 1000t, arm A 6021160c4 (main before #1061 fight XP) vs arm B 183db2e9c. Investigation only: no src/test/anchor/known-entry change. rpg-designer-ubuntu pairs on the read. Plan: staging plan.md. No run without lead's S9 GO on #1045.
 
+- 2026-12-04, step 1 done (no close: step 1 only). Kit 07cc069b5 + the checker fix 99e83cfb6 (kit_preflight (f) `names_a_script`). Runs: R0 VOID (seal 470bb1fc, a check-(f) false positive on `paired\.py`); R0b OK (seal 5bb18f54); R1 OK (GO #1045 7418012548, seal ef73c43c). Both recorded values were reproduced exactly (A 42.108, B 31.599).
+- Joint reading (with rpg-designer-ubuntu, sent to rpg-planner-ubuntu): the SOCIAL drop is the normaliser, not a social loss. Both arms grade S, and only the numeric comparison with the anchor 51.887 fails. B earns +7.7% raw (31599 vs 29349) and runs to t1000 (D 1000). A's activity ends at t697 (D 697). By design (TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY), D ignores silence after a pillar's last event, so A's early stop raises its value (29.349 over the whole run). Whether SOCIAL needs another denominator is the SimQ owner's question. No anchor or test change proposed.
+  (a) B is behind t200-t499 and ahead from t500. (b) The only negatives are expired offers, A -171 / B -158; the one-shot penalties and broken contracts are 0 in both. (c) One seed, one run per arm.
+- Mechanism of A's stop: `phase.py:133` evaluates only entities with help needs, a group or an incoming offer. A's open contracts reach 0 by t699, with the last offer at t598 and the last completion and cooperation at t697. "Help needs empty" is inferred. Why A stops offering after t598 is open; a step 2 needs its own owner route and GO.
+- SOLO finding (mine; the designer confirmed it): 78% of cooperation events are SOLO decisions, each scored +4 as "help accepted". It is the same share in both arms, so it doesn't explain the drop. For the SimQ owner.
+- Detail and evidence sha256s: staging investigation.md sections 6-7.
+
 ## Test Summary
 
 ## Files Changed

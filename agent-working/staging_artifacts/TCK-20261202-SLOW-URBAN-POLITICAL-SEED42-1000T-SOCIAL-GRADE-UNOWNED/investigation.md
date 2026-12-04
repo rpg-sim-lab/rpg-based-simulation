@@ -102,4 +102,14 @@ The table answers which. Neither is assumed.
 - Joint reading (with rpg-designer-ubuntu), sent to rpg-planner-ubuntu: the SOCIAL drop is the normaliser, not a social loss. Both arms grade S. B earns +7.7% raw and runs to t1000. By design (TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY) D ignores silence after a pillar's last event, so A's stop at t697 raises its value (it would be 29.349 over the whole run). Whether SOCIAL needs another denominator is the SimQ owner's question. No anchor or test change proposed.
 - Mechanism of A's stop: `src/domains/cooperation/phase.py:133` evaluates an entity only if it has help needs, a group or a pending incoming offer. A's contracts close (last offer t598, last completion t697) and none reopen. "Help needs empty" is inferred, not logged.
 - Open: why A stops offering after t598 (untested hypothesis: expected pay = 10 x level, appraisal.py:140; plus A's 96 decision_divergence_detected rows in t600-697). That would need its own record set and GO.
-- Added by me after the joint read: 78% of cooperation_event rows are SOLO decisions (A 5056/6447, B 5129/6682), and each scores +4 `cooperation_active` whatever the decision. For the SimQ owner.
+- SOLO finding (mine, added after the joint read; the designer has since read it and confirmed it on main): 78% of cooperation_event rows are SOLO decisions (A 5056/6447, B 5129/6682). `phase.py:203-210` writes `last_cooperation_decision` for every evaluated entity whatever posture it chose; `event_shapers.py:821-829` emits cooperation_event with `payload.decision`; `scorers/social.py` gives +4 `cooperation_active` to every one, with the reason "cooperation event (joint task or help accepted)", which is wrong for SOLO and DEFER_NO_PARTNER. The designer's nuances:
+  - A SOLO decision is still social engagement weighed and declined, since an entity is evaluated only with help needs, a group or an incoming offer. The defect is the +4 "help accepted" on a decision to go alone, not that the event exists. How to weight postures is for the SimQ owner.
+  - It does not change the A-vs-B reading: the SOLO share is the same in both arms (78% / 77%), so it inflates both raw scores alike and does not explain the drop.
+- Evidence in this staging dir (copies; the originals are under the sealed R1 out dir, seal ef73c43cd12ed5af595caa2c54ed30cdc4e22f69e8199b854235564c2920d60f, or were written read-only from it), sha256:
+  - `r1_breakdown.md` 0612cf1162d66e8db42322540934474bc6886fefd9ae5924221e37b20a9ca2d3
+  - `quiet_read.txt` 2fea057450bbb2494acb78da9344ac5e18acaf0505d5bbdd75d9b00f13b0667f
+  - `coop_link_read.txt` 5302377ecc80a0c09ca44140d0ab843253cd9c6c6b8d51c084d65526705dfb33
+  - `coop_decision_read.txt` a4ffea912dbfcb5a69076a19fe74b5bdd64b7ee3337283a115be7047b6692546
+  - `social_quiet_read.py.txt` 86d4294448a84ebfe6596c5a7ef42c9fab7b1924b4a5e7c266166e01960c173a
+  - `coop_link_read.py.txt` f09e9b0f5c61b21f7e26eb0277ac4144e8e15ed49e7110a14133d5e0ed6da35b
+  - `coop_decision_read.py.txt` 187a4b47f4df939f693ede0d6445be7d0fb4a59191a994b47c4d7cabd124f831
