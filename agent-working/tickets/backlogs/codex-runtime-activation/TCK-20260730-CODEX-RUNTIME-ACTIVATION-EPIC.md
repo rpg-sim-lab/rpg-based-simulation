@@ -33,7 +33,7 @@ tags: [ai, workflows, hooks, agent-monitoring, process-improvement]
 Controlled Codex runtime activation epic
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 epic
@@ -103,6 +103,7 @@ None yet.
   reviewing the five-ticket non-live capability chain (harness, transport, orchestration,
   entrypoint, hook command). This epic remains BLOCKED rather than closing as readiness-only;
   resumption requires a new explicit owner decision and the governed human prerequisites.
+- 2026-11-16, OD-6 (`docs/plans/agent_infrastructure/SDLC_DECISION_RECORD.md`; #715 6910853925): the Codex / provider-neutral track is kept and marked as legacy support. Whether that closes this epic is the owner's call and is not made here.
 
 ## Implementation Notes
 (pending — scope-only epic)

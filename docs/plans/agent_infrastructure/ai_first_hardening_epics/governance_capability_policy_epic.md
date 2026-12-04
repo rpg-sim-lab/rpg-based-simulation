@@ -9,8 +9,9 @@ tags: [ai, governance, security, agent-monitoring]
 
 # Epic Plan — Governance & Capability Policy
 
-**Tracking ticket**: not yet created (planning stage — detail plan and milestones only, per direct
-instruction; no `create-tickets` pass has run against this doc).
+**Tracking ticket**: no single epic ticket. Done tickets carry the work named below: `TCK-20260904-AGENT-TOOL-USAGE-BASELINE`,
+`TCK-20260904-AGENT-TOOLS-FRONTMATTER-WAVE`, `TCK-20260911-AGENT-TOOLS-FRONTMATTER-WAVE-2`, `TCK-20260904-CAPABILITY-ENVELOPE-BASELINE`
+and `TCK-20260904-BASH-SECRET-SCAN-HOOK`.
 **Source**: `AI_FIRST_ENGINEERING_NEXT_EVOLUTION_PROPOSAL` Rev.3 (READY TO FREEZE, 2026-09-04),
 Bucket A / Horizon 0, inventory rows "Per-agent least-privilege tools: frontmatter", "Bash
 secret-exposure advisory hook", "Versioned capability-envelope baseline for settings.local.json".
