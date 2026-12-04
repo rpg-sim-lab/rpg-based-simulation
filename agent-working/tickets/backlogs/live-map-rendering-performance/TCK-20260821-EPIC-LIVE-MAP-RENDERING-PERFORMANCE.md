@@ -15,7 +15,7 @@ tags: [architecture, performance]
 Chunked terrain caching + two-bucket layered entity rendering for the live map, at real scale — gated on M1
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 epic
@@ -106,6 +106,7 @@ None.
   as nearby chunks arrive rather than waiting for the whole visible area. Not scoped here, just flagged so
   the connection isn't lost — M1's phased state machine is deliberately generic enough to accommodate a
   finer-grained "loading progress" state later without redesigning it now.
+- BLOCKED (2026-12-01): parked by the owner on 2026-10-14; see `PARKED.md` in this folder.
 
 ## Implementation Notes
 

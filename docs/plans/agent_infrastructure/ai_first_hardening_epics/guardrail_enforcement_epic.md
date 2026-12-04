@@ -9,8 +9,8 @@ tags: [ai, hooks, security, agent-monitoring]
 
 # Epic Plan — Guardrail Enforcement
 
-**Tracking ticket**: not yet created (planning stage — detail plan and milestones only, per direct
-instruction; no `create-tickets` pass has run against this doc).
+**Tracking ticket**: no single epic ticket. Done tickets carry the work named below: `TCK-20260817-ARCHITECTURE-BOUNDARY-HARDENING-EPIC`
+(M1), `TCK-20260904-DOC-COVERAGE-REVERSE-CHECK` (M2) and `TCK-20260904-TEST-SCOPER-HANG-GUARD` (M3).
 **Source**: `AI_FIRST_ENGINEERING_NEXT_EVOLUTION_PROPOSAL` Rev.3 (READY TO FREEZE, 2026-09-04),
 Bucket A / Horizon 0, inventory rows "AST-based import-boundary enforcement" and "Convert 2
 proven-failing prose rules to hooks".

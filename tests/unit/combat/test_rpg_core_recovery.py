@@ -36,8 +36,8 @@ def test_combat_progression_rewards():
     # Verify Hero (ID 1) rewards
     hero = new_state.entities[1]
     assert hero.inventory.gold == 0  # a kill mints no coin (EXCH-02, decision 38)
-    # Kill XP (levelling step 2, owner #1045 7374417532 E1; step 3 interim 50): 50 x level 1/1 x power band small/medium (1/1.5) = 33.3, rounded half up.
-    assert hero.identity.evolution_points == 33
+    # Kill XP (levelling step 2, owner #1045 7374417532 E1; fight-XP shape value 8, owner #1045 7407486804): 8 x level 1/1 x power band small/medium (1/1.5) = 5.3, rounded half up.
+    assert hero.identity.evolution_points == 5
     
     # Verify Monster (ID 2) state
     monster = new_state.entities[2]
@@ -294,10 +294,10 @@ def test_quest_lifecycle():
 
     assert updated_quest.quest_status == QuestStatus.REWARDED
 
-    # Quest XP 100 + combat XP 50 (kill_xp_bonus 50, levelling step 3 interim) = 150.
-    # Level 1 -> 2 costs 100, so 50 remains.
+    # Quest XP 100 + combat XP 8 (kill_xp_bonus 8, fight-XP shape values, owner #1045 7407486804) = 108.
+    # Level 1 -> 2 costs 100, so 8 remains.
     assert new_hero.identity.evolution_level == 2
-    assert new_hero.identity.evolution_points == 50
+    assert new_hero.identity.evolution_points == 8
 
     # A kill mints no coin and the quest's 50 gold comes out of a treasury (EXCH-02, decisions 38 and 58). This world funds none, so the
     # reward is OWED: the hero holds no coin and a debt of 50 stands in its name.

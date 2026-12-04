@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
@@ -8,6 +8,8 @@ tags: [ai, agent-monitoring]
 ---
 
 # Experiment Specification — Agent Evaluation Foundation
+
+> **Historical (2026-12-01).** Run by `TCK-20260907-FILTERED-REPLAY-EVAL-PILOT`: all 3 exit criteria met, no kill criterion fired, decision recorded under "Decision" below.
 
 **Tracking ticket**: none — Bucket-B items never convert directly to production implementation
 tickets. Per the freeze verdict's handoff boundary, this is the correct deliverable shape for this

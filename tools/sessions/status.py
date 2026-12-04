@@ -289,7 +289,10 @@ def render(infos: list[WorktreeInfo], seats: list[SeatInfo], warn: list[str], no
 
 
 def collect(root: Path, volume: VolumeReader = disk_usage_of, pr_reader: Callable[[str | None, Path], str] = open_pr,
-            size_reader: SizeReader = tree_size, now: float | None = None) -> str:
+            size_reader: SizeReader = tree_size, now: float | None = None,
+            entries: Callable[[dict], bool] | None = None) -> str:
+    """`entries` keeps only the `git worktree list` entries it returns true for; None (the CLI) inspects every one.
+    The real-repository test passes it so its time does not grow with the host's worktree count."""
     roster = load_roster(root)
     main = main_checkout(root)
     now = time.time() if now is None else now
@@ -297,7 +300,8 @@ def collect(root: Path, volume: VolumeReader = disk_usage_of, pr_reader: Callabl
         state_root = st.state_root(root)
     except st.StateError:
         state_root = root / ".git" / "session-roles-unavailable"
-    infos = [inspect_worktree(e, main, pr_reader, size_reader) for e in worktree_entries(root) if e.get("worktree")]
+    infos = [inspect_worktree(e, main, pr_reader, size_reader) for e in worktree_entries(root)
+             if e.get("worktree") and (entries is None or entries(e))]
     seats = seat_infos(roster, state_root)
     return render(
         infos, seats, disk_warning(infos, main, volume), flags(roster, seats, infos, main, state_root),

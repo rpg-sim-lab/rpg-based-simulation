@@ -16,7 +16,7 @@ Thin HUD foundation — two-tier tokens, minimal layout wrapper, durable selecti
 measurement — before the M2 vertical slice (M1 of `docs/plans/hud_delivery_roadmap.md`, revised)
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 epic
@@ -145,6 +145,7 @@ None.
 - The exact 3-5 representative baseline tasks are not chosen here — pick them from what this project's own
   simulation actually surfaces as meaningful (factions, quests, calamities, economy, entity anomalies),
   not invented in the abstract.
+- BLOCKED (2026-12-01): parked by the owner on 2026-10-14; see `PARKED.md` in this folder.
 
 ## Implementation Notes
 

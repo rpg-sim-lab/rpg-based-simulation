@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P2
 audience: agent
@@ -9,6 +9,8 @@ tags: [delivery, ai, process-improvement]
 ---
 
 # GitHub Delivery Process — epic plan
+
+> **Historical (2026-12-01).** All six child tickets, the follow-up hotfix `TCK-20260924-DELIVERY-STATUS-TOOL-WORKFLOW-SCOPE` and the separate `TCK-20260924-WORKFLOW-AGENT-LITERAL-VOCABULARY-CHECK` are in `agent-working/tickets/done/`; the epic folder is `agent-working/tickets/done/github-delivery-process/`, so the `todos/` paths below are stale. The epic's Completion Summary records the pre-epic cost baseline and no "after" number.
 
 **Status: approved 2026-09-24. All seven open decisions resolved (see §7). Tickets created — the epic
 folder is `agent-working/tickets/todos/github-delivery-process/` with `SEQUENCE.md`, one epic-tier parent and six
