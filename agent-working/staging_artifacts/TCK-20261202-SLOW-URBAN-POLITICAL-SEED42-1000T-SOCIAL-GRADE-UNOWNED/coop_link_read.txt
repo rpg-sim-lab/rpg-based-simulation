@@ -1,0 +1,16 @@
+===== A
+coop payload keys: [(('decision', 'entity_id'), 6447)]
+coop source_system/category: [(('event_shapers', 'social'), 6447)]
+sample coop: {"event_id": "2c82d3feee434817b4d875a082cba36a", "run_id": "urban_political_42_1000_79647_b084c60d", "tick": 292, "entity_id": 9, "event_type": "cooperation_event", "event_category": "social", "severity": "INFO", "source_system": "event_shapers", "message": "", "payload": {"entity_id": 9, "decision": "SOLO"}, "related_entity_ids": []}
+contract_offer_created payload keys: [(('contract_id',), 378)]
+contract_offer_accepted payload keys: [(('contract_id',), 207)]
+contract_completed payload keys: [(('contract_id',), 207)]
+open contracts (accepted - completed - lapsed) at tick: [(99, 46), (199, 27), (299, 69), (399, 43), (499, 12), (599, 10), (699, 0), (799, 0), (899, 0), (999, 0), (1099, 0)]
+===== B
+coop payload keys: [(('decision', 'entity_id'), 6682)]
+coop source_system/category: [(('event_shapers', 'social'), 6682)]
+sample coop: {"event_id": "f891fd69c20a462794b12e77f7816cfb", "run_id": "urban_political_42_1000_80152_6bb2e0fb", "tick": 310, "entity_id": 2, "event_type": "cooperation_event", "event_category": "social", "severity": "INFO", "source_system": "event_shapers", "message": "", "payload": {"entity_id": 2, "decision": "DEFER_NO_PARTNER"}, "related_entity_ids": []}
+contract_offer_created payload keys: [(('contract_id',), 448)]
+contract_offer_accepted payload keys: [(('contract_id',), 290)]
+contract_completed payload keys: [(('contract_id',), 274)]
+open contracts (accepted - completed - lapsed) at tick: [(99, 46), (199, 27), (299, 44), (399, 7), (499, 34), (599, 35), (699, 15), (799, 25), (899, 40), (999, 17), (1099, 16)]

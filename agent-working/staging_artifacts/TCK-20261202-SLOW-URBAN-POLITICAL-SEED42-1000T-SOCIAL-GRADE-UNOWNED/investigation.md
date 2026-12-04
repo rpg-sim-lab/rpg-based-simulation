@@ -63,6 +63,7 @@ Read-only so far: nothing has run. Everything below is from reading code and rec
   - `git diff e12635d26 6021160c4 -- src data config tools/calibrate_simq.py` is empty, and e12635d26 is an ancestor of A.
   - `git diff 36b66b4f6 183db2e9c -- src data config tools/calibrate_simq.py` is empty (36b66b4f6 is a #1061 branch commit, fetched by full sha).
   - So, if the run is deterministic as audit_mode claims, **arm A must give exactly 42.108 and arm B exactly 31.599**. That is the positive control's target. Any gap is reported, not explained away.
+- Context, not a finding of ours (testing-planner via lead, relayed by rpg-planner-ubuntu 12-04): the slow test passed in slow run 47299646558 (12-04) at e12635d26, after 11 reds. e12635d26 equals arm A over src/data/config/calibrate_simq, so A is that green state. That fits 42.108 sitting just inside the 20% band (51.887 x 0.8 = 41.51), while B's 31.599 is outside it.
 - Contract counts already on record (fight-XP ticket Test Summary, same read): offers 378 to 448, accepted 207 to 290, completed 207 to 274, expired 171 to 158. Milestones and lapses are not stated.
 
 ## 4. Arithmetic the table must settle (not a verdict)
@@ -91,3 +92,14 @@ The table answers which. Neither is assumed.
   - the existing cases are unchanged.
   The file plus the kit test: 35 passed, 1 skipped (the pre-existing skip). Negative control: the old logic gives `['.py', 'step_probe.py']` on the first launcher text, a FAIL. The change rides in this ticket's PR.
 - R0 stays VOID as sealed. The re-run is R0b under its own GO, in a fresh root `/data/vboxuser/social-score-breakdown-r0b`.
+
+## 7. R1: the two 1000-tick arms, and the joint reading
+
+- R1 ran once under GO #1045 7418012548 at 99e83cfb6. STATUS OK; tree checks EQUAL before and after; seal `/data/vboxuser/social-score-breakdown-r1/r1/out/SHA256SUMS`, sha256 ef73c43cd12ed5af595caa2c54ed30cdc4e22f69e8199b854235564c2920d60f (all 53 entries verify). Breakdown copy: `r1_breakdown.md`.
+- Positive control PASS on both arms. Expected values: A 42.107604 vs 42.108 PASS; B 31.599 vs 31.599 PASS.
+- Normaliser: raw A 29349 / B 31599; last SOCIAL tick A 697 / B 1000; D A 697 / B 1000.
+- Read-only follow-up reads of the sealed engine logs (outputs `quiet_read.txt`, `coop_link_read.txt`, `coop_decision_read.txt`; scripts kept as `*.py.txt`): A's world keeps running after t697 (14-16 active entities per bin, no deaths after the t300s in either arm). A's open contracts reach 0 by t699; B's never do.
+- Joint reading (with rpg-designer-ubuntu), sent to rpg-planner-ubuntu: the SOCIAL drop is the normaliser, not a social loss. Both arms grade S. B earns +7.7% raw and runs to t1000. By design (TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY) D ignores silence after a pillar's last event, so A's stop at t697 raises its value (it would be 29.349 over the whole run). Whether SOCIAL needs another denominator is the SimQ owner's question. No anchor or test change proposed.
+- Mechanism of A's stop: `src/domains/cooperation/phase.py:133` evaluates an entity only if it has help needs, a group or a pending incoming offer. A's contracts close (last offer t598, last completion t697) and none reopen. "Help needs empty" is inferred, not logged.
+- Open: why A stops offering after t598 (untested hypothesis: expected pay = 10 x level, appraisal.py:140; plus A's 96 decision_divergence_detected rows in t600-697). That would need its own record set and GO.
+- Added by me after the joint read: 78% of cooperation_event rows are SOLO decisions (A 5056/6447, B 5129/6682), and each scores +4 `cooperation_active` whatever the decision. For the SimQ owner.

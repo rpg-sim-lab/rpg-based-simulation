@@ -1,0 +1,27 @@
+import json, sys
+from collections import Counter, defaultdict
+SOCIAL = {"cooperation_event","group_joined","group_expelled","contract_offer_created","contract_offer_accepted","contract_milestone_completed","contract_completed","contract_lapsed","contract_expired_offer","reputation_delta","social_memory_created","grief_urgency_triggered","nemesis_relation_formed"}
+def load(p):
+    return [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+for label, path in zip("AB", sys.argv[1:3]):
+    ev = load(path)
+    bins = defaultdict(Counter); ents = defaultdict(set); last = {}
+    for e in ev:
+        b = (e["tick"] // 100) * 100; bins[b][e["event_type"]] += 1
+        if e.get("entity_id") is not None: ents[b].add(e["entity_id"])
+        last[e["event_type"]] = max(last.get(e["event_type"], 0), e["tick"])
+    print(f"===== ARM {label}: {len(ev)} events, last tick {max(e['tick'] for e in ev)}")
+    print("bin | all events | SOCIAL events | non-SOCIAL | distinct entity_ids")
+    for b in sorted(bins):
+        tot = sum(bins[b].values()); soc = sum(v for k, v in bins[b].items() if k in SOCIAL)
+        print(f"{b} | {tot} | {soc} | {tot-soc} | {len(ents[b])}")
+    for lo, hi in ((600, 698), (698, 1001)):
+        c = Counter(e["event_type"] for e in ev if lo <= e["tick"] < hi)
+        print(f"-- ticks {lo}-{hi-1}: top types {c.most_common(14)}")
+    deaths = Counter((e["tick"]//100)*100 for e in ev if e["event_type"] in ("entity_killed","death") or (e["event_type"]=="lifecycle" and (e.get("payload") or {}).get("action") in ("death","despawn")))
+    print("-- deaths per bin:", dict(sorted(deaths.items())))
+    coop = [e for e in ev if e["event_type"]=="cooperation_event"]
+    tail = coop[-5:]
+    print("-- last cooperation events:", [(e["tick"], e.get("entity_id"), {k: v for k, v in (e.get("payload") or {}).items() if k in ("kind","type","partner_id","region_id","task","joint_task","reason")}) for e in tail])
+    print("-- coop entities per bin:", {b: len({e.get('entity_id') for e in coop if (e['tick']//100)*100==b}) for b in range(0,1001,100)})
+    print("-- last tick of SOCIAL types:", {k: last[k] for k in sorted(SOCIAL) if k in last})

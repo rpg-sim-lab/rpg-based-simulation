@@ -1,0 +1,38 @@
+===== ARM A: 9170 events, last tick 1000
+bin | all events | SOCIAL events | non-SOCIAL | distinct entity_ids
+0 | 1103 | 972 | 131 | 26
+100 | 1353 | 1227 | 126 | 29
+200 | 2311 | 2148 | 163 | 24
+300 | 2170 | 2010 | 160 | 23
+400 | 1363 | 1310 | 53 | 22
+500 | 424 | 305 | 119 | 17
+600 | 346 | 212 | 134 | 16
+700 | 30 | 0 | 30 | 16
+800 | 40 | 0 | 40 | 14
+900 | 23 | 0 | 23 | 14
+1000 | 7 | 0 | 7 | 1
+-- ticks 600-697: top types [('cooperation_event', 196), ('decision_divergence_detected', 96), ('commitment_abandoned', 18), ('contract_completed', 10), ('decision_diverged_by_belief', 5), ('ecology_cycle_completed', 3), ('region_trauma_delta', 3), ('resource_harvested', 3), ('contract_milestone_completed', 3), ('capability_growth_stalled', 2), ('gold_transaction', 2), ('group_expelled', 2), ('contract_expired_offer', 1), ('world_emergence_event', 1)]
+-- ticks 698-1000: top types [('commitment_abandoned', 48), ('decision_diverged_by_belief', 18), ('region_trauma_delta', 9), ('ecology_cycle_completed', 6), ('gold_transaction', 4), ('world_emergence_event', 3), ('resource_node_regenerated', 2), ('node_recharged', 2), ('blocker_removed', 1), ('resource_harvested', 1), ('resource_node_depleted', 1), ('route_selected', 1), ('action_executed', 1), ('starvation_channel_tally', 1)]
+-- deaths per bin: {0: 2, 100: 2, 200: 3, 300: 3}
+-- last cooperation events: [(695, 21, {}), (696, 2, {}), (696, 21, {}), (697, 2, {}), (697, 21, {})]
+-- coop entities per bin: {0: 16, 100: 20, 200: 24, 300: 21, 400: 17, 500: 3, 600: 2, 700: 0, 800: 0, 900: 0, 1000: 0}
+-- last tick of SOCIAL types: {'contract_completed': 697, 'contract_expired_offer': 608, 'contract_milestone_completed': 671, 'contract_offer_accepted': 597, 'contract_offer_created': 598, 'cooperation_event': 697, 'group_expelled': 697, 'group_joined': 598}
+===== ARM B: 9730 events, last tick 1000
+bin | all events | SOCIAL events | non-SOCIAL | distinct entity_ids
+0 | 1103 | 972 | 131 | 26
+100 | 1353 | 1227 | 126 | 29
+200 | 2013 | 1851 | 162 | 25
+300 | 1565 | 1454 | 111 | 23
+400 | 781 | 699 | 82 | 21
+500 | 996 | 875 | 121 | 19
+600 | 560 | 518 | 42 | 18
+700 | 413 | 381 | 32 | 17
+800 | 438 | 408 | 30 | 17
+900 | 498 | 475 | 23 | 16
+1000 | 10 | 4 | 6 | 2
+-- ticks 600-697: top types [('cooperation_event', 394), ('contract_completed', 35), ('contract_milestone_completed', 30), ('commitment_abandoned', 21), ('contract_offer_created', 18), ('contract_offer_accepted', 15), ('decision_diverged_by_belief', 8), ('group_expelled', 7), ('group_joined', 4), ('ecology_cycle_completed', 3), ('contract_expired_offer', 3), ('region_trauma_delta', 3), ('gold_transaction', 3), ('world_emergence_event', 1)]
+-- ticks 698-1000: top types [('cooperation_event', 730), ('contract_milestone_completed', 270), ('contract_offer_created', 91), ('contract_offer_accepted', 82), ('contract_completed', 81), ('commitment_abandoned', 48), ('decision_diverged_by_belief', 16), ('contract_expired_offer', 10), ('region_trauma_delta', 9), ('group_expelled', 9), ('group_joined', 7), ('gold_transaction', 6), ('ecology_cycle_completed', 6), ('blocker_removed', 2)]
+-- deaths per bin: {0: 2, 100: 2, 200: 3, 300: 2}
+-- last cooperation events: [(998, 22, {}), (999, 9, {}), (999, 22, {}), (1000, 9, {}), (1000, 22, {})]
+-- coop entities per bin: {0: 16, 100: 20, 200: 25, 300: 21, 400: 11, 500: 9, 600: 9, 700: 5, 800: 7, 900: 5, 1000: 2}
+-- last tick of SOCIAL types: {'contract_completed': 1000, 'contract_expired_offer': 989, 'contract_milestone_completed': 1000, 'contract_offer_accepted': 932, 'contract_offer_created': 979, 'cooperation_event': 1000, 'group_expelled': 953, 'group_joined': 933, 'social_memory_created': 446}
