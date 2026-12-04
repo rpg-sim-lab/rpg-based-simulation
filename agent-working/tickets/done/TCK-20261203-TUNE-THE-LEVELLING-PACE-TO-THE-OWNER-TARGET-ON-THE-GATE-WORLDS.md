@@ -119,6 +119,8 @@ first fight at I1: 19 / 14 / 9 (I2: 42 / 49 / 21). This is the C-drift the owner
 **Revert (data only):** restore fight_xp_base 5, kill_xp_bonus 10, fight_quiet_ticks 30 (the a0f5e471b block, plan section 6) and the moved test literals.
 
 ## Test Summary
+Final chain v2 (7752e8d4) on f09bfbe9: 0 failures in 16 steps; mypy 0 new errors; code-health OK. Measurement: B1, B3, B4 pass; B2 FAILED 8/15 (stated below).
+
 **Test edits (commit f09bfbe90da3de5491c62be8d4787fb863fafa40), each mapped to its owner ruling.** O1 = #1045 7381041879 (a ceiling on moved test literals);
 A/B/C = #1045 7400822834; G = #1045 7401483496 (its three amendments). Every number follows from fight_xp_base 25, kill_xp_bonus 50, fight_quiet_ticks 40;
 line numbers are the old (3eb38384) lines.
@@ -165,3 +167,5 @@ Landed as interim (owner #1045 7398417703): fight_xp_base 25, kill_xp_bonus 50, 
 within a day), B3 (no level 5) and B4 (most fighters gain XP) pass in every judged cell. Doesn't: B2 failed, 8 of 15 cells with a body at level 3-4
 (urban 0 of 5), and the C-drift (75% / 67% / 51% of fighting survivors at level 2+). Both are filed as follow-ups (Related Tickets). Revert: the data block
 in Implementation Notes plus the test edits in Test Summary.
+Known gap: B2 FAILED at the landed values: 8 of 15 judged cells have a body at level 3-4 (target 2/3); urban 0 of 5, for lack of fights (TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3).
+Known gap: C-drift: 75% / 67% / 51% of fighting survivors (crowded / frontier / urban) end at level 2+, and 19 / 14 / 9 bodies reach level 2 within their first fight at I1; one kill of a larger-band body can be worth a level (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL).
