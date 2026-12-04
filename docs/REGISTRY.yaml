@@ -8042,6 +8042,242 @@
   - progression
   - content
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-A-MULTI-ATTACK-KILL-TRACES-THE-LAST-ATTACKERS-REWARD-CLASS-BUT-PAYS-THE-FIRST.md
+  ticket_id: TCK-20261203-A-MULTI-ATTACK-KILL-TRACES-THE-LAST-ATTACKERS-REWARD-CLASS-BUT-PAYS-THE-FIRST
+  title: A multi-attack kill traces the last attacker's reward class but pays the
+    first attacker
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-03'
+  related_code_areas:
+  - src/engine/combat.py (resolve_multi_attack); src/engine/movement.py
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-ENTITYUPDATE-AND-COMBATUPDATE-MERGE-AND-IS-NOOP-ARE-HAND-WRITTEN-FIELD-CHAINS.md
+  ticket_id: TCK-20261203-ENTITYUPDATE-AND-COMBATUPDATE-MERGE-AND-IS-NOOP-ARE-HAND-WRITTEN-FIELD-CHAINS
+  title: EntityUpdate and CombatUpdate merge and is_noop are hand-written per-field
+    chains, so every new field adds complexity
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-EVENT-SHAPERS-PY-IS-ONE-MODULE-OVER-ITS-LENGTH-CEILING.md
+  ticket_id: TCK-20261203-EVENT-SHAPERS-PY-IS-ONE-MODULE-OVER-ITS-LENGTH-CEILING
+  title: event_shapers.py is one module over its length ceiling, and ProgressionShaper.shape
+    keeps growing guards
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE.md
+  ticket_id: TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE
+  title: Kill gold still reads the victim's role, and the AOE gold multiplier is hard-coded
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas:
+  - src/engine/combat_rewards.py; src/engine/combat.py.
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE.md
+  ticket_id: TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
+  title: 'Level-up gains still branch on the HERO role: a hero gets AP, and every
+    other body gets attributes'
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas:
+  - src/engine/evolution.py; src/progression/leveling.py.
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-PATCHES-PY-IS-TOO-LONG-FOR-A-NEW-PATCH-CLASS-AND-THE-FIGHT-PATCH-IMPORT-IS-A-CYCLE.md
+  ticket_id: TCK-20261203-PATCHES-PY-IS-TOO-LONG-FOR-A-NEW-PATCH-CLASS-AND-THE-FIGHT-PATCH-IMPORT-IS-A-CYCLE
+  title: patches.py is too long to take a new patch class, so the fight-record patch
+    is imported lazily through a cycle
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS.md
+  ticket_id: TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS
+  title: state.py, the apply pipeline's refine and the trust strip are over their
+    length ceilings
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-03'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-THE-PLATEAU-EXTRACTOR-REPORTS-NO-XP-ON-THE-TICK-AFTER-A-KILL-GRANTED-XP.md
+  ticket_id: TCK-20261203-THE-PLATEAU-EXTRACTOR-REPORTS-NO-XP-ON-THE-TICK-AFTER-A-KILL-GRANTED-XP
+  title: The plateau extractor reports 'no XP for 194 ticks' on the tick right after
+    a kill granted XP
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-03'
+  related_code_areas:
+  - src/observability/ (the extractor and/or ProgressionShaper plateau tracking)
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS.md
+  ticket_id: TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS
+  title: Tune the levelling pace to the owner's target on the gate worlds
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-03'
+  related_code_areas:
+  - data/ only.
+  artifact_files: []
+  tags:
+  - progression
+  - calibration
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS.md
+  ticket_id: TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS
+  title: No body ever holds a REST or SLEEP task in the gate worlds
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - src/engine/evolution.py, src/engine/apply.py, src/ai/goals (rest and sleep choice)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED.md
+  ticket_id: TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED
+  title: No gate-world body carries a weapon or armour, so durability, wear, repair
+    and weapon stats are unexercised by the gate
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - src/engine/combat.py, src/core/state.py (EquipmentComponent), src/domains/progression/resolver.py,
+    src/worldbuilding/compiler.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-NO-GATE-WORLD-BODY-SEEMS-TO-GAIN-A-LEVEL-IN-5000-TICKS.md
+  ticket_id: TCK-20261202-NO-GATE-WORLD-BODY-SEEMS-TO-GAIN-A-LEVEL-IN-5000-TICKS
+  title: No gate-world body seems to gain a level in 5000 ticks, though XP flows
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - src/engine/evolution.py, src/engine/apply.py, src/ai/goals (rest and sleep choice)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE.md
+  ticket_id: TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE
+  title: The population-pressure births test fails on main, and the spawn placement
+    change is a candidate by reading
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED
+  title: simq_routing_test seed42 1000t COGNITION grade-stability test fails on main
+    and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-COGNITION-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-COGNITION-GRADE-UNOWNED
+  title: simq_routing_test seed42 500t COGNITION grade-stability test fails on main
+    and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED
+  title: unit_selfmodel_pilot seed42 1000t COGNITION/ECONOMY/NARRATIVE grade-stability
+    test fails on main and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED
+  title: urban_political seed123 500t COGNITION grade-stability test fails on main
+    and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
+  title: urban_political seed42 1000t SOCIAL grade-stability test fails on main and
+    has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS.md
+  ticket_id: TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS
+  title: Two unowned V3 starvations on main, and the V3 cells that come and go between
+    gate runs
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - src/ai/goals/ways.py, src/engine/service_admission.py, src/observability/rpg_gate_metrics.py
+    (V3)
+  artifact_files: []
+  tags:
+  - regression
+  - root-cause
+- type: ticket
   path: agent-working/tickets/done/TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE.md
   ticket_id: TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
   title: An attack's proposal keeps its weapon wear and quest progress, so both may
