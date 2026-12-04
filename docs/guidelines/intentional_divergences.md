@@ -581,8 +581,8 @@ This document is the canonical record of intentional behavior shifts in `src` co
   The mechanics doc's own worked example (a hero party and a hostile wolf pack both taking full,
   equal `TOXIC_GAS` drain inside a hazard neither declares endurance for) establishes that
   non-native factions taking unmitigated drain in a hazard they are not adapted to is designed
-  behavior, not an oversight — `town_council`'s guard escort taking slow attrition on a contested
-  road over a long campaign is the same shape of case. No content or code change is made;
+  behavior, not an oversight — `town_council`'s guard escort taking unmitigated drain on a contested
+  road is the same shape of case (this sentence first said "slow attrition ... over a long campaign"; that was wrong, see **Correction** below). No content or code change is made;
   `data/content/social/factions.yaml` and `docs/parity_ledger/world_dynamics.yaml` (`WORLD-029`,
   `WORLD-060`) are left unchanged by this ruling.
 - **Rationale**: **Intentional Gameplay Change**. Endurance under this mechanism is strictly a
@@ -600,6 +600,14 @@ This document is the canonical record of intentional behavior shifts in `src` co
   `::test_hazard_kind_matches_populating_faction_immunity[generated_frontier_3_42]`
   (region-level immunity match already satisfied by `bandit_company`/`merchant_league`, unaffected
   by this ruling).
+- **Correction** (`TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`, measured 2026-12-04): the exposure was never slow attrition.
+  - The drain applies every tick (`world_dynamics` is `must_run_every_tick`). On bandit_road it is `int(2.0 * 10) = 20` HP per tick against the escort's 120 HP, so an escort that starts on the road is lost to the hazard alone at tick 5.
+  - Where its spawn tile resolves by region precedence to goblin_camp (hazard 3.0, 30 per tick), it is lost at tick 3.
+  - Across the 3 gate worlds x seeds 42-46, 27 of 30 escorts died of hazard alone (death record `HAZARD`, no combat damage), 26 of them by tick 5.
+  - Evidence (executed; S9 #1045 7407926419 and 7409960708): `/mnt/data2/rpg-measure/caravanguards/chain_guard_trace.log` sha256 198739c7, and `chain_guard_trace_v2.log` sha256 7dc98309.
+  - The formula is unchanged since the ruling.
+  - Fix (owner #1045 7410095274): bandit_road's hazard is set to 0, and the escort tiles that resolved to goblin_camp or old_mine are corrected.
+  - The drain's scale and cadence are a separate world-rule question: `TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN`.
 - **Status**: ACTIVE
 
 ### 2.31 DecisionTraceWriter Async Drain — Crash-Loss & Overflow-Drop Windows (TCK-20260702-OBSISO-TRACE-ASYNC)
