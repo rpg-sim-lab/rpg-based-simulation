@@ -27,10 +27,10 @@
   xp_curve_base: 100
   xp_curve_exponent: 1.5
   xp_required_at_level_zero: 100
-  fight_xp_base: 42 # levelling step 3 I3 (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS): was 41 (I2), 25 (I1), 5 (I0); k = 640 / median active-fighter combat XP 631 = 1.014 (I2 tabulation c0211bd4), round(41 x k); k scales the current value (rpg-planner ruling at I1)
-  fight_quiet_ticks: 50 # levelling step 3 I3 (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS): was 40 (I1-I2), 30 (I0); smallest W with re-open share <= 10% (I2 tabulation c0211bd4: W=50, 9.16%)
+  fight_xp_base: 25 # levelling step 3 INTERIM (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703 "Round 1 interim + tickets"): I1 value; was 5; k = 640 / median active-fighter combat XP 129 = 4.961 (I0 tabulation 6a2bd2d6), round(5 x k). B2 FAILED 8/15 at I1; I2 (41) and I3 (42) not landed
+  fight_quiet_ticks: 40 # levelling step 3 INTERIM (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703 "Round 1 interim + tickets"): I1 value; was 30; smallest W with re-open share <= 10% (I0 tabulation 6a2bd2d6: W=40, 9.67%)
   fight_xp_max_opponents: 3
-  kill_xp_bonus: 84 # levelling step 3 I3 (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS): was 82 (I2), 50 (I1), 10 (I0); 2 x fight_xp_base (the 1:2 ratio kept)
+  kill_xp_bonus: 50 # levelling step 3 INTERIM (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703 "Round 1 interim + tickets"): I1 value; was 10; 2 x fight_xp_base (the 1:2 ratio kept); follow-up ticket: fight XP carries levelling, the kill bonus shrinks
   level_factor_min: 0.25
   level_factor_max: 3.0
   band_weight:
