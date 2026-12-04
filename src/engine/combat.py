@@ -4,7 +4,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, List, Tuple, Dict, Any
 from dataclasses import replace, field
-from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate
+from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent
 import logging
 
 logger = logging.getLogger(__name__)
@@ -15,6 +15,7 @@ from src.core.lodging_rules import is_lodged
 from src.core.state import EquipSlot
 from src.engine.sleep_debt import is_weakened
 from src.engine.starvation import attack_scale
+from src.progression.combat_xp import kill_xp, power_band
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
@@ -36,6 +37,24 @@ def _hit_outcome(hp_after: int, is_lethal: bool) -> Tuple[str, bool]:
     if hp_after <= 0:
         return ("KILL" if is_lethal else "DEFEAT"), False
     return "SURVIVE", True
+
+
+def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int) -> Tuple[Any, ...]:
+    """The landed blow for the defender's CombatUpdate.fight_blows (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES):
+    one FightBlow with both bodies' level and power band at the blow, or none when no damage landed."""
+    if damage <= 0:
+        return ()
+    return (FightBlow(attacker_id=attacker.id, defender_id=defender.id, damage=int(damage), tick=tick,
+                      attacker_level=attacker.identity.evolution_level, attacker_band=power_band(attacker),
+                      defender_level=defender.identity.evolution_level, defender_band=power_band(defender)),)
+
+
+def _kill_transfer(killer: Any, victim: Any) -> Any:
+    """The killer's KILL_REWARD XP transfer: kill_xp_bonus x factor(victim, killer), read from properties only (src/progression/combat_xp.py), with its terms.
+    The transfer is emitted even at 0 XP (kill_xp_bonus 0, the data-only revert): the KILL_REWARD event stays, it carries no XP."""
+    grant = kill_xp(killer, victim)
+    return ResourceTransferIntent(source_id=victim.id, source_kind="COMBAT", xp_reward=grant.amount, transfer_kind="KILL_REWARD",
+                                  is_group_required=False, xp_grant=grant)
 
 
 class CombatResolutionSystem:
@@ -186,15 +205,13 @@ class CombatResolutionSystem:
         new_hp = defender.combat.hp - damage
         outcome = "SURVIVE"
         alive = True
-        xp_gain = 0
         
         if new_hp <= 0:
             outcome = "KILL" if is_lethal else "DEFEAT"
             alive = False
 
             from src.engine.combat_rewards import CombatRewardClassificationService
-            classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)
-            xp_gain = defender.identity.evolution_level * classification.xp_multiplier
+            classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)  # trace keys only; the XP is kill_xp (properties)
             trace["REWARD_SOURCE"] = classification.source
             trace["REWARD_CATEGORY"] = classification.category.value
 
@@ -216,15 +233,9 @@ class CombatResolutionSystem:
         )
 
         # 8. Generate Resource Intents
-        from src.core.updates import ResourceTransferIntent
         resource_transfers = []
         if not alive and defender.combat.alive:
-             resource_transfers.append(ResourceTransferIntent(
-                 source_id=defender.id, source_kind="COMBAT",
-                 xp_reward=xp_gain,
-                 transfer_kind="KILL_REWARD",
-                 is_group_required=False
-             ))
+             resource_transfers.append(_kill_transfer(attacker, defender))
         # Logic ID: COMB-279 (Combat result emits kill/death consequence)
         # Logic ID: COMB-280 (Combat result emits reward/progression consequence)
         # Logic ID: PROG-064 (XP/reward grant is authoritative and traceable)
@@ -242,6 +253,7 @@ class CombatResolutionSystem:
             wound_update=wound_upd,
             social_upd=social_upd,
             resource_transfers=resource_transfers,
+            fight_blows=_fight_blows(attacker, defender, damage, state.tick),
             trace=trace
         )
 
@@ -276,12 +288,10 @@ class CombatResolutionSystem:
             outcome = "KILL" if is_lethal else "DEFEAT"
             alive = False
             
-        xp_gain = 0
         skill_trace: Dict[str, Any] = {}
         if not alive:
             from src.engine.combat_rewards import CombatRewardClassificationService
-            classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)
-            xp_gain = classification.xp_multiplier * defender.identity.evolution_level
+            classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)  # trace keys only; the XP is kill_xp (properties)
             skill_trace["REWARD_SOURCE"] = classification.source
             skill_trace["REWARD_CATEGORY"] = classification.category.value
 
@@ -294,15 +304,9 @@ class CombatResolutionSystem:
             grudge_delta={attacker.id: damage / defender.combat.max_hp}
         )
 
-        from src.core.updates import ResourceTransferIntent
         resource_transfers = []
         if not alive and defender.combat.alive:
-              resource_transfers.append(ResourceTransferIntent(
-                  source_id=defender.id, source_kind="COMBAT",
-                  xp_reward=xp_gain,
-                  transfer_kind="KILL_REWARD",
-                  is_group_required=False
-              ))
+              resource_transfers.append(_kill_transfer(attacker, defender))
 
         return CombatUpdate(
             damage_taken=damage,
@@ -315,6 +319,7 @@ class CombatResolutionSystem:
             wound_update=wound_upd,
             social_upd=social_upd,
             resource_transfers=resource_transfers,
+            fight_blows=_fight_blows(attacker, defender, damage, state.tick),
             trace=skill_trace,
         )
 
@@ -372,23 +377,14 @@ class CombatResolutionSystem:
 
         outcome, alive = _hit_outcome(defender.combat.hp - total_damage, is_lethal)
 
-        xp_gain = 0
         resource_transfers = []
         if not alive and defender.combat.alive:
              from src.engine.combat_rewards import CombatRewardClassificationService
-             classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)
-             xp_gain = defender.identity.evolution_level * classification.xp_multiplier
+             classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)  # trace keys only (pre-existing: `attacker` is the last one)
              full_trace["REWARD_SOURCE"] = classification.source
              full_trace["REWARD_CATEGORY"] = classification.category.value
-
-
-             from src.core.updates import ResourceTransferIntent
-             resource_transfers.append(ResourceTransferIntent(
-                 source_id=defender.id, source_kind="COMBAT",
-                 xp_reward=xp_gain,
-                 transfer_kind="KILL_REWARD",
-                 is_group_required=False
-             ))
+             # The XP goes to the first attacker (its call site lifts it there, movement.py), so kill_xp reads that body.
+             resource_transfers.append(_kill_transfer(valid_attackers[0], defender))
 
         # Social Consequences (Multi-attacker)
         from src.core.updates import SocialUpdate, SocialBondUpdate
@@ -412,6 +408,7 @@ class CombatResolutionSystem:
             simultaneous_intents=intents,
             social_upd=social_upd,
             resource_transfers=resource_transfers,
+            fight_blows=tuple(b for a, i in zip(valid_attackers, intents) for b in _fight_blows(a, defender, i.damage, state.tick)),  # one blow per attacker, its own share
             trace=full_trace
         )
 
@@ -463,16 +460,12 @@ class CombatResolutionSystem:
                     is_lethal=is_lethal,
                     equipment_upd=def_dur,
                     social_upd=social_up,
-                    wound_update=CombatResolutionSystem._get_wound_infliction(attacker, defender, primary_damage, state.tick, not is_kill)
+                    wound_update=CombatResolutionSystem._get_wound_infliction(attacker, defender, primary_damage, state.tick, not is_kill),
+                    fight_blows=_fight_blows(attacker, defender, primary_damage, state.tick),
                 )
                 
                 if is_kill:
-                    all_transfers.append(ResourceTransferIntent(
-                        source_id=defender.id, source_kind="COMBAT",
-                        xp_reward=defender.identity.evolution_level * 10,
-                        transfer_kind="KILL_REWARD",
-                        is_group_required=False
-                    ))
+                    all_transfers.append(_kill_transfer(attacker, defender))
                     all_transfers.append(ResourceTransferIntent(
                         source_id=defender.id, source_kind="COMBAT",
                         gold_delta=defender.identity.evolution_level * 5,
@@ -521,7 +514,8 @@ class CombatResolutionSystem:
                         is_lethal=is_lethal,
                         equipment_upd=def_dur,
                         social_upd=social_up,
-                        wound_update=CombatResolutionSystem._get_wound_infliction(attacker, other_ent, v_damage, state.tick, not is_kill)
+                        wound_update=CombatResolutionSystem._get_wound_infliction(attacker, other_ent, v_damage, state.tick, not is_kill),
+                        fight_blows=_fight_blows(attacker, other_ent, v_damage, state.tick),
                     )
                     
                     splash_intents.append(CombatIntent(
@@ -532,12 +526,7 @@ class CombatResolutionSystem:
                     ))
                     
                     if is_kill and other_ent.combat.alive:
-                        all_transfers.append(ResourceTransferIntent(
-                            source_id=other_id, source_kind="COMBAT",
-                            xp_reward=other_ent.identity.evolution_level * 10,
-                            transfer_kind="KILL_REWARD",
-                            is_group_required=False
-                        ))
+                        all_transfers.append(_kill_transfer(attacker, other_ent))
                         all_transfers.append(ResourceTransferIntent(
                             source_id=other_id, source_kind="COMBAT",
                             gold_delta=other_ent.identity.evolution_level * 5,

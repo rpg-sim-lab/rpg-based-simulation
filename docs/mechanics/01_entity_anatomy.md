@@ -77,6 +77,18 @@ Base stats for the standard entity classes.
 
 ---
 
+### Identity Fields: Kind, Occupation, Role (M1, TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD)
+An entity names what it is and what it does in three separate fields:
+- **`EntityState.kind`** is the species id (an id in `data/content/living/species.yaml`). It is set once at build and is never renamed in a run.
+- **`IdentityComponent.occupation`** (optional string) is the role label of the body (`worker`, `guard`, `merchant`, `world_boss`). It is a display label (owner decision 50: role names stay as display labels only). The end state is the label the content gave the body, with none for a newborn; step 2 holds the end state back (below).
+- **`IdentityComponent.role`** (`EntityRole`) is the coarse legacy enum. It is unchanged and is being retired.
+
+Step 2 (this change) adds `occupation`. Every writer sets it to the exact string it writes to `kind` (so, on the classic world compiler's path, the role string; on the archetype path, the species), which lets step 3 move the label readers onto it without changing behaviour. It is carried by the campaign survivor rebuild and the entity copies and shown next to `kind` by the presenter; `species_of(entity)` is the one way to read a species. The true labels (the archetype's role or profession id, none for a newborn or a camp offspring) arrive in step 4, together with `kind` becoming the species on every path. Step 3 moves every reader's label compare off `kind` onto `occupation`, with the same literal (the hero, boss, lair-occupant, stronghold, goblin_raider and party-role labels, the spawn-cadence and boss label sets, and the territory-rate table), so step 3 changes no behaviour. A body without a label leaves `occupation` out of its canonical form.
+
+Step 4 (the behaviour step; divergence 2.208) makes `kind` the species id on every build path and writes the label into `occupation`. The classic compile (with a content context) writes the population's declared species and its role label; the archetype and `WorldEntitySpawner` paths write the archetype's `role_id` (else `profession_id`); a newborn inherits the parents' species and has no occupation; a camp spawn writes the camp's species and its spawn label; a boss body is the named non-living kind `world_boss`. A writer that has no species to declare is refused (`SpeciesNotDeclaredError`), never defaulted, and `species_of(entity)` reads `kind`. Humanoids pair and inherit by species. The context-less classic compile keeps the legacy path (kind = the role label) until stage 4b.
+
+---
+
 ## 4. Biological Laws (Decay & Needs)
 The simulation tracks biological "Pressures" that degrade over time.
 
@@ -93,7 +105,7 @@ Lack of sleep ends in collapse, never in lost health. The stages derive from `sl
 - **Collapse** (debt 98 or more, the pre-existing drain line): the subject's decision is a held `SLEEP` where it stands (a walk in progress stops); it takes no other action and can be attacked. **While asleep (a collapse, a rest in place, a rest at a bed) the debt falls per tick at twice the kind's own accrual rate** (people 0.1 against 0.05), and the sleep is held until the debt is below the wake line, SURV-07's escalation onset (`ESCALATION_ONSET` x `SLEEP_LINE`, about 59); then the subject decides (decision 32). A collapse from 98 lasts about 400 ticks (about 4 hours). No health is lost to lack of sleep, so `PassiveDeathCause.SLEEP_DEPRIVATION` is no longer written. A bed still improves quality and has no separate rate; the bed reach is 30 tiles (designer-ruled).
 
 ### Natural Healing (owner decision 42, memo row 65)
-Every living body heals a little all the time, wherever it is. A body of `max_hp` regains 1 HP once every `round(9600 / max_hp)` life-due ticks awake and once every `round(4800 / max_hp)` ticks in a held `SLEEP` or `REST` (a collapse included), staggered by entity id, so a body of any size is whole again in about 4 days awake or 2 days resting. It follows the staged-starvation and sleep-debt stages: no healing at or past the starving line (hunger 95), half speed while weakened by hunger or by sleep debt (the worse of the two decides). It is derived from `hp`, `max_hp`, `hunger`, `sleep_debt` and the task (no new state) and tuned in one table, `src/engine/natural_healing.py::HEALING` (named placeholders; per-kind rates come with M1's body properties). A town tile, a paid inn rest and a level-up still heal as before. Health never exceeds `max_hp`: the combat patch writer clamps every update (`hp_delta` and `max_hp_delta` together) to `min(max_hp, max(0, hp + hp_delta))`, so no source of healing (a paid rest, a level-up, a tile) can lift a body past its maximum.
+Every living body heals a little all the time, wherever it is. A body of `max_hp` regains 1 HP once every `round(9600 / max_hp)` life-due ticks awake and once every `round(4800 / max_hp)` ticks in a held `SLEEP` or `REST` (a collapse included), staggered by entity id, so a body of any size is whole again in about 4 days awake or 2 days resting. It follows the staged-starvation and sleep-debt stages: no healing at or past the starving line (hunger 95), half speed while weakened by hunger or by sleep debt (the worse of the two decides). It is derived from `hp`, `max_hp`, `hunger`, `sleep_debt` and the task (no new state) and tuned in one table, `src/engine/natural_healing.py::HEALING` (named placeholders; per-kind rates come with M1's body properties). A town tile heals a hurt body 1 HP on each town-resolution pass, but not at or past the starving line: the gate reads the hunger after that tick's biological accrual step (`src/engine/biological_needs.py::hunger_after_accrual`, applied when the biological cadence is due), so a body that crosses hunger 95 on a tick is not healed on it. The gate mirrors only the biological-due condition, not the apply path's passive and lifecycle-active conditions, so on a tick where apply would not accrue it can refuse a heal to a body just under 95 that then stays under; it errs only toward not healing, by at most a fraction of one accrual step, and never heals past the line and a starving body in town loses HP on the drain's schedule and gains none (`src/engine/town_resolution.py`, Part A). A paid inn rest and a level-up still heal as before. Health never exceeds `max_hp`: the combat patch writer clamps every update (`hp_delta` and `max_hp_delta` together) to `min(max_hp, max(0, hp + hp_delta))`, so no source of healing (a paid rest, a level-up, a tile) can lift a body past its maximum.
 
 ### Staged Starvation (SURV-02, owner decision 36)
 Past the hunger line a person weakens first and loses health only slowly. The stages derive from `hunger` alone (no extra state) and are tuned in one table, `src/engine/starvation.py::STARVATION`:
@@ -106,6 +118,7 @@ A death records exactly one `death_reason`: the first cause, in declared pipelin
 - If a combat outcome alone reached 0 HP (`KILL` or terminal `DEFEAT`), its classification stands (`COMBAT` or `DEFEAT`). Same-tick hazard drain applied afterwards is recorded as an exposure event, not as a cause of the death.
 - If combat damage alone did not reach 0 HP and hazard drain then did, the death records `HAZARD`. The earlier combat damage stays traceable through its own events as part of the accumulated condition.
 - Hazard drain can cause death only where `EnvironmentService.calculate_hazard_drain()` returns a nonzero drain after the subject's immunities.
+- Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause, including a movement-phase opportunity attack after a non-lethal actions-phase hit (`DEFEAT`, one reward to that group's primary attacker; `intentional_divergences.md` §2.255).
 Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). Declared by `TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND`.
 
 ### Death Record (Typed, Durable)
@@ -121,6 +134,17 @@ Every death also writes one durable `LifecycleComponent.death_record` (`DeathRec
 ## 5. Progression & Growth
 Entities grow by accumulating Experience Points (XP).
 
+**Source of the values:** the curve's numbers, the combat XP values (fight XP, the kill bonus and their factors) and the level-up gains (AP per level, the skill unlocks, and the evolution system's milestone AP, attribute gains and HP per level) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py` with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7367991071). The values below are that file's values. The level caps are still code.
+
+### Combat Experience (fight XP and the kill bonus)
+Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner #1045 7367991071, Q1 A), combat XP has two sources, and both read properties of the two bodies, never a role, an occupation, a faction or a kind name:
+*   **Fight XP:** a body that dealt or took at least one damaging blow (damage > 0, not rejected) takes part in a fight. Its fight ends when `fight_quiet_ticks` (40) pass with no blow, or when every opponent in it is dead, inactive or gone. A body **alive at the start of the tick its fight closes** gains `fight_xp_base` (25) × factor for each of its first `fight_xp_max_opponents` (3) opponents in first-blow order. A body that dies before its fight closes gains none. The record is `CombatComponent.fight_record` (state.py `FightRecord`): opened by the first blow, extended by each blow, closed by `FightRecordPhase` (src/engine/pipeline_phases/fight_record.py, every tick, just before `resource_transactions`).
+*   **Kill bonus:** the killer gains `kill_xp_bonus` (50) × factor(victim, killer) on top, at the killing blow (every kill site: attack, skill, multi-attack — the first attacker —, AOE primary and splash). Any legal kill pays; there is no reward category or relation gate on XP.
+*   **The factor:** `clamp(opp_level / own_level, level_factor_min, level_factor_max) × clamp(band_weight[opp band] / band_weight[own band], band_factor_min, band_factor_max)`, with the levels clamped to [0.25, 3.0] and the band weights small 1.0, medium 1.5, large 2.25 clamped to [0.25, 3.0]. The band is the kind's species `power` (data/content/living/species.yaml); an undeclared band on either side makes that term 1. A fight grant uses the levels and bands as they were at the first blow (the opponent's and the body's own, copied into the record); the kill bonus reads both bodies at the killing blow.
+*   **Rounding:** half up (`floor(x + 0.5)`), once per grant; at least 1 when the unrounded amount is above 0. A base of 0 (`fight_xp_base: 0` or `kill_xp_bonus: 0`) pays nothing and emits no XP, which is the data-only switch-off.
+*   **Values (interim; levelling step 3, TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703):** fight_xp_base 25, kill_xp_bonus 50, fight_quiet_ticks 40 (were 5, 10, 30), measured on the gate's 15 cells. Known limits: the level 3-4 target is not met (8 of 15 cells; the urban cells have too few fights, TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3), and level 2 comes broadly and early (75% / 67% / 51% of fighting survivors at level 2+ in crowded / frontier / urban; one kill of a larger-band body can be worth a level, TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL).
+*   **Path:** both are `ResourceTransferIntent`s (`FIGHT_XP`, `KILL_REWARD`) carrying their terms (`XpGrant`), resolved by `resource_transactions` into `evolution_points`, then levelled by `evolution` in the same tick. Raw workers cannot emit either kind. Gold is unchanged (the AOE kill gold, level × 5).
+
 ### Experience (XP) Curve
 The XP required to reach the **next** level scales exponentially.
 ```python
@@ -128,7 +152,8 @@ XP_Required = int(100 * (level ** 1.5))
 ```
 
 ### Level Up Rewards
-*   **Attribute Points (AP)**: +5 AP per level.
+*   **Restore**: XP alone restores nothing; only a level-up restores health and stamina in full (to the NEW maximum). An identity update that merely restates the current level (a skill cooldown, a role change, weapon wear beside XP) leaves hp and stamina as the act left them (divergences 2.259).
+*   **Attribute Points (AP)**: +5 AP per level. (Accepted, not implemented: item 8 Q6 A, owner 2026-12-02, #1045 7332882672: a subject whose wits band is medium or more gains AP and spends it by choice; any other grows by its body's aptitude. Until item 8's code stage, `src/engine/evolution.py` gives points by `EntityRole.HERO`.)
 *   **Level Cap**: 99.
 *   **Skill Unlocks**:
     *   Level 2: `power_strike`
@@ -193,8 +218,12 @@ here identically to `heir_entity_id`). `birth_record()` also seeds the new entit
 the parents' reciprocal `EntityUpdate`s at the same 0.8/0.8 values, for a caller to apply through
 the standard `SocialUpdate.bond_updates` path.
 
-Reproduction (idea 32) is explicitly decoupled from Marriage (idea 33): no marriage/contract
-precondition gates any part of this schema or its write path.
+This schema carries no marriage or contract field. Whether a pair may conceive is decided by the
+species' declared mate gate (05, Births Law): for a species whose reproduction profile declares
+`mate_gate: bond`, an ACCEPTED `MarriageState` between the two, or both directed
+`SocialBond.sentiment` values at or above the profile's `min_mutual_sentiment`, passes the gate.
+This reverses the 2026-08-29 decoupling of Reproduction (idea 32) from Marriage (idea 33);
+see `docs/guidelines/intentional_divergences.md` 2.225.
 
 ### Genetic Inheritance (Combination)
 

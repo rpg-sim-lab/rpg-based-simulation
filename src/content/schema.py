@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from typing import Optional, Any, Dict, List, Literal, Tuple
-from pydantic import BaseModel, Field, ConfigDict, field_validator
+from enum import Enum
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
+from src.core.enums import ReasonCode
 
 
 class CatalogBaseDefinition(BaseModel):
@@ -67,6 +69,7 @@ MODELLED_BIOLOGICAL_NEEDS = ("hunger", "sleep")
 COMMON_KNOWLEDGE_DANGER_LEVELS = ("low", "medium", "high", "extreme")
 # Decisions 46 and 50: a kind declares PROPERTIES in coarse bands, never a label (no predator/prey/grazer/hunter flag).
 PROPERTY_BANDS = ("small", "medium", "large")
+HOME_RANGE_BANDS = ("none",) + PROPERTY_BANDS  # a kind's home range: none keeps no home, else the coarse band (the tiles table is Item 6 stage R1)
 # Decision 44: food classes name what a body can eat (diet) and what its own body feeds (edibility). Behaviour derives
 # hunting, grazing and fleeing from these properties; no module may read a role or trait list for it.
 FOOD_CLASSES = ("plant", "meat", "prepared", "graze")
@@ -78,6 +81,36 @@ class NeedProfileDefinition(CatalogBaseDefinition):
     needs: Dict[str, str] = Field(default_factory=dict, description="Motivation/need values (e.g. high, medium)")
 
 
+class SentimentThreshold(str, Enum):
+    """The named sentiment lines a mate gate may reference (a value in content, never a copied number); each maps to its constant in code."""
+
+    FRIEND = "friend"  # RelationshipService.FRIEND_SENTIMENT_THRESHOLD
+
+
+# The births check interval in ticks (SystemCadence.births default); a gestation is a multiple of it so a birth falls on a check tick.
+BIRTH_CHECK_INTERVAL_TICKS = 30
+
+
+class ReproductionProfileDefinition(CatalogBaseDefinition):
+    """How a kind that eats has young (M1 births): a chance per 30-tick check for a fed adult with a mate of its kind nearby. A kind with no profile has no births."""
+    birth_chance_per_check: float = Field(..., ge=0.0, le=1.0, description="Chance an eligible mother births at one check")
+    min_birth_interval_ticks: int = Field(..., ge=1, description="Ticks both parents stay ineligible after a birth")
+    gestation_ticks: int = Field(..., ge=1, description="Ticks from conception to the birth; a positive multiple of the births check interval (checked at load)")
+    litter_weights: Dict[int, float] = Field(..., description="Litter size -> weight; one size is drawn at conception (each size >= 1, each weight > 0, checked at load)")
+    mate_radius_tiles: float = Field(..., gt=0.0, description="Chebyshev radius in tiles within which a same-kind adult counts as a mate")
+    fed_line: float = Field(..., ge=0.0, le=100.0, description="Highest mother hunger (0 fed to 100 starving) that still counts as well fed")
+    birth_hunger_cost: float = Field(..., gt=0.0, le=100.0, description="Hunger the mother gains at a birth")
+    mate_gate: Literal["none", "bond"] = Field("none", description="none reads no social state; bond needs an accepted marriage or both directed sentiments at min_mutual_sentiment")
+    min_mutual_sentiment: Optional[SentimentThreshold] = Field(None, description="The named sentiment line a bond gate needs (required with bond, absent with none)")
+
+
+class RisenProfileDefinition(CatalogBaseDefinition):
+    """How a kind that does not eat arises from a corpse (M1 risen origin): a chance per births-cadence check for each corpse of a listed species. The rise is a new subject (STR-02)."""
+    source_species: List[str] = Field(..., min_length=1, description="Species whose corpses can rise as this kind")
+    rise_chance_per_check: float = Field(..., ge=0.0, le=1.0, description="Chance an eligible corpse rises at one check")
+    risen_archetype: str = Field(..., min_length=1, description="Referenced EntityArchetypeDefinition ID whose body the risen subject is built from")
+
+
 class SenseProfileDefinition(CatalogBaseDefinition):
     """Schema for sensory perception factors."""
     vision: Optional[str] = Field(None)
@@ -87,6 +120,12 @@ class SenseProfileDefinition(CatalogBaseDefinition):
     social_reading: Optional[str] = Field(None)
     vibration: Optional[str] = Field(None)
     life_sense: Optional[str] = Field(None)
+    night_vision: bool = Field(False, description="PERC-02: True when the kind sees as well at night as by day; absent/False = vision counts two levels lower at night")
+
+
+# PERC-02: the signals a body can give off, as the body model declares them (the gate's levels). `life` is the gate's life_signal and `magic` its magic_signal.
+BODY_SIGNAL_KEYS = ("visibility", "noise", "scent", "vibration", "life", "magic")
+SIGNAL_LEVELS = ("very_high", "high", "medium_high", "medium", "low_medium", "low", "very_low", "none")
 
 
 class BodyModelDefinition(CatalogBaseDefinition):
@@ -98,6 +137,15 @@ class BodyModelDefinition(CatalogBaseDefinition):
     diet: Optional[List[str]] = Field(None, description="Food classes this body can eat; [] declares none, absent is undeclared (decision 44)")
     edible_as: Optional[List[str]] = Field(None, description="Food classes this body feeds when eaten; [] declares none, absent is undeclared (decision 44)")
     meat_yield: int = Field(0, ge=0, description="Raw meat units a dead body of this kind leaves (0 for a body that does not feed meat)")
+    signals: Optional[Dict[str, str]] = Field(None, description="PERC-02: signal levels this body gives off that differ from the body-derived default (keys: visibility, noise, scent, vibration, life, magic)")
+
+    @field_validator("signals")
+    @classmethod
+    def _signals_are_known(cls, value: Optional[Dict[str, str]]) -> Optional[Dict[str, str]]:
+        for key, level in (value or {}).items():
+            if key not in BODY_SIGNAL_KEYS or level not in SIGNAL_LEVELS:
+                raise ValueError(f"body signal {key!r}={level!r}: keys are {BODY_SIGNAL_KEYS}, levels {SIGNAL_LEVELS}")
+        return value
 
     @field_validator("size")
     @classmethod
@@ -185,6 +233,9 @@ class SpeciesDefinition(CatalogBaseDefinition):
     renamed from RaceDefinition, part of the race->species terminology migration)."""
     body_model: str = Field(..., description="Referenced BodyModelDefinition ID")
     need_profile: str = Field(..., description="Referenced NeedProfileDefinition ID")
+    reproduction_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced ReproductionProfileDefinition ID; absent means the kind has no births and the species loads exactly as before. A species that sets it must also set newborn_archetype, and its need profile must declare hunger")
+    risen_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced RisenProfileDefinition ID; absent means no corpse rises as this kind")
+    newborn_archetype: Optional[str] = Field(None, min_length=1, description="Optional, and applies only to a species with a reproduction_profile. Referenced EntityArchetypeDefinition ID whose body (stats, attributes, body model) a newborn of this species takes, with no role, occupation, equipment, inventory or job traits. Required when reproduction_profile is set, refused when it is not; absent otherwise. The archetype must belong to this species")
     sense_profile: str = Field(..., description="Referenced SenseProfileDefinition ID")
     cognition_profile: str = Field(..., description="Referenced CognitionProfileDefinition ID")
     drive_profile: str = Field(..., description="Referenced DriveProfileDefinition ID")
@@ -197,6 +248,15 @@ class SpeciesDefinition(CatalogBaseDefinition):
     wits: Optional[str] = Field(None, description="Coarse wits band of the kind: small, medium or large (absent = undeclared)")
     common_knowledge: Optional[CommonKnowledgeDefinition] = Field(
         None, description="KNOW-04: declared folk belief about this kind; absent means nothing is commonly believed")
+    home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
+
+    @field_validator("home_range")
+    @classmethod
+    def validate_home_range(cls, v: Optional[str]) -> Optional[str]:
+        """Reject a home range outside none, small, medium, large."""
+        if v is not None and v not in HOME_RANGE_BANDS:
+            raise ValueError(f"home_range must be one of {HOME_RANGE_BANDS}")
+        return v
 
     @field_validator("power", "wits")
     @classmethod
@@ -297,6 +357,10 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     skill_profile: Optional[str] = Field(None, description="Referenced SkillProfileDefinition ID")
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
+    newborn_role: Optional[Literal["MONSTER", "CITIZEN"]] = Field(
+        None,
+        description="M1 births: the role a child of a mother built from this archetype is born with (a child has no job, so a job role is refused here). Required when the species has a reproduction profile (checked at load); absent otherwise",
+    )
 
 
 class PopulationRecipeDefinition(CatalogBaseDefinition):
@@ -398,6 +462,135 @@ class DefaultCompileProfile(CatalogBaseDefinition):
     default_building_hp: int = Field(500, gt=0)
     default_faction_starting_gold: float = Field(1000.0, ge=0.0)
     default_tax_share: float = Field(0.0, ge=0.0, le=1.0, description="Share of a sale or a wage paid to the treasury of the faction holding the place, rounded down per transaction (decision 51)")
+
+
+class BlockerSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the blocker settings that are balance values, not law (F2, divergence 2.220): a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity)."""
+    access_giveup_limit: int = Field(..., ge=1, strict=True, description="Give-ups of one place for one purpose within one project (the navigation experience's project_giveups) that end that project; an integer >= 1")
+    service_refusal_limit: int = Field(..., ge=1, le=8, strict=True, description="Consecutive typed refusals of one building service (action, building) that file the access blocker for that way; an integer >= 1 and at most the held-record cap (src/core/service_refusals.py)")
+    service_refusal_window: int = Field(..., ge=1, strict=True, description="Ticks within which a refusal continues the streak of the previous one; an integer >= 1")
+    service_refusal_reasons: List[str] = Field(..., min_length=1, description="The ReasonCode names a refusal must carry to be counted (a transient reason is not listed)")
+    service_refusal_severity: float = Field(..., gt=0.0, lt=1.0, description="Severity of the blocker the rule files, in (0, 1) (the congestion blocker's is 0.5)")
+
+    @field_validator("service_refusal_reasons")
+    @classmethod
+    def _reasons_are_reason_codes(cls, value: List[str]) -> List[str]:
+        unknown = [name for name in value if name not in {r.value for r in ReasonCode}]
+        if unknown:
+            raise ValueError(f"service_refusal_reasons names no ReasonCode: {unknown}")
+        return value
+
+
+class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the navigation experience memory's balance values (the #996 rework, design section 9): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint (the run's identity). All five are integers >= 1."""
+    oscillation_review_delay: int = Field(..., ge=1, strict=True, description="Ticks after an oscillation give-up before the place is due for another try; an integer >= 1")
+    bodies_review_delay: int = Field(..., ge=1, strict=True, description="Ticks after a ring block with bodies among its evidence before the place is due; an integer >= 1")
+    approach_change_radius: int = Field(..., ge=1, strict=True, description="Tiles (Chebyshev) from where the subject gave up that count as a changed approach; an integer >= 1")
+    navigation_experience_cap: int = Field(..., ge=1, strict=True, description="Navigation experiences one subject keeps; an integer >= 1")
+    occupied_review_delay: int = Field(..., ge=1, strict=True, description="Ticks after an OCCUPIED give-up (other bodies at the place: waiting, not failure) before the place is due for another try; an integer >= 1")
+
+
+class EngagementSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the engagement hold (PERC-02b, divergence 2.89 as amended by 2.211): a one-record family like `navigation_experience_settings`, so the value is part of the catalog fingerprint (the run's identity).
+    The values are range-checked here (integers >= 1); the hold is checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
+    engagement_hold_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a hit between two bodies that the pair still counts as engaged (the held stored step beside an adjacent hostile); an integer >= 1, at least the longest default attack interval")
+    closing_recent_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a body's last move that its closing step still counts as an act (a hostile that closed and then stands still or sleeps stops acting on the subject); an integer >= 1")
+
+
+class PerceptionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the perception gate's calibration (PERC 3a): a one-record family like `navigation_experience_settings`, so the values are part of the catalog fingerprint (the run's identity).
+    The shape checks live here; the checks that need the gate's ladder and the derived still signals (the threshold above the still-body ceiling, the floor that never admits) are
+    `src.world.perception.gate.validate_perception_settings`, run when a gate is built."""
+    perception_threshold: float = Field(..., gt=0.0, le=1.0, strict=True, description="Score a channel needs to be perceived; strictly above the still-body ceiling (checked at gate construction)")
+    distance_falloff_per_tile: float = Field(..., gt=0.0, le=0.1, strict=True, description="Linear fall-off of a channel's score per tile of Manhattan distance")
+    distance_factor_min: float = Field(..., gt=0.0, lt=1.0, strict=True, description="Floor of the distance factor; the floor alone must not admit a channel")
+    night_vision_steps: int = Field(..., ge=0, le=7, strict=True, description="Ladder rungs vision drops at night unless the profile declares night vision")
+    size_visibility: Dict[str, str] = Field(..., description="Visibility a body gives off by size: small, medium, large (strictly increasing on the signal ladder); an undeclared size gives off the medium entry")
+
+    @field_validator("size_visibility")
+    @classmethod
+    def validate_size_visibility(cls, value: Dict[str, str]) -> Dict[str, str]:
+        """Exactly small, medium and large, each a signal level, strictly increasing small < medium < large."""
+        if set(value) != {"small", "medium", "large"}:
+            raise ValueError(f"size_visibility keys must be exactly small, medium, large; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if v not in SIGNAL_LEVELS}
+        if bad:
+            raise ValueError(f"size_visibility levels must be in {SIGNAL_LEVELS}; got {bad}")
+        rank = {level: len(SIGNAL_LEVELS) - i for i, level in enumerate(SIGNAL_LEVELS)}  # a higher rank is a stronger signal
+        if not rank[value["small"]] < rank[value["medium"]] < rank[value["large"]]:
+            raise ValueError(f"size_visibility must be strictly increasing small < medium < large; got {value}")
+        return value
+
+
+class ProgressionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the levelling values (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA; owner #1045 7367991071): the XP curve, the combat XP grants (step 2: fight XP and the kill bonus) and the level-up gains.
+    A one-record family like `perception_settings`, so the values are part of the catalog fingerprint (the run's identity). Read through the warmed catalog by `src.content.progression_settings`."""
+    xp_curve_base: int = Field(..., ge=1, strict=True, description="XP to reach the next level = int(xp_curve_base * level ** xp_curve_exponent)")
+    xp_curve_exponent: float = Field(..., gt=0.0, strict=True, description="The curve's exponent")
+    xp_required_at_level_zero: int = Field(..., ge=1, strict=True, description="XP needed when the level is 0 or below")
+    # Combat XP (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): read by src/progression/combat_xp.py.
+    fight_xp_base: int = Field(..., ge=0, strict=True, description="Fight XP per counted opponent at factor 1, to a body alive when its fight ends")
+    fight_quiet_ticks: int = Field(..., ge=1, strict=True, description="A fight ends for a body after this many ticks with no blow (or once every opponent is gone)")
+    fight_xp_max_opponents: int = Field(..., ge=1, strict=True, description="At most this many opponents, in first-blow order, count toward one fight grant")
+    kill_xp_bonus: int = Field(..., ge=0, strict=True, description="The killer's bonus at factor 1, on top of its fight XP (the KILL_REWARD transfer)")
+    level_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of opp_level / own_level")
+    level_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of opp_level / own_level")
+    band_weight: Dict[str, float] = Field(..., description="Weight of each species power band (small, medium, large); each > 0")
+    band_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of band_weight[opp] / band_weight[own]")
+    band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
+    ap_per_level: int = Field(..., ge=0, strict=True, description="Attribute points per level gained (the leveling path and the evolution hero branch)")
+    milestone_every_levels: int = Field(..., ge=1, strict=True, description="The evolution hero branch grants milestone_ap more at every level divisible by this")
+    milestone_ap: int = Field(..., ge=0, strict=True, description="The extra attribute points at a milestone level")
+    attribute_gain_per_level: Dict[str, int] = Field(..., description="The evolution non-hero branch's gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
+    hp_per_level: int = Field(..., ge=0, strict=True, description="hp_delta per level gained (evolution)")
+    skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
+
+    @field_validator("band_weight")
+    @classmethod
+    def validate_band_weight(cls, value: Dict[str, float]) -> Dict[str, float]:
+        """Exactly the power bands (PROPERTY_BANDS), each a number > 0."""
+        if set(value) != set(PROPERTY_BANDS):
+            raise ValueError(f"band_weight keys must be exactly {list(PROPERTY_BANDS)}; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0}
+        if bad:
+            raise ValueError(f"band_weight values must be numbers > 0; got {bad}")
+        return {k: float(v) for k, v in value.items()}
+
+    @model_validator(mode="after")
+    def validate_clamps(self) -> "ProgressionSettingsDefinition":
+        """Each clamp's min is at most its max."""
+        if self.level_factor_min > self.level_factor_max:
+            raise ValueError(f"level_factor_min {self.level_factor_min} > level_factor_max {self.level_factor_max}")
+        if self.band_factor_min > self.band_factor_max:
+            raise ValueError(f"band_factor_min {self.band_factor_min} > band_factor_max {self.band_factor_max}")
+        return self
+
+    @field_validator("attribute_gain_per_level")
+    @classmethod
+    def validate_attribute_gain(cls, value: Dict[str, int]) -> Dict[str, int]:
+        """Exactly vitality, strength and endurance, each an integer >= 0."""
+        expected = {"vitality", "strength", "endurance"}
+        if set(value) != expected:
+            raise ValueError(f"attribute_gain_per_level keys must be exactly {sorted(expected)}; got {sorted(value)}")
+        bad = {k: v for k, v in value.items() if type(v) is not int or v < 0}
+        if bad:
+            raise ValueError(f"attribute_gain_per_level values must be integers >= 0; got {bad}")
+        return value
+
+    @field_validator("skill_unlocks")
+    @classmethod
+    def validate_skill_unlocks(cls, value: Dict[int, List[str]]) -> Dict[int, List[str]]:
+        """Levels >= 1, each with a list of non-empty skill ids."""
+        bad = {k: v for k, v in value.items() if k < 1 or not all(isinstance(s, str) and s for s in v)}
+        if bad:
+            raise ValueError(f"skill_unlocks needs levels >= 1 and non-empty skill ids; got {bad}")
+        return value
+
+
+class WayroundSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the way-round law's two numbers (F1, divergence 2.213): a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). Both are integers >= 1; there is no cross-check between them (one counts steps, the other ticks)."""
+    wayround_limit: int = Field(..., ge=1, strict=True, description="Way-round steps allowed on one target with no net progress before the oscillation replan is the real one; an integer >= 1")
+    wayround_quiet_ticks: int = Field(..., ge=1, strict=True, description="The longest gap, in ticks, between two events of one pursuit; past it the next event opens a fresh count; an integer >= 1")
 
 
 class ItemDefinition(CatalogBaseDefinition):

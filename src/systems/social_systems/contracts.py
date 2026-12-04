@@ -319,9 +319,11 @@ class ContractService:
 
                 identity_upd = ent_upd.identity
                 if expired_recruitment:
-                    identity_upd = IdentityUpdate(
+                    # Merged into the tick's identity update, never replacing it: a replacement dropped that tick's XP, level set and other cooldowns
+                    # (levelling step 2, owner #1045 7376151015; IdentityUpdate.merge keeps every field and adds cooldown_updates key by key).
+                    identity_upd = (identity_upd or IdentityUpdate()).merge(IdentityUpdate(
                         cooldown_updates={"cooperation_offer_retry": current_tick + COOPERATION_OFFER_COOLDOWN_TICKS}
-                    )
+                    ))
 
                 refined_entity_updates[e_id] = replace(ent_upd,
                     strategic=replace(strat_up,

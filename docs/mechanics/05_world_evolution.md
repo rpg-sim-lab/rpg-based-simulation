@@ -207,6 +207,7 @@ Default rates: `birth_rate = 0.02`, `mortality_rate = 0.01` → net +1% per 200 
 `LifecycleSystem.resolve_lifecycle()` (`src/systems/lifecycle_systems/lifecycle.py`). When an active
 entity dies (`OLD_AGE` or `COMBAT`) with `heir_entity_id is None`, a default heir is selected from
 the deceased's `SocialComponent.bonds` before the same-tick heirloom-transfer step runs.
+`resolve_lifecycle` decides who is dead; each death is then applied by `LifecycleSystem._apply_death` (called once per dead body, in this order: the death truth, the end of the body's live projects, divergence 2.226, then the heir and the estate), moved there unchanged by TCK-20261031-DEATH-CLOSES-NO-PROJECT.
 
 **Candidate filter:** every `target_id` in `deceased.social.bonds` where `target_id != deceased.id`,
 `state.entities.get(target_id)` exists, AND `target.lifecycle.active is True`. This filter is
@@ -247,7 +248,7 @@ cognition-layer use case with a different base score and a different chapter; no
 function is shared between the two.
 
 **Source:** `src/systems/lifecycle_systems/lifecycle.py` (`LifecycleSystem._select_default_heir`,
-`LifecycleSystem.resolve_lifecycle`) (TCK-20260824-DEFAULT-HEIR-ASSIGNMENT, 2026-08-26)
+`LifecycleSystem.resolve_lifecycle`, `LifecycleSystem._apply_death`) (TCK-20260824-DEFAULT-HEIR-ASSIGNMENT, 2026-08-26)
 
 ### Personal Dependents (Non-Parental) (TCK-20260902-PERSONAL-DEPENDENTS-ROUTE-BIAS)
 
@@ -348,7 +349,7 @@ demographic signal, and this path already never *reads* the population-pressure 
 
 ## 6. Calamities & World Threats
 When the global `Maturity` and regional `Trauma` scores are sufficiently high, the simulation triggers "Macro Events."
-*   **Boss Spawns**: Unique, high-threat entities appear in traumatized regions. **Inert while the feature is deferred** (owner decision 14, 2026-10-05): all three branches (`BossService.check_for_boss_spawn`, `BossService.check_for_lair_spawn`, and the calamity boss in `CalamityService.process_world_dynamics`) spawn only when `ENABLE_WORLD_BOSS_SPAWN` is `ON` (default `OFF`). The code, gates and thresholds are unchanged; the calamity trigger still advances `last_calamity_tick` either way. Current play: calamity_intensity has no producer (ENV-06 not built) and is 0.0 in every region, so this does not trigger in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
+*   **Boss Spawns**: Unique, high-threat entities appear in traumatized regions. **Inert while the feature is deferred** (owner decision 14, 2026-10-05): all three branches (`BossService.check_for_boss_spawn`, `BossService.check_for_lair_spawn`, and the calamity boss in `CalamityService.process_world_dynamics`) spawn only when `ENABLE_WORLD_BOSS_SPAWN` is `ON` (default `OFF`). The code, gates and thresholds are unchanged; the calamity trigger still advances `last_calamity_tick` either way. Current play: calamity_intensity has no producer (ENV-06 not built) and is 0.0 in every region, so this does not trigger in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES). Every reader that looks for a world boss reads its SPECIES (`species_of(entity) == "world_boss"`), never its occupation: `BossService` spawns species `world_boss` with occupation `ancient_sentinel`, the calamity boss spawns species `world_boss` with occupation `world_boss`, and both are found by the threat decay's boss check (`ThreatService.process_threat_evolution`: a living, active boss keeps a region from calming) and by the flow-field fallback toward a WORLD_BOSS target (TCK-20261119-OCCUPATION-READS-COMPARED-WITH-A-NON-LIVING-SPECIES-ID-MISS-THE-WORLD-BOSS; before it, both readers matched the occupation `world_boss` and so missed a boss.py-spawned boss). Latent while the feature is OFF.
 *   **Raids**: Faction-based attacks on town centers or resource hubs.
 *   **Threat Evolution**: Monsters in high-hazard regions evolve to higher `Evolution Levels`, becoming deadlier and granting better rewards.
 
@@ -577,10 +578,17 @@ firing after the birth), and the already-shipped `build_parent_bond_updates_for_
 parent's reciprocal `SocialBond` toward the child at `familiarity=0.8`/`sentiment=0.8`, applied
 through the normal authoritative apply path — never a direct mutation.
 
-**Not marriage-gated:** per the 2026-08-29 build-order decoupling of Marriage (idea 33) from
-Reproduction (idea 32), this eligibility path never reads or checks any marriage-contract state
-(`ContractKind.MARRIAGE`/`MarriageState`) — verified by an architecture-guard test
-(`tests/unit/world/test_reproduction_humanoid_cadence.py`).
+**Mate gate:** each reproduction profile declares `mate_gate`. With `none` (every non-humanoid
+profile in M1), no social state is read. With `bond` (the humanoid profile), a pair passes only if,
+at the conception tick, an ACCEPTED `MarriageState` joins the two (held by either party), or both
+directed `SocialBond.sentiment` values (mother to mate and mate to mother) are at or above the
+profile's `min_mutual_sentiment`. The humanoid value references
+`RelationshipService.FRIEND_SENTIMENT_THRESHOLD`, not a copied number. These two reads are the
+only social reads in births (Q18 is lifted for them alone); role, kind and occupation are never
+read. **Current play:** nothing in play issues PROPOSE_MARRIAGE (07, Contract Kinds, Current
+play), so the marriage arm is never reached and the sentiment arm decides. This reverses the
+2026-08-29 decoupling of Marriage (idea 33) from Reproduction (idea 32); see
+`docs/guidelines/intentional_divergences.md` 2.225.
 
 **Closes the population-pressure feedback loop:** on a successful pairing, this path also nudges
 the birth region's `young`-bracket count by `+1` via `WorldUpdate.population_young_births_delta` —

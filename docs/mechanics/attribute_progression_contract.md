@@ -22,7 +22,7 @@ Define the complete attribute progression law: how entities accumulate XP, when 
 
 ## RPG Meaning
 
-Entities grow through experience. XP is earned by defeating enemies and completing quests. Each level requires progressively more XP (power law). On level-up, entities gain 5 Attribute Points and unlock specific skills at milestone levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
+Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain 5 Attribute Points and unlock specific skills at milestone levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
 
 ---
 
@@ -40,6 +40,8 @@ Entities grow through experience. XP is earned by defeating enemies and completi
 ---
 
 ## Core Rules
+
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; AP 5 per level; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the evolution system's milestone AP (+5 at every 5th level), attribute gains (5/5/2 x aptitude) and HP per level (20). The caps in rule 3 and the evolution system's cap 100 are code.
 
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
@@ -72,11 +74,13 @@ Entities grow through experience. XP is earned by defeating enemies and completi
 
 | Source | XP Grant |
 |---|---|
-| Monster kill | `defender.identity.evolution_level * 10` |
-| Hero kill | `defender.identity.evolution_level * 20` |
+| Fight survived | Σ over the first `fight_xp_max_opponents` (3) opponents of `fight_xp_base` (25) × factor(opponent, self), with the levels and bands of the fight's first blow; to a body alive at the start of the tick its fight closes (`FIGHT_XP` transfer, `FightRecordPhase`) |
+| Kill (any legal kill) | `kill_xp_bonus` (50) × factor(victim, killer), at the killing blow (`KILL_REWARD` transfer); on top of the killer's fight XP |
 | Quest reward | `evolution_points_delta` from `QUEST` source kind in conservation path |
 
-XP source is traceable via `trace["REWARD_SOURCE"]` in `CombatUpdate`.
+`factor = clamp(opp_level / own_level, 0.25, 3.0) × clamp(band_weight[opp] / band_weight[own], 0.25, 3.0)`, band weights small 1.0 / medium 1.5 / large 2.25 from the kind's species `power` (1 when undeclared). Rounded half up once per grant, at least 1 when above 0; a base of 0 pays nothing. No role, faction or kind name is read (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; `01_entity_anatomy.md` §5). The values are interim (levelling step 3, TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703): fight_xp_base 25, kill_xp_bonus 50, fight_quiet_ticks 40 (were 5, 10, 30); the fight-end window is 40 ticks. Known limits: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3 (level 3-4 in 8 of 15 gate cells); TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL (level 2 broad and early).
+
+Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: per opponent the level, band, both factors and the base), so every point traces to a grant. `trace["REWARD_SOURCE"]`/`["REWARD_CATEGORY"]` in `CombatUpdate` still name the reward classification, which no longer sets XP.
 
 ### XP Threshold Table
 

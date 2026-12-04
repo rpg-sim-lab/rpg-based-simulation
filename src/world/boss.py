@@ -3,13 +3,16 @@
 from __future__ import annotations
 import functools
 import math
+from dataclasses import replace
 from typing import TYPE_CHECKING, Callable, List, Optional
 from src.core.enums import Domain, EntityRole
-from src.core.state import PlaceKind
+from src.core.spawn_errors import NoFreeSpawnTileError
+from src.core.species import species_of
+from src.core.state import ItemStack, PlaceKind
 from src.core.updates import StateUpdate
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, RegionState
+    from src.core.state import AuthoritativeState, EntityState, RegionState
     from src.systems.world_systems.generator import EntityGenerator
 
 # Owner decision 14: every world-boss spawn branch is inert unless this flag is "ON" (default OFF,
@@ -36,6 +39,26 @@ def _gated_static_by_world_boss_flag(
             return StateUpdate()
         return spawn(state, generator)
     return staticmethod(gated)
+
+
+def _as_region_boss(boss: EntityState, region_id: str, tick: int) -> EntityState:
+    """The spawned monster as the region's boss: active, tagged with its region and spawn tick, homed in the region and carrying the ancient core."""
+    return replace(
+        boss,
+        lifecycle=replace(boss.lifecycle, active=True),
+        identity=replace(boss.identity, properties={**boss.identity.properties, "boss_region_id": region_id, "boss_spawn_tick": tick}),
+        strategic=replace(boss.strategic, home_region_id=region_id),
+        inventory=replace(boss.inventory, items=[ItemStack(item_id="ancient_core", quantity=1)]),
+    )
+
+
+def _as_lair_occupant(occupant: EntityState, place_id: str, tick: int) -> EntityState:
+    """The spawned monster as the occupant of a lair: active and tagged with its lair place and spawn tick."""
+    return replace(
+        occupant,
+        lifecycle=replace(occupant.lifecycle, active=True),
+        identity=replace(occupant.identity, properties={**occupant.identity.properties, "lair_place_id": place_id, "lair_spawn_tick": tick}),
+    )
 
 
 class BossService:
@@ -75,14 +98,11 @@ class BossService:
             2. strategic.home_region_id
             3. fallback: current position region
         """
-        from dataclasses import replace
-
-        from src.core.state import ItemStack
         from src.engine.legality import LegalityServiceV2
 
         def _is_active_living_boss(entity) -> bool:
             return (
-                entity.kind == "world_boss"
+                species_of(entity) == "world_boss"
                 and entity.lifecycle.active
                 and entity.combat.alive
             )
@@ -143,42 +163,21 @@ class BossService:
                 int(cy),
             )
 
-            boss = generator.spawn_monster(
-                spawn_pos,
-                state=state,
-                kind="ancient_sentinel",
-                difficulty_tier=5,
-            )
+            # M1 step 4: kind is the named non-living `world_boss` (NON_LIVING_KIND_ALLOWLIST); the final label is written at spawn
+            # ("ancient_sentinel" for the sentinel), not spawned under one label and replaced.
+            try:
+                boss = generator.spawn_monster(
+                    spawn_pos,
+                    state=state,
+                    species="world_boss",
+                    occupation="ancient_sentinel",
+                    difficulty_tier=5,
+                )
+            except NoFreeSpawnTileError:
+                # No tile to stand on within the search radius: no boss this check, and nothing is marked, so the next check retries (the boss is late, never lost).
+                continue
 
-            boss = replace(
-                boss,
-                kind="world_boss",
-                lifecycle=replace(
-                    boss.lifecycle,
-                    active=True,
-                ),
-                identity=replace(
-                    boss.identity,
-                    properties={
-                        **boss.identity.properties,
-                        "boss_region_id": region_id,
-                        "boss_spawn_tick": state.tick,
-                    },
-                ),
-                strategic=replace(
-                    boss.strategic,
-                    home_region_id=region_id,
-                ),
-                inventory=replace(
-                    boss.inventory,
-                    items=[
-                        ItemStack(
-                            item_id="ancient_core",
-                            quantity=1,
-                        )
-                    ],
-                ),
-            )
+            boss = _as_region_boss(boss, region_id, state.tick)
 
             entities_add.append(boss)
 
@@ -210,11 +209,9 @@ class BossService:
         stays write-never here (Option A) -- the lock lives on the occupant entity, not
         the Place.
         """
-        from dataclasses import replace
-
         def _is_active_living_lair_occupant(entity) -> bool:
             return (
-                entity.kind == "dragonkin"
+                species_of(entity) == "dragonkin"
                 and entity.lifecycle.active
                 and entity.combat.alive
             )
@@ -255,28 +252,19 @@ class BossService:
             ):
                 continue
 
-            occupant = generator.spawn_monster(
-                place.position,
-                state=state,
-                kind="dragonkin",
-                difficulty_tier=5,
-            )
+            try:
+                occupant = generator.spawn_monster(
+                    place.position,
+                    state=state,
+                    species="dragonkin",
+                    occupation="dragonkin",
+                    difficulty_tier=5,
+                )
+            except NoFreeSpawnTileError:
+                # As for the regional boss: no occupant, no place_occupant_map entry, retried while the lair is empty.
+                continue
 
-            occupant = replace(
-                occupant,
-                lifecycle=replace(
-                    occupant.lifecycle,
-                    active=True,
-                ),
-                identity=replace(
-                    occupant.identity,
-                    properties={
-                        **occupant.identity.properties,
-                        "lair_place_id": place_id,
-                        "lair_spawn_tick": state.tick,
-                    },
-                ),
-            )
+            occupant = _as_lair_occupant(occupant, place_id, state.tick)
 
             entities_add.append(occupant)
 

@@ -10,6 +10,13 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Tuple
 
 from src.content.common_knowledge_seed import install_warm_catalog_provider
+from src.core.species import species_of
+from src.engine.engagement_hold import (
+    ENGAGEMENT_SETTINGS_ID,
+    closing_recent_ticks,
+    engagement_hold_ticks,
+)
+from src.engine.perception_signals import emitted_signals
 
 _perception_gate = None
 _pressure_resolver = None
@@ -24,6 +31,15 @@ def configure_behavior_consumers(catalog: Any) -> None:
     _catalog = catalog
     _perception_gate = PerceptionGate(catalog)
     _pressure_resolver = MotivationPressureResolver(catalog)
+    _validate_engagement_hold(catalog)
+
+
+def _validate_engagement_hold(catalog: Any) -> None:
+    """Load-time check of the engagement hold against the attack-interval constants (PERC-02b): a catalog that carries the record with a value that is too short is refused here, naming the
+    constants; `closing_recent_ticks` is read the same way, so a missing or sub-1 value refuses at load. A catalog with no engagement record (a test fixture catalog) is not refused here: the accessor refuses when the hold is read."""
+    if getattr(catalog, "engagement_settings", {}).get(ENGAGEMENT_SETTINGS_ID) is not None:
+        engagement_hold_ticks(catalog)
+        closing_recent_ticks(catalog)
 
 
 def reset_behavior_consumers() -> None:
@@ -63,6 +79,11 @@ def get_kind_properties(species_id: Optional[str]) -> Tuple[Any, Any]:
     return species, (catalog.get_body_model(species.body_model) if species else None)
 
 
+def get_catalog() -> Any:
+    """The warmed catalog singleton (auto-initialising), for readers that need more than one definition of it."""
+    return _seeding_catalog()
+
+
 def get_role_definition(role_id: str):
     """Return the named RoleDefinition via the warmed catalog singleton."""
     global _catalog
@@ -81,27 +102,13 @@ def _auto_init() -> None:
     _catalog.load_all()
     _perception_gate = PerceptionGate(_catalog)
     _pressure_resolver = MotivationPressureResolver(_catalog)
+    _validate_engagement_hold(_catalog)
 
 
-def get_entity_signals(entity: Any) -> Dict[str, str]:
-    """
-    Derive the natural signals emitted by an entity for perception checks.
-
-    Signal keys match PerceptionGate's _SENSE_TO_SIGNAL values.
-    Reads from entity.identity.properties with sensible defaults.
-    """
-    props: Dict[str, str] = {}
-    if hasattr(entity, "identity") and hasattr(entity.identity, "properties"):
-        props = entity.identity.properties or {}
-    return {
-        "visibility": props.get("visibility_signal", "medium"),
-        "noise": props.get("noise_signal", "low"),
-        "scent": props.get("scent_signal", "low"),
-        "magic_signal": props.get("magic_signal", "none"),
-        "life_signal": props.get("life_signal", "low"),
-        "vibration": props.get("vibration_signal", "low"),
-        "social_signal": props.get("social_signal", "none"),
-    }
+def get_entity_signals(entity: Any, tick: Optional[int] = None) -> Dict[str, str]:
+    """The signals `entity` gives off for perception checks (PERC-02: they follow the body; see ``src.world.perception.signals.emitted_signals``)."""
+    _, body = get_kind_properties(species_of(entity))
+    return emitted_signals(entity, body, tick, get_perception_gate().settings.size_visibility)
 
 
 def _seeding_catalog() -> Any:

@@ -51,6 +51,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 
 ## Related Docs
+- docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (the kernel spec + this item's own-job counts; owner answers Q1-Q10, #715 6937049127)
 - docs/plans/systemic_world/roadmap.md (§12.3 milestone 1, §12.5 done criteria)
 - docs/plans/systemic_world/owner_decision_memo.md
 
@@ -65,6 +66,7 @@ content schemas, src/strategy/, hazard handling
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-11-21 (rpg-designer finding, via rpg-planner; inspected by rpg-planner-ubuntu at e72270894 and 87792e3e8): no code at either sha declares a kind's active period. SURV-08's periods exist only as owner text (Q5(a)). The O3 trace (TCK-20261121-MEAT-EATERS-IN-FRONTIER-LIVING-WORLD-ATTACK-PEOPLE-FORTY-TIMES-MORE-AFTER-THE-NIGHT-AND-SLOT-FIXES) measures rule R5 against a kit-side copy of that table. An R5 miss there is tagged "SURV-08 law MISSING in code" and is evidence for this ticket either way.
 None yet.
 
 ## Test Summary

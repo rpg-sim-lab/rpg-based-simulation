@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import Tuple
+from src.core.calendar import is_night
 from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess
 from src.ai.goals.opening_steps import first_open_step
 from src.core.items import food_hunger_recovery
@@ -87,8 +88,7 @@ class SleepScorer(GoalScorer):
         utility = bio.sleep_debt
         
         # Night bias
-        is_night = (state.world_time >= 1800 or state.world_time < 600)
-        if is_night:
+        if is_night(state.world_time):
             utility += 30.0
             
         from src.engine.spatial_query import SpatialQueryService
@@ -170,13 +170,11 @@ class TownScorer(GoalScorer):
 
 class CombatEngageScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        from src.engine.domain_logic import SimulationDomainLogic
-        from src.engine.cognition import SensoryFilter
+        from src.engine.perceived_neighbours import perceived_neighbours
 
         # The objective this scorer creates ends when its target leaves this same radius
         # (entity_target_outcome), so both read one named constant.
-        raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=ENTITY_TARGET_PERCEPTION_RADIUS)
-        neighbors = SensoryFilter.filter_saliency(entity, raw_neighbors, max_targets=5)
+        neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
         # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
         # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
         # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
@@ -218,10 +216,10 @@ class CombatEngageScorer(GoalScorer):
 class CombatRetreatScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         from src.engine.domain_logic import SimulationDomainLogic
-        from src.engine.cognition import SensoryFilter, AppraisalSystem
-        
-        raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0)
-        neighbors = SensoryFilter.filter_saliency(entity, raw_neighbors, max_targets=5)
+        from src.engine.cognition import AppraisalSystem
+        from src.engine.perceived_neighbours import perceived_neighbours
+
+        neighbors = perceived_neighbours(entity, state, 10.0)
         region_trauma = SimulationDomainLogic.get_region_trauma(state, entity.navigation.position)
         
         emotion = AppraisalSystem.evaluate_emotional_state(

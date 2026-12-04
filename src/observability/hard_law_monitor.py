@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.state import AuthoritativeState
+from src.core.death_cause import DeathCause
 from src.core.dirty import DirtySet
 from src.core.lodging_rules import is_lodged
 from src.core.region_resolution import is_inside_world, world_extent
@@ -58,6 +59,45 @@ def _lodger_violations(state: AuthoritativeState, e_id: int, entity: Any) -> Lis
     )]
 
 
+def _dead_body_violations(state: AuthoritativeState, dirty_ids: Any) -> List[HardLawViolation]:
+    """LAW-DEAD-BODY-READS-ALIVE (TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN): a body that carries a death record never reads
+    ``combat.alive`` True. Its own pass over the dirty ids, run BEFORE the loop's inactive/dead skip: these bodies are inactive, so a check placed after
+    that skip could never see its case.
+
+    An OLD_AGE death is EXCLUDED: ``LifecycleSystem.resolve_lifecycle`` deactivates an old-age body and writes its death record but never writes ``combat.alive``
+    (the sole declared old-age authority, vacancy.py and test_death_ends_live_projects.py rely on it), so "a record and alive True" is true of every old-age body and
+    would be an ERROR on an ordinary death. That body reading alive is a separate finding (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE, post-M1), not this law."""
+    found: List[HardLawViolation] = []
+    for e_id in dirty_ids:
+        entity = state.entities.get(e_id)
+        if entity is None or entity.lifecycle is None or entity.combat is None:
+            continue
+        record = entity.lifecycle.death_record
+        if record is not None and record.cause != DeathCause.OLD_AGE and entity.combat.alive:
+            found.append(HardLawViolation(
+                law_id="LAW-DEAD-BODY-READS-ALIVE",
+                entity_id=e_id,
+                severity="ERROR",
+                message=f"Entity {e_id} carries a death record but reads combat.alive True (hp {entity.combat.hp})",
+                details={"cause": str(record.cause), "hp": entity.combat.hp, "active": entity.lifecycle.active, "death_reason": entity.lifecycle.death_reason},
+            ))
+    return found
+
+
+def _zero_hp_alive_violations(e_id: int, entity: Any) -> List[HardLawViolation]:
+    """LAW-ZERO-HP-NOT-ALIVE (ch02: every hit in a tick is judged against the health the body has left, and a body whose health reaches 0 is dead in that tick):
+    a body at hp <= 0 that still reads combat.alive is a death nobody classified (no cause, no record, no reward). Read-only."""
+    if not (entity.combat.alive and entity.combat.hp <= 0):
+        return []
+    return [HardLawViolation(
+        law_id="LAW-ZERO-HP-NOT-ALIVE",
+        entity_id=e_id,
+        severity="ERROR",
+        message=f"Entity {e_id} has hp {entity.combat.hp} but combat.alive is True",
+        details={"hp": entity.combat.hp, "active": entity.lifecycle.active, "has_death_record": entity.lifecycle.death_record is not None},
+    )]
+
+
 class HardLawMonitor:
     """
     Performs lightweight, O(1)-efficient, DirtySet-scoped check execution at the end of each tick.
@@ -91,10 +131,13 @@ class HardLawMonitor:
             return violations
 
         dirty_ids = dirty_set.all_dirty_entities
+        violations.extend(_dead_body_violations(state, dirty_ids))  # before the skip below: it looks at inactive bodies
         for e_id in dirty_ids:
             entity = state.entities.get(e_id)
             if entity is None:
                 continue
+
+            violations.extend(_zero_hp_alive_violations(e_id, entity))  # LAW-ZERO-HP-NOT-ALIVE: BEFORE the skip below, which would hide an inactive body from it
 
             # Only check if active and alive
             if not entity.lifecycle.active or not entity.combat.alive:

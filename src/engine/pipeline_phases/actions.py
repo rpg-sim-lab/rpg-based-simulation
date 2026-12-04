@@ -10,7 +10,7 @@ from src.core.updates import (
     NavigationUpdate,
     RejectionEvent,
 )
-from src.core.state import _readonly_mapping
+from src.core.state import EntityState, _readonly_mapping
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.legality import LegalityServiceV2
 from src.engine.apply import ApplyPath
@@ -45,7 +45,17 @@ _ENDS_HELD_INTERACT_REASONS = frozenset({
 # Failure reasons that end a held REST: no bed was free at its first execution (F3, divergence 2.155); the rest does not run there and the subject re-decides.
 _ENDS_HELD_REST_REASONS = frozenset({ReasonCode.NO_BED_FREE.value})
 
-_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS}
+# Failure reasons that end a held EAT (decision 73, divergence 2.218): retrying the same held EAT cannot succeed without a new decision. SOURCE_MISSING: nothing carried and no payable inn meal, or the carcass it
+# aimed at is gone. SOURCE_DEPLETED: the carcass is there but yields no meal. INSUFFICIENT_GOLD: a serving inn refused the payment. Before D73 a plain EAT could not fail (the core free meal always succeeded), so a
+# held EAT needed no entry; a carcass eater whose carcass vanished was already held (pre-existing). NOT here: PAYEE_MISSING, INVENTORY_FULL and the other resolver reasons (an EAT that produces a transfer is
+# already a SUCCESS in this phase, which ends its task; its refusal comes later, as an intent result), and TARGET_LOCKED (an in-tick reservation, transient: the next tick may succeed).
+_ENDS_HELD_EAT_REASONS = frozenset({
+    ReasonCode.SOURCE_MISSING.value,
+    ReasonCode.SOURCE_DEPLETED.value,
+    ReasonCode.INSUFFICIENT_GOLD.value,
+})
+
+_ENDS_HELD_REASONS_BY_ACTION = {"ATTACK": _ENDS_HELD_ATTACK_REASONS, "INTERACT": _ENDS_HELD_INTERACT_REASONS, "REST": _ENDS_HELD_REST_REASONS, "EAT": _ENDS_HELD_EAT_REASONS}
 
 
 def _survival_action_ends(action: str, is_survival: bool, outcome: str, actor_update: Optional[EntityUpdate], held: tuple) -> bool:
@@ -78,6 +88,26 @@ def _hold_in_place(update: EntityUpdate) -> EntityUpdate:
     """``update`` with the entity's movement set to HOLD and its stored navigation target cleared: it stays where it is until its next decision."""
     hold = NavigationUpdate(target_clear=True, movement_mode_set=MovementMode.HOLD)
     return replace(update, navigation=update.navigation.merge(hold) if update.navigation else hold)
+
+
+def _hold_ends_with_task(update: EntityUpdate, entity: EntityState) -> EntityUpdate:
+    """``update`` with the movement mode reset to the navigation default (WANDER) when a HOLD is in force: a collapse's HOLD ends with its sleep, in the update
+    that ends the task. Neither the typed waits nor a kill reset here: a typed wait's task ends in the tick it runs and a killing blow ends its task in the
+    kill tick itself (``killing`` is part of the task-end condition below), so both HOLDs have no live task and end at the subject's next walk decision
+    (``hold_mode.hold_reset_kwargs``)."""
+    nav = update.navigation
+    mode = nav.movement_mode_set if nav is not None and nav.movement_mode_set is not None else entity.navigation.movement_mode
+    if mode != MovementMode.HOLD:
+        return update
+    reset = NavigationUpdate(movement_mode_set=MovementMode.WANDER)
+    return replace(update, navigation=nav.merge(reset) if nav else reset)
+
+
+def _collapse_hold_ends(update: EntityUpdate, entity: EntityState, action: str) -> EntityUpdate:
+    """``update`` through ``_hold_ends_with_task`` when it ends a SLEEP action's task (the ending branch writes an emptied payload); any other update is returned unchanged."""
+    if action in SLEEP_ACTIONS and update.task is not None and update.task.payload_set == {}:
+        return _hold_ends_with_task(update, entity)
+    return update
 
 
 def _killing_blow(action: str, outcome: str, actor_id: int, action_updates: dict) -> bool:
@@ -227,7 +257,7 @@ class ActionRoutingPhase:
             if not legal:
                 reason_value = reason.value if hasattr(reason, "value") else str(reason)
                 failed_task = replace(task_upd, payload_set={**payload, "outcome": "FAILURE", "reason": reason_value})
-                refined_entity_updates[eid] = replace(ent_upd, task=failed_task)
+                refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=failed_task)  # keep what earlier actors merged for this body this pass (a kill), change only its task
 
                 new_rejection_events = list(update.rejection_events)
                 new_rejections_delta = dict(update.rejections_delta)
@@ -254,7 +284,7 @@ class ActionRoutingPhase:
                     # A queued action waiting for readiness is a wait, not a capability gap: the task is kept and the swing lands
                     # at readiness 100, so no blocker is written (it was never resolved and fed RESOLVE_BLOCKER;
                     # verify_readiness has no other failure reason, so this was the only blocker write in the phase).
-                    refined_entity_updates[eid] = replace(ent_upd, task=failed_task)
+                    refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=failed_task)  # keep what earlier actors merged for this body this pass (a kill), change only its task
                     update = replace(update, entity_updates=refined_entity_updates, rejection_events=new_rejection_events, rejections_delta=new_rejections_delta, world_events_add=new_world_events_add)
                     continue
 
@@ -335,7 +365,7 @@ class ActionRoutingPhase:
                 merged = existing_upd.merge(action_upd)
                 if action_eid == eid:
                     merged = replace(merged, task=annotated_task)
-                    merged = _hold_in_place(merged) if killing else merged
+                    merged = _collapse_hold_ends(_hold_in_place(merged) if killing else merged, working_entity, action)  # a collapse's HOLD ends with its sleep (a kill's task ends in the kill tick itself)
                 refined_entity_updates[action_eid] = merged
                 # Update sliding entities for later actors
                 if action_eid in working_entities:
@@ -350,7 +380,7 @@ class ActionRoutingPhase:
                         pass
 
             if eid not in action_updates:
-                refined_entity_updates[eid] = replace(ent_upd, task=annotated_task)
+                refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=annotated_task)  # same rule: keep what earlier actors merged for this body
 
             update = replace(update, entity_updates=refined_entity_updates, world_events_add=new_world_events_add)
 

@@ -11,6 +11,8 @@ last_verified: 2026-09-25
 ## 1. Sovereignty (Territorial Control)
 Regional Sovereignty represents the authoritative ownership of a world region by a specific faction. It is a dynamic state driven by **Regional Influence**.
 
+(Accepted, not implemented: item 8 Q4 A, owner 2026-12-02, #1045 7332882672, rule text in `docs/world_rules/institutions-politics/politics-authority.md`: a town region is owned by the faction its content declares for it, `town_council` by default, not `HERO_GUILD`; treasury amounts are kept. Until item 8's stage 8d, the build and liberation write `HERO_GUILD`.)
+
 ### 1.1 Influence Dynamics
 Influence is shifted through death-triggered events within a region:
 - **Monster Death**: +1.0 Hero Guild Influence.

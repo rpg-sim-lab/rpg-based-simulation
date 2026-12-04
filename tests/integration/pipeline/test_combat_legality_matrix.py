@@ -403,11 +403,15 @@ def test_multi_kill_aoe_rewards(base_state):
     
     # Verify rewards
     upd_1 = refined.entity_updates[1]
-    # Rewards for 2 monsters (lvl 1 -> 10 XP each) = 20 XP
-    # The pipeline resolves ResourceTransferIntents into evolution_points_delta
+    # Rewards for 2 monsters: at least 20 XP in total. The pipeline resolves the kill transfers into evolution_points_delta, and evolution
+    # spends points on any level reached in the same tick, so count the XP gained including spent levels (levelling step 3, owner #1045 7400822834 C1).
+    from src.progression.leveling import LevelingService
     
     assert upd_1.task.payload_set.get("outcome") == "SUCCESS"
-    assert upd_1.identity.evolution_points_delta >= 20, f"Expected at least 20 XP, got {upd_1.identity.evolution_points_delta}"
+    att = state.entities[1].identity
+    new_level = upd_1.identity.evolution_level_set or att.evolution_level
+    gained = sum(LevelingService.get_xp_required(lvl) for lvl in range(att.evolution_level, new_level)) + upd_1.identity.evolution_points_delta
+    assert gained >= 20, f"Expected at least 20 XP from the two kills, got {gained}"
 
 def test_simultaneous_aoe_same_target(base_state):
     """Verify that multiple AoEs hitting the same target correctly aggregate damage."""

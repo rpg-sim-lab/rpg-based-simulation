@@ -14,7 +14,7 @@ Covers:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Any, TYPE_CHECKING
+from typing import Dict, List, Optional, Any, TYPE_CHECKING, cast
 import ast
 import logging
 
@@ -62,6 +62,8 @@ if TYPE_CHECKING:
     from src.engine.cadence import SystemCadence
 
 from src.core.state import EntityState, AuthoritativeState
+from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, regroup_to_town_update, suppression_anchors
+from src.core.hold_mode import hold_reset_kwargs
 from src.core.enums import EntityRole
 from src.core.updates import (
     StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
@@ -69,11 +71,11 @@ from src.core.updates import (
 )
 from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
-    BlockerState, LeadState, LeadCertainty,
+    LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, with_live_current_score
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps
 )
-from src.engine.spatial_query import SpatialQueryService
+from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -81,11 +83,13 @@ from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
-from src.engine.domain_logic import SimulationDomainLogic
 from src.ai.goals import GoalRegistry, escalated_need_wins
+from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_ids
+from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
 from src.ai.score_modifiers import ScoreModifierSystem
@@ -136,7 +140,7 @@ def _score_scale_max(kind) -> float:
 def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     """
     Return True when the triggering threat for a survival lock is no longer active:
-    entity HP has recovered above 80% AND no hostile entity is within interaction radius.
+    entity HP has recovered above 80% AND the hero perceives no hostile entity within interaction radius.
 
     Used as an early-release condition inside evaluate_project_switch()'s locked-branch gate
     so that entities are not held idle in a project lock after the threat passes. Relocated
@@ -146,18 +150,18 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     hp_ratio = hero.combat.hp / max(1, hero.combat.max_hp)
     if hp_ratio <= 0.8:
         return False
-    nearby_ids = SpatialQueryService.nearby_entities(state, hero.navigation.position, radius=10.0)
     has_hostile = any(
-        eid != hero.id
-        and (e := state.entities.get(eid)) is not None
-        and e.combat.alive
-        and are_entities_hostile(hero, e, RelationContext(
+        are_entities_hostile(hero, e, RelationContext(
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
             combat_engaged=True,
         ))
-        for eid in nearby_ids
+        for e in perceived_nearby(hero, state, 10.0)
     )
     return not has_hostile
+
+
+# What the ordinary switch decision reads from this module (project_switch_rules imports nothing from here).
+_SWITCH_ENV = SwitchEnv(_score_scale_max, _GOAL_UTILITY_SCORE_MAX, _INTERRUPTION_URGENCY_FLOOR_PCT, _threat_resolved)
 
 
 class StrategicIntelligenceSystem:
@@ -175,93 +179,8 @@ class StrategicIntelligenceSystem:
         navigation_failure: Optional[str] = None,
         current_project: Optional[ProjectState] = None
     ) -> StrategicUpdate:
-        """
-        Infer blockers based on recent failures.
-        Logic ID: STRAT-191 (Blockers have kind)
-        Logic ID: STRAT-192 (Blockers have subject/reference)
-        Logic ID: STRAT-193 (Blockers have severity)
-        Logic ID: STRAT-194 (Blockers have origin/spawned-from reference where useful)
-        VERIFIED v2: strategic_blocker_inference
-        """
-        blockers = []
-        
-        # 1. Navigation Failure (ACCESS blocker)
-        if navigation_failure in ("PATH_NOT_FOUND", "STUCK", "OSCILLATING"):
-            target_pos = last_payload.get("target_position")
-            if target_pos:
-                subject = f"{target_pos}"
-                kind = "access"
-                blockers.append(BlockerState(
-                    id=f"blocker_access_{int(target_pos[0])}_{int(target_pos[1])}",
-                    kind=kind,
-                    subject=subject,
-                    severity=0.8
-                ))
-        
-        # Phase 4: Congestion Blocker
-        if entity.navigation.wait_count >= 5 or entity.navigation.oscillation_count >= 3:
-             blockers.append(BlockerState(
-                 id="blocker_congestion",
-                 kind="access",
-                 subject="congestion",
-                 severity=0.5
-             ))
-        
-        # 2. Material/Resource Failure (Interactions)
-        if last_task == "ENTITY_ACT" and last_payload.get("action") == "INTERACT":
-            target_id = last_payload.get("target_id")
-            if target_id and current_project and current_project.kind == "harvesting":
-                # Check for capacity failure in latest intent results
-                capacity_fail = any(r.reason == "INSUFFICIENT_CAPACITY" or r.reason == "INVENTORY_FULL" for r in entity.identity.latest_intent_results)
-                if capacity_fail:
-                    blockers.append(BlockerState(
-                        id="blocker_inventory_full",
-                        kind="inventory",
-                        subject="capacity",
-                        severity=1.0
-                    ))
-                else:
-                    blockers.append(BlockerState(
-                        id=f"blocker_node_{target_id}",
-                        kind="material",
-                        subject="resource", 
-                        severity=1.0
-                    ))
-
-        # 3. Transaction Failures (Generic)
-        for result in entity.identity.latest_intent_results:
-            if not result.accepted:
-                if result.reason in ("INSUFFICIENT_CAPACITY", "INVENTORY_FULL"):
-                     blockers.append(BlockerState(
-                        id="blocker_inventory_full",
-                        kind="inventory",
-                        subject="capacity",
-                        severity=1.0
-                    ))
-                elif result.reason == "OUT_OF_STOCK":
-                    blockers.append(BlockerState(
-                        id=f"blocker_out_of_stock_{result.source_id}",
-                        kind="material",
-                        subject="out_of_stock",
-                        severity=1.0
-                    ))
-                elif result.reason == "LIQUIDITY_EXHAUSTED":
-                    blockers.append(BlockerState(
-                        id=f"blocker_liquidity_{result.source_id}",
-                        kind="material",
-                        subject="liquidity",
-                        severity=1.0
-                    ))
-        
-        if not blockers:
-            return StrategicUpdate()
-            
-        # Deduplicate by ID
-        unique_blockers = {}
-        for b in blockers:
-            unique_blockers[b.id] = b
-            
-        return StrategicUpdate(blockers_add_or_update=list(unique_blockers.values()))
+        """Infer blockers based on recent failures (Logic IDs STRAT-191..194; body in `blocker_lifecycle.infer_blockers`)."""
+        return infer_blockers(entity, last_task, last_payload, navigation_failure, current_project)
 
     @staticmethod
     def generate_crafting_blockers(
@@ -269,33 +188,8 @@ class StrategicIntelligenceSystem:
         recipe_mats: Dict[str, int],
         gold_cost: int
     ) -> StrategicUpdate:
-        """
-        Produce a StrategicUpdate containing blockers for missing requirements.
-        """
-        blockers = []
-        inv = entity.inventory
-
-        for mat_id, needed in recipe_mats.items():
-            have = sum((s.quantity if hasattr(s, "quantity") else 1) for s in inv.items if (s.item_id if hasattr(s, "item_id") else s) == mat_id)
-            if have < needed:
-                blockers.append(BlockerState(
-                    id=f"blocker_mat_{mat_id}",
-                    kind="material",
-                    subject=mat_id,
-                    severity=min(1.0, (needed - have) / needed),
-                    target_quantity=needed
-                ))
-
-        if inv.gold < gold_cost:
-            blockers.append(BlockerState(
-                id="blocker_gold",
-                kind="material",
-                subject="gold",
-                severity=min(1.0, (gold_cost - inv.gold) / gold_cost),
-                target_quantity=gold_cost
-            ))
-
-        return StrategicUpdate(blockers_add_or_update=blockers)
+        """Produce a StrategicUpdate containing blockers for missing requirements (body in `blocker_lifecycle.generate_crafting_blockers`)."""
+        return generate_crafting_blockers(entity, recipe_mats, gold_cost)
 
     @staticmethod
     def fused_strategic_pass(
@@ -322,30 +216,6 @@ class StrategicIntelligenceSystem:
                     if sqty >= quantity:
                         return True
             return False
-
-        has_hostiles_or_dead = getattr(state, "_has_hostiles_or_dead_cache", None)
-        if has_hostiles_or_dead is None:
-            # Kept consistent with src/core/state.py's own __post_init__ computation of the same
-            # cache field (TCK-20260919-COMBAT-ENGAGED-HOSTILES-UNIFY-CATALOG-SEMANTICS): compare
-            # the real content faction_id first, falling back to the raw legacy enum only when
-            # absent, so this recomputation path can't reintroduce the same false-negative
-            # collapse the state.py fix corrected.
-            first_fac = None
-            has_diff = False
-            has_dead = False
-            for ent in state.entities.values():
-                if not ent.combat.alive:
-                    has_dead = True
-                fac_key = ent.identity.properties.get("faction_id") or ent.identity.faction
-                if first_fac is None:
-                    first_fac = fac_key
-                elif fac_key != first_fac:
-                    has_diff = True
-                if has_dead and has_diff:
-                    break
-            has_hostiles_or_dead = (has_diff or has_dead)
-            try: object.__setattr__(state, "_has_hostiles_or_dead_cache", has_hostiles_or_dead)
-            except (AttributeError, TypeError) as cache_ex: logger.debug(f"[Tick {state.tick}] fused pass: hostiles/dead cache not stored on this state: {cache_ex}")
 
         # Evaluation of routine blockers and concerns must run across candidate entities
         # Logic ID: PERF-006 (Dirty Entity Tracking for specific sub-phases, but routine pass is global)
@@ -375,7 +245,7 @@ class StrategicIntelligenceSystem:
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
             eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence)
             
-            if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads:
+            if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False
                 proj_resolved = False
                 curr_proj_id = entity.strategic.current_project_id
@@ -394,18 +264,9 @@ class StrategicIntelligenceSystem:
                 if not nav_changed and not proj_resolved:
                     if not lodged_stayer and not (active_obj and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's active objective with a point OR an entity target owns the direction, as on the slow path (~:663); the objective's own status is not checked here (pre-existing, see TCK-20261101-FUSED-STRATEGIC-PASS-RESTRUCTURE)
                         town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
-                        if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target:
-                            if ent_upd:
-                                refined_entity_updates[e_id] = replace(ent_upd,
-                                    navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=town_target, movement_mode_set=MovementMode.REGROUP),
-                                    interaction=InteractionUpdate(reset=True)
-                                )
-                            else:
-                                refined_entity_updates[e_id] = EntityUpdate(
-                                    entity_id=e_id,
-                                    navigation=NavigationUpdate(target_set=town_target, movement_mode_set=MovementMode.REGROUP),
-                                    interaction=InteractionUpdate(reset=True)
-                                )
+                        purpose = purpose_of(entity, ent_upd, MovementMode.REGROUP)
+                        if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target and destination_open(entity, town_target, state.tick, purpose, ent_upd):
+                            refined_entity_updates[e_id] = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
                     fast_hits += 1
                     continue
             fast_misses += 1
@@ -444,11 +305,10 @@ class StrategicIntelligenceSystem:
                         px, py = entity.navigation.position
                         dist = ((px - coords[0])**2 + (py - coords[1])**2)**0.5
                         if dist < 1.0:
-                            raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0)
                             hostiles = [
-                                n[1] for n in raw_neighbors
-                                if n[1].combat.alive and are_entities_hostile(entity, n[1], RelationContext(
-                                    distance=abs(px - n[1].navigation.position[0]) + abs(py - n[1].navigation.position[1]),
+                                n for n in perceived_nearby(entity, state, 10.0)
+                                if are_entities_hostile(entity, n, RelationContext(
+                                    distance=abs(px - n.navigation.position[0]) + abs(py - n.navigation.position[1]),
                                     combat_engaged=True))
                             ]
 
@@ -494,14 +354,10 @@ class StrategicIntelligenceSystem:
                 navigation_failure=entity.navigation.last_failure_reason,
                 current_project=current_proj
             )
+            inferred_up = service_refusal_blockers(entity, inferred_up, state.tick)  # K2 fix B: the refusal rule, merged after the ordinary inference (its own function)
             
-            new_additions = list(strat_up.blockers_add_or_update)
-            if inferred_up.blockers_add_or_update:
-                for b in inferred_up.blockers_add_or_update:
-                    if b.id not in [x.id for x in new_additions]:
-                        new_additions.append(b)
-            
-            strat_up = replace(strat_up, blockers_add_or_update=new_additions)
+            strat_up = reinferred_blockers_update(entity, strat_up, inferred_up, state.tick)
+            strat_up, ent_upd = consume_giveup_records(entity, strat_up, ent_upd, state.tick)  # F2 (divergence 2.220), the #996 rework: file the give-up records as navigation experiences, end the project at the give-up limit, clear the records
             removals = set(strat_up.blockers_remove)
             resolved_ids = set()
             for b_id, b in entity.strategic.blockers.items():
@@ -546,6 +402,7 @@ class StrategicIntelligenceSystem:
                         if all_blockers_resolved:
                             new_obj = replace(active_obj, status=ObjectiveStatus.RESOLVED)
                             project_upd = replace(project, objectives=[new_obj if o.id == new_obj.id else o for o in project.objectives], status=ProjectStatus.COMPLETED)
+                            project_upd = typed_completion(project_upd, state.tick)
 
             # (Update strat_up with results)
             new_additions = list(strat_up.blockers_add_or_update)
@@ -584,16 +441,14 @@ class StrategicIntelligenceSystem:
             if should_run(state.tick, e_id, cadence.concern_evaluation):
                 # Combine all routine evaluation logic
                 routine_concerns = (
-                    RoutineService.evaluate_biological_needs(entity, state.tick % 2400) +
+                    RoutineService.evaluate_biological_needs(entity, state.world_time) +
                     RoutineService.evaluate_environmental_concerns(entity) +
                     RoutineService.evaluate_anchored_behavior(entity, state)
                 )
                 
-                # Optimization: only evaluate salience if we have neighbors
-                salience_concerns = []
-                if has_hostiles_or_dead or entity.biological.hunger > 60.0:
-                    neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=3.0)
-                    salience_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
+                # Salience reads only what the subject perceives within reach (PERC-02): the dead too (a body lying in reach is seen), through the same gate.
+                neighbors = perceived_nearby_with_ids(entity, state, 3.0, include_dead=True)
+                salience_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
                 
                 existing_concern_ids = set(entity.strategic.concerns.keys()) | {c.id for c in concerns_to_add}
                 for c in routine_concerns + salience_concerns:
@@ -615,7 +470,7 @@ class StrategicIntelligenceSystem:
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
-                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent(state, temp_entity, force=True, cadence=cadence)
+                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence)
                 strat_up = strat_up.merge(intent_up)
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---
@@ -631,6 +486,8 @@ class StrategicIntelligenceSystem:
             # (Hoisted logic from StrategicRedirectionSystem)
             
             has_nav_update = lodged_stayer or (ent_upd.navigation and ent_upd.navigation.target_set is not None)
+            _staged = lambda: replace(ent_upd, strategic=strat_up)  # D1: the update staged so far this tick (the give-up record movement_routing staged, the reviews the consume step staged)
+            if entity.navigation.target is not None and not destination_open(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged()): ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_clear=True, target_clear_anchors=suppression_anchors(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged())))  # D2(B) + A'': a stored target at a suppressed anchor is cleared, typed, and the clear carries that anchor
             current_project_id = strat_up.current_project_id_set if strat_up.current_project_id_set is not None else entity.strategic.current_project_id
             
             active_blockers = [b for b_id, b in entity.strategic.blockers.items() if b_id not in new_removals and not b.resolved]
@@ -642,11 +499,12 @@ class StrategicIntelligenceSystem:
                 match_lead = next((l for l in entity.strategic.leads.values() if l.subject == target_mat and l.kind == 'location'), None)
                 if match_lead and not lodged_stayer:
                     try:
-                        coords = tuple(map(float, match_lead.detail.split(',')))
-                        if entity.navigation.target != coords:
+                        coords = cast('tuple[float, float]', tuple(map(float, match_lead.detail.split(','))))  # type only: a lead's coordinate detail is "x,y"
+                        purpose = purpose_of(entity, _staged())
+                        if entity.navigation.target != coords and destination_open(entity, coords, state.tick, purpose, _staged()):  # F2: a tile near a suppressed give-up anchor is not a destination
                             has_nav_update = True
                             existing_nav = ent_upd.navigation or NavigationUpdate()
-                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=coords), interaction=InteractionUpdate(reset=True))
+                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=coords, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
                     except (ValueError, AttributeError) as lead_ex: logger.debug(f"[Tick {state.tick}] material lead for {target_mat!r} has a non-coordinate detail {match_lead.detail!r}: {lead_ex}")
             
             if not has_nav_update and current_project_id:
@@ -664,20 +522,19 @@ class StrategicIntelligenceSystem:
                             has_nav_update = True
                         else:
                             target_pos = getattr(active_obj, 'target_position', None)
-                            if target_pos:
+                            purpose = purpose_of(entity, _staged())
+                            if target_pos and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target and leaves the next alternative (the town fallback) to be tried
                                  has_nav_update = True
                                  if entity.navigation.target != target_pos:
-                                     ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos))
+                                     ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
             if not has_nav_update:
                 town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
-                if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target:
+                purpose = purpose_of(entity, _staged(), MovementMode.REGROUP)
+                if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and destination_open(entity, town_target, state.tick, purpose, _staged()):
                     if entity.navigation.target != town_target:
                         has_nav_update = True
-                        ent_upd = replace(ent_upd, 
-                            navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=town_target, movement_mode_set=MovementMode.REGROUP),
-                            interaction=InteractionUpdate(reset=True)
-                        )
+                        ent_upd = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
             
             # Finalize entity update - only if changed
             if strat_up is not None and strat_up.is_noop():
@@ -696,7 +553,7 @@ class StrategicIntelligenceSystem:
                     prop_updates["last_routing_family"] = strat_up.last_routing_family_set
                 if strat_up is not None and strat_up.last_routing_tick_set is not None:
                     prop_updates["last_routing_tick"] = strat_up.last_routing_tick_set
-                final_upd = replace(ent_upd, identity=final_identity_upd, strategic=strat_up, property_updates=prop_updates)
+                final_upd = replace(ent_upd, identity=final_identity_upd, strategic=strat_up, property_updates=prop_updates, navigation=navigation_with_filing_anchor(entity, ent_upd.navigation, ent_upd.navigation_experience))  # F2 v2.2a: the pass that files a suppression says so (the anchor, no clear)
                 refined_entity_updates[e_id] = final_upd
         
         if state.tick % 10 == 0:
@@ -712,160 +569,9 @@ class StrategicIntelligenceSystem:
         update: StateUpdate,
         cadence: SystemCadence = None
     ) -> StateUpdate:
-        """
-        Resolve strategic blockers that are satisfied by the current or pending
-        authoritative inventory state.
-        """
-        from src.engine.cadence import should_run
+        """Resolve strategic blockers satisfied by the current or pending inventory state (body in `blocker_lifecycle.resolve_blockers`)."""
         cadence = cadence or SystemCadence()
-        
-        from dataclasses import replace
-        from src.core.updates import EntityUpdate, StrategicUpdate
-        from src.core.inventory import InventoryService
-
-        refined_entity_updates = dict(update.entity_updates)
-
-        def has_item(inventory, item_id: str, quantity: int = 1) -> bool:
-            if item_id == "gold":
-                return inventory.gold >= quantity
-            return any(
-                stack.item_id == item_id and stack.quantity >= quantity
-                for stack in inventory.items
-            )
-
-        candidate_ids = list(state.entities.keys())
-        for e_id in sorted(candidate_ids):
-            entity = state.entities[e_id]
-            ent_upd = refined_entity_updates.get(e_id, EntityUpdate(entity_id=e_id))
-
-            pending_inventory = entity.inventory
-            if ent_upd.inventory:
-                pending_inventory = InventoryService.apply_update(
-                    entity.inventory,
-                    ent_upd.inventory,
-                )
-
-            strat_up = ent_upd.strategic or StrategicUpdate()
-            removals = set(strat_up.blockers_remove)
-            resolved_ids = set()
-            # 1. Passive resolution from existing state
-            # We ONLY check blockers from previous ticks. New blockers added this tick (in strat_up)
-            # are trusted to be accurate results of current-tick enforcement (e.g. Blacksmith).
-            for b_id, b in entity.strategic.blockers.items():
-                if b_id in removals or b.resolved: continue
-                
-                # 1. Material Resolution
-                if b.kind == "material" and has_item(pending_inventory, b.subject, b.target_quantity):
-                    resolved_ids.add(b_id)
-                
-                # 2. Access Resolution (RPG-STRAT-011)
-                elif b.kind == "access" and b.subject.startswith("("):
-                    try:
-                        coords = ast.literal_eval(b.subject)
-                        if isinstance(coords, tuple) and len(coords) == 2:
-                            dx = entity.navigation.position[0] - coords[0]
-                            dy = entity.navigation.position[1] - coords[1]
-                            dist = (dx*dx + dy*dy)**0.5
-                            if dist < 0.5:
-                                resolved_ids.add(b_id)
-                    except:
-                        pass
-                
-                # 3. Inventory Resolution
-                elif b.kind == "inventory" and b.subject == "capacity":
-                    if len(pending_inventory.items) < pending_inventory.max_slots:
-                        resolved_ids.add(b_id)
-            
-            # 2. Check for newly resolved blockers (explicitly marked as resolved)
-            for blocker in strat_up.blockers_add_or_update:
-                if blocker.resolved:
-                    resolved_ids.add(blocker.id)
-
-            # 3. Objective Resolution (RPG-STRAT-009 Fix)
-            # If a blocker was resolved, check if the active objective is also resolved
-            current_proj_id = strat_up.current_project_id_set if strat_up.current_project_id_set is not None else entity.strategic.current_project_id
-            project_upd = None
-            if current_proj_id:
-                project = entity.strategic.projects.get(current_proj_id)
-                if project and project.status == ProjectStatus.ACTIVE:
-                    obj_id = strat_up.current_objective_id_set if strat_up.current_objective_id_set is not None else project.active_objective_id
-                    active_obj = next((o for o in project.objectives if o.id == obj_id), None)
-                    if active_obj and active_obj.status == ObjectiveStatus.ACTIVE:
-                        # Check if all blockers for this objective are resolved
-                        all_blockers_resolved = True
-                        for b_id in active_obj.blocker_ids:
-                            if b_id not in entity.strategic.blockers and b_id not in [b.id for b in strat_up.blockers_add_or_update]:
-                                 # This blocker was never there or already removed?
-                                 continue
-                            
-                            is_now_resolved = (b_id in resolved_ids)
-                            if not is_now_resolved:
-                                 b_obj = entity.strategic.blockers.get(b_id)
-                                 if b_obj and not b_obj.resolved:
-                                      all_blockers_resolved = False
-                                      break
-                        
-                        # Special case: Crafting/Collecting objectives (Material-based)
-                        is_material_obj = active_obj.kind in ("craft", "collect")
-                        if is_material_obj:
-                             if has_item(pending_inventory, active_obj.target, 1):
-                                  all_blockers_resolved = True
-                        
-                        if all_blockers_resolved:
-                            # Resolve Objective and Complete Project
-                            new_obj = replace(active_obj, status=ObjectiveStatus.RESOLVED)
-                            new_project = replace(project, objectives=[new_obj if o.id == new_obj.id else o for o in project.objectives], status=ProjectStatus.COMPLETED)
-                            project_upd = new_project
-            
-            if not resolved_ids and not project_upd:
-                continue
-
-            # RPG-STRAT-011: Mark resolved blockers in the update for test observability
-            new_additions = list(strat_up.blockers_add_or_update)
-            for b_id in resolved_ids:
-                # 1. Update if already in additions
-                found_in_upd = False
-                for i, b in enumerate(new_additions):
-                    if b.id == b_id:
-                        new_additions[i] = replace(b, resolved=True)
-                        found_in_upd = True
-                        break
-                
-                # 2. Add if it was only in state
-                if not found_in_upd:
-                    b_obj = entity.strategic.blockers.get(b_id)
-                    if b_obj:
-                        new_additions.append(replace(b_obj, resolved=True))
-
-            new_removals = list(
-                set(strat_up.blockers_remove) | resolved_ids
-            )
-
-            new_projects = list(strat_up.projects_add_or_update)
-            if project_upd:
-                new_projects.append(project_upd)
-
-            final_identity_upd = ent_upd.identity
-            if project_upd and project_upd.status == ProjectStatus.COMPLETED:
-                # Milestone 3 Law: Complete means stop trying [INTEG-FIX]
-                final_identity_upd = (final_identity_upd or IdentityUpdate()).merge(IdentityUpdate(craft_target=""))
-
-            refined_entity_updates[e_id] = replace(
-                ent_upd,
-                identity=final_identity_upd,
-                strategic=replace(
-                    strat_up,
-                    blockers_add_or_update=new_additions,
-                    blockers_remove=new_removals,
-                    projects_add_or_update=new_projects,
-                    current_project_id_set="" if project_upd else strat_up.current_project_id_set,
-                    current_objective_id_set="" if project_upd else strat_up.current_objective_id_set
-                ),
-            )
-
-        metric_counters = dict(update.metric_counters) if getattr(update, "metric_counters", None) is not None else {}
-        metric_counters["strategic_candidates"] = len(candidate_ids)
-        return replace(update, entity_updates=refined_entity_updates, metric_counters=metric_counters)
+        return resolve_blockers(state, update, cadence)
 
 
 
@@ -881,7 +587,6 @@ class StrategicIntelligenceSystem:
         """
         from src.systems.routine import RoutineService
         from src.systems.intake import ConcernIntakeSystem
-        from src.engine.domain_logic import SimulationDomainLogic
         
         refined_entity_updates = dict(update.entity_updates)
         
@@ -914,7 +619,7 @@ class StrategicIntelligenceSystem:
             env_concerns = RoutineService.evaluate_environmental_concerns(entity)
             
             # 2. External Salience Concerns (Phase 9 Hardening)
-            neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=3.0)
+            neighbors = perceived_nearby_with_ids(entity, state, 3.0, include_dead=True)
             salient_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
             
             concerns.extend(anchored_concerns)
@@ -1069,7 +774,6 @@ class StrategicIntelligenceSystem:
         VERIFIED v2: current_project_retention
         """
         # Logic ID: STRAT-003 (Cognition profiles enforce bandwidth)
-        profile = entity.strategic.profile
         current_id = entity.strategic.current_project_id
 
         if not current_id:
@@ -1087,49 +791,11 @@ class StrategicIntelligenceSystem:
                 current_objective_id_set=candidate_project.active_objective_id
             )
 
-        # Logic ID: STRAT-005 (Project switching uses interruption resistance)
-        retention_margin = profile.interruption_resistance * profile.resistance_multiplier
-        # Logic ID: STRAT-006 (Current project gets retention priority)
-        effective_current_score = current.score + retention_margin
-
-        if current.lock_until_tick > current_tick:
-            # STRAT-236 (generalized): when a real world `state` is supplied and the triggering
-            # threat has resolved (HP > 80%, no hostile within radius 10.0), the lock is treated
-            # as already expired. `state is None` (the default for the 27 pre-existing direct
-            # test call sites that predate this check) short-circuits `and` before
-            # `_threat_resolved` is ever called, preserving today's behavior exactly. Computed
-            # here, inside the lock-active gate, rather than above it, so the O(radius^2) spatial
-            # scan in SpatialQueryService.nearby_entities() only runs when the current project is
-            # actually locked — not on every evaluate_project_switch() call for an unlocked,
-            # healthy entity (the common case across all 3 real production call sites).
-            threat_resolved = state is not None and _threat_resolved(entity, state)
-
-            if not threat_resolved:
-                # STRAT-186 (generalized): the lock may be bypassed only for the unconditional "detour"
-                # structural override, or when the candidate's score — expressed as a percentage of its own
-                # system's declared max — both exceeds the current project's own normalized effective score
-                # AND clears the urgency floor. This comparison is intentionally normalized and kept separate
-                # from the raw `effective_current_score` comparison below: the raw formula and the unlocked
-                # path must stay byte-identical (test_interruption_resistance_margin depends on this).
-                if candidate_project.kind == "detour":
-                    pass
-                else:
-                    candidate_max = _score_scale_max(candidate_project.kind)
-                    current_max = _score_scale_max(current.kind)
-                    candidate_pct = candidate_project.score / candidate_max
-                    # TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG: the margin term is
-                    # deliberately normalized against the universal baseline scale (_GOAL_UTILITY_SCORE_MAX),
-                    # not current_max — current_max can be as small as _ADVENTURE_ROUTE_SCORE_MAX (2.9),
-                    # which made retention_margin/current_max structurally dominate the comparison.
-                    normalized_effective_current_pct = (current.score / current_max) + (retention_margin / _GOAL_UTILITY_SCORE_MAX)
-                    if not (candidate_pct > normalized_effective_current_pct
-                            and candidate_pct > _INTERRUPTION_URGENCY_FLOOR_PCT):
-                        return None
-
-        if candidate_project.score > effective_current_score:
+        # TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH (SURV-07): an escalated need with no present threat takes the switch; every other case is the ordinary lock-and-margin decision, unchanged.
+        if escalated_need_takes_switch(entity, candidate_project, current, state) or ordinary_switch_allows(entity, candidate_project, current_tick, state, _SWITCH_ENV):
             return StrategicUpdate(
                 projects_add_or_update=[
-                    replace(current, status=ProjectStatus.SUSPENDED),
+                    suspend_record(current, current_tick),
                     candidate_project
                 ],
                 current_project_id_set=candidate_project.id,
@@ -1147,7 +813,7 @@ class StrategicIntelligenceSystem:
         if not project or project.status != ProjectStatus.SUSPENDED:
             return None
 
-        resumed = restart_clear_window(replace(project, status=ProjectStatus.ACTIVE))  # a suspended retreat's clear window was not observed: it restarts on resume
+        resumed = restart_clear_window(replace(project, status=ProjectStatus.ACTIVE, suspended_since=None))  # a suspended retreat's clear window was not observed: it restarts on resume
         return StrategicUpdate(
             projects_add_or_update=[resumed],
             current_project_id_set=project_id,
@@ -1258,6 +924,55 @@ class StrategicIntelligenceSystem:
                         current_objective_id_set=""
                     )
         return None
+
+    @staticmethod
+    def evaluate_strategic_intent_with_expiry(
+        state: AuthoritativeState,
+        entity: EntityState,
+        force: bool = False,
+        cadence: SystemCadence | None = None
+    ) -> StrategicUpdate:
+        """
+        `evaluate_strategic_intent` after the suspension expiry pass: the one entry every production caller uses (a static test pins it).
+
+        N10 (divergence 2.212): first the suspension expiry pass, so a freed slot counts on this same call (goal selection and the capacity gate see the ended records), and before the worker
+        fast-path, the objective-resolve return and the detour block, any of which would otherwise starve it. The pass is staged as a StrategicUpdate (never written here); the body runs on a
+        view of the subject with the expired records ended.
+        """
+        if not entity.lifecycle.active or not entity.combat.alive:
+            return StrategicUpdate()
+        if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
+            return StrategicUpdate()
+        expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
+        if expiry is None:
+            return StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence)
+        ended = {p.id: p for p in expiry.projects_add_or_update}
+        strat = entity.strategic
+        view_strat = replace(
+            strat,
+            projects={pid: ended.get(pid, p) for pid, p in strat.projects.items()},
+            blockers={**strat.blockers, **{b.id: b for b in expiry.blockers_add_or_update}},  # the body builds on the stamped blocker, so a write of its own never drops the stamp
+            current_project_id=None if expiry.current_project_id_set == "" else strat.current_project_id,
+            current_objective_id=None if expiry.current_objective_id_set == "" else strat.current_objective_id,
+        )
+        body = StrategicIntelligenceSystem.evaluate_strategic_intent(state, replace(entity, strategic=view_strat), force=force, cadence=cadence)
+        return expiry.merge(body)
+
+    @staticmethod
+    def suspension_expiry_update(entity: EntityState, tick: int) -> Optional[StrategicUpdate]:
+        """The staged writes of the suspension expiry pass for ``entity`` at ``tick`` (None when there is nothing to write): the stamps and the typed `SUSPENSION_EXPIRED` ends of
+        `expire_suspended`, and, when the current project is one that ends, its current project and objective cleared in the same update (R2)."""
+        written = expire_suspended(entity.strategic.projects, tick)
+        if not written:
+            return None
+        current = entity.strategic.current_project_id
+        current_ends = any(p.id == current and p.status == ProjectStatus.ABANDONED for p in written)
+        return StrategicUpdate(
+            projects_add_or_update=written,
+            blockers_add_or_update=ended_blocker_stamps(entity.strategic.blockers, written),  # 2.214: the same update stamps the blocker a resolve_blocker's end names
+            current_project_id_set="" if current_ends else None,
+            current_objective_id_set="" if current_ends else None,
+        )
 
     @staticmethod
     def evaluate_strategic_intent(
@@ -1481,9 +1196,10 @@ class StrategicIntelligenceSystem:
                     if blocker_id is not None:
                         b = strat.blockers.get(blocker_id)
                         if b and not b.resolved:
-                            blocker_updates.append(replace(b, suppression_until_tick=current_tick + 100))
+                            failures = b.failure_count + 1  # divergence 2.214: the suppression doubles with each timeout of the same blocker (100, 200, 400, 800, capped)
+                            blocker_updates.append(replace(b, failure_count=failures, suppression_until_tick=current_tick + blocker_timeout_suppression(failures), last_project_end_tick=current_tick))
                     return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.ABANDONED)],
+                        projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.BLOCKER_TIMEOUT, current_tick)],
                         current_project_id_set="",
                         current_objective_id_set="",
                         blockers_add_or_update=blocker_updates,
@@ -1609,7 +1325,7 @@ class StrategicIntelligenceSystem:
             
         if best_candidate:
             # TCK-20261027-CAPACITY-GATE-FIRST-RECORD-OF-KIND-IS-DEAD-SO-LIVE-SIBLING-NEVER-RESUMED: a goal continues, resumes or contests the LIVE record of its kind (live_record_route), never the first stored one.
-            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project)
+            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project, state)
             if route.update is not None:
                 return replace(route.update, boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
 
@@ -1773,13 +1489,13 @@ class StrategicIntelligenceSystem:
                 return StrategicUpdate()
 
             switch_up = StrategicIntelligenceSystem.evaluate_project_switch(with_live_current_score(entity, modified_scores), candidate_proj, current_tick, state=state)
-            switch_up = supersede_on_win(switch_up, route, candidate_proj)
+            switch_up = supersede_on_win(switch_up, route, candidate_proj, current_tick, entity.strategic.blockers)
             if switch_up:
                 # TCK-20260812-COMMITTED-INTENTION-SEQUENCE: win-transition bookkeeping. Only
                 # fires when the winning candidate is THIS tick's synthesized committed-intention
                 # candidate (matched by the metadata tag set at injection, above) -- a live
                 # scorer's candidate for the same GoalKind must not advance the sequence.
-                extra_ci = {}
+                extra_ci: dict[str, Any] = {}
                 if strat.committed_intentions and best_candidate.metadata.get("committed_intention_id") == strat.committed_intentions[0].intention_id:
                     extra_ci["committed_intentions_add_or_update"] = [replace(strat.committed_intentions[0], status="active")]
                 # TCK-20260813-ADVENTURE-ROUTE-LAST-ROUTING-FAMILY-RESTORE: restore
@@ -1787,7 +1503,7 @@ class StrategicIntelligenceSystem:
                 # ADVENTURE_ROUTE candidate. .value is required -- RouteFamily(str, Enum) means
                 # str(route_family) yields "RouteFamily.X", not the deleted phase's original
                 # "x" contract that event_shapers.py/event_extractor.py read.
-                extra_routing = {}
+                extra_routing: dict[str, Any] = {}
                 if best_candidate.kind == GoalKind.ADVENTURE_ROUTE:
                     route_family = best_candidate.metadata.get("route_family")
                     if route_family is not None:

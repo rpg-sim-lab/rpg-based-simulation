@@ -1,8 +1,9 @@
 # Compliance IDs: COMB-028, PERF-009, PERF-017
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterable, Mapping, Optional
+from typing import TYPE_CHECKING, Iterable, Mapping, Optional, Tuple
 
+from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.hostility import is_engaged, perceived_hostile
@@ -114,39 +115,49 @@ class MovementCandidateSelector:
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]],
         engaged: bool,
+        when: Tuple[bool, Optional[int]] = (False, None),
     ) -> bool:
         """True when an orthogonally adjacent entity is a perceived, hostile-compatible entity whose engagement with ``entity`` (either names
         the other as its target) equals ``engaged``. Uses ``hostility.perceived_hostile``, the test the tactical pass builds its hostiles with,
-        so the movement layer, the scheduler and the decision layer cannot disagree."""
+        so the movement layer, the scheduler and the decision layer cannot disagree. ``when`` is (is_night, the caller's tick) for the perception gate."""
         if index is None:
             index = MovementCandidateSelector.position_index(entities)
         x, y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
         for tile in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             for other_id in index.get(tile, ()):
                 other = entities.get(other_id)
-                if other is not None and other.id != entity.id and is_engaged(entity, other) is engaged and perceived_hostile(entity, other):
+                if other is not None and other.id != entity.id and is_engaged(entity, other, when[1]) is engaged and perceived_hostile(entity, other, night=when[0], tick=when[1]):
                     return True
         return False
+
+    @staticmethod
+    def clock_of(state: "AuthoritativeState") -> Tuple[bool, int]:
+        """``(is_night, tick)`` of ``state``: the ``when`` the movement layer's engaged test reads (the perception gate's clock and the hit window; PERC-02b)."""
+        return is_night(state.world_time), state.tick
 
     @staticmethod
     def engaged_adjacent_hostile(
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
+        when: Tuple[bool, Optional[int]] = (False, None),
     ) -> bool:
         """CONFLICT-04 at the movement layer: an engaged, perceived, hostile entity orthogonally adjacent (the predicate the hold between
-        blows uses). The movement rule takes no stored-target step for such an entity."""
-        return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True)
+        blows uses). The movement rule takes no stored-target step for such an entity. ``when`` is (is_night, the caller's tick): the perception gate and the hit window both read it
+        (PERC-02b: a hit the subject felt within the window engages the pair; the default reads day and no hit)."""
+        return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True, when)
 
     @staticmethod
     def unengaged_adjacent_hostile(
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
+        night: bool = False,
+        tick: Optional[int] = None,
     ) -> bool:
         """Decision 32 ("notice and decide"): a perceived hostile entity orthogonally adjacent that is NOT engaged with ``entity``. The scheduler
         wakes the brain of such an entity ahead of its cadence."""
-        return MovementCandidateSelector._adjacent_hostile(entity, entities, index, False)
+        return MovementCandidateSelector._adjacent_hostile(entity, entities, index, False, (night, tick))
 
     @staticmethod
     def movement_target(
@@ -154,10 +165,13 @@ class MovementCandidateSelector:
         ent_upd: Optional[EntityUpdate],
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
+        when: Tuple[bool, Optional[int]] = (False, None),
     ) -> Optional[tuple[float, float]]:
         """Where ``entity`` is walking this tick: the target this tick's update sets, else the stored navigation target, live-refreshed
         for an entity-tracking move (see ``resolve_live_tracking_target``), or None for an entity holding an action task that sets no
-        target this tick (see ``holds_action_task``). Shared by the movement phase and ``select``.
+        target this tick (see ``holds_action_task``), or for an entity whose pending update clears the stored target and sets none
+        (``navigation.target_clear``: the tick-start entity still carries the target the update is removing). Shared by the movement
+        phase and ``select``.
 
         CONFLICT-04: leaving an engagement is a decision. An entity with an engaged, perceived, hostile entity orthogonally adjacent
         steps only on a target a decision sets this tick (a target set together with an ``ENTITY_MOVE`` task update: flight, panic
@@ -166,6 +180,8 @@ class MovementCandidateSelector:
         nav = ent_upd.navigation if ent_upd else None
         if nav and nav.target_set is not None and ent_upd and ent_upd.task is not None and ent_upd.task.work_kind_set == "ENTITY_MOVE":
             return nav.target_set  # a decision this tick
+        if nav and nav.target_set is None and nav.target_clear:
+            return None  # this tick's update clears the stored target (a typed wait, an attack, a kill, a collapse): nothing stored is left to walk
         target: Optional[tuple[float, float]]
         if nav and nav.target_set is not None:
             target = nav.target_set
@@ -174,7 +190,7 @@ class MovementCandidateSelector:
         else:
             target = MovementCandidateSelector.resolve_live_tracking_target(entity, entities, entity.navigation.target)
         if (target is not None and not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index)):
+                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, when)):
             return None
         return target
 
@@ -185,13 +201,13 @@ class MovementCandidateSelector:
 
     @staticmethod
     def arrived_in_area(entity: "EntityState") -> bool:
-        """True when a held move has reached the AREA it was issued for: a step away (KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE, PANIC_RETREAT) within a tile of its
+        """True when a held move has reached the AREA it was issued for: a step away (KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE, PANIC_RETREAT, SAFETY_PRESSURE_RETREAT) within a tile of its
         clamped point (a cornered flight's point is its own tile: it ends at once and the brain decides again), a LEASH_RETURN inside the home area (``LeashService.in_home_area``), a REGROUP within the cohesion radius the move was issued
         with (``arrival_radius``) of the anchor it was sent to. Other reasons have no area and end only as ``move_ends_here`` says."""
         payload = entity.task.payload
         reason = payload.get("reason")
         position, target = entity.navigation.position, payload.get("target_position")
-        if reason in ARRIVAL_ENDS_MOVE_REASONS or reason in ("AVOID_HOSTILE", "PANIC_RETREAT"):
+        if reason in ARRIVAL_ENDS_MOVE_REASONS or reason in ("AVOID_HOSTILE", "PANIC_RETREAT", "SAFETY_PRESSURE_RETREAT"):
             return _within_a_tile(position, target)
         if reason == "LEASH_RETURN":
             return LeashService.in_home_area(entity)
@@ -205,6 +221,7 @@ class MovementCandidateSelector:
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
+        when: Tuple[bool, Optional[int]] = (False, None),
     ) -> bool:
         """True when a held ``ENTITY_MOVE`` ends this tick and hands the entity back to the brain: a tracked combat move that has done
         its job or lost its target (``tracked_move_complete``), or a move that is not a decided flight beside an engaged, perceived,
@@ -221,7 +238,7 @@ class MovementCandidateSelector:
         if MovementCandidateSelector.arrived_in_area(entity):
             return True  # a move ends on arriving in its area, not on its exact tile (divergence 2.113)
         return (not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index))
+                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, when))
 
     @staticmethod
     def holds_action_task(entity: "EntityState") -> bool:
@@ -343,7 +360,7 @@ class MovementCandidateSelector:
                 continue
 
             # Check effective target and movement mode
-            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index)
+            nav_target = MovementCandidateSelector.movement_target(entity, ent_upd, state.entities, index, MovementCandidateSelector.clock_of(state))
             nav_upd = ent_upd.navigation if ent_upd else None
             mode = nav_upd.movement_mode_set if (nav_upd and nav_upd.movement_mode_set is not None) else entity.navigation.movement_mode
 

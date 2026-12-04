@@ -14,8 +14,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 
-from src.content_semantics.faction import get_species_id_str
 from src.core.items import food_hunger_recovery
+from src.core.species import species_of
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item
@@ -56,11 +56,11 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
     return True, (float(building.position[0]), float(building.position[1]))
 
 
-def in_danger(entity: EntityState, hostiles: Sequence[EntityState]) -> bool:
+def in_danger(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> bool:
     """The "in danger" test of the survival steps that happen in the open: a perceived hostile makes a present threat (`present_threat_terms`, AGENCY-07: wounded, adjacent,
     targeted, closing, outmatched). Resting or eating in place keeps these full terms, pressing or not (memo row 88, shape S1); the fatigue arrival under a pressing need reads the
     same predicate."""
-    return bool(hostiles) and bool(present_threat_terms(entity, list(hostiles)))
+    return bool(hostiles) and bool(present_threat_terms(entity, list(hostiles), tick))  # tick: a hit the subject felt within the window makes its hitter a threat even when it stands still
 
 
 def rest_in_place_update(
@@ -70,7 +70,7 @@ def rest_in_place_update(
     has_project, target = _fatigue_target(state, entity)
     if not has_project or entity.biological.sleep_debt < REST_MIN_SLEEP_DEBT:
         return None
-    if in_danger(entity, hostiles):
+    if in_danger(entity, hostiles, state.tick):
         return None  # in danger (a perceived hostile makes a present threat); a wound alone, with no hostile in view, is not
     if target is not None:
         px, py = entity.navigation.position
@@ -91,14 +91,14 @@ def rest_in_place_update(
 EAT_CARRIED_MIN_HUNGER = 40.0
 
 
-def eat_carried_update(entity: EntityState, hostiles: Sequence[EntityState]) -> Optional[EntityUpdate]:
+def eat_carried_update(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> Optional[EntityUpdate]:
     """An eat-what-you-carry update for a hungry subject holding food, or None. No building is needed; a present threat outranks it."""
     if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER:
         return None
     if not any(food_hunger_recovery(stack.item_id) > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id)
                for stack in entity.inventory.items):
         return None
-    if in_danger(entity, hostiles):
+    if in_danger(entity, hostiles, tick):
         return None
     return EntityUpdate(
         entity_id=entity.id,
@@ -115,9 +115,9 @@ def eat_at_corpse_in_place_update(
     lead to the meal: the killer is beside its own fresh kill. A kind never eats a carcass of its own species; a present threat outranks it."""
     if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER or not state.corpses:
         return None
-    if in_danger(entity, hostiles):
+    if in_danger(entity, hostiles, state.tick):
         return None
-    own = get_species_id_str(entity)
+    own = species_of(entity)
     px, py = entity.navigation.position
     best, best_distance = None, 0.0
     for corpse_id in sorted(state.corpses):
@@ -126,7 +126,7 @@ def eat_at_corpse_in_place_update(
         if distance > CARCASS_NEAR or not any(i.quantity > 0 and can_eat_item(entity, i.item_id) for i in corpse.items):
             continue
         dead = state.entities.get(corpse.original_entity_id)
-        if dead is not None and get_species_id_str(dead) == own:
+        if dead is not None and species_of(dead) == own:
             continue
         if best is None or distance < best_distance:
             best, best_distance = corpse, distance
@@ -143,5 +143,5 @@ def in_place_survival_update(
     state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
 ) -> Optional[EntityUpdate]:
     """A survival action that needs no building: rest in place, else eat carried food; None to decide as usual."""
-    return (rest_in_place_update(state, entity, hostiles) or eat_carried_update(entity, hostiles)
+    return (rest_in_place_update(state, entity, hostiles) or eat_carried_update(entity, hostiles, state.tick)
             or eat_at_corpse_in_place_update(state, entity, hostiles))

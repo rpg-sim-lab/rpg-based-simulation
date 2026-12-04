@@ -3,9 +3,10 @@
 # Phase 8 Implementation: Handles Entity Growth Milestones (LEG-RPG-143). A level-up never renames an entity kind (D79).
 from __future__ import annotations
 from dataclasses import replace
-from typing import TYPE_CHECKING
-from src.core.state import EntityState, EquipSlot
+from typing import TYPE_CHECKING, Optional
+from src.core.state import EntityState
 from src.core.updates import EntityUpdate, IdentityUpdate, CombatUpdate, RewardUpdate
+from src.content.progression_settings import ProgressionSettings, progression_settings
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -22,7 +23,9 @@ class EvolutionSystem:
         """
         Check for evolution triggers (level cap or XP thresholds) and apply transformations.
         Consolidates all XP sources and applies multipliers (e.g. Well Rested).
+        The curve and the level-up gains are data (data/content/progression/progression_settings.yaml), read once per call.
         """
+        settings: Optional[ProgressionSettings] = None
         for e_id, ent_upd in update.entity_updates.items():
             entity = state.entities.get(e_id)
             if not entity or not entity.lifecycle.active:
@@ -48,12 +51,14 @@ class EvolutionSystem:
             
             # 3. Evaluate Level Ups (PROG-001: Dynamic Thresholds)
             from src.progression.leveling import LevelingService
+            if settings is None:
+                settings = progression_settings()
             levels_gained = 0
             remaining_points = total_points
             current_eval_level = entity.identity.evolution_level
             
             while current_eval_level < 100:
-                req = LevelingService.get_xp_required(current_eval_level)
+                req = LevelingService.get_xp_required(current_eval_level, settings)
                 if remaining_points >= req:
                     remaining_points -= req
                     levels_gained += 1
@@ -87,33 +92,18 @@ class EvolutionSystem:
             if levels_gained > 0:
                 old_level = entity.identity.evolution_level
                 
-                # Check for species evolution thresholds (EVO-001)
-                evolved = False
-                for threshold in [10, 25, 50]:
-                    if old_level < threshold <= new_level:
-                        evolved = True
-                        break
-                
-                # Stat & Gear Growth
-                if evolved:
-                    new_slots = dict(eq_upd.slot_updates)
-                    if "goblin" in entity.kind.lower():
-                        if "1" in entity.kind:
-                            new_slots[EquipSlot.MAIN_HAND] = "iron_sword"
-                            new_slots[EquipSlot.TORSO] = "leather_armor"
-                        elif "2" in entity.kind:
-                            new_slots[EquipSlot.MAIN_HAND] = "steel_sword"
-                            new_slots[EquipSlot.TORSO] = "chainmail"
-                
+                # M1 step 4: the goblin-gear block that stood here matched the substring "goblin" in `kind` and then a tier digit ("1"/"2") in it. No writer
+                # produces a digit (the step-4 inventory, Table 1), so it never assigned a slot; with `kind` now the species id it would have matched "goblin"
+                # and still assigned nothing. It is removed (a goblin evolution tier is not authored in content, so there is nothing to read).
                 from src.core.enums import EntityRole
                 if entity.identity.role == EntityRole.HERO:
-                    total_ap_gain = levels_gained * 5
+                    total_ap_gain = levels_gained * settings.ap_per_level
                     skills_to_learn = []
                     
                     for lvl in range(old_level + 1, new_level + 1):
-                        if lvl % 5 == 0:
-                            total_ap_gain += 5
-                        skills_to_learn.extend(LevelingService.get_unlocked_skills(lvl))
+                        if lvl % settings.milestone_every_levels == 0:
+                            total_ap_gain += settings.milestone_ap
+                        skills_to_learn.extend(LevelingService.get_unlocked_skills(lvl, settings))
                     
                     id_upd = replace(id_upd, 
                         unspent_ap_delta=id_upd.unspent_ap_delta + total_ap_gain,
@@ -122,13 +112,14 @@ class EvolutionSystem:
                 else:
                     from src.core.updates import AttributeUpdate
                     attr_upd = ent_upd.attributes or AttributeUpdate()
+                    gain = settings.attribute_gain_per_level
                     ent_upd = replace(ent_upd, attributes=replace(attr_upd,
-                        vitality_delta=attr_upd.vitality_delta + int(5 * entity.aptitude.vit_apt * levels_gained),
-                        strength_delta=attr_upd.strength_delta + int(5 * entity.aptitude.str_apt * levels_gained),
-                        endurance_delta=attr_upd.endurance_delta + int(2 * entity.aptitude.end_apt * levels_gained)
+                        vitality_delta=attr_upd.vitality_delta + int(gain["vitality"] * entity.aptitude.vit_apt * levels_gained),
+                        strength_delta=attr_upd.strength_delta + int(gain["strength"] * entity.aptitude.str_apt * levels_gained),
+                        endurance_delta=attr_upd.endurance_delta + int(gain["endurance"] * entity.aptitude.end_apt * levels_gained)
                     ))
                 
-                cb_upd = replace(cb_upd, hp_delta=cb_upd.hp_delta + (20 * levels_gained))
+                cb_upd = replace(cb_upd, hp_delta=cb_upd.hp_delta + (settings.hp_per_level * levels_gained))
 
             update.entity_updates[e_id] = replace(
                 ent_upd,

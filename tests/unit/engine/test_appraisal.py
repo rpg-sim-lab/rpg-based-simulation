@@ -15,10 +15,11 @@ from src.core.enums import EntityRole, Faction
 from src.core.state import TaskComponent
 from src.engine import appraisal, behavior_consumers
 from src.engine.appraisal import THREAT_RANGE, WARY_DISTANCE, Relation
-from src.engine.hostility import perceived_hostile, relation
+from src.engine.hostility import perceived_hostile as _perceived_hostile, relation as _relation
 from src.engine.legality import LegalityServiceV2
 from src.content.common_knowledge_seed import seeded_knowledge
 from src.core.self_model import SelfModelBundle
+from src.core.species import species_of
 
 HUNGRY, SATED = 99.0, 0.0
 
@@ -50,11 +51,14 @@ def _kinds():
     behavior_consumers.reset_behavior_consumers()
 
 
+CLOSING_READ_TICK = 50  # the tick the closing rows read at (the same tick as the hit rows below)
+
+
 def _entity(eid, species, pos, *, hunger=SATED, faction=None, payload=None, last_position=None):
     # Two distinct, mutually non-hostile factions by default, so only the appraisal speaks (a faction never hunts its own).
     faction = faction or (Faction.NEUTRAL if eid == 1 else Faction.TOWN_COUNCIL)
     catalog = behavior_consumers._catalog
-    builder = (V2EntityBuilder(eid).kind("monster").location(*pos)
+    builder = (V2EntityBuilder(eid).kind(species).location(*pos)
                .identity(role=EntityRole.MONSTER, faction=faction, properties={"species_id": species})
                .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True)
                .lifecycle(active=True).biological(hunger=hunger)
@@ -62,6 +66,8 @@ def _entity(eid, species, pos, *, hunger=SATED, faction=None, payload=None, last
     if last_position is not None:
         builder = builder.navigation(last_position=last_position)
     entity = builder.build()
+    if last_position is not None:  # the closing step is dated the tick before the one these tests read at (CLOSING_READ_TICK): closing is an act only while recent
+        entity = replace(entity, navigation=replace(entity.navigation, last_moved_tick=CLOSING_READ_TICK - 1))
     return replace(entity, task=TaskComponent(work_kind="ENTITY_ACT", payload=payload or {}))
 
 
@@ -95,14 +101,26 @@ def test_wary_reads_what_the_other_is_and_never_the_subjects_hunger():
     assert relation(_entity(1, "meat_eater_large", (10.0, 10.0)), meat_eater) is Relation.NONE
 
 
-def test_threatening_needs_proximity_and_either_its_target_or_a_closing_step():
+HIT_TICK = 50  # PERC-02b: a hit the subject felt is observable; the other's task is not
+
+
+def _struck_by(entity, attacker_id, tick=HIT_TICK):
+    return replace(entity, combat=replace(entity.combat, last_hit_tick=tick, last_hit_attackers=(attacker_id,)))
+
+
+def test_threatening_needs_proximity_and_either_a_recent_hit_or_a_closing_step():
+    """PERC-02b: 'coming for me' reads what the subject can observe (a closing step, a hit it felt), never the other's task. The same scenarios as before, driven by 'hit recently'."""
     me = _entity(1, "plant_eater_medium", (10.0, 10.0))
     near, far = (10.0, 10.0 + THREAT_RANGE), (10.0, 10.0 + THREAT_RANGE + 2)
-    assert relation(me, _entity(2, "meat_eater_medium", near, payload={"target_id": 1})) is Relation.THREATENING
+    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", near), night=False, tick=HIT_TICK) is Relation.THREATENING
     closing = _entity(2, "meat_eater_medium", near, last_position=(near[0], near[1] + 1.0))
-    assert relation(me, closing) is Relation.THREATENING
+    assert relation(me, closing, tick=CLOSING_READ_TICK) is Relation.THREATENING
     assert relation(me, _entity(2, "meat_eater_medium", near)) is Relation.WARY  # near but idle: wary only
-    assert relation(me, _entity(2, "meat_eater_medium", far, payload={"target_id": 1})) is Relation.WARY  # coming but not near
+    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", far), night=False, tick=HIT_TICK) is Relation.WARY  # hit by it but not near
+    # a still targeter: its task names the subject but it neither closed nor struck, so it is not coming for the subject yet (known limit, divergence 2.211)
+    assert relation(me, _entity(2, "meat_eater_medium", near, payload={"target_id": 1})) is Relation.WARY
+    # a hit older than the window no longer counts
+    assert _relation(_struck_by(me, 2, tick=HIT_TICK - 11), _entity(2, "meat_eater_medium", near), night=False, tick=HIT_TICK) is Relation.WARY
 
 
 def test_a_faction_verdict_beats_predation():
@@ -113,9 +131,11 @@ def test_a_faction_verdict_beats_predation():
 
 def test_a_plant_eater_never_gets_a_meat_eater_in_its_hostile_list():
     me = _entity(1, "plant_eater_medium", (10.0, 10.0), hunger=HUNGRY)
-    meat_eater = _entity(2, "meat_eater_medium", (10.0, 11.0), payload={"target_id": 1})
-    assert relation(me, meat_eater) is Relation.THREATENING
+    meat_eater = _entity(2, "meat_eater_medium", (10.0, 11.0), last_position=(10.0, 12.0))  # closed the distance on its last step
+    assert relation(me, meat_eater, tick=CLOSING_READ_TICK) is Relation.THREATENING
     assert perceived_hostile(me, meat_eater) is False
+    still = _entity(2, "meat_eater_medium", (10.0, 11.0), payload={"target_id": 1})  # names the subject but has not closed or struck: not THREATENING yet
+    assert relation(me, still) is Relation.WARY
 
 
 def test_predation_permits_the_attack_when_factions_refuse_and_a_sated_one_does_not():
@@ -130,10 +150,19 @@ def test_predation_permits_the_attack_when_factions_refuse_and_a_sated_one_does_
     assert _attack_allowed(sated, prey, context) is False
 
 
+def relation(entity, other, tick=None):
+    """The appraisal tests judge by day (night False) and undated signals (tick None) unless a row reads a closing step, which needs the tick it is recent at: both are passed, never defaulted."""
+    return _relation(entity, other, night=False, tick=tick)
+
+
+def perceived_hostile(entity, other):
+    return _perceived_hostile(entity, other, night=False, tick=None)
+
+
 def _attack_allowed(attacker, target, context):
     """The faction rule or, failing it, appetite or defence: the two checks `verify_attack_legality` applies in turn."""
     from src.engine.hostility import attack_allowed
-    return attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context))
+    return attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context), night=False, tick=None)
 
 
 def test_wary_distance_exceeds_the_threat_range():
@@ -154,7 +183,7 @@ def test_a_kind_never_hunts_its_own_species_whatever_its_faction():
     assert relation(hungry, same_kind) is Relation.NONE
 
 
-def test_prey_may_fight_back_against_what_is_hunting_it_but_not_start_a_fight():
+def test_prey_and_hunter_are_each_permitted_to_strike_the_other_whether_or_not_it_is_hunting():
     from src.content_semantics.relation import RelationContext
     context = RelationContext(combat_engaged=True)
     hunter = _entity(1, "meat_eater_medium", (10.0, 10.0), hunger=HUNGRY, payload={"target_id": 2})
@@ -162,7 +191,7 @@ def test_prey_may_fight_back_against_what_is_hunting_it_but_not_start_a_fight():
     assert _attack_allowed(hunter, prey, context) is True
     assert _attack_allowed(prey, hunter, context) is True  # counter-attack against its hunter
     idle = replace(hunter, task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
-    assert _attack_allowed(prey, idle, context) is False  # no un-engaged first strike
+    assert _attack_allowed(prey, idle, context) is True  # permitted: whether it strikes first is the decision layer's choice (Step B: only if it judges it can win), not a permission rule (CONFLICT-03)
 
 
 def test_a_hungry_wolf_gets_predation_on_the_plant_eater_as_compiled_from_content():
@@ -171,8 +200,8 @@ def test_a_hungry_wolf_gets_predation_on_the_plant_eater_as_compiled_from_conten
     from tests.helpers.scenario import compile_world
 
     state = compile_world("frontier_living_world", 42)
-    wolf = next(e for e in state.entities.values() if (e.identity.properties or {}).get("species_id") == "wolf")
-    eater = next(e for e in state.entities.values() if (e.identity.properties or {}).get("species_id") == "small_plant_eater")
+    wolf = next(e for e in state.entities.values() if species_of(e) == "wolf")
+    eater = next(e for e in state.entities.values() if species_of(e) == "small_plant_eater")
     x, y = wolf.navigation.position
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=HUNGRY))
     eater = replace(eater, navigation=replace(eater.navigation, position=(x + 2.0, y)))
@@ -180,3 +209,21 @@ def test_a_hungry_wolf_gets_predation_on_the_plant_eater_as_compiled_from_conten
     assert relation(wolf, eater) is Relation.PREDATION
     assert relation(replace(wolf, biological=replace(wolf.biological, hunger=SATED)), eater) is not Relation.PREDATION
     assert relation(eater, wolf) is Relation.WARY
+
+
+def test_a_still_eater_inside_threat_range_is_not_threatening_once_its_closing_step_has_lapsed():
+    """TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP (iii): the same rule as the acting test: a closing step is an act only within `closing_recent_ticks` of the
+    tick read, so an eater that closed and has stood since is WARY (the subject cannot overcome it), no longer THREATENING, and the flight from it ends."""
+    from src.engine.engagement_hold import closing_recent_ticks
+
+    me = _entity(1, "plant_eater_medium", (10.0, 10.0))
+    near = (10.0, 10.0 + THREAT_RANGE)
+    closer = _entity(2, "meat_eater_medium", near, last_position=(near[0], near[1] + 1.0))
+    window = closing_recent_ticks()
+
+    def read_at(age):
+        stepped = replace(closer, navigation=replace(closer.navigation, last_moved_tick=CLOSING_READ_TICK - age))
+        return relation(me, stepped, tick=CLOSING_READ_TICK)
+
+    assert read_at(window) is Relation.THREATENING  # exactly the window: still an act
+    assert read_at(window + 1) is Relation.WARY  # one tick over: a still eater inside THREAT_RANGE is wary, not threatening

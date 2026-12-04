@@ -7,14 +7,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.terrain_cost import DEFAULT_TERRAIN_ID, terrain_gives_cover, terrain_is_high_ground
-from src.core.region_resolution import is_inside_world
+from src.core.standable_tile import static_obstruction
+from src.core.species import species_of
 from src.content_semantics.faction import (
     are_entities_hostile,
     get_faction_id_str,
     get_faction_semantics_service,
-    get_species_id_str,
 )
 from src.content_semantics.relation import RelationContext
+from src.core.calendar import is_night
 from src.core.enums import EntityRole, ReasonCode
 from src.core.lodging_rules import is_lodged
 from src.core.skills import SKILL_REGISTRY
@@ -28,6 +29,41 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState, RegionState
 
 
+def _resolve_night(state_or_context: Any, night: Optional[bool]) -> bool:
+    """Whether it is night for an attack's perception: the caller's explicit ``night`` when given, else ``is_night(state_or_context.world_time)``, the same clock the tactical decision uses.
+    A context that carries no ``world_time`` must be given ``night`` by its caller; a missing clock is a TypeError, never day."""
+    if night is not None:
+        return night
+    world_time = getattr(state_or_context, "world_time", None)
+    if world_time is None:
+        raise TypeError("verify_attack_legality: the state or context has no world_time; pass night= explicitly (a missing clock is never day)")
+    return is_night(world_time)
+
+
+def _attack_relation_context(attacker: Any, target: Any) -> RelationContext:
+    """The relation context the friendly-fire law reads for an attack of `attacker` on `target`: their Manhattan distance, whether they are already engaged (either names the other as its
+    target) and their two species. `intruding` is left unset (None): no real territorial-trespass detector exists in
+    src/ (confirmed via grep, TCK-20260809-COMBAT-ATTACK-LEGALITY-ALWAYS-FALSE-INVESTIGATION).
+    Hardcoding False here previously forced RelationProjectionService's own
+    contextual_intruder_groups handling to resolve to "neutral" unconditionally
+    (relation.py's `if context.intruding is False: label = "neutral"` treats an explicit
+    False as a confirmed non-intrusion, permanently overriding combat_engaged), making any
+    faction relationship defined via contextual_intruder_groups (e.g. wild_beast_pack's
+    real content-defined stance toward town_council/hero_guild) structurally unable to
+    ever attack through this path."""
+    dist = LegalityServiceV2.get_manhattan_dist(attacker.navigation.position, target.navigation.position)
+    # Check if they are already engaged in combat
+    combat_engaged = False
+    if attacker.task.payload.get("target_id") == target.id or target.task.payload.get("target_id") == attacker.id:
+        combat_engaged = True
+    return RelationContext(
+        distance=float(dist),
+        combat_engaged=combat_engaged,
+        source_species=species_of(attacker),
+        target_species=species_of(target),
+    )
+
+
 def _state_invalid_reason(attacker: Any, target: Any) -> Optional[ReasonCode]:
     """Why an attack cannot start from the entities' own state, else None. F3 (divergence 2.155): a lodger is indoors, so it cannot be attacked from outside and, seeing no one outside,
     cannot attack out; a stale target id (captured before the target lodged) lands here and ends the held attack like any incapacitated target."""
@@ -38,30 +74,7 @@ def _state_invalid_reason(attacker: Any, target: Any) -> Optional[ReasonCode]:
     return ReasonCode.ATTACKER_INCAPACITATED if is_lodged(attacker) else None
 
 
-def _static_obstruction(target_grid_pos: Tuple[int, int], state_or_context: Any) -> Optional[ReasonCode]:
-    """The reason a tile can never be stood on (outside the world, wall, blocked, a building), or None.
-
-    0. The world's extent: a tile outside every declared region is not part of the world (Bible 06).
-    Logic ID: COMB-253 (Movement tests include invalid terrain vs occupied terrain distinction)
-    1. Static Terrain (WALL / blocked_tiles)
-    2. Buildings (Solid structures); uses the building_tiles map for O(1) when available, else scans."""
-    if not is_inside_world(state_or_context, target_grid_pos):
-        return ReasonCode.OUT_OF_BOUNDS
-    terrain_map = getattr(state_or_context, 'terrain', {})
-    if terrain_map.get(target_grid_pos) == "WALL":
-        return ReasonCode.PATH_NOT_FOUND
-    if target_grid_pos in getattr(state_or_context, 'blocked_tiles', set()):
-        return ReasonCode.PATH_NOT_FOUND
-    building_tiles = getattr(state_or_context, 'building_tiles', None)
-    if building_tiles is not None:
-        return ReasonCode.BUILDING_OBSTRUCTION if target_grid_pos in building_tiles else None
-    for b in getattr(state_or_context, 'buildings', {}).values():
-        if (int(b.position[0]), int(b.position[1])) == target_grid_pos:
-            return ReasonCode.BUILDING_OBSTRUCTION
-    return None
-
-
-static_obstruction = _static_obstruction  # the public name for callers outside this module (F3: lodging.leave_tile)
+_static_obstruction = static_obstruction  # moved to src/core/standable_tile.py; the old private name stays for this module's own callers (F3: lodging.leave_tile uses the public one)
 
 
 class LegalityServiceV2:
@@ -236,7 +249,9 @@ class LegalityServiceV2:
         attacker: EntityState,
         target: EntityState,
         state_or_context: Any,
-        is_opportunity_attack: bool = False
+        is_opportunity_attack: bool = False,
+        *,
+        night: Optional[bool] = None,
     ) -> Tuple[bool, ReasonCode]:
         """
         Authoritative validation for a combat interaction.
@@ -266,29 +281,9 @@ class LegalityServiceV2:
             return False, ReasonCode.ATTACKER_STATUS_BLOCKED
 
         # 3. Faction Validity (Friendly Fire Law / Dynamic Relationship Check)
-        dist = LegalityServiceV2.get_manhattan_dist(attacker.navigation.position, target.navigation.position)
-        # Check if they are already engaged in combat
-        combat_engaged = False
-        if attacker.task.payload.get("target_id") == target.id or target.task.payload.get("target_id") == attacker.id:
-            combat_engaged = True
-
-        # `intruding` is left unset (None): no real territorial-trespass detector exists in
-        # src/ (confirmed via grep, TCK-20260809-COMBAT-ATTACK-LEGALITY-ALWAYS-FALSE-INVESTIGATION).
-        # Hardcoding False here previously forced RelationProjectionService's own
-        # contextual_intruder_groups handling to resolve to "neutral" unconditionally
-        # (relation.py's `if context.intruding is False: label = "neutral"` treats an explicit
-        # False as a confirmed non-intrusion, permanently overriding combat_engaged), making any
-        # faction relationship defined via contextual_intruder_groups (e.g. wild_beast_pack's
-        # real content-defined stance toward town_council/hero_guild) structurally unable to
-        # ever attack through this path.
-        context = RelationContext(
-            distance=float(dist),
-            combat_engaged=combat_engaged,
-            source_species=get_species_id_str(attacker),
-            target_species=get_species_id_str(target),
-        )
-
-        if not attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context)):
+        context = _attack_relation_context(attacker, target)
+        night = _resolve_night(state_or_context, night)
+        if not attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context), night=night, tick=getattr(state_or_context, "tick", None)):
             return False, ReasonCode.FRIENDLY_FIRE_ILLEGAL
 
         # 4. Range Validity

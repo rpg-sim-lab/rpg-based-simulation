@@ -16,7 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: tools/delivery/pr_body_lint.py
+          sparse-checkout: |
+            tools/delivery/pr_body_lint.py
+            tools/delivery/templates/pr_body.md
       - name: Lint the PR body
         env:
           PR_BODY: ${{ github.event.pull_request.body }}

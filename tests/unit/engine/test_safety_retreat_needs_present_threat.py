@@ -23,6 +23,7 @@ from src.engine.tactical_threat import (
     present_threat_terms,
     safety_retreat_warranted,
 )
+from tests.helpers.clock import DAY_WORLD_TIME
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -58,12 +59,12 @@ def _hostile(pos, *, targeting=None, last_position=None, **kw):
     if targeting is not None:
         m = replace(m, task=replace(m.task, payload={"target_id": targeting}))
     if last_position is not None:
-        m = replace(m, navigation=replace(m.navigation, last_position=last_position))
+        m = replace(m, navigation=replace(m.navigation, last_position=last_position, last_moved_tick=0))  # the step was made at tick 0, recent at the tick 1 these rows read (closing is an act only while recent)
     return m
 
 
 def _reason(subject, hostile):
-    state = AuthoritativeState(tick=1, seed=1, entities={subject.id: subject, hostile.id: hostile})
+    state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities={subject.id: subject, hostile.id: hostile})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, subject)
     payload = (update.task.payload_set or {}) if update is not None and update.task is not None else {}
     return payload.get("reason")
@@ -76,15 +77,25 @@ def test_a_cautious_subject_at_full_health_does_not_flee_a_distant_untargeting_h
     assert reason != "SAFETY_PRESSURE_RETREAT"
 
 
-def test_the_same_subject_does_flee_once_that_distant_hostile_targets_it():
-    """Positive control: the hostile is perceived and the branch is reachable at this distance."""
-    assert _reason(_cautious(), _hostile((8.0, 0.0), targeting=1)) == "SAFETY_PRESSURE_RETREAT"
+def _struck(subject, tick=1):
+    """The subject felt a hit from hostile 2 at ``tick`` (the typed hit record: observable, unlike the hostile's task)."""
+    return replace(subject, combat=replace(subject.combat, last_hit_tick=tick, last_hit_attackers=(2,)))
+
+
+def test_the_same_subject_does_flee_once_that_distant_hostile_has_struck_it():
+    """Positive control: the hostile is perceived and the branch is reachable at this distance. PERC-02b: 'coming for it' is a hit it felt or a closing step within THREAT_RANGE, not the hostile's task."""
+    assert _reason(_struck(_cautious()), _hostile((8.0, 0.0))) == "SAFETY_PRESSURE_RETREAT"
+
+
+def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subject_does_not_flee_it():
+    """PERC-02b known limit (divergence 2.211): a hostile whose task names the subject but which has neither closed nor struck is not coming for it yet."""
+    assert _reason(_cautious(), _hostile((8.0, 0.0), targeting=1)) != "SAFETY_PRESSURE_RETREAT"
 
 
 @pytest.mark.parametrize("name,subject,hostile", [
     ("wounded", _cautious(hp=60), _hostile((8.0, 0.0))),
     ("adjacent", _cautious(), _hostile((1.0, 0.0))),
-    ("targeted", _cautious(), _hostile((8.0, 0.0), targeting=1)),
+    ("targeted", _struck(_cautious()), _hostile((8.0, 0.0))),
     ("closing", _cautious(), _hostile((4.0, 0.0), last_position=(6.0, 0.0))),
     ("outmatched", _cautious(), _hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)),
 ])
@@ -101,14 +112,17 @@ def test_no_term_holds_for_a_healthy_subject_and_a_distant_untargeting_hostile()
 def test_each_term_is_reported_by_name():
     assert present_threat_terms(_cautious(hp=60), [_hostile((8.0, 0.0))]) == [ThreatTerm.WOUNDED]
     assert present_threat_terms(_cautious(), [_hostile((1.0, 0.0))])[0] == ThreatTerm.ADJACENT
-    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), targeting=1)]) == [ThreatTerm.TARGETED]
-    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))]) == [ThreatTerm.CLOSING]
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), last_position=(9.0, 0.0))], 1) == []  # closing, but beyond THREAT_RANGE: not coming for the subject
+    struck = replace(_cautious(), combat=replace(_cautious().combat, last_hit_tick=5, last_hit_attackers=(2,)))
+    assert present_threat_terms(struck, [_hostile((8.0, 0.0))], 6) == [ThreatTerm.TARGETED]  # it struck the subject within the window
+    assert present_threat_terms(struck, [_hostile((8.0, 0.0))]) == []  # no tick: neither half reads
+    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))], 1) == [ThreatTerm.TARGETED, ThreatTerm.CLOSING]  # one observable, two terms inside the range
     assert ThreatTerm.OUTMATCHED in present_threat_terms(_cautious(), [_hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)])
 
 
 def test_a_hostile_stepping_away_or_beyond_range_is_not_closing():
-    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(3.0, 0.0))]) == []
-    assert present_threat_terms(_cautious(), [_hostile((6.0, 0.0), last_position=(8.0, 0.0))]) == []
+    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(3.0, 0.0))], 1) == []
+    assert present_threat_terms(_cautious(), [_hostile((6.0, 0.0), last_position=(8.0, 0.0))], 1) == []
 
 
 def test_a_strong_hostile_beyond_threat_range_does_not_outmatch_the_subject():
@@ -117,6 +131,10 @@ def test_a_strong_hostile_beyond_threat_range_does_not_outmatch_the_subject():
 
 def test_a_bystander_targeted_by_the_hostile_is_not_a_threat_to_the_subject():
     assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), targeting=99)]) == []
+
+
+def test_a_hostile_whose_task_names_the_subject_but_has_not_closed_or_struck_is_not_targeted():
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), targeting=1)]) == []
 
 
 # --- the gate ----------------------------------------------------------------------------------------------------

@@ -176,11 +176,17 @@ tags: []
 ## Related Stored Artifacts
 ## Related Code Areas
 ## Assumptions / Open Questions
+## Durable state, lifecycle and clocks
+## Problem
+## Approach
+## Revert Path
 ## Implementation Notes
 ## Test Summary
 ## Files Changed
 ## Completion Summary
 ```
+
+`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from 2026-12-07, epic exempt.
 
 Frontmatter block is required as the first element. Fill `layer` and `tags` based on scope; leave `tags: []` if uncertain.
 

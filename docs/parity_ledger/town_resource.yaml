@@ -2425,8 +2425,8 @@
 - id: TOWN-198
   text: 'A hungry subject holding food eats it, and the item is consumed together with the meal (SURV-06): core EAT
     with food in the bag removes one item and applies its recovery through a CARRIED_FOOD transfer, and a hungry
-    subject with food eats it in place when no present threat holds. EAT with nothing carried keeps its old relief
-    of 40 (the free meal, still on; its removal is parked on d27-free-meal-removal).'
+    subject with food eats it in place when no present threat holds. EAT with nothing carried and no inn that serves
+    a subject holding the price ends with a typed failure (SOURCE_MISSING): no free relief (owner decision 73, divergence 2.218).'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -2437,7 +2437,7 @@
   proof_type: parity
   test_path: tests/unit/engine/test_biological_needs.py
   divergence_note: 'Intentional divergence 2.91: a subject that carries food eats its own item (30) instead of taking the free 40.'
-  support_boundary: 'Held out: the free meal (EAT with nothing carried, the inn meal for a subject that cannot pay) is still on; its removal is parked.'
+  support_boundary: 'The free meal is removed (decision 73, divergence 2.218; Measured pending): EAT with nothing carried and no payable inn fails typed, and a paid inn meal gives 60 for 5 gold in one transfer. Test: tests/unit/engine/test_free_meal_removed.py.'
 - id: TOWN-199
   text: 'Wild food is part of the land (SURV-06, owner decision 29): a food node stands only in wild land that
     a settlement does not own, declared per biome (near forest and sacred grove 10 charges, swamp border 8, the
@@ -2495,15 +2495,15 @@
   proof_type: parity
   test_path: tests/unit/world/test_sell_is_a_chosen_act.py
   divergence_note: 'Intentional divergence 2.100 (Intentional Gameplay Change and Bug Fix); the spare rule reads the content kind, 2.131; the price reads the catalog value, 2.132.'
-  support_boundary: 'Dormant in the measured worlds while the free meal stands (the ladder runs only when no inn is in reach); the end-to-end chain (ME-S19) is on the parked removal stack. Held out: paid work lives in TOWN-204.'
+  support_boundary: 'Live once the free meal is removed (decision 73: the ladder runs when no inn is in reach or the subject cannot pay); the end-to-end chain (ME-S19) is on the parked removal stack. Held out: paid work lives in TOWN-204.'
 - id: TOWN-203
   text: 'A building service (a bed, a meal at the inn, a sale at the shop) lands when its action executes (SURV-06, EXCH-02), on whatever tick the
     decision was made: the action asks the building in service reach and merges the service into its own update; the cadence-gated town phase
-    attaches none. A bed or an inn meal pays the building''s purse what was actually paid (free meals stay on, owner decision 44), so the inn''s coin is the subject''s coin.'
+    attaches none. A bed or an inn meal is paid in full or not served (owner decision 73, divergence 2.218): the transfer carries the price, the meal''s relief, and the bed''s hp and readiness, and the building''s purse is credited exactly what the subject is debited (`service_price`; no apply-time clamp is relied on), so the inn''s coin is the subject''s coin and no coin is destroyed. A service with no payee is refused (PAYEE_MISSING).'
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: '`src/engine/building_services.py`, `src/engine/domain/action_router.py`, `src/core/conservation.py` (`_service_credit`),
+  v2_evidence: '`src/engine/building_services.py`, `src/engine/domain/action_router.py`, `src/core/conservation.py` (`service_price`, `_service_result`, `_service_credit`),
     `src/engine/town_resolution.py`; `docs/guidelines/intentional_divergences.md` section 2.101'
   proof_type: parity
   test_path: tests/unit/world/test_building_services_land_with_their_action.py
@@ -2521,7 +2521,7 @@
   proof_type: parity
   test_path: tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
   divergence_note: 'Intentional divergence 2.102 (Intentional Gameplay Change).'
-  support_boundary: 'Dormant in the measured worlds while the free meal stands; ME-S20 is on the parked removal stack. The treasury-backed maintenance shift and the content-declared work set are TOWN-210. People only (decisions 42 and 43): see 2.103.'
+  support_boundary: 'Reachable once the free meal is removed (decision 73); ME-S20 is on the parked removal stack. The treasury-backed maintenance shift and the content-declared work set are TOWN-210. People only (decisions 42 and 43): see 2.103.'
 - id: TOWN-205
   text: 'A dead body leaves food (decision 44): at death, whatever the cause, a body whose kind declares meat in `edible_as` leaves `meat_yield`
     units of raw meat on its corpse. An eater eats an item only if its food class (plant, meat, prepared) is in its body diet (an undeclared
@@ -2529,7 +2529,7 @@
     scavenging a carcass (eating where it lies, a CORPSE_FOOD transfer keyed by the corpse id) or hunting a creature it appraises as prey. Wild land
     carries plant cover (memo row 59): a biome declares a fertility band and cover patches (nodes of a `regrow` kind that wait bare once emptied and regrow
     from zero) that only a diet with the food class `graze` eats.'
-  status: verified
+  status: divergent
   priority: P1
   legacy_evidence: null
   v2_evidence: '`src/engine/carcass.py` (`body_meat`), `src/engine/apply_plan.py` (corpse creation), `src/core/conservation.py` (`_corpse_food_result`),
@@ -2540,7 +2540,8 @@
     re-adds), with `tests/unit/engine/test_meat_decay_record_and_whole_loot.py` and `tests/unit/engine/test_no_meat_decay_record_for_a_readded_carcass.py`'
   proof_type: parity
   test_path: tests/mechanic_scenarios/test_hunting_kill_to_meat.py
-  divergence_note: 'Intentional divergence 2.107 (Intentional Gameplay Change).'
+  divergence_note: 'Intentional divergence 2.107 (Intentional Gameplay Change). Divergent since 2026-11-16 (TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION-OF-ITS-KILL-THEN-WALKS-OFF-TO-AN-UNRELATED-PROJECT):
+    a hungry hunter eats one portion of its own fresh kill and then walks off to an unrelated project (region_stabilization outranks the available scavenge step); tests/mechanic_scenarios/test_hunting_kill_to_meat.py is xfail(strict) until that ticket lands. The first portion is eaten with and without the fix; on main the rest of the meal came only from the HOLD bug''s stray step (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP), which is why the test passed there. The rest of decision 44 (corpse meat, diet gates, raw vs prepared, the hunt way, grazing) is unaffected.'
   support_boundary: 'Held out: cooking (a cooked equivalent of raw meat), people hunting for sale, and individual births of game (ECOL-03).'
 - id: TOWN-206
   text: 'A sale at a shop and a wage at an inn pay a tenth of the proceeds, rounded down per transaction, to the treasury of the faction holding the building''s region, in the same transaction; there is no periodic levy.'
@@ -2592,3 +2593,23 @@
   test_path: tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
   divergence_note: 'Intentional divergence 2.117 (Intentional Gameplay Change).'
   support_boundary: 'The need, the purse and the treasury are checked as the tick stands so far, in entity-id order, so simultaneous finishers are exact; intents inside one group_id do not see each other''s staged purse, and no wage uses a group today. People only (decisions 42 and 43).'
+- id: TOWN-211
+  text: 'A decaying corpse conserves its goods: when the decay step removes a body, its coin becomes a ground purse (TOWN-208, ruling 61), its raw meat leaves through the typed MEAT_DECAYED / CORPSE_DECAY sink (ch. 03), and every other item it holds becomes a ground item at its tile with source entity and tick.'
+  status: divergent
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: '`src/engine/world_dynamics.py` (`WorldDynamicsSystem._decay_corpses` moves only gold to a purse; `_meat_decayed_events` sinks raw meat; other corpse items are removed with the body and no record)'
+  proof_type: parity
+  test_path: tests/unit/resource/test_rewards_repair_and_fees.py
+  divergence_note: 'Defect, not an intentional divergence: items other than gold and raw meat leave the world at corpse decay with no sink (TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK). The ruled fix makes them ground items through the shared ground-item helper. The entry returns to verified when that ticket lands.'
+  support_boundary: 'Gold and raw meat at decay are conserved today; only the other items are lost.'
+- id: TOWN-212
+  text: 'A held EAT that fails ends its task (decision 73, divergence 2.218): an EAT whose action update carries SOURCE_MISSING (nothing carried and no payable inn meal, or the carcass is gone), SOURCE_DEPLETED (the carcass yields no meal) or INSUFFICIENT_GOLD (a serving inn refused the payment) empties the task payload, so the scheduler runs the brain, as a failed ATTACK, INTERACT or REST already does. PAYEE_MISSING, INVENTORY_FULL and TARGET_LOCKED do not end it (resolver or transient reasons).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: '`src/engine/pipeline_phases/actions.py` (`_ENDS_HELD_EAT_REASONS`, the `EAT` entry of `_ENDS_HELD_REASONS_BY_ACTION`, `_is_unrecoverable_action_failure`); `src/engine/domain/action_router.py` (`_survival_action` writes INSUFFICIENT_GOLD / SOURCE_MISSING); `src/engine/domain/core_actions.py` (`eat_update`, `eat_at_corpse_update`); `docs/guidelines/intentional_divergences.md` section 2.218'
+  proof_type: parity
+  test_path: tests/unit/actions/test_held_eat_failure_ends_task.py
+  divergence_note: 'Intentional divergence 2.218 (Bug Fix): a held EAT that fails now ends; pre-existing for carcass eaters, unmasked by D73.'
+  support_boundary: 'NO_ACTION_UPDATE (the actor produced no update) is not ended for any action and is not added here.'

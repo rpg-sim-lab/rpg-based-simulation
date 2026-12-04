@@ -14,16 +14,18 @@ gated on TCK-20260806-PUSH-SHADOW-VALIDATION-PERF's go verdict.
 """
 from __future__ import annotations
 
+import dataclasses
 import logging
 import time
 from typing import Any, Dict, List, Optional, Protocol
 
 from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
-from src.core.updates import StateUpdate, decode_owner_faction_id_set
+from src.core.updates import EntityUpdate, StateUpdate, decode_owner_faction_id_set
 from src.observability.config import ObservabilityMode
 from src.observability.divergence_episode import DivergenceEpisodes
-from src.observability.entity_kind_constants import BOSS_ENTITY_KINDS, SPAWN_CADENCE_EXCLUDED_KINDS
+from src.core.species import occupation_of, species_of
+from src.observability.entity_kind_constants import BOSS_ENTITY_OCCUPATIONS, SPAWN_CADENCE_EXCLUDED_OCCUPATIONS
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.observability.event_extractor import (
     _real_combat_update, _NEAR_DEATH_THRESHOLD,
@@ -31,6 +33,7 @@ from src.observability.event_extractor import (
     _XP_PLATEAU_TICKS,
 )
 from src.observability.events import SimulationEvent, QuestEvent
+from src.observability.extraction.strategy import cognition_update_events
 from src.core.quests import QuestState
 from src.core.strategic import ProjectStatus
 from src.domains.commitment.abandonment import AbandonmentEvaluator, AbandonmentCategory
@@ -101,7 +104,7 @@ def _combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
         "def_stat": getattr(combat, "def_stat", None),
         "role": role_name,
         "faction_id": properties.get("faction_id"),
-        "species_id": properties.get("species_id"),
+        "species_id": species_of(ent),
         "bravery": getattr(personality, "bravery", None),
         "action_style": getattr(combat, "action_style", None),
     }
@@ -334,7 +337,7 @@ class CombatShaper:
                     source_system="event_shapers", message="",
                     payload={"outcome": "KILL"},
                 ))
-                if getattr(prior_ent, "kind", None) == "hero":
+                if occupation_of(prior_ent) == "hero":
                     events.append(SimulationEvent(
                         event_type="hero_death_unrecorded", event_category="lifecycle",
                         tick=tick, entity_id=eid, severity="WARNING",
@@ -787,14 +790,7 @@ class StrategyShaper:
                     payload={"entity_id": eid, "reason": defer_reason, "tick": tick},
                 ))
 
-            # COGNITION: self_model_updated
-            if getattr(e_upd, "self_model_bundle_set", None) is not None:
-                events.append(SimulationEvent(
-                    event_type="self_model_updated", event_category="strategy",
-                    tick=tick, entity_id=eid, severity="INFO",
-                    source_system="event_shapers", message="",
-                    payload={},
-                ))
+            events.extend(cognition_update_events(eid, e_upd, tick))  # COGNITION: blocker_removed, self_model_updated
 
             # INFORMATION: belief_assimilated + belief_updated
             if prop.get("last_assimilated_tick") == prior_state.tick:
@@ -945,6 +941,14 @@ SHAPER_REGISTRY: dict[str, list[EventShaper]] = {
     "faction": [FactionShaper()],
 }
 
+def _only_fight_bookkeeping(e_upd: Any) -> bool:
+    """The update carries nothing but fight-record bookkeeping (routed blows, a record's end): it makes no body eligible for a progression event
+    (rpg-planner B2: the fight record causes nothing beyond its XP, which arrives as an identity update of its own)."""
+    if not isinstance(e_upd, EntityUpdate) or not e_upd.has_fight_bookkeeping():
+        return False  # a test double or a non-entity update carries no fight bookkeeping
+    return dataclasses.replace(e_upd, fight_blows=(), fight_record_clear=False).is_noop()
+
+
 class ProgressionShaper:
     """PROGRESSION domain shaper — xp_granted, level_up, entity_evolved, skill_unlocked,
     trait_expressed, pillar_trait_unlocked, progression_conversion_applied,
@@ -989,7 +993,7 @@ class ProgressionShaper:
 
         for eid, e_upd in entity_updates.items():
             prior_ent = prior_state.entities.get(eid)
-            if prior_ent is None:
+            if prior_ent is None or _only_fight_bookkeeping(e_upd):
                 continue
             prior_id = getattr(prior_ent, "identity", None)
             if prior_id is None:
@@ -1063,8 +1067,8 @@ class ProgressionShaper:
             # entity_evolved (TCK-20260906-ENTITY-EVOLVED-EVENT-GAP): species evolution at level
             # thresholds (src/engine/evolution.py's EvolutionSystem). Unlike xp_granted/level_up
             # above, `kind_set` lives directly on EntityUpdate (e_upd), not IdentityUpdate
-            # (id_upd) -- EvolutionSystem always writes kind_set (unchanged when not evolved), so
-            # this must diff against prior_ent.kind, not just check for a non-None value.
+            # (id_upd). No entity writer of `kind_set` exists in src (M1: kind is the species and never changes in a run), so this branch stays quiet; it still
+            # diffs against prior_ent.kind, not just a non-None value.
             new_kind = getattr(e_upd, "kind_set", None)
             if new_kind is not None and new_kind != prior_ent.kind:
                 events.append(SimulationEvent(
@@ -1136,7 +1140,7 @@ class WorldDynamicsShaper:
         WorldEventCategory.TERRITORY_TRANSFERRED,
         WorldEventCategory.WAR_ENDED_EXHAUSTION,
     })
-    _BOSS_KINDS = BOSS_ENTITY_KINDS
+    _BOSS_KINDS = BOSS_ENTITY_OCCUPATIONS
 
     def shape(
         self,
@@ -1166,6 +1170,7 @@ class WorldDynamicsShaper:
             ))
         for new_ent in (getattr(update, "entities_add", None) or []):
             kind = getattr(new_ent, "kind", None)
+            occupation = occupation_of(new_ent)
             new_eid = getattr(new_ent, "id", None)
             events.append(SimulationEvent(
                 event_type="demographic_birth", event_category="lifecycle",
@@ -1173,7 +1178,7 @@ class WorldDynamicsShaper:
                 source_system="event_shapers", message="",
                 payload={"kind": kind},
             ))
-            if kind in self._BOSS_KINDS:
+            if occupation in self._BOSS_KINDS:
                 events.append(SimulationEvent(
                     event_type="boss_spawned", event_category="lifecycle",
                     tick=tick, entity_id=new_eid, severity="WARNING",
@@ -1186,7 +1191,7 @@ class WorldDynamicsShaper:
                     source_system="event_shapers", message="",
                     payload={"milestone": "first_boss_spawned", "kind": kind},
                 ))
-            elif kind == "goblin_raider":
+            elif occupation == "goblin_raider":
                 events.append(SimulationEvent(
                     event_type="raid_party_spawned", event_category="lifecycle",
                     tick=tick, entity_id=new_eid, severity="WARNING",
@@ -1208,7 +1213,7 @@ class WorldDynamicsShaper:
         # spawn_cadence_fired — tick-modulo + non-boss entities_add
         if tick % 50 == 0:
             spawned = [e for e in (getattr(update, "entities_add", None) or [])
-                       if getattr(e, "kind", None) not in SPAWN_CADENCE_EXCLUDED_KINDS]
+                       if occupation_of(e) not in SPAWN_CADENCE_EXCLUDED_OCCUPATIONS]
             if spawned:
                 events.append(SimulationEvent(
                     event_type="spawn_cadence_fired", event_category="lifecycle",

@@ -20,11 +20,14 @@ import pytest
 from src.config.profiles import PROD_SMALL
 from src.core.enums import EntityRole
 from src.core.items import food_hunger_recovery
+from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.kernel import Kernel
 from src.engine.legality import LegalityServiceV2
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import compile_world
+from src.core.species import species_of
 
 pytestmark = [pytest.mark.domain("environment"), pytest.mark.level("scenario")]
 
@@ -56,7 +59,7 @@ def _carried(entity) -> int:
 
 
 def _move_to(entity, destination):
-    return replace(entity, navigation=replace(entity.navigation, target=destination),
+    return replace(entity, navigation=replace(entity.navigation, target=destination, target_purpose=purpose_of(entity, None, MovementMode.WANDER), target_gated=True),  # the #996 rework: the held move carries its stored purpose
                    task=TaskComponent(work_kind="ENTITY_MOVE", payload={"reason": "STAGED_ROUTE", "target_position": destination}))
 
 
@@ -66,7 +69,7 @@ def _walk(destination_kind: str) -> Walk:
                 if n.kind == FOOD_KIND and _region_id(state, n.position) == "near_forest")
     destination = node.position if destination_kind == "near_forest" else DEEP_FOREST_TILE
     worker = next(e for e in state.entities.values()
-                  if e.identity.role == EntityRole.WORKER and (e.identity.properties or {}).get("species_id") == "human")
+                  if e.identity.role == EntityRole.WORKER and species_of(e) == "human")
     assert (worker.identity.properties or {}).get("faction_id") == "town_council"
     worker = replace(worker, biological=replace(worker.biological, hunger=STAGED_HUNGER),
                      inventory=replace(worker.inventory, gold=0, items=[]),

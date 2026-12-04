@@ -24,6 +24,7 @@ import pytest
 from dataclasses import replace
 
 from src.ai.goals import GoalRegistry
+from tests.helpers.clock import DAY_WORLD_TIME
 from src.ai.goals.base import GoalScore
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
@@ -206,6 +207,7 @@ class TestLockHeldWhenThreatActive:
         hero = _make_locked_hero(entity_id=1, hp=100, max_hp=100)
         hostile = _make_hostile(entity_id=99, position=(2.0, 2.0))  # within radius=10
         state = _make_state([hero, hostile], tick=5)
+        state = replace(state, world_time=DAY_WORLD_TIME)  # PERC-02b: the hostile has to be perceived; at the fixture's night clock a baseline body does not see a still hostile 2 tiles off
 
         result = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
 

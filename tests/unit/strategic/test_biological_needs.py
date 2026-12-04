@@ -14,7 +14,7 @@ def test_biological_decay_per_tick():
     """Verify that biological needs increase over time (decay)."""
     from src.core.builder import V2EntityBuilder
     ent = (V2EntityBuilder(1)
-        .kind("HERO")
+        .kind("human")
         .location(0.0, 0.0)
         .biological(hunger=10.0, sleep_debt=5.0)
         .build())
@@ -33,7 +33,7 @@ def test_hunger_concern_generation():
     """Verify that high hunger generates a strategic concern."""
     from src.core.builder import V2EntityBuilder
     ent = (V2EntityBuilder(1)
-        .kind("HERO")
+        .kind("human")
         .location(0.0, 0.0)
         .biological(hunger=60.0)
         .build())
@@ -47,7 +47,7 @@ def test_sleep_bias_at_night():
     """Verify that sleep urgency is higher at night."""
     from src.core.builder import V2EntityBuilder
     ent = (V2EntityBuilder(1)
-        .kind("HERO")
+        .kind("human")
         .location(0.0, 0.0)
         .biological(sleep_debt=30.0)
         .build())
@@ -67,7 +67,7 @@ def test_routine_utility_boost():
     """Verify that routine-related projects get utility boosts."""
     from src.core.builder import V2EntityBuilder
     ent = (V2EntityBuilder(1)
-        .kind("HERO")
+        .kind("human")
         .location(0.0, 0.0)
         .biological(hunger=50.0, sleep_debt=40.0)
         .build())
@@ -86,7 +86,7 @@ def test_pipeline_integrates_biological_concerns():
     from src.core.builder import V2EntityBuilder
     
     ent = (V2EntityBuilder(1)
-        .kind("HERO")
+        .kind("human")
         .location(0.0, 0.0)
         .biological(hunger=85.0)
         .build())
@@ -106,7 +106,7 @@ def test_routine_action_execution():
     from src.core.builder import V2EntityBuilder
     
     ent = (V2EntityBuilder(1)
-        .kind("HERO")
+        .kind("human")
         .location(0.0, 0.0)
         .biological(hunger=50.0, sleep_debt=40.0)
         .combat(readiness=100.0)
@@ -119,6 +119,7 @@ def test_routine_action_execution():
     
     # 2. Test EAT
     upd_eat = SimulationDomainLogic.execute_action(ent, {"action": "EAT"}, current_tick=600)
-    assert upd_eat[1].biological is not None
-    assert upd_eat[1].biological.hunger_delta == -40.0
-    assert upd_eat[1].biological.last_meal_tick_set == 600
+    # [TAG C REMOVED LAW] decision 73: EAT with nothing carried and no inn serving the subject is the typed SOURCE_MISSING failure, no relief (was: the free meal, hunger -40)
+    from src.core.enums import ReasonCode
+    assert upd_eat[1].biological is None
+    assert upd_eat[1].navigation.failure_reason == ReasonCode.SOURCE_MISSING

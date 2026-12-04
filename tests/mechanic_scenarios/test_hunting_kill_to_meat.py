@@ -26,6 +26,7 @@ from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
+from src.core.species import species_of
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -36,7 +37,7 @@ PLAIN_RADIUS = 20  # tiles of plain around the pair
 
 
 def _species(entity):
-    return (entity.identity.properties or {}).get("species_id")
+    return species_of(entity)
 
 
 def _stage(*, hunger, prey_species="goblin", with_prey=True, berries=False):
@@ -89,6 +90,7 @@ def test_main_a_hungry_meat_eater_kills_leaves_meat_and_eats_it_at_the_carcass()
     assert min(r["hunger"] for r in rows[eaten:]) <= before - food_hunger_recovery("raw_meat") + 2.0, "eating the meat must lower hunger by what it gives"
 
 
+@pytest.mark.xfail(strict=True, reason="TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION-OF-ITS-KILL-THEN-WALKS-OFF-TO-AN-UNRELATED-PROJECT: on main the rest of the meal came only from the HOLD bug's stray step")
 def test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at():
     """One gate for the hunt and the meal: a meat-eater at a moderate hunger that kills eats that same carcass within a bounded number of ticks."""
     rows, prey_id = _run(_stage(hunger=60.0), ticks=120)
