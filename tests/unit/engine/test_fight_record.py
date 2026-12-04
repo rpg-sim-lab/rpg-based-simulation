@@ -139,14 +139,14 @@ def test_a_fight_closes_at_exactly_the_quiet_window_and_not_one_tick_before():
     upd = _close(rec, _body(ORC, "orc"), tick=100 + quiet)
     (t,) = upd.resource_transfers
     assert upd.fight_record_clear and t.transfer_kind == FIGHT_XP and t.source_kind == "COMBAT" and not t.is_group_required
-    assert t.source_id == f"fight:{GOBLIN}:90" and t.xp_reward == t.xp_grant.amount == 11     # 5 x 1 x 2.25 = 11.25 -> 11
+    assert t.source_id == f"fight:{GOBLIN}:90" and t.xp_reward == t.xp_grant.amount == 56     # 25 x 1 x 2.25 = 56.25 -> 56
 
 
 def test_a_fight_closes_when_every_opponent_is_gone():
     rec = _record(FightOpponent(ORC, 1, "large"), FightOpponent(HUMAN, 1, "medium"), last=99)
     assert _close(rec, _body(ORC, "orc", alive=False), _body(HUMAN, "human"), tick=100) is None
     upd = _close(rec, _body(ORC, "orc", alive=False), _body(HUMAN, "human", active=False), tick=100)
-    assert upd.fight_record_clear and upd.resource_transfers[0].xp_reward == 19            # 5 x 2.25 + 5 x 1.5 = 18.75 -> 19
+    assert upd.fight_record_clear and upd.resource_transfers[0].xp_reward == 94            # 25 x 2.25 + 25 x 1.5 = 93.75 -> 94
     assert _close(rec, tick=100).fight_record_clear                                         # both absent
 
 
@@ -189,7 +189,7 @@ def test_the_triggers_wake_resource_transactions_and_evolution_only_for_a_paid_c
 
 def _grant_only_tick(points):
     """A tick where nothing but the close happens, with an empty dirty set (every dirty-gated phase would be skipped), run phase by phase."""
-    state = _state(_body(GOBLIN, "goblin", points=points, record=_record(FightOpponent(ORC, 2, "small"), last=1)), tick=500)   # 5 x 2 = 10; ORC gone
+    state = _state(_body(GOBLIN, "goblin", points=points, record=_record(FightOpponent(ORC, 2, "small"), last=1)), tick=500)   # 25 x 2 = 50; ORC gone
     update = FightRecordPhase.resolve(state, StateUpdate(entity_updates={}, dirty_set=DirtySet()))
     assert PhaseDependencyGraph.should_run_phase("resource_transactions", state, update)
     update = ResourceTransactionSystem.resolve_all(state, update)
@@ -197,7 +197,7 @@ def _grant_only_tick(points):
     return ApplyPath.apply_generation(state, EvolutionSystem.evaluate(state, update), 501, 501).entities[GOBLIN]
 
 
-@pytest.mark.parametrize("points, level, remainder", [(95, 2, 5), (90, 2, 0), (10, 1, 20)])
+@pytest.mark.parametrize("points, level, remainder", [(95, 2, 45), (90, 2, 40), (10, 1, 60)])
 def test_on_a_grant_only_tick_evolution_runs_and_a_grant_crossing_the_threshold_levels_the_body(points, level, remainder):
     body = _grant_only_tick(points)
     assert (body.identity.evolution_level, body.identity.evolution_points) == (level, remainder)

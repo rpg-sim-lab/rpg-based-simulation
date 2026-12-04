@@ -76,8 +76,8 @@ def test_the_data_values_equal_todays_literals(catalog):
     # combat.py:472/537 (x 10); evolution.py:96 (AP 5), :99-100 (+5 at every 5th level), :109-111 (5/5/2 x aptitude), :114 (HP +20).
     s = progression_settings(catalog)
     assert (s.xp_curve_base, s.xp_curve_exponent, s.xp_required_at_level_zero) == (100, 1.5, 100)
-    # levelling step 2 (owner #1045 7373111350 B): the combat XP keys' first-guess values replace the retired kill keys
-    assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (5, 30, 3, 10)
+    # levelling step 2 (owner #1045 7373111350 B): the combat XP keys replace the retired kill keys; levelling step 3's interim values (owner #1045 7398417703)
+    assert (s.fight_xp_base, s.fight_quiet_ticks, s.fight_xp_max_opponents, s.kill_xp_bonus) == (25, 40, 3, 50)
     assert dict(s.band_weight) == {"small": 1.0, "medium": 1.5, "large": 2.25}
     assert s.ap_per_level == 5
     assert (s.milestone_every_levels, s.milestone_ap) == (5, 5)
