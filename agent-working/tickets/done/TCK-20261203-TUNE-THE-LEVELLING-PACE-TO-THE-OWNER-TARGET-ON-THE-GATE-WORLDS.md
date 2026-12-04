@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS
-phase: open
+phase: done
 date: 2026-12-03
 tags: [progression, calibration]
 ---
@@ -15,7 +15,7 @@ tags: [progression, calibration]
 Tune the levelling pace to the owner's target on the gate worlds
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -119,7 +119,49 @@ first fight at I1: 19 / 14 / 9 (I2: 42 / 49 / 21). This is the C-drift the owner
 **Revert (data only):** restore fight_xp_base 5, kill_xp_bonus 10, fight_quiet_ticks 30 (the a0f5e471b block, plan section 6) and the moved test literals.
 
 ## Test Summary
+**Test edits (commit f09bfbe90da3de5491c62be8d4787fb863fafa40), each mapped to its owner ruling.** O1 = #1045 7381041879 (a ceiling on moved test literals);
+A/B/C = #1045 7400822834; G = #1045 7401483496 (its three amendments). Every number follows from fight_xp_base 25, kill_xp_bonus 50, fight_quiet_ticks 40;
+line numbers are the old (3eb38384) lines.
+
+A (O1, 7400822834 A): 31 literal swaps, with the comments that quoted the old numbers.
+- tests/unit/progression/test_combat_xp.py: :31 (5, 30, 3, 10) -> (25, 40, 3, 50); kill table :66-70 23->113, 68->338, 7->33, 10->50, 1->6;
+  :89/:91 16->81 (25 + 25 x 2.25); :98 15->75; :105 (10, 5)->(50, 25).
+- tests/unit/progression/test_progression_settings_in_data.py:79-80 the same value pin, with its comment.
+- tests/unit/combat/test_kill_xp_sites.py: :34 and :66 30->150 (50 x min(5/1, 3)); :46 and :58 [20]->[100] (50 x 2/1).
+- tests/unit/combat/test_combat_reward_trace.py: :130 `3 * 10`->150; :124 the stale xp_multiplier docstring corrected to kill_xp.
+- tests/unit/combat/test_rpg_core_recovery.py: :39-40 7->33 (50/1.5); :297-300 quest_lifecycle 10->50 (100 + 50 - 100), comment too.
+- tests/unit/engine/test_fight_record.py: :142 11->56; :149 19->94; :192 the helper comment 5 x 2 = 10 -> 25 x 2 = 50; :200 the remainders 5->45, 0->40, 20->60.
+- tests/unit/movement/test_opportunity_hit_resolves_on_the_sliding_hp.py: :93 (4 params), :110, :141 (and its "10 points" message), :185: 10->50.
+- tests/mechanic_scenarios/test_xp_without_a_level_does_not_refill_through_the_real_tick.py: :36 (1, 7)->(1, 33) for local and worker; :33 docstring.
+B (ii) (7400822834 B; field forms and :92/:149 per G): the remainder after the level-up, plus a level-2 assertion
+(`evolution_level_set == 2` on an IdentityUpdate, `.identity.evolution_level == 2` on an applied body).
+- tests/mechanic_scenarios/test_evolution_xp_reward_value_differential.py: :132 23->13 and :149 68->238 (G (2): the ask's ":148" was a typo), each with
+  evolution_level == 2; both docstrings (:123, :140) and messages corrected.
+- tests/mechanic_scenarios/test_same_tick_kill_survives_victim_action.py: :65 and :73 23->13, each with evolution_level == 2.
+- tests/unit/combat/test_combat_reward_hardening.py: :52 delta 30->50 plus evolution_level_set == 2; :64 points 30->50 plus evolution_level == 2;
+  :88 delta 20->0 plus evolution_level_set == 2; :92 points 20->0 plus evolution_level == 2 (G (1), the applied twin of :88).
+C1 (7400822834 C1 (1)): tests/integration/pipeline/test_combat_legality_matrix.py:406-410 asserts the XP gained including spent levels >= 20
+(LevelingService.get_xp_required summed over the levels reached, plus evolution_points_delta), the comment rewritten; nothing else in the test.
+C2 (7400822834 C2, 4 rows): tests/fixtures/event_extractor_characterization/kernel_runs.jsonl regenerated through the fixture's own run_kernel_scenario
+(S9 #1045 7399117998): lines 171, 181, 193, 194 only, regen sha256 a9a4bf954cf3257d0c53ca68333081b84ec3912c7f52a09bdda8926bd9a61e7b; field diff
+932b4394 (31 lines): calls 192/193 xp_granted 7->33 and 3->17; calls 170/180 a fight grant and a plateau event swap places (the 40-tick window).
+No test renamed.
+
+**Final chain** /mnt/data2/rpg-measure/levelpace/chain_levelpace_final.v2.sh (7752e8d4, HOST GO rpg-planner) on f09bfbe9: exit 0, 0 failures. mypy
+0 new errors (baseline 1332); code-health OK (5 report-only rows, the same 5 on main); registry 14, progression 306, combat 183, engine 1814, movement_perf
+641, kernel_obs 1405, pipeline 82, scenarios 40 (1 xfailed), content 479, social 375, inventories 34, tools 6554, architecture 262 passed. The first final
+chain (c54fe624, on 3eb38384) had 40 failures, all value-caused; they are the edits above. 511 data/runs dirs from both chains were cleaned by run id
+(list: /mnt/data2/rpg-measure/levelpace/data_runs_cleaned_20261204T121308.txt).
 
 ## Files Changed
+- data/content/progression/progression_settings.yaml: fight_xp_base 5->25, kill_xp_bonus 10->50, fight_quiet_ticks 30->40 (interim).
+- docs/mechanics/01_entity_anatomy.md, docs/mechanics/attribute_progression_contract.md, docs/engine/known_limitations.md (section 1.2),
+  docs/parity_ledger/progression.yaml (PROG-139), docs/guidelines/intentional_divergences.md (2.262), docs/REGISTRY.yaml.
+- 12 test files and tests/fixtures/event_extractor_characterization/kernel_runs.jsonl (Test Summary).
+- The ticket, its staging artifacts (now stored), monitoring shards.
 
 ## Completion Summary
+Landed as interim (owner #1045 7398417703): fight_xp_base 25, kill_xp_bonus 50, fight_quiet_ticks 40. Works: B1 (an active fighter reaches level 2 well
+within a day), B3 (no level 5) and B4 (most fighters gain XP) pass in every judged cell. Doesn't: B2 failed, 8 of 15 cells with a body at level 3-4
+(urban 0 of 5), and the C-drift (75% / 67% / 51% of fighting survivors at level 2+). Both are filed as follow-ups (Related Tickets). Revert: the data block
+in Implementation Notes plus the test edits in Test Summary.

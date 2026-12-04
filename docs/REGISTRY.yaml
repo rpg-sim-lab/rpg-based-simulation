@@ -8042,7 +8042,7 @@
   - progression
   - content
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS.md
+  path: agent-working/tickets/done/TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS.md
   ticket_id: TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS
   title: Tune the levelling pace to the owner's target on the gate worlds
   tier: standard
@@ -8050,7 +8050,10 @@
   date: '2026-12-03'
   related_code_areas:
   - data/ only.
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS/plan.md
+  - agent-working/stored_artifacts/TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS/test_plan.md
   tags:
   - progression
   - calibration
