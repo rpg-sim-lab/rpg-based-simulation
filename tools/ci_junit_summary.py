@@ -30,6 +30,9 @@ all -- so routing failures through it, instead of only through logs/artifacts, g
 failing test name and message on the very next CI run. These lines are printed to stderr, not
 stdout: this script's stdout is redirected into `$GITHUB_STEP_SUMMARY` (a plain file) by every
 call site in `test.yml`, and a workflow command written into a file is never seen by the runner.
+
+`slow-regression.yml` calls it too, after each junit-writing step (TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-
+A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING), so a slow red's message reaches the annotations as well.
 """
 
 from __future__ import annotations

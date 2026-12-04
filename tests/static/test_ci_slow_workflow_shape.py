@@ -57,8 +57,10 @@ def _step_running(needle: str) -> dict:
 
 
 def _summary_step() -> dict:
-    matches = [s for s in _slow_job_steps() if "GITHUB_STEP_SUMMARY" in s.get("run", "")]
-    assert len(matches) == 1, "expected exactly one slow-job step writing GITHUB_STEP_SUMMARY"
+    # The outcome summary, by its reads of step outcomes: the annotate steps also write GITHUB_STEP_SUMMARY
+    # (TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING).
+    matches = [s for s in _slow_job_steps() if "GITHUB_STEP_SUMMARY" in s.get("run", "") and ".outcome" in s.get("run", "")]
+    assert len(matches) == 1, "expected exactly one slow-job step summarising the test steps' outcomes"
     return matches[0]
 
 
@@ -230,3 +232,76 @@ def test_report_step_runs_the_report_as_a_module_so_its_shared_import_resolves()
     run = _report_step()["run"]
     assert "python3 -m tools.test_architecture.slow_regression_report" in run
     assert "python3 tools/test_architecture/slow_regression_report.py" not in run
+
+
+# --- TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING ---
+# The dev host reads check-run annotations only (no logs, no artifacts). A slow red must reach one with its message,
+# and a skipped run must say it tested nothing (on 11-21 a skip's `success` was misread as a pass).
+
+_SUMMARY_TOOL = "python3 tools/ci_junit_summary.py"
+
+
+def _annotate_step_after(needle: str) -> dict:
+    steps = _slow_job_steps()
+    test_index = steps.index(_step_running(needle))
+    following = steps[test_index + 1]
+    assert _SUMMARY_TOOL in following.get("run", ""), f"the step right after {needle!r} must run ci_junit_summary.py"
+    return following
+
+
+def test_each_junit_writing_step_is_followed_by_an_annotate_step_on_always() -> None:
+    expected_file = {
+        _CORPUS_RUN: "reports/slow/corpus_*.xml",
+        _SLOW_TESTS_RUN: "reports/slow/slow_tests.xml",
+        _LEGACY_RUN: "reports/slow/legacy_regression.xml",
+    }
+    for needle, junit in expected_file.items():
+        step = _annotate_step_after(needle)
+        run = step["run"]
+        assert step.get("if") == "always()", step["name"]
+        assert "continue-on-error" not in step, "ci_junit_summary.py always exits 0; nothing to excuse"
+        assert junit in run, (step["name"], junit)
+        assert '[ -f "$f" ]' in run or f"[ -f {junit} ]" in run, f"{step['name']}: the junit file must be existence-guarded"
+        assert '>> "$GITHUB_STEP_SUMMARY"' in run, "stdout (the table) goes to the summary; stderr (the annotations) to the log"
+        assert "2>" not in run, "the ::error:: lines are on stderr and must reach the runner's log, not a file"
+
+
+def test_annotate_steps_come_before_the_report_step() -> None:
+    steps = _slow_job_steps()
+    report_index = steps.index(_report_step())
+    for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
+        assert steps.index(_annotate_step_after(needle)) < report_index
+
+
+def test_corpus_annotate_step_covers_only_files_holding_a_red() -> None:
+    run = _annotate_step_after(_CORPUS_RUN)["run"]
+    assert "for f in reports/slow/corpus_*.xml" in run
+    assert "grep -qE '<(failure|error)' \"$f\" || continue" in run
+
+
+def test_gate_says_a_skipped_run_tested_nothing() -> None:
+    steps = _gate_job()["steps"]
+    decide = [s for s in steps if s.get("id") == "decide"][0]
+    assert 'cat decision.txt >> "$GITHUB_OUTPUT"' in decide["run"], "the reason output the notice reads comes from decision.txt"
+    notices = [s for s in steps if "::notice title=slow regression skipped::" in s.get("run", "")]
+    assert len(notices) == 1
+    notice = notices[0]
+    assert steps.index(notice) > steps.index(decide)
+    assert notice["if"] == "${{ steps.decide.outputs.decision == 'skip' }}"
+    assert notice["env"]["REASON"] == "${{ steps.decide.outputs.reason }}"
+    assert "${REASON}; this run tested nothing" in notice["run"]
+    assert '>> "$GITHUB_STEP_SUMMARY"' in notice["run"]
+    assert "exit" not in notice["run"], "the notice never changes the run's conclusion"
+
+
+def test_the_skip_reason_names_the_sha_and_the_run_that_tested_it() -> None:
+    from datetime import datetime, timezone
+
+    from tools.test_architecture.slow_regression_gate import SKIP, decide
+
+    now = datetime(2026, 11, 22, 0, 40, tzinfo=timezone.utc)
+    runs = [{"databaseId": 44947428405, "headSha": "613a8365b" + "0" * 31, "createdAt": "2026-11-21T20:39:00Z", "status": "completed", "tested": True}]
+    decision, reason = decide("613a8365b" + "0" * 31, runs, now, exclude_run_id=44967781810)
+    assert decision == SKIP
+    assert "613a8365b" in reason and "run 44947428405" in reason
+
