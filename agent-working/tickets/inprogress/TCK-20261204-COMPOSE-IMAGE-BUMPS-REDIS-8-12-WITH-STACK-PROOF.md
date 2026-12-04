@@ -64,17 +64,55 @@ The owner chose "Yes, live check (Recommended)" on 2026-12-04 (#1045 issuecommen
   (.txt/.jsonl, not .log/.json).
 
 ## Run plan
+**Host: ubuntu (the VM host of the 11-11 run), not u24desktop.** Revised 2026-12-04 after lead-planner-u24's host check
+(the first plan, 66dda206b, assumed a `/data` that u24desktop does not have).
+
+Why not u24desktop (inspected by platform-planner-u24, 2026-12-04): no `/data`; Docker 29.5.3 root is
+`/var/lib/docker` on `/`; `/` is 48G with 3.9G free (92 %). None of the observability images is present there
+(`docker images`: only redis 8.10.2/7.x and prometheus v2.50.0). Freeing space means pruning its 4.2 GB build cache,
+a delete that is the user's, and `/` would still sit near Loki's throttle line. Not proposed.
+
+Space needed (amd64, compressed layer sums read with `docker manifest inspect -v` on 2026-12-04):
+| image | compressed MiB |
+|---|---|
+| grafana/grafana:13.3.2 | 484 |
+| grafana/alloy:v1.22.0 | 214 |
+| prom/prometheus:v3.16.0 | 110 |
+| grafana/loki:3.7.11 | 47 |
+| redis:8.12.0-alpine | 40 |
+| grafana/tempo:3.1.1 | 39 |
+| binwiederhier/ntfy:v2.38.3 | 35 |
+| tecnativa/docker-socket-proxy:3.4 | 19 |
+| prom/node-exporter:v1.13.1 | 13 |
+| oliver006/redis_exporter:v1.99.0 | 4 |
+| **total pulls** | **about 1,005** |
+
+Extracted on disk, estimate 2.5 to 3 GiB if none is cached (some are on ubuntu from earlier runs; the implementer
+records which). The backend image (also used by ai_worker; python:3.13.18-slim, `uv sync --no-default-groups`, no
+torch) is an estimate of up to 1.5 GiB with its build cache. **Budget: up to 4.5 GiB** on the filesystem that holds
+the Docker or containerd image store, plus the volumes' growth in a 15 to 30 min run (small: Loki, Prometheus, Tempo
+WAL).
+
+Disk rules (the implementer reads `docker info --format '{{.DockerRootDir}}'` and the containerd image-store path first,
+then `df` on each of: that path, `/`, and the filesystem holding the named volumes):
+- **Start** only if each of those filesystems is under 80 % used and the image-store one has at least 10 GiB free.
+  Otherwise stop and report; don't prune anything (deletes are the user's).
+- After pulls and the build, read `df` again; if any is at 85 % or more, don't start the stack; report.
+- **During the run:** `stack_guard.sh` with `MAX_DISK_PCT=85` and `DISK_PATHS` set to those paths (Loki throttles at
+  90 % by its own formula, which reads about 5 points below `df`, TCK-20261111-LOKI-REJECTS-EVERY-PUSH-ON-WAL-DISK-THROTTLE).
+  Memory defaults stay (MIN_AVAIL_MIB 1500, MAX_SWAP_MIB 7500).
+
 Gates, in order. Nothing starts before all three:
 1. Owner go: #1045 issuecomment-7407581962 (fetched and read by platform-planner-u24 on 2026-12-04).
-2. This ticket's commit sha sent to lead-planner-u24 before the run.
-3. rpg-planner's host slot (RPG first; MemAvailable >= 3.5 GB at start). No pytest on the host during the run.
+2. This revised plan's commit sha sent to lead-planner-u24 before the run.
+3. The ubuntu host's slot, given by that host's lead (lead-planner-u24 routes the ask). MemAvailable >= 3.5 GB at start,
+   no pytest or measurement run on that host during the window.
 
 Run:
-- Outputs on /data only, never the root disk. Read `df -h /` first; if / is over 90 %, stop and report (Loki's WAL
-  check read the root disk on 11-11).
+- Outputs and evidence on the ubuntu host's data disk, never `/`.
 - Build the backend image first if it doesn't exist locally or predates the last `src/` commit on main.
-- Prove `tools/loadtest/stack_guard.sh` in dry mode first (a `WOULD DOWN` line), then run it in real mode with its
-  defaults for the whole run.
+- Prove `tools/loadtest/stack_guard.sh` in dry mode first (a `WOULD DOWN` line), then run it in real mode with the
+  disk settings above for the whole run.
 - `docker compose --profile observability up -d` with the services of the 11-11 run plus **ai_worker** (it is the
   stream consumer on redis 8.12): backend, redis, ai_worker, prometheus, grafana, loki, alloy, docker-socket-proxy,
   node-exporter, ntfy, redis-exporter, tempo. Leave out watchdog and frontend.
@@ -100,7 +138,7 @@ No fire test this time (the ntfy path was proven on 11-11; check 6 covers auth).
 
 ## Out of Scope
 - Merging or closing #1038 or any other PR (user).
-- `agent-working/lead/stack_seed_review.md` line 39, which lists the old versions (lead-planner-u24's file; platform-planner tells the lead).
+- `agent-working/lead/stack_seed_review.md` line 39, which lists the old versions (a lead-owned file; lead-planner-u24 notes it on #1045 for the other lead).
 - redis-py or any `src/` change (rpg-planner).
 - Historical records under `docs/runbooks/records/`: they stay as written.
 - Image bumps beyond these 5.
@@ -109,7 +147,7 @@ No fire test this time (the ntfy path was proven on 11-11; check 6 covers auth).
 - `compose.yaml` has the 5 new pins, each a verified multi-arch index digest; `docker compose --profile observability config -q` parses (validated).
 - No comment in compose.yaml still names a replaced version as current (validated by grep).
 - Release notes for all 5 recorded, redis 8.12 in full, with no unhandled breaking change (validated).
-- Checks 1-7 shown in the record with the stack_guard evidence (observed). Without the slot, the ticket stays open with the code change ready and does not close.
+- Checks 1-7 shown in the record with the stack_guard evidence, including the disk lines and the start/after-pull `df` reads (observed). Without the slot, the ticket stays open with the code change ready and does not close.
 - Compose hygiene, repo-root and platform-domain tests pass, as on 11-11.
 
 ## Related Tickets
