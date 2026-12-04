@@ -15,7 +15,9 @@ import pytest
 pytestmark = pytest.mark.integration
 
 PINNED = {11: (45.0, 41.0), 3: (46.0, 40.0), 2: (44.0, 40.0)}
-REMOVED = (15, 18)  # the two wild hunters nearby: the east is quiet
+# the two wild hunters nearby (the east is quiet), and the caravan escorts 20 and 21, which survive bandit_road since its hazard is 0
+# (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION, owner #1045 7417469589)
+REMOVED = (15, 18, 20, 21)
 
 
 def _run_raider(run_id, *, alive, hunger, ticks):
