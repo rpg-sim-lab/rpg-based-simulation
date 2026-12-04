@@ -100,6 +100,15 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
 - **A Body Killed This Tick May Still Interact, And Its Seeker Lead Is Still Written**: the interaction-enforcement and paid-information phases read the tick-start liveness, so a body killed in the actions phase by a hit under Law 159's reset still completes its harvest (the item lands on its corpse; coin and kill reward are unchanged) and a seeker killed this tick still gets its lead and loses its project record. Executed on main 6d7b8f93c (designer ruling 4487548b): no double, class (B), post-M1; the fix is one line by the #1027 pattern in `TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN` (Scope item 5). The GROUND_ITEM, CORPSE and CHEST rows were not run. Closed as findings: `TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE`, `TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION`.
 - **A Paid Information Purchase Charges Nobody**: its source is a provider's body, not a building, so the service has no payee and debits nothing (divergence 2.217); the ledger row TOWN-182 still reads `verified`. Post-M1: `TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING`.
 
+### 1.6 Gate worlds: fight supply
+- **Urban gate worlds run out of fights by about t600.** In `urban_political`, the 4 `bandit_company` scouts are the only hostile bodies, and nothing replaces them: no creature module, lair, calamity or arrival rule. The world-clock and camp raids are retired (divergence 2.64, owner D70). Most bandits walk into hometown and die there by about t600. A bandit that stays on `bandit_road` after its first skirmish is never met again: in i1 s43 and s45 it sat about 45-70 tiles from every other body for the rest of the run, with no target-seeking goal. Perception, legality and permission never refused a fight (executed: the bandit spy, determinism-guarded against i1; `/mnt/data2/rpg-measure/urbanfights/spy_read.out` sha256 b1fe04a1). The road's only town-side bodies, the caravan guards, are lost to the road hazard by tick 5.
+  - Urban is information only in the levelling bands until a fix lands.
+  - Ticket: `TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3`.
+  - Follow-ups, in the owner's order (#1045 7407915414):
+    1. `TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`, then re-measure urban;
+    2. `TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET`;
+    3. later, `TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS`.
+
 ### 1.7 Gate worlds: escorts spawned on overlapping hazard tiles
 - **Some caravan escorts still die at the start.**
   - The caravan escort (`merchant_caravan`, spawn region bandit_road) is drawn from bandit_road's whole rectangle.
