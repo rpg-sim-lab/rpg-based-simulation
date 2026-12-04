@@ -356,3 +356,37 @@ def test_main_emits_no_annotations_when_all_passing(capsys) -> None:
     assert exit_code == 0
     captured = capsys.readouterr()
     assert captured.err == ""
+
+
+def test_main_annotates_a_corpus_grade_failure_with_its_pillar_value_and_anchor(tmp_path, capsys) -> None:
+    """TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING: the slow workflow's
+    corpus step writes one junit file per isolated test; a grade red's multi-line assertion message (pillar, measured
+    value, anchor) must reach one escaped ``::error::`` line, the only channel the dev host can read."""
+    message = (
+        "AssertionError: frontier_extended_seed123_200t -- 1 pillar(s) drifted beyond evidence-derived score tolerance:\n"
+        "  PROGRESSION: mean_score=0.6512 across 1 trials outside tolerance of anchor_score=0.4240506329113924 "
+        "(abs_floor=0.05) -- per-trial values: [0.6512]"
+    )
+    junit = tmp_path / "corpus_17.xml"
+    junit.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<testsuites><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="412.0">'
+        '<testcase classname="tests.unit.worldassembly.test_corpus_diversity" '
+        'name="test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability" time="411.9">'
+        f'<failure message="{message.replace(chr(10), "&#10;")}">traceback body</failure>'
+        "</testcase></testsuite></testsuites>",
+        encoding="utf-8",
+    )
+
+    assert main([str(junit), "slow · corpus diversity (corpus_17.xml)"]) == 0
+    captured = capsys.readouterr()
+
+    assert "| 0 | 1 | 0 | 0 |" in captured.out
+    assert "::error::" not in captured.out
+    lines = [line for line in captured.err.splitlines() if line.startswith("::error::")]
+    assert lines == [
+        "::error::FAILED tests.unit.worldassembly.test_corpus_diversity::"
+        "test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability - "
+        + message.replace("\n", "%0A")
+    ]
+    assert "PROGRESSION: mean_score=0.6512" in lines[0] and "anchor_score=0.4240506329113924" in lines[0]

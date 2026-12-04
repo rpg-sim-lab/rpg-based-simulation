@@ -71,6 +71,16 @@ jobs:
             echo "### Slow regression gate"
             sed 's/^/- /' decision.txt
           } >> "$GITHUB_STEP_SUMMARY"
+      # TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING: a skipped run still
+      # concludes `success`, which on 11-21 was misread as a pass. The notice (a check-run annotation, readable where logs
+      # are not) and the summary line say the suite did not run and name the run that last tested this sha.
+      - name: Say a skipped run tested nothing
+        if: ${{ steps.decide.outputs.decision == 'skip' }}
+        env:
+          REASON: ${{ steps.decide.outputs.reason }}
+        run: |
+          echo "::notice title=slow regression skipped::${REASON}; this run tested nothing"
+          echo "- **Skipped: this run tested nothing.** ${REASON}" >> "$GITHUB_STEP_SUMMARY"
 
   slow:
     name: "Slow regression"
@@ -93,6 +103,19 @@ jobs:
         id: corpus_diversity
         continue-on-error: true
         run: make simq-corpus-diversity-slow-isolated
+      # TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING: one `::error::`
+      # annotation per failed testcase, with its message (a grade red's pillar, value and anchor), because the dev host
+      # cannot read job logs or download artifacts, only check-run annotations. Owned reds included. `always()` and an
+      # existence guard: the file may be missing after a crash. ci_junit_summary.py always exits 0.
+      - name: Annotate corpus diversity failures
+        if: always()
+        run: |
+          # One file per isolated test; only files holding a failure or error, so the summary stays short.
+          for f in reports/slow/corpus_*.xml; do
+            [ -f "$f" ] || continue
+            grep -qE '<(failure|error)' "$f" || continue
+            python3 tools/ci_junit_summary.py "$f" "slow · corpus diversity ($(basename "$f"))" >> "$GITHUB_STEP_SUMMARY"
+          done
       # TCK-20261005-SLOW-REGRESSION-GATE-SKIPS-ITS-ONLY-TEST-STEP-ON-MAIN: the two steps below
       # test unrelated things from step 5, so a step-5 failure must not skip them (the default
       # `success()` did, on every main run where step 5 failed). `!cancelled()` and not `always()`:
@@ -109,6 +132,12 @@ jobs:
         continue-on-error: true
         run: |
           pytest tests/ -m "slow or extra_slow" --resource-budget large --tb=short -q --durations=30 --ignore=tests/unit/worldassembly/test_corpus_diversity.py --junitxml=reports/slow/slow_tests.xml
+      - name: Annotate slow test failures
+        if: always()
+        run: |
+          if [ -f reports/slow/slow_tests.xml ]; then
+            python3 tools/ci_junit_summary.py reports/slow/slow_tests.xml "slow · slow tests" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Legacy regression
         id: legacy_regression
         if: ${{ !cancelled() }}
@@ -116,6 +145,12 @@ jobs:
         env:
           PYTEST_ADDOPTS: --junitxml=reports/slow/legacy_regression.xml
         run: make lane-legacy-regression
+      - name: Annotate legacy regression failures
+        if: always()
+        run: |
+          if [ -f reports/slow/legacy_regression.xml ]; then
+            python3 tools/ci_junit_summary.py reports/slow/legacy_regression.xml "slow · legacy regression" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Slow regression step outcomes
         if: ${{ !cancelled() }}
         run: |
