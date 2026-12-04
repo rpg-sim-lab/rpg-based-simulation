@@ -100,6 +100,16 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
 - **A Body Killed This Tick May Still Interact, And Its Seeker Lead Is Still Written**: the interaction-enforcement and paid-information phases read the tick-start liveness, so a body killed in the actions phase by a hit under Law 159's reset still completes its harvest (the item lands on its corpse; coin and kill reward are unchanged) and a seeker killed this tick still gets its lead and loses its project record. Executed on main 6d7b8f93c (designer ruling 4487548b): no double, class (B), post-M1; the fix is one line by the #1027 pattern in `TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN` (Scope item 5). The GROUND_ITEM, CORPSE and CHEST rows were not run. Closed as findings: `TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE`, `TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION`.
 - **A Paid Information Purchase Charges Nobody**: its source is a provider's body, not a building, so the service has no payee and debits nothing (divergence 2.217); the ledger row TOWN-182 still reads `verified`. Post-M1: `TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING`.
 
+### 1.7 Gate worlds: escorts spawned on overlapping hazard tiles
+- **Some caravan escorts still die at the start.**
+  - The caravan escort (`merchant_caravan`, spawn region bandit_road) is drawn from bandit_road's whole rectangle.
+  - In crowded_frontier and frontier_living_world, some of those tiles resolve by region precedence to goblin_camp (hazard 3.0) or old_mine (2.0).
+  - With bandit_road's hazard at 0 (`TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`), 5 of 30 escorts in the gate cells still start on such a tile and are lost to the hazard at t3-t5:
+    - goblin_camp: s45 id 20 and s46 id 21, both worlds;
+    - old_mine: frontier_living_world s43 id 20.
+  - Executed: `/mnt/data2/rpg-measure/caravanguards/chain_guard_trace_v2.log` sha256 7dc98309 and `chain_strip_occupants.log` sha256 94bc73bb.
+  - The spawn draw is fixed by ESCORT-DRAW-FOLLOW-UP.
+
 ## 2. Runtime / Performance Constraints
 
 ### 2.1 Execution Modes

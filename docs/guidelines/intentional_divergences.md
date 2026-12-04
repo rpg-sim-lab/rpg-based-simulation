@@ -606,7 +606,11 @@ This document is the canonical record of intentional behavior shifts in `src` co
   - Across the 3 gate worlds x seeds 42-46, 27 of 30 escorts died of hazard alone (death record `HAZARD`, no combat damage), 26 of them by tick 5.
   - Evidence (executed; S9 #1045 7407926419 and 7409960708): `/mnt/data2/rpg-measure/caravanguards/chain_guard_trace.log` sha256 198739c7, and `chain_guard_trace_v2.log` sha256 7dc98309.
   - The formula is unchanged since the ruling.
-  - Fix (owner #1045 7410095274): bandit_road's hazard is set to 0, and the escort tiles that resolved to goblin_camp or old_mine are corrected.
+  - Fix (owner #1045 7410095274 and 7410894649): bandit_road's hazard is set to 0 in the module `bandit_road_trade_pressure`, so all 7 worlds that compose it change.
+  - **Not fixed by this change:** 5 of 30 escorts in the gate cells start on a tile that resolves to another hazardous region by precedence, and are still lost to its drain.
+    - 4 on goblin_camp tiles (3.0, 30 per tick): crowded_frontier and frontier_living_world, s45 id 20 and s46 id 21, gone at t3-t5.
+    - 1 on an old_mine tile (2.0): frontier_living_world s43 id 20, gone at t5.
+    - The escort spawn draw is fixed by a follow-up ticket (ESCORT-DRAW-FOLLOW-UP).
   - The drain's scale and cadence are a separate world-rule question: `TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN`.
 - **Status**: ACTIVE
 
