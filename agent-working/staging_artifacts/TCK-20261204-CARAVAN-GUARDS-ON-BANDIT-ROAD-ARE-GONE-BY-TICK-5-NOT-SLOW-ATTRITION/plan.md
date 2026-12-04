@@ -37,10 +37,23 @@ While planning I ran `jq` over the 15 i1 cell JSONs in /mnt/data2/rpg-measure/le
 | option | what | kind of change | notes |
 |---|---|---|---|
 | C1 | Keep 2.30 and correct its text: the exposure is a 6-tick loss, not attrition | doc only | the guards stay effectively absent from every gate world |
-| C2 | Move the caravan escort out of the hazard: place merchant_caravan_frontier_guard off bandit_road, or at its town edge | content (module or world data) | changes three gate worlds' baselines, so a rebaseline ask; also changes urban fight count, because the road's town-side bodies survive (TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3, O5) |
-| C3 | Lower bandit_road's hazard_level, or make the road a different hazard_kind | content | weakens the road for every non-immune visitor, heroes included |
+| C2 | Move the caravan escort out of the hazard: place merchant_caravan_frontier_guard off bandit_road, or at its town edge | content (module or world data) | A2 (executed): only tiles that resolve to a hazard-free region help (trading_hometown wins over bandit_road at y 40-45 in urban and frontier); goblin_camp wins at x 95-100 in crowded and frontier (30/tick), and old_mine at y 60 in frontier (20/tick), so a placement must name a hazard-free resolved region in each world; changes three gate worlds' baselines, so a rebaseline ask; also changes urban fight count, because the road's town-side bodies survive (TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3, O5) |
+| C3 | Lower bandit_road's hazard_level, or make the road a different hazard_kind | content | A2: does not help escorts whose tile resolves to goblin_camp or old_mine; weakens the road for every non-immune visitor, heroes included |
 | C4 | Change how the hazard applies: a per-day or cadenced drain instead of per tick, or a scale other than ×10 | code; a new value goes in data/ (owner rule) | corpus-wide effect on every hazard region; needs its own measured ticket and a Bible ch05 §3 and parity update (WORLD-029 / WORLD-060) |
 | C5 | Give town_council endurance on bandit_road | content | rejected by 2.30's own rationale: endurance is declared native habitat only. Listed for completeness |
+
+### Region precedence at the escort's tiles (A2, executed; log 7dc98309)
+The escort's two tiles are fixed per seed and the same in every world; the winning region decides the drain.
+
+| tile (seed) | urban_political | crowded_frontier | frontier_living_world |
+|---|---|---|---|
+| (80, 42), (57, 41) (s42) | trading_hometown, 0/tick | bandit_road, 20/tick | trading_hometown, 0/tick |
+| (44, 60), (43, 48) (s43) | bandit_road, 20 | bandit_road, 20 | old_mine, 20 (44, 60); bandit_road, 20 (43, 48) |
+| (92, 49), (53, 53) (s44) | bandit_road, 20 | bandit_road, 20 | bandit_road, 20 |
+| (95, 54), (91, 46) (s45) | bandit_road, 20 | goblin_camp, 30 (95, 54); bandit_road, 20 | goblin_camp, 30 (95, 54); bandit_road, 20 |
+| (42, 53), (97, 55) (s46) | bandit_road, 20 | bandit_road, 20 (42, 53); goblin_camp, 30 (97, 55) | bandit_road, 20 (42, 53); goblin_camp, 30 (97, 55) |
+
+A C2 placement must name tiles that resolve to a hazard-free region in each world. A C3 change to bandit_road alone leaves the goblin_camp and old_mine cases.
 
 ## Guards
 - No `src/`, `data/` or test change on this branch.

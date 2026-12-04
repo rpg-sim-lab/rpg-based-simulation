@@ -66,3 +66,51 @@ Read on main e12635d2672879fe3800056652f9148139682bd0. Draft, plan stage. Labels
 ## 2.30's premise (stated now, confirmed after the read)
 - At today's values the exposure is not slow attrition: 20 HP per tick against 120 HP is a loss in 6 ticks for any town_council body that stays on bandit_road.
 - The formula is unchanged since 2.30's own investigation, so the ruling's "slow attrition" premise did not hold when it was made either. That ruling had no per-tick number (INSPECTED).
+
+## Step A result (EXECUTED)
+- **Run:** kit evidence/caravan-guards-kit 9dd00c680 (trace 75f9acc3), chain 045378f5; S9 #1045 7407926419. It ran on a fresh archive of e12635d26, whose src and data equal i1's code.
+- **Log:** /mnt/data2/rpg-measure/caravanguards/chain_guard_trace.log, sha256 198739c7deda815dfb2ba9339cb6091977d3f9f4b1389b5bd240fd30593fd770.
+- **G1 for all 22 guards whose t0 tile resolves to bandit_road** (13 cells, all three worlds):
+  - hp 120 to 0 over 6 ticks;
+  - hazard sum 120, at 20 per tick from the formula;
+  - other_damage 0;
+  - calamity 0.0, and never off the road;
+  - `DeathRecord(cause=HAZARD, tick=5, hazard_kind=NATURAL_TERRAIN)`.
+- **Bandit hits:** in s44 of each world guard 20 was hit by bandit 15 (last_attacker_id=15), with other_damage still 0 and death cause HAZARD.
+- **No G2 or G3 case.**
+- **Untraced in v1:** 7 guards whose t0 tile, inside bandit_road's rectangle, resolves to another region by precedence (urban s42 ×2, frontier s42 ×2, crowded s45, crowded s46, frontier s43, s45, s46).
+
+## Step A2 result (EXECUTED)
+- **Run:** kit 900c22c87 (trace b37baeed: traced by road bounds at t0, not resolved region), chain v2 200df669 (v1 kept as chain_guard_trace.v1.sh); S9 #1045 7409960708.
+- **Log:** chain_guard_trace_v2.log, sha256 7dc983093fcd6335b68782cbea576b025d153814dd0d300b33068b3b50e88573.
+- **Coverage:** 30 escorts, all 15 cells. v1's 22 are reproduced unchanged.
+- **P1 (precedence) for all 7 newly traced:**
+
+| t0 tile | resolves to | hazard/tick | cells | outcome |
+|---|---|---|---|---|
+| (97, 55) | goblin_camp (3.0) | 30 | crowded s46 id 21, frontier s46 id 21 | HAZARD at **t3** (4 applications; the i1 t3 cases) |
+| (95, 54) | goblin_camp (3.0) | 30 | crowded s45 id 20, frontier s45 id 20 | HAZARD at t5; hazard sum 130 with other_damage −10 (+10 hp healed, unexplained) |
+| (44, 60) | old_mine (2.0) | 20 | frontier s43 id 20 | HAZARD at t5 |
+| (80, 42) | trading_hometown (0.0) | 0 | urban s42 id 20 | alive at t60, hp 120 (i1: died at t128 after a fight) |
+| (80, 42) | trading_hometown (0.0) | 0 | frontier s42 id 20 | wanders into hazard; HAZARD at t42 (as in i1) |
+| (57, 41) | trading_hometown (0.0) | 0 | urban s42 id 21, frontier s42 id 21 | hazard sum 100 by t60 from wandering, alive (hp 22) |
+
+- **Same tiles in every world:** a seed puts the escort on the same tiles whatever the world, so only the winning region differs between worlds.
+
+## Cause (AC1) and 2.30's premise (AC2)
+- **Cause:** every lost escort was lost to the regional hazard alone (NATURAL_TERRAIN), applied every tick.
+  - On bandit_road or old_mine (2.0): 20 per tick, 120 HP gone at t5.
+  - On goblin_camp (3.0): 30 per tick, gone at t3.
+  - Combat played no part: the 3 guards that were hit took no damage beyond the formula.
+  - Only escorts whose tile resolves to trading_hometown (hazard 0) live past t5.
+- **2.30's "slow attrition on a contested road over a long campaign" does not hold:**
+  - 27 of 30 escorts died of hazard alone;
+  - 26 of those 27 died by t5 (2 at t3), and the 27th at t42 after wandering off a hazard-free tile;
+  - the formula is unchanged since the ruling.
+
+## Open item (P2, not this ticket's cause)
+- **An unexplained heal at (95, 54):** in crowded s45 id 20 and frontier s45 id 20, the hazard formula sums to 130 while the body lost 120.
+  - So +10 hp came from somewhere during its 6 ticks: other_damage −10.
+  - The death is still HAZARD at t5.
+  - Natural healing is the obvious candidate, but it is not checked.
+  - Recorded for the record; it does not change the cause.
