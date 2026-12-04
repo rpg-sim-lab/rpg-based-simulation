@@ -89,7 +89,7 @@ Read on main e12635d2672879fe3800056652f9148139682bd0. Draft, plan stage. Labels
 | t0 tile | resolves to | hazard/tick | cells | outcome |
 |---|---|---|---|---|
 | (97, 55) | goblin_camp (3.0) | 30 | crowded s46 id 21, frontier s46 id 21 | HAZARD at **t3** (4 applications; the i1 t3 cases) |
-| (95, 54) | goblin_camp (3.0) | 30 | crowded s45 id 20, frontier s45 id 20 | HAZARD at t5; hazard sum 130 with other_damage −10 (+10 hp healed, unexplained) |
+| (95, 54) | goblin_camp (3.0) | 30 | crowded s45 id 20, frontier s45 id 20 | HAZARD at t5: one tick at 30 in goblin_camp, then onto bandit_road at 20 (per-tick rows below; the −10 is the 0-hp clamp) |
 | (44, 60) | old_mine (2.0) | 20 | frontier s43 id 20 | HAZARD at t5 |
 | (80, 42) | trading_hometown (0.0) | 0 | urban s42 id 20 | alive at t60, hp 120 (i1: died at t128 after a fight) |
 | (80, 42) | trading_hometown (0.0) | 0 | frontier s42 id 20 | wanders into hazard; HAZARD at t42 (as in i1) |
@@ -108,9 +108,21 @@ Read on main e12635d2672879fe3800056652f9148139682bd0. Draft, plan stage. Labels
   - 26 of those 27 died by t5 (2 at t3), and the 27th at t42 after wandering off a hazard-free tile;
   - the formula is unchanged since the ruling.
 
-## Open item (P2, not this ticket's cause)
-- **An unexplained heal at (95, 54):** in crowded s45 id 20 and frontier s45 id 20, the hazard formula sums to 130 while the body lost 120.
-  - So +10 hp came from somewhere during its 6 ticks: other_damage −10.
-  - The death is still HAZARD at t5.
-  - Natural healing is the obvious candidate, but it is not checked.
-  - Recorded for the record; it does not change the cause.
+## The two s45 goblin_camp starts that die at t5 (reconcile; EXECUTED, A2 JSON, covered by S9 7409960708)
+Per tick, for crowded_frontier s45 id 20 and frontier_living_world s45 id 20. The rows are identical in both worlds.
+
+| tick | position | region | hazard/tick | hp before → after | other_damage |
+|---|---|---|---|---|---|
+| 0 | (95, 54) | goblin_camp | 30 | 120 → 90 | 0 |
+| 1 | (94, 54) | bandit_road | 20 | 90 → 70 | 0 |
+| 2 | (94, 55) | bandit_road | 20 | 70 → 50 | 0 |
+| 3 | (94, 56) | bandit_road | 20 | 50 → 30 | 0 |
+| 4 | (93, 56) | bandit_road | 20 | 30 → 10 | 0 |
+| 5 | (92, 56) | bandit_road | 20 | 10 → 0 | −10 |
+
+- **Route:** the guard steps west out of goblin_camp on its first move, so it takes one 30 and then five 20s.
+- **The −10 is not a heal.** At t5 the formula's 20 meets 10 hp, and `world_dynamics` clamps hp at 0 (`max(0, hp + hp_delta - hazard_dmg)`, src/engine/world_dynamics.py:92). So the recorded hazard sum (130) exceeds the hp lost (120) by the clamped 10.
+- **The earlier "+10 heal" open item is withdrawn:** it was the kit's `other_damage` arithmetic meeting the 0-hp floor, not a heal. No P2 is left.
+- The 4 goblin_camp starts are therefore:
+  - 2 that stay in goblin_camp: 30 × 4 = 120, gone at t3;
+  - 2 that step onto bandit_road after one tick: 30 + 20 × 5 ≥ 120, gone at t5.
