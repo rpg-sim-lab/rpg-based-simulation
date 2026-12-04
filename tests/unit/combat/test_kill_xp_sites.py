@@ -31,7 +31,7 @@ def test_resolve_attack_pays_kill_xp_and_records_the_blow():
     state = AuthoritativeState(tick=7, seed=1, entities={1: hero, 2: monster})
     upd = CombatResolutionSystem.resolve_attack(hero, monster, state)
     (reward,) = _kill_rewards(upd)
-    assert reward.xp_reward == kill_xp(hero, monster).amount == 150         # 50 x min(5/1, 3.0) x 1 (no band)
+    assert reward.xp_reward == kill_xp(hero, monster).amount == 24          # 8 x min(5/1, 3.0) x 1 (no band)
     assert reward.xp_grant.kind == "KILL" and reward.xp_grant.amount == reward.xp_reward
     (blow,) = upd.fight_blows
     assert (blow.attacker_id, blow.defender_id, blow.damage, blow.tick) == (1, 2, upd.damage_taken, 7)
@@ -43,7 +43,7 @@ def test_kill_xp_does_not_read_the_victim_s_role():
     hero, keeper = _actor(1), _actor(2, faction=Faction.MONSTER_HORDE, role=EntityRole.SHOPKEEPER, hp=10, level=2)
     state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: keeper})
     upd = CombatResolutionSystem.resolve_attack(hero, keeper, state)
-    assert [t.xp_reward for t in _kill_rewards(upd)] == [100]   # 50 x 2/1
+    assert [t.xp_reward for t in _kill_rewards(upd)] == [16]   # 8 x 2/1
 
 
 def test_a_hit_that_does_not_kill_records_the_blow_and_pays_nothing():
@@ -55,7 +55,7 @@ def test_a_hit_that_does_not_kill_records_the_blow_and_pays_nothing():
 def test_resolve_skill_usage_pays_kill_xp():
     hero, monster = _actor(1), _monster(level=2)
     upd = CombatResolutionSystem.resolve_skill_usage(hero, monster, AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}), damage=50)
-    assert [t.xp_reward for t in _kill_rewards(upd)] == [100] and upd.fight_blows[0].damage == 50   # 50 x 2/1
+    assert [t.xp_reward for t in _kill_rewards(upd)] == [16] and upd.fight_blows[0].damage == 50   # 8 x 2/1
 
 
 def test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_attacker():
@@ -63,7 +63,7 @@ def test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_at
     state = AuthoritativeState(tick=4, seed=1, entities={1: a, 3: b, 2: monster})
     upd = CombatResolutionSystem.resolve_multi_attack([a, b], monster, state)
     (reward,) = _kill_rewards(upd)
-    assert reward.xp_reward == kill_xp(a, monster).amount == 150            # 50 x min(5/1, 3.0); read from the FIRST attacker, who receives it (movement.py lift)
+    assert reward.xp_reward == kill_xp(a, monster).amount == 24             # 8 x min(5/1, 3.0); read from the FIRST attacker, who receives it (movement.py lift)
     assert [(bl.attacker_id, bl.damage) for bl in upd.fight_blows] == [(i.attacker_id, i.damage) for i in upd.simultaneous_intents]
 
 

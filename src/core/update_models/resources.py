@@ -23,11 +23,15 @@ class XpGrantTerm:
 
 @dataclass(frozen=True, slots=True)
 class XpGrant:
-    """How a combat XP grant was computed: ``kind`` is "FIGHT" (a fight survived) or "KILL" (the kill bonus); ``amount`` = round half up of sum(base x level_factor x band_factor),
-    at least 1 when that sum is above 0 (src/progression/combat_xp.py). Carried on the ResourceTransferIntent so every XP point traces to its grant. Per tick only, never checkpointed."""
+    """How a combat XP grant was computed: ``kind`` is "FIGHT" (a fight survived) or "KILL" (the kill bonus); ``amount`` = round half up of
+    min(sum(base x level_factor x band_factor), factor_sum_cap x base), at least 1 when that total is above 0 (src/progression/combat_xp.py).
+    ``factor_sum_cap`` is the fight_xp_max_factor_sum in force on a FIGHT grant (None = no cap) and always None on a KILL grant; every term carries the
+    same base, so the amount recomputes from the terms and the cap. Carried on the ResourceTransferIntent so every XP point traces to its grant. Per tick
+    only, never checkpointed."""
     kind: str
     terms: Tuple[XpGrantTerm, ...]
     amount: int
+    factor_sum_cap: Optional[float] = None
 
 
 @dataclass(frozen=True, slots=True)
