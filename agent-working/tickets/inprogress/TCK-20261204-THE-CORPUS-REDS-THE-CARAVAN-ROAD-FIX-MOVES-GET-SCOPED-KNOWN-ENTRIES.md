@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES
-phase: open
+phase: inprogress
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The corpus grade reds that the caravan road fix moves get owner-approved scoped known entries
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -82,9 +82,13 @@ Two scoped entries owned by the re-measure ticket. The third test is already own
 Delete the two entries.
 
 ## Implementation Notes
+- Read owner answer #1045 7417469589 (item 3, "All three as recommended") before the change.
+- Appended two entries at the end of `slow_known_reds.yaml`, both `kind: broken`, owner rpg-planner, ticket TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED, added 2026-12-04, expires 2026-12-31, notes citing 7417469589 item 3, the main/branch/anchor values and S9 #1045 7416705302. No catch-all exists, so nothing shadows them; neither test id has an earlier entry. The existing urban_political s123 1000t entry is untouched (Scope 2).
+- The 11-23 re-anchor pin (`test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor`) lists neither anchor (checked on the branch: frontier_marches s42 200t narrative, frontier_extended s42 200t narrative, unit_selfmodel_pilot s42 1000t, simq_routing s42 1000t), so no exemption is needed.
 
 ## Test Summary
 
 ## Files Changed
+- tools/test_architecture/slow_known_reds.yaml (two appended entries, +14)
 
 ## Completion Summary
