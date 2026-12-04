@@ -58,3 +58,70 @@ A C2 placement must name tiles that resolve to a hazard-free region in each worl
 ## Guards
 - No `src/`, `data/` or test change on this branch.
 - Kits go on an evidence branch, outputs under /mnt/data2/rpg-measure/caravanguards/, and nothing is deleted.
+
+## Fix plan (owner "(a) Approve", #1045 7410095274; plan only, no data edit yet)
+
+### F1. bandit_road hazard → 0 (INSPECTED: where the value comes from)
+- **Source:** bandit_road is declared once, in the module data/content/world_modules/bandit_road_trade_pressure.yaml (`hazard_level: 2.0`, `hazard_kind: NATURAL_TERRAIN`).
+  - Its `hazard_level` is not a module parameter: the resolver copies `reg.hazard_level` straight into `RegionSpec` (src/worldassembly/resolver.py:801-806).
+  - The composition schema has no per-world region override; only `faction_tension_overrides` and `region_precedence` exist.
+- **Blast radius:** 7 worlds compose this module:
+  - the 3 gate worlds (urban_political, crowded_frontier, frontier_living_world);
+  - frontier_extended, frontier_marches, generated_frontier_3_42 and simq_scale_stress_seed42.
+- **DECISION NEEDED (owner via lead): the approval names the 3 gate worlds.**
+  - **F1-a, data:** set the module's `hazard_level: 0.0`, then recompile the 7 resolved worlds with `make world-resolve WORLD=…`.
+    - One value. It changes 4 non-gate worlds too, which the corpus tests (test_corpus_diversity population checks) will show.
+  - **F1-b, code:** add a composition-level region override (e.g. `region_overrides: {bandit_road: {hazard_level: 0.0}}`) to the schema and resolver, used by the 3 gate worlds only.
+    - Scoped exactly as approved, but it is new schema plus code and tests.
+  - **I recommend asking:** F1-a is the smaller change, but it is broader than the approval.
+  - With either, keep `hazard_kind: NATURAL_TERRAIN`: test_world_compiler.py:535 pins the kind, not the level.
+
+### F2. Escort tiles that resolve to goblin_camp or old_mine
+- **Measured (A2):**
+  - goblin_camp (95-125 × 20-55) wins over bandit_road at x 95-100 in crowded_frontier and frontier_living_world (each world.yaml `region_precedence`);
+  - old_mine (20-60 × 60-105) holds the y=60 row in frontier_living_world.
+  - The compiler draws spawn tiles from the spawn region's bounds rectangle (src/worldbuilding/compiler.py:706-712), then the tile resolves by precedence.
+- **F2-a (data, recommended):** add composition `region_precedence` pairs so bandit_road wins over goblin_camp (crowded_frontier, frontier_living_world) and over old_mine (frontier_living_world).
+  - Two world.yaml lines, plus a recompile.
+  - Side effect: the overlap strips (x 95-100 × 40-55; y 60 × x 40-60) resolve to bandit_road for every body.
+  - goblin_warband is immune to NATURAL_TERRAIN anyway. The camp's own places and lair positions must be checked to lie outside the strip before the edit (an inspected check, in the implementation step).
+- **F2-b (code):** spawn draws only tiles that resolve to the spawn region (rejection sampling in the compiler).
+  - It moves spawn tiles for every population whose region overlaps another, in every world.
+  - That is a far wider baseline change, so it is not recommended.
+
+### F3. Docs
+- **intentional_divergences.md 2.30:** replace "slow attrition…" with the measured facts:
+  - 20/tick vs 120 HP, gone at t5;
+  - goblin_camp tiles 30/tick, gone at t3;
+  - 27 of 30 escorts lost to hazard alone;
+  - logs 198739c7 / 7dc98309.
+  - State the fix, and cite TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN for the drain rule.
+- **Bible ch05 §2** (hazard immunity): it does not state the "slow attrition" premise (INSPECTED, lines 120-155). It lists bandit_road_trade_pressure among the modules with hazard_kind, which stays true. Add a line only if F1-a/b changes the documented per-module hazard.
+- **WORLD-029 / WORLD-060:** they do not repeat the premise (INSPECTED). Add a support_boundary note on bandit_road's level and the measured rate; no status change.
+- **known_limitations:** no entry. The fix lands, and the drain rule has its own ticket.
+
+### F4. Merge rpg-planner-tickets-10 (dfc41415)
+- It carries the drain-rule ticket filing, so it lands with this PR.
+
+### F5. hero_guild check (the designer's ask; INSPECTED so far)
+- hero_guild declares **no** hazard_immunities (data/content/social/factions.yaml). So a hero on bandit_road takes 20/tick, and in goblin_camp or orc_stronghold (3.0) 30/tick.
+- Heroes spawn in hometown (hazard 0).
+- Whether they stand on or cross hazard tiles in the gate worlds is not yet known (not executed).
+- **Proposed read** (an S9, with kit and chain shas first): a per-tick trace of every hero_guild body in the 15 gate cells, run on main and on the fix head, over 2400 ticks. It records:
+  - ticks spent in a region with hazard > 0;
+  - hazard damage taken;
+  - any HAZARD death.
+- Cost: about 15 × 100 s per head, so about 25 minutes each.
+- If the owner prefers, the after-fix gate measurement's death-cause rows answer the same question more cheaply (hazard deaths by group).
+
+### F6. Gate measures that will show the change
+- **O2:** the town_council group's alive-at-end and its extinction line (R2) rise by about 2 per cell, because the escort survives.
+- **Death causes by group:** HAZARD deaths for town_council fall to about 0 on bandit_road; the overlap cells too, if F2 lands.
+- **O3 attacks by group:** the guards now live long enough to fight bandits, so town_council ↔ bandit_company attacks rise.
+- **V3 known entries:** check any entry tied to these early deaths.
+- **The urban fight count:** owner item 5; a re-measure after this lands.
+- No baseline is re-baselined here: any moved value gets its own owner ask with the measured numbers.
+
+### F7. Tests before the S10 (lead's value-change scope; each run on a HOST GO)
+- All of tests/unit, tests/integration and tests/mechanic_scenarios (not slow), plus tests/tools, mypy and code-health.
+- One run at a time through busy_gate, with explicit rc and output checks.
