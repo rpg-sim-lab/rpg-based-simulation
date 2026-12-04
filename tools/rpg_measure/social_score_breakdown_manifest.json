@@ -1,0 +1,97 @@
+{
+ "kit": "social_score_breakdown",
+ "version": 1,
+ "files": [
+  {
+   "path": "social_score_tally_spy.py",
+   "sha256": "fe75f26048605ffbaaca8c5bc75d35bf9215133852186b3ceb0ea56a4ad46fa8"
+  },
+  {
+   "path": "social_score_breakdown_summary.py",
+   "sha256": "79ab78e600d8cafeffc50833e772063d3104a2401c1ad87fdb3f1a1249cf6883"
+  },
+  {
+   "path": "social_score_breakdown_launch.sh",
+   "sha256": "52c9c3ba9d0271bdfff11b06f67bbf8107db77285e7e4835064e2b73b8dc909f",
+   "role": "runner"
+  },
+  {
+   "path": "kit_preflight.py",
+   "sha256": "1e5b178ddbc73a540a1f8c0b4b8a63af3e645621e5ec0d224d68068682b39744"
+  },
+  {
+   "path": "person_attack_tree_check.py",
+   "sha256": "52911f76d77d4d5f6ac4d6ce613aafdd9fd9478935a1c59bfce45a5c01ca3049"
+  }
+ ],
+ "processes": [
+  {
+   "name": "social_score_tally_spy",
+   "entry": [
+    "{python}",
+    "-B",
+    "{file:social_score_tally_spy.py}",
+    "{world}",
+    "{seed}",
+    "{ticks}",
+    "{out}"
+   ],
+   "env": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+   },
+   "heavy": true,
+   "import_files": [
+    "social_score_tally_spy.py"
+   ],
+   "fixture": {
+    "world": "urban_political",
+    "seed": 42,
+    "ticks": 100
+   },
+   "output": {
+    "fields": [
+     {
+      "path": "social.raw_score"
+     },
+     {
+      "path": "social.event_count"
+     },
+     {
+      "path": "social.denominator"
+     },
+     {
+      "path": "social.normalized_score"
+     },
+     {
+      "path": "add_calls"
+     },
+     {
+      "path": "hooks.social_add_kept"
+     },
+     {
+      "path": "add_returned_false",
+      "may_be_constant": true
+     },
+     {
+      "path": "tree_changed_count",
+      "may_be_constant": true
+     },
+     {
+      "path": "positive_control",
+      "may_be_constant": true
+     }
+    ]
+   },
+   "guards": {
+    "ok_regex": "SOCIAL TALLY OK",
+    "bad_regex": "SOCIAL TALLY VOID|Traceback"
+   },
+   "hooks": [
+    {
+     "name": "social_accumulator_add",
+     "count_path": "hooks.social_add_kept"
+    }
+   ]
+  }
+ ]
+}
