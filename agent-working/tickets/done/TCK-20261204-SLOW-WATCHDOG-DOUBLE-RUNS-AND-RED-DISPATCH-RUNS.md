@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS
-phase: open
+phase: done
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A Slow regression run dispatched by the watchdog is often followed by a late scheduled run on the same head, and the dispatched run is red where the scheduled one is green
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -88,7 +88,7 @@ Recommendation: close with no change. Optional changes, not recommended:
 Ticket only. Delete this file to revert.
 
 ## Implementation Notes
-_(none yet)_
+No change. Closed on the findings in Approach.
 
 ## Test Summary
 No code change and no tests run. The evidence is GitHub API reads of runs 46189810344, 46193772861, 46253703899, 46254825237, 46413614952, 46416965902, 46562990831 and 46563015477.
@@ -97,4 +97,4 @@ No code change and no tests run. The evidence is GitHub API reads of runs 461898
 - `agent-working/tickets/todos/TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS.md` (this ticket)
 
 ## Completion Summary
-_(open)_
+Closed with no change. Owner: "Close, no change (Recommended)" (#1045 7417934176 item 2). The late scheduled runs skip the suite, which costs one gate job per pair. The red dispatch run 46413614952 is a real, owned red.
