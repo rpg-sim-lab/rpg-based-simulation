@@ -1,11 +1,11 @@
 {
-  "manifest_id": "prov_507136e9f5d987c0",
+  "manifest_id": "prov_ede89fc79a2600ad",
   "world_id": "crowded_frontier",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "f26e73885a28246da6ad53c2224b3ce3b15d7ed38db68d9ab52f9c8ad7b3eb25",
+  "catalog_fingerprint": "34be34804f2f133be429ed6060cb073582b42743d2783e43faa7e19bf10297c6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
-    "bandit_road_trade_pressure": "aa350454ab34ccb615a928faceff3c8d77a6dd3358eeee43e8828e0eb6b8a76d",
+    "bandit_road_trade_pressure": "3b467a2d2c2dcaf6656e9edd6c3ccdf75231eede4d73cac72d6a5be167068041",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
     "hero_adventurers": "9b0ff1d383b294faebd459136cfd085f19277a5b0f0bc57c18438ef3b8956c84",
@@ -14,8 +14,8 @@
   },
   "composition_fingerprint": "ba1c780fee163d5349990b97075bf70ba91dde1527dab518da61c00b9856be5a",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "507136e9f5d987c0d40913b6f129b95e0ff35c605ce0d1d1de115bf686a0072b",
-  "created_at": "2026-11-18T03:46:15.812101Z",
+  "content_fingerprint": "ede89fc79a2600ad1a052a6a158af2bbbcd774d0bb7dc55ebad9cd23706c943a",
+  "created_at": "2026-12-04T13:22:28.282922Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -530,7 +530,7 @@
           60
         ],
         "terrain": "road",
-        "hazard_level": 2.0,
+        "hazard_level": 0.0,
         "ecology_source": [
           "bandit_road_ecology"
         ]
