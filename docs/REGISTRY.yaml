@@ -10002,6 +10002,38 @@
   - agent-working/stored_artifacts/TCK-20261122-TOWN-TILE-HEALING-IGNORES-STARVATION-SO-A-STARVING-BODY-IN-TOWN-NEVER-DIES/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE.md
+  ticket_id: TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE
+  title: The trace kit's calendar loader writes a .pyc into the frozen tree it reads,
+    when it is called outside the launcher
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-22'
+  related_code_areas:
+  - tools/rpg_measure/person_attack_summary.py
+  - tests/tools/test_person_attack_kit.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX.md
+  ticket_id: TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX
+  title: 'Trace why two wolves starve on the prey strike-back fix (#992) but not on
+    main: hunts refused, or a fallback that never takes over'
+  tier: standard
+  ticket_type: chore
+  date: '2026-11-22'
+  related_code_areas:
+  - tools/rpg_measure/subject_trace_run.py, subject_trace_spy.py, subject_trace_launch.sh,
+    person_attack_summary.py
+  - src/engine/hostility.py (attack_allowed; read only)
+  - src/ai/goals/ways.py (read only)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/designer_kit_approval_and_smoke_go_2026-11-22.md
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/owner_dispatch_go_2026-11-22.md
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/rpg_designer_992_ruling_2026-12-04.md
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/sealed_read_ecd6f8d8_RENAMES.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261122-V3-THREE-STARVATIONS-UNDER-THE-TOWN-HEAL-FIX-GET-A-SCOPED-KNOWN-ENTRY.md
   ticket_id: TCK-20261122-V3-THREE-STARVATIONS-UNDER-THE-TOWN-HEAL-FIX-GET-A-SCOPED-KNOWN-ENTRY
   title: 'Gate V3 on three bodies that starve once #991''s town-heal fix lands gets
@@ -10102,19 +10134,6 @@
   date: '2026-11-22'
   related_code_areas:
   - is_person
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE.md
-  ticket_id: TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE
-  title: The trace kit's calendar loader writes a .pyc into the frozen tree it reads,
-    when it is called outside the launcher
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-11-22'
-  related_code_areas:
-  - tools/rpg_measure/person_attack_summary.py
-  - tests/tools/test_person_attack_kit.py
   artifact_files: []
   tags: []
 - type: ticket
