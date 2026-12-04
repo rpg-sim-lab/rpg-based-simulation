@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
-phase: open
+phase: inprogress
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A milestone gate baseline accepts an owner ruling recorded on the current approvals issue (#1045), not only on #715
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -91,9 +91,17 @@ Accept refs on either approvals issue through one named tuple, and update rule 1
 Revert the regex, messages, doc line and tests. Existing #715 refs are unaffected either way.
 
 ## Implementation Notes
+- `rpg_gate_baseline.py`: `APPROVAL_ISSUES = (715, 1045)` (commented: the owner approvals log in order of use, the 2026-12-01 move, ids on #715 stay valid). `MILESTONE_RULING_REF_RE` is built from it (`#(?:715|1045) \d+`, fullmatch as before, so `#10450 <id>` and `#104 <id>` are refused). The refusal (`_milestone_ruling_problem`), the lint message (`_lint_milestone_reference`), the missing-ruling refusal in `rebaseline` and the `--milestone-reference` help all name both issues. The recorded v2 baseline's `#715` ref is untouched and still matches.
+- Docs: `baseline_change_policy.md` rule 10 names both issues, the 2026-12-01 move and both ref shapes; `rpg_gate_baseline_format.md` (the same rule restated for the flag) updated to match.
+- Docs search (`--old-term "#715"`): the "required" hits (engine contracts, mechanics chapters, world_rules) cite past #715 rulings as sources, not the ref rule; unchanged. Grep of `tools/` and `src/` for another validator hard-coding #715 found none.
+- The cherry-pick of 976a90ae5 conflicted on `testing-planner-parking.tools.jsonl` (not on main); it was left out of this branch (the planner's shard, its rows ride #1056).
 
 ## Test Summary
 
 ## Files Changed
+- tools/test_architecture/rpg_gate_baseline.py
+- tests/unit/tools/test_rpg_gate_baseline.py (5 new tests, 10 cases)
+- docs/plans/test_architecture/reference/baseline_change_policy.md (rule 10)
+- docs/plans/test_architecture/reference/rpg_gate_baseline_format.md (the milestone-reference flag paragraph)
 
 ## Completion Summary
