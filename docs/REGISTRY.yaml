@@ -8095,6 +8095,19 @@
   - ai
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES.md
+  ticket_id: TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES
+  title: The corpus grade reds that the caravan road fix moves get owner-approved
+    scoped known entries
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY.md
   ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
   title: The urban_political seed42 social grade red that the fight-XP landing causes

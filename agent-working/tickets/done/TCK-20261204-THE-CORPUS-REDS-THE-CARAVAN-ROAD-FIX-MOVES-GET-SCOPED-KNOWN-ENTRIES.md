@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES
-phase: inprogress
+phase: done
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The corpus grade reds that the caravan road fix moves get owner-approved scoped known entries
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -48,9 +48,9 @@ The pin check the answer asks for: `test_real_file_has_no_owner_for_a_corpus_anc
 - Any test edit. None of these tests is on the 11-23 pin.
 
 ## Acceptance Criteria
-- [ ] AC1: the two entries are appended with the fields above, and nothing else in the file changes.
-- [ ] AC2: `tests/unit/tools/test_slow_regression_report.py` passes at `-n 1`, on rpg-planner's host slot.
-- [ ] AC3: the PR lands with or just before lane B's caravan PR, and its body cites #1045 7417469589 item 3.
+- [x] AC1: the two entries are appended with the fields above, and nothing else in the file changes.
+- [x] AC2: `tests/unit/tools/test_slow_regression_report.py` passes at `-n 1`, on rpg-planner's host slot.
+- [ ] AC3 (at PR time; landing order is testing-planner's): the PR lands with or just before lane B's caravan PR, and its body cites #1045 7417469589 item 3.
 
 ## Related Tickets
 - TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED (owns the reds)
@@ -87,8 +87,10 @@ Delete the two entries.
 - The 11-23 re-anchor pin (`test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor`) lists neither anchor (checked on the branch: frontier_marches s42 200t narrative, frontier_extended s42 200t narrative, unit_selfmodel_pilot s42 1000t, simq_routing s42 1000t), so no exemption is needed.
 
 ## Test Summary
+- 2026-12-04, on rpg-planner's HOST FREE, `-n 1`: `pytest tests/unit/tools/test_slow_regression_report.py -n 1 -q` -> 70 passed in 1.82 s, rc 0. The real-file lint (`test_the_real_known_reds_file_is_loadable_and_lints_clean`) passes with both entries, and the re-anchor pin passes (neither anchor is on it). `git diff origin/main -- tools/test_architecture/slow_known_reds.yaml` is the two appended entries only (AC1).
 
 ## Files Changed
 - tools/test_architecture/slow_known_reds.yaml (two appended entries, +14)
 
 ## Completion Summary
+The two corpus guards the caravan road fix moves (urban_political s42 200t SOCIAL; frontier_living_world s123 200t COMBAT and NARRATIVE) are owned `kind: broken` by rpg-planner under TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED until 2026-12-31 (owner #1045 7417469589 item 3). urban_political s123 1000t keeps its existing entry. 70 passed at `-n 1`. AC3 is the PR's landing and citation.
