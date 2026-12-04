@@ -44,13 +44,6 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "parked, cause not attributed; a conformance failure, not peak RSS (line 26 in run 41230865672), check not named, passed alone locally 2026-11-01 (#715 6557042733); first red run 37682076933 at a514e2025 (range 6e7ef56ec..a514e2025 incl. #407)"
-  - match: "tests.integration.scenarios.test_entity_differentiation::test_bravery_quartile_combat_rate_2x"
-    ticket: TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT
-    owner: rpg-planner
-    added_on: "2026-11-01"
-    expires_on: "2026-11-30"
-    kind: flaky
-    note: "unpinned kernel, host-speed dependent; flaps near the 1.5x floor; 1.48x in run 41230865672 at e523f92b2; rpg-planner's ruling, 2026-11-01"
   - match: "tests.perf.test_perf_combat::test_perf_combat*"
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
@@ -58,13 +51,6 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first red run 37682076933 at a514e2025 (range 6e7ef56ec..a514e2025 incl. #407); cause not attributed"
-  - match: "tests.integration.certification.test_catalog_arena_smoke::test_catalog_arena_small_can_tick"
-    ticket: TCK-20261019-CATALOG-ARENA-SMOKE-TICK-3-BUDGET-OVERRUN-AFTER-645
-    owner: rpg-planner
-    added_on: "2026-10-19"
-    expires_on: "2026-12-31"
-    kind: flaky
-    note: "tick-3 wall-clock budget 479.5ms > 150ms seen once, in the first slow run after #645 (39172879323). Quiet-host repro 2026-11-01 (u24, src = main 1bc1de313): 4/4 pass, 3.5-3.9 s, so reclassified flaky (host-load wall-clock budget). Retire at 12-31 if CI shows no recurrence; a recurrence goes to the perf coarse check, not a src fix."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_hero_guild_routing_seed42_1000t_cognition_grade_stability"
     ticket: TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE
     owner: rpg-planner
@@ -107,3 +93,10 @@ known_reds:
     expires_on: "2026-12-15"
     kind: flaky
     note: "fails and passes on the same sha in the scheduled slow run: failed at 613a8365b on 2026-11-21 20:39 and passed at 613a8365b on 2026-11-22 00:40; same shape at c540a0b17 (fail 11-20 10:27, pass 11-20 21:56) and 0c18f6151; failed in runs 45068558150 (19f6ecac8) and 45011543158 (cae7f4078); host or load sensitivity from the owner-parked wall-clock throttle; owned as flaky, no rerun (#715 7090950152, 7090968271)"
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed42_1000t_social_grade_stability"
+    ticket: TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
+    owner: rpg-planner
+    added_on: "2026-12-04"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "owner answer #1045 7410894649 B5 (ii): a scoped known red with an expiry; SOCIAL main 42.108, fight-XP branch 31.599, anchor 51.887 (S9 #1045 7409916686, 7410034753); cause not traced; first step is a per-rule score breakdown"

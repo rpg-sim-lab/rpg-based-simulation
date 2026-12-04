@@ -323,7 +323,11 @@ def test_wider_scope_numbers_pinned():
     # 388 -> 391 on 2026-11-28 (TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION, rpg-planner ruling, from the check's own output): +src/engine/perceived_neighbours.py, +src/ai/goals/perceived_view.py (both bound to sense_gated_detection) and +src/engine/engagement_hold.py (bound to tactical_decision); none removed
     # 399 -> 402 on 2026-11-29 (merge of main 001ba6538 into TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION; from the check's own output: main's 399 plus this branch's three new scope files, 388 -> 391 above; a PIN update, rpg-planner ruling at the S7 review)
     # 402 -> 403 on 2026-11-30 (TCK-20261130-A-BODY-ENTERS-THE-WORLD-ON-A-TILE-IT-COULD-NOT-STAND-ON; owner #715 7271329042, ask m1close/spawn_tile_ceiling_raise_owner_ask.md 1c9d800a): +src/core/standable_tile.py (the one standable-tile test, moved out of src/engine/legality.py; one public function, no class, so it adds no unbound mechanism-shaped candidate); none removed
-    assert wider["scope_files"] == 403
+    # 403 -> 404 on 2026-12-02 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT; owner #1045 7334148935, ask m1close/slice0_scope_pin_owner_ask.md d8bb607d): +src/content/home_range.py
+    # 404 -> 405 on 2026-12-03 (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7370574131): +src/content/progression_settings.py (the levelling values' accessor)
+    # 405 -> 407 on 2026-12-03 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, owner #1045 7373111350 (C), from the check's own output): +src/progression/combat_xp.py, +src/engine/pipeline_phases/fight_record.py (both bound under `evolution`); unbound_files stays 277
+    # 407 -> 408 on 2026-12-03 (same ticket, owner #1045 7373276507): +src/core/fight.py (FightOpponent/FightRecord moved out of state.py, the src/core/pregnancy.py pattern; bound under `evolution`)
+    assert wider["scope_files"] == 408
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -404,7 +408,8 @@ def test_wider_scope_numbers_pinned():
     # 272 on 2026-11-26 (merge of main 0ba291224: K2's net change is 0, births' is 272; confirm from the check's own output)
     # 272 -> 275 on 2026-11-26 (the same four moves, from the check's own output): spawn_errors.py, intent_result.py and profile_lookups.py are unbound (no mechanism owns them); rise_trigger.py is bound under `corpse_rising`
     # 275 -> 276 on 2026-11-27 (the same module, from the check's own output): a shared validator, bound to no mechanism
-    assert wider["unbound_files"] == 276
+    # 276 -> 277 on 2026-12-02 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT; owner #1045 7335331972, ask m1close/slice0_unbound_pin_owner_ask.md 0b230bfe): +src/content/home_range.py, unbound until Item 6 stage R1 binds it
+    assert wider["unbound_files"] == 277
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

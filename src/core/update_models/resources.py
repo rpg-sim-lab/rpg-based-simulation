@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import List, Optional, TYPE_CHECKING, Any
+from typing import List, Optional, Tuple, TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from src.core.models.inventory import ItemStack
@@ -8,6 +8,31 @@ if TYPE_CHECKING:
         BiologicalUpdate, AttributeUpdate, IdentityUpdate, 
         CombatUpdate, StrategicUpdate, EquipmentUpdate, RewardUpdate
     )
+
+@dataclass(frozen=True, slots=True)
+class XpGrantTerm:
+    """One opponent's share of a combat XP grant (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): the opponent, its level and
+    species power band as read for the grant, the clamped level and band factors, and the base (fight_xp_base or kill_xp_bonus) they multiply. Recomputes the grant."""
+    opponent_id: int
+    opponent_level: int
+    opponent_band: Optional[str]
+    level_factor: float
+    band_factor: float
+    base: int
+
+
+@dataclass(frozen=True, slots=True)
+class XpGrant:
+    """How a combat XP grant was computed: ``kind`` is "FIGHT" (a fight survived) or "KILL" (the kill bonus); ``amount`` = round half up of
+    min(sum(base x level_factor x band_factor), factor_sum_cap x base), at least 1 when that total is above 0 (src/progression/combat_xp.py).
+    ``factor_sum_cap`` is the fight_xp_max_factor_sum in force on a FIGHT grant (None = no cap) and always None on a KILL grant; every term carries the
+    same base, so the amount recomputes from the terms and the cap. Carried on the ResourceTransferIntent so every XP point traces to its grant. Per tick
+    only, never checkpointed."""
+    kind: str
+    terms: Tuple[XpGrantTerm, ...]
+    amount: int
+    factor_sum_cap: Optional[float] = None
+
 
 @dataclass(frozen=True, slots=True)
 class ResourceTransferIntent:
@@ -49,3 +74,5 @@ class ResourceTransferIntent:
     treasury_pays: bool = False
     # A WAGE for a counted maintenance shift (EXCH-02, ruling 66): the transfer also counts the shift on the building, within what it still needs.
     maintenance_shift: bool = False
+    # A COMBAT XP grant's terms (FIGHT_XP or KILL_REWARD): xp_reward == xp_grant.amount. None on every other transfer.
+    xp_grant: Optional[XpGrant] = None

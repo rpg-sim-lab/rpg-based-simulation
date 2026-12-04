@@ -210,7 +210,7 @@ def test_combat_reward_via_intent(base_state):
     assert xp_intent is not None, "XP intent missing"
 
     assert target.identity.role == EntityRole.MONSTER
-    expected_xp = target.identity.evolution_level * 10
+    expected_xp = target.identity.evolution_level * 8  # kill_xp_bonus 8 (fight-XP shape values, owner #1045 7407486804; step 3: 7403334258)
 
     assert xp_intent.xp_reward == expected_xp
 

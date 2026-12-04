@@ -131,17 +131,20 @@ If `new_hp <= 0` → kill/defeat. The `alive` flag drives all reward and lifecyc
 
 ### Step 6 — Kill Rewards
 
-`CombatRewardClassificationService.classify_defeated_target()`:
-
-1. First tries faction relation projection via `FactionSemanticsService.is_hostile_compat()` with `combat_engaged=True`
-2. If hostile by faction: `xp_multiplier=10`, `gold_multiplier=5`
-3. Fallback by `EntityRole`:
-   - `MONSTER`: xp×10, gold×5
-   - `HERO`: xp×20, gold×50
-   - other: xp×0, gold×0
+**XP** (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; divergence 2.260): the killer's
+KILL_REWARD transfer carries `src/progression/combat_xp.py::kill_xp(killer, victim)`, read from properties only, never a role:
 
 ```
-xp_gain = defender.identity.evolution_level * classification.xp_multiplier
+xp = round_half_up(kill_xp_bonus * clamp(victim_level / killer_level) * clamp(band_weight[victim band] / band_weight[killer band]))   # at least 1 when above 0
+```
+
+Every number is data (`data/content/progression/progression_settings.yaml`); a fight's survivors also gain fight XP when it closes (Bible ch01 §5).
+
+**Gold** is unchanged: `CombatRewardClassificationService.classify_defeated_target()` first tries the faction relation projection via
+`FactionSemanticsService.is_hostile_compat()` with `combat_engaged=True` (hostile by faction: `gold_multiplier=5`), then falls back by `EntityRole`
+(`MONSTER` ×5, `HERO` ×50, other ×0); the classification no longer carries an XP multiplier.
+
+```
 gold_gain = defender.identity.evolution_level * classification.gold_multiplier
 ```
 

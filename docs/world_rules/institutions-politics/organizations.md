@@ -177,6 +177,16 @@ split), [IP-S10](../scenarios/institutions-politics-batch-10.md#ip-s10) (organiz
 
 ---
 
+## ORG-05 — A guild is an organization people join and leave
+
+> Membership is a fact about one person and one organization: when it began, and if it ended, when and how. A person joins by its own decision at a place of the organization, under the organization's declared terms, and leaves by its own decision or its death; leaving needs no permission. Membership gives only what the organization declares it gives; today a guild declares nothing, and its counter serves anyone. It is never a faction, a kind, a home or an occupation: a member may live anywhere, work at anything, and hold its own quarrels (ORG-02). A guild owns its own building and nothing else: it governs no town and keeps no town's purse.
+
+**Disposition: ACCEPT** (owner 2026-12-02, #1045 7332882672, item 8 Q3 A, Q4 A). Two memberships in different organizations are permitted (ORG-02); in the same one, one record at a time, and a return is a new record.
+
+**Repository evidence: MISSING** (rpg-designer, inspected at 8402940ff): no membership record exists, and no world declares a guild building (guild visits go to the nearest `town_hall`, `src/ai/goals/scorers.py`). Where a person joins is open: it goes to the owner with item 8's code stage 8b.
+
+---
+
 ## Inherited / Applied Foundational Rules
 
 ### An organization owns its own resources distinctly from any member owning them; a member's access to organizational resources requires its own declared authority

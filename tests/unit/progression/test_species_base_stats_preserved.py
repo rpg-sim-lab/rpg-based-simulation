@@ -18,6 +18,7 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.derived_stats import attribute_stat_terms, residual_base_terms
+from src.core.fight import FightOpponent, FightRecord
 from src.core.state import AuthoritativeState, CombatComponent
 from src.core.updates import AttributeUpdate, CombatUpdate, EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
@@ -273,6 +274,8 @@ def test_every_combat_component_field_survives_to_readonly():
         "base_hp": -21, "base_atk": 22, "base_def": -23, "base_evasion": 0.24,
         "permanent_max_hp_bonus": 25, "last_attacker_id": 26, "last_hit_tick": 27, "last_hit_damage": 28,
         "last_hit_attackers": (29, 30), "last_hit_damages": (14, 14),
+        # + the open fight (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, owner #1045 7373111350 (C))
+        "fight_record": FightRecord(opponents=(FightOpponent(31, 2, "large", 3, 4),), started_tick=32, last_blow_tick=33, own_level=1, own_band="small"),
     }
     skip = {"wounds", "scars", "status_effects", "latest_result", "_canonical_cache"}
     assert {f.name for f in fields(CombatComponent)} - skip == set(sentinel), "update sentinel"

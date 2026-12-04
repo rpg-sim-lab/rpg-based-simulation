@@ -140,7 +140,7 @@ def kind_property_gap_issues(repo: CatalogRepository) -> List[ValidationIssue]:
 
 def _missing_kind_properties(species: Any, body: Any) -> List[str]:
     """The properties a species and its body model leave undeclared (an empty food-class list declares none; an absent one declares nothing)."""
-    missing = [k for k in ("power", "wits") if getattr(species, k) is None]
+    missing = [k for k in ("power", "wits", "home_range") if getattr(species, k) is None]
     if body is None:
         return missing + ["size", "diet", "edible_as"]
     missing += [k for k in ("size", "diet", "edible_as") if getattr(body, k) is None]

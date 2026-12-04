@@ -53,6 +53,21 @@ class EquipmentUpdate:
 
 
 @dataclass(frozen=True, slots=True)
+class FightBlow:
+    """One damaging blow of a fight (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): who struck whom, the damage, the tick, and both
+    bodies' level and species power band at the blow (the band None when undeclared). The resolve sites put it on the DEFENDER's CombatUpdate; FightRecordPhase routes it to both
+    bodies' EntityUpdate.fight_blows, and FightRecordPatch writes each side's FightRecord from that. Per tick only: the durable form is CombatComponent.fight_record."""
+    attacker_id: int
+    defender_id: int
+    damage: int
+    tick: int
+    attacker_level: int
+    attacker_band: Optional[str]
+    defender_level: int
+    defender_band: Optional[str]
+
+
+@dataclass(frozen=True, slots=True)
 class CombatUpdate:
     """Authoritative combat interaction results."""
     damage_taken: int = 0
@@ -83,13 +98,17 @@ class CombatUpdate:
     social_upd: Optional[SocialUpdate] = None
     strategic_upd: Optional[StrategicUpdate] = None
     trace: Dict[str, float] = field(default_factory=dict) # Breakdown of modifiers
+    # Fight XP (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): the resolve site's output, every damaging blow this defender took,
+    # concatenated in merge (the hit_* fields keep only the last hit). Read only by FightRecordPhase, which routes each blow to BOTH bodies' EntityUpdate.fight_blows, the one
+    # carrier FightRecordPatch writes the record from; CombatPatch does not read it.
+    fight_blows: Tuple[FightBlow, ...] = ()
 
     def is_noop(self) -> bool:
         """True when no damage, hp, stat, hazard, intent or resource-transfer change is staged."""
         return (self.damage_taken == 0 and self.hp_delta == 0 and self.attacker_id is None and 
                 self.alive_set is None and self.hazard_damage == 0 and self.max_hp_delta == 0 and self.permanent_max_hp_bonus_delta == 0 and self.atk_delta == 0 and 
                 self.def_delta == 0 and self.speed_delta == 0 and 
-                not self.simultaneous_intents and not self.resource_transfers)
+                not self.simultaneous_intents and not self.resource_transfers and not self.fight_blows)
 
     def merge(self, other: CombatUpdate) -> CombatUpdate:
         """Merges another CombatUpdate into this one, aggregating results."""
@@ -118,6 +137,7 @@ class CombatUpdate:
         if other.social_upd: changes["social_upd"] = self.social_upd.merge(other.social_upd) if self.social_upd else other.social_upd
         if other.strategic_upd: changes["strategic_upd"] = self.strategic_upd.merge(other.strategic_upd) if self.strategic_upd else other.strategic_upd
         if other.trace: changes["trace"] = {**self.trace, **other.trace}
+        if other.fight_blows: changes["fight_blows"] = self.fight_blows + other.fight_blows
         return replace(self, **changes)
 
 

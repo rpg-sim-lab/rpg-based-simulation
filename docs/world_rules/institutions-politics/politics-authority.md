@@ -165,6 +165,10 @@ adjusted directly, not derived.
 
 **Disposition: SCOPE BOUNDARY.**
 
+- **Amendment, a town is held by its own council (item 8; accepted by the owner 2026-12-02, #1045 7332882672, Q4 A; not implemented).**
+  > A town region's owner is the faction its content declares for that town (the existing `town_council` faction where nothing else is declared), at build and when it is taken back. Its treasury pays and receives what it does today; only the owner's name changes. No amount is minted, lost or moved by the change.
+  - **Repository evidence: CONFLICTING** (inspected at 8402940ff): the world build, the region resolver and liberation write `HERO_GUILD` as a town's owner (`src/worldbuilding/compiler.py`, `resolver.py`, `src/engine/world_dynamics.py`), while `data/content/world/runtime_regions.yaml` already declares the hometown `controlling_faction: "town_council"`, which the build ignores.
+
 ---
 
 ## Repository Findings (significant, cross-referenced)

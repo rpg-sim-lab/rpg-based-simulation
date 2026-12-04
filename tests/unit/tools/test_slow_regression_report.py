@@ -191,7 +191,8 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
     [
         "frontier_marches_seed42_200t_narrative",
         "frontier_extended_seed42_200t_narrative",
-        "urban_political_seed42_1000t_social",
+        # urban_political_seed42_1000t_social exempt: owned broken under TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
+        # (owner #1045 7410894649 B5 (ii), exemption #1045 7411265419); any other exemption is its own owner ask.
         "unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative",
         "simq_routing_test_seed42_1000t_cognition",
     ],

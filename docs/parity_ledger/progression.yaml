@@ -693,24 +693,19 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: "`src/engine/combat_rewards.py` (`CombatRewardClassificationService.classify()`,\
-    \ `RewardClassification.source` field), `src/engine/combat.py` (trace[\"REWARD_SOURCE\"\
-    ] and full_trace[\"REWARD_SOURCE\"] in resolve_attack and resolve_multi_attack);\
-    \ src/engine/pipeline_phases/quest_opportunity_rewards.py::QuestOpportunityRewardSystem.enforce()\
-    \ \u2014 emits WorldEvent(category=QUEST_COMPLETED) with entity_id, gold, xp payload,\
-    \ providing a traceable event anchor for quest opportunity reward grants (TCK-20260619-E23C-QUEST-REWARDS)"
-  proof_type: null
-  test_path: '`tests/unit/combat/test_combat_rewards.py`'
-  divergence_note: null
+  v2_evidence: "Since levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES) every combat XP grant is a ResourceTransferIntent (KILL_REWARD at the five kill sites in src/engine/combat.py via _kill_transfer; FIGHT_XP from src/engine/pipeline_phases/fight_record.py::FightRecordPhase) carrying its terms in ResourceTransferIntent.xp_grant (src/core/update_models/resources.py XpGrant/XpGrantTerm: per opponent the level, band, level and band factors and base; on a FIGHT grant also factor_sum_cap, the fight_xp_max_factor_sum in force, so amount = round_half_up(min(sum of base x factors, factor_sum_cap x base)) recomputes from the grant, TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL), computed by src/progression/combat_xp.py from data/content/progression/progression_settings.yaml; resolved by conservation into evolution_points. The reward classification (src/engine/combat_rewards.py, RewardClassification.source/category) no longer sets XP and still feeds trace[REWARD_SOURCE]/[REWARD_CATEGORY]. Raw workers cannot emit KILL_REWARD or FIGHT_XP (src/engine/pipeline_phases/trust.py). Quest opportunity rewards: src/engine/pipeline_phases/quest_opportunity_rewards.py::QuestOpportunityRewardSystem.enforce() emits WorldEvent(category=QUEST_COMPLETED) with entity_id, gold, xp payload (TCK-20260619-E23C-QUEST-REWARDS)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_fight_record.py::test_every_grant_s_terms_recompute_its_amount
+  divergence_note: See docs/guidelines/intentional_divergences.md (combat XP reads properties, not roles).
   support_boundary: null
 - id: PROG-065
   text: Level-up thresholds are deterministic.
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "Level-up thresholds: src/progression/leveling.py::LevelingService.get_xp_required reads xp_curve_base, xp_curve_exponent and xp_required_at_level_zero from data/content/progression/progression_settings.yaml (src/content/progression_settings.py; TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, values unchanged 100/1.5/100). Unchanged by levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES), which changed only the XP sources. Implementation proven via exhaustive checklist audit Phase 1-11"
   proof_type: null
-  test_path: null
+  test_path: tests/unit/progression/test_progression_settings_in_data.py::test_the_curve_matches_the_formula_for_levels_0_to_99
   divergence_note: null
   support_boundary: null
 - id: PROG-066
@@ -718,9 +713,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "Attribute point grant: ap_per_level (LevelingService._execute_level_up and the EvolutionSystem hero branch) and milestone_every_levels/milestone_ap are read from data/content/progression/progression_settings.yaml (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, values unchanged 5, every 5th +5). Unchanged by levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES), which changed only the XP sources. Implementation proven via exhaustive checklist audit Phase 1-11"
   proof_type: null
-  test_path: null
+  test_path: tests/unit/progression/test_progression_settings_in_data.py::test_the_data_values_equal_todays_literals
   divergence_note: null
   support_boundary: null
 - id: PROG-067
@@ -842,7 +837,7 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11. A learned, ready active skill lands (its cost and cooldown apply once; the proposal's cooldown no longer makes the routing refuse the first use), tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py S1, S1u, S2, S3 (divergence 2.257)
   proof_type: null
   test_path: null
   divergence_note: null
@@ -942,9 +937,9 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "Skill unlocks: LevelingService.get_unlocked_skills reads skill_unlocks from data/content/progression/progression_settings.yaml (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, unchanged {2: power_strike, 5: swift_reflexes, 10: fireball}). Unchanged by levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES), which changed only the XP sources. Implementation proven via exhaustive checklist audit Phase 1-11"
   proof_type: null
-  test_path: null
+  test_path: tests/unit/progression/test_progression_settings_in_data.py::test_the_data_values_equal_todays_literals
   divergence_note: null
   support_boundary: null
 - id: PROG-088
@@ -1806,3 +1801,13 @@
   test_path: tests/unit/engine/test_town_heal_starvation_line.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.221.
   support_boundary: "The paid bed (+5), the inn rest and the vitality AP are unchanged; whether they heal a starving body is an open designer question. The town heal does not slow while weakened."
+- id: PROG-139
+  text: "TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES: a body that dealt or took a damaging blow and is alive at the start of the tick its fight closes (fight_quiet_ticks with no blow, or every opponent dead, inactive or gone) gains fight XP, fight_xp_base x factor per counted opponent; the killer gains kill_xp_bonus x factor on top; factor = clamped level ratio x clamped species power band weight ratio, read from properties only (Mechanics Bible 01 Section 5 Combat Experience)."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/core/state.py (FightOpponent, FightRecord, CombatComponent.fight_record), src/core/update_models/combat.py (FightBlow, CombatUpdate.fight_blows), src/core/updates.py (EntityUpdate.fight_blows/fight_record_clear), src/engine/patches.py (FightRecordPatch), src/engine/pipeline_phases/fight_record.py (FightRecordPhase, fight_xp_triggers_phase), src/engine/phase_graph.py (3c triggers), src/engine/pipeline.py (run_phase fight_record before resource_transactions), src/progression/combat_xp.py (power_band, level_factor, band_factor, kill_xp, fight_xp), src/engine/checkpoint_fields.py (fight_record FIELD_RULES row), data/content/progression/progression_settings.yaml.; src/progression/combat_xp.py grant_total and fight_xp (the factor-sum cap), src/core/update_models/resources.py XpGrant.factor_sum_cap, tests/unit/progression/test_fight_xp_factor_sum_cap.py (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL)"
+  proof_type: regression
+  test_path: tests/unit/engine/test_fight_record.py
+  divergence_note: See docs/guidelines/intentional_divergences.md (combat XP reads properties, not roles).
+  support_boundary: "An attacker whose only change in a tick is its fight_record is not in the pre-apply dirty set; the audit_dirty_set check would flag it, as it would a readiness-only change (docs/engine/known_limitations.md). Values (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL; owner #1045 7407486804 'Land fix, pause pace'): fight_xp_base 40, kill_xp_bonus 8, fight_xp_max_factor_sum 1.5 (one fight's factor sum capped; null = no cap), fight_quiet_ticks 40; first-fight level 2s 0 (was 42). Known pace limits (level 3-4 in 5 of 10 crowded and frontier gate cells; survivors at level 2+ 0.783 / 0.738 / 0.302) are in docs/engine/known_limitations.md, paused until TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK."

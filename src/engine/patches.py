@@ -916,6 +916,10 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     if update.combat is not None or update.readiness_delta != 0.0:
         p = CombatPatch(entity_id, combat=update.combat, readiness_delta=update.readiness_delta)
         if not p.is_noop(): patches.append(p)
+    if update.has_fight_bookkeeping():  # after CombatPatch: it reads the staged combat component
+        # Imported here: fight_record.py subclasses ComponentPatch from this module.
+        from src.engine.pipeline_phases.fight_record import FightRecordPatch
+        patches.append(FightRecordPatch(entity_id, fight_blows=tuple(update.fight_blows), fight_record_clear=update.fight_record_clear))
     if update.stamina_update is not None:
         p = StaminaPatch(entity_id, stamina_update=update.stamina_update)
         if not p.is_noop(): patches.append(p)
