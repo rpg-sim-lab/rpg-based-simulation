@@ -8007,6 +8007,19 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3.md
+  ticket_id: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3
+  title: Urban gate worlds have too few fights for any body to reach level 3 in a
+    run
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - data/worlds/urban_political*; src/ai/; src/engine/tactical.py
+  artifact_files: []
+  tags:
+  - progression
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL.md
   ticket_id: TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL
   title: Fight XP carries levelling, and the kill bonus becomes small, so one kill
