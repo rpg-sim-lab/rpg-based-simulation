@@ -143,6 +143,11 @@ Revert the PR: the job and condition set go away. No state, ruleset or required 
 ## Implementation Notes
 - 2026-12-04, planner ruling (review R7, agent-working-planner-u24, `/mnt/data2/tmp-u24/gate_job_plan/planner_plan_review_651b359a6.md`): AC2 and AC5 are shown without throwaway PRs. Before merge: this PR's own run, plus `ci` mode run locally against three merged PRs' real diffs (docs only; tools only; src and tests) with their real lane results as NEEDS_JSON. After merge: the first natural docs-only, tools-only and src PRs are quoted on the epic. The close states that as a known gap.
 - 2026-12-04, owner answers (#715 7300604743): `MAX_JOB_COUNT` 21 to 22 for this one aggregate job (no retiring ticket; back to 21 if the job is dropped); the architecture line ships reading `missing`, no RPG practice change during M1, decision after M1.
+- 2026-12-04, Order item 1 (module and tests; planner point c): checked each reused function's signature before passing it a root (read).
+  - Root passed explicitly: `check_working_log_exactly_one_row(csv_path, data_root)`, `gate_ledger.load_rows(data_root)`, `check_ticket_field_values_valid(ticket_path)`, `check_migration_complete(staging_dir, stored_dir)`, `shard_paths(data_root, kind)`.
+  - Run under `_in_tree(root)` because they take no root: `check_ticket_finalized` (`_ticket_file_candidates` reads cwd-relative `TICKETS`) and `check_frontmatter_valid`, which gets relative paths (its `check_ticket_location_consistency` reads the path's directory). The tag and layer registries inside `validate_file` come from the code checkout either way.
+  - Never called: `_disposition_migration_result`, `_git_touched_paths`, `check_docs_to_update_coverage` (git reads). `done_checker_static.py` is not edited.
+  - "info" is a header-only line state (head SHA, closing tickets, governing paths, limits); no condition uses it.
 
 ## Test Summary
 (to be filled by the implementer)

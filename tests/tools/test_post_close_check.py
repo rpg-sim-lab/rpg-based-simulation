@@ -1,0 +1,629 @@
+"""Report-only post-close check (TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB). T-numbers follow the ticket's test_plan.md.
+
+Every tree is a tmp_path; git and the GitHub API are faked. Nothing here reads the real checkout's tickets or shards.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import stat
+from pathlib import Path
+
+import pytest
+import yaml
+
+from tools.agent_working_paths import (
+    AGENT_MONITORING,
+    STAGING_ARTIFACTS,
+    STORED_ARTIFACTS,
+    TICKETS,
+)
+from tools.gate_checks import post_close_check as pcc
+from tools.gate_checks.post_close_check import Context, Job, Line
+
+REPO = Path(__file__).resolve().parents[2]
+HEADER = ("timestamp", "ticket_id", "title", "status", "summary", "artifacts_path")
+
+WORKFLOW = """
+on: {pull_request: null}
+jobs:
+  changed-files:
+    runs-on: x
+    steps: [{run: echo}]
+  resync-gate:
+    runs-on: x
+    steps: [{run: echo}]
+  tools-a-e:
+    runs-on: x
+    steps:
+      - run: |
+          pytest tests/tools tests/codebase
+  tools-f-z:
+    runs-on: x
+    steps:
+      - run: |
+          pytest tests/tools
+  unit-infra:
+    needs: [resync-gate]
+    if: ${{ !cancelled() && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    runs-on: x
+    steps:
+      - run: |
+          pytest tests/unit/api tests/unit/cli
+  perf-cert-arena:
+    needs: [changed-files, resync-gate]
+    if: ${{ needs.changed-files.outputs.run_perf_cert_arena == 'true' }}
+    runs-on: x
+    steps:
+      - run: |
+          pytest tests/arena tests/mechanic_scenarios
+  scenario-lane:
+    needs: [changed-files, resync-gate]
+    if: ${{ needs.changed-files.outputs.run_scenario_lane == 'true' && needs.changed-files.outputs.run_perf_cert_arena != 'true' }}
+    runs-on: x
+    steps:
+      - run: |
+          pytest tests/mechanic_scenarios
+  agent-orchestration:
+    needs: [resync-gate]
+    if: ${{ needs.resync-gate.outputs.pr_content_unchanged != 'true' }}
+    runs-on: x
+    steps:
+      - run: |
+          pytest tests/agent_orchestration
+  simq-grade-drift:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule'
+    runs-on: x
+    steps: [{run: echo}]
+  code-health-sarif:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: x
+    steps: [{run: echo}]
+"""
+LANES = ["tools-a-e", "tools-f-z", "unit-infra", "perf-cert-arena", "scenario-lane", "agent-orchestration",
+         "simq-grade-drift", "code-health-sarif"]
+
+
+def ok_needs(**override: str) -> dict:
+    needs = {n: {"result": "success", "outputs": {}} for n in LANES}
+    needs["changed-files"] = {"result": "success", "outputs": {"run_perf_cert_arena": "false", "run_scenario_lane": "false"}}
+    needs["resync-gate"] = {"result": "success", "outputs": {"pr_content_unchanged": "false"}}
+    for name in ("perf-cert-arena", "scenario-lane"):
+        needs[name]["result"] = "skipped"
+    needs["simq-grade-drift"]["result"] = "skipped"
+    for name, result in override.items():
+        needs[name.replace("_", "-")]["result"] = result
+    return needs
+
+
+def ticket_text(tid: str, tier: str = "standard", extra: str = "", test_summary: str = "", files_changed: str = "",
+                done: bool = True) -> str:
+    status, phase = ("historical", "done") if done else ("active", "open")
+    return (f"---\nstatus: {status}\nlayer: ai\nauthority: P1\naudience: agent\nticket_id: {tid}\nphase: {phase}\n"
+            f"date: 2026-07-05\ntags: []\n---\n\n# {tid}\n\n## Title\nFixture\n\n## Status\nDONE\n\n## Tier\n{tier}\n\n"
+            f"## Priority\nP2\n\n## Test Summary\n{test_summary}\n\n## Files Changed\n{files_changed}\n{extra}")
+
+
+def artifact(tid: str, kind: str, body: str = "Some content.") -> str:
+    return (f"---\nstatus: historical\nlayer: ai\nauthority: P2\naudience: agent\nticket_id: {tid}\n"
+            f"artifact_type: {kind}\ntags: []\n---\n\n# {kind}\n\n{body}\n")
+
+
+def make_tree(root: Path, tid: str = "TCK-A", tier: str = "standard", *, log_rows: int = 1, artifacts: bool = True,
+              docs_section: str = "None.", **ticket_kw: str) -> Path:
+    """A closed ticket with its artifacts and one working_log row: every condition passes."""
+    done = root / TICKETS / "done"
+    done.mkdir(parents=True, exist_ok=True)
+    (done / f"{tid}.md").write_text(ticket_text(tid, tier, **ticket_kw), encoding="utf-8")
+    log = root / TICKETS / "working_log.csv"
+    new = not log.exists()
+    with log.open("a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(HEADER)
+        for _ in range(log_rows):
+            w.writerow(["2026-07-05T00:00:00Z", tid, "Fixture", "DONE", "x", ""])
+    if artifacts and tier == "standard":
+        stored = root / STORED_ARTIFACTS / tid
+        stored.mkdir(parents=True, exist_ok=True)
+        for name, kind in (("plan.md", "plan"), ("test_plan.md", "test_plan")):
+            (stored / name).write_text(artifact(tid, kind), encoding="utf-8")
+        (stored / "investigation.md").write_text(
+            artifact(tid, "investigation", f"## Docs Requiring Update\n{docs_section}\n"), encoding="utf-8")
+    (root / AGENT_MONITORING / "data").mkdir(parents=True, exist_ok=True)
+    return root
+
+
+_DEFAULT = object()
+
+
+def ctx(root: Path, changed: list[str], *, needs: object = _DEFAULT, base_done: set[str] | None = None,
+        api=None, event: str = "pull_request", workflow: str | None = WORKFLOW) -> Context:
+    return Context(root=root, event=event, changed=changed, base_done=set() if base_done is None else base_done,
+                   needs=ok_needs() if needs is _DEFAULT else needs, workflow_text=workflow, head_sha="abc123",
+                   head_ref="feature", pr_number=7, repo="o/r", api=api)
+
+
+def by_label(lines: list[Line]) -> dict[str, Line]:
+    return {ln.label: ln for ln in lines}
+
+
+def write_events(root: Path, rows: list[dict], kind: str = "events") -> None:
+    week = root / AGENT_MONITORING / "data" / "2026-W49"
+    week.mkdir(parents=True, exist_ok=True)
+    with (week / f"{kind}.jsonl").open("a", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+
+
+# --------------------------------------------------------------------------- T1 conditions
+
+
+def test_t1_every_condition_passes_on_a_clean_close(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    lines = by_label(pcc.build(ctx(tmp_path, [])))
+    for label in ("1 finalized and frontmatter", "2 artifacts migrated", "3 working_log row", "4 tier and priority",
+                  "5 docs declared were updated", "8 gate verdicts resolved", "5 changed docs are declared"):
+        assert lines[label].state == pcc.PASS, (label, lines[label])
+    assert lines["6 closure record"].state == pcc.CONDITION_6
+
+
+@pytest.mark.parametrize("defect,label", [
+    ("inprogress_copy", "1 finalized and frontmatter"),
+    ("bad_frontmatter", "1 finalized and frontmatter"),
+    ("no_artifacts", "2 artifacts migrated"),
+    ("staging_left", "2 artifacts migrated"),
+    ("two_rows", "3 working_log row"),
+    ("no_row", "3 working_log row"),
+    ("bad_priority", "4 tier and priority"),
+    ("doc_not_changed", "5 docs declared were updated"),
+])
+def test_t1_each_condition_flags_its_defect(tmp_path: Path, defect: str, label: str) -> None:
+    tid = "TCK-A"
+    make_tree(tmp_path, log_rows={"two_rows": 2, "no_row": 0}.get(defect, 1), artifacts=defect != "no_artifacts",
+              docs_section="- `docs/guides/x.md`: why" if defect == "doc_not_changed" else "None.")
+    done = tmp_path / TICKETS / "done" / f"{tid}.md"
+    if defect == "inprogress_copy":
+        (tmp_path / TICKETS / "inprogress").mkdir(parents=True)
+        (tmp_path / TICKETS / "inprogress" / f"{tid}.md").write_text(ticket_text(tid, done=False), encoding="utf-8")
+    if defect == "bad_frontmatter":
+        done.write_text(done.read_text().replace("status: historical", "status: active"), encoding="utf-8")
+    if defect == "staging_left":
+        (tmp_path / STAGING_ARTIFACTS / tid).mkdir(parents=True)
+    if defect == "bad_priority":
+        done.write_text(done.read_text().replace("## Priority\nP2", "## Priority\nurgent"), encoding="utf-8")
+    assert by_label(pcc.build(ctx(tmp_path, [])))[label].state == pcc.FLAG
+
+
+def test_t1_reverse_docs_flags_an_undeclared_doc_and_ignores_registry(tmp_path: Path) -> None:
+    make_tree(tmp_path, files_changed="- `docs/guides/a.md`")
+    lines = by_label(pcc.build(ctx(tmp_path, ["docs/guides/a.md", "docs/REGISTRY.yaml"])))
+    assert lines["5 changed docs are declared"].state == pcc.PASS
+    lines = by_label(pcc.build(ctx(tmp_path, ["docs/guides/a.md", "docs/guides/b.md"])))
+    assert lines["5 changed docs are declared"].state == pcc.FLAG
+    assert "docs/guides/b.md" in lines["5 changed docs are declared"].detail
+
+
+# --------------------------------------------------------------------------- T2 which tickets a PR closes
+
+
+def test_t2_closed_ticket_rule(tmp_path: Path) -> None:
+    done = tmp_path / TICKETS / "done"
+    (done / "epic-folder").mkdir(parents=True)
+    for name in ("TCK-NEW.md", "TCK-EDITED.md", "SEQUENCE.md", "epic-folder/TCK-CHILD.md", "epic-folder/TCK-MOVED.md"):
+        (done / name).write_text("x", encoding="utf-8")
+    head = pcc.done_ticket_files(tmp_path)
+    assert "SEQUENCE" not in head
+    # TCK-EDITED and TCK-MOVED were under done/ at base (MOVED was flat: a flat-to-folder move is not a closure)
+    assert pcc.closed_tickets(head, {"TCK-EDITED.md", "TCK-MOVED.md"}) == ["TCK-CHILD", "TCK-NEW"]
+
+
+def test_t2_no_closing_ticket_still_reports_pr_lines(tmp_path: Path) -> None:
+    (tmp_path / TICKETS / "done").mkdir(parents=True)
+    lines = pcc.build(ctx(tmp_path, ["tools/x.py"], base_done=set()))
+    labels = by_label(lines)
+    assert labels["closing tickets"].detail == "no ticket closed"
+    assert labels["OD-12 other open PR closes the same ticket"].state == "NA (no ticket closed)"
+    assert any(ln.section == "layer 2" for ln in lines)
+
+
+# --------------------------------------------------------------------------- T3 disposition and epic
+
+
+DISPOSITION = "\n## Disposition\nSTALE-PREMISE\n\n## Disposition Rationale\nPremise false since 791e6bf6b.\n"
+
+
+@pytest.mark.parametrize("extra,changed,second,expected", [
+    ("\n## Disposition\nNOT-A-VALUE\n\n## Disposition Rationale\nsee 791e6bf6b\n", [], False, pcc.FLAG),
+    (DISPOSITION, ["docs/x.md"], False, "NA (disposition)"),
+    (DISPOSITION, ["src/core/a.py"], True, "unknown (disposition ticket in a mixed PR that changes src/)"),
+    (DISPOSITION, ["src/core/a.py"], False, pcc.FLAG),
+])
+def test_t3_disposition_is_judged_here_and_migration_check_is_not_called(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, extra: str, changed: list[str], second: bool, expected: str) -> None:
+    make_tree(tmp_path, artifacts=False, extra=extra)
+    if second:
+        make_tree(tmp_path, tid="TCK-B")
+    calls = []
+    monkeypatch.setattr(pcc.dcs, "check_migration_complete", lambda *a, **k: calls.append(a) or ("PASS", ""))
+    lines = [ln for ln in pcc.build(ctx(tmp_path, changed)) if ln.section == "ticket TCK-A"]
+    assert by_label(lines)["2 artifacts migrated"].state == expected
+    assert all(c[0] != "TCK-A" for c in calls)
+
+
+def test_t3_epic_is_na_for_migration_and_floors(tmp_path: Path) -> None:
+    make_tree(tmp_path, tier="epic")
+    lines = pcc.build(ctx(tmp_path, ["tools/x.py"]))
+    assert by_label(lines)["2 artifacts migrated"].state == "NA (epic)"
+    assert any(ln.state == "NA (epic)" and ln.section.startswith("floor (CI") for ln in lines)
+    assert any(ln.state == "NA (epic)" and ln.section.startswith("floor (closer") for ln in lines)
+
+
+# --------------------------------------------------------------------------- T5, T6 floor from CI lanes
+
+
+def test_t5_split_tools_lanes_must_both_pass(tmp_path: Path) -> None:
+    jobs = pcc.parse_jobs(WORKFLOW)
+    good = pcc.floor_from_lanes(ctx(tmp_path, []), jobs, ["tests/tools/"])["tests/tools/"]
+    assert good.state == "ran, passed" and "tools-a-e" in good.detail and "tools-f-z" in good.detail
+    bad = pcc.floor_from_lanes(ctx(tmp_path, [], needs=ok_needs(tools_f_z="failure")), jobs, ["tests/tools/"])
+    assert bad["tests/tools/"].state == pcc.FLAG and "tools-f-z failure" in bad["tests/tools/"].detail
+
+
+def test_t5_partial_not_in_any_lane_and_unmapped_src(tmp_path: Path) -> None:
+    jobs = pcc.parse_jobs(WORKFLOW)
+    floor = pcc.floor_from_lanes(ctx(tmp_path, []), jobs, ["tests/unit/", "tests/nowhere/"])
+    assert floor["tests/unit/"].state == "partial"
+    assert floor["tests/nowhere/"].state == pcc.FLAG and floor["tests/nowhere/"].detail == "not in any PR lane"
+    dirs, unmapped = pcc.expected_dirs(["src/ai/x.py", "tools/y.py", "docs/z.md"])
+    assert dirs == ["tests/tools/"] and unmapped == ["src/ai/x.py"]
+
+
+def fake_api(routes: dict[str, "tuple[int, object]"], calls: list[str] | None = None):
+    def api(path: str) -> "tuple[int, object]":
+        if calls is not None:
+            calls.append(path)
+        for prefix, answer in routes.items():
+            if path.startswith(prefix):
+                return answer
+        return 404, None
+    return api
+
+
+def resync_needs() -> dict:
+    needs = ok_needs(unit_infra="skipped")
+    needs["resync-gate"]["outputs"]["pr_content_unchanged"] = "true"
+    return needs
+
+
+RUNS = "/repos/o/r/actions/workflows/test.yml/runs"
+
+
+@pytest.mark.parametrize("conclusion,expected", [
+    ("success", "skipped (unchanged re-sync; passed on prev12345)"),
+    ("failure", pcc.FLAG),
+    (None, "unknown (unchanged re-sync; no earlier run of this lane found)"),
+])
+def test_t6_resync_walk(tmp_path: Path, conclusion: str | None, expected: str) -> None:
+    jobs = [{"name": "unit-infra", "conclusion": conclusion}] if conclusion else []
+    api = fake_api({RUNS: (200, {"workflow_runs": [{"id": 1, "head_sha": "abc123"}, {"id": 2, "head_sha": "prev123456789"}]}),
+                    "/repos/o/r/actions/runs/2/jobs": (200, {"jobs": jobs})})
+    c = ctx(tmp_path, [], needs=resync_needs(), api=api)
+    job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
+    assert pcc.lane_state(c, job["unit-infra"], job)[0] == expected
+
+
+def test_t6_path_skip_scenario_covered_by_perf_and_unexplained(tmp_path: Path) -> None:
+    job = {j.name: j for j in pcc.parse_jobs(WORKFLOW)}
+    c = ctx(tmp_path, [])
+    assert pcc.lane_state(c, job["perf-cert-arena"], job)[0] == "skipped (no affected path)"
+    needs = ok_needs()
+    needs["changed-files"]["outputs"].update(run_perf_cert_arena="true", run_scenario_lane="true")
+    needs["perf-cert-arena"]["result"] = "success"
+    state = pcc.lane_state(ctx(tmp_path, [], needs=needs), job["scenario-lane"], job)
+    assert state[0] == "skipped (covered by perf-cert-arena: ran, passed)" and state[2]
+    needs = ok_needs(tools_a_e="skipped")
+    assert pcc.lane_state(ctx(tmp_path, [], needs=needs), job["tools-a-e"], job)[:2] == (pcc.FLAG, "skipped, unexplained")
+    assert pcc.lane_state(c, job["simq-grade-drift"], job)[0] == "skipped (not run on pull_request)"
+
+
+def test_t6_one_cancelled_lane_is_that_lanes_flag_and_api_reads_still_happen(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    calls: list[str] = []
+    api = fake_api({"/repos/o/r/pulls?": (200, [])}, calls)
+    lines = pcc.build(ctx(tmp_path, ["tools/x.py"], needs=ok_needs(tools_a_e="cancelled"), api=api))
+    assert by_label(lines)["tools-a-e"].state == pcc.FLAG
+    assert any(c.startswith("/repos/o/r/pulls?") for c in calls)
+
+
+# --------------------------------------------------------------------------- T7 architecture line
+
+
+def arch_lines(root: Path, changed: list[str] = ["src/core/a.py"]) -> list[Line]:  # noqa: B006
+    return [ln for ln in pcc.build(ctx(root, changed)) if ln.section == "architecture verdict"]
+
+
+def test_t7_recorded_n_of_m_never_a_bare_recorded(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    make_tree(tmp_path, tid="TCK-B")
+    write_events(tmp_path, [{"run_id": "TCK-A", "phase": "Architecture-Verify", "agent": "architecture-reviewer",
+                             "status": "ok"}])
+    lines = arch_lines(tmp_path)
+    assert lines[0].state == "recorded 1 of 2 closing tickets"
+    assert by_label(lines)["TCK-A"].state == pcc.RECORDED and by_label(lines)["TCK-B"].state == pcc.MISSING
+    assert "PR comment is not read" in lines[0].detail
+
+
+def test_t7_gate_row_counts_and_runs_map_run_ids(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    make_tree(tmp_path, tid="TCK-B")
+    write_events(tmp_path, [{"run_id": "run-9", "ticket_id": "TCK-B"}], kind="runs")
+    write_events(tmp_path, [{"run_id": "run-9", "phase": "Architecture-Verify", "agent": "architecture-reviewer",
+                             "status": "failed"}])
+    write_events(tmp_path, [{"gate_verdict_id": "gv-1", "ticket_id": "TCK-A", "gate_id": "Architecture-Verify:verdict",
+                             "verdict": "NEEDS_CHANGES", "blocking": False}], kind="gate_verdicts")
+    lines = arch_lines(tmp_path)
+    assert lines[0].state == "recorded 2 of 2 closing tickets"
+    assert "gate NEEDS_CHANGES" in by_label(lines)["TCK-A"].detail
+
+
+def test_t7_self_recorded_and_skipped_rows_do_not_count(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    write_events(tmp_path, [
+        {"run_id": "TCK-A", "phase": "Architecture-Verify", "agent": "claude", "status": "ok"},
+        {"run_id": "TCK-A", "phase": "Architecture-Verify", "agent": "self-review", "status": "ok"},
+        {"run_id": "TCK-A", "phase": "Architecture-Verify", "agent": "architecture-reviewer", "status": "skipped"},
+    ])
+    lines = arch_lines(tmp_path)
+    assert lines[0].state == pcc.MISSING
+    detail = by_label(lines)["TCK-A"].detail
+    assert "self-recorded (not counted): claude ok, self-review ok" in detail and "skipped" not in detail
+
+
+def test_t7_no_src_no_line_and_src_without_ticket_missing(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    assert arch_lines(tmp_path, ["tools/x.py"]) == []
+    (tmp_path / TICKETS / "done" / "TCK-A.md").unlink()
+    lines = arch_lines(tmp_path)
+    assert lines[0].state == pcc.MISSING and "no closing ticket" in lines[0].detail
+
+
+# --------------------------------------------------------------------------- T8 OD-12
+
+
+def od12(root: Path, api) -> Line:
+    make_tree(root)
+    return by_label(pcc.build(ctx(root, [], api=api)))["OD-12 other open PR closes the same ticket"]
+
+
+def test_t8_found_and_none_found(tmp_path: Path) -> None:
+    done = f"{TICKETS.as_posix()}/done/TCK-A.md"
+    pulls = (200, [{"number": 7}, {"number": 8}])
+    found = od12(tmp_path, fake_api({"/repos/o/r/pulls?": pulls,
+                                     "/repos/o/r/pulls/8/files": (200, [{"filename": done, "status": "added"}])}))
+    assert found.state == pcc.FLAG and "#8 also closes TCK-A" in found.detail
+    renamed_inside = [{"filename": done, "status": "renamed", "previous_filename": f"{TICKETS.as_posix()}/done/x/TCK-A.md"}]
+    none = od12(tmp_path, fake_api({"/repos/o/r/pulls?": pulls, "/repos/o/r/pulls/8/files": (200, renamed_inside)}))
+    assert none.state == "none found"
+
+
+@pytest.mark.parametrize("routes,expected", [
+    ({"/repos/o/r/pulls?": (500, None)}, "unknown (pulls API 500)"),
+    ({"/repos/o/r/pulls?": (403, None)}, "unknown (pulls API 403)"),
+    ({"/repos/o/r/pulls?": (200, [{"number": 8}]), "/repos/o/r/pulls/8/files": (429, None)},
+     "unknown (files API 429 on #8)"),
+    ({"/repos/o/r/pulls?": (200, [{"number": n} for n in range(100, 152)])}, "unknown (52 open PRs, over the cap of 50)"),
+])
+def test_t8_any_api_failure_is_unknown_never_none(tmp_path: Path, routes: dict, expected: str) -> None:
+    assert od12(tmp_path, fake_api(routes)).state == expected
+
+
+def test_t8_no_api_is_unknown(tmp_path: Path) -> None:
+    assert od12(tmp_path, None).state == "unknown (no API access)"
+
+
+# --------------------------------------------------------------------------- T9 gate ledger
+
+
+def test_t9_only_closing_tickets_unresolved_rows_count(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    write_events(tmp_path, [
+        {"gate_verdict_id": "gv-other", "ticket_id": "TCK-OTHER", "gate_id": "g", "verdict": "FAIL", "blocking": True},
+        {"gate_verdict_id": "gv-a", "ticket_id": "TCK-A", "gate_id": "g", "verdict": "FAIL", "blocking": True},
+    ], kind="gate_verdicts")
+    line = by_label(pcc.build(ctx(tmp_path, [])))["8 gate verdicts resolved"]
+    assert line.state == pcc.FLAG and "1 unresolved" in line.detail and "TCK-OTHER" not in line.detail
+    write_events(tmp_path, [{"gate_verdict_id": "gv-a", "outcome": "overridden", "kind": "outcome"}], kind="gate_verdicts")
+    rows = pcc.gate_ledger.load_rows(tmp_path / AGENT_MONITORING / "data")
+    view = pcc.gate_ledger.resolved_view(rows)
+    expected = pcc.FLAG if pcc.gate_ledger.unresolved([v for v in view if v.get("ticket_id") == "TCK-A"]) else pcc.PASS
+    assert by_label(pcc.build(ctx(tmp_path, [])))["8 gate verdicts resolved"].state == expected
+
+
+# --------------------------------------------------------------------------- T10 unknown, never pass; exit codes
+
+
+def test_t10_missing_inputs_read_unknown(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    lines = by_label(pcc.build(ctx(tmp_path, ["tools/x.py"], needs=None)))
+    assert lines["NEEDS_JSON"].state == "unknown (missing or malformed)"
+    assert lines["tools-a-e"].state == "unknown (no result)"
+    lines = by_label(pcc.build(Context(root=tmp_path, event="pull_request", changed=None, base_done=None, needs={},
+                                       workflow_text=None)))
+    assert lines["test.yml"].state == "unknown (not readable)"
+    assert lines["changed files"].state == "unknown (diff not readable)"
+
+
+def test_t10_a_lane_missing_from_needs_is_unknown_against_the_parsed_job_list(tmp_path: Path) -> None:
+    needs = ok_needs()
+    del needs["unit-infra"]
+    needs["not-a-job"] = {"result": "failure"}
+    lines = [ln for ln in pcc.build(ctx(tmp_path, [], needs=needs)) if ln.section == "lanes"]
+    assert by_label(lines)["unit-infra"].state == "unknown (no result)"
+    assert [ln.label for ln in lines] == [j.name for j in pcc.parse_jobs(WORKFLOW)]
+    assert "not-a-job" not in {ln.label for ln in lines}
+
+
+def test_t10_a_failed_read_inside_a_condition_is_unknown(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+
+    def boom(*a, **k):
+        raise OSError("disk")
+    monkeypatch.setattr(pcc.dcs, "check_working_log_exactly_one_row", boom)
+    assert by_label(pcc.build(ctx(tmp_path, [])))["3 working_log row"].state == "unknown (read failed: OSError)"
+
+
+def test_t10_exit_zero_with_findings_and_nonzero_on_a_crash(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path, log_rows=0)
+    monkeypatch.setattr(pcc, "context_from_env", lambda root, env: ctx(tmp_path, []))
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert pcc.main(["ci"]) == 0
+    monkeypatch.setattr(pcc, "build", lambda c: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        pcc.main(["ci"])
+
+
+# --------------------------------------------------------------------------- T11 untrusted text
+
+
+def test_t11_ticket_text_cannot_become_a_workflow_command_or_break_the_table(tmp_path: Path) -> None:
+    make_tree(tmp_path, docs_section="- `docs/a.md`: x")
+    hostile = "::error::pwn | `x` <b>\n::set-output name=x::y"
+    text = pcc.render([Line("s", hostile, pcc.FLAG, hostile)])
+    for line in text.splitlines():
+        assert not line.lstrip().startswith("::")
+        if line.startswith("| ") and "pwn" in line:
+            assert line.count("|") == 4 and "`" not in line and "::" not in line
+
+
+# --------------------------------------------------------------------------- T12 workflow shape (the real test.yml)
+
+
+def test_t12_parsed_jobs_cover_every_real_job_but_setup_and_gate() -> None:
+    text = (REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8")
+    names = {j.name for j in pcc.parse_jobs(text)}
+    all_jobs = set(yaml.safe_load(text)["jobs"])
+    assert names == all_jobs - pcc.SETUP_JOBS - {pcc.GATE_JOB}
+    assert "tests/tools" in next(j for j in pcc.parse_jobs(text) if j.name == "tools-f-z").paths
+
+
+def test_t12_a_synthetic_added_job_appears_as_unknown_until_it_has_a_result(tmp_path: Path) -> None:
+    added = WORKFLOW + "  brand-new:\n    runs-on: x\n    steps: [{run: echo}]\n"
+    lines = by_label([ln for ln in pcc.build(ctx(tmp_path, [], workflow=added)) if ln.section == "lanes"])
+    assert lines["brand-new"].state == "unknown (no result)"
+
+
+# --------------------------------------------------------------------------- T13 failed and skipped lanes still report
+
+
+def test_t13_failed_and_skipped_lanes_are_reported_and_exit_is_zero(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                   capsys: pytest.CaptureFixture) -> None:
+    make_tree(tmp_path)
+    needs = ok_needs(tools_a_e="failure", agent_orchestration="skipped", code_health_sarif="failure")
+    monkeypatch.setattr(pcc, "context_from_env", lambda root, env: ctx(tmp_path, ["tools/x.py"], needs=needs))
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    assert pcc.main(["ci"]) == 0
+    lines = by_label(pcc.build(ctx(tmp_path, ["tools/x.py"], needs=needs)))
+    assert lines["tools-a-e"].state == pcc.FLAG
+    assert lines["agent-orchestration"].state == pcc.FLAG and lines["agent-orchestration"].detail == "skipped, unexplained"
+    assert lines["code-health-sarif"].state == "continue-on-error, result not meaningful"
+    assert "tools-a-e" in summary.read_text() and "tools-a-e" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------- T14 other events
+
+
+def test_t14_non_pull_request_event_checks_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_read(*a, **k):
+        raise AssertionError("nothing may be read on a non-PR event")
+    monkeypatch.setattr(pcc, "done_ticket_files", no_read)
+    lines = pcc.build(ctx(tmp_path, [], event="push"))
+    assert [(ln.label, ln.state) for ln in lines] == [("event", "NA (nothing checked on push)")]
+
+
+# --------------------------------------------------------------------------- T16 non-git tree, cwd restored
+
+
+def test_t16_non_git_tree_never_calls_git_and_cwd_is_restored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    tree = make_tree(tmp_path / "tree")
+    trap = tmp_path / "bin"
+    trap.mkdir()
+    marker = tmp_path / "git-was-called"
+    script = trap / "git"
+    script.write_text(f"#!/bin/sh\ntouch {marker}\nexit 1\n", encoding="utf-8")
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    monkeypatch.setenv("PATH", f"{trap}{os.pathsep}{os.environ.get('PATH', '')}")
+    before = os.getcwd()
+    lines = pcc.build(ctx(tree, ["src/core/a.py", "tools/x.py"]))
+    assert os.getcwd() == before
+    assert not marker.exists()
+    assert not [ln for ln in lines if "git" in ln.detail.lower() and ln.state.startswith("unknown")]
+    assert by_label(lines)["1 finalized and frontmatter"].state == pcc.PASS
+
+
+def test_t16_in_tree_restores_cwd_after_an_exception(tmp_path: Path) -> None:
+    before = os.getcwd()
+    with pytest.raises(RuntimeError):
+        with pcc._in_tree(tmp_path):
+            assert Path.cwd() == tmp_path.resolve()
+            raise RuntimeError("check raised")
+    assert os.getcwd() == before
+
+
+def test_t16_a_raising_check_inside_the_tree_restores_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    make_tree(tmp_path)
+    monkeypatch.setattr(pcc.dcs, "check_ticket_finalized", lambda tid: 1 / 0)
+    before = os.getcwd()
+    line = by_label(pcc.build(ctx(tmp_path, [])))["1 finalized and frontmatter"]
+    assert line.state == "unknown (read failed: ZeroDivisionError)" and os.getcwd() == before
+
+
+# --------------------------------------------------------------------------- T17 floor from the closer's run
+
+
+@pytest.mark.parametrize("summary,expected", [
+    ("Result: done. No command here.", "no command recorded"),
+    ("Record: `pytest tests/tools/ -p no:randomly`", "named"),
+    ("Record: `pytest tests/tools/test_a.py tests/tools/test_b.py`", "partial (files only)"),
+    ("Record: `pytest tests/unit/core`", "not named"),
+    ("Record: `python3 -m tools.delivery.ci_lanes --run`", "ci_lanes run claimed"),
+    ("- pytest tests/tools -q (no backticks)", "named"),
+])
+def test_t17_closer_floor_values(summary: str, expected: str) -> None:
+    body = f"## Test Summary\n{summary}\n\n## Files Changed\nx\n"
+    assert pcc.floor_from_closer(body, ["tests/tools/"]) == [("tests/tools/", expected)]
+
+
+def test_t17_closer_floor_is_labelled_self_reported_and_prints_no_summary_text(tmp_path: Path) -> None:
+    secret = "UNIQUE-SUMMARY-PROSE-42"
+    make_tree(tmp_path, test_summary=f"{secret} `pytest tests/tools/`")
+    lines = pcc.build(ctx(tmp_path, ["tools/x.py"]))
+    closer = [ln for ln in lines if ln.section == "floor (closer's run, self-reported)"]
+    assert [(ln.label, ln.state) for ln in closer] == [("TCK-A tests/tools/", "named")]
+    assert secret not in pcc.render(lines)
+
+
+# --------------------------------------------------------------------------- T18 "required" means owner practice
+
+
+def test_t18_the_jobs_own_text_never_says_required_without_owner_practice(tmp_path: Path) -> None:
+    """Scope: text this module writes (its string literals and the rendered header). Evidence quoted from a reused
+    done_checker check (e.g. "required with ## Disposition") is about ticket sections, not checks, and is not scanned."""
+    import ast
+
+    source = ast.parse((REPO / "tools" / "gate_checks" / "post_close_check.py").read_text(encoding="utf-8"))
+    strings = [n.value for n in ast.walk(source) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    docstrings = {ast.get_docstring(n) for n in ast.walk(source)
+                  if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and ast.get_docstring(n)}
+    offending = [x for x in strings if "required" in x.lower() and "owner practice" not in x and x.strip() not in
+                 {d.strip() for d in docstrings}]
+    assert offending == []
+    make_tree(tmp_path)
+    header = [ln for ln in pcc.render(pcc.build(ctx(tmp_path, []))).splitlines() if "required" in ln.lower()]
+    assert header and all("owner practice" in ln for ln in header)
+
+
+def test_line_shape_is_a_dataclass_of_strings() -> None:
+    assert Line("s", "l", "pass").detail == "" and Job("j", "", set()).paths == set()

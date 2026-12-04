@@ -1,0 +1,745 @@
+#!/usr/bin/env python3
+"""Report-only post-close check for a PR (TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB).
+
+What it reports, per PR: the §28 close conditions for every ticket the PR closes, the test-scope floor read two
+ways (from the CI lanes, and from the closer's recorded run), the architecture-verdict line for a PR that changes
+`src/`, the governing paths it touches, and whether another open PR closes the same ticket (OD-12).
+
+Rules it keeps:
+- Report-only. Exit 0 whatever it finds; only an unhandled error exits non-zero, so a crash shows as a red job.
+- Every line has one state: pass, flag, missing, recorded, skipped (<reason>), NA (<reason>), unknown (<reason>).
+  A failed read (git, API, a missing lane result, a malformed input) is `unknown`, never `pass`.
+- `done_checker_static` is reused, never edited. Its functions read cwd-relative paths (`agent-working/...`) or
+  take explicit paths; this module passes explicit paths where a function takes them and runs the rest inside
+  `_in_tree(root)`. It never calls `_disposition_migration_result` or `_git_touched_paths`: a `## Disposition`
+  ticket is judged here from the PR diff, and `check_migration_complete` is called only for the others.
+- Ticket text is never printed raw (`_safe`): only ids, enum values and one-line evidence with markdown and
+  workflow-command syntax neutralised.
+
+CLI (CI): `python3 -m tools.gate_checks.post_close_check ci`. Inputs come from the environment only:
+NEEDS_JSON, EVENT_NAME, BASE_SHA, HEAD_SHA, HEAD_REF, PR_NUMBER, GITHUB_REPOSITORY, GITHUB_TOKEN,
+GITHUB_STEP_SUMMARY (optional; stdout always gets the report).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Iterator
+
+import yaml
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+for _p in (str(_REPO_ROOT), str(_REPO_ROOT / "tools"), str(_REPO_ROOT / "tools" / "agent-monitoring")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import gate_ledger  # noqa: E402
+from monitoring_shard_paths import shard_paths  # noqa: E402
+
+from tools.agent_working_paths import (  # noqa: E402
+    AGENT_MONITORING,
+    STAGING_ARTIFACTS,
+    STORED_ARTIFACTS,
+    TICKETS,
+    posix,
+)
+from tools.gate_checks import done_checker_static as dcs  # noqa: E402
+from tools.gate_checks.ci_workflow_test_coverage import parse_job_pytest_paths  # noqa: E402
+from tools.gate_checks.test_scope_coverage_static import (  # noqa: E402
+    _directory_is_covered,
+    expected_test_dirs_for,
+)
+from tools.sessions.classify import is_governing_path  # noqa: E402
+
+PASS, FLAG, MISSING, RECORDED = "pass", "flag", "missing", "recorded"
+ACCEPTED_SKIP = "skipped (accepted reason)"
+WORKFLOW_REL = Path(".github/workflows/test.yml")
+GATE_JOB = "close-check"
+SETUP_JOBS = frozenset({"changed-files", "resync-gate"})
+LAYER2_LANES = ("tools-a-e", "tools-f-z", "agent-orchestration")
+LAYER2_PREFIXES = ("tools/", ".claude/workflows/", ".claude/agents/")
+ADVISORY_JOBS = {"code-health-sarif": "continue-on-error, result not meaningful"}
+ARCH_PHASE, ARCH_AGENT, ARCH_GATE_ID = "Architecture-Verify", "architecture-reviewer", "Architecture-Verify:verdict"
+OD12_MAX_PRS, OD12_FILES_LIMIT, RESYNC_WALK = 50, 3000, 10
+CONDITION_6 = "off until TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS"
+HEADER = ("Report-only: nothing here fails the PR. Required checks are required by owner practice while M1 is "
+          "deferred, not by this job. This code and its path list come from the PR itself (§28a residual).")
+_TICKET_NAME = re.compile(r"^TCK-[A-Z0-9-]+\.md$")
+_CMD_SPAN = re.compile(r"`([^`]*(?:pytest|ci_lanes)[^`]*)`")
+
+Api = Callable[[str], "tuple[int, object]"]
+
+
+@dataclass
+class Line:
+    """One report row: its section, what it is about, its state and a one-line detail."""
+
+    section: str
+    label: str
+    state: str
+    detail: str = ""
+
+
+@dataclass
+class Context:
+    """Everything one run reads. Built by `context_from_env` in CI; tests build it directly."""
+
+    root: Path
+    event: str
+    changed: list[str] | None  # None: the diff could not be read
+    base_done: set[str] | None  # ticket file names under done/ at the merge-base; None: unreadable
+    needs: dict | None  # parsed NEEDS_JSON; None: missing or malformed
+    workflow_text: str | None
+    head_sha: str = ""
+    head_ref: str = ""
+    pr_number: int | None = None
+    repo: str = ""
+    api: Api | None = None
+    notes: list[str] = field(default_factory=list)
+    closing: list[str] = field(default_factory=list)  # set by build()
+
+
+# --------------------------------------------------------------------------- text safety
+
+
+def _safe(text: object, limit: int = 160) -> str:
+    """One line, no markdown table or code syntax, no workflow command. Never the raw ticket text."""
+    s = " ".join(str(text).split())
+    s = s.replace("::", ": :").replace("`", "'").replace("|", "/").replace("<", "(").replace(">", ")")
+    return s if len(s) <= limit else s[: limit - 1] + "…"
+
+
+# --------------------------------------------------------------------------- tree root
+
+
+@contextmanager
+def _in_tree(root: Path) -> Iterator[None]:
+    """Run reused checks that read cwd-relative paths against `root`; cwd is restored even when a check raises."""
+    before = os.getcwd()
+    os.chdir(root)
+    try:
+        yield
+    finally:
+        os.chdir(before)
+
+
+def _guard(fn: Callable[[], "tuple[str, str]"]) -> "tuple[str, str]":
+    """Map a done_checker (status, evidence) to this module's states; any exception is `unknown`."""
+    try:
+        status, evidence = fn()
+    except Exception as exc:  # noqa: BLE001 -- a failed read is reported, never a pass
+        return f"unknown (read failed: {type(exc).__name__})", _safe(exc)
+    state = {"PASS": PASS, "FAIL": FLAG}.get(status)
+    if state is None:
+        state = f"NA ({_safe(evidence, 60)})" if status == "NA" else f"unknown (status {status})"
+    return state, _safe(evidence)
+
+
+# --------------------------------------------------------------------------- tickets the PR closes
+
+
+def done_ticket_files(root: Path) -> dict[str, Path]:
+    """Ticket id -> repo-relative path for every `TCK-*.md` under done/ (any depth) in the tree."""
+    done = root / TICKETS / "done"
+    out: dict[str, Path] = {}
+    if done.is_dir():
+        for p in sorted(done.rglob("TCK-*.md")):
+            if _TICKET_NAME.match(p.name):
+                out.setdefault(p.stem, p.relative_to(root))
+    return out
+
+
+def closed_tickets(head_done: dict[str, Path], base_done: set[str]) -> list[str]:
+    """A ticket is closed by the PR when its file name is under done/ at head and under done/ nowhere at base."""
+    return sorted(t for t in head_done if f"{t}.md" not in base_done)
+
+
+def _ticket_body(root: Path, rel: Path) -> str:
+    return dcs._strip_frontmatter((root / rel).read_text(encoding="utf-8"))
+
+
+def _tier(body: str) -> str:
+    value = dcs.parse_body_section(body, "Tier").strip().split()
+    return value[0].lower() if value else ""
+
+
+# --------------------------------------------------------------------------- §28 conditions
+
+
+def ticket_conditions(ctx: Context, tid: str, rel: Path, changed: list[str]) -> list[Line]:
+    """Conditions 1-5 and 8 for one closing ticket (7 is PR-wide; 6 is off)."""
+    root, sec = ctx.root, f"ticket {tid}"
+    try:
+        body = _ticket_body(root, rel)
+    except OSError as exc:
+        return [Line(sec, "ticket file", f"unknown (read failed: {type(exc).__name__})")]
+    tier = _tier(body)
+    out: list[Line] = []
+
+    def finalized() -> "tuple[str, str]":
+        with _in_tree(root):
+            first = dcs.check_ticket_finalized(tid)
+            if first[0] != "PASS":
+                return first
+            second = dcs.check_frontmatter_valid(tid, tier, ticket_path=rel, staging_dir=STORED_ARTIFACTS / tid)
+            return first if second[0] == "NA" else second
+
+    out.append(Line(sec, "1 finalized and frontmatter", *_guard(finalized)))
+    out.append(_condition_2(ctx, tid, body, tier, changed))
+    out.append(Line(sec, "3 working_log row", *_guard(lambda: dcs.check_working_log_exactly_one_row(
+        tid, csv_path=root / TICKETS / "working_log.csv", data_root=root / AGENT_MONITORING / "data"))))
+    out.append(Line(sec, "4 tier and priority", *_guard(lambda: dcs.check_ticket_field_values_valid(
+        tid, ticket_path=root / rel))))
+    out.append(_docs_forward(root, tid, tier, changed, sec))
+    out.append(Line(sec, "6 closure record", CONDITION_6))
+    return out
+
+
+def _disposition(body: str) -> "tuple[str, str] | None":
+    """None when the ticket has no `## Disposition` section; else check_disposition_fields' (status, evidence)."""
+    status, evidence = dcs.check_disposition_fields(body)
+    return None if status == "NA" else (status, evidence)
+
+
+def _condition_2(ctx: Context, tid: str, body: str, tier: str, changed: list[str]) -> Line:
+    sec, label = f"ticket {tid}", "2 artifacts migrated"
+    try:
+        disposition = _disposition(body)
+    except Exception as exc:  # noqa: BLE001
+        return Line(sec, label, f"unknown (read failed: {type(exc).__name__})")
+    if disposition is not None:
+        if disposition[0] != "PASS":
+            return Line(sec, label, FLAG, f"disposition fields invalid: {_safe(disposition[1])}")
+        src = [p for p in changed if p.startswith("src/")]
+        if not src:
+            return Line(sec, label, "NA (disposition)")
+        if len(ctx.closing) > 1:
+            return Line(sec, label, "unknown (disposition ticket in a mixed PR that changes src/)")
+        return Line(sec, label, FLAG, f"disposition closure but the PR changes src/: {', '.join(src[:5])}")
+    if tier == "epic":
+        return Line(sec, label, "NA (epic)")
+    root = ctx.root
+    return Line(sec, label, *_guard(lambda: dcs.check_migration_complete(
+        tid, tier, staging_dir=root / STAGING_ARTIFACTS / tid, stored_dir=root / STORED_ARTIFACTS / tid)))
+
+
+def _docs_forward(root: Path, tid: str, tier: str, changed: list[str], sec: str) -> Line:
+    """Condition 5, forward half: every doc investigation.md requires is changed by this PR."""
+    label = "5 docs declared were updated"
+    if tier in ("hotfix", "epic"):
+        return Line(sec, label, f"NA ({tier}: no investigation.md)")
+    path = root / STORED_ARTIFACTS / tid / "investigation.md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return Line(sec, label, FLAG, f"{posix(STORED_ARTIFACTS / tid / 'investigation.md')} not readable")
+    section = dcs._extract_section_text(text, "Docs Requiring Update")
+    required = dcs._parse_docs_to_update(section)
+    if not required and not dcs._parse_resolved_not_applicable_docs(section) and not dcs._is_none_section(section):
+        return Line(sec, label, FLAG, "Docs Requiring Update is not empty but names no docs/ path")
+    missing = [d for d in required if not dcs._path_touched(d, set(changed))]
+    if missing:
+        return Line(sec, label, FLAG, "not changed by this PR: " + ", ".join(_safe(m, 80) for m in missing[:5]))
+    return Line(sec, label, PASS, f"{len(required)} declared doc(s) changed")
+
+
+def docs_reverse(root: Path, closing: dict[str, Path], changed: list[str]) -> Line:
+    """Condition 5, reverse half, PR-wide: every changed docs/ path is declared by some closing ticket."""
+    touched = {p for p in changed if p.startswith("docs/")} - dcs._GENERATED_DOCS_EXCLUDED_FROM_REVERSE_CHECK
+    if not touched:
+        return Line("PR", "5 changed docs are declared", PASS, "no docs/ path changed")
+    declared: set[str] = set()
+    for rel in closing.values():
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except OSError:
+            return Line("PR", "5 changed docs are declared", "unknown (a closing ticket is not readable)")
+        declared |= dcs._prose_docs_paths(dcs._extract_section_text(text, "Files Changed"))
+        declared |= dcs._prose_docs_paths(dcs._extract_section_text(text, "Related Docs"))
+    uncovered = dcs._touched_docs_paths_uncovered(touched, declared)
+    if uncovered:
+        return Line("PR", "5 changed docs are declared", FLAG,
+                    "no closing ticket declares: " + ", ".join(_safe(u, 80) for u in uncovered[:5]))
+    return Line("PR", "5 changed docs are declared", PASS, f"{len(touched)} changed doc(s) declared")
+
+
+def ledger_line(root: Path, ids: list[str]) -> Line:
+    """Condition 8: blocking gate verdicts on the closing tickets with no explicit or derived outcome."""
+    try:
+        view = gate_ledger.resolved_view(gate_ledger.load_rows(root / AGENT_MONITORING / "data"))
+    except Exception as exc:  # noqa: BLE001
+        return Line("PR", "8 gate verdicts resolved", f"unknown (read failed: {type(exc).__name__})")
+    open_rows = [v for v in gate_ledger.unresolved(view) if v.get("ticket_id") in set(ids)]
+    if open_rows:
+        cells = [f"{_safe(v.get('ticket_id'), 70)} {_safe(v.get('gate_id'), 60)} {_safe(v.get('verdict'), 20)}"
+                 for v in open_rows[:5]]
+        return Line("PR", "8 gate verdicts resolved", FLAG, f"{len(open_rows)} unresolved: " + "; ".join(cells))
+    return Line("PR", "8 gate verdicts resolved", PASS, "no unresolved blocking verdict on the closing tickets")
+
+
+# --------------------------------------------------------------------------- lanes and the floors
+
+
+@dataclass
+class Job:
+    """One test.yml job: its `if:` text and the tests/ paths its pytest steps name."""
+
+    name: str
+    if_expr: str
+    paths: set[str]
+
+
+def parse_jobs(workflow_text: str) -> list[Job]:
+    """Every job in test.yml except the setup jobs and this gate job, with its `if:` text and pytest paths."""
+    data = yaml.safe_load(workflow_text)
+    paths = parse_job_pytest_paths(workflow_text)
+    return [Job(n, str(j.get("if", "") or ""), set(paths.get(n, set())))
+            for n, j in (data.get("jobs") or {}).items() if n not in SETUP_JOBS and n != GATE_JOB]
+
+
+def _output(needs: dict, job: str, key: str) -> str:
+    return str(((needs.get(job) or {}).get("outputs") or {}).get(key, ""))
+
+
+def lane_state(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, str, bool]":
+    """(state, detail, accepted) for one job's result. `accepted` means ran and passed, or skipped for a known reason."""
+    if job.name in ADVISORY_JOBS:
+        return ADVISORY_JOBS[job.name], "", True
+    entry = (ctx.needs or {}).get(job.name)
+    if not isinstance(entry, dict) or "result" not in entry:
+        return "unknown (no result)", "", False
+    result = entry["result"]
+    if result == "success":
+        return "ran, passed", "", True
+    if result in ("failure", "cancelled"):
+        return FLAG, f"{job.name} {result}", False
+    if result != "skipped":
+        return f"unknown (result {_safe(result, 20)})", "", False
+    return _skip_reason(ctx, job, jobs)
+
+
+def _skip_reason(ctx: Context, job: Job, jobs: dict[str, Job]) -> "tuple[str, str, bool]":
+    """Why a lane was skipped, in order: unchanged re-sync, covered by perf, no affected path, event-limited."""
+    needs = ctx.needs or {}
+    if "resync-gate" in job.if_expr and _output(needs, "resync-gate", "pr_content_unchanged") == "true":
+        return _resync_walk(ctx, job.name)
+    if job.name == "scenario-lane" and _output(needs, "changed-files", "run_perf_cert_arena") == "true":
+        perf = jobs.get("perf-cert-arena")
+        if perf is None:
+            return "unknown (perf-cert-arena not in test.yml)", "", False
+        state, detail, ok = lane_state(ctx, perf, jobs)
+        return f"skipped (covered by perf-cert-arena: {state})", detail, ok
+    flags = re.findall(r"needs\.changed-files\.outputs\.(\w+)", job.if_expr)
+    if flags and not any(_output(needs, "changed-files", f) == "true" for f in flags):
+        return "skipped (no affected path)", "", True
+    if "needs." not in job.if_expr and ("github.event_name" in job.if_expr or "github.ref" in job.if_expr):
+        return f"skipped (not run on {ctx.event})", "", True
+    return FLAG, "skipped, unexplained", False
+
+
+def _resync_walk(ctx: Context, job_name: str) -> "tuple[str, str, bool]":
+    """An unchanged re-sync skipped the lane: find the newest earlier run of this branch where it passed."""
+    if ctx.api is None or not ctx.repo or not ctx.head_ref:
+        return "unknown (unchanged re-sync; earlier runs not readable)", "", False
+    status, runs = ctx.api(f"/repos/{ctx.repo}/actions/workflows/test.yml/runs?branch={ctx.head_ref}"
+                           f"&event=pull_request&per_page={RESYNC_WALK}")
+    if status != 200 or not isinstance(runs, dict):
+        return "unknown (unchanged re-sync; runs API failed)", "", False
+    for run in (runs.get("workflow_runs") or [])[:RESYNC_WALK]:
+        if run.get("head_sha") == ctx.head_sha:
+            continue
+        status, jobs = ctx.api(f"/repos/{ctx.repo}/actions/runs/{run.get('id')}/jobs?filter=latest&per_page=100")
+        if status != 200 or not isinstance(jobs, dict):
+            return "unknown (unchanged re-sync; jobs API failed)", "", False
+        match = [j for j in jobs.get("jobs") or [] if j.get("name") == job_name]
+        if not match:
+            continue
+        sha = str(run.get("head_sha", ""))[:9]
+        if match[0].get("conclusion") == "success":
+            return f"skipped (unchanged re-sync; passed on {sha})", "", True
+        return FLAG, f"unchanged re-sync; last run on {sha} concluded {_safe(match[0].get('conclusion'), 20)}", False
+    return "unknown (unchanged re-sync; no earlier run of this lane found)", "", False
+
+
+def expected_dirs(changed: list[str]) -> "tuple[list[str], list[str]]":
+    """(expected test directories, changed src/ files with no mapping)."""
+    dirs = sorted({d for p in changed if (d := expected_test_dirs_for(p))})
+    unmapped = sorted(p for p in changed if p.startswith("src/") and expected_test_dirs_for(p) is None)
+    return dirs, unmapped
+
+
+def floor_from_lanes(ctx: Context, jobs: list[Job], dirs: list[str]) -> dict[str, Line]:
+    """2a: per expected directory, the result of every PR lane that covers it whole (all must be accepted)."""
+    by_name = {j.name: j for j in jobs}
+    out: dict[str, Line] = {}
+    for d in dirs:
+        bare = d.rstrip("/")
+        covering = [j for j in jobs if any(t == bare or bare.startswith(t + "/") or t == "tests" for t in j.paths)]
+        partial = [j for j in jobs if any(t.startswith(bare + "/") for t in j.paths)]
+        if not covering:
+            state = "partial" if partial else FLAG
+            detail = ("lanes name only files or subdirectories: " + ", ".join(j.name for j in partial)) if partial \
+                else "not in any PR lane"
+            out[d] = Line("floor (CI lanes)", d, state, detail)
+            continue
+        results = [(j.name, *lane_state(ctx, j, by_name)) for j in covering]
+        bad = [r for r in results if not r[3]]
+        if not bad:
+            if all(r[1] == "ran, passed" for r in results):
+                out[d] = Line("floor (CI lanes)", d, "ran, passed", ", ".join(r[0] for r in results))
+            else:
+                out[d] = Line("floor (CI lanes)", d, ACCEPTED_SKIP, "; ".join(f"{n}: {s}" for n, s, _, _ in results))
+            continue
+        unknown = [r for r in bad if r[1].startswith("unknown")]
+        state = FLAG if len(unknown) < len(bad) else "unknown (a covering lane has no usable result)"
+        out[d] = Line("floor (CI lanes)", d, state, "; ".join(f"{n}: {s}{' ' + x if x else ''}" for n, s, x, _ in bad))
+    return out
+
+
+def summary_commands(body: str) -> list[str]:
+    """Run commands recorded in a Test Summary: backticked spans naming pytest or ci_lanes, else such bare lines."""
+    text = dcs._extract_section_text(body, "Test Summary")
+    commands = _CMD_SPAN.findall(text)
+    if not commands:
+        commands = [ln.strip(" -*") for ln in text.splitlines() if re.search(r"\bpytest\s|tools\.delivery\.ci_lanes", ln)]
+    return [c.strip() for c in commands if c.strip()]
+
+
+def floor_from_closer(body: str, dirs: list[str]) -> list["tuple[str, str]"]:
+    """2b (self-reported): per expected directory, what the ticket's Test Summary says was run."""
+    commands = summary_commands(body)
+    ci_lanes = any("tools.delivery.ci_lanes" in c or "tools/delivery/ci_lanes.py" in c for c in commands)
+    out = []
+    for d in dirs:
+        bare = d.rstrip("/")
+        if not commands:
+            out.append((d, "no command recorded"))
+        elif any(_directory_is_covered(d, c) for c in commands):
+            out.append((d, "named"))
+        elif any(re.search(r"(?:^|\s)" + re.escape(bare) + r"/\S", c) for c in commands):
+            out.append((d, "partial (files only)"))
+        elif ci_lanes:
+            out.append((d, "ci_lanes run claimed"))
+        else:
+            out.append((d, "not named"))
+    return out
+
+
+# --------------------------------------------------------------------------- architecture verdict
+
+
+def _jsonl(paths: list[Path]) -> list[dict]:
+    rows = []
+    for p in paths:
+        for line in p.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict):
+                rows.append(row)
+    return rows
+
+
+def arch_records(root: Path, ids: list[str]) -> "tuple[dict[str, list[str]], dict[str, list[str]]]":
+    """(counted records, self-recorded rows) per closing ticket id. Raises OSError on an unreadable shard."""
+    data = root / AGENT_MONITORING / "data"
+    run_ticket = {r.get("run_id"): r.get("ticket_id") for r in _jsonl(shard_paths(data, "runs")) if r.get("run_id")}
+    wanted = set(ids)
+    counted: dict[str, list[str]] = {t: [] for t in ids}
+    selfrec: dict[str, list[str]] = {t: [] for t in ids}
+    for r in _jsonl(shard_paths(data, "events")):
+        if r.get("phase") != ARCH_PHASE or r.get("status") not in ("ok", "failed"):
+            continue
+        tid = r.get("ticket_id") or run_ticket.get(r.get("run_id")) or r.get("run_id")
+        if tid not in wanted:
+            continue
+        if r.get("agent") == ARCH_AGENT:
+            counted[tid].append(f"{ARCH_AGENT} {r.get('status')}")
+        else:
+            selfrec[tid].append(f"{_safe(r.get('agent'), 40)} {r.get('status')}")
+    for v in gate_ledger.load_rows(data):
+        if v.get("gate_id") == ARCH_GATE_ID and v.get("ticket_id") in wanted and v.get("verdict"):
+            counted[v["ticket_id"]].append(f"gate {_safe(v.get('verdict'), 20)}")
+    return counted, selfrec
+
+
+def arch_line(root: Path, ids: list[str], changed: list[str]) -> list[Line]:
+    """The architecture-verdict lines for a PR that changes src/: `recorded n of m`, never a bare `recorded`."""
+    if not any(p.startswith("src/") for p in changed):
+        return []
+    sec, label = "architecture verdict", "src/ changed"
+    note = "self-reported, not bound to the head SHA; a review in a PR comment is not read"
+    if not ids:
+        return [Line(sec, label, MISSING, f"no closing ticket; {note}")]
+    try:
+        counted, selfrec = arch_records(root, ids)
+    except (OSError, ValueError) as exc:
+        return [Line(sec, label, f"unknown (read failed: {type(exc).__name__})")]
+    have = [t for t in ids if counted[t]]
+    lines = [Line(sec, label, f"{RECORDED} {len(have)} of {len(ids)} closing tickets" if have else MISSING, note)]
+    for t in ids:
+        if counted[t]:
+            lines.append(Line(sec, t, RECORDED, ", ".join(counted[t][:3])))
+        else:
+            extra = f"; self-recorded (not counted): {', '.join(selfrec[t][:3])}" if selfrec[t] else ""
+            lines.append(Line(sec, t, MISSING, f"no {ARCH_AGENT} record{extra}"))
+    return lines
+
+
+# --------------------------------------------------------------------------- OD-12
+
+
+def _paged(api: Api, path: str) -> "tuple[list, int]":
+    """Every item of a paged list endpoint, or ([], status) on the first failed page (status 200 means success)."""
+    items: list = []
+    page = 1
+    while True:
+        status, body = api(f"{path}&per_page=100&page={page}")
+        if status != 200 or not isinstance(body, list):
+            return [], status or -1
+        items += body
+        if len(body) < 100:
+            return items, 200
+        page += 1
+
+
+def _closes_in(files: list, wanted: dict[str, str]) -> list[str]:
+    """Ticket ids another PR's file list closes: added under done/, or renamed into done/ from outside it."""
+    done = posix(TICKETS / "done") + "/"
+    out = []
+    for f in files:
+        path = str(f.get("filename", ""))
+        moved_in = f.get("status") == "renamed" and not str(f.get("previous_filename", "")).startswith(done)
+        if path.startswith(done) and Path(path).name in wanted and (f.get("status") == "added" or moved_in):
+            out.append(wanted[Path(path).name])
+    return out
+
+
+def od12_line(ctx: Context, ids: list[str]) -> Line:
+    """Another open PR that also closes one of these tickets, by file name under done/."""
+    sec, label = "PR", "OD-12 other open PR closes the same ticket"
+    if not ids:
+        return Line(sec, label, "NA (no ticket closed)")
+    if ctx.api is None or not ctx.repo:
+        return Line(sec, label, "unknown (no API access)")
+    prs, status = _paged(ctx.api, f"/repos/{ctx.repo}/pulls?state=open")
+    if status != 200:
+        return Line(sec, label, f"unknown (pulls API {status})")
+    others = [pr for pr in prs if pr.get("number") != ctx.pr_number]
+    if len(others) > OD12_MAX_PRS:
+        return Line(sec, label, f"unknown ({len(others)} open PRs, over the cap of {OD12_MAX_PRS})")
+    wanted, hits = {f"{t}.md": t for t in ids}, []
+    for pr in others:
+        files, status = _paged(ctx.api, f"/repos/{ctx.repo}/pulls/{pr.get('number')}/files?")
+        if status != 200:
+            return Line(sec, label, f"unknown (files API {status} on #{pr.get('number')})")
+        if len(files) >= OD12_FILES_LIMIT:
+            return Line(sec, label, f"unknown (#{pr.get('number')} is at the files endpoint limit)")
+        hits += [f"#{pr.get('number')} also closes {t}" for t in _closes_in(files, wanted)]
+    limit = "file names only; unpushed closures are not seen"
+    if hits:
+        return Line(sec, label, FLAG, "; ".join(hits[:5]) + f" ({limit})")
+    return Line(sec, label, "none found", limit)
+
+
+# --------------------------------------------------------------------------- the report
+
+
+def _lane_lines(ctx: Context) -> "tuple[list[Line], list[Job] | None]":
+    """Header lines for test.yml and NEEDS_JSON, then one line per job result."""
+    lines: list[Line] = []
+    jobs: list[Job] | None = None
+    if ctx.workflow_text is None:
+        lines.append(Line("run", "test.yml", "unknown (not readable)"))
+    else:
+        try:
+            jobs = parse_jobs(ctx.workflow_text)
+        except (yaml.YAMLError, AttributeError, TypeError) as exc:
+            lines.append(Line("run", "test.yml", f"unknown (parse failed: {type(exc).__name__})"))
+    if ctx.needs is None:
+        lines.append(Line("run", "NEEDS_JSON", "unknown (missing or malformed)"))
+    if jobs is not None:
+        by_name = {j.name: j for j in jobs}
+        lines += [Line("lanes", j.name, *lane_state(ctx, j, by_name)[:2]) for j in jobs]
+    return lines, jobs
+
+
+def _closing_lines(ctx: Context, changed: list[str]) -> "tuple[list[Line], dict[str, str]]":
+    """Which tickets the PR closes, their conditions, and the PR-wide conditions 5 (reverse) and 8."""
+    head_done = done_ticket_files(ctx.root)
+    if ctx.base_done is None:
+        return [Line("PR", "closing tickets", "unknown (base tree not readable)")], {}
+    ids = closed_tickets(head_done, ctx.base_done)
+    ctx.closing = ids
+    lines = [Line("PR", "closing tickets", "info", ", ".join(ids) if ids else "no ticket closed")]
+    bodies: dict[str, str] = {}
+    for t in ids:
+        lines += ticket_conditions(ctx, t, head_done[t], changed)
+        try:
+            bodies[t] = _ticket_body(ctx.root, head_done[t])
+        except OSError:
+            bodies[t] = ""
+    if ids:
+        lines.append(docs_reverse(ctx.root, {t: head_done[t] for t in ids}, changed))
+        lines.append(ledger_line(ctx.root, ids))
+    return lines, bodies
+
+
+def _lane_floor_lines(ctx: Context, jobs: list[Job], dirs: list[str], changed: list[str]) -> list[Line]:
+    """2a per directory, condition 7 for src/, and layer 2 when tools or agent definitions change."""
+    by_name = {j.name: j for j in jobs}
+    floor = floor_from_lanes(ctx, jobs, dirs)
+    lines = list(floor.values())
+    src_dirs = sorted({d for p in changed if p.startswith("src/") and (d := expected_test_dirs_for(p))})
+    if src_dirs:
+        bad = [d for d in src_dirs if floor[d].state not in ("ran, passed", ACCEPTED_SKIP)]
+        lines.append(Line("PR", "7 src/ test directories ran", FLAG if bad else PASS,
+                          ("not passed: " + ", ".join(bad)) if bad else f"{len(src_dirs)} directories"))
+    else:
+        lines.append(Line("PR", "7 src/ test directories ran", "NA (no mapped src/ change)"))
+    if any(p.startswith(LAYER2_PREFIXES) for p in changed):
+        for name in LAYER2_LANES:
+            job = by_name.get(name)
+            state, detail, _ = lane_state(ctx, job, by_name) if job else ("unknown (not in test.yml)", "", False)
+            lines.append(Line("layer 2", name, state, detail))
+    return lines
+
+
+def _closer_floor_lines(bodies: dict[str, str], dirs: list[str]) -> list[Line]:
+    sec = "floor (closer's run, self-reported)"
+    lines = []
+    for t, body in bodies.items():
+        if _tier(body) == "epic":
+            lines.append(Line(sec, t, "NA (epic)"))
+        else:
+            lines += [Line(sec, f"{t} {d}", value) for d, value in floor_from_closer(body, dirs)]
+    return lines
+
+
+def build(ctx: Context) -> list[Line]:
+    """Every line of the report. Pure apart from the reads `ctx` names; never raises on a failed read."""
+    if ctx.event != "pull_request":
+        return [Line("run", "event", f"NA (nothing checked on {ctx.event})")]
+    lines = [Line("run", "head", "info", _safe(ctx.head_sha, 40))] + [Line("run", "note", "info", n) for n in ctx.notes]
+    lane_lines, jobs = _lane_lines(ctx)
+    lines += lane_lines
+    if ctx.changed is None:
+        return [*lines, Line("PR", "changed files", "unknown (diff not readable)")]
+    changed = ctx.changed
+    gov = sorted(p for p in changed if is_governing_path(p))
+    lines.append(Line("PR", "governing paths", "info", ", ".join(gov) if gov else "none"))
+    closing_lines, bodies = _closing_lines(ctx, changed)
+    lines += closing_lines
+    ids = list(bodies)
+    dirs, unmapped = expected_dirs(changed)
+    if ids and all(_tier(b) == "epic" for b in bodies.values()):
+        lines.append(Line("floor (CI lanes)", "all", "NA (epic)"))
+    elif jobs is not None:
+        lines += _lane_floor_lines(ctx, jobs, dirs, changed)
+    if unmapped:
+        lines.append(Line("floor (CI lanes)", "unmapped src/", "info",
+                          f"{len(unmapped)} changed src/ file(s) map to no test directory: {', '.join(unmapped[:5])}"))
+    lines.append(Line("floor (CI lanes)", "limits", "info",
+                      "lanes deselect slow and extra_slow; CI results are PR-wide, shared by every closing ticket"))
+    lines += _closer_floor_lines(bodies, dirs)
+    lines += arch_line(ctx.root, ids, changed)
+    lines.append(od12_line(ctx, ids))
+    return lines
+
+
+def render(lines: list[Line]) -> str:
+    """Markdown tables per section, under the report-only header."""
+    out = ["## Close check (report-only)", "", HEADER, ""]
+    section = None
+    for ln in lines:
+        if ln.section != section:
+            section = ln.section
+            out += ["", f"### {section}", "", "| item | state | detail |", "|---|---|---|"]
+        out.append(f"| {_safe(ln.label, 120)} | {_safe(ln.state, 120)} | {_safe(ln.detail, 200)} |")
+    return "\n".join(out) + "\n"
+
+
+# --------------------------------------------------------------------------- CI inputs
+
+
+def _git(root: Path, *args: str) -> str | None:
+    try:
+        res = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, check=False, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return res.stdout if res.returncode == 0 else None
+
+
+def github_api(token: str) -> Api:
+    """A GET-only REST caller: (status, parsed JSON); status 0 on a network or decode error."""
+    def call(path: str) -> "tuple[int, object]":
+        req = urllib.request.Request(f"https://api.github.com{path}", headers={
+            "Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}",
+            "X-GitHub-Api-Version": "2022-11-28"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 -- fixed https host
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            return exc.code, None
+        except (urllib.error.URLError, OSError, ValueError):
+            return 0, None
+    return call
+
+
+def context_from_env(root: Path, env: "dict[str, str]") -> Context:
+    """The CI inputs: env values, the checked-out test.yml, and git reads for the diff and the base done/ list."""
+    event = env.get("EVENT_NAME", "")
+    base, head = env.get("BASE_SHA", ""), env.get("HEAD_SHA", "")
+    try:
+        needs = json.loads(env["NEEDS_JSON"])
+        needs = needs if isinstance(needs, dict) else None
+    except (KeyError, ValueError):
+        needs = None
+    try:
+        workflow_text: str | None = (root / WORKFLOW_REL).read_text(encoding="utf-8")
+    except OSError:
+        workflow_text = None
+    changed: list[str] | None = None
+    base_done: set[str] | None = None
+    if event == "pull_request" and base and head:
+        merge_base = (_git(root, "merge-base", base, head) or "").strip()
+        if merge_base:
+            diff = _git(root, "diff", "--name-only", f"{merge_base}...{head}")
+            changed = [p for p in diff.splitlines() if p] if diff is not None else None
+            listing = _git(root, "ls-tree", "-r", "--name-only", merge_base, "--", posix(TICKETS / "done"))
+            base_done = {Path(p).name for p in listing.splitlines() if p} if listing is not None else None
+    pr = env.get("PR_NUMBER", "")
+    token = env.get("GITHUB_TOKEN", "")
+    return Context(root=root, event=event, changed=changed, base_done=base_done, needs=needs,
+                   workflow_text=workflow_text, head_sha=head, head_ref=env.get("HEAD_REF", ""),
+                   pr_number=int(pr) if pr.isdigit() else None, repo=env.get("GITHUB_REPOSITORY", ""),
+                   api=github_api(token) if token else None)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Print the report and append it to the step summary; exit 0 whatever it finds."""
+    parser = argparse.ArgumentParser(description="Report-only post-close check for a PR (exit 0 on findings).")
+    parser.add_argument("mode", choices=["ci"])
+    parser.add_argument("--root", type=Path, default=Path("."))
+    args = parser.parse_args(argv)
+    text = render(build(context_from_env(args.root.resolve(), dict(os.environ))))
+    print(text)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
