@@ -13,6 +13,7 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
+from src.ai.goals.perceived_view import held_target_perceived
 from src.ai.goals.present_threat import present_threat_to
 from src.core.combat_constants import (
     CLEAR_TICKS,
@@ -40,21 +41,21 @@ def entity_target_outcome(
 ) -> Optional[tuple[ObjectiveStatus, ProjectStatus]]:
     """Terminal (objective, project) status for an entity-targeted objective, or None while it holds.
 
-      - target dead            -> RESOLVED / COMPLETED
       - target gone from state -> FAILED / ABANDONED
-      - target outside ENTITY_TARGET_PERCEPTION_RADIUS (Manhattan) -> FAILED / ABANDONED
+      - target not perceived by the hero now (outside ENTITY_TARGET_PERCEPTION_RADIUS, or no sense reaches it: PERC-02) -> FAILED / ABANDONED
+      - target dead and perceived (a body lying in reach is seen) -> RESOLVED / COMPLETED
     """
     if objective.target_entity_id is None:
         return None
     target = state.entities.get(objective.target_entity_id)
     if target is None:
         return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
-    if not target.combat.alive:
-        return ObjectiveStatus.RESOLVED, ProjectStatus.COMPLETED
     hx, hy = hero.navigation.position
     tx, ty = target.navigation.position
-    if abs(tx - hx) + abs(ty - hy) > ENTITY_TARGET_PERCEPTION_RADIUS:
+    if abs(tx - hx) + abs(ty - hy) > ENTITY_TARGET_PERCEPTION_RADIUS or not held_target_perceived(hero, state, target):
         return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
+    if not target.combat.alive:
+        return ObjectiveStatus.RESOLVED, ProjectStatus.COMPLETED
     return None
 
 

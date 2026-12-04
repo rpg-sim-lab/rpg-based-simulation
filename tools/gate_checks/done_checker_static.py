@@ -56,6 +56,7 @@ from ticket_field_values import (  # noqa: E402
     check_disposition_fields,
     check_ticket_field_values,
     check_lifecycle_section,
+    check_pr_fields,
     TIER_VALUES,
     WORKFLOW_STATUS_VALUES,
 )
@@ -522,6 +523,24 @@ def check_ticket_lifecycle_section(ticket_id: str, ticket_path: Path = None) -> 
     except Exception as exc:  # noqa: BLE001 - advisory: report the error, never raise into the close
         return ("WARN", f"errored: {type(exc).__name__}: {exc}")
     return {"PASS": ("OK", f"ran: {evidence}"), "NA": ("NA", f"skipped: {evidence}")}.get(status, ("WARN", f"ran, REPORTED not failed (advisory first): {evidence}"))
+
+
+def check_ticket_pr_fields(ticket_id: str, ticket_path: Path = None) -> tuple[str, str]:
+    """Advisory adapter for `check_pr_fields` (tools/ticket_field_values.py): OK/WARN/NA, never failing
+    (TCK-20261130-PR-BODY-RENDERED-FROM-A-TEMPLATE-FILE). Shaped exactly like `check_ticket_lifecycle_section`: a ticket dated on or
+    after the cut-over that lacks `## Problem`, `## Approach` or `## Revert Path` is REPORTED (WARN) and never changes the close
+    verdict; NA when grandfathered, an epic, or the ticket file is missing; WARN with `errored:` when the check itself raised."""
+    if ticket_path is None:
+        ticket_path = TICKETS / "inprogress" / f"{ticket_id}.md"
+        if not ticket_path.exists():
+            ticket_path = TICKETS / "done" / f"{ticket_id}.md"
+    if not ticket_path.exists():
+        return ("NA", f"skipped: {ticket_path} does not exist")
+    try:
+        status, evidence = check_pr_fields(ticket_path)
+    except Exception as exc:  # noqa: BLE001 - advisory: report the error, never raise into the close
+        return ("WARN", f"errored: {type(exc).__name__}: {exc}")
+    return {"PASS": ("OK", f"ran: {evidence}"), "NA": ("NA", f"skipped: {evidence}")}.get(status, ("WARN", f"ran, REPORTED not failed (advisory): {evidence}"))
 
 
 _DOCS_BULLET_RE = re.compile(r"^-\s+`(docs/[^`]+?)(?::\d+)?`", re.MULTILINE)
@@ -1502,6 +1521,7 @@ def run_advisory_checks(ticket_id: str, tier: str) -> list[dict]:
         ("cited_evidence_tracked", check_cited_evidence_paths(ticket_id, tier)),
         ("evidence_runner_pinned", check_evidence_runner(ticket_id, tier)),
         ("ticket_lifecycle_section", check_ticket_lifecycle_section(ticket_id)),
+        ("ticket_pr_fields", check_ticket_pr_fields(ticket_id)),
     )
     return [
         {"condition": name, "status": status, "evidence": evidence}

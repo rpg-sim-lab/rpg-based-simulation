@@ -582,3 +582,58 @@ def test_the_lint_checks_floor_base_and_floor_rel():
     without_base = doc()
     del without_base["metrics"][0]["floor_base"]
     assert any("floor_rel needs floor_base" in p for p in rgb.lint_baseline(without_base, filename="rpg_gate_v1.json"))
+
+
+# --- TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE ---
+# The owner approvals log moved from #715 to #1045 on 2026-12-01 (#715 hit GitHub's 2,500-comment cap); ids on #715 stay valid.
+
+M1045 = {"ref": "#1045 7407926419", "date": "2026-12-04"}
+
+
+def test_the_approvals_issues_are_715_then_1045():
+    assert rgb.APPROVAL_ISSUES == (715, 1045)
+
+
+@pytest.mark.parametrize("ruling", [M715, M1045], ids=["715", "1045"])
+def test_a_ruling_on_either_approvals_issue_names_a_milestone_reference_and_lints_clean(tmp_path, ruling):
+    _write_v1(tmp_path, milestone="M1")
+    doc = json.loads(_mref(tmp_path, ruling=ruling).read_text())
+    assert doc["milestone_reference"] is True
+    assert rgb.lint_baseline(doc, "rpg_gate_v2.json") == []
+    assert rgb.lint_dir(tmp_path) == []
+    assert rgb.resolve_references(rgb.load_baselines(tmp_path)).milestone_reason == f"named by owner ruling {ruling['ref']}"
+
+
+@pytest.mark.parametrize("ref", ["#999 6920465555", "#10450 6920465555", "#104 6920465555", "#1045", "#1045 abc"])
+def test_a_ruling_on_any_other_issue_is_refused_naming_both_approvals_issues(tmp_path, ref):
+    _write_v1(tmp_path, milestone="M1")
+    with pytest.raises(rgb.RebaselineRefused, match="rule 10") as refused:
+        _mref(tmp_path, ruling={"ref": ref, "date": "2026-12-04"})
+    assert "#715" in str(refused.value) and "#1045" in str(refused.value)
+    assert [p.name for p in tmp_path.glob("*.json")] == ["rpg_gate_v1.json"]
+
+
+def test_lint_refuses_a_recorded_ruling_on_another_issue_naming_both(tmp_path):
+    _write_v1(tmp_path, milestone="M1")
+    doc = json.loads(_mref(tmp_path, ruling=M1045).read_text())
+    doc["rebaseline"]["owner_ruling"] = {"ref": "#999 6920465555", "date": "2026-12-04"}
+    problems = [p for p in rgb.lint_baseline(doc, "rpg_gate_v2.json") if "milestone_reference" in p]
+    assert problems and "#715" in problems[0] and "#1045" in problems[0]
+
+
+def test_cli_accepts_a_1045_ruling_and_its_help_names_both_issues(tmp_path, capsys):
+    _write_v1(tmp_path / "b", milestone="M1")
+    cand, cfg = tmp_path / "cand.json", tmp_path / "cfg.yaml"
+    cand.write_text(json.dumps(_candidate(deaths=4.0)))
+    cfg.write_text(yaml.safe_dump({"worlds": ["w"], "seeds": [1, 2], "ticks": 5000, "stale_after_days": 30}))
+    base = ["rebaseline", "--candidate", str(cand), "--config", str(cfg), "--dir", str(tmp_path / "b"), "--milestone", "M1", "--pr", "#9", "--divergence-id", "DIV-1", "--milestone-reference"]
+    assert rgb.main(base) == 2
+    err = capsys.readouterr().err
+    assert "#715" in err and "#1045" in err
+    assert rgb.main([*base, "--owner-ruling-ref", "#999 7407926419", "--owner-ruling-date", "2026-12-04"]) == 2
+    assert "#1045" in capsys.readouterr().err
+    assert rgb.main([*base, "--owner-ruling-ref", "#1045 7407926419", "--owner-ruling-date", "2026-12-04"]) == 0
+    assert json.loads((tmp_path / "b" / "rpg_gate_v2.json").read_text())["milestone_reference"] is True
+    with pytest.raises(SystemExit):
+        rgb.main(["rebaseline", "--help"])
+    assert "#1045 <comment id>" in " ".join(capsys.readouterr().out.split())  # argparse wraps the help

@@ -99,8 +99,7 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
   its fights with a hero are decided by appraisal in both directions, never by the faction verdict (2.216). **Still open:**
   - A wolf and a person tie in kind bands, so in M0 a wolf never takes a person as prey (a strict
     xfail names milestone 1's single-appraisal child).
-  - Monster factions keep faction hostility as an interim (decision 62), until milestone 1's
-    declared drives.
+  - Monster factions keep faction hostility until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands. The accepted rule (CONFLICT-05, owner 2026-11-19, #715 6985558474) regards a monster kind by its declared reason to fight; faction hostility remains a reason to fight only between people-kinds.
   - **Still CONFLICTING for people after hunting (rpg-planner's read of `origin/main`,
     2026-10-09):** pursuit and intercept start from membership in the hostile list alone
     (`src/engine/tactical.py`: faction hostility, plus PREDATION once hunting lands). The KNOW-04
@@ -127,17 +126,12 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
     overcome; defend or flee when threatened; otherwise ignore it or stay wary. Wolves attack
     people the same way, not by a faction verdict. **Fixed in the hunting batch** (rpg-designer
     applying decision 47, no new ruling), which discloses its effect on attacks on people.
-  - **Scope of the change, by milestone (decided by the owner directly, 2026-10-11; row 62 of the
-    memo).** In the hunting batch, only a kind with a diet in a faction declared wild
-    (`wild_beast_pack`, `wild_fauna`) drops faction hostility and goes by the appraisal. Monster
-    factions (`undead_remnants`, `dragon_cult`, `spirit_court` and others) keep faction hostility
-    for now, which is disclosed as interim. In milestone 1, each monster kind declares why it
-    fights as a property read generically (decision 46): the undead hate the living, a spirit
-    guards a place, and a troll or dragonkin hunts by its diet and the appraisal. That drive
-    replaces faction hostility for monsters too, leaving faction as a reason to fight only
-    between people. **Alternatives not taken:** every non-people kind at once (the undead,
-    slimes and spirits have no diet and would ignore people until a drive exists); wild
-    animals only, for good (monsters would stay enemies by a label).
+  - **Scope of the change, by milestone (decided by the owner directly, 2026-10-11; row 62 of the memo; completed in milestone 1 by CONFLICT-05).** In the
+    hunting batch, only a kind with a diet in a faction declared wild dropped faction hostility and went by the appraisal. In milestone 1,
+    every non-people kind goes by its declared reason to fight (CONFLICT-05): the undead hate the living, a spirit or a dragonkin guards a place, a troll
+    hunts by its diet and the appraisal (dragonkin moved from hunting to guarding by the owner, 2026-12-02, #1045 7332882672: it declares no hunger, so hunting would never fire). Faction is a reason to fight only between people-kinds (a species with the trait `keeps_coin_and_trades`, 2.103).
+    **Alternatives not taken:** every non-people kind at once in the hunting batch (the undead, slimes and spirits had no diet
+    and would have ignored people until a drive existed); wild animals only, for good (monsters would stay enemies by a label).
 
 **Disposition: ACCEPT — decided by world-rule-catalog-design under owner delegation, 2026-10-06**
 (row 18 of `docs/plans/systemic_world/owner_decision_memo.md`; the owner confirmed the
@@ -391,6 +385,34 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
 
 ---
 
+## CONFLICT-05 — Each non-people kind declares why it fights; a faction label never decides a monster's fight
+
+> A kind that is not a people-kind (a people-kind is a species with the trait `keeps_coin_and_trades`, 2.103) fights for a reason its content declares. The reason is one of a closed set: it hates the
+> living, it guards a place, or it hunts by its diet. Hostility toward and from such a kind is derived from that reason and from the
+> appraisal (CONFLICT-03), never from the faction it belongs to. Faction enmity remains a reason to fight between people-kinds only.
+
+- **Where it is declared.** A species field `fight_reasons`, a closed set (`hates_living`, `guards_place`, `hunts_by_diet`), validated at content load.
+- **Reasons.**
+  - `hates_living`: the kind engages a perceived body whose body model declares `living`. `living` is a REQUIRED body-model property with no
+    default: true for flesh bodies, false for spirit and amorphous bodies.
+  - `guards_place`: the kind engages a perceived body, not of its own species, within a reach declared per species in content, of its home
+    tile. The home tile is the body's home position (`navigation.home_position`, written at placement or spawn, milestone 1 item 4 slice 0; when slice 0 lands; until then a spawned body only) and never changes. A kind that declares this reason declares a home range other than none; the content check refuses it otherwise. It keeps no territory record.
+  - `hunts_by_diet`: the PREDATION appraisal (hungry, the diet can eat the body, and the hunter judges it can overcome it, by the one power judgement of CONFLICT-03); no other trigger.
+- **A reason says whom, a way of fighting says how.** A reason makes a perceived body a target; whether the subject then attacks, waits or leaves is its way of fighting and its appraisal (AGENCY-07, CONFLICT-03). A kind with no reason may still strike back; a kind that always flees doesn't attack even a body its reason names.
+- **People regard a declared aggressor as hostile.** A people-kind regards a body as an aggressor when THAT body's declared reason names it, so a guard
+  still answers an undead sentinel with no faction label.
+- **Permission is symmetric (extends CONFLICT-03).** An attack is permitted in both directions whenever either side's declared reason names the other.
+- **The same species is never a target**, as `relation` does today (`src/engine/hostility.py`). This replaces "a faction does not hunt its own".
+- **No declared reason: the kind starts no fight by itself;** what it does when attacked is its declared way of fighting (AGENCY-07). Every non-people kind states the field, as a list that may be empty: an empty list is a visible choice (a plant-eater, the slime), a missing field is a content error. The check refuses a value outside the closed set. (Owner 2026-12-02, #1045 7332882672, E A: the load check requires the field, not a reason in it, for every kind, archetype or not.)
+- **One source of hostility for a monster pair (species relations).** For any pair where either side is a non-people kind, the declared reason is the
+  only hostility source. `species_relations` keeps people-people pairs only; a load-time check refuses an entry naming a non-people kind; the existing
+  monster entries are removed in the same change, each listed in the ticket with its current effect.
+- **Alternatives not taken:** the reason as a drive weight (a band, not a vocabulary); derive it from a trait name (a name check, decision 46);
+  keep the invader verdict for monsters (a label decides); defence and appraisal only for people (the largest unmeasured behaviour change); coexisting species relations (two sources for one fact).
+- **Disposition:** Accepted by the owner on 2026-11-19 (#715 6985558474), the recommended option on all eight questions. Not implemented yet: until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands, monsters keep faction hostility (divergence 2.107, INTERIM). Currency read 2026-12-01 (rpg-designer): the home tile is `home_position`, the power judgement is the one of CONFLICT-03, and the way-of-fighting sentence is added. Owner 2026-12-02 (#1045 7332882672): dragonkin guards a place, with home range small; a kind may declare an empty reason list (the field is required, a reason in it is not).
+
+---
+
 ## Inherited / Applied Foundational Rules
 
 ### Conflict/combat decisions must respect subject-local perception/knowledge, never an omniscient shortcut (originally drafted as CONFLICT-02)
@@ -544,11 +566,13 @@ evidence for this same inherited entry.
 ## Cross-domain links recorded here
 
 - CONFLICT-01 → Resource (RES-*, Batch 03), Ecology/Population (ECOL-04, Batch 05)
-- CONFLICT-03 → Agency/Decision (AGENCY-01/02, Batch 06: intent lives in the decision layer),
+- CONFLICT-03 → Agency/Decision (AGENCY-01/02, Batch 06: intent lives in the decision layer;
+  AGENCY-07's 2026-11-22 amendments "when to fight back" and "a first strike when it judges it can win" state when the symmetric permission is used),
   Organizations / factions (`organizations.md`; the faction catalog's hostility law)
 - CONFLICT-04 → Agency/Decision (AGENCY-01/02/07, Batch 06: a step is a chosen action; flight
   is the decided way out), Movement/Navigation (MOV-07: orthogonal adjacency), Survival
-  (SURV-07: a present threat outranks a need)
+  (SURV-07: a present threat outranks a need); AGENCY-07's 2026-11-22 amendment "flight holds
+  once decided"
 - Inherited perception/knowledge entry (formerly CONFLICT-02) → Perception (PERC-01, KNOW-01,
   Batch 06), Agency/Decision (AGENCY-01/02, Batch 06), Capability/Progression
   (`capability-progression.md`, the same ad hoc `CapabilityEstimateService` finding)

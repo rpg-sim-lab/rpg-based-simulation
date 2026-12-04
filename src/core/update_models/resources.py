@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import List, Optional, TYPE_CHECKING, Any
+from typing import List, Optional, Tuple, TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from src.core.models.inventory import ItemStack
@@ -8,6 +8,31 @@ if TYPE_CHECKING:
         BiologicalUpdate, AttributeUpdate, IdentityUpdate, 
         CombatUpdate, StrategicUpdate, EquipmentUpdate, RewardUpdate
     )
+
+@dataclass(frozen=True, slots=True)
+class XpGrantTerm:
+    """One opponent's share of a combat XP grant (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): the opponent, its level and
+    species power band as read for the grant, the clamped level and band factors, and the base (fight_xp_base or kill_xp_bonus) they multiply. Recomputes the grant."""
+    opponent_id: int
+    opponent_level: int
+    opponent_band: Optional[str]
+    level_factor: float
+    band_factor: float
+    base: int
+
+
+@dataclass(frozen=True, slots=True)
+class XpGrant:
+    """How a combat XP grant was computed: ``kind`` is "FIGHT" (a fight survived) or "KILL" (the kill bonus); ``amount`` = round half up of
+    min(sum(base x level_factor x band_factor), factor_sum_cap x base), at least 1 when that total is above 0 (src/progression/combat_xp.py).
+    ``factor_sum_cap`` is the fight_xp_max_factor_sum in force on a FIGHT grant (None = no cap) and always None on a KILL grant; every term carries the
+    same base, so the amount recomputes from the terms and the cap. Carried on the ResourceTransferIntent so every XP point traces to its grant. Per tick
+    only, never checkpointed."""
+    kind: str
+    terms: Tuple[XpGrantTerm, ...]
+    amount: int
+    factor_sum_cap: Optional[float] = None
+
 
 @dataclass(frozen=True, slots=True)
 class ResourceTransferIntent:
@@ -36,6 +61,11 @@ class ResourceTransferIntent:
     strategic_upd: Optional[StrategicUpdate] = None
     equipment_upd: Optional[EquipmentUpdate] = None
     reward_upd: Optional[RewardUpdate] = None
+    # An inn bed's readiness (decision 73: nothing is free): contingent like the updates above, so a rejected or rolled-back payment grants none of it.
+    readiness_delta: float = 0.0
+    # Decision 73, ATOMIC inn law: the service is the full price or nothing, so one with NO payee (`conservation.is_no_payee`) is refused (PAYEE_MISSING), not delivered free.
+    # Set only by the ATOMIC service builders (the inn meal, the bed); every other fee and service keeps the debit-0-and-count behaviour.
+    requires_payee: bool = False
     # EXCH-02: a faction treasury as a purse in this transfer. `treasury_gold` is the share of the receiver's proceeds (a sale or a wage) paid
     # to the treasury of `treasury_faction` (the tax). When `treasury_pays` is set, the treasury funds `gold_delta` instead of it being minted
     # (a reward): a short treasury pays nothing.
@@ -44,3 +74,5 @@ class ResourceTransferIntent:
     treasury_pays: bool = False
     # A WAGE for a counted maintenance shift (EXCH-02, ruling 66): the transfer also counts the shift on the building, within what it still needs.
     maintenance_shift: bool = False
+    # A COMBAT XP grant's terms (FIGHT_XP or KILL_REWARD): xp_reward == xp_grant.amount. None on every other transfer.
+    xp_grant: Optional[XpGrant] = None

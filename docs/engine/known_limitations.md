@@ -22,12 +22,24 @@ This document records the current technical limitations, unsupported features, a
 - **No Complex Regeneration**: Resource nodes do not currently support complex regeneration logic (e.g., seasonal growth, depletion cooldowns). Nodes are static or reset on scenario reload.
 - **Town Buildings**: `TownResolutionSystem` currently supports Blacksmith (crafting), Inn (REST), and Tavern (EAT) building types. Guilds, Class Halls, and other building types are not yet functionally integrated.
 - A decaying corpse's items other than gold and raw meat leave the world with no typed sink: gold becomes a ground purse and raw meat leaves through MEAT_DECAYED, but nothing records anything else (`TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK`). ch. 03 atomic conservation is still the target law; the ruled fix makes them ground items at the corpse tile.
+- Wild births (`TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND`): the own-job run measured one cell (frontier_living_world s42, 5000 ticks: 7 spider births). Undead risings were NOT EXERCISED: 0 risings is expected by content (`rise_chance_per_check` 0.002 per 30-tick check, a corpse decays 100 ticks after death, so about 0.2 expected risings on the cell, P(0) about 0.8), so the rising checks R1-R4 need a forced rise (`TCK-20261128-MEASURE-UNDEAD-RISINGS-ON-A-CELL-THAT-HAS-A-RISING-SOURCE`). The combat cost of newborns (check 3) is NOT MEASURED as a cost finding (the kit's DeathWatch had a defect); the recount from the final states is COMBAT deaths head 23 vs control 19, 0.140 vs 0.128 per 1000 live entity-ticks (ratio 1.10), 0 newborn victims, killer kinds NOT MEASURED (kit on `evidence/births-kit @ 2d52926ac`, not in main). Humans do not conceive inside the compressed test windows (mate gate, divergence 2.225).
+- **A Newborn in Sight of Hostiles Doesn't Flee at Once** (`TCK-20261129-A-NEWBORN-IN-SIGHT-OF-HOSTILES-DOES-NOT-FLEE-FOR-ITS-FIRST-TEN-TICKS`, HARD): a newborn that perceives a hostile stands still for about 10 ticks before it retreats, and a retreat may not get away (it holds one tile or bounces between two under hits). Both are on main too (designer read `drafts/rpg-designer-newborn-deaths-read.md` d697e246; owner #715 7243168993), and the calibrated perception gate (`TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT`) makes it show: the controlled natural-path newborn test now runs in a hostile-free world (SETUP only, every assertion unchanged).
+- No parent defends or stays near its young: a parent engages only a hostile already on it, and kin appear in no targeting or hostility code (the only guard path is the PROTECTOR role guarding a wounded group ally, `src/engine/tactical.py` 5.3). `TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG` (post-M1 cognition).
 - Six social actions (TRADE, TEAM_UP, TRAIN, PROPOSE_MARRIAGE, JOIN_CLAN, LEAVE_CLAN) are built and unit-tested but have no issuer in play, and no clan exists in play (TCK-20261113-FIVE-SOCIAL-ACTION-KINDS-MAY-HAVE-NO-ISSUER-IN-PLAY). Making any of them reachable is an owner gameplay decision.
+- **The levelling pace misses its level 3-4 target** (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL; owner #1045 7407486804 "Land fix, pause pace"): with one fight's pay capped (fight_xp_base 40, kill_xp_bonus 8, fight_xp_max_factor_sum 1.5, fight_quiet_ticks 40; measured on the gate's 15 cells, round I1 (tabulation sha256 06d5cf76de4a54f246681b86d58e3236a97f74c434d60400e4bf3aa70ad00363)), the active fighter reaches level 3-4 in 5 of the 10 crowded and frontier cells (need 7): 4 of the 5 short leaders, with 6-10 fights survived, die between t2168 and t2636 still at level 2. Level 2 by the first day is missed only in urban s42, whose leader dies at t301 at level 1. Fighting survivors at level 2+ are 0.783 / 0.738 / 0.302 (crowded / frontier / urban); rpg-designer found that bar mis-specified (read 09613b52). Pace tuning is paused until the fight-supply work: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK (it holds the leader-death read and the re-measure); urban fights: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3. Revert path: `fight_xp_max_factor_sum: null` with fight_xp_base 25 and kill_xp_bonus 50.
+- **Resolved: one kill is no longer a level** (TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL): at levelling step 3's interim values 42 bodies reached level 2 within their first fight (I1 breadth_info 83b7536e); with the cap, 0 in all 15 gate cells (measured on the gate's 15 cells, round I1 (tabulation sha256 06d5cf76de4a54f246681b86d58e3236a97f74c434d60400e4bf3aa70ad00363)).
 
 ### 1.3 Strategic AI
 - **Material-Only Blockers**: The `StrategicIntelligenceSystem` only recognizes and resolves crafting blockers for "Material" resources. Social, capability, or plot-based blockers are unsupported.
 - **Location-Only Leads**: Strategic leads are restricted to coordinate-based locations. Concept or person-based leads are not yet modeled in the supported slice.
+- **The Perception Threshold Margin Holds Only At The Default Alertness**: the gate's threshold (0.15) sits 10% above the still-body ceiling (0.135: a baseline observer's still hearing or smell) at the default alertness 0.5; at alertness 1.0 a baseline observer would hear a still body (0.18). No src caller passes `alertness` (a guard test fails if one does); whoever wires it re-checks the margin (PERC 3a, divergence 2.229, TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT). The calibration also makes the gate's reach longer than the 10-tile decision radius for a large body by day (16 Manhattan tiles): a decision reads only what lies within its own radius.
+- **The Perception Calibration's Own-Job Run Leaves Three Things Open**: measured on 3 gate worlds x s42 x 1000 ticks, base ac759e0ba to fix bbce8de04 (#715 GO 7238294011; evidence branch `evidence/perception-gate-calibration-kit` @ 9622465db; TCK-20261128-AN-ORDINARY-OBSERVER-CANNOT-SEE-A-STILL-SMALL-BODY-OR-A-MEDIUM-ONE-AT-NIGHT). (1) The hunt path is not exercised: `hunts_started` is 0 in every world on both arms, so the run says nothing about hunts under the calibrated gate. (2) The engagement count moved without attribution: crowded_frontier 144 to 97, frontier_living_world 129 to 222, urban_political 69 to 85; the drop is not explained (follow-up TCK-20261128-ATTRIBUTE-THE-CROWDED-FRONTIER-ENGAGEMENT-DROP-AFTER-THE-PERCEPTION-CALIBRATION). (3) The gate costs wall time: about 12% per tick in frontier_living_world (x1.13) and urban_political (x1.12), x1.02 in crowded_frontier (measured, not optimised: standing rule). `bodies_hit` is not measured (a kit off-by-one).
 - **Unchecked Sense Profiles On Mid-Run Spawns**: bodies spawned mid-run by `EntityGenerator` (used by lairs, bosses and calamities) aren't yet checked for a usable sense profile at build. A body of a species without one isn't refused (PERC-02a, ch. 04); instead it perceives nothing, and the gate logs ERROR (`TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK`). Campaign episode, scenario-runner and checkpoint-restored bodies are checked since #968.
+
+- **A Still Hostile Is Not A Threat Until It Closes Or Strikes**: "coming for me", a TARGETED threat and "acting on me" (need yields) read what the subject can observe: the other's last step closed the distance and was made within `closing_recent_ticks` (10) ticks of the decision, or it hit the subject within the hit window (PERC-02b, divergence 2.211, 2.253, STRAT-353; owner #715 7208765626); a hostile that closed and only misses for more than 10 ticks stops acting. A still adjacent hostile, or an archer that has not hit yet, is not a threat until it closes or strikes; prey may strike back only after that. The "in reach counts" variant was declined. Known limit of TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION.
+- **PERC-02b Leaves Some Reads Of Other Bodies On The Radius View Or True State**: the combat risk scan, the role model and the cooperation radius read the radius view unchanged until TCK-20261127-PASS-PERCEIVED-NEIGHBOURS-INTO-THE-DOMAIN-PHASES (the domain-layer phases get the perceived list from the pipeline); legality's relation context reads the other's task (it arbitrates an act already chosen); the group leader and ally task reads are the group channel (Item 5, communication); combat witnesses are all living bodies in range; the whole-world censuses (adventure anchor, occupation headcount, coming of age) stay true-state (Item 4, TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY); grief for a dead ally is read from a body lying in reach, not from memory of a death (Item 4/5); a hero that loses sight of a held target ends the objective and does not search the last seen place (TCK-20261127-A-HERO-WHO-LOSES-SIGHT-OF-A-HELD-TARGET-SEARCHES-ITS-LAST-SEEN-PLACE).
+- **The Campaign Episode's Deliberate-Attack Test Is A Strict xfail Again: 1 Of 3 At Seed 42**: `test_real_campaign_episode_makes_deliberate_attacks` (`TCK-20261006-CAMPAIGN-EPISODE-COMBAT-TEST-RED-BECAUSE-NO-DELIBERATE-ATTACK-ONLY-OPPORTUNITY-ATTACKS`, still OPEN) had passed only by a hair after the perception calibration and PERC-02b were merged: seed 42 made exactly 3 attacks (the threshold), seed 1337 made 2, and main and either change alone made 1 each (executed, `/mnt/data2/rpg-measure/perc02b_merge/k_runs.log`). Since a held safety retreat ends on arriving in its area (divergence 2.254, TCK-20261130-A-HELD-SAFETY-RETREAT-MAKES-NO-DISTANCE-UNDER-HITS) seed 42 makes 1 of 3 (main 6d7b8f93c: 3; executed, the fix branch is the only difference, a mutant without the new reason equals main at all 70 states), and the strict xfail is back on this one test (owner decision #715 7277401976; the floor of 3 and the assertion are unchanged). While it is an xfail a fall from 1 to 0 is not caught, and an XPASS means the behaviour changed and needs rpg review. The test is not evidence that either change fixed why the episode makes so few deliberate attacks; that question is left for the cognition plan.
+- **A Dead Body's Quest Project Ends While Its Quest Stays Open**: when a subject dies, every live project it holds ends `ABANDONED` with `ended_by` `ProjectEnd.DEATH` (divergence 2.226, STRAT-357), but a quest project's own `quest_status` is left as it was; the quest domain does not learn of the death through this path. No measured case: three gate worlds, s42, 5000 t, had 0 such quests still open (TCK-20261031-DEATH-CLOSES-NO-PROJECT). A passive HP death is also classified one tick after its `alive=False`, so its project end lags that tick (0 lag rows in the same run).
 
 ### 1.4 Commerce Limitations
 
@@ -85,6 +97,18 @@ error message and instructions for updating the baseline.
 Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
 (TCK-20260627-P0A-ADVENTURE-FLAG).
 
+- **A Body Killed This Tick May Still Interact, And Its Seeker Lead Is Still Written**: the interaction-enforcement and paid-information phases read the tick-start liveness, so a body killed in the actions phase by a hit under Law 159's reset still completes its harvest (the item lands on its corpse; coin and kill reward are unchanged) and a seeker killed this tick still gets its lead and loses its project record. Executed on main 6d7b8f93c (designer ruling 4487548b): no double, class (B), post-M1; the fix is one line by the #1027 pattern in `TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN` (Scope item 5). The GROUND_ITEM, CORPSE and CHEST rows were not run. Closed as findings: `TCK-20261130-A-BODY-KILLED-THIS-TICK-MAY-STILL-INTERACT-AT-A-NODE-ITEM-OR-CORPSE`, `TCK-20261130-A-SEEKER-KILLED-THIS-TICK-MAY-STILL-PAY-FOR-INFORMATION`.
+- **A Paid Information Purchase Charges Nobody**: its source is a provider's body, not a building, so the service has no payee and debits nothing (divergence 2.217); the ledger row TOWN-182 still reads `verified`. Post-M1: `TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING`.
+
+### 1.6 Gate worlds: fight supply
+- **Urban gate worlds run out of fights by about t600.** In `urban_political`, the 4 `bandit_company` scouts are the only hostile bodies, and nothing replaces them: no creature module, lair, calamity or arrival rule. The world-clock and camp raids are retired (divergence 2.64, owner D70). Most bandits walk into hometown and die there by about t600. A bandit that stays on `bandit_road` after its first skirmish is never met again: in i1 s43 and s45 it sat about 45-70 tiles from every other body for the rest of the run, with no target-seeking goal. Perception, legality and permission never refused a fight (executed: the bandit spy, determinism-guarded against i1; `/mnt/data2/rpg-measure/urbanfights/spy_read.out` sha256 b1fe04a1). The road's only town-side bodies, the caravan guards, are lost to the road hazard by tick 5.
+  - Urban is information only in the levelling bands until a fix lands.
+  - Ticket: `TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3`.
+  - Follow-ups, in the owner's order (#1045 7407915414):
+    1. `TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`, then re-measure urban;
+    2. `TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET`;
+    3. later, `TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS`.
+
 ## 2. Runtime / Performance Constraints
 
 ### 2.1 Execution Modes
@@ -124,25 +148,26 @@ digest, `flat-sha256-v5`; see `docs/engine/deterministic_execution.md`) or not c
 `digest_status`) depends on the active `GovernorPolicy`, and on `audit_mode`. Replays recorded before
 `TCK-20261006-PERF-M1-KERNEL-DIGESTS-VIA-SCHEDULER` carry the string `"SKIPPED"` instead; see the `TICK_END` schema note in `deterministic_execution.md`:
 
-| RuntimeMode | `replay_richness` | `replay_allowed` | TICK_END `hash` value |
-|---|---|---|---|
-| NORMAL | "FULL" | True | SHA-256 canonical hash |
-| CONSTRAINED | "FULL" | True | SHA-256 canonical hash |
-| DEGRADED | "MINIMAL" | True | `null` (`digest_status` `not_computed_live_policy`), unless `audit_mode` is on (audit mode forces the SHA-256 hash in every mode that allows replay) |
-| SURVIVAL | "OFF" | False | no TICK_END event emitted |
+Whether a tick's `TICK_END` carries a hash is the replay hash cadence (PERF-D5 amendment 2026-11-29, `TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE`; the full rule is in `deterministic_execution.md`, "When it is computed"). With the profile switch `replay_digest_every_tick` **off** (the default):
 
-In **NORMAL** and **CONSTRAINED** modes — the two most common runtime configurations —
-`replay_richness == "FULL"`, so the proof digest is computed on every tick (`CanonicalHashScheduler.compute_digest`)
-and the canonical SHA-256 is present in every `TICK_END` event.
+| RuntimeMode | `replay_richness` | `replay_allowed` | live run: TICK_END `hash` | `audit_mode` run: TICK_END `hash` |
+|---|---|---|---|---|
+| NORMAL, CONSTRAINED | "FULL" | True | `null` (`not_computed_cadence`) | SHA-256 at multiples of 100, else `null` (`not_computed_cadence`) |
+| DEGRADED | "MINIMAL" | True | `null` (`not_computed_live_policy`) | as in NORMAL |
+| SURVIVAL | "OFF" | False | no TICK_END event emitted | no TICK_END event emitted |
 
-In **DEGRADED** mode, `replay_richness` drops to `"MINIMAL"` to shed hashing overhead.
-The `TICK_END` event is still emitted, but `hash` is `null` and `digest_status` is `not_computed_live_policy`.
-Consumers inspecting TICK_END sequences in DEGRADED-mode runs must treat that as "not computed", never as a match.
+With the switch **on**, every tick in `NORMAL` and `CONSTRAINED` carries the SHA-256; `DEGRADED` carries it only under `audit_mode`.
 
-In **SURVIVAL** mode, `replay_allowed = False`: no TICK_END event is emitted at all.
+**Limits of the cadence.**
+- A live run has no intermediate hash; a killed live run has no end hash either. An `audit_mode` run first shows a divergence at the next multiple of 100 or at the end. Finding the tick means rerunning with the switch on, which works only if the divergence reproduces.
+- A consumer of a `TICK_END` sequence must treat every `null` as "not computed", never as a match.
+- The `RUN_START` event lives in the same bounded replay buffer as other events: with a one-item buffer (`max_replay_buffer_kb = 0`) it is evicted before the first chunk is written.
+- `RUN_START` is emitted whenever the state is still at tick 0, so a first tick that raises before the tick advances would emit it again if the same kernel were ticked again.
 
 The **final canonical hash** (`CanonicalHashScheduler.compute_digest` at the run-end boundary in `Kernel.shutdown()`)
-is always computed regardless of mode — it is not gated on `replay_richness`.
+is always computed regardless of mode — it is not gated on `replay_richness`. A clean shutdown records it (`ShutdownResult.final_hash`, and the run manifest `state_hash` when the run has an artifact repository and a run id).
+
+**Limit (`TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK`): the per-tick digest memoizes the strategic and social strata.** With `replay_digest_every_tick` on, the kernel's per-tick replay digest reuses the canonical dict of a strategic or social component it has already built (`CanonicalFragmentMemo`). A component whose container (a dict, list or set inside the frozen record) is mutated in place keeps its old dict for as long as that component object lives, so that change is invisible to the per-tick digest. No such write exists in `src/` today (an AST scan of every write to a field of the two components found none); the rule that components are rebuilt with `replace()` is the first guard. Under `audit_mode` with the switch on the kernel also runs `CanonicalFragmentMemo.audit()` every `CANONICAL_MEMO_AUDIT_PERIOD` ticks (100) and raises `ProtocolViolationError` on a stale entry, so the write is detected within that many ticks; outside `audit_mode` it is not detected, and a component mutated in place and replaced within one period is not seen. The final digest, and the cadence digests of a run with the switch off, are taken without the memo argument.
 
 #### Lightweight fingerprint (`StateFingerprinter`)
 
@@ -157,8 +182,8 @@ This fingerprint covers the following domains:
 - Global resources, resource nodes, regions, local scars, groups, macro world state
 
 The fingerprint uses **MD5** (not SHA-256). It is a broad-coverage dirty signal, not a
-cryptographic determinism proof. It is the primary per-tick observability signal in
-DEGRADED mode, where the canonical hash is skipped.
+cryptographic determinism proof. It is the primary per-tick observability signal wherever the canonical
+hash is not computed (every tick outside the cadence, and DEGRADED mode).
 
 **Fields present in `CanonicalStateHasher` but absent from `StateFingerprinter`:**
 buildings, corpses, ground\_items, chests, home\_storage, camps, blocked\_tiles, town\_tiles,
@@ -174,8 +199,8 @@ Source: D09 Finding 6 (Risk 8/15). Ticket: TCK-20260627-P2F-CANON-HASH-DOC.
 The conditional gates described above (the Tier-2 `audit_mode` fingerprint gate in §2.3
 and the DEGRADED/SURVIVAL canonical-hash gate above) remain deliberately conditional —
 they are not made unconditionally always-on. Instead, a run's outputs carry an explicit,
-truthful `verification_level` label so a consumer of the run's results knows whether the
-strongest per-tick proof was available throughout the run.
+truthful `verification_level` label so a consumer of the run's results knows whether the run
+stayed throughout in the modes that allow the strongest per-tick evidence (it does not say that a hash was recorded at every tick: that is the cadence above).
 
 `RuntimeStatus.max_mode_reached` (`src/engine/runtime_status.py`) tracks the **worst**
 `RuntimeMode` reached at any point during the run — updated unconditionally inside
@@ -203,6 +228,12 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 
 ## 3. Tooling / Observability
 - **Metric Granularity**: Some runtime signals (e.g., per-entity strategic bandwidth) are visible in the engine but not yet exported to the external Prometheus/Grafana baseline.
+
+## 4. Combat
+- **A fight record alone does not mark a body dirty**: an attacker whose only change in a tick is its `CombatComponent.fight_record` (the blow is routed to it through `EntityUpdate.fight_blows`, with no CombatUpdate) is not in the pre-apply dirty set, so the `audit_dirty_set` check (`AuthoritativeState.validate_dirty_set`; off by default) would flag it, as it would a readiness-only change. The checkpoint and the proof digest read no dirty set and hold the record (inspected; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, `tests/unit/engine/test_fight_record.py::test_a_record_on_a_body_in_no_dirty_set_survives_a_checkpoint_round_trip_and_is_in_the_digest`).
+- **Refill on an identity update**: an armed body's hp and stamina are refilled to the maximum on any identity update in a tick where its stats are recalculated (a kill's XP, a skill's cooldown), without a level being gained (`apply.py`; executed on main in single staged ticks; frequency in a full run not counted). Ticket: `TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA`.
+- **A gather interrupted loses all its progress**: an interruption loses all gather progress, and a longer gather meets more of them (by reading and timing, not executed as the cause: the fused strategic pass's town fallback, `regroup_to_town_update`, resets the interaction of a gatherer that carries an item, at ticks that are multiples of 20; progress 2 -> 0 at tick 240 on main; 1 -> 0 at 260 and 7 -> 0 at 420 on the branch; the strip makes a gather 88 ticks instead of 44 (uninterrupted, in that scene)), ticket `TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM`.
+- **Ordinary attack wears no defender armour**: the defender's `HEAD`, `TORSO` and `LEGS` durability does not change on a landed ordinary attack (executed, `0.0` per slot), where ch02 section 3 states -0.5. Ticket: `TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR`.
 
 ---
 *Last updated: 2026-08-19.*

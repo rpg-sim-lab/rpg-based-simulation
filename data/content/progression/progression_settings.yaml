@@ -1,0 +1,55 @@
+# data/content/progression/progression_settings.yaml
+# The levelling values: the XP curve, the combat XP grants and the level-up gains (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, levelling step 1;
+# owner answer #1045 7367991071). Moved out of src with no value change. A one-record catalog family like perception_settings.yaml, so the values are part of the catalog
+# fingerprint (the run's identity); read through the warmed catalog by src/content/progression_settings.py, never from the file at tick time. There is no code default.
+#
+# xp_curve_base, xp_curve_exponent: XP to reach the next level = int(xp_curve_base * level ** xp_curve_exponent) (LevelingService.get_xp_required; read by
+#   LevelingService.process_progression and EvolutionSystem.evaluate). xp_required_at_level_zero: the XP a level of 0 or below needs.
+# Combat XP (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; owner Q1 A, #1045 7367991071). FIRST GUESSES
+#   (rpg-designer's design read d76a8c28, section 4); levelling step 3 tunes them. One factor for fight and kill, read from properties, never a role or kind name
+#   (src/progression/combat_xp.py):
+#   factor = clamp(opp_level / own_level, level_factor_min, level_factor_max) x clamp(band_weight[opp band] / band_weight[own band], band_factor_min, band_factor_max);
+#   the band is the kind's species power (small/medium/large); an undeclared band on either side makes the band term 1. Each grant rounds half up once, at least 1.
+# fight_xp_base: a body that took part in a fight (dealt or took a damaging blow) and is alive when it ends gains fight_xp_base x factor per counted opponent (FIGHT_XP).
+# fight_quiet_ticks: a fight ends for a body after this many ticks with no blow, or once every opponent is dead or gone (FightRecordPhase).
+# fight_xp_max_opponents: at most this many opponents (first-blow order) count toward one fight grant.
+# kill_xp_bonus: the killer's bonus on top of its fight XP: kill_xp_bonus x factor (the KILL_REWARD transfer, every legal kill and every attack path).
+# fight_xp_max_factor_sum: caps one fight grant's sum of opponent factors: fight XP = fight_xp_base x min(sum, cap); null = no cap. The kill bonus has no cap.
+# level_factor_min/max, band_weight, band_factor_min/max: the factor's terms above.
+# ap_per_level: attribute points per level gained (LevelingService._execute_level_up and the EvolutionSystem hero branch).
+# milestone_every_levels, milestone_ap: the EvolutionSystem hero branch adds milestone_ap at every level divisible by milestone_every_levels.
+# attribute_gain_per_level: the EvolutionSystem non-hero branch adds int(gain x aptitude x levels gained) to each attribute.
+# hp_per_level: EvolutionSystem's hp_delta per level gained.
+# skill_unlocks: level -> the skills learned on reaching it (LevelingService.get_unlocked_skills).
+- id: "progression_settings"
+  display_name: "Progression settings"
+  description: "The XP curve, the combat XP grants and the level-up gains"
+  schema_version: "progressionsettings.v2"
+  xp_curve_base: 100
+  xp_curve_exponent: 1.5
+  xp_required_at_level_zero: 100
+  fight_xp_base: 40 # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: I1 first guess (rpg-designer design read b8f5a1b4); was 25 (levelling step 3 interim, owner #1045 7398417703)
+  fight_quiet_ticks: 40 # levelling step 3 (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703): smallest W with re-open share <= 10% (I0 tabulation 6a2bd2d6: W=40, 9.67%); was 30
+  fight_xp_max_opponents: 3
+  fight_xp_max_factor_sum: 1.5 # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: I1 first guess; null = no cap (the exact revert)
+  kill_xp_bonus: 8 # TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL: I1, kept at round(0.2 x fight_xp_base) by this ticket's tuning rule (checked by its kit); was 50 (step 3 interim)
+  level_factor_min: 0.25
+  level_factor_max: 3.0
+  band_weight:
+    small: 1.0
+    medium: 1.5
+    large: 2.25
+  band_factor_min: 0.25
+  band_factor_max: 3.0
+  ap_per_level: 5
+  milestone_every_levels: 5
+  milestone_ap: 5
+  attribute_gain_per_level:
+    vitality: 5
+    strength: 5
+    endurance: 2
+  hp_per_level: 20
+  skill_unlocks:
+    2: ["power_strike"]
+    5: ["swift_reflexes"]
+    10: ["fireball"]

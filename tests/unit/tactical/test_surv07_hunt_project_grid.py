@@ -73,17 +73,22 @@ def test_a_wolf_walks_to_a_still_small_prey_at_three_tiles_by_scent(world):
     assert update.navigation is not None and update.navigation.target_set is not None, f"must walk toward the prey; got {payload}"
 
 
-def test_a_human_hunter_does_not_perceive_a_still_small_prey_at_three_tiles(world):
-    """PERC-02a law (rpg-designer, owner-approved #715 6966454372): a still small body is perceived only by touch (distance 1 or less) or by a strong enough sense, so a human
-    hunter does not find still small prey three tiles away: not perceived, not chosen, no walk toward it."""
+def test_a_human_hunter_perceives_a_still_small_prey_at_three_tiles_by_day_but_not_at_fourteen_or_at_night(world):
+    """PERC 3a changed expectation (divergence 2.229, AC1/AC2; WITH THE OWNER; it reverses the PERC-02a law of #715 6966454372 that a still small body is perceived only by touch or a strong enough sense):
+    an ordinary observer sees a still small body by day out to 13 tiles and at night only to 2. So a human hunter finds a still small prey at three tiles by day, not at fourteen, and not at three by night.
+    The moving-prey rows (a prey that just stepped is heard) are unchanged."""
     from src.engine.behavior_consumers import get_entity_signals, get_perception_gate
-    payload, update, hunter, prey, ents = _decide(world, "human", prey_dx=3.0, project=None, check_prey=False)      # no hunt project: nothing names the prey (a held project walks to its named target lawfully, #715 6967398421)
     state_tick = world.tick + 1
-    gate = get_perception_gate().can_perceive(hunter, get_entity_signals(prey, state_tick), {"distance": 3.0, "reach": 3.0, "night": False})
-    assert gate.perceived is False and gate.signals_used == []
-    assert relation(hunter, prey, night=False, tick=state_tick) is Relation.NONE
-    assert payload.get("target_id") != prey.id, f"a still small prey at 3 tiles is not found; got {payload}"
-    assert update.navigation is None or update.navigation.target_set is None, f"a still small prey at 3 tiles is not walked to; got {payload}"
+    _, _, hunter, prey, _ = _decide(world, "human", prey_dx=3.0, project=None, check_prey=False)
+    gate = get_perception_gate()
+    day3 = gate.can_perceive(hunter, get_entity_signals(prey, state_tick), {"distance": 3.0, "reach": 3.0, "night": False})
+    assert day3.perceived is True and day3.signals_used == ["visibility"]
+    assert relation(hunter, prey, night=False, tick=state_tick) is Relation.PREDATION
+    day14 = gate.can_perceive(hunter, get_entity_signals(prey, state_tick), {"distance": 14.0, "reach": 14.0, "night": False})
+    assert day14.perceived is False and day14.signals_used == []
+    night3 = gate.can_perceive(hunter, get_entity_signals(prey, state_tick), {"distance": 3.0, "reach": 3.0, "night": True})
+    assert night3.perceived is False and night3.signals_used == []
+    assert relation(hunter, prey, night=True, tick=state_tick) is Relation.NONE
 
 
 @pytest.mark.parametrize("sp", HUNTERS)
@@ -170,10 +175,25 @@ def test_a_hostile_acting_on_a_hungry_hunter_takes_the_normal_path_unchanged(wor
     hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
     gob = _at(_species(world, "goblin"), 31.0, 30.0)
     gob = replace(gob, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hunter.id}))
+    # PERC-02b (divergence 2.211): the goblin ACTS on the hunter by the blow it landed, not by its task; the hunter felt a hit from it this tick.
+    hunter = replace(hunter, combat=replace(hunter.combat, last_attacker_id=gob.id, last_hit_attackers=(gob.id,), last_hit_tick=world.tick + 1))
     state = replace(world, entities={hunter.id: hunter, gob.id: gob}, tick=world.tick + 1)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
     payload = (update.task.payload_set if update.task is not None else None) or {}
     assert payload.get("action") == "ATTACK" and payload.get("target_id") == gob.id, f"got {payload}"
+
+
+def test_a_hostile_whose_task_names_a_hungry_hunter_but_has_not_hit_or_closed_does_not_take_the_exemption_away(world):
+    """PERC-02b changed expectation: the same scene with the goblin's ATTACK as a task only (no blow, no closing step) is not an act, so `need_yields` is false and the hunter stays on its way."""
+    from src.core.state import TaskComponent
+    base = _species(world, "human")
+    hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
+    gob = _at(_species(world, "goblin"), 31.0, 30.0)
+    gob = replace(gob, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": hunter.id}))
+    state = replace(world, entities={hunter.id: hunter, gob.id: gob}, tick=world.tick + 1)
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
+    payload = (update.task.payload_set if update.task is not None else None) or {}
+    assert payload.get("action") != "ATTACK", f"got {payload}"
 
 
 # ---- the hunt project is not suspended by its own prey, and it ends with its target (designer's condition on the exemption) ------------------------------------

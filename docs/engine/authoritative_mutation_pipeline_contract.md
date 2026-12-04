@@ -13,7 +13,7 @@ This document integrates the **Refinement** and **Apply** contracts into a unifi
 
 The engine enforces a strict separation between thought (Proposal), resolution (Refine), and authority (Apply).
 
-1.  **Proposal**: Semantic workers suggest deltas based on isolated snapshots.
+1.  **Proposal**: Semantic workers suggest deltas based on isolated snapshots. An ENTITY_ACT work item's result is a proposal that carries only its task, navigation and an interaction without progress (divergence 2.257); its resource transfers, equipment, quest, stamina, identity and cognition effects are made once, by the action routing.
 2.  **Refine**: The `AuthoritativeApplyPipeline` consolidates deltas and tie-breaks conflicts.
 3.  **Apply**: The `ApplyPath` commits the consolidated delta to the live state.
 

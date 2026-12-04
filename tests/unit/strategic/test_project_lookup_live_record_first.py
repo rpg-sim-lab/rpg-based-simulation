@@ -12,6 +12,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.engine.service_prices import REST_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
@@ -33,8 +34,8 @@ def _project(pid, status, target=INN, entity=None, created=0, kind=FATIGUE, scor
 
 
 def _entity(projects, current=None, max_projects=3, sleep_debt=90.0):
-    entity = V2EntityBuilder(1).kind("hero").location(0.0, 0.0).cognition(max_active_projects=max_projects).build()
-    entity = replace(entity, biological=replace(entity.biological, sleep_debt=sleep_debt))
+    entity = V2EntityBuilder(1).kind("human").location(0.0, 0.0).cognition(max_active_projects=max_projects).build()
+    entity = replace(entity, biological=replace(entity.biological, sleep_debt=sleep_debt), inventory=replace(entity.inventory, gold=REST_PRICE_GOLD))  # [TAG A FUND] holds the bed's price: the tests are about project lookup, not payment (decision 73) (a coin-keeping kind: D43, 2.224)
     strategic = replace(entity.strategic, projects={p.id: p for p in projects}, current_project_id=current,
                         current_objective_id=(projects[0].active_objective_id if current and projects else None))
     return replace(entity, strategic=strategic)
@@ -149,7 +150,8 @@ def test_a_different_target_candidate_that_loses_the_switch_changes_nothing_and_
     """The current project is locked and strong: the switch returns None, so no record is ended and no project is created (rule 5 as amended)."""
     stale = _project("stale", ProjectStatus.SUSPENDED, target=ELSEWHERE, created=1)
     current = _project("cur", ProjectStatus.ACTIVE, target="x", kind="travel", score=500.0, created=2, lock=10_000)
-    entity = _entity([current, stale], current="cur")
+    # TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH (STRAT-359, 2.228): escalated needs now take the switch (covered in test_escalated_need_takes_the_project_switch.py); this row tests a non-escalated loser.
+    entity = _entity([current, stale], current="cur", sleep_debt=50.0)
     update = _evaluate(entity)
     assert not update.projects_add_or_update
     assert all(p.ended_by is None for p in _apply(entity, update).values())
@@ -266,7 +268,8 @@ def test_an_orphan_that_loses_the_margin_leaves_the_current_project_unchanged():
     """An ACTIVE matching record that is not current, beside another live current project, goes through the switch check: a loss changes nothing."""
     other = _project("other", ProjectStatus.ACTIVE, target="x", kind="travel", score=100000.0, created=1)
     orphan = _project("orphan", ProjectStatus.ACTIVE, created=3)
-    entity = _entity([other, orphan], current="other")
+    # TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH (STRAT-359, 2.228): escalated needs now take the switch (covered in test_escalated_need_takes_the_project_switch.py); this row tests a non-escalated loser.
+    entity = _entity([other, orphan], current="other", sleep_debt=50.0)
     update = _evaluate(entity)
     assert update.current_project_id_set is None
     assert not update.projects_add_or_update

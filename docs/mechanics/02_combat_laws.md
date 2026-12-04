@@ -47,6 +47,7 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 
 *   **Attacker**: `-1.0` durability to the `MAIN_HAND` item.
 *   **Defender**: `-0.5` durability to `HEAD`, `TORSO`, and `LEGS` items.
+*   **Once per swing** (divergence 2.257): the attacker's `MAIN_HAND` wear is applied **once** for each landed swing, and a HUNT quest step once for each credited kill. The worker's proposal of an act (ENTITY_ACT) is reduced to its task, navigation and an interaction without progress, so the action routing alone makes the act's effects. Before, a landed swing wore the weapon -2.0 and a HUNT kill advanced the quest by 2.
 
 ---
 
@@ -54,15 +55,18 @@ Equipment degrades with every combat engagement. Broken equipment (0 durability)
 When an entity's HP reaches 0, the resolution system determines the final outcome based on the target's role and lifecycle.
 
 ### Kill Rewards
-Rewards are granted to the attacker (or their group) based on the target's level (`LVL`).
-
-| Target Role | XP Reward | Gold Reward |
-| :--- | :--- | :--- |
-| **Monster** | `LVL * 10` | `LVL * 5` |
-| **Hero** | `LVL * 20` | `LVL * 50` |
+*   **XP** (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): the killer gains the kill bonus, `kill_xp_bonus × factor(victim, killer)`, read from level and species power band, never from a role or relation; any legal kill pays. Every body that fought and is alive when its fight closes also gains fight XP. The formula, values and rounding are in `01_entity_anatomy.md` §5 "Combat Experience". A multi-attacker kill's bonus goes to the first attacker; the co-attackers gain fight XP.
+*   **Gold** (unchanged by step 2): an AOE kill pays `LVL × 5` (primary target and splash victim, `combat.py`); a single-target, skill or multi-attack kill mints no coin (EXCH-02, decision 38). The reward classification's per-role gold terms (`combat_rewards.py`) have no reader in `src`; rpg-planner holds that as a gold follow-up.
 
 ### Death (No Role Is Exempt)
-No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning.
+No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning. A body that is dead stays dead: the passive branch gives it no natural heal or starvation drain and never rewrites it alive, a bare health change does not read it alive, and a death record (other than an old-age one, which leaves `combat.alive` as it was) with `combat.alive` True is a hard-law violation (`LAW-DEAD-BODY-READS-ALIVE`, `intentional_divergences.md` §2.256).
+
+### A Kill Is Final Within The Tick
+Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: that action is rejected (`TARGET_INVALID` on the dead body) and recorded, and the rejection changes only the victim's task, never the hp, death, last-hit or reward already merged for it (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). Who strikes first (lowest id) and whether a body killed in the pass still takes its turn are not changed by this rule.
+
+A body whose death is resolved in a tick takes no further action in that tick, and nothing that presumes it alive is applied to it afterwards: no move, no attack, no second death and no second kill reward. Effects that presume it dead (death record, corpse, decay, loot, transfer of what it held) apply as usual. Only the movement phase enforces this today: a body whose update already merged for this tick leaves it dead takes no move, so the opportunity attack of a step cannot kill it a second time and its killer is paid the kill reward once (`intentional_divergences.md` §2.231, `TCK-20261129-A-BODY-KILLED-IN-THE-ACTIONS-PHASE-STILL-MOVES-AND-IS-KILLED-AGAIN`). The other phases that read the tick-start liveness are listed in §2.231 and not yet covered. Executed (main 6d7b8f93c): interaction enforcement still completes the harvest of a body killed this tick by a hit under Law 159's reset (the item goes to its corpse, no double), and paid information still gives a seeker killed this tick its lead; both are class (B), post-M1, and ride with `TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN`. A living body with the same move still steps and pays its opportunity attack.
+
+Every hit in a tick is judged against the health the body has left after the hits already resolved in that tick, in phase order; a body whose health reaches 0 is dead in that tick, by the hit that took it there. The sliding state of the actions pass is extended to the movement phase: the opportunity attack of a mover's step is resolved against the mover's tick-start body with its merged update applied, so two hits that are only lethal together end it as a `DEFEAT` in that tick with one reward to the opportunity group's primary attacker (nothing for the actions-phase hitter, whose hit did not take the last hp), never as a body at `hp 0` that still reads `combat.alive`. A hostile whose update merged this tick (or earlier in the same movement pass) leaves it dead strikes nobody: no attack, no reward (`intentional_divergences.md` §2.255, `TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-AND-ACTS-WHEN-TWO-NON-LETHAL-HITS-IN-ONE-TICK-TOGETHER-TAKE-ITS-LAST-HP`). A read-only hard-law flag, `LAW-ZERO-HP-NOT-ALIVE`, reports any applied state with `hp <= 0` and `combat.alive`.
 
 ---
 
@@ -117,6 +121,10 @@ For skills with a `splash_radius`:
 2.  **Splash Victims**: All other entities in the radius receive **50%** of the attacker's base ATK as damage.
 3.  **Line of Sight**: Splash damage is blocked by solid walls/terrain.
 4.  **Friendly Fire**: A splash victim is hit only if the content catalog calls it hostile to the attacker (`content_semantics.faction.are_entities_hostile`, real distance, `combat_engaged=True`) -- the same test the primary-target Friendly-Fire Law below uses. It is not decided by the four-value legacy `Faction` enum, which collapses content factions (`goblin_warband` and `orc_clan` share `MONSTER_HORDE`): same-bucket enemies are splashed, different-bucket allies and neutrals are not (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
+
+**Who is hostile to a non-people kind (CONFLICT-03, CONFLICT-05, decision 62; accepted 2026-11-19, #715 6985558474; implemented by the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS, until then the code reads faction hostility for monsters, divergence 2.107).** A kind that is not a people-kind (a species without the trait `keeps_coin_and_trades`, 2.103) is hostile by its
+declared reason to fight (it hates the living, it guards a place, or it hunts by its diet), never by the faction it belongs to. The
+friendly-fire test above reads the same declared reason for such a kind and the catalog faction only between two people-kinds.
 
 ---
 
@@ -177,6 +185,14 @@ tactical pass has always chosen).
     fight, never in whether it may (decision layer, parked contextual engagement). Hostility for
     `contextual_intruder_groups`-classified relationships (real content: `data/content/social/perspectives.yaml`) resolves from
     real combat-engagement state, not a hardcoded assumption of non-intrusion. See DEV-016.
+    **Wild pairs (decision 47, 2.222):** the faction verdict is dropped, and permission is the same from both sides: an attack is legal when
+    either party hit the other within `ATTACKED_RECENTLY_WINDOW_TICKS` (10 ticks, the typed hit record read through
+    `tactical_threat.attacked_me_recently` in both directions) or *either* party appraises the other as PREDATION. No task is read: an attempted attack always names its
+    own target, so a task read would let every attempt permit itself. A task never decides permission, so a prey may strike its predator between the predator's blows; whether it *chooses* to is the decision layer's. Limits: a fed
+    attacker whose blows come more than 10 ticks apart loses permission between blows, whatever its task; `attacked_me_recently` reads the
+    victim's last hit record, so in a pack only the last hitters count (an earlier fed pack member is not covered unless it is hungry, which PREDATION covers);
+    and a fed chaser that never hits has no permission (correct). A predator's PREDATION also depends on its hunger (appraisal `HUNT_HUNGER`), so a fed predator returns permission to
+    the recent-hit test alone.
 *   **Species-hostility escalation preserves the law**: `is_hostile_compat` resolves through
     `RelationProjectionService.project_relation()`, whose species-hostility escalation step
     (`src/content_semantics/relation.py`, real content: `data/content/social/species_relations.yaml`)

@@ -144,18 +144,26 @@ def lodge_claim(entity: Any, building: Any) -> EntityUpdate:
     """The CLAIM a bed service makes for ``entity`` at ``building``: lodge from this tick, standing on the building's tile. No bed is delivered by the claim; `grant_beds` grants
     it (the lowest entity id first, up to the beds) and only then adds the bed's service. Idempotent: the same claim merged twice is one claim."""
     # One marker per execution of the REST. Updates of one subject are merged by concatenating their transfers, so the number of markers on the merged update is the number of
-    # times main would have delivered the bed (today a REST is executed by the worker and again by the actions phase, a defect tracked on its own ticket): `grant_beds` delivers
-    # the bed that many times, so F3 changes where the subject sleeps and not what a bed costs.
+    # beds `grant_beds` delivers. A REST is built by the worker (a proposal, reduced by `strip_act_proposal` to its task, navigation and an interaction without progress, so it keeps no
+    # transfer) and again by the actions phase, so the routing's marker is the only one: a bed is delivered and charged once. (The proposal's own `navigation.lodged_in_set` is kept;
+    # the bed claim a refused or stunned body's proposal can still make is its own ticket, TCK-20261201-A-BED-CLAIM-SHIELDS-AND-LODGES-A-BODY-BEFORE-THE-BED-IS-GRANTED.)
     marker = ResourceTransferIntent(source_id=building.id, source_kind="TOWN_SERVICE", transfer_kind=CLAIM_MARKER)
     return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(lodged_in_set=building.id, target_clear=True, clear_path=True), resource_transfers=[marker],
                         new_position=(float(building.position[0]), float(building.position[1])), moved_this_tick=True)
 
 
-def bed_delta(entity: Any, building: Any) -> EntityUpdate:
-    """What a bed delivers: readiness, a little health and the charge for it (the bed is paid for, and heals, once per hold). The one definition, read by the rough-rest service
-    (a building with no beds, on the reach tile) and by `grant_beds` (a granted lodging)."""
-    charge = ResourceTransferIntent(source_id=building.id, source_kind="TOWN_SERVICE", gold_delta=-REST_PRICE_GOLD, transfer_kind="REST", is_group_required=True)
-    return EntityUpdate(entity_id=entity.id, readiness_delta=10.0, combat=CombatUpdate(hp_delta=5), resource_transfers=[charge])
+def _bed(entity: Any, building: Any) -> EntityUpdate:
+    """The bed as ONE paid transfer: the charge, the readiness and a little health, applied together or not at all (the bed is paid for, and heals, once per hold). The price fields and the
+    no-payee refusal are NOT decided here: `_with_terms` puts the payment law's terms on it (`bed_delta`, `grant_beds`), so no caller can deliver a bed in a shape the law did not choose."""
+    bed = ResourceTransferIntent(source_id=building.id, source_kind="TOWN_SERVICE", gold_cost=REST_PRICE_GOLD, transfer_kind="REST", is_group_required=True,
+                                 combat_upd=CombatUpdate(hp_delta=5), readiness_delta=10.0)
+    return EntityUpdate(entity_id=entity.id, resource_transfers=[bed])  # the bed's hp and readiness ride on the paid transfer: none without the payment (D73)
+
+
+def bed_delta(entity: Any, building: Any, *, terms: Dict[str, Any]) -> EntityUpdate:
+    """What a bed delivers in a building with no beds, on the reach tile (the rough-rest service): `_bed` with the payment law's ``terms`` (`service_admission.service_terms("REST")`: the price
+    fields and `requires_payee`). ``terms`` is required, with no default, so the price never silently takes a shape the law did not choose; it is passed in because service_admission imports this module."""
+    return _with_terms(_bed(entity, building), terms)
 
 
 def _current_project(entity: Any) -> Any:
@@ -207,7 +215,7 @@ def _take_markers(upd: Any) -> Tuple[Any, int]:
 def _granted(entity: Any, upd: Any, building: Any, markers: int, drops: _DropLog) -> Any:
     """The update of a GRANTED claim: the bed delivered once per marker, the arrival objective resolved, the subject standing on the building's tile with no walk target."""
     for _ in range(max(1, markers)):
-        upd = upd.merge(bed_delta(entity, building))
+        upd = upd.merge(_bed(entity, building))
     arrived = resolve_arrival(entity)
     upd = upd.merge(arrived) if arrived is not None else upd
     # A granted claim stands on the building's tile: another writer's step merged into the same update (a walk onto the reach tile) must not decide where the lodger stands.
@@ -223,6 +231,11 @@ def _granted(entity: Any, upd: Any, building: Any, markers: int, drops: _DropLog
             drops.note(entity.id, nav.movement_mode_set, _current_project(entity), nav.target_set, "LODGER_DROP_CLAIM_TICK")
         upd = replace(upd, navigation=_without_walk(nav))
     return upd
+
+
+def _with_terms(upd: EntityUpdate, terms: Dict[str, Any]) -> EntityUpdate:
+    """``upd`` with the payment law's terms (price fields, payee requirement) on its bed transfer (a granted bed's REST charge); a refused claim carries none, so it is returned as it was."""
+    return replace(upd, resource_transfers=[replace(t, **terms) if t.transfer_kind == "REST" else t for t in upd.resource_transfers])
 
 
 def _refused(entity: Any, upd: Any, tick: Any = None) -> Any:
@@ -251,7 +264,7 @@ def _settle_building(state: Any, building_id: int, claimants: List[int], refined
             refined[eid] = _refused(entity, upd, state.tick)
 
 
-def grant_beds(state: Any, update: Any) -> Any:
+def grant_beds(state: Any, update: Any, *, terms: Dict[str, Any]) -> Any:  # terms (required): the payment law's terms for the bed (`service_admission.service_terms("REST")`), given by the pipeline because service_admission imports this module
     """Grant or refuse every lodge claim of this tick's ``update``, BEFORE any service is delivered (F3, divergence 2.155).
 
     Per building the claimants are taken in ascending entity id (TOWN-006 order): a subject that already lodges there keeps its bed, others take a free bed while one is left, and a
@@ -265,6 +278,8 @@ def grant_beds(state: Any, update: Any) -> Any:
     drops = _DropLog(state, update)
     for building_id in sorted(claims):
         _settle_building(state, building_id, claims[building_id], refined, drops)
+        for eid in claims[building_id]:
+            refined[eid] = _with_terms(refined[eid], terms)
     return drops.into(update, refined)
 
 

@@ -5,13 +5,39 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from src.core.updates import (
+    EntityUpdate,
     NavigationUpdate,
     QuestUpdate,
     RejectionEvent,
 )
+from src.core.work import packet_work_id
 
 if TYPE_CHECKING:
     from src.core.updates import StateUpdate
+    from src.core.worker_protocol import WorkerResult
+
+# An ENTITY_ACT work item runs `execute_action` twice: as a PROPOSAL on the tick-start state (the worker's result) and again in the routing on the sliding state. What the proposal kept was
+# counted twice (weapon wear, quest steps, stamina, learning, a service's transfers). The proposal keeps ONLY these fields; every other field of EntityUpdate comes back as its declared default,
+# so a field added to EntityUpdate later is dropped unless it is listed here. The kernel makes the one call (Kernel._phase_resolution), for a result of an ENTITY_ACT work item only.
+ACT_PROPOSAL_KEPT_FIELDS = frozenset({"entity_id", "task", "navigation", "interaction"})
+
+
+def strip_act_proposal(update: EntityUpdate) -> EntityUpdate:
+    """The ENTITY_ACT proposal reduced to its allowlist: the task (which keeps a blocked actor cleaned and rejected), the navigation (a swing waiting for readiness shows its failure reason through it;
+    a bed claim's `lodged_in_set` stays), the interaction with its progress removed (`progress_delta=0`, an int, the field's own kind in the INTERACT act's `progress_delta=1`, so the merged progress stays an int; target, kind and reset stay, so actor_validity still resets a blocked gatherer and the compactor
+    does not prune an empty one) and nothing else (`resource_transfers` is `[]`). The routing makes the act's real effects once."""
+    kept = {name: getattr(update, name) for name in ACT_PROPOSAL_KEPT_FIELDS}
+    if kept["interaction"] is not None:
+        kept["interaction"] = replace(kept["interaction"], progress_delta=0)
+    return EntityUpdate(**kept)
+
+
+def authoritative_result_update(result: WorkerResult, tick: int) -> EntityUpdate:
+    """The update of a successful worker result as the kernel hands it to refine: an ENTITY_ACT result (its work id is the ENTITY_ACT packet id of its own entity at `tick`) is reduced to its
+    allowlist by `strip_act_proposal`; every other result keeps its update, the very same object."""
+    if result.work_id == packet_work_id(tick, result.entity_id, "ENTITY_ACT"):
+        return strip_act_proposal(result.update)
+    return result.update
 
 
 class TrustBoundaryPhase:
@@ -30,6 +56,8 @@ class TrustBoundaryPhase:
         - navigation intent
         - interaction progress
         - non-authoritative resource transfer intent
+    (except an ENTITY_ACT proposal's: Kernel._phase_resolution reduces it with `strip_act_proposal`, before this phase, to its task, navigation and an interaction without progress, and
+    no resource transfer)
 
     But workers are not allowed to directly mutate authoritative world state,
     such as:
@@ -56,7 +84,7 @@ class TrustBoundaryPhase:
         Allowed from raw workers:
             - EntityUpdate.task
             - EntityUpdate.navigation as intent
-            - EntityUpdate.interaction as progress proposal
+            - EntityUpdate.interaction as progress proposal (an ENTITY_ACT's arrives already reduced: ACT_PROPOSAL_KEPT_FIELDS)
             - ResourceTransferIntent, except blocked reward/tax kinds
             - QuestUpdate.progress_delta, but not direct status_set
 
@@ -97,6 +125,7 @@ class TrustBoundaryPhase:
             "QUEST_REWARD",
             "REWARD",
             "KILL_REWARD",
+            "FIGHT_XP",  # levelling step 2: granted only by FightRecordPhase
             "TAX",
         }
 
@@ -175,6 +204,9 @@ class TrustBoundaryPhase:
                 readiness_delta=0.0,
                 biological=None,
                 combat=None,
+                # The fight record (levelling step 2) is written only from blows FightRecordPhase routes.
+                fight_blows=(),
+                fight_record_clear=False,
 
                 # Direct final position mutation is not trusted. Workers may
                 # submit NavigationUpdate intent, but not the final position.

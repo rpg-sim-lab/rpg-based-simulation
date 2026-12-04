@@ -93,6 +93,19 @@ def _next_counters(prior_state: Any, update: Any) -> tuple:
     return node, entity, group, item
 
 
+def _passive_health_step(entity: Any, comb: Any, bio: Any, tick: int, lifecycle_cadence: int) -> tuple:
+    """The passive health step of ONE body on a life-due tick: the starving drain, else the natural heal (decision 42), and the hp they leave -> ``(new_hp, drain)``.
+
+    A body whose stored ``combat.alive`` is False takes neither (TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN, divergence 2.256): its hp stays as the
+    death left it (hp > 0 while dead is class B) and ``hp_gain`` is not called for it. For a living body the calls and their order are those of the inline code this was lifted from
+    (``hp_loss`` once at or past the starving line, ``hp_gain`` once only when nothing drained). The fatal tick's passive cause stays with the caller."""
+    if not entity.combat.alive:
+        return comb.hp, 0
+    drain = hp_loss(bio.hunger, entity.combat.max_hp, tick, entity.id, lifecycle_cadence) if bio.hunger >= STARVING_LINE else 0
+    heal = hp_gain(comb, bio, is_asleep(entity), tick // max(1, lifecycle_cadence), entity.id) if drain == 0 else 0  # decision 42
+    return max(0, comb.hp - drain + heal), drain
+
+
 class ApplyPath:
     """
     The authoritative state application pipeline.
@@ -128,14 +141,9 @@ class ApplyPath:
                 life = entity.lifecycle
                 new_age = life.age_ticks + 1
                 bio = changes.get("biological", entity.biological)
-                total_passive_dmg = 0
-                if bio.hunger >= STARVING_LINE:
-                    total_passive_dmg += hp_loss(bio.hunger, entity.combat.max_hp, tick, entity.id, cadence.lifecycle)
-                
+                comb = changes.get("combat", entity.combat)
+                new_hp, total_passive_dmg = _passive_health_step(entity, comb, bio, tick, cadence.lifecycle)
                 if total_passive_dmg > 0 or new_age != life.age_ticks:
-                    comb = changes.get("combat", entity.combat)
-                    heal = hp_gain(comb, bio, is_asleep(entity), tick // max(1, cadence.lifecycle), entity.id) if total_passive_dmg == 0 else 0  # decision 42
-                    new_hp = max(0, comb.hp - total_passive_dmg + heal)
                     if new_hp != comb.hp:
                         changes["combat"] = replace(comb, hp=new_hp, alive=(new_hp > 0))
                     # Passive HP-death cause, recorded at the writer on the fatal tick only (never
@@ -688,7 +696,8 @@ class ApplyPath:
                 tactical_role=derived.get("tactical_role", new_com.tactical_role)
             )
             
-            if (update.identity and update.identity.evolution_level_set is not None) or (update.reward and update.reward.xp_gain > 0 and new_id.evolution_level > entity.identity.evolution_level):
+            # Refill only when the level REALLY rises (the same test `stats_dirty` uses above): XP alone, or any identity update that merely restates the level, restores nothing.
+            if (update.identity and update.identity.evolution_level_set is not None and update.identity.evolution_level_set > entity.identity.evolution_level) or (update.reward and update.reward.xp_gain > 0 and new_id.evolution_level > entity.identity.evolution_level):
                 new_com = replace(new_com, hp=derived["max_hp"])
                 new_stam = changes.get("stamina", entity.stamina)
                 changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)
@@ -745,7 +754,7 @@ class ApplyPath:
         object.__setattr__(res, "chase_ticks", nav.chase_ticks)
         object.__setattr__(res, "max_chase_ticks", nav.max_chase_ticks)
         object.__setattr__(res, "returning_home", nav.returning_home)
-        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
+        for name in ("place_id", "step_ready_tick", "lodged_in", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "service_refusals"):  # (F3: a move must carry the lodging, or it would silently reset to the default)
             object.__setattr__(res, name, getattr(nav, name))
         return res
 

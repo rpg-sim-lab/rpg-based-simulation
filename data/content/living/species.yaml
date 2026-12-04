@@ -6,6 +6,8 @@
   display_name: "Human"
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
+  reproduction_profile: "humanoid_births"
+  newborn_archetype: "village_worker"
   sense_profile: "normal_humanoid_senses"
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
@@ -23,6 +25,7 @@
   compatible_roles: ["hero", "worker", "citizen", "guard", "merchant", "blacksmith", "healer", "hunter", "mage", "ranger", "priest", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
   common_knowledge:
     danger: "medium"
 
@@ -31,6 +34,8 @@
   display_name: "Wolf"
   body_model: "quadruped_predator"
   need_profile: "carnivore_survival"
+  reproduction_profile: "carnivore_births"
+  newborn_archetype: "hungry_wolf"
   sense_profile: "predator_smell_senses"
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
@@ -48,6 +53,7 @@
   compatible_roles: ["predator_hunter", "alpha"]
   power: "medium"
   wits: "small"
+  home_range: "medium"
   common_knowledge:
     danger: "medium"
 
@@ -56,6 +62,8 @@
   display_name: "Goblin"
   body_model: "small_humanoid"
   need_profile: "goblin_survival"
+  reproduction_profile: "goblin_births"
+  newborn_archetype: "goblin_raider"
   sense_profile: "goblin_alert_senses"
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
@@ -74,6 +82,7 @@
   camp_spawn_kind: "goblin_warrior"
   power: "small"
   wits: "medium"
+  home_range: "medium"
   common_knowledge:
     danger: "low"
 
@@ -82,6 +91,8 @@
   display_name: "Cave Spider"
   body_model: "arachnid_body"
   need_profile: "carnivore_survival"
+  reproduction_profile: "carnivore_births"
+  newborn_archetype: "cave_spider"
   sense_profile: "spider_vibration_senses"
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
@@ -99,6 +110,7 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  home_range: "small"
   common_knowledge:
     danger: "medium"
 
@@ -107,6 +119,8 @@
   display_name: "Orc"
   body_model: "large_humanoid"
   need_profile: "humanoid_survival"
+  reproduction_profile: "humanoid_births"
+  newborn_archetype: "orc_brute"
   sense_profile: "normal_humanoid_senses"
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
@@ -125,6 +139,7 @@
   camp_spawn_kind: "orc_warrior"
   power: "large"
   wits: "medium"
+  home_range: "medium"
   common_knowledge:
     danger: "high"
 
@@ -133,6 +148,8 @@
   display_name: "Elf"
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
+  reproduction_profile: "humanoid_births"
+  newborn_archetype: "forest_ranger"
   sense_profile: "arcane_senses"
   cognition_profile: "arcane_scholar"
   intelligence_tier: "high"
@@ -151,12 +168,15 @@
   compatible_roles: ["ranger", "mage", "healer", "guard", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
 
 # STATE: ADDITIONAL
 - id: "dwarf"
   display_name: "Dwarf"
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
+  reproduction_profile: "humanoid_births"
+  newborn_archetype: "dwarven_hunter"
   sense_profile: "normal_humanoid_senses"
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
@@ -173,12 +193,14 @@
   compatible_roles: ["miner", "blacksmith", "guard", "merchant", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
 
 # STATE: ADDITIONAL
 - id: "undead"
   display_name: "Undead"
   body_model: "spirit_body"
   need_profile: "undead_purpose"
+  risen_profile: "undead_rising"
   sense_profile: "undead_dread_senses"
   cognition_profile: "undead_fixated"
   intelligence_tier: "low"
@@ -194,6 +216,7 @@
   compatible_roles: ["sentinel", "raider", "leader"]
   power: "medium"
   wits: "small"
+  home_range: "none"
   common_knowledge:
     danger: "high"
 
@@ -202,6 +225,8 @@
   display_name: "Troll"
   body_model: "large_humanoid"
   need_profile: "humanoid_survival"
+  reproduction_profile: "humanoid_births"
+  newborn_archetype: "swamp_troll"
   sense_profile: "troll_senses"
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
@@ -217,12 +242,15 @@
   compatible_roles: ["brute", "leader"]
   power: "large"
   wits: "small"
+  home_range: "medium"
 
 # STATE: ADDITIONAL
 - id: "lizardfolk"
   display_name: "Lizardfolk"
   body_model: "standard_humanoid"
   need_profile: "humanoid_survival"
+  reproduction_profile: "humanoid_births"
+  newborn_archetype: "lizardfolk_scout"
   sense_profile: "normal_humanoid_senses"
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
@@ -238,6 +266,7 @@
   compatible_roles: ["hunter", "guard", "shaman", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "none"
   common_knowledge:
     danger: "medium"
 
@@ -262,6 +291,7 @@
   compatible_roles: ["dragon_champion", "mage", "leader"]
   power: "large"
   wits: "large"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 - id: "slime"
@@ -283,6 +313,7 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 - id: "spirit"
@@ -302,6 +333,7 @@
   compatible_roles: ["guardian", "healer", "leader"]
   power: "medium"
   wits: "medium"
+  home_range: "small"
 
 # STATE: ADDITIONAL
 # Decision 45 (generic, decision 50): a small wild creature that eats plants. Properties only: it is edible to meat diets by its body model and is
@@ -310,6 +342,8 @@
   display_name: "Small Plant-Eater"
   body_model: "small_quadruped"
   need_profile: "plant_eater_survival"
+  reproduction_profile: "plant_eater_births"
+  newborn_archetype: "wild_small_plant_eater"
   sense_profile: "keen_hearing_senses"
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
@@ -327,5 +361,6 @@
   compatible_roles: ["wild_creature"]
   power: "small"
   wits: "small"
+  home_range: "large"
   common_knowledge:
     danger: "low"

@@ -194,9 +194,22 @@ def test_prunable_worktree_is_reported_not_crashed(repo: dict[str, Path]) -> Non
 
 
 def test_collect_runs_against_the_real_repository_without_failing() -> None:
+    """Real roster, state root and `git worktree list`; only the main checkout and this worktree are inspected, so the
+    time does not grow with the host's worktree count (TCK-20261204-SESSION-STATUS-REAL-REPO-TEST-NEAR-ITS-TIMEOUT)."""
     root = Path(__file__).resolve().parents[2]
-    text = status_mod.collect(root, volume=lambda p: (1, 100), pr_reader=lambda b, p: PR_UNKNOWN, size_reader=lambda p: 0)
+    keep = {status_mod.main_checkout(root).resolve(), root.resolve()}
+    text = status_mod.collect(root, volume=lambda p: (1, 100), pr_reader=lambda b, p: PR_UNKNOWN, size_reader=lambda p: 0,
+                              entries=lambda e: Path(e["worktree"]).resolve() in keep)
     assert "seats:" in text and "worktree " in text
+    assert {line.split()[1] for line in text.splitlines() if line.startswith("worktree ")} <= {str(p) for p in keep}
+
+
+def test_collect_without_a_filter_inspects_every_listed_worktree(repo: dict[str, Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(status_mod, "load_roster", lambda root: _roster())
+    text = status_mod.collect(repo["main"], volume=lambda p: (1, 100), pr_reader=lambda b, p: PR_NONE, size_reader=lambda p: 0)
+    listed = {Path(e["worktree"]).resolve() for e in _worktree_entries(repo["main"])}
+    shown = {Path(line.split()[1]).resolve() for line in text.splitlines() if line.startswith("worktree ")}
+    assert len(listed) == 6 and shown == listed
 
 
 def test_a_seat_shows_the_batch_worktree_it_is_writing_in(tmp_path: Path) -> None:

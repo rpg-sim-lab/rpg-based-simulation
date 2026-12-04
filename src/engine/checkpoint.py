@@ -6,9 +6,18 @@ import dataclasses
 import hashlib
 import json
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
-from src.core.state import GROUP_ID_BASE, AuthoritativeState
+from src.core.protocol_validator import ProtocolViolationError
+from src.core.state import (
+    GROUP_ID_BASE,
+    AuthoritativeState,
+    social_canonical_dict,
+    strategic_canonical_dict,
+)
+
+if TYPE_CHECKING:
+    from src.engine.policy import GovernorPolicy
 
 # PERF-D5 point 2: the proof digest is named and versioned. A stored or emitted digest of a
 # different scheme is never compared with this one.
@@ -20,12 +29,21 @@ from src.core.state import GROUP_ID_BASE, AuthoritativeState
 # v5 (TCK-20261103-A-GROUP-HIT-RECORDS-ONLY-ITS-FIRST-ATTACKER): v4 plus `CombatComponent.last_hit_attackers` and `last_hit_damages`; nothing else changed, so a v5 digest is not comparable with a v4 one.
 PROOF_DIGEST_SCHEME = "flat-sha256-v5"
 
+# With `replay_digest_every_tick` off, an audit_mode run hashes the state at tick 0 (`RUN_START`) and at every multiple of this many ticks; a live run hashes only at the end
+# (PERF-D5 amendment 2026-11-29). Counted in tick numbers, never the wall clock. TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE.
+REPLAY_DIGEST_CADENCE_TICKS = 100
+
+# Under audit_mode with the per-tick switch on, the kernel audits the per-tick digest memo every this many ticks (the tick number, never the wall clock): one audit costs about one cold rebuild of the strategic and
+# social strata of every entity (10 to 20 ms in the two real worlds), so 100 keeps it near 0.1 to 0.2 ms per tick. TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK.
+CANONICAL_MEMO_AUDIT_PERIOD = 100
+
 
 class DigestStatus(str, Enum):
     """Whether a proof digest was computed, and if not, why. Replaces the bare string "SKIPPED"."""
     COMPUTED = "computed"
     NOT_COMPUTED_UNSANCTIONED_BOUNDARY = "not_computed_unsanctioned_boundary"
     NOT_COMPUTED_LIVE_POLICY = "not_computed_live_policy"  # the kernel's replay-richness skip
+    NOT_COMPUTED_CADENCE = "not_computed_cadence"  # the declared cadence does not hash this tick
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -48,6 +66,10 @@ class ProofDigest:
         if self.value is None:
             raise ValueError(f"proof digest at tick {self.tick} was not computed ({self.status.value})")
         return self.value
+
+    def replay_payload(self) -> Dict[str, Optional[str]]:
+        """The payload of the replay events that carry a digest (`RUN_START`, `TICK_END`)."""
+        return {"hash": self.value, "scheme": self.scheme, "digest_status": self.status.value}
 
 
 class HashScheduleViolation(RuntimeError):
@@ -97,25 +119,99 @@ def _canonical_owed(state: AuthoritativeState) -> Dict[str, Any]:
     return {"owed": {k: v.to_canonical_dict() for k, v in sorted(state.owed.items())}} if state.owed else {}
 
 
+class CanonicalFragmentMemo:
+    """The canonical dicts of the strategic and social strata, kept across ticks for the kernel's per-tick replay digest (TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK).
+    It is filled and audited only with `RuntimeProfile.replay_digest_every_tick` on; the cadence digests of a run with the switch off are taken without it.
+
+    Why: every entity object is replaced every tick, so the entity's own memo never hits, but about 72 % of an entity's components are the same objects as last tick. Building a strategic
+    stratum's dict (`dataclasses.asdict` over every record) is the dominant cold cost, and an unchanged component gives the same dict.
+
+    Owner and lifecycle: ONE instance, held by one Kernel for its whole life and used only inside `Kernel._phase_persistence` (the thread that calls `tick_once`). It is never module-level, never
+    pickled (a checkpoint is a pickle of the state, which does not reach the kernel), never replayed and never shown by a presenter; a restored or new kernel starts empty. An entry is
+    `(component, canonical dict)` and holds a STRONG reference to the component, so the component's `id()` cannot be recycled while the entry lives; a hit requires `entry component is the component`.
+    After every digest `prune` keeps only the components of the state just digested, so the size is at most 2 x the entity count.
+
+    Limit (stated in docs/engine/deterministic_execution.md): a memoized component whose container is mutated IN PLACE keeps its old dict here, so that change stays invisible to the per-tick digest for the
+    component's life. Components are rebuilt with `replace()`; under audit_mode the kernel runs `audit` every CANONICAL_MEMO_AUDIT_PERIOD ticks (`raise_if_stale`) and raises on a stale entry, so the write is
+    detected within that many ticks, and not at all outside audit_mode. The final digest is taken without this memo and never reads a dict built by it: `EntityState.to_canonical_dict(memo)` does not store its
+    result in the entity's own `_canonical_cache`.
+    """
+
+    __slots__ = ("_strategic", "_social", "hits", "misses")
+
+    def __init__(self) -> None:
+        self._strategic: Dict[int, Any] = {}
+        self._social: Dict[int, Any] = {}
+        self.hits = 0
+        self.misses = 0
+
+    def _get(self, table: Dict[int, Any], component: Any, build: Any) -> Dict[str, Any]:
+        entry = table.get(id(component))
+        if entry is not None and entry[0] is component:
+            self.hits += 1
+            cached: Dict[str, Any] = entry[1]
+            return cached
+        self.misses += 1
+        built: Dict[str, Any] = build(component)
+        table[id(component)] = (component, built)
+        return built
+
+    def strategic(self, component: Any) -> Dict[str, Any]:
+        """The strategic stratum's canonical dict: the memoized one for this very component object, else a fresh build that is remembered."""
+        return self._get(self._strategic, component, strategic_canonical_dict)
+
+    def social(self, component: Any) -> Dict[str, Any]:
+        """The social stratum's canonical dict: the memoized one for this very component object, else a fresh build that is remembered."""
+        return self._get(self._social, component, social_canonical_dict)
+
+    def prune(self, state: AuthoritativeState) -> None:
+        """Keep only the entries whose component is held by an entity of `state`, so the memo never outgrows one state."""
+        live_strategic = {id(e.strategic) for e in state.entities.values()}
+        live_social = {id(e.social) for e in state.entities.values()}
+        self._strategic = {k: v for k, v in self._strategic.items() if k in live_strategic}
+        self._social = {k: v for k, v in self._social.items() if k in live_social}
+
+    def raise_if_stale(self, tick: int, period: int) -> None:
+        """The kernel's audit_mode check: on a tick that is a multiple of `period`, raise ProtocolViolationError when any entry differs from a recompute of its component. Read-only."""
+        mismatches = self.audit() if tick % period == 0 else []
+        if mismatches:
+            raise ProtocolViolationError(
+                f"Canonical digest memo is stale at tick {tick}: {len(mismatches)} memoized stratum dict(s) differ from a recompute "
+                f"(a strategic or social component was mutated in place). First: {mismatches[0]}"
+            )
+
+    def __len__(self) -> int:
+        return len(self._strategic) + len(self._social)
+
+    def audit(self) -> list:
+        """Recompute every entry from its component and compare the JSON: a description of each entry that differs (empty when every entry is current)."""
+        mismatches = []
+        for kind, table, build in (("strategic", self._strategic, strategic_canonical_dict), ("social", self._social, social_canonical_dict)):
+            for component, cached in table.values():
+                if json.dumps(build(component), sort_keys=True, default=str) != json.dumps(cached, sort_keys=True, default=str):
+                    mismatches.append(f"CanonicalFragmentMemo {kind}: a memoized dict differs from a fresh recompute of its component")
+        return mismatches
+
+
 class CanonicalStateHasher:
     """
     Deterministic hasher for AuthoritativeState.
     """
 
     @staticmethod
-    def get_hash(state: AuthoritativeState) -> str:
+    def get_hash(state: AuthoritativeState, memo: Optional[CanonicalFragmentMemo] = None) -> str:
         """
-        Produce a SHA256 hash of the compact canonical JSON representation.
+        Produce a SHA256 hash of the compact canonical JSON representation. `memo` (None: the plain path) is only the kernel's per-tick replay digest's.
         """
-        compact_json = CanonicalStateHasher.to_canonical_json(state, pretty=False)
+        compact_json = CanonicalStateHasher.to_canonical_json(state, pretty=False, memo=memo)
         return hashlib.sha256(compact_json.encode("utf-8")).hexdigest()
 
     @staticmethod
-    def to_canonical_json(state: AuthoritativeState, pretty: bool = False) -> str:
+    def to_canonical_json(state: AuthoritativeState, pretty: bool = False, memo: Optional[CanonicalFragmentMemo] = None) -> str:
         """
         Convert AuthoritativeState into a canonical JSON representation.
         """
-        data = CanonicalStateHasher.to_canonical_data(state)
+        data = CanonicalStateHasher.to_canonical_data(state, memo)
         
         if pretty:
             return json.dumps(data, sort_keys=True, indent=2)
@@ -145,12 +241,12 @@ class CanonicalStateHasher:
         return data
 
     @staticmethod
-    def _entity_and_world_fields(state: AuthoritativeState) -> Dict[str, Any]:
+    def _entity_and_world_fields(state: AuthoritativeState, memo: Optional[CanonicalFragmentMemo] = None) -> Dict[str, Any]:
         """Entities (sorted by id) and the global collections, each sorted by key and rendered through its own canonical dict."""
         def canon(mapping: Dict[Any, Any]) -> Dict[str, Any]:
             return {str(k): v.to_canonical_dict() for k, v in sorted(mapping.items())}
 
-        data: Dict[str, Any] = {"entities": {str(eid): state.entities[eid].to_canonical_dict() for eid in sorted(state.entities.keys())}}
+        data: Dict[str, Any] = {"entities": {str(eid): (state.entities[eid].to_canonical_dict() if memo is None else state.entities[eid].to_canonical_dict(memo)) for eid in sorted(state.entities.keys())}}
         data["regions"] = {k: v.to_canonical_dict() for k, v in sorted(state.regions.items())}
         data["places"] = {k: v.to_canonical_dict() for k, v in sorted(state.places.items())}  # Idea 66
         data["local_scars"] = canon(state.local_scars)
@@ -209,14 +305,16 @@ class CanonicalStateHasher:
         }
 
     @staticmethod
-    def to_canonical_data(state: AuthoritativeState) -> Dict[str, Any]:
+    def to_canonical_data(state: AuthoritativeState, memo: Optional[CanonicalFragmentMemo] = None) -> Dict[str, Any]:
         """
-        Convert AuthoritativeState into a sortable dictionary structure.
+        Convert AuthoritativeState into a sortable dictionary structure. `memo` is None except in the kernel's per-tick replay digest; the data is equal either way.
         """
         data = CanonicalStateHasher._scalar_fields(state)
-        data.update(CanonicalStateHasher._entity_and_world_fields(state))
+        data.update(CanonicalStateHasher._entity_and_world_fields(state, memo))
         data.update(CanonicalStateHasher._bridge_fields(state))
         data.update(CanonicalStateHasher._carried_fields(state))
+        if memo is not None:
+            memo.prune(state)
         return data
 
 
@@ -236,6 +334,10 @@ class CanonicalHashScheduler:
     All other full-hash attempts raise HashScheduleViolation (`compute_hash`) or are reported as
     not computed (`compute_digest`). A digest is computed for the current state or reported as not
     computed; it is never served stale (PERF-D5 point 3).
+
+    It also owns the replay hash cadence (PERF-D5 amendment 2026-11-29): `replay_digest` decides each
+    tick's `TICK_END` record and `run_start_digest` the tick-0 `RUN_START` one. Callers hold no copy of
+    that rule, and a tick it skips does not reach `compute_digest`.
     """
 
     def __init__(self, run_end_tick: int = -1) -> None:
@@ -253,17 +355,41 @@ class CanonicalHashScheduler:
 
     @staticmethod
     def not_computed_by_policy(tick: int) -> ProofDigest:
-        """The digest record for a tick whose live policy does not hash (PERF-D5 point 4: the cadence is unchanged)."""
+        """The digest record for a tick whose replay policy does not hash: replay is off, or the run is not in audit_mode and its richness is not FULL."""
         return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.NOT_COMPUTED_LIVE_POLICY)
 
-    def compute_digest(self, state: AuthoritativeState, tick: int, reason: str = "") -> ProofDigest:
+    def replay_digest(
+        self, state: AuthoritativeState, *, policy: GovernorPolicy, audit_mode: bool, every_tick: bool, memo: CanonicalFragmentMemo,
+    ) -> ProofDigest:
+        """The digest record of one tick's `TICK_END`: the whole replay hash cadence (PERF-D5 amendment 2026-11-29).
+
+        With `every_tick` (the profile's `replay_digest_every_tick`), every tick the policy hashes is computed with the memo. Without it, an
+        audit_mode run computes the multiples of REPLAY_DIGEST_CADENCE_TICKS without the memo, and a live run computes none. A skipped tick
+        does not call `compute_digest`.
+        """
+        tick = state.tick
+        if not (policy.replay_allowed and (audit_mode or policy.replay_richness == "FULL")):
+            return self.not_computed_by_policy(tick)
+        if every_tick:
+            return self.compute_digest(state, tick, reason="replay", memo=memo)
+        if audit_mode and tick % REPLAY_DIGEST_CADENCE_TICKS == 0:
+            return self.compute_digest(state, tick, reason="replay")
+        return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.NOT_COMPUTED_CADENCE)
+
+    def run_start_digest(self, state: AuthoritativeState, *, policy: GovernorPolicy, audit_mode: bool) -> Optional[ProofDigest]:
+        """The tick-0 digest of the `RUN_START` replay event, or None when the run emits none. It does not depend on the per-tick switch."""
+        if not (audit_mode and policy.replay_allowed and state.tick == 0):
+            return None
+        return self.compute_digest(state, state.tick, reason="replay")
+
+    def compute_digest(self, state: AuthoritativeState, tick: int, reason: str = "", memo: Optional[CanonicalFragmentMemo] = None) -> ProofDigest:
         """Return the proof digest of *state* with its scheme, tick and status.
 
         An unsanctioned boundary is reported as NOT_COMPUTED_UNSANCTIONED_BOUNDARY, not raised.
         """
         if not self.allow_full_hash_at(tick, reason):
             return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.NOT_COMPUTED_UNSANCTIONED_BOUNDARY)
-        return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.COMPUTED, CanonicalStateHasher.get_hash(state))
+        return ProofDigest(PROOF_DIGEST_SCHEME, tick, DigestStatus.COMPUTED, CanonicalStateHasher.get_hash(state, memo))
 
     def compute_hash(
         self,

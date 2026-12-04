@@ -14,7 +14,7 @@ Covers:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Any, TYPE_CHECKING
+from typing import Dict, List, Optional, Any, TYPE_CHECKING, cast
 import ast
 import logging
 
@@ -62,6 +62,7 @@ if TYPE_CHECKING:
     from src.engine.cadence import SystemCadence
 
 from src.core.state import EntityState, AuthoritativeState
+from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, regroup_to_town_update, suppression_anchors
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.enums import EntityRole
 from src.core.updates import (
@@ -74,8 +75,7 @@ from src.core.strategic import (
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
     CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps
 )
-from src.engine.spatial_query import SpatialQueryService
-from src.systems.strategic_systems.blocker_lifecycle import generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers
+from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -83,11 +83,13 @@ from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
-from src.engine.domain_logic import SimulationDomainLogic
 from src.ai.goals import GoalRegistry, escalated_need_wins
+from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_ids
+from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
 from src.ai.score_modifiers import ScoreModifierSystem
@@ -138,7 +140,7 @@ def _score_scale_max(kind) -> float:
 def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     """
     Return True when the triggering threat for a survival lock is no longer active:
-    entity HP has recovered above 80% AND no hostile entity is within interaction radius.
+    entity HP has recovered above 80% AND the hero perceives no hostile entity within interaction radius.
 
     Used as an early-release condition inside evaluate_project_switch()'s locked-branch gate
     so that entities are not held idle in a project lock after the threat passes. Relocated
@@ -148,18 +150,18 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
     hp_ratio = hero.combat.hp / max(1, hero.combat.max_hp)
     if hp_ratio <= 0.8:
         return False
-    nearby_ids = SpatialQueryService.nearby_entities(state, hero.navigation.position, radius=10.0)
     has_hostile = any(
-        eid != hero.id
-        and (e := state.entities.get(eid)) is not None
-        and e.combat.alive
-        and are_entities_hostile(hero, e, RelationContext(
+        are_entities_hostile(hero, e, RelationContext(
             distance=abs(e.navigation.position[0] - hero.navigation.position[0]) + abs(e.navigation.position[1] - hero.navigation.position[1]),
             combat_engaged=True,
         ))
-        for eid in nearby_ids
+        for e in perceived_nearby(hero, state, 10.0)
     )
     return not has_hostile
+
+
+# What the ordinary switch decision reads from this module (project_switch_rules imports nothing from here).
+_SWITCH_ENV = SwitchEnv(_score_scale_max, _GOAL_UTILITY_SCORE_MAX, _INTERRUPTION_URGENCY_FLOOR_PCT, _threat_resolved)
 
 
 class StrategicIntelligenceSystem:
@@ -215,30 +217,6 @@ class StrategicIntelligenceSystem:
                         return True
             return False
 
-        has_hostiles_or_dead = getattr(state, "_has_hostiles_or_dead_cache", None)
-        if has_hostiles_or_dead is None:
-            # Kept consistent with src/core/state.py's own __post_init__ computation of the same
-            # cache field (TCK-20260919-COMBAT-ENGAGED-HOSTILES-UNIFY-CATALOG-SEMANTICS): compare
-            # the real content faction_id first, falling back to the raw legacy enum only when
-            # absent, so this recomputation path can't reintroduce the same false-negative
-            # collapse the state.py fix corrected.
-            first_fac = None
-            has_diff = False
-            has_dead = False
-            for ent in state.entities.values():
-                if not ent.combat.alive:
-                    has_dead = True
-                fac_key = ent.identity.properties.get("faction_id") or ent.identity.faction
-                if first_fac is None:
-                    first_fac = fac_key
-                elif fac_key != first_fac:
-                    has_diff = True
-                if has_dead and has_diff:
-                    break
-            has_hostiles_or_dead = (has_diff or has_dead)
-            try: object.__setattr__(state, "_has_hostiles_or_dead_cache", has_hostiles_or_dead)
-            except (AttributeError, TypeError) as cache_ex: logger.debug(f"[Tick {state.tick}] fused pass: hostiles/dead cache not stored on this state: {cache_ex}")
-
         # Evaluation of routine blockers and concerns must run across candidate entities
         # Logic ID: PERF-006 (Dirty Entity Tracking for specific sub-phases, but routine pass is global)
         fast_hits = 0
@@ -267,7 +245,7 @@ class StrategicIntelligenceSystem:
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
             eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence)
             
-            if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads:
+            if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False
                 proj_resolved = False
                 curr_proj_id = entity.strategic.current_project_id
@@ -286,18 +264,9 @@ class StrategicIntelligenceSystem:
                 if not nav_changed and not proj_resolved:
                     if not lodged_stayer and not (active_obj and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's active objective with a point OR an entity target owns the direction, as on the slow path (~:663); the objective's own status is not checked here (pre-existing, see TCK-20261101-FUSED-STRATEGIC-PASS-RESTRUCTURE)
                         town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
-                        if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target:
-                            if ent_upd:
-                                refined_entity_updates[e_id] = replace(ent_upd,
-                                    navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=town_target, movement_mode_set=MovementMode.REGROUP),
-                                    interaction=InteractionUpdate(reset=True)
-                                )
-                            else:
-                                refined_entity_updates[e_id] = EntityUpdate(
-                                    entity_id=e_id,
-                                    navigation=NavigationUpdate(target_set=town_target, movement_mode_set=MovementMode.REGROUP),
-                                    interaction=InteractionUpdate(reset=True)
-                                )
+                        purpose = purpose_of(entity, ent_upd, MovementMode.REGROUP)
+                        if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target and destination_open(entity, town_target, state.tick, purpose, ent_upd):
+                            refined_entity_updates[e_id] = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
                     fast_hits += 1
                     continue
             fast_misses += 1
@@ -336,11 +305,10 @@ class StrategicIntelligenceSystem:
                         px, py = entity.navigation.position
                         dist = ((px - coords[0])**2 + (py - coords[1])**2)**0.5
                         if dist < 1.0:
-                            raw_neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=10.0)
                             hostiles = [
-                                n[1] for n in raw_neighbors
-                                if n[1].combat.alive and are_entities_hostile(entity, n[1], RelationContext(
-                                    distance=abs(px - n[1].navigation.position[0]) + abs(py - n[1].navigation.position[1]),
+                                n for n in perceived_nearby(entity, state, 10.0)
+                                if are_entities_hostile(entity, n, RelationContext(
+                                    distance=abs(px - n.navigation.position[0]) + abs(py - n.navigation.position[1]),
                                     combat_engaged=True))
                             ]
 
@@ -386,8 +354,10 @@ class StrategicIntelligenceSystem:
                 navigation_failure=entity.navigation.last_failure_reason,
                 current_project=current_proj
             )
+            inferred_up = service_refusal_blockers(entity, inferred_up, state.tick)  # K2 fix B: the refusal rule, merged after the ordinary inference (its own function)
             
             strat_up = reinferred_blockers_update(entity, strat_up, inferred_up, state.tick)
+            strat_up, ent_upd = consume_giveup_records(entity, strat_up, ent_upd, state.tick)  # F2 (divergence 2.220), the #996 rework: file the give-up records as navigation experiences, end the project at the give-up limit, clear the records
             removals = set(strat_up.blockers_remove)
             resolved_ids = set()
             for b_id, b in entity.strategic.blockers.items():
@@ -476,11 +446,9 @@ class StrategicIntelligenceSystem:
                     RoutineService.evaluate_anchored_behavior(entity, state)
                 )
                 
-                # Optimization: only evaluate salience if we have neighbors
-                salience_concerns = []
-                if has_hostiles_or_dead or entity.biological.hunger > 60.0:
-                    neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=3.0)
-                    salience_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
+                # Salience reads only what the subject perceives within reach (PERC-02): the dead too (a body lying in reach is seen), through the same gate.
+                neighbors = perceived_nearby_with_ids(entity, state, 3.0, include_dead=True)
+                salience_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
                 
                 existing_concern_ids = set(entity.strategic.concerns.keys()) | {c.id for c in concerns_to_add}
                 for c in routine_concerns + salience_concerns:
@@ -518,6 +486,8 @@ class StrategicIntelligenceSystem:
             # (Hoisted logic from StrategicRedirectionSystem)
             
             has_nav_update = lodged_stayer or (ent_upd.navigation and ent_upd.navigation.target_set is not None)
+            _staged = lambda: replace(ent_upd, strategic=strat_up)  # D1: the update staged so far this tick (the give-up record movement_routing staged, the reviews the consume step staged)
+            if entity.navigation.target is not None and not destination_open(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged()): ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_clear=True, target_clear_anchors=suppression_anchors(entity, entity.navigation.target, state.tick, stored_purpose(entity), _staged())))  # D2(B) + A'': a stored target at a suppressed anchor is cleared, typed, and the clear carries that anchor
             current_project_id = strat_up.current_project_id_set if strat_up.current_project_id_set is not None else entity.strategic.current_project_id
             
             active_blockers = [b for b_id, b in entity.strategic.blockers.items() if b_id not in new_removals and not b.resolved]
@@ -529,11 +499,12 @@ class StrategicIntelligenceSystem:
                 match_lead = next((l for l in entity.strategic.leads.values() if l.subject == target_mat and l.kind == 'location'), None)
                 if match_lead and not lodged_stayer:
                     try:
-                        coords = tuple(map(float, match_lead.detail.split(',')))
-                        if entity.navigation.target != coords:
+                        coords = cast('tuple[float, float]', tuple(map(float, match_lead.detail.split(','))))  # type only: a lead's coordinate detail is "x,y"
+                        purpose = purpose_of(entity, _staged())
+                        if entity.navigation.target != coords and destination_open(entity, coords, state.tick, purpose, _staged()):  # F2: a tile near a suppressed give-up anchor is not a destination
                             has_nav_update = True
                             existing_nav = ent_upd.navigation or NavigationUpdate()
-                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=coords, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
+                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=coords, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
                     except (ValueError, AttributeError) as lead_ex: logger.debug(f"[Tick {state.tick}] material lead for {target_mat!r} has a non-coordinate detail {match_lead.detail!r}: {lead_ex}")
             
             if not has_nav_update and current_project_id:
@@ -551,20 +522,19 @@ class StrategicIntelligenceSystem:
                             has_nav_update = True
                         else:
                             target_pos = getattr(active_obj, 'target_position', None)
-                            if target_pos:
+                            purpose = purpose_of(entity, _staged())
+                            if target_pos and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target and leaves the next alternative (the town fallback) to be tried
                                  has_nav_update = True
                                  if entity.navigation.target != target_pos:
-                                     ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, **hold_reset_kwargs(entity, ent_upd)))
+                                     ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
             if not has_nav_update:
                 town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
-                if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target:
+                purpose = purpose_of(entity, _staged(), MovementMode.REGROUP)
+                if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and destination_open(entity, town_target, state.tick, purpose, _staged()):
                     if entity.navigation.target != town_target:
                         has_nav_update = True
-                        ent_upd = replace(ent_upd, 
-                            navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=town_target, movement_mode_set=MovementMode.REGROUP),
-                            interaction=InteractionUpdate(reset=True)
-                        )
+                        ent_upd = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
             
             # Finalize entity update - only if changed
             if strat_up is not None and strat_up.is_noop():
@@ -583,7 +553,7 @@ class StrategicIntelligenceSystem:
                     prop_updates["last_routing_family"] = strat_up.last_routing_family_set
                 if strat_up is not None and strat_up.last_routing_tick_set is not None:
                     prop_updates["last_routing_tick"] = strat_up.last_routing_tick_set
-                final_upd = replace(ent_upd, identity=final_identity_upd, strategic=strat_up, property_updates=prop_updates)
+                final_upd = replace(ent_upd, identity=final_identity_upd, strategic=strat_up, property_updates=prop_updates, navigation=navigation_with_filing_anchor(entity, ent_upd.navigation, ent_upd.navigation_experience))  # F2 v2.2a: the pass that files a suppression says so (the anchor, no clear)
                 refined_entity_updates[e_id] = final_upd
         
         if state.tick % 10 == 0:
@@ -617,7 +587,6 @@ class StrategicIntelligenceSystem:
         """
         from src.systems.routine import RoutineService
         from src.systems.intake import ConcernIntakeSystem
-        from src.engine.domain_logic import SimulationDomainLogic
         
         refined_entity_updates = dict(update.entity_updates)
         
@@ -650,7 +619,7 @@ class StrategicIntelligenceSystem:
             env_concerns = RoutineService.evaluate_environmental_concerns(entity)
             
             # 2. External Salience Concerns (Phase 9 Hardening)
-            neighbors = SimulationDomainLogic.get_neighbor_view(state, entity, radius=3.0)
+            neighbors = perceived_nearby_with_ids(entity, state, 3.0, include_dead=True)
             salient_concerns = ConcernIntakeSystem.evaluate_salience(entity, neighbors, state)
             
             concerns.extend(anchored_concerns)
@@ -805,7 +774,6 @@ class StrategicIntelligenceSystem:
         VERIFIED v2: current_project_retention
         """
         # Logic ID: STRAT-003 (Cognition profiles enforce bandwidth)
-        profile = entity.strategic.profile
         current_id = entity.strategic.current_project_id
 
         if not current_id:
@@ -823,46 +791,8 @@ class StrategicIntelligenceSystem:
                 current_objective_id_set=candidate_project.active_objective_id
             )
 
-        # Logic ID: STRAT-005 (Project switching uses interruption resistance)
-        retention_margin = profile.interruption_resistance * profile.resistance_multiplier
-        # Logic ID: STRAT-006 (Current project gets retention priority)
-        effective_current_score = current.score + retention_margin
-
-        if current.lock_until_tick > current_tick:
-            # STRAT-236 (generalized): when a real world `state` is supplied and the triggering
-            # threat has resolved (HP > 80%, no hostile within radius 10.0), the lock is treated
-            # as already expired. `state is None` (the default for the 27 pre-existing direct
-            # test call sites that predate this check) short-circuits `and` before
-            # `_threat_resolved` is ever called, preserving today's behavior exactly. Computed
-            # here, inside the lock-active gate, rather than above it, so the O(radius^2) spatial
-            # scan in SpatialQueryService.nearby_entities() only runs when the current project is
-            # actually locked — not on every evaluate_project_switch() call for an unlocked,
-            # healthy entity (the common case across all 3 real production call sites).
-            threat_resolved = state is not None and _threat_resolved(entity, state)
-
-            if not threat_resolved:
-                # STRAT-186 (generalized): the lock may be bypassed only for the unconditional "detour"
-                # structural override, or when the candidate's score — expressed as a percentage of its own
-                # system's declared max — both exceeds the current project's own normalized effective score
-                # AND clears the urgency floor. This comparison is intentionally normalized and kept separate
-                # from the raw `effective_current_score` comparison below: the raw formula and the unlocked
-                # path must stay byte-identical (test_interruption_resistance_margin depends on this).
-                if candidate_project.kind == "detour":
-                    pass
-                else:
-                    candidate_max = _score_scale_max(candidate_project.kind)
-                    current_max = _score_scale_max(current.kind)
-                    candidate_pct = candidate_project.score / candidate_max
-                    # TCK-20260811-INTERRUPTION-BYPASS-RETENTION-MARGIN-SCALE-BUG: the margin term is
-                    # deliberately normalized against the universal baseline scale (_GOAL_UTILITY_SCORE_MAX),
-                    # not current_max — current_max can be as small as _ADVENTURE_ROUTE_SCORE_MAX (2.9),
-                    # which made retention_margin/current_max structurally dominate the comparison.
-                    normalized_effective_current_pct = (current.score / current_max) + (retention_margin / _GOAL_UTILITY_SCORE_MAX)
-                    if not (candidate_pct > normalized_effective_current_pct
-                            and candidate_pct > _INTERRUPTION_URGENCY_FLOOR_PCT):
-                        return None
-
-        if candidate_project.score > effective_current_score:
+        # TCK-20261029-AN-ESCALATED-NEED-THAT-WINS-SCORING-LOSES-THE-PROJECT-SWITCH (SURV-07): an escalated need with no present threat takes the switch; every other case is the ordinary lock-and-margin decision, unchanged.
+        if escalated_need_takes_switch(entity, candidate_project, current, state) or ordinary_switch_allows(entity, candidate_project, current_tick, state, _SWITCH_ENV):
             return StrategicUpdate(
                 projects_add_or_update=[
                     suspend_record(current, current_tick),
@@ -1395,7 +1325,7 @@ class StrategicIntelligenceSystem:
             
         if best_candidate:
             # TCK-20261027-CAPACITY-GATE-FIRST-RECORD-OF-KIND-IS-DEAD-SO-LIVE-SIBLING-NEVER-RESUMED: a goal continues, resumes or contests the LIVE record of its kind (live_record_route), never the first stored one.
-            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project)
+            route = route_live_record(entity, best_candidate, StrategicIntelligenceSystem.resume_project, state)
             if route.update is not None:
                 return replace(route.update, boredom_delta=boredom_upd, leads_add_or_update=memory_upd.leads_add_or_update, leads_remove=memory_upd.leads_remove)
 
