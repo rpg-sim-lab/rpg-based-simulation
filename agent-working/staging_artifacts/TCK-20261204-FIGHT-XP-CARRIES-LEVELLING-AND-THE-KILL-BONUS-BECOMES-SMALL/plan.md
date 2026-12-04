@@ -88,10 +88,17 @@ time; lane B is on urban). Findings and labels are in investigation.md; checks i
   - T3: fighting survivors at level 2+ per world, pooled, <= 0.50; the all-alive share printed.
   - T4: as B3. T5: untraced 0, balance mismatches 0, grant_recompute_bad 0, in every cell.
   - The step 3 readings (a)/(c) stay printable for comparison.
-- **selfcheck.py:** step 3's mutants kept; **one new mutant per new check**, each run on a control cut from a REAL cell JSON: B2-T1 (drop a
-  crowded/frontier fighter's level to 2 until fewer than 7 pass), T2 (move level-2 ticks before the first survived close until > 10), T3 (raise survivors'
-  level_end until a world's share > 0.50), T5 recompute (set grant_recompute_bad 1). Each must flip PASS to FAIL; a band the real control already fails is
-  SKIPPED and printed, as in step 3.
+- **selfcheck.py** (amended after the kit was written; accepted by rpg-planner): the control is **a whole round's 15 REAL cell JSONs**, not one cell,
+  because B2-T1 needs 7 of 10 cells and T2/T3 pool across cells (one cell could never pass B2-T1, so its mutant would always SKIP).
+  - **B2-T1, T2, T3 are mutated in both directions:** a control PASS must flip to FAIL (B2-T1: the crowded/frontier active fighters to level 2; T2: 11
+    fighters' level-2 tick to 1, before any survived close; T3: every fighting survivor's level_end to 2); a control FAIL must flip to PASS (B2-T1: those
+    fighters to level 3; T2: the first-fight level-2 ticks removed; T3: survivors' level_end to 1). So each new check is shown to react whatever the
+    control's own verdict is.
+  - B1, B4, T4 (= B3): step 3's PASS -> FAIL mutants, applied to every judged cell; SKIPPED and printed when the control fails them.
+  - T5: three FAIL mutants (untraced 1, a balance mismatch, grant_recompute_bad 1), each in one cell.
+  - Step 3's quiet-window split mutant on the first cell with a blow stream.
+  - A cell JSON without the recompute fields (step 3's) gets 0 / 0 in the control, printed.
+  - Every Python step of the kit runs with -I -B (no kit/__pycache__).
 - **launcher:** the kill-tie STOP (section 3); the cap value printed per cell.
 - Kit self-tests on synthetic or real data need a HOST GO first (step 3's correction).
 
