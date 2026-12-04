@@ -8036,6 +8036,22 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL.md
+  ticket_id: TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL
+  title: Fight XP carries levelling, and the kill bonus becomes small, so one kill
+    is not a level
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-04'
+  related_code_areas:
+  - src/progression/combat_xp.py; src/engine/pipeline_phases/fight_record.py; data/content/progression/progression_settings.yaml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL/investigation.md
+  - agent-working/stored_artifacts/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL/plan.md
+  - agent-working/stored_artifacts/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL/test_plan.md
+  tags:
+  - progression
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3.md
   ticket_id: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3
   title: Urban gate worlds have too few fights for any body to reach level 3 in a
@@ -8105,19 +8121,6 @@
     data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL.md
-  ticket_id: TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL
-  title: Fight XP carries levelling, and the kill bonus becomes small, so one kill
-    is not a level
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-04'
-  related_code_areas:
-  - src/progression/combat_xp.py; src/engine/pipeline_phases/fight_record.py; data/content/progression/progression_settings.yaml
-  artifact_files: []
-  tags:
-  - progression
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK.md
   ticket_id: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
