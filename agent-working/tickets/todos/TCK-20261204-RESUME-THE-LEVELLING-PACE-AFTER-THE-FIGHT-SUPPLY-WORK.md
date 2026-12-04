@@ -60,7 +60,7 @@ docs/mechanics/01_entity_anatomy.md §5; docs/engine/known_limitations.md §1.2.
 src/progression/combat_xp.py; data/content/progression/progression_settings.yaml; the gate world data.
 
 ## Assumptions / Open Questions
-"Fight supply" needs a target, which rpg-designer has been asked for.
+"Fight supply" is defined in rpg-designer's design note (.claude/handover/drafts/rpg-designer-fight-supply-design-note.md, sha256 d435d9db7c4cf81f9d471b8a2763abd01e5766240943f565722d2a19f0072eb2): opponents return through their own origins (no respawn timers), occasions bring fighters together (grouped by motive), and veterans survive between fights. It defines measures S1-S5 per world across 4 run quarters, with every number set from a baseline read on main before any change. The pace resumes when fights happen in every quarter, the pool is not exhausted, and veterans' non-combat deaths are rare.
 
 ## Durable state, lifecycle and clocks
 None for the read. Option C would add a durable counter, under its own ask.
