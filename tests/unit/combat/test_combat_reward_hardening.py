@@ -49,8 +49,8 @@ def test_combat_reward_consolidation_xp_gold():
         _ = attacker_upd.combat.gold_gain
         
     # Rewards should have been processed into component updates
-    assert attacker_upd.identity.evolution_level_set == 2  # the kill levels the attacker (levelling step 3 interim, owner #1045 7400822834 B (ii))
-    assert attacker_upd.identity.evolution_points_delta == 50  # kill_xp: 50 x min(5/1, 3.0) x 1 (no band) = 150; level 2 at 100, 50 left; step 2: owner #1045 7373111350 A
+    assert attacker_upd.identity.evolution_level_set == 1  # 24 XP does not reach level 2 (fight-XP shape values, owner #1045 7410894649)
+    assert attacker_upd.identity.evolution_points_delta == 24  # kill_xp: 8 x min(5/1, 3.0) x 1 (no band) = 24, held at level 1; step 2: owner #1045 7373111350 A
     assert attacker_upd.inventory is None or attacker_upd.inventory.gold_delta == 0  # a kill mints no coin (EXCH-02, decision 38)
     
     # Check that they came from a successful COMBAT intent
@@ -62,8 +62,8 @@ def test_combat_reward_consolidation_xp_gold():
     # 4. Verify results
     final_attacker = final_state.entities[1]
     assert final_attacker.inventory.gold == 0  # a kill mints no coin (EXCH-02, decision 38)
-    assert final_attacker.identity.evolution_level == 2  # owner #1045 7400822834 B (ii)
-    assert final_attacker.identity.evolution_points == 50
+    assert final_attacker.identity.evolution_level == 1  # owner #1045 7410894649
+    assert final_attacker.identity.evolution_points == 24
     assert final_state.entities[2].combat.alive is False
 
 def test_skill_reward_consolidation():
@@ -87,10 +87,10 @@ def test_skill_reward_consolidation():
     attacker_upd = refined.entity_updates[1]
     
     # Check processed rewards
-    assert attacker_upd.identity.evolution_level_set == 2  # 50 x 2/1 = 100: exactly level 2 (levelling step 3 interim, owner #1045 7400822834 B (ii))
-    assert attacker_upd.identity.evolution_points_delta == 0
+    assert attacker_upd.identity.evolution_level_set == 1  # 8 x 2/1 = 16, below level 2 (fight-XP shape values, owner #1045 7410894649)
+    assert attacker_upd.identity.evolution_points_delta == 16
     assert any(res.source_kind == "COMBAT" and res.accepted for res in attacker_upd.intent_results)
     
     final_state = ApplyPath.apply_generation(state, refined)
-    assert final_state.entities[1].identity.evolution_level == 2  # owner #1045 7401483496 (1)
-    assert final_state.entities[1].identity.evolution_points == 0
+    assert final_state.entities[1].identity.evolution_level == 1  # owner #1045 7410894649
+    assert final_state.entities[1].identity.evolution_points == 16

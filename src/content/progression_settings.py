@@ -33,6 +33,7 @@ class ProgressionSettings:
     fight_quiet_ticks: int
     fight_xp_max_opponents: int
     kill_xp_bonus: int
+    fight_xp_max_factor_sum: Optional[float]
     level_factor_min: float
     level_factor_max: float
     band_weight: Mapping[str, float]
@@ -61,6 +62,7 @@ def progression_settings(catalog: Optional[Any] = None) -> ProgressionSettings:
         fight_quiet_ticks=record.fight_quiet_ticks,
         fight_xp_max_opponents=record.fight_xp_max_opponents,
         kill_xp_bonus=record.kill_xp_bonus,
+        fight_xp_max_factor_sum=record.fight_xp_max_factor_sum,
         level_factor_min=record.level_factor_min,
         level_factor_max=record.level_factor_max,
         band_weight=MappingProxyType(dict(record.band_weight)),
