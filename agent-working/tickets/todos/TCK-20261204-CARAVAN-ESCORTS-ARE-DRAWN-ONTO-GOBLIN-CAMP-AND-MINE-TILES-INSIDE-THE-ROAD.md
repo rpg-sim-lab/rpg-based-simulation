@@ -59,7 +59,7 @@ The caravan-guard investigation (rpg-caravan-guard-losses).
 src/worldbuilding/compiler.py; src/worldbuilding/resolver.py; data/content/entities/populations.yaml; data/worlds modules
 
 ## Assumptions / Open Questions
-The method is rpg-designer's pick, then the owner's.
+rpg-designer's route ruling (drafts 9ea2b079): a data waystation region, trade_road_waystation (a small hazard-free caravan stop on the trade road where caravans form up and rest; not a safe zone, since bandits may attack there), registered in the catalog and pointed from trade_road's preferred_regions. A pre-registered compile-only read accepts only if exactly the 4 caravan bodies change their t0 region, each to the waystation; anything else is a stop. F2-b (spawn only on own-region tiles) is a corpus-wide world rule needing a per-overlap audit, kept as a note, not this fix. The owner rules on the order (ask 0edf149f).
 
 ## Durable state, lifecycle and clocks
 None expected.
