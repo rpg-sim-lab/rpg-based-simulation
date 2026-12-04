@@ -74,11 +74,11 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
 
 | Source | XP Grant |
 |---|---|
-| Fight survived | Σ over the first `fight_xp_max_opponents` (3) opponents of `fight_xp_base` (5) × factor(opponent, self), with the levels and bands of the fight's first blow; to a body alive at the start of the tick its fight closes (`FIGHT_XP` transfer, `FightRecordPhase`) |
-| Kill (any legal kill) | `kill_xp_bonus` (10) × factor(victim, killer), at the killing blow (`KILL_REWARD` transfer); on top of the killer's fight XP |
+| Fight survived | Σ over the first `fight_xp_max_opponents` (3) opponents of `fight_xp_base` (25) × factor(opponent, self), with the levels and bands of the fight's first blow; to a body alive at the start of the tick its fight closes (`FIGHT_XP` transfer, `FightRecordPhase`) |
+| Kill (any legal kill) | `kill_xp_bonus` (50) × factor(victim, killer), at the killing blow (`KILL_REWARD` transfer); on top of the killer's fight XP |
 | Quest reward | `evolution_points_delta` from `QUEST` source kind in conservation path |
 
-`factor = clamp(opp_level / own_level, 0.25, 3.0) × clamp(band_weight[opp] / band_weight[own], 0.25, 3.0)`, band weights small 1.0 / medium 1.5 / large 2.25 from the kind's species `power` (1 when undeclared). Rounded half up once per grant, at least 1 when above 0; a base of 0 pays nothing. No role, faction or kind name is read (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; `01_entity_anatomy.md` §5).
+`factor = clamp(opp_level / own_level, 0.25, 3.0) × clamp(band_weight[opp] / band_weight[own], 0.25, 3.0)`, band weights small 1.0 / medium 1.5 / large 2.25 from the kind's species `power` (1 when undeclared). Rounded half up once per grant, at least 1 when above 0; a base of 0 pays nothing. No role, faction or kind name is read (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; `01_entity_anatomy.md` §5). The values are interim (levelling step 3, TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7398417703): fight_xp_base 25, kill_xp_bonus 50, fight_quiet_ticks 40 (were 5, 10, 30); the fight-end window is 40 ticks. Known limits: TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3 (level 3-4 in 8 of 15 gate cells); TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL (level 2 broad and early).
 
 Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: per opponent the level, band, both factors and the base), so every point traces to a grant. `trace["REWARD_SOURCE"]`/`["REWARD_CATEGORY"]` in `CombatUpdate` still name the reward classification, which no longer sets XP.
 
