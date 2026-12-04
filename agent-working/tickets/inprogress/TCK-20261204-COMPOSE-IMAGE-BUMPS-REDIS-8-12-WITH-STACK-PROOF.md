@@ -189,7 +189,9 @@ Revert the PR's compose.yaml hunk to the previous pins for ntfy, redis_exporter,
 8.10.3: it goes to redis 8.10.4 or later, with its multi-arch index digest verified at revert time. A downgrade from 8.12 is not
 documented, and the 8.10.4 notes (#16110) say listpack entries of certain exact lengths written by 8.8.0-8.10.3 can't be read
 by other Redis versions (8.10.4 converts them on load). Volumes are untouched by the run, but redis 8.12 may rewrite the AOF; if
-the reverted redis can't read it, stop and report before removing any volume (deletes are the user's).
+the reverted redis can't read it, restore the volume from the run's pre-`up` copy,
+`/data/vboxuser/platform-backups/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/redis_data_before.tgz`
+(sha256 and size in the run record). Stop and ask first: deleting or overwriting a volume is the user's.
 
 ## Implementation Notes
 ### Phase 1 (platform-implementer, 2026-12-04, no containers started)
@@ -270,6 +272,19 @@ Both confirmed by platform-planner 2026-12-04.
 2. `$DC pull redis ntfy redis-exporter grafana loki alloy prometheus tempo node-exporter docker-socket-proxy` -> `pull.txt`.
 3. `$DC build backend ai_worker` -> `build.txt` (image dates recorded).
 4. `df` again -> `df_after_pull.txt`; any filesystem at 85 % or more: don't start, report.
+4a. Read-only copy of `platform_redis_data` before `up` (lead-planner, 2026-12-04: main keeps 8.10.3 until the PR merges,
+   and an 8.12 -> 8.10.x read-back isn't documented). First confirm no container of project `platform` is running
+   (`docker ps --filter label=com.docker.compose.project=platform` empty), so the AOF is at rest. Then, with
+   `BK=/data/vboxuser/platform-backups/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF` (on /data, outside
+   the git tree): `mkdir -p $BK`;
+   `docker run --rm --entrypoint tar -v platform_redis_data:/d:ro -v $BK:/o redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483 -C /d -czf /o/redis_data_before.tgz .`
+   The image is the one the step-2 pull already made local (it has tar; no extra pull). `--entrypoint tar` keeps
+   docker-entrypoint.sh from running; the real volume is mounted read-only at /d, off the image's `VOLUME /data`, whose
+   anonymous volume `--rm` removes. The tarball is owned by root (the container's user); left as is.
+   Then `tar -tzvf` (list only, contents not printed beyond names and sizes), `sha256sum` and `stat -c %s` of the
+   tarball -> `$RUN/redis_backup.txt` with the image used, the path, sha256 and size only. `df` again into the same
+   file; 85 % or more: don't start, report. The tarball holds real redis data: it is never committed, never copied into
+   stored_artifacts, and never deleted by me (deletes are the user's).
 5. Start the guard in real mode (setsid, its own log) with env.sh's settings: MIN_AVAIL_MIB 1500, MAX_SWAP_MIB 7500,
    MAX_DISK_PCT 85, DISK_PATHS "/ /data/docker /data/containerd", COMPOSE_ARGS "-p platform --profile observability".
 6. `$DC up -d $SERVICES` -> `up.txt` (12 services, no watchdog, no frontend); start `sampler.sh` (setsid).
