@@ -162,3 +162,28 @@ def test_rows_are_byte_equal_with_and_without_the_move_swap(tmp_path, monkeypatc
     assert row_a["audit_mode"] is True and row_a["pillars"]["NARRATIVE"]["norm"] == 1.4314720812182742
     assert not (runs_a / "run_x").exists()
     assert not (runs_b / "run_x").exists() and (tmp_path / "keep" / "run_x" / "simulation_events.jsonl").exists()
+
+
+def _kept(tmp_path: Path, run_ids: list[str], kept: list[str], left: list[str]) -> list[str]:
+    data = [{"key": key, "rep": rep, "run_id": run_ids[i * 2 + rep - 1]} for i, key in enumerate(check.KEYS) for rep in (1, 2)]
+    for name in kept:
+        (tmp_path / "keep" / name).mkdir(parents=True)
+    for name in left:
+        (tmp_path / "tree" / "data" / "runs" / name).mkdir(parents=True)
+    (tmp_path / "tree").mkdir(exist_ok=True)
+    args = type("A", (), {"rows": write_rows(tmp_path, data), "keep_dir": str(tmp_path / "keep"), "tree": str(tmp_path / "tree")})()
+    return check.kept_problems(args)
+
+
+def test_kept_ok_when_every_named_run_was_moved(tmp_path):
+    ids = ["r1", "r2", "r3", "r4"]
+    assert _kept(tmp_path, ids, ids, []) == []
+
+
+def test_kept_void_when_a_run_was_deleted_not_moved(tmp_path):
+    assert any("did not catch every delete" in p for p in _kept(tmp_path, ["r1", "r2", "r3", "r4"], ["r1", "r2", "r3"], []))
+
+
+def test_kept_void_when_a_run_is_left_in_the_tree(tmp_path):
+    ids = ["r1", "r2", "r3", "r4"]
+    assert any("still holds" in p for p in _kept(tmp_path, ids, ids, ["r4"]))

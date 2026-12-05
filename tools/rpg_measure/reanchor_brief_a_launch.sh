@@ -190,6 +190,10 @@ tree_check before || abort "tree differs from ls-tree before the run"
 host_ok || abort "host not free"
 ( cd "$TREE" && export PYTHONPATH="$TREE" REANCHOR_KEEP_DIR="$OUT/keep" && contained audit_rows "$PY" -B "$ROWS" --fixture "$FIXTURE" --out "$OUT/audit" --workers 1 --key "$FE42" --key "$GF123" ) \
   || void "audit_rows exit non-zero (see audit_rows.out)"
+if [ "$STATUS" = OK ]; then   # positive control of the wrap: producer L76 calls delete_data_run_paths through its module global, so the rebinding must catch all 4
+  line=$("$PY" -I -B "$CHECK" kept --rows "$OUT/audit/rows.jsonl" --keep-dir "$OUT/keep/engine_runs" --tree "$TREE" 2>&1); say "$line"
+  case "$line" in "REANCHOR CHECK kept OK"*) ;; *) void "wrap positive control: $line" ;; esac
+fi
 tree_check after || void "tree changed by the run"
 if [ "$STATUS" = OK ]; then check_and_reanchor "$OUT/audit" "$TREE" "$R1_OUT"; else say "no check: the run is VOID"; fi
 say "STATUS $STATUS $(date -Is)"

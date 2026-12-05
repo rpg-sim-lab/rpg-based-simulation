@@ -6,6 +6,8 @@ Modes (stdlib only)::
 
     reanchor_brief_a_check.py exclude --fixture F --out exclude.tsv
         every pillar of the two keys except the three approved rows, one ``run_key<TAB>pillar`` per line
+    reanchor_brief_a_check.py kept --rows rows.jsonl --keep-dir <keep>/engine_runs --tree <tree>
+        positive control of the delete-to-move wrap: the keep dir holds exactly the run ids rows.jsonl names (2 per key) and the tree's data/runs none of them
     reanchor_brief_a_check.py pre --rows rows.jsonl --fixture F [--r1 <R1 out dir>]
         before simq_reanchor: the fixture still holds the three committed values; each key has two rows, both recorded audit_mode and signals_zeroed True, exit 0,
         identical on every pillar and overall; the three measured values equal the approved ones exactly (and, with --r1, R1's main runs equal them too)
@@ -103,6 +105,21 @@ def r1_problems(r1_out: str) -> list[str]:
     return out
 
 
+def kept_problems(args: argparse.Namespace) -> list[str]:
+    """Positive control of the delete-to-move wrap: keep/engine_runs holds exactly the run ids named in rows.jsonl (2 per key) and the tree's data/runs none of them."""
+    rows = rows_by_key(args.rows)
+    named = sorted(row.get("run_id") or "<none>" for runs in rows.values() for row in runs.values())
+    problems = [] if len(named) == 2 * len(KEYS) and len(set(named)) == len(named) and "<none>" not in named else [f"rows name run ids {named}, expected {2 * len(KEYS)} distinct"]
+    kept = sorted(os.listdir(args.keep_dir)) if os.path.isdir(args.keep_dir) else []
+    if kept != named:
+        problems.append(f"{args.keep_dir} holds {kept}, rows name {named}: the wrap did not catch every delete")
+    runs = os.path.join(args.tree, "data", "runs")
+    left = sorted(set(os.listdir(runs)) & set(named)) if os.path.isdir(runs) else []
+    if left:
+        problems.append(f"the tree's data/runs still holds {left}")
+    return problems
+
+
 def pre(args: argparse.Namespace) -> list[str]:
     """Everything checked before simq_reanchor runs."""
     fixture = load_json(args.fixture)
@@ -160,6 +177,9 @@ def main(argv: list[str]) -> int:
     ex = sub.add_parser("exclude")
     ex.add_argument("--fixture", required=True)
     ex.add_argument("--out", required=True)
+    kp = sub.add_parser("kept")
+    for name in ("--rows", "--keep-dir", "--tree"):
+        kp.add_argument(name, required=True)
     pr = sub.add_parser("pre")
     pr.add_argument("--rows", required=True)
     pr.add_argument("--fixture", required=True)
@@ -176,7 +196,7 @@ def main(argv: list[str]) -> int:
                 fh.write("# every pillar of the two keys except the three approved rows (#1045 7441616415)\n")
                 fh.writelines(f"{key}\t{pillar}\n" for key, pillar in exclusions(fixture))
     else:
-        problems = pre(args) if args.mode == "pre" else post(args)
+        problems = {"kept": kept_problems, "pre": pre, "post": post}[args.mode](args)
     if problems:
         print(f"REANCHOR STOP {args.mode}: " + "; ".join(problems))
         return 1

@@ -8,11 +8,11 @@
   },
   {
    "path": "reanchor_brief_a_check.py",
-   "sha256": "5966b5a4da44480f8c7fe7c941370c6cf9040741c0fbd4deb0fac6ea1202673a"
+   "sha256": "a6c48c39769134196aec6cf2d967cb71212af7b78091a9b0f2ca4ff5b64b67d3"
   },
   {
    "path": "reanchor_brief_a_launch.sh",
-   "sha256": "c78adb3a43c3b8bd696d1d84d3011802aa1daeb668ece0f54e07c87e9dab5fed",
+   "sha256": "4c46b85b997f06aa4814f7a85eb92574db07eed590ab51eb6d9c1e5b0a537343",
    "role": "runner"
   },
   {
