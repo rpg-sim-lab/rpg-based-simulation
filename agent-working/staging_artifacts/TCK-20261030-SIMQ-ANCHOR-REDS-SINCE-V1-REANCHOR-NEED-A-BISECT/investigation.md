@@ -86,3 +86,17 @@ GO #1045 7438444627, kit at b64432670, R2 logged at #1045 7438485276; launcher p
 ## R3 (sweep fbc9e2f0e..346c2dc78), kit ready, not run
 
 rpg-planner (u24) chose the full first-parent sweep; FE123 stays out (it already fails at fbc9e2f0e). Launcher mode `sweep <GO>`, root r3: the 14 first-parent src/data/config commits of #955's branch after fbc9e2f0e, in order (`git log --first-parent --reverse fbc9e2f0e..1c67ba344 -- src data config`; 1c67ba344 equals 346c2dc78 in src/data/config), each a fresh archive with tree checks before and after, FE42 then GF123 one process each (28 processes). A bad arm is VOID alone. The summary's `sweep` mode prints each test's own pillars per arm between fbc9e2f0e's values (r2, read only) and 346c2dc78's (r1, read only), and names ONE STEP at an arm, or IN STEPS, with missing arms listed.
+
+## R3 (sweep fbc9e2f0e..346c2dc78), 2026-12-05: STATUS OK (executed)
+
+GO #1045 7439017552, kit at d48039ae3; launched once after impl-1's set wrote ALLDONE; launcher pid 364454 watched to exit. 28 processes, all positive control PASS; 28 tree checks EQUAL. Seal `/data/vboxuser/corpus-attribution/r3/out/SHA256SUMS` sha256 097cdd757660746c088db227583ebef98935e40346d5ca432d0bca3061c701a5 (367 entries). Report `r3/out/sweep.md`.
+
+| test | leaves fbc9e2f0e's value | reaches 346c2dc78's value |
+|---|---|---|
+| FE42 (NARRATIVE) | a05 3c66388af (02a: touch channel): 2.277778 S -> 1.522843 A, FAIL | a07 7e89d0ab8 (02a: moving is the step clock): 1.590000 A |
+| GF123 (COMBAT; NARRATIVE) | a07 7e89d0ab8: COMBAT 0.275 -> 0.248677, FAIL; NARRATIVE 1.482 -> 1.658 | a12 9aa089906 (merge bringing #958): COMBAT 0.186869, NARRATIVE 1.542714 |
+
+- a01 (#949+#952), a02 (#953), a03 and a04 (#954) leave both tests byte-identical to fbc9e2f0e.
+- FE42's anchor was right for its tree and went stale through 02a's own later commits (a05, a07), which were never re-pinned.
+- GF123's drop is 02a's moving-signal change (a07), then the 02a x #958 interaction (a12); #958 alone (2df2a59a6) and the night-sight penalty (in fbc9e2f0e) each leave GF123 unchanged.
+- Cause class for the three change points: rpg-designer-ubuntu's call.
