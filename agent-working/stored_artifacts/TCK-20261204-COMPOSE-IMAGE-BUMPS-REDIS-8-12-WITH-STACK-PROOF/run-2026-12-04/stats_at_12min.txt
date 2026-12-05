@@ -1,0 +1,26 @@
+== 2026-12-04T17:08:48Z docker stats
+platform-grafana-1 880MiB / 1GiB 1.38%
+platform-prometheus-1 104.2MiB / 512MiB 0.61%
+platform-alloy-1 107.4MiB / 384MiB 1.22%
+platform-ai_worker-1 47.04MiB / 512MiB 3.09%
+platform-backend-1 182.3MiB / 1GiB 29.34%
+platform-docker-socket-proxy-1 26.43MiB / 64MiB 0.42%
+platform-redis-1 9.047MiB / 256MiB 1.30%
+platform-loki-1 85.59MiB / 512MiB 1.00%
+platform-tempo-1 52.66MiB / 512MiB 0.70%
+platform-node-exporter-1 9.777MiB / 32MiB 0.00%
+platform-redis-exporter-1 8.43MiB / 32MiB 0.00%
+platform-ntfy-1 31.03MiB / 96MiB 0.19%
+-- restarts / oom
+/platform-grafana-1 restarts=0 oom=false health=healthy
+/platform-prometheus-1 restarts=0 oom=false health=healthy
+/platform-alloy-1 restarts=0 oom=false health=healthy
+/platform-ai_worker-1 restarts=0 oom=false health=healthy
+/platform-backend-1 restarts=0 oom=false health=healthy
+/platform-docker-socket-proxy-1 restarts=0 oom=false health=
+/platform-redis-1 restarts=0 oom=false health=healthy
+/platform-loki-1 restarts=0 oom=false health=
+/platform-tempo-1 restarts=0 oom=false health=
+/platform-node-exporter-1 restarts=0 oom=false health=
+/platform-redis-exporter-1 restarts=0 oom=false health=
+/platform-ntfy-1 restarts=0 oom=false health=healthy

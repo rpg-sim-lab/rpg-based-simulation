@@ -76,6 +76,8 @@ No code.
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 12 of 12 runs. The message on 12-04 is "COGNITION: pillar gained data (anchor is no-data, live='A'): re-anchor under a ruling". This is the same class as the 500t sibling and urban s123 500t. Disposition: one rpg ruling (is the new COGNITION data intended, after #996?) covers all three. If it is intended, testing re-anchors through tools/test_architecture/simq_reanchor.py under that ruling (never by hand). If it is not, it is an rpg bug.
+
 ## Test Summary
 
 ## Files Changed

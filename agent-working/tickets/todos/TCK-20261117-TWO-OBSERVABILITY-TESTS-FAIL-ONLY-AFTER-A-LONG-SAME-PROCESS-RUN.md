@@ -69,6 +69,8 @@ Caution: TCK-20261023-FOUR-TESTS-FAIL-ONLY-IN-A-WIDE-SCOPED-RUN-ORDER-DEPENDENT 
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Not re-checked, because reproducing it needs a long single-process run (heavy, and needs the ubuntu lead's GO). Same family as TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK (a long process, and a test kernel that degrades). Disposition: keep OPEN, and pair it with that ticket for one investigation slot.
+
 ## Test Summary
 
 ## Files Changed

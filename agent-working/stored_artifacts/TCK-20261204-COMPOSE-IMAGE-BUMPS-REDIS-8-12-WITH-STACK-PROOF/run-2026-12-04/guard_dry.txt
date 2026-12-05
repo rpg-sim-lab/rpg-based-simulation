@@ -1,0 +1,8 @@
+== mem trigger (MIN_AVAIL_MIB=999999)
+16:53:39 avail=5248 swap=1277 mode=dry thresholds=999999/7500
+16:53:39 disk: /=67% /data/docker=66% /data/containerd=66% threshold=85%
+16:53:39 WOULD DOWN avail=5248 swap=1277 /=67% /data/docker=66% /data/containerd=66%
+== disk trigger (MAX_DISK_PCT=1 DISK_PATHS=/data)
+16:53:39 avail=5248 swap=1277 mode=dry thresholds=1500/7500
+16:53:39 disk: /data=66% threshold=1%
+16:53:39 WOULD DOWN avail=5248 swap=1277 /data=66%
