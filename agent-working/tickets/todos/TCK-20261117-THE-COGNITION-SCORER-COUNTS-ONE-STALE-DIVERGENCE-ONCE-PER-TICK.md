@@ -34,13 +34,18 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 ## Scope
 1. Count the divergence per episode (one cause, one run of ticks) or rate-normalise it.
 2. Re-read the affected corpus anchors.
+3. (Added 2026-12-05, owner #1045 7436251301 item 3; rpg-designer ruling, inspected at 183db2e9c.) Make the emitter and the scorer agree on one meaning. The emitter fires when a body acts against its own top danger (a non-survival project under a DANGER concern above 0.7); CognitionScorer scores it as positive subjective_divergence ("entities in same region diverged on route choice"). Either score it as a warning tag or rename and re-score it so both mean the same thing. Gate it per episode, as decision_diverged_by_belief already does with DivergenceEpisodes.started.
+4. Note: CognitionScorer.score is called twice per event. The grade is counted once, so it is unaffected, but the scorer holds state (_omniscience_fired, the dormant flag); check that the double call has no effect there.
 
 ## Out of Scope
 - Any change in Phase 1 unless it is found to be a hard error.
+- The behaviour half: loop_detected while a body keeps a non-survival project under high danger is a behaviour question for the held cognition rework, not this scorer ticket (owner 7436251301).
 
 ## Acceptance Criteria
 - A sustained single-cause divergence counts once per episode, or is normalised, with a test.
 - The simq_routing COGNITION anchors are re-read under the fix.
+- Emitter and scorer agree on the event's meaning, with a test that a body acting against its top danger is not scored as positive divergence.
+- The known-red entries this ticket owns (simq_routing_test s42 500t and 1000t COGNITION, urban_political s123 500t COGNITION; owner 7436251301) are removed once the re-run and re-anchor land.
 
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
