@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES
-phase: open
+phase: inprogress
 date: 2026-12-05
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Add known entries, re-date expiries and change pins for the slow reds the owner answered on 2026-12-05
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
