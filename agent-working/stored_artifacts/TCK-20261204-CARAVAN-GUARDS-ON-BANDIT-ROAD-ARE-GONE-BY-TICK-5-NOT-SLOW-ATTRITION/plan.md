@@ -125,3 +125,14 @@ A C2 placement must name tiles that resolve to a hazard-free region in each worl
 ### F7. Tests before the S10 (lead's value-change scope; each run on a HOST GO)
 - All of tests/unit, tests/integration and tests/mechanic_scenarios (not slow), plus tests/tools, mypy and code-health.
 - One run at a time through busy_gate, with explicit rc and output checks.
+
+## What landed (written at close, 2026-12-05)
+- **F1:** F1-a, the module's hazard_level set to 0.0, for all 7 worlds (owner #1045 7410894649). The 7 resolved worlds were regenerated (lead ruling #1045 7412824289).
+- **F2:** not here. Disclosed in 2.30 and known limit 1.7; fixed by `TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD`.
+- **F3:**
+  - 2.30 Correction, plus known limits 1.7 and 1.8.
+  - Bible ch05 and WORLD-029/060 are unchanged: neither states bandit_road's level, and the drain formula is unchanged. The WORLD-029/060 support_boundary note this plan proposed was not added.
+- **F4:** rpg-planner-tickets-10 was merged into the branch.
+- **F5:** the hero_guild trace was not run.
+- **F6:** gate re-measures stay with the gate's own measurement. The 4 corpus scores the fix moves are known limit 1.8, re-anchored by `TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED`.
+- **F7:** chain v4 (a0a7dd58), then chain v5 (2e12acd9) after the corpse-test isolation (owner #1045 7439011294 and 7440330873). Results are in the ticket's Test Summary.
