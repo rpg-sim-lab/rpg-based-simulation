@@ -1,0 +1,4 @@
+== 2026-12-04T16:57:10Z ntfy v2.38.3 deny-all (topic and credentials redacted)
+anonymous publish -> HTTP 403
+anonymous read -> HTTP 403
+token publish (grafana write-only token) -> HTTP 200

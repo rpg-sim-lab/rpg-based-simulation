@@ -30,6 +30,8 @@ domains:
       - docs/observability/how_to_run_simulation.md
       - docs/guides/feature_flags.md
       - tools/rpg_measure/**  # the paired-run measurement tool the v1 runs depend on
+      - docs/simulation_quality/**  # SimQ scoring contracts and observations (owner #1045 7405768534)
+      - docs/event_ledger/**  # the entity event ledger (owner #1045 7405768534)
     owns_not: []
     routes:
       "agent-working/**": agent-working-designer

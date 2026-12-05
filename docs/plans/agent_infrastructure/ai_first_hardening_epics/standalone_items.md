@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
@@ -8,6 +8,8 @@ tags: [ai, agent-monitoring, data-quality]
 ---
 
 # Standalone Items — Horizon 0 &amp; Horizon 2
+
+> **Historical (2026-12-01).** All four items are done: 1 closed by `TCK-20260908-KGMCP-DELETE-ARCHIVED-GATEWAY`; 2 confirmed on real runs (`TCK-20260911-COST-PROXY-EPIC-TICKETS-RUN-CONFIRMATION`); 3 shipped (`TCK-20260904-WORKING-LOG-CSV-PARSER`, which flags the rows it cannot rebuild instead of guessing; follow-up `TCK-20260906-WORKING-LOG-MERGE-UNION-DUPLICATION-GAP` is done); 4 shipped (`TCK-20260904-PROVIDER-PORTABILITY-CONFORMANCE-TEST`, with the Codex side compared on `AGENTS.md`). The sections below keep their original planning text.
 
 **Tracking ticket**: not yet created (planning stage — detail plan and milestones only).
 **Source**: `AI_FIRST_ENGINEERING_NEXT_EVOLUTION_PROPOSAL` Rev.3, Bucket A inventory rows marked
@@ -129,7 +131,7 @@ a membership check covering all three workflows (`simq-audit` stays excluded). F
   confirmation also found its two child-ticket batch events recorded `0`/`0.0`, a false zero (the
   children ran under their own run ids); `record_events.py` now records `null` for those rows.
 
-## 3. working_log.csv parser and cleanup (Horizon 2 — ready, schedule later)
+## 3. working_log.csv parser and cleanup — SHIPPED `TCK-20260904-WORKING-LOG-CSV-PARSER` (was: Horizon 2 — ready, schedule later)
 
 **Priority**: P2 — Known Structural Risk motivation, Level A evidence (real, confirmed data-
 quality problems: unescaped commas in free-text `summary` fields corrupt column alignment for a
@@ -154,7 +156,7 @@ rewrite of historical rows.
 this unblocks (but does not itself perform) any future rework-rate analysis referenced elsewhere
 in the frozen proposal.
 
-## 4. Provider-portability conformance test (Horizon 2 — ready, schedule later)
+## 4. Provider-portability conformance test — SHIPPED `TCK-20260904-PROVIDER-PORTABILITY-CONFORMANCE-TEST` (was: Horizon 2 — ready, schedule later)
 
 **Priority**: P2 — Preventive Hardening motivation, Level D evidence (the ADR itself names this
 test as "proposed-pending-implementation-evidence" — a documented, not yet built, gap).

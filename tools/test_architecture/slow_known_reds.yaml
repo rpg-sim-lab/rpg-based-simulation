@@ -93,3 +93,10 @@ known_reds:
     expires_on: "2026-12-15"
     kind: flaky
     note: "fails and passes on the same sha in the scheduled slow run: failed at 613a8365b on 2026-11-21 20:39 and passed at 613a8365b on 2026-11-22 00:40; same shape at c540a0b17 (fail 11-20 10:27, pass 11-20 21:56) and 0c18f6151; failed in runs 45068558150 (19f6ecac8) and 45011543158 (cae7f4078); host or load sensitivity from the owner-parked wall-clock throttle; owned as flaky, no rerun (#715 7090950152, 7090968271)"
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed42_1000t_social_grade_stability"
+    ticket: TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
+    owner: rpg-planner
+    added_on: "2026-12-04"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "owner answer #1045 7410894649 B5 (ii): a scoped known red with an expiry; SOCIAL main 42.108, fight-XP branch 31.599, anchor 51.887 (S9 #1045 7409916686, 7410034753); cause not traced; first step is a per-rule score breakdown"

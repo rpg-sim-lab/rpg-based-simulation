@@ -38,13 +38,15 @@ all of `docs/plans/`, not only this folder.
 
 ## Plan inventory
 
+Note (2026-12-01): `TCK-20261201-PLAN-AND-PARKED-EPIC-STATUS-MATCHES-WHAT-SHIPPED` changed the declared status of the GitHub delivery plan and of three files inside the AI-first hardening program (telemetry and retention, the evaluation experiment, the standalone items; the program's row stays `active`). The 59-row and 200-file counts above are the 2026-10-31 ones; the table was not rebuilt.
+
 | Plan or program | Very short description | Declared status | Authority | Explicit brainstorm source | Files collapsed |
 |---|---|---|---|---|---:|
 | [AI-first SDLC architecture evolution](AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md) | Audit, evolution plan, decision summary, decision record, frozen baselines and the Ubuntu handover for the AI-first SDLC epic. | `active` | `P2` | — | 6 |
 | [Agent-Working Direction](agent_working_direction.md) | Living index of the agent-working track: observable, self-diagnosing, adaptable delivery, with per-direction status. | `active` | `P2` | — | 1 |
 | [AI-first engineering hardening program](ai_first_hardening_epics/roadmap.md) | Hardens agent workflows, governance, guardrails, review independence, telemetry, and evaluation. | `active` | `P0` (3); `P1` (8); `P2` (1) | [ai_first_architecture_maturity_review.html](../../brainstorm/agent-working-design/ai_first_architecture_maturity_review.html)<br>[ai_first_engineering_next_evolution_proposal.html](../../brainstorm/agent-working-design/ai_first_engineering_next_evolution_proposal.html) | 12 |
 | [Idea: Context-Efficient Agent Retrieval and Observability](context_efficient_agent_retrieval/idea_context_efficient_agent_retrieval_observability.md) | Explores Context-Efficient Agent Retrieval and Observability. | `active` | `P2` | — | 1 |
-| [GitHub Delivery Process — epic plan](github_delivery_process/plan.md) | Plans the GitHub-based delivery process for the agent-working track. | `active` | `P2` | — | 1 |
+| [GitHub Delivery Process — epic plan](github_delivery_process/plan.md) | Plans the GitHub-based delivery process for the agent-working track. | `historical` | `P2` | — | 1 |
 | [Plan: Headroom Context-Compression Bounded Trial](headroom_context_compression_trial.md) | Concluded 2026-09-21: Phase 1 (MCP mode) shipped, Phase 2 (proxy rollout) abandoned on measured evidence; MCP registration kept on `main`. | `historical` | `P2` | — | 1 |
 | [Idea: Distinguish Active Work Time from Idle/Session-Pause Gaps in Agent Monitoring Duration](idea_agent_monitoring_active_duration.md) | Explores Distinguish Active Work Time from Idle/Session-Pause Gaps in Agent Monitoring Duration. | `idea` | `P2` | — | 1 |
 | [Agent harness: OWASP LLM Top 10 mapping, threat model and search MCP](llm_security_mapping.md) | Maps the agent harness against the OWASP LLM Top 10 and records a threat model. | `active` | `P2` | — | 1 |

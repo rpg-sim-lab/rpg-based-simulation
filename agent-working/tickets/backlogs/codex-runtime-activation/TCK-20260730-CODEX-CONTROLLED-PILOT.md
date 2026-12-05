@@ -34,7 +34,7 @@ tags: [ai, workflows, hooks, agent-monitoring, observability, rollback, testing]
 Conduct one human-approved, controlled Codex pilot
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 standard
