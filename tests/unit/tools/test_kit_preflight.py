@@ -151,6 +151,34 @@ def test_a_runner_naming_only_manifest_files_passes_check_f(tmp_path):
     assert not any(c == "f runner refs" and st == kp.FAIL for c, _, st, _ in _run(tmp_path, path))
 
 
+def test_a_regex_literal_ending_in_escaped_py_is_not_a_script_reference_for_check_f(tmp_path):
+    kit = tmp_path / "kit"
+    kit.mkdir()
+    (kit / "run.sh").write_text("HEAVY_WORDS='arm_child|tally_spy|paired\\.py|dying_window'\npython $D/step_probe.py $W 42 5000 out.json\n")
+    path, _ = _kit(tmp_path, files_extra=[{"path": "run.sh", "sha256": _sha(kit / "run.sh"), "role": "runner"}])
+    rows = [r for r in _run(tmp_path, path) if r[0] == "f runner refs"]
+    assert rows and all(st == kp.PASS for _, _, st, _ in rows), rows
+
+
+def test_an_unpinned_real_script_next_to_an_escaped_py_regex_still_fails_check_f(tmp_path):
+    kit = tmp_path / "kit"
+    kit.mkdir()
+    (kit / "run.sh").write_text("HEAVY_WORDS='paired\\.py'\npython $D/step_probe.py $W 42 5000 out.json\npython $D/foo.py\npython ./x/bar.py\n")
+    path, _ = _kit(tmp_path, files_extra=[{"path": "run.sh", "sha256": _sha(kit / "run.sh"), "role": "runner"}])
+    rows = [r for r in _run(tmp_path, path) if r[0] == "f runner refs"]
+    assert len(rows) == 1 and rows[0][2] == kp.FAIL, rows
+    assert "['bar.py', 'foo.py']" in rows[0][3], rows  # both unpinned scripts, and no bare '.py'
+
+
+@pytest.mark.parametrize("basename, expected", [
+    ("foo.py", True), ("bar.py", True), ("step_probe.py", True), ("a.py", True),
+    (".py", False),          # the bare token a regex literal leaves: the stem is empty
+    ("paired\\.py", False),  # the stem ends in a backslash: an escaped dot in a regex, not a file
+])
+def test_the_exact_rule_for_a_script_name(basename, expected):
+    assert kp.names_a_script(basename) is expected
+
+
 # ---- (g) wrapper signatures ----------------------------------------------------------------------------------------------------------------
 
 def _wrapper_kit(tmp_path, wrapper_src):

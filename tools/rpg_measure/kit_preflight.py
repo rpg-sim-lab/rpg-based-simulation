@@ -78,6 +78,16 @@ def check_files(manifest: dict, base: Path) -> List[Row]:
 _PY_TOKEN = re.compile(r"[\w./${}\-]*\.py\b")
 
 
+def names_a_script(basename: str) -> bool:
+    r"""Whether a ``.py`` token's basename names a script. The rule: the basename minus its trailing ``.py`` is neither empty nor ends in a backslash.
+
+    ``Path(".py").stem`` is ``".py"`` (a dotfile), so pathlib's stem cannot express it. A bare ``.py`` is what ``_PY_TOKEN`` yields for a regex literal such as
+    ``paired\.py`` (the backslash ends the token); if a token ever kept the backslash, its stem ``paired\`` would end in one.
+    """
+    stem = basename[: -len(".py")] if basename.endswith(".py") else basename
+    return stem != "" and not stem.endswith("\\")
+
+
 def check_runner_references(manifest: dict, base: Path) -> List[Row]:
     named = {Path(f["path"]).name for f in manifest.get("files", [])}
     rows: List[Row] = []
@@ -88,7 +98,7 @@ def check_runner_references(manifest: dict, base: Path) -> List[Row]:
         if not path.is_file():
             continue
         text = "\n".join(line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))
-        invoked = sorted({Path(tok).name for tok in _PY_TOKEN.findall(text)})
+        invoked = sorted({name for name in (Path(tok).name for tok in _PY_TOKEN.findall(text)) if names_a_script(name)})
         missing = [name for name in invoked if name not in named]
         detail = f"names {len(invoked)} python file(s)" + (f"; NOT in the manifest (no sha): {missing}" if missing else "")
         rows.append(("f runner refs", entry["path"], FAIL if missing else PASS, detail))
