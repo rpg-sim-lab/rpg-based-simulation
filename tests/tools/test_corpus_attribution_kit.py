@@ -145,3 +145,30 @@ def test_the_one_tree_read_judges_each_test_pillar_against_that_tree_own_anchor(
 def test_the_spy_knows_the_three_corpus_tests_by_their_own_function_names() -> None:
     assert spy.TESTS["FE123"] == ("test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_extended_seed123_200t")
     assert set(spy.TESTS) == set(summary.TEST_PILLARS) == {"GF123", "FE42", "FE123"}
+
+
+def test_the_sweep_names_one_step_or_steps_and_never_hides_a_missing_arm() -> None:
+    start, mid, end = ("A",), ("B",), ("C",)
+    assert summary.change_point(start, end, [("a01", start), ("a02", end), ("a03", end)]) == (
+        "ONE STEP at a02: the start value before it, the end value from it on")
+    assert summary.change_point(start, end, [("a01", mid), ("a02", end)]) == "IN STEPS: leaves the start value at a01, first reaches the end value at a02"
+    assert summary.change_point(start, end, [("a01", end), ("a02", mid), ("a03", end)]).startswith("IN STEPS: leaves the start value at a01, first reaches")
+    assert summary.change_point(start, end, [("a01", start), ("a02", None), ("a03", end)]) == (
+        "ONE STEP at a03: the start value before it, the end value from it on; missing or VOID arms: a02")
+    assert summary.change_point(start, end, [("a01", start)]) == "NO ARM leaves the start value"
+    assert summary.change_point(start, end, [("a01", mid)]) == "leaves at a01, but NO ARM reaches the end value"
+    assert summary.change_point(None, end, []).startswith("UNDECIDED")
+
+
+def test_the_sweep_section_reads_start_end_and_each_arm(tmp_path: Path) -> None:
+    def put(name: str, doc: dict) -> None:
+        (tmp_path / name).mkdir(parents=True)
+        (tmp_path / name / "corpus_tally.json").write_text(json.dumps(doc))
+
+    put("FE42_tree", _arm("FE42", "PASS", score=2.28, grade="S"))
+    put("FE42_mid", _arm("FE42", "FAIL", score=1.59))
+    put("FE42_a01", _arm("FE42", "PASS", score=2.28, grade="S"))
+    put("FE42_a02", _arm("FE42", "FAIL", score=1.59))
+    lines = summary.sweep_section("FE42", str(tmp_path), [("a01", "1" * 40), ("a02", "2" * 40), ("a03", "3" * 40)], str(tmp_path), str(tmp_path))
+    assert lines[2] == "- SWEEP FE42 ONE STEP at a02: the start value before it, the end value from it on; missing or VOID arms: a03"
+    assert "| a03 | 333333333 | MISSING/VOID |" in [line[: len("| a03 | 333333333 | MISSING/VOID |")] for line in lines]

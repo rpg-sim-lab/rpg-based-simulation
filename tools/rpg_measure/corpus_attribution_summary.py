@@ -216,10 +216,63 @@ def single_section(test: str, out_dir: str, tree_label: str) -> list[str]:
     return lines + [""]
 
 
+def signature(doc: Optional[dict], test: str) -> Optional[tuple]:
+    """What decides a test: its own pillars' normalized scores and grades (None for a missing or VOID arm)."""
+    if doc is None or doc.get("positive_control") != "PASS":
+        return None
+    return tuple((p, pillars(doc).get(p, {}).get("normalized_score"), pillars(doc).get(p, {}).get("grade")) for p in TEST_PILLARS[test])
+
+
+def change_point(start: Optional[tuple], end: Optional[tuple], arms: list) -> str:
+    """The first arm that leaves the start value and the first that reaches the end value; ONE STEP only when every arm before is the start and every arm from it on is the end."""
+    if start is None or end is None:
+        return "UNDECIDED (start or end reference missing or VOID)"
+    seen = [(key, sig) for key, sig in arms if sig is not None]
+    missing = [key for key, sig in arms if sig is None]
+    note = f"; missing or VOID arms: {','.join(missing)}" if missing else ""
+    leaves = next((key for key, sig in seen if sig != start), None)
+    reaches = next((key for key, sig in seen if sig == end), None)
+    if leaves is None:
+        return "NO ARM leaves the start value" + note
+    if reaches is None:
+        return f"leaves at {leaves}, but NO ARM reaches the end value" + note
+    keys = [key for key, _ in seen]
+    cut = keys.index(leaves)
+    if leaves == reaches and all(sig == start for _, sig in seen[:cut]) and all(sig == end for _, sig in seen[cut:]):
+        return f"ONE STEP at {leaves}: the start value before it, the end value from it on" + note
+    return f"IN STEPS: leaves the start value at {leaves}, first reaches the end value at {reaches}" + note
+
+
+def sweep_section(test: str, out_dir: str, arms: list, start_dir: str, end_dir: str) -> list[str]:
+    """Per test: the value per arm in order, and the change point between fbc9e2f0e's value and 346c2dc78's."""
+    start = load(os.path.join(start_dir, f"{test}_tree", "corpus_tally.json"))
+    end = load(os.path.join(end_dir, f"{test}_mid", "corpus_tally.json"))
+    rows = [(key, sha, load(os.path.join(out_dir, f"{test}_{key}", "corpus_tally.json"))) for key, sha in arms]
+    s0, s1 = signature(start, test), signature(end, test)
+    point = change_point(s0, s1, [(key, signature(doc, test)) for key, _, doc in rows])
+    lines = [f"## {test}", "", f"- SWEEP {test} {point}", "", "| arm | sha | verdict | " + " | ".join(TEST_PILLARS[test]) + " | = start | = end | digest |",
+             "|---|---|---|" + "---|" * len(TEST_PILLARS[test]) + "---|---|---|"]
+
+    def row(label: str, sha: str, doc: Optional[dict]) -> str:
+        sig = signature(doc, test)
+        if sig is None:
+            return f"| {label} | {sha[:9]} | MISSING/VOID |" + " |" * len(TEST_PILLARS[test]) + " | | |"
+        vals = " | ".join(f"{_num(v)} {g}" for _, v, g in sig)
+        return f"| {label} | {sha[:9]} | {doc['verdict']} | {vals} | {_yn(sig == s0)} | {_yn(sig == s1)} | {str(doc.get('event_digest'))[:16]} |"
+
+    lines.append(row("start", "fbc9e2f0e", start))
+    lines += [row(key, sha, doc) for key, sha, doc in rows]
+    lines.append(row("end", "346c2dc78", end))
+    return lines + [""]
+
+
 def main(argv: list[str]) -> int:
     """Gate or report; exit 0 always."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=("gate0", "gate1", "report", "single"))
+    ap.add_argument("mode", choices=("gate0", "gate1", "report", "single", "sweep"))
+    ap.add_argument("--arms", default="")
+    ap.add_argument("--start", default="")
+    ap.add_argument("--end", default="")
     ap.add_argument("--tree", default="the tree")
     ap.add_argument("--tests", default="FE42,GF123,FE123")
     ap.add_argument("paths", nargs="+")
@@ -230,6 +283,15 @@ def main(argv: list[str]) -> int:
         test = (a or b or {}).get("test", "?")
         outcome, detail = (gate0 if args.mode == "gate0" else gate1)(a, b)
         print(f"{args.mode.upper()} {test} {outcome}" + (f": {'; '.join(detail)}" if detail else ""))
+        return 0
+    if args.mode == "sweep":
+        arms = [tuple(item.split(":", 1)) for item in args.arms.split(",") if item]
+        body = [line for t in args.tests.split(",") for line in sweep_section(t, args.paths[0], arms, args.start, args.end)]
+        text = "\n".join(["# Sweep fbc9e2f0e..346c2dc78 (Scope B)", ""] + body) + "\n"
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        sys.stdout.write(text)
         return 0
     if args.mode == "single":
         body = [line for t in args.tests.split(",") for line in single_section(t, args.paths[0], args.tree)]

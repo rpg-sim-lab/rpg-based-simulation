@@ -76,9 +76,13 @@ GF123 (a) candidate unproven; FE42 (c) leaning pin defect. Inspected: #955's anc
 
 ## R2 (READ 1: one tree, fbc9e2f0e), 2026-12-05: STATUS OK (executed)
 
-GO #1045 7438444627, kit at b64432670; launcher pid 335946 watched to exit; tree EQUAL before and after. Seal `/data/vboxuser/corpus-attribution/r2/out/SHA256SUMS` sha256 fc4978234462924099d8af8654e9c8602b6e4b53ec775b5d19e57a60cbe96aae (40 entries). Report `r2/out/tree_read.md`.
+GO #1045 7438444627, kit at b64432670, R2 logged at #1045 7438485276; launcher pid 335946 watched to exit; tree EQUAL before and after. Seal `/data/vboxuser/corpus-attribution/r2/out/SHA256SUMS` sha256 fc4978234462924099d8af8654e9c8602b6e4b53ec775b5d19e57a60cbe96aae (40 entries). Report `r2/out/tree_read.md`.
 
 - FE42 PASS: NARRATIVE 2.277778 S = its anchor exactly. The pin was right for its own tree; the cause lies in fbc9e2f0e..346c2dc78.
 - GF123 PASS: COMBAT 0.275000, NARRATIVE 1.482412; event digest 3986403733910a27, byte-identical to 2df2a59a6's. 02a at fbc9e2f0e and main's #949/#952/#953/#954/#958 each leave GF123's run unchanged; the COMBAT drop appears only in their combination.
 - FE123 FAIL on PROGRESSION 0.589595 A vs B 0.424051 (the row #955 did not re-pin); COMBAT 0.291429 and NARRATIVE 1.989848 equal the re-pinned anchors exactly.
 - Arm list for fbc9e2f0e..346c2dc78 (14 first-parent src commits: merges of #949+#952, #953, #954, #958 and ten 02a commits) proposed to rpg-planner-ubuntu; no arm run.
+
+## R3 (sweep fbc9e2f0e..346c2dc78), kit ready, not run
+
+rpg-planner (u24) chose the full first-parent sweep; FE123 stays out (it already fails at fbc9e2f0e). Launcher mode `sweep <GO>`, root r3: the 14 first-parent src/data/config commits of #955's branch after fbc9e2f0e, in order (`git log --first-parent --reverse fbc9e2f0e..1c67ba344 -- src data config`; 1c67ba344 equals 346c2dc78 in src/data/config), each a fresh archive with tree checks before and after, FE42 then GF123 one process each (28 processes). A bad arm is VOID alone. The summary's `sweep` mode prints each test's own pillars per arm between fbc9e2f0e's values (r2, read only) and 346c2dc78's (r1, read only), and names ONE STEP at an arm, or IN STEPS, with missing arms listed.

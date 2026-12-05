@@ -6,6 +6,8 @@
 #        corpus_attribution_launch.sh run <go-ref>           R1: per test (GF123 then FE42): main x2 -> GATE0; 2df2a59a6, c505357b3 -> GATE1; 346c2dc78 only if both passed
 #        corpus_attribution_launch.sh tree <go-ref>          R2: ONE fresh tree (fbc9e2f0e, #955's anchor commit), FE42 then GF123 then FE123, ONE process each, no gates;
 #                                                            each failing pillar is read against that tree's own fixture anchor (summary `single`)
+#        corpus_attribution_launch.sh sweep <go-ref>         R3: the 14 first-parent src/data/config commits of #955's branch after fbc9e2f0e, in order; per arm a fresh
+#                                                            archive (tree check before and after), FE42 then GF123, one process each; a bad arm is VOID alone
 # A gate STOP stops only its own test, is written as a labelled line (GATE0/GATE1 ... FLAKY|WINDOW-WRONG|MISSING), and never makes this script exit non-zero.
 # GATE0 DIGEST-ONLY (verdict and every pillar value equal, only the event digest differs) is labelled too, and that test goes on to GATE1.
 # Each R is its own root (STOP if it exists) with fresh `git archive` trees; one process at a time in its OWN systemd-run scope (MemoryMax=3G, no swap),
@@ -24,6 +26,14 @@ MID_SHA=346c2dc78
 RED_SHA=c505357b39525f6997c781f7cec07b98d5984c4f
 PIN_SHA=fbc9e2f0ede37e8164ea948bf3580c1199cbe789   # PR #955 branch commit that wrote the three anchors; not on main, in the shared object store
 TREE_TESTS="FE42 GF123 FE123"
+SWEEP_TESTS="FE42 GF123"
+SWEEP_SHAS="2b4b8b8226c1b1681c402f6ec13d2b169879144c 6138f7af4c87d27442f59187e22448052d256b5e 44f88a7ce938be0fe05b3bd180491be4e8245a87
+ 82b13c24281c4454e973765d3002dd26c7524ac6 3c66388af25cc93005b77d97e00727053e6d5bc7 66d526d9ae309445d99046127ac5bf00195582da
+ 7e89d0ab838828eb852df6d706b3ced754861560 1e3fc8b54476cf598b540470a36a15bf5310f634 5bd26e3e936d402d4bf98fe8e3b4b54f8b0f5e9d
+ 3d27136032d933a8fc8590a3d9b23c6f32928727 12c983d9cd7a08a9d93dbc9265647c2571067630 9aa0899060358433b83e34c12462fcbf618e0a4e
+ 13d4a9341264f8e55dbb6e3934bd7adc3a8dacd7 1c67ba34465123516572687185bf003ea622c6a8"   # git log --first-parent --reverse fbc9e2f0e..1c67ba344 -- src data config (1c67ba344 = 346c2dc78 in src)
+SWEEP_START=$ROOT/r2/out   # fbc9e2f0e's values (<TEST>_tree), read only
+SWEEP_END=$ROOT/r1/out     # 346c2dc78's values (<TEST>_mid), read only
 TESTS="GF123 FE42"
 CPUS=4-5
 TIMEOUT_S=3600
@@ -33,10 +43,10 @@ SPY=$HERE/corpus_test_tally_spy.py
 SUMMARY=$HERE/corpus_attribution_summary.py
 PREFLIGHT=$HERE/kit_preflight.py
 TREECHECK=$HERE/person_attack_tree_check.py
-case "$MODE" in dry|selftest) ;; preflight|run|tree) [ -n "$GO" ] || { echo "ABORT: $MODE needs the GO reference"; exit 3; } ;; *) echo "usage: $0 dry | selftest | preflight <go-ref> | run <go-ref> | tree <go-ref>"; exit 2 ;; esac
+case "$MODE" in dry|selftest) ;; preflight|run|tree|sweep) [ -n "$GO" ] || { echo "ABORT: $MODE needs the GO reference"; exit 3; } ;; *) echo "usage: $0 dry | selftest | preflight <go-ref> | run <go-ref> | tree <go-ref> | sweep <go-ref>"; exit 2 ;; esac
 full() { git -C "$REPO" rev-parse "$1^{commit}" 2>/dev/null || { echo "ABORT: $1 is not a commit in $REPO"; exit 3; }; }
 MAIN_FULL=$(full $MAIN_SHA); BASE_FULL=$(full $BASE_SHA); MID_FULL=$(full $MID_SHA); RED_FULL=$(full $RED_SHA); PIN_FULL=$(full $PIN_SHA)
-case "$MODE" in run) RUN_ROOT=$ROOT/r1 ;; tree) RUN_ROOT=$ROOT/r2 ;; selftest) RUN_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/corpus_attr_selftest.XXXXXX") ;; *) RUN_ROOT=$ROOT/r0 ;; esac
+case "$MODE" in run) RUN_ROOT=$ROOT/r1 ;; tree) RUN_ROOT=$ROOT/r2 ;; sweep) RUN_ROOT=$ROOT/r3 ;; selftest) RUN_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/corpus_attr_selftest.XXXXXX") ;; *) RUN_ROOT=$ROOT/r0 ;; esac
 OUT=$RUN_ROOT/out
 LOG=$OUT/launcher.log
 STATUS=OK
@@ -180,6 +190,8 @@ if [ "$MODE" = dry ]; then
   BAD=$(kit_shas_ok) && echo "kit shas: ok (manifest $(sha256sum "$MANIFEST" | cut -d' ' -f1))" || echo "kit shas: MISMATCH $BAD"
   echo "main $MAIN_FULL  base $BASE_FULL  mid $MID_FULL  red $RED_FULL  root $ROOT (r0 exists: $([ -e "$ROOT/r0" ] && echo yes || echo no); r1 exists: $([ -e "$ROOT/r1" ] && echo yes || echo no); r2 exists: $([ -e "$ROOT/r2" ] && echo yes || echo no))"
   echo "tree mode: pin $PIN_FULL, tests $TREE_TESTS, one process each, summary single"
+  echo "sweep mode: $(echo $SWEEP_SHAS | wc -w) arms, tests $SWEEP_TESTS, root r3 (exists: $([ -e "$ROOT/r3" ] && echo yes || echo no)); start $SWEEP_START, end $SWEEP_END"
+  for s in $SWEEP_SHAS; do full "$s" >/dev/null; done; echo "sweep shas: all resolve"
   pinned=$(pinned_elsewhere); echo "pinned to $CPUS: ${pinned:-none}"; awk '/MemAvailable/ {print "MemAvailable", int($2/1024), "MB"}' /proc/meminfo
   echo "arm: (cwd <tree>) PYTHONPATH=<tree> $PY -B $SPY <GF123|FE42> <root>/r1/out/<test>_<arm>/corpus_tally.json"
   echo "each inside: setsid systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 timeout $TIMEOUT_S taskset -c $CPUS env PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 RPG_MEASURE_CACHE=<root>/rpg_measure_cache TMPDIR=<root>/tmp"
@@ -203,7 +215,7 @@ fi
 [ -e "$RUN_ROOT" ] && abort "$RUN_ROOT exists (a used root is never reused)"
 mkdir -p "$OUT" "$RUN_ROOT/tmp" "$RUN_ROOT/rpg_measure_cache"
 say "== $MODE GO $GO, kit manifest $(sha256sum "$MANIFEST" | cut -d' ' -f1), launcher $(sha256sum "$0" | cut -d' ' -f1), main $MAIN_FULL base $BASE_FULL mid $MID_FULL red $RED_FULL, $(date -Is)"
-if [ "$MODE" = preflight ]; then SHAS="$MAIN_FULL $BASE_FULL"; elif [ "$MODE" = tree ]; then SHAS="$PIN_FULL"; else SHAS="$MAIN_FULL $BASE_FULL $MID_FULL $RED_FULL"; fi
+if [ "$MODE" = preflight ]; then SHAS="$MAIN_FULL $BASE_FULL"; elif [ "$MODE" = tree ]; then SHAS="$PIN_FULL"; elif [ "$MODE" = sweep ]; then SHAS=""; else SHAS="$MAIN_FULL $BASE_FULL $MID_FULL $RED_FULL"; fi
 for s in $SHAS; do make_tree "$s"; tree_check "$s" "${s:0:9}_before" || abort "tree ${s:0:9} differs from ls-tree before the run"; done
 
 if [ "$MODE" = preflight ]; then
@@ -211,6 +223,18 @@ if [ "$MODE" = preflight ]; then
   ( cd "$RUN_ROOT" && export CORPUS_TALLY_KEEP_DIR="$OUT/keep" && contained preflight "$PY" -B "$PREFLIGHT" "$MANIFEST" --tree "$RUN_ROOT/trees/$MAIN_FULL" \
       --tree "$RUN_ROOT/trees/$BASE_FULL" --ticks 200 --python "$PY" --heavy-words "$HEAVY_WORDS" --out "$OUT/preflight.md" ) \
     || void "preflight exit non-zero (see preflight.out / preflight.md)"
+elif [ "$MODE" = sweep ]; then
+  for f in FE42_tree GF123_tree; do [ -f "$SWEEP_START/$f/corpus_tally.json" ] || abort "start reference $SWEEP_START/$f missing"; done
+  for f in FE42_mid GF123_mid; do [ -f "$SWEEP_END/$f/corpus_tally.json" ] || abort "end reference $SWEEP_END/$f missing"; done
+  i=0; ARMS_ARG=""
+  for s in $SWEEP_SHAS; do
+    i=$((i + 1)); key=$(printf 'a%02d' "$i"); full_sha=$(full "$s"); ARMS_ARG="$ARMS_ARG,$key:$full_sha"
+    make_tree "$full_sha"
+    if ! tree_check "$full_sha" "${key}_before"; then void "arm $key ${full_sha:0:9}: tree differs from ls-tree before the run; arm skipped"; continue; fi
+    for t in $SWEEP_TESTS; do run_arm "$t" "$key" "$full_sha"; done
+    tree_check "$full_sha" "${key}_after" || void "arm $key ${full_sha:0:9}: tree changed by the run"
+  done
+  "$PY" -I -B "$SUMMARY" sweep "$OUT" --arms "${ARMS_ARG#,}" --start "$SWEEP_START" --end "$SWEEP_END" --tests "${SWEEP_TESTS// /,}" --out "$OUT/sweep.md" > "$OUT/summary.out" 2>&1 || void "summary failed"
 elif [ "$MODE" = tree ]; then
   for t in $TREE_TESTS; do run_arm "$t" tree "$PIN_FULL"; done   # a VOID arm is logged and the next test still runs
   "$PY" -I -B "$SUMMARY" single "$OUT" --tree "fbc9e2f0e (#955 anchor commit)" --tests "${TREE_TESTS// /,}" --out "$OUT/tree_read.md" > "$OUT/summary.out" 2>&1 || void "summary failed"

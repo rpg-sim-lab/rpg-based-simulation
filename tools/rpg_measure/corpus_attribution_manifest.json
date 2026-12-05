@@ -8,11 +8,11 @@
   },
   {
    "path": "corpus_attribution_summary.py",
-   "sha256": "1d427b49431e7c2481b4b99452ffe281a2f3f370a3ea4149d130ca3a31d90a68"
+   "sha256": "6a1915c5daf7384fdf6b8ec3757dc516ea33d1632e29486d09a32fa1978c7819"
   },
   {
    "path": "corpus_attribution_launch.sh",
-   "sha256": "e144b2991c2796e95171f567d3307dd360fe045d25005ef94992b42f9b9b1b9b",
+   "sha256": "78085a8cfad52ef56cb95c26e4841e8f01e2c33af42c56433982df99ac06fbc3",
    "role": "runner"
   },
   {
