@@ -1,0 +1,97 @@
+{
+ "kit": "corpus_attribution",
+ "version": 1,
+ "files": [
+  {
+   "path": "corpus_test_tally_spy.py",
+   "sha256": "79fd740d56a5b2e71cb50bda7ec62d8b05a28c8172a9e3b1e05e063c53b837c5"
+  },
+  {
+   "path": "corpus_attribution_summary.py",
+   "sha256": "e42c183a9b1f9262feab512127c6007746890ba8323c8ddf767bcead6656ef6c"
+  },
+  {
+   "path": "corpus_attribution_launch.sh",
+   "sha256": "4b4349e4a05f08ecee4d31294394a0866e61985fcfe28da3ff1ee6b1e787a07f",
+   "role": "runner"
+  },
+  {
+   "path": "kit_preflight.py",
+   "sha256": "1e5b178ddbc73a540a1f8c0b4b8a63af3e645621e5ec0d224d68068682b39744"
+  },
+  {
+   "path": "person_attack_tree_check.py",
+   "sha256": "52911f76d77d4d5f6ac4d6ce613aafdd9fd9478935a1c59bfce45a5c01ca3049"
+  }
+ ],
+ "processes": [
+  {
+   "name": "corpus_test_tally_spy",
+   "entry": [
+    "{python}",
+    "-B",
+    "{file:corpus_test_tally_spy.py}",
+    "GF123",
+    "{out}"
+   ],
+   "env": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0"
+   },
+   "heavy": true,
+   "import_files": [
+    "corpus_test_tally_spy.py"
+   ],
+   "fixture": {
+    "world": "generated_frontier_3_42",
+    "seed": 123,
+    "ticks": 200
+   },
+   "output": {
+    "fields": [
+     {
+      "path": "reports[0].pillars.NARRATIVE.normalized_score"
+     },
+     {
+      "path": "reports[0].pillars.NARRATIVE.raw_score"
+     },
+     {
+      "path": "reports[0].pillars.COMBAT.event_count"
+     },
+     {
+      "path": "reports[0].tick"
+     },
+     {
+      "path": "event_digest"
+     },
+     {
+      "path": "verdict",
+      "may_be_constant": true
+     },
+     {
+      "path": "positive_control",
+      "may_be_constant": true
+     },
+     {
+      "path": "tree_changed_count",
+      "may_be_constant": true
+     }
+    ]
+   },
+   "guards": {
+    "ok_regex": "CORPUS TALLY OK",
+    "bad_regex": "CORPUS TALLY VOID|Traceback"
+   },
+   "hooks": [
+    {
+     "name": "quality_report_wrap",
+     "count_path": "hooks.reports_captured"
+    },
+    {
+     "name": "run_engine_wrap",
+     "count_path": "hooks.runs_captured"
+    }
+   ]
+  }
+ ]
+}

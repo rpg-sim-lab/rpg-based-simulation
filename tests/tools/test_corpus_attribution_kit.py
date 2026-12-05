@@ -1,0 +1,101 @@
+"""The GF123 / FE42 attribution kit measures what it claims (TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT, Scope B).
+
+Offline: hand-made arm documents and event logs, a fake hub; no engine run.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+
+from src.simulation_quality.pillars import PillarId
+
+KIT = Path(__file__).resolve().parents[2] / "tools" / "rpg_measure"
+
+
+def _load(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, KIT / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+spy = _load("corpus_test_tally_spy")
+summary = _load("corpus_attribution_summary")
+
+
+def _arm(test: str, verdict: str, **kw: object) -> dict:
+    score, grade, digest, anchor = kw.get("score", 1.0), kw.get("grade", "A"), kw.get("digest", "d"), kw.get("anchor", ("A", 1.0))
+    pillar = {"raw_score": score * 200, "event_count": 10, "normalized_score": score, "grade": grade, "status": "ok", "last_event_tick": 200, "tick": 200}
+    return {"test": test, "verdict": verdict, "verdict_detail": "", "positive_control": "PASS", "problems": [], "event_digest": digest,
+            "anchors": {"NARRATIVE": {"grade": anchor[0], "score": anchor[1]}, "COMBAT": {"grade": anchor[0], "score": anchor[1]}},
+            "reports": [{"tick": 200, "pillars": {"NARRATIVE": pillar, "COMBAT": dict(pillar)}}]}
+
+
+def test_gate0_is_deterministic_only_when_verdict_values_and_digest_all_agree() -> None:
+    assert summary.gate0(_arm("FE42", "FAIL"), _arm("FE42", "FAIL")) == ("DETERMINISTIC", [])
+    outcome, diffs = summary.gate0(_arm("FE42", "FAIL"), _arm("FE42", "FAIL", score=1.5))
+    assert outcome == "FLAKY" and any(d.startswith("NARRATIVE.normalized_score") for d in diffs)
+    outcome, diffs = summary.gate0(_arm("FE42", "FAIL"), _arm("FE42", "FAIL", digest="e"))
+    assert outcome == "FLAKY" and diffs == ["event digest d vs e"]  # the digest alone is named
+    assert summary.gate0(_arm("FE42", "FAIL"), None)[0] == "MISSING"
+
+
+def test_gate1_needs_a_pass_at_the_last_green_and_a_fail_at_the_first_red() -> None:
+    assert summary.gate1(_arm("GF123", "PASS"), _arm("GF123", "FAIL")) == ("WINDOW-OK", [])
+    outcome, why = summary.gate1(_arm("GF123", "FAIL"), _arm("GF123", "FAIL"))
+    assert outcome == "WINDOW-WRONG" and why == ["2df2a59a6 gave FAIL, expected PASS"]
+    void = dict(_arm("GF123", "PASS"), positive_control="FAIL")
+    assert summary.gate1(void, _arm("GF123", "FAIL"))[0] == "MISSING"
+
+
+def test_the_346_verdict_names_the_first_bad_commit() -> None:
+    assert summary.first_bad(_arm("FE42", "FAIL")) == "346c2dc78 (#955)"
+    assert summary.first_bad(_arm("FE42", "PASS")) == "c505357b3 (#963)"
+    assert summary.first_bad(None).startswith("UNDECIDED")
+
+
+def test_the_rule_is_band_then_the_wider_of_005_and_20_percent() -> None:
+    assert summary.fits({"normalized_score": 2.0, "grade": "S"}, {"grade": "S", "score": 2.2778}) is True  # within 20%
+    assert summary.fits({"normalized_score": 1.7, "grade": "A"}, {"grade": "S", "score": 2.2778}) is False  # 25% off, band ok
+    assert summary.fits({"normalized_score": 1.7, "grade": "C"}, {"grade": "A", "score": 1.715}) is False  # two grades off
+    assert summary.fits({"normalized_score": 0.04, "grade": "B"}, {"grade": "B", "score": 0.0}) is True  # the 0.05 floor
+    assert summary.fits({"normalized_score": None, "grade": None}, {"grade": "B", "score": 0.3}) is None
+
+
+def test_the_rule_must_reproduce_the_test_verdict_on_its_own_anchor() -> None:
+    assert summary.rule_check(_arm("FE42", "PASS")) is None
+    assert "RULE MISMATCH" in summary.rule_check(_arm("FE42", "FAIL"))  # 1.0 vs anchor 1.0 fits, but the test said FAIL
+
+
+def test_the_event_digest_ignores_only_event_id_and_run_id(tmp_path: Path) -> None:
+    def log(name: str, rows: list) -> str:
+        path = tmp_path / name
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        return str(path)
+
+    a = log("a", [{"event_id": "1", "run_id": "r1", "tick": 1, "event_type": "x", "payload": {"v": 1}}])
+    b = log("b", [{"event_id": "2", "run_id": "r2", "tick": 1, "event_type": "x", "payload": {"v": 1}}])
+    c = log("c", [{"event_id": "1", "run_id": "r1", "tick": 1, "event_type": "x", "payload": {"v": 2}}])
+    assert spy.event_digest(a) == spy.event_digest(b)
+    assert spy.event_digest(a)[0] != spy.event_digest(c)[0]
+    assert spy.event_digest(a)[1] == {"x": 1}
+
+
+def test_the_wraps_record_each_report_and_run_dir_and_the_control_checks_raw_over_d() -> None:
+    acc = SimpleNamespace(last_event_tick=150)
+    pid = PillarId.NARRATIVE
+    snap = SimpleNamespace(raw_score=300.0, event_count=12, normalized_score=2.0, grade="S", status="ok", min_events=3)
+    hub = SimpleNamespace(_tick=200, _accumulators={pid: acc}, get_quality_report=lambda: SimpleNamespace(pillars={"NARRATIVE": snap}))
+    capture = spy.Capture()
+    built_hub, _ = capture.wrap_build_hub(lambda *a, **k: (hub, "persistence"))("w", "dir", "id")
+    built_hub.get_quality_report()
+    capture.wrap_run_engine(lambda *a, **k: ("data/runs/x", 1.0, "id"))("w", 1, 200)
+    assert capture.run_dirs == ["data/runs/x"]
+    assert capture.reports[0]["pillars"]["NARRATIVE"]["denominator"] == 150
+    assert spy.positive_control(capture) == []  # 300 / 150 == 2.0
+    snap.normalized_score = 1.5
+    built_hub.get_quality_report()
+    problems = spy.positive_control(capture)
+    assert any("2 quality report(s)" in p for p in problems) and any("raw/D" in p for p in problems)

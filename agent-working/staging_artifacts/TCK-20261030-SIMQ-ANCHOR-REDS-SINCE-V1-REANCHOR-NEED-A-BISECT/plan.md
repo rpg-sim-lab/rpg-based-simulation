@@ -60,3 +60,12 @@ As for the SOCIAL kit: `kit_preflight.py` on two trees (main and 2df2a59a6), and
 ## Output
 
 The report, per test, as the brief asks, with every number labelled executed or inspected. Cause class (a)/(b)/(c) with rpg-designer-ubuntu pairing on (a)/(b). Delivered to rpg-planner-ubuntu by 2026-12-09.
+
+## Accepted design and the conditions (rpg-planner-ubuntu and lead, 2026-12-05)
+
+- ONE record set for steps 0-2, gates inside the launcher (the brief's STOPs kept as gates). A gate STOP stops only its own test.
+- Additions: FE42 at 346c2dc78 is shown against BOTH the old anchor (A 1.715, 2df2a59a6's) and #955's new one (S 2.2778); every pillar per arm is recorded; GATE0 compares the verdict, the per-pillar values and the event digest, and names what differed; if GATE0 is DETERMINISTIC and GATE1 says WINDOW-WRONG, report and stop (a suite-order run is the planner's later call).
+- The report states plainly: EXIT-CODE-2 in CI was "fails and passes on the same sha", so a single-process DETERMINISTIC narrows the cause and does not rule out a suite-order or host effect (printed in every test section of the summary).
+- `selftest` mode (no simulation, stub arm outputs in a temp dir) shows the gate path. Scenario 1 (GF123 flaky, FE42 normal): GF123 stops after GATE0, FE42 runs all five arms. Scenario 2 (GF123 window wrong, FE42 flaky): GF123 stops after GATE1, FE42 after GATE0. Scenario 3 (both normal): both run all five arms, FIRST-BAD named. Every outcome is a labelled GATE line in the log and the report; the launcher exits 0.
+- The band/tolerance rule the summary applies to a non-own anchor must reproduce each arm's own verdict on its own anchor; otherwise "RULE MISMATCH" is printed.
+- Lead reads the plan and the kit from a pushed sha (S2) before each GO.
