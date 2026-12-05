@@ -102,6 +102,7 @@ Scoped entries and re-dates as the owner answered, with the pins changed under t
 Revert the yaml and test diffs.
 
 ## Implementation Notes
+- The three COGNITION entries (simq_routing s42 500t and 1000t, UP123 s123 500t) cite where their rows come from: the ask file m1close/slow_corpus_reds_12_12_owner_ask.md (sha256 3da05bd0, item 3 header 'COGNITION grade (simq_routing s42 500t and 1000t, UP123 500t)'), next to #1045 7436251301, with clarification #1045 7438048952. The lead asked for this before the S10; I checked the sha and line 14 header on 2026-12-05.
 
 ## Test Summary
 
