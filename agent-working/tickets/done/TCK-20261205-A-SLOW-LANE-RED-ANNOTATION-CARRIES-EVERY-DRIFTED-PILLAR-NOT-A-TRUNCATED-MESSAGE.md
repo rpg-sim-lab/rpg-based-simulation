@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE
-phase: inprogress
+phase: done
 date: 2026-12-05
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A slow-lane red's annotation carries every drifted pillar, not pytest's truncated message, and the report's UNOWNED annotation names every test
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -43,10 +43,10 @@ AC4 of TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SA
 - The report's verdict and exit status.
 
 ## Acceptance Criteria
-- [ ] AC1: a truncated-message junit failure annotates with its full first assertion block (unit test).
-- [ ] AC2: the report names every UNOWNED or EXPIRED test across one or more annotations (unit test).
-- [ ] AC3: `tests/tools/test_ci_junit_summary.py`, `tests/unit/tools/test_slow_regression_report.py` and the slow workflow shape test pass at `-n 1`, on rpg-planner's host slot.
-- [ ] AC4 (post-merge): the next tested slow run shows the frontier_extended s123 annotation with all its drifted pillars. Record the run id.
+- [x] AC1: a truncated-message junit failure annotates with its full first assertion block (unit test).
+- [x] AC2: the report names every UNOWNED or EXPIRED test across one or more annotations (unit test).
+- [x] AC3: `tests/tools/test_ci_junit_summary.py`, `tests/unit/tools/test_slow_regression_report.py` and the slow workflow shape test pass at `-n 1`, on rpg-planner's host slot.
+- [ ] AC4 (post-merge; open at close): the next tested slow run shows the frontier_extended s123 annotation with all its drifted pillars. Record the run id.
 
 ## Related Tickets
 - TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING (#1056)
@@ -83,6 +83,10 @@ Revert both tool changes and their tests.
 - Side effect, stated: `test.yml`'s fast lanes use the same tool. An ordinary failure whose `E` block adds pytest's `+ where ...` lines now shows those lines in its annotation too, bounded the same way.
 
 ## Test Summary
+- On rpg-planner's HOST FREE (2026-12-05, after lane B's read ended at 14:08:11): the busy gate returned rc 0 with about 4.4 GB available. Then `pytest tests/tools/test_ci_junit_summary.py tests/unit/tools/test_slow_regression_report.py tests/static/test_ci_slow_workflow_shape.py -n 1 -q -p no:cacheprovider` gave 139 passed in 2.81 s (rc 0). Of these, 8 tests are new: 4 junit-summary and 4 report.
+- AC1 is covered by `test_a_truncated_message_is_annotated_with_every_drifted_pillar_from_the_element_text`, plus the line-bound, character-bound and attribute-fallback tests.
+- AC2 is covered by `test_an_unowned_reason_names_all_six_tests_not_the_first_five`, `test_an_expired_reason_names_every_test` and the two `named_reasons` split tests.
+- Not verified locally: the exact form of pytest 9.2.0's message truncation (only 9.1.1 is in the uv cache). The fix does not depend on it, because it reads the element text's `E` lines. AC4 checks it on CI after the merge.
 
 ## Files Changed
 - tools/ci_junit_summary.py (first assertion block from the element text, bounded)
@@ -91,3 +95,10 @@ Revert both tool changes and their tests.
 - tests/unit/tools/test_slow_regression_report.py (4 tests: six UNOWNED named, split parts name each id once, single reason when it fits, EXPIRED named)
 
 ## Completion Summary
+Done by hand-close on 2026-12-05 (batch_hand_close). Two fixes:
+- `ci_junit_summary.py` now annotates a failure with its first assertion block, taken from the element's `E` lines, whenever that block is longer than the `message` attribute. The block is capped at 20 lines and 4000 characters, and escaping is unchanged.
+- `slow_regression_report.py` names every UNOWNED and EXPIRED test. A list too long for one annotation is split into "(part i/k)" annotations instead of being cut at five.
+
+Side effect: the fast lanes in test.yml use the same tool, so their annotations will also carry pytest's `+ where` lines, under the same caps. No doc states where the annotation text comes from (docs_search: its only "required" hits are a `run_report` name collision with src/observability), so no doc changed.
+
+Open: AC4, a post-merge read of the next tested slow run's frontier_extended s123 annotation.

@@ -8017,6 +8017,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE.md
+  ticket_id: TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE
+  title: A slow-lane red's annotation carries every drifted pillar, not pytest's truncated
+    message, and the report's UNOWNED annotation names every test
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/ci_junit_summary.py
+  - tools/test_architecture/slow_regression_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
   title: 'A milestone gate baseline accepts an owner ruling recorded on the current
