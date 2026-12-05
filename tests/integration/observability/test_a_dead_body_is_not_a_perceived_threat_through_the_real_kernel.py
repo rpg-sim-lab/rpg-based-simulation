@@ -16,10 +16,8 @@ pytestmark = pytest.mark.integration
 
 PINNED = {11: (45.0, 41.0), 3: (46.0, 40.0), 2: (44.0, 40.0)}
 # the two wild hunters nearby (the east is quiet), and the caravan escorts 20 and 21, which survive bandit_road since its hazard is 0
-# (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION, owner #1045 7417469589), and the bandits 14 and 17, live
-# bodies the surviving road traffic brings within 10 tiles of the hp-2 raider, which flees them by LOW_HP_RETREAT (panic read v4, rule step 2;
-# owner #1045 7436274415)
-REMOVED = (14, 15, 17, 18, 20, 21)
+# (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION, owner #1045 7417469589)
+REMOVED = (15, 18, 20, 21)
 
 
 def _run_raider(run_id, *, alive, hunger, ticks):
