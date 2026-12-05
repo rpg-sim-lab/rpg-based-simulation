@@ -100,3 +100,13 @@ GO #1045 7439017552, kit at d48039ae3; launched once after impl-1's set wrote AL
 - FE42's anchor was right for its tree and went stale through 02a's own later commits (a05, a07), which were never re-pinned.
 - GF123's drop is 02a's moving-signal change (a07), then the 02a x #958 interaction (a12); #958 alone (2df2a59a6) and the night-sight penalty (in fbc9e2f0e) each leave GF123 unchanged.
 - Cause class for the three change points: rpg-designer-ubuntu's call.
+
+## Cause classes after R3 (agreed with rpg-designer-ubuntu, 2026-12-05)
+
+"FE42: (a) intended (touch a05 + step clock a07, both ruled PERC-02a); the 2.2778 pin was right for fbc9e2f0e and was not re-read after them. GF123: (a) intended for a07; a12 lawful combination, split unattributed and not pursued."
+
+- a05 touch (3c66388af): within the designer's PERC-02 touch ruling (2026-11-18). Inspected: the gate's only callers (appraisal.py:57, tactical.py:92) read `.perceived` only, so the touch-only 1.0 score changes nothing; callers without `reach` fall back to Manhattan distance (narrower than the ruling).
+- a07 step clock (7e89d0ab8): applies the provisional ruling (moving = a move within MOVING_WINDOW = 3 ticks) and corrects a defect: before it, `moved_recently` was only ever set True (movement.py:127, :406; pipeline_phases/movement.py:460), so a body that moved once read "moving" for the rest of the run. At a07 a yield does not stamp last_moved_tick (main does), narrower than the law.
+- Correction to the earlier GF123 reading: the night clock and 2.210's night penalty (fbc9e2f0e, a01-a04) leave GF123 byte-identical; the cause is a07 then a12.
+- a07 -> a12 (#958 merge): both parts are ruled behaviour, so the end state is lawful; the split between them stays unattributed. A count of #958's events was not proposed (it measures reach, not effect).
+- Process defect: #955's three anchor rows were not re-read after a05/a07 landed on the branch (the PR body's promised re-read is unrecorded). Re-anchoring is an owner ask.
