@@ -1,0 +1,11 @@
+== 2026-12-04T16:57:10Z alloy -> loki
+{'status_code': '204'} 16
+{'__name__': 'loki_write_sent_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy'} 694
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'batch_too_large'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'ingester_error'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'queue_is_full'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'rate_limited'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'stream_limited'} 0
+== 2026-12-04T16:57:10Z loki streams, last 10 min
+streams 21 entries 700
+['platform-ai_worker-1', 'platform-backend-1', 'platform-docker-socket-proxy-1', 'platform-grafana-1', 'platform-node-exporter-1', 'platform-ntfy-1', 'platform-prometheus-1', 'platform-redis-1', 'platform-redis-exporter-1', 'platform-tempo-1']

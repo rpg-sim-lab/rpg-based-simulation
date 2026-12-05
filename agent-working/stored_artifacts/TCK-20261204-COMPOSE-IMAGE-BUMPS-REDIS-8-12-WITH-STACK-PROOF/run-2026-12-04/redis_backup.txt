@@ -1,0 +1,19 @@
+== 2026-12-04T16:56:02Z read-only copy of platform_redis_data (no platform container running: [])
+image: redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483 (--entrypoint tar, volume mounted :ro at /d)
+rc=0
+path: /data/vboxuser/platform-backups/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/redis_data_before.tgz
+sha256: 31b6fe16930e539df10843f795ea8facb1ad145a8ee0b0fa1366264a998c419a
+size_bytes: 2633079
+owner: root:root
+-- listing (names and sizes only)
+drwxr-xr-x redis/redis       0 2026-11-13 02:07 ./
+drwx------ redis/redis       0 2026-11-13 02:07 ./appendonlydir/
+-rw------- redis/redis 35871072 2026-11-13 02:07 ./appendonlydir/appendonly.aof.2.incr.aof
+-rw------- redis/redis      128 2026-11-13 02:07 ./appendonlydir/appendonly.aof.manifest
+-rw------- redis/redis   158584 2026-10-26 23:57 ./appendonlydir/appendonly.aof.2.base.rdb
+-rw------- redis/redis   165318 2026-11-13 02:07 ./dump.rdb
+-- df after copy
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   31G   16G  67% /
+/dev/sdb1        99G   65G   29G  70% /data
+/dev/sdb1        99G   65G   29G  70% /data
