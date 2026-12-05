@@ -4,7 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE
-phase: open
+phase: inprogress
 date: 2026-12-05
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A slow-lane red's annotation carries every drifted pillar, not pytest's truncated message, and the report's UNOWNED annotation names every test
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -78,9 +78,16 @@ Annotate from the failure's element text, bounded, and split long report lists i
 Revert both tool changes and their tests.
 
 ## Implementation Notes
+- Cause, report side: not GitHub. `slow_regression_report.run_report` built the UNOWNED and EXPIRED reasons from `ids[:5]`. Now `named_reasons()` names every id, and splits into "(part i/k)" reasons when one would pass `REASON_MAX_CHARS` (4000). Each reason is still one `::error` line, and the exit status still depends only on whether any reason exists, so the verdict is unchanged.
+- Cause, junit side: CI's pytest (9.2.0 per uv.lock; 9.0.2 locally, which does not do it) cut the `message` attribute of a long assertion and appended "[+2 more lines; full report in element text]". `ci_junit_summary._testcase_message` now takes the first run of `E` lines from the element text (pytest's exception lines, prefix removed). It uses that block when it is longer than the attribute, bounded to `FIRST_BLOCK_MAX_LINES` (20) lines and `FIRST_BLOCK_MAX_CHARS` (4000) characters, each cut marked. The traceback frames are never annotated. With no `E` line, or a shorter block, the attribute stays. Escaping is unchanged.
+- Side effect, stated: `test.yml`'s fast lanes use the same tool. An ordinary failure whose `E` block adds pytest's `+ where ...` lines now shows those lines in its annotation too, bounded the same way.
 
 ## Test Summary
 
 ## Files Changed
+- tools/ci_junit_summary.py (first assertion block from the element text, bounded)
+- tools/test_architecture/slow_regression_report.py (named_reasons: every UNOWNED/EXPIRED id, split not cut)
+- tests/tools/test_ci_junit_summary.py (4 tests: the FE123-shaped truncated failure, line bound, character bound, attribute fallback)
+- tests/unit/tools/test_slow_regression_report.py (4 tests: six UNOWNED named, split parts name each id once, single reason when it fits, EXPIRED named)
 
 ## Completion Summary

@@ -557,3 +557,48 @@ def test_real_file_no_longer_owns_a_population_stability_test(test_id):
     # Retired after expiring on 2026-11-04 (TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES): a new failure reports as UNOWNED.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
     assert srr.owner_of(f"{CORPUS}{test_id}", known) is None
+
+
+# --- TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE ---
+# Run 47387037946's UNOWNED annotation said "6 failing" and named 5: every id is now named, split across annotations if long.
+
+SIX_UNOWNED = {
+    "tests.arena.test_arena_quests::test_arena_quest_progression_paid_by_a_funded_treasury": "slow tests",
+    "tests.integration.scenarios.test_demographics::test_population_pressure_region_responds_to_real_births": "slow tests",
+    "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_1000t_cognition_grade_stability": "corpus diversity",
+    "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_500t_cognition_grade_stability": "corpus diversity",
+    "tests.unit.worldassembly.test_corpus_diversity::test_unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative_grade_stability": "corpus diversity",
+    "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed123_500t_cognition_grade_stability": "corpus diversity",
+}
+
+
+def test_an_unowned_reason_names_all_six_tests_not_the_first_five():
+    result = _run(FakeClient([]), dict(SIX_UNOWNED))
+    assert result.exit_code == 1
+    unowned = [r for r in result.reasons if "UNOWNED" in r]
+    assert unowned == [r for r in unowned if r.startswith("6 failing test(s) with no known-reds entry (UNOWNED)")]
+    named = "".join(unowned)
+    for test_id in SIX_UNOWNED:
+        assert test_id in named, test_id
+
+
+def test_named_reasons_split_a_long_list_into_parts_naming_each_id_once():
+    ids = [f"tests.t{i}::test_{'x' * 40}" for i in range(12)]
+    parts = srr.named_reasons("12 failing test(s) under an EXPIRED entry", ids, max_chars=200)
+    assert len(parts) > 1
+    assert all(len(p) <= 200 for p in parts)
+    assert [p.split(": ", 1)[0] for p in parts] == [f"12 failing test(s) under an EXPIRED entry (part {i}/{len(parts)})" for i in range(1, len(parts) + 1)]
+    named = [t for p in parts for t in p.split(": ", 1)[1].split(", ")]
+    assert named == ids
+
+
+def test_named_reasons_keep_one_unsplit_reason_when_it_fits():
+    assert srr.named_reasons("2 failing test(s) under an EXPIRED entry", ["a::b", "c::d"]) == ["2 failing test(s) under an EXPIRED entry: a::b, c::d"]
+
+
+def test_an_expired_reason_names_every_test(tmp_path):
+    expired = {f"tests.old.t{i}::test_x": "slow tests" for i in range(7)}
+    known = [_entry("tests.old.*", expires="2026-01-01")]
+    result = _run(FakeClient([]), dict(expired), known=known)
+    named = "".join(r for r in result.reasons if "EXPIRED" in r)
+    assert all(test_id in named for test_id in expired)
