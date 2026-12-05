@@ -15,9 +15,10 @@ import pytest
 pytestmark = pytest.mark.integration
 
 PINNED = {11: (45.0, 41.0), 3: (46.0, 40.0), 2: (44.0, 40.0)}
-# the two wild hunters nearby (the east is quiet), and the caravan escorts 20 and 21, which survive bandit_road since its hazard is 0
-# (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION, owner #1045 7417469589)
-REMOVED = (15, 18, 20, 21)
+# The fixture is isolated by a rule, not a list: before every tick every body except the raider and the pins is removed (hp 0, not alive, not
+# active), so no other live body (the wild hunters, the caravan escorts that survive bandit_road since its hazard is 0, bandits) can be the
+# threat the raider sees (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION, owner #1045 7439011294).
+KEPT = {27, *PINNED}
 
 
 def _run_raider(run_id, *, alive, hunger, ticks):
@@ -38,7 +39,7 @@ def _run_raider(run_id, *, alive, hunger, ticks):
             for eid, pos in PINNED.items():
                 e = held[eid]
                 held[eid] = replace(e, navigation=replace(e.navigation, position=pos), combat=replace(e.combat, hp=e.combat.max_hp if alive else 0, alive=alive))
-            for eid in REMOVED:
+            for eid in [eid for eid in held if eid not in KEPT]:
                 e = held[eid]
                 held[eid] = replace(e, combat=replace(e.combat, hp=0, alive=False), lifecycle=replace(e.lifecycle, active=False))
             object.__setattr__(kernel.state, "entities", held)
