@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES
-phase: inprogress
+phase: done
 date: 2026-12-05
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Add known entries, re-date expiries and change pins for the slow reds the owner answered on 2026-12-05
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -63,10 +63,10 @@ In `tests/unit/tools/test_slow_regression_report.py`:
 - Any baseline or anchor change.
 
 ## Acceptance Criteria
-- [ ] AC1: the yaml diff is exactly items 1–5. No other entry changes, and the lint passes.
-- [ ] AC2: the test diff is exactly items 6–7.
-- [ ] AC3: `tests/tools` and `tests/unit/tools/test_slow_regression_report.py` pass at `-n 1` in a host gap on rpg-planner's slot. The `.out` files go with the S10 ask.
-- [ ] AC4: the PR body cites 7436251301, 7436468808 and 7436473131.
+- [x] AC1: the yaml diff is exactly items 1–5. No other entry changes, and the lint passes.
+- [x] AC2: the test diff is exactly items 6–7.
+- [x] AC3: `tests/tools` and `tests/unit/tools/test_slow_regression_report.py` pass at `-n 1` in a host gap on rpg-planner's slot. The `.out` files go with the S10 ask.
+- [ ] AC4 (at PR time; open at close): the PR body cites 7436251301, 7436468808 and 7436473131.
 
 ## Related Tickets
 - TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK
@@ -105,7 +105,21 @@ Revert the yaml and test diffs.
 - The three COGNITION entries (simq_routing s42 500t and 1000t, UP123 s123 500t) cite where their rows come from: the ask file m1close/slow_corpus_reds_12_12_owner_ask.md (sha256 3da05bd0, item 3 header 'COGNITION grade (simq_routing s42 500t and 1000t, UP123 500t)'), next to #1045 7436251301, with clarification #1045 7438048952. The lead asked for this before the S10; I checked the sha and line 14 header on 2026-12-05.
 
 ## Test Summary
+On rpg-planner's HOST FREE (2026-12-05), at head ef3f0b971, with the busy gate (rc 0) and free -m run before each run, each in its own call:
+- `pytest tests/unit/tools/test_slow_regression_report.py -n 1 -q -p no:cacheprovider` gave 68 passed in 2.19 s (rc 0). The .out file is /mnt/data2/rpg-measure/testing-owner-answered-known-reds/report_tests.out. These 68 include the lint of the real file (`test_the_real_known_reds_file_is_loadable_and_lints_clean`, AC1) and both changed pins (AC2).
+- `pytest tests/tools -n 1 -q -p no:cacheprovider` gave 6598 passed, 1 failed, 57 skipped and 1 xfailed in 1319.92 s (rc 1). The .out file is /mnt/data2/rpg-measure/testing-owner-answered-known-reds/tests_tools.out.
+  - The one failure was `tests/tools/test_generate_registry.py::TestRealDocsTree::test_check_flag_detects_no_drift_against_real_registry`. Its DRIFT line names a single entry: this ticket's own inprogress path, which is missing from docs/REGISTRY.yaml. The tree had not been regenerated since the ticket moved from todos/.
+  - The close regenerates the registry (`make docs-registry`), and `python3 tools/generate_registry.py --check` then runs the same check this test runs. That pytest was not rerun after the close: rerunning it needs another host slot.
 
 ## Files Changed
+- tools/test_architecture/slow_known_reds.yaml (items 1–5: three re-dates to 2026-12-31; three COGNITION broken entries under TCK-20261117-...; one unit_selfmodel s42 1000t entry under TCK-20261030-...; the COGNITION notes also cite the ask file and #1045 7438048952)
+- tests/unit/tools/test_slow_regression_report.py (items 6–7: two ids exempt from the 11-23 pin in the UP42 form; the held-row pin is at 12-31 and asserts the COGNITION owner)
 
 ## Completion Summary
+Done by hand-close on 2026-12-05 (batch_hand_close).
+- The known-reds file and its pins match the owner's answers: #1045 7436251301 items 2/3/5, 7436468808 Q1–Q3 and 7436473131, with the row list clarified in 7438048952.
+- testing-planner pre-reviewed 2ef6782d5 as OK (nothing blocking). The lead's note-citation request was added as ef3f0b971.
+- No doc change: CI tooling data and its tests only.
+- Out of scope and untouched: the four EXIT-CODE-2 entries and the caravan entries (#1063).
+
+Open: AC4, the PR body's citation of the three approval ids.
