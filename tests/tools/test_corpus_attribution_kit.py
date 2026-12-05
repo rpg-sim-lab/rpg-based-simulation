@@ -37,8 +37,8 @@ def test_gate0_is_deterministic_only_when_verdict_values_and_digest_all_agree() 
     assert summary.gate0(_arm("FE42", "FAIL"), _arm("FE42", "FAIL")) == ("DETERMINISTIC", [])
     outcome, diffs = summary.gate0(_arm("FE42", "FAIL"), _arm("FE42", "FAIL", score=1.5))
     assert outcome == "FLAKY" and any(d.startswith("NARRATIVE.normalized_score") for d in diffs)
-    outcome, diffs = summary.gate0(_arm("FE42", "FAIL"), _arm("FE42", "FAIL", digest="e"))
-    assert outcome == "FLAKY" and diffs == ["event digest d vs e"]  # the digest alone is named
+    outcome, diffs = summary.gate0(_arm("FE42", "PASS"), _arm("FE42", "FAIL", digest="e"))
+    assert outcome == "FLAKY" and diffs == ["verdict PASS vs FAIL", "event digest d vs e"]  # a verdict difference is FLAKY even with a digest difference
     assert summary.gate0(_arm("FE42", "FAIL"), None)[0] == "MISSING"
 
 
@@ -99,3 +99,27 @@ def test_the_wraps_record_each_report_and_run_dir_and_the_control_checks_raw_ove
     built_hub.get_quality_report()
     problems = spy.positive_control(capture)
     assert any("2 quality report(s)" in p for p in problems) and any("raw/D" in p for p in problems)
+
+
+def test_a_digest_only_difference_is_its_own_outcome_with_the_first_field_path(tmp_path: Path) -> None:
+    def kept(name: str, stamp: str) -> str:
+        run = tmp_path / name / "engine_data_runs" / "run"
+        run.mkdir(parents=True)
+        rows = [{"event_id": name, "run_id": name, "tick": 1, "event_type": "x", "payload": {"v": 1}},
+                {"event_id": name, "run_id": name, "tick": 2, "event_type": "y", "payload": {"meta": {"created_at": stamp}}}]
+        (run / "simulation_events.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        return str(tmp_path / name / "engine_data_runs")
+
+    a = dict(_arm("GF123", "FAIL"), engine_runs_moved_to=kept("a", "t1"))
+    b = dict(_arm("GF123", "FAIL", digest="e"), engine_runs_moved_to=kept("b", "t2"))
+    outcome, detail = summary.gate0(a, b)
+    assert outcome == "DIGEST-ONLY"
+    assert detail[1] == "1 differing event row(s) of 2, row counts 2 vs 2; first at row 1 (tick 2, y): payload.meta.created_at"
+    assert summary.gate0(a, dict(b, verdict="PASS"))[0] == "FLAKY"  # any verdict or pillar difference still stops the test
+
+
+def test_the_first_differing_path_walks_dicts_and_lists_in_sorted_key_order() -> None:
+    assert summary.first_path({"a": 1, "b": [1, {"c": 2}]}, {"a": 1, "b": [1, {"c": 3}]}) == "b[1].c"
+    assert summary.first_path({"a": 1}, {"a": 1, "z": 0}) == "z"
+    assert summary.first_path([1, 2], [1]) == "[len 2 vs 1]"
+    assert summary.first_path({"a": 1}, {"a": 1}) is None

@@ -2,7 +2,7 @@
 
 Stdlib only. Every outcome is a labelled line and the exit code is 0 whatever it says (a FLAKY, WINDOW-WRONG or MISSING is a result, not a crash)::
 
-    python -I corpus_attribution_summary.py gate0 <main1.json> <main2.json>      -> "GATE0 <test> DETERMINISTIC|FLAKY|MISSING ..."
+    python -I corpus_attribution_summary.py gate0 <main1.json> <main2.json>      -> "GATE0 <test> DETERMINISTIC|DIGEST-ONLY|FLAKY|MISSING ..."
     python -I corpus_attribution_summary.py gate1 <base.json> <red.json>        -> "GATE1 <test> WINDOW-OK|WINDOW-WRONG|MISSING ..."
     python -I corpus_attribution_summary.py report <out dir> [--out breakdown.md]
 
@@ -39,8 +39,55 @@ def pillars(doc: dict) -> dict:
     return doc["reports"][0]["pillars"] if doc.get("reports") else {}
 
 
+def event_log(doc: dict) -> Optional[str]:
+    """The arm's own kept simulation_events.jsonl (the spy MOVED it to ``engine_runs_moved_to``), or None."""
+    root = doc.get("engine_runs_moved_to")
+    if not root or not os.path.isdir(root):
+        return None
+    found = [os.path.join(d, f) for d, _, files in os.walk(root) for f in files if f == "simulation_events.jsonl"]
+    return found[0] if len(found) == 1 else None
+
+
+def first_path(a: object, b: object, path: str = "") -> Optional[str]:
+    """The first field path (dotted, list index in brackets) where two JSON values differ, keys in sorted order; None when equal."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in sorted(set(a) | set(b)):
+            if key not in a or key not in b:
+                return f"{path}.{key}".lstrip(".")
+            sub = first_path(a[key], b[key], f"{path}.{key}")
+            if sub:
+                return sub.lstrip(".")
+        return None
+    if isinstance(a, list) and isinstance(b, list):
+        for i, (x, y) in enumerate(zip(a, b)):
+            sub = first_path(x, y, f"{path}[{i}]")
+            if sub:
+                return sub
+        return None if len(a) == len(b) else f"{path}[len {len(a)} vs {len(b)}]"
+    return None if a == b else (path.lstrip(".") or "<row>")
+
+
+def digest_difference(a: dict, b: dict) -> str:
+    """Where two runs' event streams differ (``event_id`` and ``run_id`` dropped, as the digest drops them): the count of differing rows and the first field path."""
+    pa, pb = event_log(a), event_log(b)
+    if pa is None or pb is None:
+        return "event logs not found, so the field path is unavailable"
+    with open(pa, encoding="utf-8") as fa, open(pb, encoding="utf-8") as fb:
+        rows_a = [json.loads(line) for line in fa if line.strip()]
+        rows_b = [json.loads(line) for line in fb if line.strip()]
+    for rows in (rows_a, rows_b):
+        for row in rows:
+            for key in ("event_id", "run_id"):
+                row.pop(key, None)
+    differing = [i for i, (x, y) in enumerate(zip(rows_a, rows_b)) if x != y]
+    first = differing[0] if differing else None
+    where = f"first at row {first} (tick {rows_a[first].get('tick')}, {rows_a[first].get('event_type')}): {first_path(rows_a[first], rows_b[first])}" if first is not None else "no row differs"
+    return f"{len(differing)} differing event row(s) of {min(len(rows_a), len(rows_b))}, row counts {len(rows_a)} vs {len(rows_b)}; {where}"
+
+
 def gate0(a: Optional[dict], b: Optional[dict]) -> tuple[str, list[str]]:
-    """DETERMINISTIC when the two main runs agree in verdict, every pillar's values and the event digest; else FLAKY naming what differed."""
+    """The two main runs: DETERMINISTIC when verdict, every pillar's values and the digest agree; DIGEST-ONLY when only the digest differs (the test goes on);
+    FLAKY when the verdict or any pillar value differs (the test stops), naming each difference."""
     if a is None or b is None or a.get("positive_control") != "PASS" or b.get("positive_control") != "PASS":
         return "MISSING", ["a main run is missing or VOID"]
     diffs = [] if a["verdict"] == b["verdict"] else [f"verdict {a['verdict']} vs {b['verdict']}"]
@@ -49,9 +96,12 @@ def gate0(a: Optional[dict], b: Optional[dict]) -> tuple[str, list[str]]:
         for key in COMPARED:
             if pa.get(name, {}).get(key) != pb.get(name, {}).get(key):
                 diffs.append(f"{name}.{key} {pa.get(name, {}).get(key)!r} vs {pb.get(name, {}).get(key)!r}")
-    if a.get("event_digest") != b.get("event_digest"):
-        diffs.append(f"event digest {str(a.get('event_digest'))[:16]} vs {str(b.get('event_digest'))[:16]}")
-    return ("DETERMINISTIC" if not diffs else "FLAKY"), diffs
+    digest_differs = a.get("event_digest") != b.get("event_digest")
+    if diffs:
+        return "FLAKY", diffs + ([f"event digest {str(a.get('event_digest'))[:16]} vs {str(b.get('event_digest'))[:16]}"] if digest_differs else [])
+    if digest_differs:
+        return "DIGEST-ONLY", [f"event digest {str(a.get('event_digest'))[:16]} vs {str(b.get('event_digest'))[:16]}", digest_difference(a, b)]
+    return "DETERMINISTIC", []
 
 
 def gate1(base: Optional[dict], red: Optional[dict]) -> tuple[str, list[str]]:
@@ -127,7 +177,7 @@ def test_section(test: str, out_dir: str) -> list[str]:
     g0, d0 = gate0(docs["main1"], docs["main2"])
     g1, d1 = gate1(docs["base"], docs["red"])
     lines = [f"## {test}", "", f"- GATE0 {test} {g0}" + (f": {'; '.join(d0)}" if d0 else ""), f"- GATE1 {test} {g1}" + (f": {'; '.join(d1)}" if d1 else "")]
-    lines.append(f"- FIRST-BAD {test} {first_bad(docs['mid']) if (g0, g1) == ('DETERMINISTIC', 'WINDOW-OK') else 'not reached (a gate stopped this test)'}")
+    lines.append(f"- FIRST-BAD {test} {first_bad(docs['mid']) if g0 in ('DETERMINISTIC', 'DIGEST-ONLY') and g1 == 'WINDOW-OK' else 'not reached (a gate stopped this test)'}")
     lines.append("- Determinism here is ONE fresh process per run. EXIT-CODE-2 in CI was \"fails and passes on the same sha\", with the tests sharing a process; "
                  "a single-process DETERMINISTIC narrows the cause and does not rule out a suite-order or host effect.")
     lines += ["", "| arm | verdict | positive control | event digest | elapsed s | test's assertion text |", "|---|---|---|---|---|---|"]

@@ -5,6 +5,7 @@
 #        corpus_attribution_launch.sh preflight <go-ref>     R0: fresh trees of main and 2df2a59a6, kit_preflight.py (fixture = a real GF123 run), tree checks, seal
 #        corpus_attribution_launch.sh run <go-ref>           R1: per test (GF123 then FE42): main x2 -> GATE0; 2df2a59a6, c505357b3 -> GATE1; 346c2dc78 only if both passed
 # A gate STOP stops only its own test, is written as a labelled line (GATE0/GATE1 ... FLAKY|WINDOW-WRONG|MISSING), and never makes this script exit non-zero.
+# GATE0 DIGEST-ONLY (verdict and every pillar value equal, only the event digest differs) is labelled too, and that test goes on to GATE1.
 # Each R is its own root (STOP if it exists) with fresh `git archive` trees; one process at a time in its OWN systemd-run scope (MemoryMax=3G, no swap),
 # taskset -c 4-5, setsid, timeout; PYTHONDONTWRITEBYTECODE=1, python -B, PYTHONHASHSEED=0, RPG_MEASURE_CACHE and TMPDIR on /data. Refuses to start (and before every
 # process) while anything else is pinned to cpus 4-5 or MemAvailable < 3 GB. Tree checks against `git ls-tree -r` before and after. Deletes nothing; seal LAST.
@@ -127,9 +128,16 @@ verdict = {"main1": "FAIL", "main2": "FAIL", "base": "PASS", "mid": "FAIL", "red
 if kind == "window_wrong" and arm == "base":
     verdict = "FAIL"
 score = 1.0 + (0.5 if kind == "flaky" and arm == "main2" else 0.0)
+import os
+runs = os.path.join(os.path.dirname(path), "engine_data_runs", "run")
+os.makedirs(runs, exist_ok=True)
+stamp = "t2" if kind == "digest_only" and arm == "main2" else "t1"
+with open(os.path.join(runs, "simulation_events.jsonl"), "w") as fh:
+    fh.write(json.dumps({"event_id": arm, "run_id": arm, "tick": 1, "event_type": "x", "payload": {"v": 1}}) + "\n")
+    fh.write(json.dumps({"event_id": arm, "run_id": arm, "tick": 2, "event_type": "y", "payload": {"created_at": stamp}}) + "\n")
 pillar = {"raw_score": score * 200, "event_count": 10, "normalized_score": score, "grade": "A", "status": "ok", "last_event_tick": 200, "tick": 200}
 doc = {"test": test, "verdict": verdict, "verdict_detail": f"stub {arm}", "anchors": {"NARRATIVE": {"grade": "A", "score": 1.0}, "COMBAT": {"grade": "A", "score": 1.0}},
-       "reports": [{"tick": 200, "pillars": {"NARRATIVE": pillar, "COMBAT": dict(pillar)}}], "event_digest": "stub" + ("x" if kind == "flaky" and arm == "main2" else ""),
+       "reports": [{"tick": 200, "pillars": {"NARRATIVE": pillar, "COMBAT": dict(pillar)}}], "event_digest": "stub" + ("x" if kind in ("flaky", "digest_only") and arm == "main2" else ""), "engine_runs_moved_to": os.path.dirname(runs),
        "positive_control": "PASS", "problems": [], "elapsed_s": 0}
 json.dump(doc, open(path, "w"))
 print(f"CORPUS TALLY OK {test} {verdict} (stub)")
@@ -156,7 +164,7 @@ run_test_arms() {   # $1 test: the gated sequence; a STOP returns for THIS test 
   local test=$1 g0 g1
   run_arm "$test" main1 "$MAIN_FULL"; run_arm "$test" main2 "$MAIN_FULL"
   g0=$(gate gate0 "$test" main1 main2 | tail -1)
-  [ "$g0" = DETERMINISTIC ] || { say "STOP $test after GATE0 ($g0); the other test goes on"; return 0; }
+  case "$g0" in DETERMINISTIC|DIGEST-ONLY) ;; *) say "STOP $test after GATE0 ($g0); the other test goes on"; return 0 ;; esac   # DIGEST-ONLY goes on
   run_arm "$test" base "$BASE_FULL"; run_arm "$test" red "$RED_FULL"
   g1=$(gate gate1 "$test" base red | tail -1)
   [ "$g1" = WINDOW-OK ] || { say "STOP $test after GATE1 ($g1); the other test goes on"; return 0; }
@@ -177,7 +185,7 @@ fi
 BAD=$(kit_shas_ok) || abort "kit file(s) not at the manifest sha: $BAD"
 if [ "$MODE" = selftest ]; then
   i=0
-  for STUB_SCENARIO in "GF123=flaky,FE42=normal" "GF123=window_wrong,FE42=flaky" "GF123=normal,FE42=normal"; do
+  for STUB_SCENARIO in "GF123=flaky,FE42=normal" "GF123=window_wrong,FE42=flaky" "GF123=normal,FE42=normal" "GF123=digest_only,FE42=flaky"; do
     i=$((i + 1)); OUT=$RUN_ROOT/scenario$i; LOG=$OUT/launcher.log; mkdir -p "$OUT"   # a fresh dir per scenario: nothing is removed
     say "=== SELFTEST scenario $i: $STUB_SCENARIO"
     for t in $TESTS; do run_test_arms "$t"; done

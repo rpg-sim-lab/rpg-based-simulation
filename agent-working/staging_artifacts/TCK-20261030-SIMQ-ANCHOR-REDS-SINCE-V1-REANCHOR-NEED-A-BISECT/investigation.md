@@ -45,3 +45,12 @@ The brief counts 3 src commits; only two touch src/data/config (51a6516cf is too
 ## Run settings from the ticket
 
 `PYTHONHASHSEED=0`, audit_mode (set by the tests), an explicit `RPG_MEASURE_CACHE` (it belongs to `paired.py`'s tree cache; this kit doesn't use it, but sets it on /data anyway), sequential, idle host, a heavy slot via lead-planner.
+
+## R0 (kit preflight), 2026-12-05: STATUS OK
+
+- GO #1045 7438195195, kit at 70d5c9249; launched once; launcher pid watched to exit. Seal `/data/vboxuser/corpus-attribution/r0/out/SHA256SUMS`, sha256 3cd4793fb367fd1713296d94419fbd3acf295ae57569a11afcb2beac3512a11d (31 entries verify). kit_preflight 0 FAIL of 39; tree checks EQUAL before and after on both trees.
+- Information only (executed, a preflight; R1 is where it counts). GF123 main 19043cc2b: FAIL, COMBAT 0.207071 (B, raw 41, 25 events, D 198) vs anchor B 0.3402, by score tolerance; NARRATIVE 1.865 (A). GF123 2df2a59a6: PASS, COMBAT 0.275 (B), NARRATIVE 1.482412 (A). About 20 s per run.
+
+## Kit change after R0 (rpg-planner-ubuntu, lead agreed): GATE0 DIGEST-ONLY
+
+When the verdict and every pillar value are equal and only the event digest differs, GATE0 says DIGEST-ONLY, with the count of differing event rows and the first differing field path (from the two kept event logs; event_id and run_id dropped as the digest drops them). That test goes on to GATE1. A verdict or pillar difference is still FLAKY and stops the test. Known sources of digest-only differences: SimulationEvent's uuid4 ids and wall-clock timestamps in payloads. Selftest scenario 4 and two offline tests cover it.
