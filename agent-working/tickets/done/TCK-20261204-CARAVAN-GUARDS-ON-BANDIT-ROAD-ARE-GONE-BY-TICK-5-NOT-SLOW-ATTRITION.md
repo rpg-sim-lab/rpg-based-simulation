@@ -124,7 +124,7 @@ The investigation was first; the owner approved the fix (#1045 7410095274 item 1
   - unit: 1 failed, 12247 passed. The one red is `tests/unit/observability/test_live_anomaly_worker.py::test_worker_lifecycle_in_process`, DEGRADED != RUNNING: the worker's memory is 660.9 MB against a 512 MB limit after the long same-process run. It is the known long-run red `TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN`. Run alone on 6add61362 it passes ("1 passed", chain_road_tests_v5/anomaly_worker_alone.out).
 - **Chain v4** (on a2be219a2; src and data byte-identical to 6add61362, only the corpse test differs): sha256 a0a7dd58, log sha256 1b5514c4.
   - slow_worlds (the 19 slow files that build the 7 worlds): 11 failed, 65 passed. The 11 are `tests/unit/worldassembly/test_corpus_diversity.py` grade-stability ids, the same 11 as chain v3. The scores the road fix moves are known limit 1.8, re-anchored by the re-measure ticket.
-  - extra_slow_worlds: 1 failed (`tests/regression/test_behavioral_5k.py`, a known red per rpg-planner), 11 passed.
+  - extra_slow_worlds: 1 failed (`tests/regression/test_behavioral_5k.py`, a known red; owner #1045 7436251301 item 2 re-dated its entry to after the systemic_foundation milestone, rebaseline ticket `TCK-20261007-BEHAVIORAL-5K-REBASELINE-AFTER-THE-STARVATION-CHAIN-LANDS`), 11 passed.
   - Its integration red was the corpse test before isolation. It is green in chain v5.
 
 ## Files Changed
