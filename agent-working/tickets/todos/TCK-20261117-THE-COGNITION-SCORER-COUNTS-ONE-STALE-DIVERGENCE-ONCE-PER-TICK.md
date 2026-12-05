@@ -61,6 +61,7 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 - as named in the Request Summary
 
 ## Assumptions / Open Questions
+- Known-red entries (testing-planner, checked against main 19043cc2b, 2026-12-05): no shadowing. UP123's EXIT-CODE-2 entry matches only its 1000t social_economy id, and the three COGNITION ids resolve to nothing today. Two pins assert that simq_routing_test s42 COGNITION stays unowned (the 11-23 no-owner pin and test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id). Exempting them is a separate owner ask, which testing-planner sends via the lead.
 - Line numbers are from the M1 Phase 1 branches on 2026-11-17; re-check before acting.
 
 ## Implementation Notes
