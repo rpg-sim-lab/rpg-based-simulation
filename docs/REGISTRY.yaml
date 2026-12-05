@@ -7531,6 +7531,16 @@
   - platform
   - observability
 - type: doc
+  path: docs/runbooks/records/2026-12-04-compose-image-bumps.md
+  title: Compose image bumps with redis 8.12 proven on the observability stack (2026-12-04)
+  status: active
+  layer: platform
+  authority: P2
+  audience: agent
+  tags:
+  - platform
+  - observability
+- type: doc
   path: docs/runbooks/redis-down.md
   title: 'Runbook: RedisDown (cause alert)'
   status: active
@@ -8036,6 +8046,21 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF.md
+  ticket_id: TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF
+  title: 'Take Dependabot #1038''s five compose image bumps by hand, with the redis
+    and exporter comments updated and a short live proof run'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - compose.yaml
+  - tools/loadtest/stack_guard.sh
+  artifact_files: []
+  tags:
+  - platform
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE
   title: 'The cross-session guide names #715 as the approvals log, which is full;
@@ -8095,6 +8120,22 @@
   - ai
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS.md
+  ticket_id: TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS
+  title: A Slow regression run dispatched by the watchdog is often followed by a late
+    scheduled run on the same head, and the dispatched run is red where the scheduled
+    one is green
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - .github/workflows/slow-regression.yml
+  - .github/workflows/slow-regression-watchdog.yml
+  - tools/test_architecture/slow_regression_gate.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY.md
   ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
   title: The urban_political seed42 social grade red that the fight-XP landing causes
@@ -8152,6 +8193,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE.md
+  ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
+  title: The arena quest progression test reads 33 evolution points, not 10, after
+    the fight-XP change, and the slow suite reports it unowned
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/arena/test_arena_quests.py:47-68
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
   ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS
   title: Bandits return to the world through their own origins (turning to banditry,
@@ -8202,6 +8256,21 @@
   - src/content/validator.py
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI.md
+  ticket_id: TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI
+  title: The long-run stability tests are collected by the slow workflow but always
+    skipped in CI, so nothing checks them
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/integration/world/test_long_run_stability.py
+  - tests/certification/test_cert_long_run_stability.py
+  - .github/workflows/slow-regression.yml
+  artifact_files: []
+  tags:
+  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED.md
   ticket_id: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
@@ -23408,6 +23477,21 @@
   - delivery
   - workflows
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
+  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
+  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
+    its scheduled run
+  tier: standard
+  ticket_type: feature
+  date: '2026-10-08'
+  related_code_areas:
+  - .github/workflows/
+  - tools/test_architecture/
+  - tests/unit/tools/
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02.md
   ticket_id: TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02
   title: Past the hunger line a person weakens first (slower recovery, worse in a
@@ -23742,21 +23826,6 @@
   tags:
   - architecture
   - planning
-  - testing
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
-  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
-  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
-    its scheduled run
-  tier: standard
-  ticket_type: feature
-  date: '2026-10-08'
-  related_code_areas:
-  - .github/workflows/
-  - tools/test_architecture/
-  - tests/unit/tools/
-  artifact_files: []
-  tags:
   - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261008-PERF-KERNEL-VALIDATES-FLAGS-AFTER-STARTING-WORKERS.md
