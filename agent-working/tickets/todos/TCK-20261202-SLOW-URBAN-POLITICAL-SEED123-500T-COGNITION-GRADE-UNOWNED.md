@@ -78,6 +78,8 @@ No code.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 7 of the last 7 runs (from 46413614952) and passed in the 5 before. Same "COGNITION: pillar gained data (anchor is no-data, live='A')" class as the two simq_routing tickets, but its window is different (11-30: #1024 to #1035, not #996). Disposition: include it in the same rpg ruling, with its own window.
 
+Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). 7436251301 item 3 sets the COGNITION class route: known red plus the scorer-defect ticket, with no re-anchor now. 7436468808 item 2 names only simq_routing s42 500t and 1000t for the owner TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK. Answered 2026-12-05 by lead-planner-u24, relayed by lead-planner: item 3's COGNITION route covers this row, so its entry goes under TCK-20261117 and is already on u24's entry list (TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES). rpg-planner adds the 11-30 window (#1024 to #1035) to that ticket's note. u24 makes the entry, not testing-planner.
+
 ## Test Summary
 
 ## Files Changed

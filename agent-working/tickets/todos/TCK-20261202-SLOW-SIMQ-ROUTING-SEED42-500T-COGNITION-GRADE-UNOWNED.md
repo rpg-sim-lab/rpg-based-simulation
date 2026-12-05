@@ -78,6 +78,8 @@ No code.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 12 of 12 runs, with the same "pillar gained data (anchor is no-data, live='A')" message as the 1000t sibling. Disposition: one shared rpg ruling, then a re-anchor by simq_reanchor.py if the data is intended. See the 1000t ticket.
 
+Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). Same as the 1000t sibling: known red owned `broken` under TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK, expiring 2026-12-31, with no re-anchor now (7436251301 item 3; 7436468808 items 2 and 3). This ticket closes when that entry lands.
+
 ## Test Summary
 
 ## Files Changed

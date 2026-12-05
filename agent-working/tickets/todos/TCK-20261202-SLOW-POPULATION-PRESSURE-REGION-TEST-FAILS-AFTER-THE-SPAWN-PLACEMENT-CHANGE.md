@@ -78,6 +78,8 @@ No code.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 7 of the last 7 runs (from 46413614952) and passed in the 5 before, matching the filed window. On 12-04 it reads "the births system must actually produce a birth ... assert 0 == 1". Disposition: rpg (cause), with no testing action.
 
+Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). 7436251301 item 4: widen the 1x1 fixture so a free tile exists, and leave `== 1` unchanged. It is a stale fixture after #1032's placement law, not an rpg cause. The fixture edit still needs its own dispatch and the owner's yes for the push.
+
 ## Test Summary
 
 ## Files Changed

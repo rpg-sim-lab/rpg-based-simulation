@@ -76,6 +76,8 @@ Ticket only. Delete this file.
 ## Implementation Notes
 _(none yet)_
 
+Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). Item 1: the value-free form. The expectation becomes `100 + kill grant`, read from the tuned values, not a literal 10 or 33. This replaces the re-measure route. The test edit still needs its own dispatch and the owner's yes for the push.
+
 ## Test Summary
 Nothing was run. The evidence is the slow JUnit artifacts of runs 47299646558 and 47087964535.
 

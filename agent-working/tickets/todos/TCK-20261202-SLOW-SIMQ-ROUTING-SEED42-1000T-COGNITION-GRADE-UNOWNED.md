@@ -78,6 +78,8 @@ No code.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 12 of 12 runs. The message on 12-04 is "COGNITION: pillar gained data (anchor is no-data, live='A'): re-anchor under a ruling". This is the same class as the 500t sibling and urban s123 500t. Disposition: one rpg ruling (is the new COGNITION data intended, after #996?) covers all three. If it is intended, testing re-anchors through tools/test_architecture/simq_reanchor.py under that ruling (never by hand). If it is not, it is an rpg bug.
 
+Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). 7436251301 item 3: known red plus a bug ticket, with no re-anchor now. The red gets a known-red entry with an expiry, owned by a scorer-defect ticket. That ticket covers per-episode gating, one shared meaning for the emitter and the scorer, a re-run and then a re-anchor, and it notes the double score() call. The behaviour half goes to the held cognition rework. 7436468808 item 1: the pin `..._has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor` exempts `simq_routing_test_seed42_1000t_cognition`, with a comment citing both comments in the UP42 form. Item 2: the pin `..._owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id` asserts that s42 500t and 1000t are owned `broken` under TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK. Item 3: the expiry is 2026-12-31. This ticket closes when that entry lands.
+
 ## Test Summary
 
 ## Files Changed

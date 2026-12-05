@@ -78,6 +78,8 @@ No code.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 12 of 12 runs. On 12-04 the failing pillar is ECONOMY (mean 0.3086 against anchor 0.4080), a score drift and not a gained-data case. Disposition: SimQ drift is deferred in M1, so rpg-planner decides between a known-reds entry (rpg's ruling) and an rpg cause. No testing action.
 
+Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). 7436251301 item 5: kept as a known entry under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT, whose 12-13 expiry moves to 2026-12-31 (7436468808 item 3). 7436468808 item 1: the pin `..._has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor` exempts `unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative`, with a comment citing both comments in the UP42 form. This ticket closes when that entry lands.
+
 ## Test Summary
 
 ## Files Changed
