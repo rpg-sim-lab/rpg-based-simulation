@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, delivery, governance, testing]
 ---
@@ -15,7 +15,7 @@ tags: [ai, delivery, governance, testing]
 One always-run CI gate job runs a post-close check on every PR that closes a ticket, report-only, covering the project tests, the agent-working tool tests and the gate ledger.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -112,7 +112,7 @@ Under the owner's 11-15 rescope (#715 6889309909, 6889318166), Phase 1 (authorit
 - docs/guides/delivery_process.md
 
 ## Related Stored Artifacts
-- none
+- agent-working/stored_artifacts/TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB/ (plan.md, investigation.md, test_plan.md, replay_report.md)
 
 ## Related Code Areas
 - tools/gate_checks/done_checker_static.py
@@ -161,10 +161,22 @@ Revert the PR: the job and condition set go away. No state, ruleset or required 
 - Review F4 (agent-working-planner-u24, full line-by-line review in place of the designer pass): T9's second half was tautological. It computed the expected state with gate_ledger itself, and its outcome row was keyed `kind` instead of `row_kind`, so gate_ledger read it as a non-blocking verdict row and the test passed whatever happened. Fixed: the outcome row now has the shape gate_ledger.record_outcome writes (`row_kind: outcome`, ts, gate_verdict_id, outcome, followup_verdict_id, note), and the line must be literally PASS. A mutant with the `kind` key must go red.
 
 ## Test Summary
-(to be filled by the implementer)
+- Module and ledger (gate 16dbf75b3 and before): tests/tools/test_post_close_check.py, done_checker_static, gate_ledger, paths guard, ci workflow coverage and test-scope static tests; outputs in /mnt/data2/tmp-u24/gate_job_code/*.out. Mutants M0-M6 (+M0b) in gate_job_code/mutants/, each killed.
+- Item 3 (98c12476d, host run 13:48Z): tests/static CI set 147 passed + 1 red (the pinned job-name set, fixed in f74457401); tools set 329 passed; unit/tools 37 passed; generate_agents --check drift 0. Rerun of tests/static/test_ci_step_summary_reporting.py on f74457401: 13 passed.
+- Review F4 (421f13e4e): test_post_close_check.py 71 passed; the `kind`-key mutant goes red on T9 only (f4_mutant/{real,mutant,gate}.out, gate rc 0).
+- E1 replay (AC3, AC6): run 2, kit 83bf21958, S9 #1045 7417680648, 50/50, rc 0; judged in replay_report.md.
+- PENDING (filled at the PR run): AC2 (a docs-only and a tools-only PR, plus this PR's own run), AC5 (both OD-5 lines in a src+tests PR's step summary), the first real run's duration.
 
 ## Files Changed
-(to be filled by the implementer)
+- tools/gate_checks/post_close_check.py (new), tools/delivery/ci_lanes.py
+- .github/workflows/test.yml (close-check job)
+- tests/tools/test_post_close_check.py (new), tests/tools/test_delivery_ci_lanes.py
+- tests/static/test_ci_xdist_in_critical_path_jobs.py, tests/static/test_ci_registry_resync_skip_jobs.py, tests/static/test_ci_step_summary_reporting.py
+- docs/guides/delivery_process.md, docs/testing/migration_ci_lanes.md
+- agent-working/tickets/todos/ai-first-sdlc-evolution/SEQUENCE.md
+- agent-working/stored_artifacts/TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB/ (plan, investigation, test_plan, replay_report)
+- agent-working/agent-monitoring/data/2026-W49/ shards
 
 ## Completion Summary
-(to be filled by the implementer)
+A report-only post-close check (conditions 1-8, floors 2a/2b, the architecture line, OD-12) runs as the always-run `close-check` gate job after all 21 other jobs and never fails a PR. The E1 replay over 50 merged closing PRs is judged in replay_report.md (7 of 17 condition-5 reverse flags are false positives of a named shape; follow-up TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES). Owner approvals: #1045 7439011294 item 2 (the job), 7439377010 (the pinned job-set exemption). Docs v4 (#1045 7441626060) say the job is report-only and that "required" is owner practice while the systemic_foundation milestone runs.
+- PENDING at the PR run: the Phase 4 clock start date (AC7: first day the check carries both lines), the first real run's duration (follow-up if over about 2 min), AC2/AC5 evidence.
