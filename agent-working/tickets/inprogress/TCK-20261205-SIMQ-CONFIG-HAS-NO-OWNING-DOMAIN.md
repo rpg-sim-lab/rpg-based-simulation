@@ -1,0 +1,89 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN
+phase: open
+date: 2026-12-05
+tags: [ai, governance]
+---
+
+# TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN
+
+## Title
+`config/simulation_quality/**` (SimQ scoring weights and profiles) routes to no domain
+
+## Status
+OPEN
+
+## Tier
+hotfix
+
+## Type
+chore
+
+## Priority
+P3
+
+## Request Summary
+Finding from lead-planner-u24, 2026-12-05: rpg-planner-ubuntu hit an unowned `config/simulation_quality/scoring_weights.yaml` on TCK-20261117 (#1045 7438125945, Q3). Checked by agent-working-planner-u24 at origin/main (executed): `route` says "unowned, no domain's owns glob matches", and no domain in `registries/session_roles.yaml` names `config/` at all. The tree holds 27 files (scoring_weights and 22 profiles). Proposed by the lead: `config/simulation_quality/**` -> rpg (SimQ is RPG observability; `src/simulation_quality` and, since #1057, `docs/simulation_quality/**` are rpg's), with weight changes going to the owner as value changes.
+
+## Scope
+1. Add `config/simulation_quality/**` to `domains.rpg.owns` with a comment citing the owner's go.
+2. Regenerate the role cards. **Card budget:** after #1057, rpg-designer-ubuntu is at exactly 456 tokens and rpg-designer at 455 (TCK-20261204-SIMULATION-QUALITY-AND-EVENT-LEDGER-DOCS-HAVE-NO-OWNING-DOMAIN known gap), so a new owns entry overflows. Budget history (git log -G, tools/sessions/card.py): 400 (#314) -> 415 (#701) -> 440 (d64a460d5) -> 460 (#716), all 2026-10-21/22, then 456 (3cf79fa05, compaction). A further raise would be a repeat, so **compaction first** (planner ruling, agent-working's card.py): shorten card composition without dropping any glob, path or rule, until every rpg card has at least 10 tokens of headroom with the new line. Report the token table before and after for every changed card. If compaction cannot reach that, stop and report; a raise then goes to the owner as its own ask naming a retiring ticket.
+3. Show `route` for the path before and after.
+
+## Out of Scope
+- `config/execution_census/**`, `config/rendering/**` and `config/` root files, also unowned (listed for a later roster pass).
+- `agent-working/stored_artifacts/**`, also unowned (noted 12-04).
+- Who approves SimQ weight changes (a process rule for rpg-planner and the owner, not routing).
+
+## Acceptance Criteria
+1. `route config/simulation_quality/scoring_weights.yaml` names rpg / rpg-planner.
+2. All cards within budget; `generate_agents --check` 0 drift; route/roster/card tests and the paths guard pass.
+
+## Related Tickets
+- TCK-20261204-SIMULATION-QUALITY-AND-EVENT-LEDGER-DOCS-HAVE-NO-OWNING-DOMAIN (same shape; its card-headroom gap applies here)
+
+## Related Docs
+- docs/plans/agent_infrastructure/session_layer_working_process.md
+
+## Related Stored Artifacts
+- none
+
+## Related Code Areas
+- registries/session_roles.yaml
+- tools/sessions/card.py (compaction)
+
+## Assumptions / Open Questions
+- rpg-planner: yes (2026-12-05). Its rule goes in the owns-line comment: weight, band or profile VALUE changes go to the owner via the lead, never a planner ruling; structural edits with no value change are rpg-planner's call.
+- Needs the owner's go for the owns line (asked via lead-planner-u24, 2026-12-05).
+
+## Durable state, lifecycle and clocks
+N/A: no src change.
+
+## Problem
+SimQ's config tree routes to no seat, so a question or edit about scoring weights has no owner.
+
+## Approach
+One rpg owns entry; card-text compaction keeps the budget, with no raise.
+
+## Revert Path
+Revert the PR.
+
+## Implementation Notes
+- Owner go #1045 7438352062 ("Yes, rpg owns it (Recommended)"); rpg-planner's yes relayed by agent-working-planner-u24. The owns line's comment carries rpg-planner's rule: a weight, band or profile VALUE change goes to the owner via the lead, never a planner ruling; no-value edits are rpg-planner's call.
+- `route config/simulation_quality/scoring_weights.yaml`: before unowned (/mnt/data2/tmp-u24/simq_config/route_before.out), after rpg / rpg-planner matched on `config/simulation_quality/**` (/mnt/data2/tmp-u24/simq_config/route_after.out).
+- Card budget, no raise (planner ruling): the owns line alone put all 6 rpg cards over 456 (worst 464). Compaction in tools/sessions/card.py, dropping no glob, path or rule, reviewed and approved by agent-working-planner-u24 before commit:
+  - `_fold_card_globs` (card-only, after the unchanged `_compact_globs`): entries sharing a first segment with a brace group nest; whole trees without braces fold into one `{a,b}/**` entry; each step only when shorter.
+  - "Route elsewhere:" -> "Routes:"; COUNT_NOTE -> "counts; see `route`"; card sections joined with one newline.
+  - Proof: for all 32 roles, owns and route globs brace-expanded from the card text equal the roster's globs exactly (/mnt/data2/tmp-u24/simq_config/no_glob_dropped.out, 0 mismatches); now a parametrized test in tests/tools/test_session_cards.py.
+  - Committed in two steps that each pass the budget: compaction first (max 445, `generate_agents --check` 0 drift, /mnt/data2/tmp-u24/simq_config/generate_check_c1.out), then the owns line (max 446, 0 drift, /mnt/data2/tmp-u24/simq_config/generate_check_c2.out).
+- Token table (/mnt/data2/tmp-u24/simq_config/card_budget_table.out; main+#1057 | owns line only | final): rpg-designer 455|464|445, rpg-planner 450|459|440, rpg-implementer 452|460|442, rpg-designer-ubuntu 456|464|446, rpg-planner-ubuntu 453|461|443, rpg-implementer-ubuntu 454|463|444. Every rpg card has >= 10 tokens of headroom (worst 10); every other card shrank 3-10 tokens.
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
