@@ -3318,7 +3318,9 @@
   text: "CognitionScorer covers all contract \xA75 COGNITION rules: belief_active,\
     \ subjective_divergence, knowledge_sharpening, cognition_replan, self_model_active,\
     \ zero_knowledge_decision, knowledge_rot, goal_lock_no_cognition, belief_system_dormant,\
-    \ omniscience_collapse."
+    \ omniscience_collapse, acted_against_top_danger. decision_divergence_detected\
+    \ is scored as the warning acted_against_top_danger, not subjective_divergence,\
+    \ which is reserved (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)."
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4743,7 +4745,9 @@
     \ an explicit documented width caveat -- the floor is wide relative to the anchor\
     \ because COGNITION's decision_divergence_detected event has no dedup gate and\
     \ can refire every tick, so the floor bounds this session's observed spikes but\
-    \ is not a hard ceiling on the mechanism's worst case). AGENCY, COMBAT, FACTION,\
+    \ is not a hard ceiling on the mechanism's worst case; follow-up 2026-12-05: the\
+    \ event is now gated once per episode and scored as a warning by TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK,\
+    \ so this floor is re-read with that ticket's re-run). AGENCY, COMBAT, FACTION,\
     \ INFORMATION, PROGRESSION, and WORLD were checked against real fresh-draw evidence\
     \ and confirmed to need no override (small, well-bounded deviation in every case).\
     \ ECONOMY and NARRATIVE's existing overrides were re-confirmed adequate against\
