@@ -26,7 +26,7 @@ FORMERLY_SERIAL_PATHS = (
     "tests/tools/test_implement_ticket_native_refusal.py",
     "tests/tools/test_simq_long_run_observation.py",
 )
-MAX_JOB_COUNT = 21  # test.yml's job count when xdist was added: a ceiling, so removing a job is free and adding one needs a deliberate edit (free plan: 20 concurrent jobs)
+MAX_JOB_COUNT = 22  # test.yml's job count when xdist was added (21): a ceiling, so removing a job is free and adding one needs a deliberate edit (free plan: 20 concurrent jobs). 21 -> 22 for the report-only close-check job only (owner, #715 7300604743 item 1; TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB); if that job is dropped, back to 21
 
 
 def _jobs() -> dict:

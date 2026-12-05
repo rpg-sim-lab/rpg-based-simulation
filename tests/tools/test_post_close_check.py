@@ -553,6 +553,42 @@ def test_t12_a_synthetic_added_job_appears_as_unknown_until_it_has_a_result(tmp_
     assert lines["brand-new"].state == "unknown (no result)"
 
 
+def _real_gate_job() -> dict:
+    return yaml.safe_load((REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8"))["jobs"][pcc.GATE_JOB]
+
+
+EXCLUDED_FROM_NEEDS: frozenset[str] = frozenset()  # the exclusion list: empty (plan section 3)
+
+
+def test_t12_the_gate_job_needs_every_other_job_drift_test() -> None:
+    jobs = yaml.safe_load((REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8"))["jobs"]
+    assert set(_real_gate_job()["needs"]) | EXCLUDED_FROM_NEEDS == set(jobs) - {pcc.GATE_JOB}
+
+
+def test_t12_the_drift_test_fails_on_a_synthetic_added_job() -> None:
+    jobs = set(yaml.safe_load((REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8"))["jobs"]) | {"brand-new"}
+    assert set(_real_gate_job()["needs"]) | EXCLUDED_FROM_NEEDS != jobs - {pcc.GATE_JOB}
+
+
+def test_t12_only_always_and_a_cancel_step_before_checkout_and_install() -> None:
+    job = _real_gate_job()
+    assert job["if"] == "always()"
+    steps = job["steps"]
+    assert steps[0]["if"] == "cancelled()" and "run" in steps[0] and "uses" not in steps[0], (
+        "plan section 3 [R4]: the cancel step comes first, before checkout and uv sync, so a superseded run ends in seconds")
+    first_install = min(i for i, s in enumerate(steps) if "checkout" in str(s.get("uses", "")) or "uv sync" in str(s.get("run", "")))
+    assert first_install > 0, "plan section 3 [R4]: no checkout or uv sync before the cancel step"
+    for step in steps[1:]:
+        assert "!cancelled()" in str(step.get("if", "")), step
+
+
+def test_t12_no_expression_inside_run_and_exactly_three_read_permissions() -> None:
+    job = _real_gate_job()
+    for step in job["steps"]:
+        assert "${{" not in str(step.get("run", "")), step
+    assert job["permissions"] == {"contents": "read", "pull-requests": "read", "actions": "read"}
+
+
 # --------------------------------------------------------------------------- T13 failed and skipped lanes still report
 
 

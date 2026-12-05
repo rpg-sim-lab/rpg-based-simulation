@@ -155,6 +155,9 @@ Revert the PR: the job and condition set go away. No state, ruleset or required 
   - Run-1 outputs are kept as replay_report_draft_run1.md / replay_lines_run1.jsonl under /mnt/data2/tmp-u24/gate_job_replay/ for the before and after.
 - Known choice (planner, 2026-12-05): the re-sync walk steps over an earlier `timed_out` conclusion like `skipped`, though it is closer to a failure. Replay run 2 (kit 83bf21958) shows no `timed_out` in any lane flag or detail; the walk does not store the conclusions it steps over, so this is "none flagged", not "none stepped over".
 
+- Order item 3 (workflow), draft v2 sha256 2f59ebd05159f648 (/mnt/data2/tmp-u24/gate_job_code/item3/): testing-planner YES on test.yml; rpg-planner YES on tests/static; owner go on the job via lead-planner-u24 (#1045 7439011294 item 2: "Yes, add it (Recommended)"; first real run's duration reported, follow-up if over ~2 min; revert = delete the job and set MAX_JOB_COUNT back to 21). MAX_JOB_COUNT 21 -> 22 is the owner's (#715 7300604743 item 1).
+- **Test predicate change (rpg-planner's S10 condition):** `tests/static/test_ci_registry_resync_skip_jobs.py::_references_gate` changes a test predicate. Before: a job "references the gate" if its `if` or its `needs` names resync-gate. After: if its `if` names resync-gate, or it needs resync-gate under any condition other than exactly `always()` (a wrapping `${{ }}` stripped first). Why it is not a weakening: SKIP_JOBS and KEEP_JOBS are unchanged; every job in test.yml today that names the gate names it in its `if`, so the predicate gives the same answer for all 21 existing jobs; the only job it now excludes is close-check, which needs the gate only to run after it under `always()` and so cannot be skipped by it. A future job that needs the gate under the default `success()` is still caught.
+
 ## Test Summary
 (to be filled by the implementer)
 
