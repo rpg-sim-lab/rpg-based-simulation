@@ -1,0 +1,17 @@
+== 2026-12-04T17:11:39Z end state
+-- platform containers: []
+-- other containers running: 9
+-- platform volumes
+platform_grafana_data
+platform_loki_data
+platform_ntfy_data
+platform_prometheus_data
+platform_redis_data
+platform_tempo_data
+-- df
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   31G   16G  67% /
+/dev/sdb1        99G   65G   29G  70% /data
+/dev/sdb1        99G   65G   29G  70% /data
+MemAvailable:    6051572 kB
+secrets symlink removed: 0 entries named secrets remain

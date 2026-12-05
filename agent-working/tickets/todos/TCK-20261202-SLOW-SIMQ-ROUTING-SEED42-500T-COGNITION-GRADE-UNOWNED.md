@@ -76,6 +76,8 @@ No code.
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 12 of 12 runs, with the same "pillar gained data (anchor is no-data, live='A')" message as the 1000t sibling. Disposition: one shared rpg ruling, then a re-anchor by simq_reanchor.py if the data is intended. See the 1000t ticket.
+
 ## Test Summary
 
 ## Files Changed

@@ -76,6 +76,8 @@ No code.
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 7 of the last 7 runs (from 46413614952) and passed in the 5 before, matching the filed window. On 12-04 it reads "the births system must actually produce a birth ... assert 0 == 1". Disposition: rpg (cause), with no testing action.
+
 ## Test Summary
 
 ## Files Changed

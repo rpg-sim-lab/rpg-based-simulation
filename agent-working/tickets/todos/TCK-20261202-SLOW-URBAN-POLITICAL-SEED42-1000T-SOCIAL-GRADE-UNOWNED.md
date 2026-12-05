@@ -76,6 +76,8 @@ No code.
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 11 runs and then PASSED in 47299646558 (12-04, e12635d26). The known entry (#1062, expires 12-31) belongs to this ticket, and the SOCIAL breakdown is under way on ubuntu (GO #1045 7417375906). Disposition: no testing action. The breakdown is the decision point, and the 12-04 pass is reported to it.
+
 ## Test Summary
 
 ## Files Changed

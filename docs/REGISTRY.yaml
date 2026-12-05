@@ -7531,6 +7531,16 @@
   - platform
   - observability
 - type: doc
+  path: docs/runbooks/records/2026-12-04-compose-image-bumps.md
+  title: Compose image bumps with redis 8.12 proven on the observability stack (2026-12-04)
+  status: active
+  layer: platform
+  authority: P2
+  audience: agent
+  tags:
+  - platform
+  - observability
+- type: doc
   path: docs/runbooks/redis-down.md
   title: 'Runbook: RedisDown (cause alert)'
   status: active
@@ -8007,6 +8017,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES.md
+  ticket_id: TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES
+  title: Add known entries, re-date expiries and change pins for the slow reds the
+    owner answered on 2026-12-05
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  - tests/unit/tools/test_slow_regression_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
   title: 'A milestone gate baseline accepts an owner ruling recorded on the current
@@ -8035,6 +8059,21 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF.md
+  ticket_id: TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF
+  title: 'Take Dependabot #1038''s five compose image bumps by hand, with the redis
+    and exporter comments updated and a short live proof run'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - compose.yaml
+  - tools/loadtest/stack_guard.sh
+  artifact_files: []
+  tags:
+  - platform
+  - observability
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE
@@ -8095,6 +8134,22 @@
   - ai
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS.md
+  ticket_id: TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS
+  title: A Slow regression run dispatched by the watchdog is often followed by a late
+    scheduled run on the same head, and the dispatched run is red where the scheduled
+    one is green
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - .github/workflows/slow-regression.yml
+  - .github/workflows/slow-regression-watchdog.yml
+  - tools/test_architecture/slow_regression_gate.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES.md
   ticket_id: TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES
   title: The corpus grade reds that the caravan road fix moves get owner-approved
@@ -8152,6 +8207,19 @@
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE.md
+  ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
+  title: The arena quest progression test reads 33 evolution points, not 10, after
+    the fight-XP change, and the slow suite reports it unowned
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/arena/test_arena_quests.py:47-68
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
   ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS
   title: Bandits return to the world through their own origins (turning to banditry,
@@ -8190,6 +8258,21 @@
     data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI.md
+  ticket_id: TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI
+  title: The long-run stability tests are collected by the slow workflow but always
+    skipped in CI, so nothing checks them
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/integration/world/test_long_run_stability.py
+  - tests/certification/test_cert_long_run_stability.py
+  - .github/workflows/slow-regression.yml
+  artifact_files: []
+  tags:
+  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK.md
   ticket_id: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
@@ -9971,6 +10054,38 @@
   - agent-working/stored_artifacts/TCK-20261122-TOWN-TILE-HEALING-IGNORES-STARVATION-SO-A-STARVING-BODY-IN-TOWN-NEVER-DIES/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE.md
+  ticket_id: TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE
+  title: The trace kit's calendar loader writes a .pyc into the frozen tree it reads,
+    when it is called outside the launcher
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-22'
+  related_code_areas:
+  - tools/rpg_measure/person_attack_summary.py
+  - tests/tools/test_person_attack_kit.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX.md
+  ticket_id: TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX
+  title: 'Trace why two wolves starve on the prey strike-back fix (#992) but not on
+    main: hunts refused, or a fallback that never takes over'
+  tier: standard
+  ticket_type: chore
+  date: '2026-11-22'
+  related_code_areas:
+  - tools/rpg_measure/subject_trace_run.py, subject_trace_spy.py, subject_trace_launch.sh,
+    person_attack_summary.py
+  - src/engine/hostility.py (attack_allowed; read only)
+  - src/ai/goals/ways.py (read only)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/designer_kit_approval_and_smoke_go_2026-11-22.md
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/owner_dispatch_go_2026-11-22.md
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/rpg_designer_992_ruling_2026-12-04.md
+  - agent-working/stored_artifacts/TCK-20261122-TRACE-WHY-TWO-WOLVES-STARVE-ON-THE-PREY-STRIKE-BACK-FIX/sealed_read_ecd6f8d8_RENAMES.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261122-V3-THREE-STARVATIONS-UNDER-THE-TOWN-HEAL-FIX-GET-A-SCOPED-KNOWN-ENTRY.md
   ticket_id: TCK-20261122-V3-THREE-STARVATIONS-UNDER-THE-TOWN-HEAL-FIX-GET-A-SCOPED-KNOWN-ENTRY
   title: 'Gate V3 on three bodies that starve once #991''s town-heal fix lands gets
@@ -10071,19 +10186,6 @@
   date: '2026-11-22'
   related_code_areas:
   - is_person
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE.md
-  ticket_id: TCK-20261122-TRACE-KIT-CALENDAR-LOAD-WRITES-BYTECODE-INTO-A-FROZEN-TREE
-  title: The trace kit's calendar loader writes a .pyc into the frozen tree it reads,
-    when it is called outside the launcher
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-11-22'
-  related_code_areas:
-  - tools/rpg_measure/person_attack_summary.py
-  - tests/tools/test_person_attack_kit.py
   artifact_files: []
   tags: []
 - type: ticket
@@ -23352,6 +23454,21 @@
   - delivery
   - workflows
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
+  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
+  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
+    its scheduled run
+  tier: standard
+  ticket_type: feature
+  date: '2026-10-08'
+  related_code_areas:
+  - .github/workflows/
+  - tools/test_architecture/
+  - tests/unit/tools/
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02.md
   ticket_id: TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02
   title: Past the hunger line a person weakens first (slower recovery, worse in a
@@ -23686,21 +23803,6 @@
   tags:
   - architecture
   - planning
-  - testing
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
-  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
-  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
-    its scheduled run
-  tier: standard
-  ticket_type: feature
-  date: '2026-10-08'
-  related_code_areas:
-  - .github/workflows/
-  - tools/test_architecture/
-  - tests/unit/tools/
-  artifact_files: []
-  tags:
   - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261008-PERF-KERNEL-VALIDATES-FLAGS-AFTER-STARTING-WORKERS.md

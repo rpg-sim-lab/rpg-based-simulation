@@ -70,6 +70,8 @@ No durable state.
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Still blocked on guard (ii). No re-pin is possible until rpg rules it clean, and SimQ drift is deferred in M1. Disposition: keep OPEN and treat it as BLOCKED on rpg. Nothing for testing until then.
+
 ## Test Summary
 
 ## Files Changed
