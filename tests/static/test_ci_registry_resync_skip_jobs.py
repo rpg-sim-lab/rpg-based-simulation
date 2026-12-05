@@ -30,7 +30,13 @@ KEEP_JOBS = {"tools-a-e", "tools-f-z", "arch-docs", "typecheck", "code-health", 
 
 
 def _references_gate(job: dict) -> bool:
-    return "resync-gate" in str(job.get("if", "")) or "resync-gate" in str(job.get("needs", ""))
+    """True when the gate can skip the job: its `if` reads the gate, or it needs the gate under the default `success()`.
+    A job that needs the gate only to run after it, under `always()`, is never skipped by it (the report-only
+    close-check job, TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB); SKIP_JOBS is unchanged."""
+    condition = str(job.get("if", "")).strip()
+    if condition.startswith("${{") and condition.endswith("}}"):  # `${{ always() }}` is the same condition as `always()`
+        condition = condition[3:-2].strip()
+    return "resync-gate" in condition or ("resync-gate" in str(job.get("needs", "")) and condition != "always()")
 
 
 def test_exactly_the_audited_jobs_skip_on_a_resync() -> None:

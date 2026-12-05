@@ -32,6 +32,8 @@ domains:
       - tools/rpg_measure/**  # the paired-run measurement tool the v1 runs depend on
       - docs/simulation_quality/**  # SimQ scoring contracts and observations (owner #1045 7405768534)
       - docs/event_ledger/**  # the entity event ledger (owner #1045 7405768534)
+      - config/simulation_quality/**  # SimQ weights and profiles (owner #1045 7438352062); a weight, band or profile VALUE change
+                                      # goes to the owner via the lead, never a planner ruling; no-value edits are rpg-planner's call
     owns_not: []
     routes:
       "agent-working/**": agent-working-designer
