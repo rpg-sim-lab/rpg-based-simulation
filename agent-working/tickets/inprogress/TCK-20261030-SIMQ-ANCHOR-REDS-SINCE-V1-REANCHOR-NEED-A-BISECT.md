@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
-phase: open
+phase: inprogress
 date: 2026-10-30
 tags: [simulation-quality, regression, determinism]
 ---
@@ -15,7 +15,7 @@ tags: [simulation-quality, regression, determinism]
 A SimQ grade-stability test went red on main after the v1 re-anchor: urban_political_selfmodel_probe seed42 200t WORLD is 0.25 against anchor 0.32. Bisect it to the commit and mechanism that moved the score.
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -56,6 +56,21 @@ rpg-planner ruled on 2026-10-30, relayed via lead-planner-u24 and lead-planner: 
 4. Report the table to rpg-planner-ubuntu, which relays it to rpg-planner. rpg-planner rules re-anchor (intended behaviour, via testing's re-anchor tool) or fix (a separate ticket with the designer).
 
 Run settings: `PYTHONHASHSEED=0`, `audit_mode` as the tests set it, and an explicit `RPG_MEASURE_CACHE` on ubuntu. Run sequentially on an idle host, and only in a heavy slot granted through lead-planner.
+
+## Scope B: attribution read for two slow corpus reds, GF123 and FE42 (Brief A, 2026-12-05)
+Added by rpg-implementer-ubuntu-2 on dispatch from rpg-planner-ubuntu: owner #1045 7438036341 item (2), first in order; brief #1045 7438053250 from u24 rpg-planner via the leads. Read only. Ownership of this attribution sits with rpg-planner-ubuntu; the ruling stays with rpg-planner; the known entries stay with testing-planner. Deadline: the result reaches rpg-planner-ubuntu by 2026-12-09, so it reaches rpg-planner by 12-10.
+- Tests (`tests/unit/worldassembly/test_corpus_diversity.py`, slow, audit_mode):
+  - GF123 = `test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability` (COMBAT, NARRATIVE);
+  - FE42 = `test_frontier_extended_seed42_200t_narrative_grade_stability` (NARRATIVE).
+  Both are today under TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2 (testing-planner, expires 2026-12-15) as "fails and passes on the same sha".
+- Window `2df2a59a6..c505357b3` (last green 2df2a59a6281f7d5f03f1ec9137b75663909342f; first red c505357b39525f6997c781f7cec07b98d5984c4f, slow run 44408881791). Five commits; `git diff --stat` over src/data/config is non-empty only for 346c2dc78 (#955, PERC-02a; 29 files) and c505357b3 (#963, last_failure_reason; 6 files). 784b5fd94, a9dc29cdf and 51a6516cf are tooling only.
+- Steps (each heavy run: a record set to rpg-planner-ubuntu, then lead-planner's GO on #1045; fresh git archives only):
+  0. Determinism: each test twice on main 19043cc2b. If the two differ: STOP, report "flaky".
+  1. Positive control: each passes at 2df2a59a6 and fails at c505357b3. If not: STOP, the window is wrong.
+  2. Attribute over the src commits; name the first commit where each pillar leaves its band.
+  3. On 19043cc2b: each failing pillar's live value vs anchor and band (executed).
+- Report per test: the determinism result; the first bad commit; the failing pillar(s), value vs anchor and band at the first bad commit and at 19043cc2b; run/log shas; each number labelled executed or inspected; cause class (a) intended change (a re-anchor candidate), (b) defect (a fix ticket), or (c) unattributed.
+- Plan, investigation and test plan: staging `plan.md` and the rest, under this ticket id.
 
 ## Out of Scope
 - Changing any anchor, test or tolerance. The test-2 known-red entry was added with this ticket (owner rpg-planner, expiry 2026-11-13, measured values in `note`). Deleting or re-dating them follows the ruling at close.
