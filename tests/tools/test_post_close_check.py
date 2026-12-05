@@ -473,11 +473,15 @@ def test_t9_only_closing_tickets_unresolved_rows_count(tmp_path: Path) -> None:
     ], kind="gate_verdicts")
     line = by_label(pcc.build(ctx(tmp_path, [])))["8 gate verdicts resolved"]
     assert line.state == pcc.FLAG and "1 unresolved" in line.detail and "TCK-OTHER" not in line.detail
-    write_events(tmp_path, [{"gate_verdict_id": "gv-a", "outcome": "overridden", "kind": "outcome"}], kind="gate_verdicts")
-    rows = pcc.gate_ledger.load_rows(tmp_path / AGENT_MONITORING / "data")
-    view = pcc.gate_ledger.resolved_view(rows)
-    expected = pcc.FLAG if pcc.gate_ledger.unresolved([v for v in view if v.get("ticket_id") == "TCK-A"]) else pcc.PASS
-    assert by_label(pcc.build(ctx(tmp_path, [])))["8 gate verdicts resolved"].state == expected
+    # An outcome row in the shape gate_ledger.record_outcome writes (gate_ledger.py:234) resolves the closing ticket's
+    # verdict, so the line is literally PASS. (Review F4: the earlier form keyed the row on "kind" and computed the
+    # expectation with gate_ledger itself, so it passed whatever happened.)
+    write_events(tmp_path, [OUTCOME_ROW], kind="gate_verdicts")
+    assert by_label(pcc.build(ctx(tmp_path, [])))["8 gate verdicts resolved"].state == pcc.PASS
+
+
+OUTCOME_ROW = {"ts": "2026-12-05T00:00:00Z", "row_kind": "outcome", "gate_verdict_id": "gv-a", "outcome": "overridden",
+               "followup_verdict_id": None, "note": None}
 
 
 # --------------------------------------------------------------------------- T10 unknown, never pass; exit codes
