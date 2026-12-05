@@ -8433,6 +8433,58 @@
   tags:
   - progression
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED
+  title: simq_routing_test seed42 1000t COGNITION grade-stability test fails on main
+    and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-COGNITION-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-COGNITION-GRADE-UNOWNED
+  title: simq_routing_test seed42 500t COGNITION grade-stability test fails on main
+    and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED
+  title: unit_selfmodel_pilot seed42 1000t COGNITION/ECONOMY/NARRATIVE grade-stability
+    test fails on main and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED.md
+  ticket_id: TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED
+  title: urban_political seed123 500t COGNITION grade-stability test fails on main
+    and has no owner
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS.md
   ticket_id: TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS
   title: No body ever holds a REST or SLEEP task in the gate worlds
@@ -8472,58 +8524,6 @@
   ticket_id: TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE
   title: The population-pressure births test fails on main, and the spawn placement
     change is a candidate by reading
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-02'
-  related_code_areas:
-  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
-  artifact_files: []
-  tags:
-  - regression
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED.md
-  ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED
-  title: simq_routing_test seed42 1000t COGNITION grade-stability test fails on main
-    and has no owner
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-02'
-  related_code_areas:
-  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
-  artifact_files: []
-  tags:
-  - regression
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-COGNITION-GRADE-UNOWNED.md
-  ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-COGNITION-GRADE-UNOWNED
-  title: simq_routing_test seed42 500t COGNITION grade-stability test fails on main
-    and has no owner
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-02'
-  related_code_areas:
-  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
-  artifact_files: []
-  tags:
-  - regression
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED.md
-  ticket_id: TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED
-  title: unit_selfmodel_pilot seed42 1000t COGNITION/ECONOMY/NARRATIVE grade-stability
-    test fails on main and has no owner
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-02'
-  related_code_areas:
-  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
-  artifact_files: []
-  tags:
-  - regression
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED.md
-  ticket_id: TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED
-  title: urban_political seed123 500t COGNITION grade-stability test fails on main
-    and has no owner
   tier: standard
   ticket_type: bug
   date: '2026-12-02'

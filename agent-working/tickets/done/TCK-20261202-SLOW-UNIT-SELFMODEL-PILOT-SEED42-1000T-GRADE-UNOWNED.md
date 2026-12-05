@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED
-phase: open
+phase: done
 date: 2026-12-02
 tags: [regression]
 ---
@@ -15,7 +15,7 @@ tags: [regression]
 unit_selfmodel_pilot seed42 1000t COGNITION/ECONOMY/NARRATIVE grade-stability test fails on main and has no owner
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -81,7 +81,10 @@ Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read o
 Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). 7436251301 item 5: kept as a known entry under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT, whose 12-13 expiry moves to 2026-12-31 (7436468808 item 3). 7436468808 item 1: the pin `..._has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor` exempts `unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative`, with a comment citing both comments in the UP42 form. This ticket closes when that entry lands.
 
 ## Test Summary
+Nothing was run. The failing values are from the Slow regression check-run annotations of run 47387037946 (schedule, 9a6e2e5d3, 2026-12-04).
 
 ## Files Changed
+None in this ticket. The known entry landed in #1067 (93751879e): tools/test_architecture/slow_known_reds.yaml.
 
 ## Completion Summary
+Closed 2026-12-05 by testing-planner with no code change. This ticket asked for an owner for an unowned slow red. Owner answer #1045 7436251301 gave the route, and #1067 (93751879e) landed the scoped known entry: kind broken, owner rpg-planner, ticket TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT, expiring 2026-12-31. The red is now owned, so this ticket's ask is met. Run 47387037946: `unit_selfmodel_pilot_seed42_1000t -- 1 pillar(s) drifted beyond evidence-derived score tolerance: ECONOMY: mean_score=0.3086 across 1 trials outside tolerance of anchor_score=0.4079822616407982 (abs_floor=0.05)`. The pin exemption for this row also landed in #1067. The cause stays with TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT; this close does not fix or re-anchor anything. If the entry expires on 2026-12-31 without a fix, the red shows as EXPIRED, and that is the owning ticket's to handle, not a reopen of this one.
