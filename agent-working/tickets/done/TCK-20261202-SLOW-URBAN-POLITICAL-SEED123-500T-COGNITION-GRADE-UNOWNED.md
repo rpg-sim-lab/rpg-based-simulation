@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED
-phase: open
+phase: done
 date: 2026-12-02
 tags: [regression]
 ---
@@ -15,7 +15,7 @@ tags: [regression]
 urban_political seed123 500t COGNITION grade-stability test fails on main and has no owner
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -81,7 +81,10 @@ Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read o
 Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). 7436251301 item 3 sets the COGNITION class route: known red plus the scorer-defect ticket, with no re-anchor now. 7436468808 item 2 names only simq_routing s42 500t and 1000t for the owner TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK. Answered 2026-12-05 by lead-planner-u24, relayed by lead-planner: item 3's COGNITION route covers this row, so its entry goes under TCK-20261117 and is already on u24's entry list (TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES). rpg-planner adds the 11-30 window (#1024 to #1035) to that ticket's note. u24 makes the entry, not testing-planner.
 
 ## Test Summary
+Nothing was run. The failing values are from the Slow regression check-run annotations of run 47387037946 (schedule, 9a6e2e5d3, 2026-12-04).
 
 ## Files Changed
+None in this ticket. The known entry landed in #1067 (93751879e): tools/test_architecture/slow_known_reds.yaml.
 
 ## Completion Summary
+Closed 2026-12-05 by testing-planner with no code change. This ticket asked for an owner for an unowned slow red. Owner answer #1045 7436251301 gave the route, and #1067 (93751879e) landed the scoped known entry: kind broken, owner rpg-planner, ticket TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK, expiring 2026-12-31. The red is now owned, so this ticket's ask is met. Run 47387037946: `urban_political_seed123_500t -- 1 trial(s) drifted beyond anchor band: trial 0 COGNITION: pillar gained data (anchor is no-data, live='A'): re-anchor under a ruling`. The cause stays with TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK; this close does not fix or re-anchor anything. If the entry expires on 2026-12-31 without a fix, the red shows as EXPIRED, and that is the owning ticket's to handle, not a reopen of this one. Pending (fyi from lead-planner, not yet an owner ruling): Brief B would move this entry's owner to the held cognition-rework ticket, keeping the 2026-12-31 expiry.
