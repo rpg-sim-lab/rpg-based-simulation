@@ -200,3 +200,43 @@ def test_the_note_appears_only_when_it_pays_for_itself():
     assert _role_line(ROSTER.role("agent-working-implementer"), ROSTER).count(COUNT_NOTE) == 1
     # a role with nothing to count carries no note
     assert COUNT_NOTE not in compose_card("lead-planner", ROSTER, AUTHORITY, ROOT)
+
+
+# --- card-only folding (TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN): nest a shared first segment, fold whole trees ---
+
+
+def _expand_braces(text: str) -> list[str]:
+    """Brace expansion, outermost group first, splitting only on that group's top-level commas."""
+    from tools.sessions.card import _split_top
+
+    start = text.find("{")
+    if start < 0:
+        return [text]
+    depth = 0
+    for end in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[end], 0)
+        if depth == 0:
+            break
+    return [x for part in _split_top(text[start + 1:end]) for x in _expand_braces(text[:start] + part + text[end + 1:])]
+
+
+def test_card_folding_nests_a_shared_segment_and_folds_whole_trees():
+    from tools.sessions.card import _fold_card_globs
+
+    assert _fold_card_globs("src/**, docs/{a,b}/**, docs/plans/{c,d}/**, tests/**") == \
+        "{src,tests}/**, docs/{a,b,plans/{c,d}}/**"
+    assert _fold_card_globs("a/**") == "a/**"
+    assert _fold_card_globs("x/one.py, z/**") == "x/one.py, z/**"  # one tree: nothing to fold
+
+
+@pytest.mark.parametrize("role", ROSTER.roles, ids=lambda r: r.role)
+def test_card_folding_drops_no_glob_for_any_role(role):
+    """Every owns glob and every route glob comes back, exactly once, from the folded card text."""
+    from collections import Counter
+
+    from tools.sessions.card import _compact_globs, _fold_card_globs, _split_top
+
+    groups = [list(role.owns)] + [[g for g, t in role.routes if t == target] for target in {t for _, t in role.routes}]
+    for globs in groups:
+        folded = _fold_card_globs(_compact_globs(globs))
+        assert Counter(x for item in _split_top(folded) for x in _expand_braces(item)) == Counter(globs)
