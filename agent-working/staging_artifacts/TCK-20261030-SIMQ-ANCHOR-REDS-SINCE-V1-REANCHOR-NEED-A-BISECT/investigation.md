@@ -54,3 +54,18 @@ The brief counts 3 src commits; only two touch src/data/config (51a6516cf is too
 ## Kit change after R0 (rpg-planner-ubuntu, lead agreed): GATE0 DIGEST-ONLY
 
 When the verdict and every pillar value are equal and only the event digest differs, GATE0 says DIGEST-ONLY, with the count of differing event rows and the first differing field path (from the two kept event logs; event_id and run_id dropped as the digest drops them). That test goes on to GATE1. A verdict or pillar difference is still FLAKY and stops the test. Known sources of digest-only differences: SimulationEvent's uuid4 ids and wall-clock timestamps in payloads. Selftest scenario 4 and two offline tests cover it.
+
+## R1 (steps 0-2, gated), 2026-12-05: STATUS OK (executed)
+
+GO #1045 7438250355, kit at 63491a786; launched once; launcher pid 324242 watched to exit. 10 arms, all positive control PASS; 8 tree checks EQUAL. Seal `/data/vboxuser/corpus-attribution/r1/out/SHA256SUMS`, sha256 aa719b7c08c090160545ada5fb6db1063c885e1a84ffcefb2bd7ae01088c761c (131 entries verify). Report `/data/vboxuser/corpus-attribution/r1/out/attribution.md`.
+
+| test | GATE0 | GATE1 | FIRST-BAD |
+|---|---|---|---|
+| GF123 | DETERMINISTIC (digest 3f781691 x2) | WINDOW-OK | 346c2dc78 (#955) |
+| FE42 | DETERMINISTIC (digest 0bee96f3 x2) | WINDOW-OK | 346c2dc78 (#955) |
+
+- #963 (c505357b3) gives the SAME event digest as #955 (346c2dc78) on both worlds (GF123 12d669a7, FE42 c1fe51ca): it does not touch these runs.
+- GF123, failing pillar COMBAT (anchor B 0.340206, unchanged across the window): 2df2a59a6 0.275000 B (fits); 346c2dc78 0.186869 B (band ok, tolerance NO, -45%); 19043cc2b 0.207071 B (tolerance NO, -39%). The test fails on score tolerance, not on the band. Other pillars moving at #955: ECONOMY recovers (0.614 -> 0.671), PROGRESSION 0.505 A -> 0.288 B, WORLD 0.45 B -> 0.57 A; NARRATIVE stays in (1.482 -> 1.543).
+- FE42, failing pillar NARRATIVE: 2df2a59a6 1.671717 A vs its own anchor A 1.715 (fits); 346c2dc78 1.590000 A vs its own (new) anchor S 2.277778 (NO, -30%), but vs the OLD anchor A 1.715 it fits; 19043cc2b 1.431472 A vs S 2.277778 (NO), vs the old A 1.715 it fits (-16.5%). No arm reaches the new anchor: the S 2.2778 that #955 wrote is not reproduced at #955 itself in a single process.
+- Inspected: #955's commit message gives its re-anchor source as a run on "Main (bb26e4e5f)"; bb26e4e5f is an ancestor of 2df2a59a6, and 2df2a59a6 gives 1.672 here, not ~2.28. Not run at bb26e4e5f; how 2.2778 was obtained (trial count, process, suite) is open.
+- Single-process caveat as printed in the report: EXIT-CODE-2 in CI was "fails and passes on the same sha"; DETERMINISTIC alone does not rule out a suite-order or host effect.
