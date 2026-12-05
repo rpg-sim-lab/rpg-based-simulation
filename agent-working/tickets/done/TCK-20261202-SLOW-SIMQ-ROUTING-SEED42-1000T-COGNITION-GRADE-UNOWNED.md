@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED
-phase: open
+phase: done
 date: 2026-12-02
 tags: [regression]
 ---
@@ -15,7 +15,7 @@ tags: [regression]
 simq_routing_test seed42 1000t COGNITION grade-stability test fails on main and has no owner
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -81,7 +81,10 @@ Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read o
 Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). 7436251301 item 3: known red plus a bug ticket, with no re-anchor now. The red gets a known-red entry with an expiry, owned by a scorer-defect ticket. That ticket covers per-episode gating, one shared meaning for the emitter and the scorer, a re-run and then a re-anchor, and it notes the double score() call. The behaviour half goes to the held cognition rework. 7436468808 item 1: the pin `..._has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor` exempts `simq_routing_test_seed42_1000t_cognition`, with a comment citing both comments in the UP42 form. Item 2: the pin `..._owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id` asserts that s42 500t and 1000t are owned `broken` under TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK. Item 3: the expiry is 2026-12-31. This ticket closes when that entry lands.
 
 ## Test Summary
+Nothing was run. The failing values are from the Slow regression check-run annotations of run 47387037946 (schedule, 9a6e2e5d3, 2026-12-04).
 
 ## Files Changed
+None in this ticket. The known entry landed in #1067 (93751879e): tools/test_architecture/slow_known_reds.yaml.
 
 ## Completion Summary
+Closed 2026-12-05 by testing-planner with no code change. This ticket asked for an owner for an unowned slow red. Owner answer #1045 7436251301 gave the route, and #1067 (93751879e) landed the scoped known entry: kind broken, owner rpg-planner, ticket TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK, expiring 2026-12-31. The red is now owned, so this ticket's ask is met. Run 47387037946: `simq_routing_test_seed42_1000t COGNITION: pillar gained data (anchor is no-data, live='A'): re-anchor under a ruling`, with event_count 77, raw_score 385.0, normalized_score 1.218, grade A and loop_detected True. The pin exemption for this row also landed in #1067. The cause stays with TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK; this close does not fix or re-anchor anything. If the entry expires on 2026-12-31 without a fix, the red shows as EXPIRED, and that is the owning ticket's to handle, not a reopen of this one. Pending (fyi from lead-planner, not yet an owner ruling): Brief B would move this entry's owner to the held cognition-rework ticket, keeping the 2026-12-31 expiry.
