@@ -8120,6 +8120,22 @@
   - ai
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS.md
+  ticket_id: TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS
+  title: A Slow regression run dispatched by the watchdog is often followed by a late
+    scheduled run on the same head, and the dispatched run is red where the scheduled
+    one is green
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - .github/workflows/slow-regression.yml
+  - .github/workflows/slow-regression-watchdog.yml
+  - tools/test_architecture/slow_regression_gate.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY.md
   ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
   title: The urban_political seed42 social grade red that the fight-XP landing causes
@@ -8164,6 +8180,19 @@
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE.md
+  ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
+  title: The arena quest progression test reads 33 evolution points, not 10, after
+    the fight-XP change, and the slow suite reports it unowned
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/arena/test_arena_quests.py:47-68
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
   ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS
   title: Bandits return to the world through their own origins (turning to banditry,
@@ -8202,6 +8231,21 @@
     data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI.md
+  ticket_id: TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI
+  title: The long-run stability tests are collected by the slow workflow but always
+    skipped in CI, so nothing checks them
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/integration/world/test_long_run_stability.py
+  - tests/certification/test_cert_long_run_stability.py
+  - .github/workflows/slow-regression.yml
+  artifact_files: []
+  tags:
+  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK.md
   ticket_id: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
@@ -23383,6 +23427,21 @@
   - delivery
   - workflows
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
+  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
+  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
+    its scheduled run
+  tier: standard
+  ticket_type: feature
+  date: '2026-10-08'
+  related_code_areas:
+  - .github/workflows/
+  - tools/test_architecture/
+  - tests/unit/tools/
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02.md
   ticket_id: TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02
   title: Past the hunger line a person weakens first (slower recovery, worse in a
@@ -23717,21 +23776,6 @@
   tags:
   - architecture
   - planning
-  - testing
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
-  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
-  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
-    its scheduled run
-  tier: standard
-  ticket_type: feature
-  date: '2026-10-08'
-  related_code_areas:
-  - .github/workflows/
-  - tools/test_architecture/
-  - tests/unit/tools/
-  artifact_files: []
-  tags:
   - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261008-PERF-KERNEL-VALIDATES-FLAGS-AFTER-STARTING-WORKERS.md

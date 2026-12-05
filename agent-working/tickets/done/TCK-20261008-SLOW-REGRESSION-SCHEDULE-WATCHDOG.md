@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
-phase: open
+phase: done
 date: 2026-10-08
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 An hourly watchdog starts the Slow regression workflow when GitHub has dropped its scheduled run
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -85,12 +85,23 @@ None.
 `tests/unit/tools/test_slow_regression_watchdog.py`: 20 passed (all Scope 5 cases plus exactly-10 h, naive timestamps, CLI).
 
 ## Files Changed
-_(not started)_
+Built in #435 (7fdda0225), then changed by #461, #464, #588 and #675:
+- `.github/workflows/slow-regression-watchdog.yml`
+- `tools/test_architecture/slow_regression_watchdog.py`
+- `tests/unit/tools/test_slow_regression_watchdog.py`
+- `.github/workflows/slow-regression.yml` (header paragraph, AC5)
+
+The close itself changes only this ticket and files `TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS`.
 
 ## Completion Summary
-Still OPEN on AC4 only. Checked 2026-10-31 under owner go #715 6543261623:
+Was open on AC4 only until 2026-12-04. Checked 2026-10-31 under owner go #715 6543261623:
 - Half of AC4 is met: watchdog run 41179224307 on main ran Decide=success, Dispatch=skipped. Its summary text was not read (not available through the API).
 - The other half is unproven: all 111 runs since 2026-10-08 are `schedule`, and there is no `workflow_dispatch` of the watchdog. Slow regression's last `workflow_dispatch` runs (2026-10-06, 2026-10-13) are not shown to be the watchdog's, so no filled slot is on record.
 - To finish: a manual `workflow_dispatch` of the watchdog, which AC4 accepts. It proves the decision output only. If it decides `skip`, the GITHUB_TOKEN dispatch step stays unproven until a real dropped slot; say so when closing. Running it is a separate owner ask.
 - Observation, not in scope: 111 runs in about 23 days against about 550 hourly slots, so the watchdog's own schedule is dropped often too.
 
+**Closed 2026-12-04 by testing-planner (ubuntu)**, under the owner's routing on #715 7300332288 item 4 ("the rest go with your recommendation"). The close uses the ubuntu lead's evidence, re-read through the GitHub API:
+- AC4 is met by a real dropped slot that the watchdog filled. Watchdog run 46562990831 (`schedule`, 2026-12-01T02:41:34Z, head d4b81497d) ran both Decide and Dispatch Slow regression to `success`. Twelve seconds later, Slow regression run 46563015477 started on the same head, with event `workflow_dispatch` and actor `github-actions[bot]`. So the `GITHUB_TOKEN` dispatch path works, and the open assumption on it is answered.
+- Since 11-24, Slow regression has 8 `workflow_dispatch` runs by `github-actions[bot]` on main: 45396766966, 45507197194, 45807737357, 46189810344, 46253703899, 46413614952, 46563015477 and 46934057111. Only 46563015477 is tied to its watchdog run above. The other 7 are tied to the watchdog only by event and actor, not run by run.
+- The double runs and the red dispatch runs are filed as `TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS`, with what this close found about them.
+- No staging artifacts were made for this ticket in 2026-10, so none are migrated.

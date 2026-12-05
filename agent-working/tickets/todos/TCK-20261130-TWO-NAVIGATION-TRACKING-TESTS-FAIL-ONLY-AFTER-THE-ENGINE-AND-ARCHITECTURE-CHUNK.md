@@ -63,6 +63,8 @@ None.
 ## Approach
 ## Revert Path
 ## Implementation Notes
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Not re-checked, because it needs the engine+architecture+mechanic_scenarios chunk in one process (heavy, needs GO). Disposition: keep OPEN, and pair it with TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN. Both point at kernel degradation after a long process (a WatchdogTrip probe).
+
 ## Test Summary
 ## Files Changed
 ## Completion Summary

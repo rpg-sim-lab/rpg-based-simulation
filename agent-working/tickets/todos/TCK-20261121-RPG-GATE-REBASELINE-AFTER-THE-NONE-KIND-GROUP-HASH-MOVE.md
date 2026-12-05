@@ -70,6 +70,8 @@ The baseline file is a durable, versioned, immutable artefact (a new version is 
 ## Implementation Notes
 Filing only. Starts when the fix PR is merged.
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): The fix ticket (…-METRICS-REJECT-A-NON-EATING-KIND-GROUP-AS-UNDECLARED) is done, but no re-record has followed: the last baseline commit is bb26e4e5f (11-17). The v3 re-record is HELD until the O3 fix and the attacker-motive redesign land. Disposition: this re-record goes in with the v3 re-record and stays HELD with it, not run on its own.
+
 ## Test Summary
 Not applicable.
 
