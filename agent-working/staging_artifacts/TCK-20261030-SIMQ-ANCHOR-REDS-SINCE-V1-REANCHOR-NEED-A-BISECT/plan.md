@@ -75,3 +75,17 @@ The report, per test, as the brief asks, with every number labelled executed or 
 - Tree fbc9e2f0ede37e8164ea948bf3580c1199cbe789: PR #955's branch commit that wrote the three anchors (not on main; in the shared object store). Scoring code, calibrate_simq, the compare helpers and test_corpus_diversity.py equal 2df2a59a6's there (git diff empty); only the fixture differs.
 - Launcher mode `tree <GO>`: root r2, one fresh archive, FE42 then GF123 then FE123 (`test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability`, present at that tree), ONE process each, no gates (no determinism pair). The summary's `single` mode reads each test's pillars against THAT tree's own fixture anchor and writes `tree_read.md`.
 - Decision after the read, per the planner: FE42 about 2.28 means the cause lies in fbc9e2f0e..346c2dc78; an arm list (src/data/config commits only) is proposed before any further run. Otherwise report and stop (no suite-order read).
+
+## Re-anchor (owner YES #1045 7441616415 on ask 7441609976; rpg-planner ruling 7440618538 item 2)
+
+- Scope: exactly 3 rows of grade_anchors.json: FE42 NARRATIVE S 2.2777777777777777 -> A 1.4314720812182742; GF123 COMBAT B 0.3402061855670103 -> B 0.20707070707070707; GF123 NARRATIVE A 1.7035175879396984 -> A 1.865.
+- HOLD (rpg-planner-ubuntu, from u24 rpg-planner via lead): #1068 moves FE42 NARRATIVE. Order: #1063, then #1068 on main, then merge main again, then re-measure. No S2 and no run before that. A value that differs from the approved one is a fresh owner ask: STOP.
+- Main 93751879e merged in (456f66547; no rebase).
+- Kit (`tools/rpg_measure/reanchor_*`, manifest `reanchor_brief_a_manifest.json`):
+  - `reanchor_audit_rows_keep.py`: the tree's own `simq_audit_rows.main` with `--workers 1`. Run dirs are MOVED out, not deleted; it's an in-memory swap of `delete_data_run_paths`, and the rows are unchanged.
+  - `reanchor_brief_a_check.py`: the `exclude`, `pre` and `post` STOP gates.
+  - `reanchor_brief_a_launch.sh`: `dry | selftest | run <GO> <tree-sha>`, root r4, ONE process. It writes the new fixture and the table into the out dir only. The repo fixture is copied in by hand only after `RESULT OK`, together with `reanchor_provenance.md`.
+- The table's `moved` column is not the count of written rows.
+  - GF123 NARRATIVE (1.865) is inside its current tolerance, so it is written with `moved` False.
+  - Excluded pillars that miss their anchor (FE42 COMBAT, both keys' ECONOMY/INFORMATION/PROGRESSION per the ask) show `moved` True, `excluded` True, and stay at the committed anchor.
+  - The post check asserts the written fixture differs in exactly the 3 rows, and that the table's non-excluded rows are exactly those 3.

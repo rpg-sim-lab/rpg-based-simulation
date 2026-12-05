@@ -1,0 +1,23 @@
+{
+ "kit": "reanchor_brief_a",
+ "version": 1,
+ "files": [
+  {
+   "path": "reanchor_audit_rows_keep.py",
+   "sha256": "c2b0569b207a7b78a29cb130271f7c72960aa921b11af5f94f9d9ff4e9b27610"
+  },
+  {
+   "path": "reanchor_brief_a_check.py",
+   "sha256": "5966b5a4da44480f8c7fe7c941370c6cf9040741c0fbd4deb0fac6ea1202673a"
+  },
+  {
+   "path": "reanchor_brief_a_launch.sh",
+   "sha256": "c12f392ee209c27ab8b41f1547bd688f997c3b348a345f5e53c44a7a68eeca64",
+   "role": "runner"
+  },
+  {
+   "path": "person_attack_tree_check.py",
+   "sha256": "52911f76d77d4d5f6ac4d6ce613aafdd9fd9478935a1c59bfce45a5c01ca3049"
+  }
+ ]
+}
