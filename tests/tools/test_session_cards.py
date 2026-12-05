@@ -191,10 +191,22 @@ def test_wildcards_are_not_counted_as_files():
     assert _count_scattered_files(globs) == globs
 
 
+_COUNT_ENTRY = re.compile(r"\(\d+ files\)")
+
+
+def _note_without_count_entry(card: str) -> bool:
+    """The count note with no `dir/ (N files)` entry for it to explain. Before
+    TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN this test looked for "(N files", which matched the old note text
+    itself, so it could not fail; it now needs a real count entry."""
+    return COUNT_NOTE in card and not _COUNT_ENTRY.search(card)
+
+
 def test_the_note_appears_only_when_it_pays_for_itself():
-    counted = [r for r in ROSTER.roles if "(N files" not in compose_card(r.role, ROSTER, AUTHORITY, ROOT)
-               and COUNT_NOTE in compose_card(r.role, ROSTER, AUTHORITY, ROOT)]
-    assert counted == []
+    cards = {r.role: compose_card(r.role, ROSTER, AUTHORITY, ROOT) for r in ROSTER.roles}
+    assert [role for role, card in cards.items() if _note_without_count_entry(card)] == []
+    # control: the rule does fail on a card with the note but no count entry
+    assert _note_without_count_entry(f"Owns: a/**, b/x.md ({COUNT_NOTE}).")
+    assert not _note_without_count_entry(f"Owns: a/**, b/ (2 files) ({COUNT_NOTE}).")
     implementer = compose_card("agent-working-implementer", ROSTER, AUTHORITY, ROOT)
     assert "docs/observability/ (2 files)" in implementer and COUNT_NOTE in implementer
     assert _role_line(ROSTER.role("agent-working-implementer"), ROSTER).count(COUNT_NOTE) == 1
