@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
-phase: open
+phase: inprogress
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The arena quest progression test reads 33 evolution points, not 10, after the fight-XP change, and the slow suite reports it unowned
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -59,6 +59,7 @@ None.
 - `tests/arena/test_arena_quests.py:47-68`
 
 ## Assumptions / Open Questions
+- Owner 2026-12-05 (#1045 7436251301 item 1): the expectation becomes the value-free form `100 + kill grant`, read from the tuned values (not a plain number). On main after #1061 the test reads 5 vs `== 10` (executed, lane A). Value-change scope: run the whole test trees before the S10.
 - The window is read from first-parent history between the two tested heads. Which commit moved the value is not traced.
 
 ## Durable state, lifecycle and clocks

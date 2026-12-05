@@ -7,6 +7,8 @@ from src.core.enums import Faction
 from src.core.quests import QuestStatus
 from src.core.state import BuildingState, RegionState
 from src.core.treasury import treasury_key
+from src.progression.combat_xp import kill_xp
+from src.progression.leveling import LevelingService
 
 # EXCH-02 (#536, divergences 2.108-2.112): a quest reward is never minted. It is paid by the treasury of the faction holding the ground of the
 # building the quest was posted at, or recorded as OWED when that treasury is short. The arena posts the quest at a shop standing on neutral ground.
@@ -64,8 +66,12 @@ def test_arena_quest_progression_paid_by_a_funded_treasury():
 
     # Hero should have leveled up, meaning they spent their XP
     assert hero.identity.evolution_level == 2
-    # Current points are what's left after leveling up (110 - 100 = 10)
-    assert hero.identity.evolution_points == 10
+    # Current points are what's left after leveling up: the quest's XP plus the kill grant, minus the XP that level 1 needs. The grant and the threshold
+    # are read through the code's own readers of the tuned values (data/content/progression/progression_settings.yaml), never a literal
+    # (TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE; owner #1045 7436251301, value-free form).
+    kill_grant = kill_xp(start.entities[11], start.entities[12]).amount
+    expected = start.entities[11].strategic.projects["test_hunt"].reward.xp + kill_grant - LevelingService.get_xp_required(1)
+    assert hero.identity.evolution_points == expected
 
 
 @pytest.mark.extra_slow
