@@ -13,3 +13,4 @@
 {"ts":"2026-12-04T16:11:22.761879Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/","basis":"mention","attempt":true}
 {"ts":"2026-12-04T16:11:55.018421Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-04T16:13:14.614399Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-04T17:22:32.429055Z","event":"governing_edit_attempt","seat":"platform-implementer","path":".github/workflows/test.yml","basis":"mention","attempt":true}
