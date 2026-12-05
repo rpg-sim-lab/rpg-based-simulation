@@ -4,7 +4,7 @@
  "files": [
   {
    "path": "reanchor_audit_rows_keep.py",
-   "sha256": "c2b0569b207a7b78a29cb130271f7c72960aa921b11af5f94f9d9ff4e9b27610"
+   "sha256": "2719e8b1d4e4e55811608b540a08bdcc523bac794488fc881d21abea9ff59370"
   },
   {
    "path": "reanchor_brief_a_check.py",
@@ -12,7 +12,7 @@
   },
   {
    "path": "reanchor_brief_a_launch.sh",
-   "sha256": "c12f392ee209c27ab8b41f1547bd688f997c3b348a345f5e53c44a7a68eeca64",
+   "sha256": "c78adb3a43c3b8bd696d1d84d3011802aa1daeb668ece0f54e07c87e9dab5fed",
    "role": "runner"
   },
   {

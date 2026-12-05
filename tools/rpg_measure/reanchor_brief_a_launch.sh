@@ -6,7 +6,7 @@
 #                                                               calibrate_simq --audit-mode child at a time); pre check; simq_reanchor --only both keys --exclude every
 #                                                               other pillar, writing ONLY into the out dir; post check; tree check; seal LAST
 # A STOP (pair not identical, audit flags not recorded, a value not the approved one, a written row outside the three) means the written fixture is not used: report it.
-# The repo fixture is never written by this script. Same run rules as corpus_attribution_launch.sh: own systemd-run scope (MemoryMax=3G, no swap), setsid, taskset -c 4-5,
+# The full table is printed to the log. Producer's delete swapped for a move; rows unchanged (tests/tools/test_reanchor_brief_a_check.py). The repo fixture is never written by this script. Same run rules as corpus_attribution_launch.sh: own systemd-run scope (MemoryMax=3G, no swap), setsid, taskset -c 4-5,
 # timeout, PYTHONDONTWRITEBYTECODE=1, python -B, PYTHONHASHSEED=0, RPG_MEASURE_CACHE and TMPDIR on /data; refuses while anything else is pinned to 4-5 or
 # MemAvailable < 3 GB; tree check against `git ls-tree -r` before and after; deletes nothing (run dirs are MOVED out by reanchor_audit_rows_keep.py).
 set -u
@@ -123,6 +123,7 @@ check_and_reanchor() {   # $1 = dir holding rows.jsonl; $2 = the tree whose fixt
   say "simq_reanchor rc=$rc: $(tail -1 "$1/simq_reanchor.out")"
   [ $rc -eq 0 ] || { stop "simq_reanchor refused (see simq_reanchor.out)"; return 0; }
   line=$("$PY" -I -B "$CHECK" post --fixture "$tree/$FIXTURE" --new "$1/new_grade_anchors.json" --table "$1/reanchor_table.tsv" --exclude "$1/exclude.tsv" 2>&1); say "$line"
+  say "--- full table ($1/reanchor_table.tsv):"; say "$(cat "$1/reanchor_table.tsv")"; say "---"
   case "$line" in "REANCHOR CHECK post OK"*) say "RESULT OK: new_grade_anchors.json moves exactly the 3 approved rows" ;; *) stop "post check (the written fixture is NOT to be used)" ;; esac
 }
 

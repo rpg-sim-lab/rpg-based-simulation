@@ -133,3 +133,32 @@ def test_move_runs_moves_the_named_run_dirs_and_deletes_nothing(tmp_path):
     assert sorted(p.name for p in (tmp_path / "keep").iterdir()) == ["a", "b"]
     assert (tmp_path / "keep" / "a" / "simulation_events.jsonl").exists()
     assert sorted(p.name for p in runs.iterdir()) == ["other"]
+
+
+def _stub_run(base: Path) -> tuple[Path, Path]:
+    """One finished stub run: ``data/runs/<id>/run_manifest.json`` recorded audit_mode, and the calibration out dir with its quality report."""
+    runs, out = base / "data" / "runs", base / "out"
+    (runs / "run_x").mkdir(parents=True)
+    (runs / "run_x" / "run_manifest.json").write_text(json.dumps({"audit_mode": True, "signals_zeroed": True}), encoding="utf-8")
+    (runs / "run_x" / "simulation_events.jsonl").write_text("{}\n", encoding="utf-8")
+    out.mkdir()
+    report = {"pillars": {"NARRATIVE": {"grade": "A", "normalized_score": 1.4314720812182742, "raw_score": 282.0, "event_count": 9}}, "overall_grade": "A", "overall_score": 1.0}
+    (out / "quality_report.json").write_text(json.dumps(report), encoding="utf-8")
+    return runs, out
+
+
+def test_rows_are_byte_equal_with_and_without_the_move_swap(tmp_path, monkeypatch):
+    """The producer's own collect_row, once with its committed delete and once with the kit's move: the same row bytes; the delete removes, the move keeps."""
+    from tools.test_architecture import simq_audit_rows  # noqa: PLC0415 -- imported here so monkeypatch restores the module after the swap
+
+    stdout = "JSONL at: data/runs/run_x\n"
+    runs_a, out_a = _stub_run(tmp_path / "a")
+    row_a = simq_audit_rows.collect_row("k", 1, 0, stdout, 1.0, out_a, runs_dir=runs_a, proof_dir=tmp_path / "a" / "proof")
+    runs_b, out_b = _stub_run(tmp_path / "b")
+    monkeypatch.setattr(simq_audit_rows, "delete_data_run_paths", simq_audit_rows.delete_data_run_paths)
+    keep.install_move(simq_audit_rows, tmp_path / "keep")
+    row_b = simq_audit_rows.collect_row("k", 1, 0, stdout, 1.0, out_b, runs_dir=runs_b, proof_dir=tmp_path / "b" / "proof")
+    assert json.dumps(row_a).encode() == json.dumps(row_b).encode()
+    assert row_a["audit_mode"] is True and row_a["pillars"]["NARRATIVE"]["norm"] == 1.4314720812182742
+    assert not (runs_a / "run_x").exists()
+    assert not (runs_b / "run_x").exists() and (tmp_path / "keep" / "run_x" / "simulation_events.jsonl").exists()

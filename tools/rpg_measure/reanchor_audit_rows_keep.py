@@ -13,7 +13,7 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Iterable
 
 
 def move_runs(keep: Path, run_ids: Iterable[str], runs_dir: Path = Path("data/runs"), proof_dir: Path = Path("reports/release_proof")) -> None:
@@ -26,6 +26,13 @@ def move_runs(keep: Path, run_ids: Iterable[str], runs_dir: Path = Path("data/ru
             shutil.move(str(source), str(keep / run_id))
 
 
+def install_move(producer: Any, keep: Path) -> None:
+    """Swap the producer module's ``delete_data_run_paths`` for :func:`move_runs` into ``keep`` (in memory; the rows it builds are unchanged)."""
+    def move(run_ids: Iterable[str], runs_dir: Path = Path("data/runs"), proof_dir: Path = Path("reports/release_proof")) -> None:
+        move_runs(keep, run_ids, runs_dir, proof_dir)
+    producer.delete_data_run_paths = move
+
+
 def main(argv: list[str]) -> int:
     """The tree's simq_audit_rows.main with run dirs moved out instead of deleted; returns its exit code."""
     tree = os.getcwd()
@@ -36,7 +43,7 @@ def main(argv: list[str]) -> int:
     if not os.path.abspath(simq_audit_rows.__file__).startswith(tree + os.sep):
         print(f"REANCHOR ROWS VOID: producer not from the tree ({simq_audit_rows.__file__})")
         return 1
-    simq_audit_rows.delete_data_run_paths = lambda run_ids, runs_dir=Path("data/runs"), proof_dir=Path("reports/release_proof"): move_runs(keep / "engine_runs", run_ids, runs_dir, proof_dir)
+    install_move(simq_audit_rows, keep / "engine_runs")
     rc = simq_audit_rows.main(argv)
     leftover = Path(tree) / "data" / "runs"
     if leftover.is_dir():
