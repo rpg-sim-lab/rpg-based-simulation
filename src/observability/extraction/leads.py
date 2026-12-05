@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 from src.core.strategic import LeadState
-from src.observability.divergence_episode import DivergenceEpisodes
+from src.observability.divergence_episode import (
+    NON_SURVIVAL_PROJECT_KINDS,
+    DivergenceEpisodes,
+    against_top_danger,
+)
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -17,8 +21,7 @@ CERTAINTY_FLOAT: dict[str, float] = {
 # Ticks without certainty change before a lead is considered stale (belief_stale)
 BELIEF_STALE_TICKS = 50
 
-# Project kinds inconsistent with a high-urgency DANGER concern (decision_divergence_detected)
-NON_SURVIVAL_PROJECT_KINDS = frozenset(("harvesting", "exploration", "social", "crafting"))
+__all__ = ["BELIEF_STALE_TICKS", "CERTAINTY_FLOAT", "NON_SURVIVAL_PROJECT_KINDS", "lead_events"]
 
 
 def _certainty_changed_events(ctx: ExtractContext, eid: int, entity: Any, lid: Any, leads: tuple[Any, Any]) -> list[SimulationEvent]:
@@ -158,31 +161,16 @@ def _belief_divergence_events(ctx: ExtractContext, eid: int, entity: Any) -> lis
 
 
 def _danger_divergence_events(ctx: ExtractContext, eid: int, entity: Any) -> list[SimulationEvent]:
-    """decision_divergence_detected."""
-    tick = ctx.tick
-    events: list[SimulationEvent] = []
-    _curr_proj_id = entity.strategic.current_project_id
-    # decision_divergence_detected (COGNITION): active project kind inconsistent with
-    # top-urgency concern — e.g., harvesting while DANGER concern is critical
-    _concerns = getattr(entity.strategic, "concerns", None) or {}
-    if _curr_proj_id and _concerns:
-        _top_concern = max(_concerns.values(), key=lambda c: getattr(c, "urgency", 0.0), default=None)
-        _top_urgency = getattr(_top_concern, "urgency", 0.0)
-        _top_kind = getattr(getattr(_top_concern, "kind", None), "value",
-                            str(getattr(_top_concern, "kind", ""))) if _top_concern else ""
-        if _top_urgency > 0.7 and _top_kind == "danger":
-            _curr_proj2 = entity.strategic.projects.get(_curr_proj_id)
-            _pk2 = getattr(getattr(_curr_proj2, "kind", None), "value",
-                           str(getattr(_curr_proj2, "kind", ""))) if _curr_proj2 else ""
-            if _pk2 in NON_SURVIVAL_PROJECT_KINDS:
-                events.append(SimulationEvent(
-                    event_type="decision_divergence_detected", event_category="strategy",
-                    tick=tick, entity_id=eid, severity="INFO",
-                    source_system="event_extractor", message="",
-                    payload={"project_kind": _pk2, "concern_kind": _top_kind,
-                             "concern_urgency": round(_top_urgency, 4)},
-                ))
-    return events
+    """decision_divergence_detected: the entity keeps a non-survival project while its top concern is a DANGER above 0.7; once per episode."""
+    against = against_top_danger(entity.strategic.current_project_id, entity.strategic.projects, getattr(entity.strategic, "concerns", None) or {})
+    if not DivergenceEpisodes.against_danger_started(eid, against is not None):
+        return []
+    return [SimulationEvent(
+        event_type="decision_divergence_detected", event_category="strategy",
+        tick=ctx.tick, entity_id=eid, severity="INFO",
+        source_system="event_extractor", message="",
+        payload=against,
+    )]
 
 
 def lead_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:

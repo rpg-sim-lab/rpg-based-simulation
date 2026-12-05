@@ -11316,6 +11316,17 @@
   - agent-working/stored_artifacts/TCK-20261117-THE-LABEL-READERS-READ-OCCUPATION-NOT-KIND/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK.md
+  ticket_id: TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK
+  title: The SimQ COGNITION scorer counts decision_divergence_detected once per tick,
+    so one stale cause reads as an S or A grade
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING.md
   ticket_id: TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING
   title: A subject blocked by an obstacle longer than one step has no memory of its
@@ -11507,17 +11518,6 @@
   date: '2026-11-17'
   related_code_areas:
   - src/core/species.py, src/world/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK.md
-  ticket_id: TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK
-  title: The SimQ COGNITION scorer counts decision_divergence_detected once per tick,
-    so one stale cause reads as an S or A grade
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas: []
   artifact_files: []
   tags: []
 - type: ticket

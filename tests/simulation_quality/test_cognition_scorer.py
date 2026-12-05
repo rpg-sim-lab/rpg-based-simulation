@@ -96,11 +96,13 @@ class TestSelfModelUpdated:
 
 
 class TestDecisionDivergence:
-    def test_subjective_divergence(self, scorer: CognitionScorer, scoring_weights: ScoringWeights) -> None:
+    def test_acting_against_the_top_danger_is_a_warning_not_a_divergence_reward(self, scorer: CognitionScorer, scoring_weights: ScoringWeights) -> None:
         rec = scorer.score(_env("decision_divergence_detected", payload={}), _ctx())
         assert rec is not None
-        assert rec.delta == scoring_weights.for_pillar("COGNITION")["subjective_divergence"]
-        assert "subjective_divergence" in rec.tags
+        assert rec.delta == scoring_weights.for_pillar("COGNITION")["acted_against_top_danger"]
+        assert rec.delta < 0
+        assert rec.tags == ("acted_against_top_danger",)
+        assert "subjective_divergence" not in rec.tags
 
     def test_omniscience_collapse(self, scorer: CognitionScorer, scoring_weights: ScoringWeights) -> None:
         rec = scorer.score(_env("decision_divergence_detected", payload={"is_collapse": True}), _ctx())
