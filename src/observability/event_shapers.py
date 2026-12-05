@@ -915,7 +915,8 @@ class StrategyShaper:
                 current_concerns.pop(cid, None)
 
             against = against_top_danger(curr_proj_id, current_projects, current_concerns)
-            if DivergenceEpisodes.against_danger_started(eid, against is not None):
+            started = DivergenceEpisodes.against_danger_started(eid, against is not None)  # runs on every tick: a None ends the episode
+            if started and against is not None:  # started implies against is not None; the None test narrows the type
                 events.append(SimulationEvent(
                     event_type="decision_divergence_detected", event_category="strategy",
                     tick=tick, entity_id=eid, severity="INFO",

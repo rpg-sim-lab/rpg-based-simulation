@@ -163,7 +163,8 @@ def _belief_divergence_events(ctx: ExtractContext, eid: int, entity: Any) -> lis
 def _danger_divergence_events(ctx: ExtractContext, eid: int, entity: Any) -> list[SimulationEvent]:
     """decision_divergence_detected: the entity keeps a non-survival project while its top concern is a DANGER above 0.7; once per episode."""
     against = against_top_danger(entity.strategic.current_project_id, entity.strategic.projects, getattr(entity.strategic, "concerns", None) or {})
-    if not DivergenceEpisodes.against_danger_started(eid, against is not None):
+    started = DivergenceEpisodes.against_danger_started(eid, against is not None)  # runs on every tick: a None ends the episode
+    if not started or against is None:  # started implies against is not None; the None test narrows the type
         return []
     return [SimulationEvent(
         event_type="decision_divergence_detected", event_category="strategy",
