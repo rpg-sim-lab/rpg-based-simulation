@@ -68,6 +68,17 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 - Binding M1 rule: species reads via species_of(), label reads via occupation_of(); never read `kind`.
 
 ## Test Summary
+- Local set at c6fb5ff10 (owner yes #1045 7440331693): tests/unit/observability, tests/simulation_quality, tests/unit/engine, architecture/docs/integrity/static/refactor all pass; tests/tools in pieces 6654 collected = 6654 results, 6 failures read against main (4 knowledge_search host-known, registry drift from the then-uncommitted ticket move, one load-timing hook test that passes 3/3 on main and on the branch); code-health OK; import contracts 17 kept 0 broken.
+- Cognition re-run, GO #1045 7440503088, one launch from kit 760830fe4 (2026-12-05 22:32-22:37), sealed `/data/vboxuser/cognition-rerun/out/SHA256SUMS` sha256 67cbca66e52b0de4c69b77e23b1f8be559946d0121ae9210e2c0f7dcb5509582, STATUS OK: preflight 0 FAIL of 40 checks, 6 arms rc=0 with both controls PASS, both trees EQUAL at the end. Each arm called its tree's own test; every anchor is `no-data` (below_min_events) at both shas, so all six FAIL with "pillar gained data". Only COGNITION differs between the arms of a test, and only the decision_divergence_detected count moves (77->3, 77->3, 100->2); every other pillar is equal. The fix moves the three cells from A to C; all stay at or above min_events 3. No anchor proposed here: the anchors are rpg-planner's ruling.
+
+| test | arm | verdict | COGNITION (min_events 3) | decision_divergence_detected | acted_against_top_danger | subjective_divergence |
+|---|---|---|---|---|---|---|
+| simq_routing_test s42 500t | before 19043cc2b | FAIL | scored: A, 77 events, raw 385, norm 1.2184 | 77 | 0 | 77 |
+| simq_routing_test s42 500t | after c6fb5ff10 | FAIL | scored: C, 3 events, raw -6, norm -0.0203 | 3 | 3 | 0 |
+| simq_routing_test s42 1000t | before | FAIL | scored: A, 77 events, raw 385, norm 1.2184 | 77 | 0 | 77 |
+| simq_routing_test s42 1000t | after | FAIL | scored: C, 3 events, raw -6, norm -0.0203 | 3 | 3 | 0 |
+| urban_political s123 500t | before | FAIL | scored: A, 103 events, raw 504, norm 1.7622 | 100 | 0 | 100 |
+| urban_political s123 500t | after | FAIL | scored: C, 5 events, raw 0, norm 0.0 | 2 | 2 | 0 |
 
 ## Files Changed
 
