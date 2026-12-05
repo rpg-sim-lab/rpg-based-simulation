@@ -195,8 +195,8 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
         # (owner #1045 7410894649 B5 (ii), exemption #1045 7411265419); any other exemption is its own owner ask.
         # unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
         # (owner #1045 7436251301 item 5, exemption #1045 7436468808 Q1).
-        # simq_routing_test_seed42_1000t_cognition exempt: owned broken under TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK
-        # (owner #1045 7436251301 item 3, exemption #1045 7436468808 Q1).
+        # simq_routing_test_seed42_1000t_cognition exempt: owned broken under TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS
+        # (owner #1045 7436251301 item 3, exemption #1045 7436468808 Q1, owner moved #1045 7441663650).
     ],
 )
 def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor(anchor):
@@ -244,12 +244,12 @@ def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_i
     entry = srr.owner_of(test_id, known)
     assert entry is not None and entry["match"] == test_id and entry["kind"] == "broken"
     assert entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and str(entry["expires_on"]) == "2026-12-31"  # #1045 7436473131
-    # the other two former catch-all keys read re-anchored COGNITION rows; they are owned broken under the scorer-defect ticket, not the
-    # held-row ticket (#1045 7436251301 item 3, pin #1045 7436468808 Q2)
+    # the other two former catch-all keys read re-anchored COGNITION rows; they are owned broken under the concern-lifecycle ticket, not the
+    # held-row ticket (#1045 7436251301 item 3, pin #1045 7436468808 Q2; owner moved #1045 7441663650)
     for other in ("simq_routing_test_seed42_500t", "simq_routing_test_seed42_1000t"):
         other_entry = srr.owner_of(f"{CORPUS}{other}_cognition_grade_stability", known)
         assert other_entry is not None and other_entry["kind"] == "broken"
-        assert other_entry["ticket"] == "TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK"
+        assert other_entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS"
 
 
 def test_real_file_no_longer_owns_the_arena_tests_whose_gold_assertions_were_fixed():
