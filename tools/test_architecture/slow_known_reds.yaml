@@ -128,3 +128,17 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "owner answer #1045 7436251301 item 5: kept as a known entry under the anchor-reds bisect ticket (ECONOMY), dated with item 2 (7436468808 Q3); first reported unowned in TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED"
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed42_200t_social_grade_stability"
+    ticket: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
+    owner: rpg-planner
+    added_on: "2026-12-04"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "owner answer #1045 7417469589 item 3: a road-moved score from the caravan road fix, owned as a known red until re-measured; SOCIAL main 38.975, branch 29.285, anchor 37.305 (S9 #1045 7416705302); the change is caravan PR #1068 (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION)"
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_living_world_seed123_200t_combat_narrative_grade_stability"
+    ticket: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
+    owner: rpg-planner
+    added_on: "2026-12-04"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "owner answer #1045 7417469589 item 3: road-moved scores from the caravan road fix, owned as a known red until re-measured; COMBAT main 0.2589, branch 0.2866, anchor 0.2308; NARRATIVE main 2.051, branch 2.250, anchor 1.865 (S9 #1045 7416705302); the change is caravan PR #1068 (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION)"
