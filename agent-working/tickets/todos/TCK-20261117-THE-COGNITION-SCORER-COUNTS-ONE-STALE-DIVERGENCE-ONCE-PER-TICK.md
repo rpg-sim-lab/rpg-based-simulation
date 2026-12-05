@@ -61,6 +61,7 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 - as named in the Request Summary
 
 ## Assumptions / Open Questions
+- 2026-12-05: ownership moves to rpg-planner-ubuntu (owner #1045 7438036341; brief #1045 7438053644). urban_political s123 500t COGNITION has the same gained-data cause with a different regression window (from 11-30, #1024..#1035); it is covered by owner 7436251301 item 3 and goes under this ticket. The unowned-red tickets TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-/1000T-COGNITION-GRADE-UNOWNED and TCK-20261202-SLOW-URBAN-POLITICAL-SEED123-500T-COGNITION-GRADE-UNOWNED close into this one.
 - Known-red entries (testing-planner, checked against main 19043cc2b, 2026-12-05): no shadowing. UP123's EXIT-CODE-2 entry matches only its 1000t social_economy id, and the three COGNITION ids resolve to nothing today. Two pins assert that simq_routing_test s42 COGNITION stays unowned (the 11-23 no-owner pin and test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id). Exempting them is a separate owner ask, which testing-planner sends via the lead.
 - Line numbers are from the M1 Phase 1 branches on 2026-11-17; re-check before acting.
 
