@@ -19,7 +19,7 @@ import sys
 from typing import Optional
 
 GRADES = ["F", "D", "C", "B", "A", "S"]
-TEST_PILLARS = {"GF123": ("COMBAT", "NARRATIVE"), "FE42": ("NARRATIVE",)}
+TEST_PILLARS = {"GF123": ("COMBAT", "NARRATIVE"), "FE42": ("NARRATIVE",), "FE123": ("COMBAT", "PROGRESSION", "NARRATIVE")}
 ARMS = (("main1", "19043cc2b run 1"), ("main2", "19043cc2b run 2"), ("base", "2df2a59a6 (last green)"), ("mid", "346c2dc78 (#955)"),
         ("red", "c505357b3 (first red, #963)"))
 COMPARED = ("raw_score", "event_count", "normalized_score", "grade", "status", "last_event_tick", "tick")
@@ -193,10 +193,35 @@ def test_section(test: str, out_dir: str) -> list[str]:
     return lines + ["", "Every pillar per arm (the test's own pillars in bold):", ""] + arm_table(test, docs) + [""]
 
 
+def single_section(test: str, out_dir: str, tree_label: str) -> list[str]:
+    """One test run once on one tree: its verdict, and every pillar against THAT tree's own fixture anchor (the test's own pillars in bold)."""
+    doc = load(os.path.join(out_dir, f"{test}_tree", "corpus_tally.json"))
+    lines = [f"## {test} at {tree_label}", ""]
+    if doc is None or doc.get("positive_control") != "PASS":
+        return lines + [f"- SINGLE {test} MISSING: the arm is missing or VOID", ""]
+    detail = " ".join(str(doc.get("verdict_detail") or "").split())
+    lines.append(f"- SINGLE {test} {doc['verdict']}" + (f": {detail[:400]}" if detail else ""))
+    for pillar in TEST_PILLARS[test]:
+        live, own = pillars(doc).get(pillar, {}), (doc.get("anchors") or {}).get(pillar)
+        lines.append(f"- PILLAR {test} {pillar} live {_num(live.get('normalized_score'))} {live.get('grade')} vs own anchor {_anc(own)}: fits {_yn(fits(live, own))}")
+    mismatch = rule_check(doc)
+    if mismatch:
+        lines.append(f"- {mismatch}")
+    lines += [f"- event digest {str(doc.get('event_digest'))[:16]}; elapsed {doc.get('elapsed_s')} s; one fresh process (no determinism pair in this read)", "",
+              "| pillar | live score | live grade | own anchor | fits own |", "|---|---|---|---|---|"]
+    for pillar, live in sorted(pillars(doc).items()):
+        mark = "**" if pillar in TEST_PILLARS[test] else ""
+        own = (doc.get("anchors") or {}).get(pillar)
+        lines.append(f"| {mark}{pillar}{mark} | {_num(live.get('normalized_score'))} | {live.get('grade')} | {_anc(own)} | {_yn(fits(live, own))} |")
+    return lines + [""]
+
+
 def main(argv: list[str]) -> int:
     """Gate or report; exit 0 always."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=("gate0", "gate1", "report"))
+    ap.add_argument("mode", choices=("gate0", "gate1", "report", "single"))
+    ap.add_argument("--tree", default="the tree")
+    ap.add_argument("--tests", default="FE42,GF123,FE123")
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--out", default=None)
     args = ap.parse_args(argv)
@@ -205,6 +230,14 @@ def main(argv: list[str]) -> int:
         test = (a or b or {}).get("test", "?")
         outcome, detail = (gate0 if args.mode == "gate0" else gate1)(a, b)
         print(f"{args.mode.upper()} {test} {outcome}" + (f": {'; '.join(detail)}" if detail else ""))
+        return 0
+    if args.mode == "single":
+        body = [line for t in args.tests.split(",") for line in single_section(t, args.paths[0], args.tree)]
+        text = "\n".join([f"# One-tree read at {args.tree} (Scope B)", ""] + body) + "\n"
+        if args.out:
+            with open(args.out, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        sys.stdout.write(text)
         return 0
     text = "\n".join(["# GF123 / FE42 attribution (Scope B)", ""] + test_section("GF123", args.paths[0]) + test_section("FE42", args.paths[0])) + "\n"
     if args.out:

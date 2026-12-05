@@ -123,3 +123,25 @@ def test_the_first_differing_path_walks_dicts_and_lists_in_sorted_key_order() ->
     assert summary.first_path({"a": 1}, {"a": 1, "z": 0}) == "z"
     assert summary.first_path([1, 2], [1]) == "[len 2 vs 1]"
     assert summary.first_path({"a": 1}, {"a": 1}) is None
+
+
+def test_the_one_tree_read_judges_each_test_pillar_against_that_tree_own_anchor(tmp_path: Path) -> None:
+    fe42 = dict(_arm("FE42", "FAIL", score=1.59, anchor=("S", 2.2778)), verdict_detail="NARRATIVE: mean_score=1.5900 outside tolerance")
+    fe123 = dict(_arm("FE123", "PASS"), anchors={"COMBAT": {"grade": "A", "score": 1.0}, "PROGRESSION": {"grade": "A", "score": 1.0},
+                                                   "NARRATIVE": {"grade": "A", "score": 1.0}})
+    fe123["reports"][0]["pillars"]["PROGRESSION"] = dict(fe123["reports"][0]["pillars"]["NARRATIVE"])
+    for doc in (fe42, fe123):
+        (tmp_path / f"{doc['test']}_tree").mkdir()
+        (tmp_path / f"{doc['test']}_tree" / "corpus_tally.json").write_text(json.dumps(doc))
+    lines = summary.single_section("FE42", str(tmp_path), "fbc9e2f0e")
+    assert "- SINGLE FE42 FAIL: NARRATIVE: mean_score=1.5900 outside tolerance" in lines
+    assert "- PILLAR FE42 NARRATIVE live 1.590000 A vs own anchor S 2.277800: fits NO" in lines
+    assert not any("RULE MISMATCH" in line for line in lines)
+    assert [line for line in summary.single_section("FE123", str(tmp_path), "t") if line.startswith("- PILLAR")] == [
+        f"- PILLAR FE123 {p} live 1.000000 A vs own anchor A 1.000000: fits yes" for p in ("COMBAT", "PROGRESSION", "NARRATIVE")]
+    assert summary.single_section("GF123", str(tmp_path), "t")[2] == "- SINGLE GF123 MISSING: the arm is missing or VOID"
+
+
+def test_the_spy_knows_the_three_corpus_tests_by_their_own_function_names() -> None:
+    assert spy.TESTS["FE123"] == ("test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_extended_seed123_200t")
+    assert set(spy.TESTS) == set(summary.TEST_PILLARS) == {"GF123", "FE42", "FE123"}

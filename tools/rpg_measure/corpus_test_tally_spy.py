@@ -7,7 +7,7 @@ its body, at call time) wraps ``get_quality_report`` on the hub instance it retu
 
 Usage (cwd = the frozen tree, PYTHONPATH = the tree)::
 
-    PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 python -B corpus_test_tally_spy.py <GF123|FE42> <out.json>
+    PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 python -B corpus_test_tally_spy.py <GF123|FE42|FE123> <out.json>
 
 Prints ``CORPUS TALLY OK <test> <PASS|FAIL>`` when the positive control holds (one report per trial; every scored pillar's normalized_score == raw_score / D
 with D as QualityReportBuilder.build computes it; code from the tree; the tree unchanged), else ``CORPUS TALLY VOID: <why>`` and exit 1. The engine's
@@ -28,6 +28,7 @@ from typing import Any, Callable
 TESTS = {
     "GF123": ("test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability", "generated_frontier_3_42_seed123_200t"),
     "FE42": ("test_frontier_extended_seed42_200t_narrative_grade_stability", "frontier_extended_seed42_200t"),
+    "FE123": ("test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_extended_seed123_200t"),
 }
 FIXTURE = os.path.join("tests", "simulation_quality", "fixtures", "grade_anchors.json")
 DROPPED = ("event_id", "run_id")  # fresh per process, so not part of the stream's content

@@ -69,3 +69,9 @@ The report, per test, as the brief asks, with every number labelled executed or 
 - `selftest` mode (no simulation, stub arm outputs in a temp dir) shows the gate path. Scenario 1 (GF123 flaky, FE42 normal): GF123 stops after GATE0, FE42 runs all five arms. Scenario 2 (GF123 window wrong, FE42 flaky): GF123 stops after GATE1, FE42 after GATE0. Scenario 3 (both normal): both run all five arms, FIRST-BAD named. Every outcome is a labelled GATE line in the log and the report; the launcher exits 0.
 - The band/tolerance rule the summary applies to a non-own anchor must reproduce each arm's own verdict on its own anchor; otherwise "RULE MISMATCH" is printed.
 - Lead reads the plan and the kit from a pushed sha (S2) before each GO.
+
+## READ 1 (rpg-planner's choice, relayed 2026-12-05): one tree, fbc9e2f0e
+
+- Tree fbc9e2f0ede37e8164ea948bf3580c1199cbe789: PR #955's branch commit that wrote the three anchors (not on main; in the shared object store). Scoring code, calibrate_simq, the compare helpers and test_corpus_diversity.py equal 2df2a59a6's there (git diff empty); only the fixture differs.
+- Launcher mode `tree <GO>`: root r2, one fresh archive, FE42 then GF123 then FE123 (`test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability`, present at that tree), ONE process each, no gates (no determinism pair). The summary's `single` mode reads each test's pillars against THAT tree's own fixture anchor and writes `tree_read.md`.
+- Decision after the read, per the planner: FE42 about 2.28 means the cause lies in fbc9e2f0e..346c2dc78; an arm list (src/data/config commits only) is proposed before any further run. Otherwise report and stop (no suite-order read).
