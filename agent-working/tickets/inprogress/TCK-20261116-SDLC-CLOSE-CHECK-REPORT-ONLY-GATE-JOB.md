@@ -153,6 +153,7 @@ Revert the PR: the job and condition set go away. No state, ruleset or required 
   - D1: the re-sync walk flagged the first earlier run that had the lane, even when that run had itself skipped it (a PR re-synced twice). It now steps over skipped and cancelled runs; only `failure` flags; still at most 10 runs.
   - D2: the re-sync walk ran before the path skip, so a path-filtered lane that was not affected was walked. Order is now: no affected path, covered by perf, re-sync walk (only for a lane that would have run), event-limited.
   - Run-1 outputs are kept as replay_report_draft_run1.md / replay_lines_run1.jsonl under /mnt/data2/tmp-u24/gate_job_replay/ for the before and after.
+- Known choice (planner, 2026-12-05): the re-sync walk steps over an earlier `timed_out` conclusion like `skipped`, though it is closer to a failure. Replay run 2 (kit 83bf21958) shows no `timed_out` in any lane flag or detail; the walk does not store the conclusions it steps over, so this is "none flagged", not "none stepped over".
 
 ## Test Summary
 (to be filled by the implementer)
