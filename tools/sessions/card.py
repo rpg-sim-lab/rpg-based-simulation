@@ -125,7 +125,7 @@ def _group_glob_items(globs: list[str] | tuple[str, ...], pattern: re.Pattern[st
     return out
 
 
-COUNT_NOTE = "N files: a count; exact list via `route`"
+COUNT_NOTE = "counts; see `route`"
 _COUNT_ITEM = re.compile(r"^.+/ \(\d+ files\)$")
 
 
@@ -183,6 +183,54 @@ def _compact_globs(globs: list[str] | tuple[str, ...], count_scattered: bool = F
     return by_first if len(by_first) < len(by_parent) else by_parent
 
 
+_TREE = re.compile(r"^(?P<path>[^{},*\s]+)/\*\*$")
+_SEG_TREE = re.compile(r"^(?P<seg>[^/{},*\s]+)/(?P<rest>.+)/\*\*$")
+
+
+def _split_top(text: str) -> list[str]:
+    """Split a compacted glob list on the commas between entries, never on a comma inside braces."""
+    out, depth, cur = [], 0, ""
+    for ch in text:
+        depth += ch == "{"
+        depth -= ch == "}"
+        if ch == "," and depth == 0:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    return [*out, cur.strip()] if cur.strip() else out
+
+
+def _fold_card_globs(text: str) -> str:
+    """Card-only compaction (TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN), applied after `_compact_globs`, dropping
+    no glob: entries that share a first segment and include a brace group nest under it
+    (`docs/{a,b}/**, docs/plans/{c}/**` -> `docs/{a,b,plans/{c}}/**`); then whole trees without braces fold into one
+    entry (`src/**, tests/**` -> `{src,tests}/**`). Each step is kept only when it is shorter."""
+    items = _split_top(text)
+    by_seg: dict[str, list[int]] = {}
+    for i, item in enumerate(items):
+        m = _SEG_TREE.match(item)
+        if m and "{" in item:
+            by_seg.setdefault(m.group("seg"), []).append(i)
+    for seg, idxs in by_seg.items():
+        same = [i for i, it in enumerate(items) if (m := _SEG_TREE.match(it)) and m.group("seg") == seg]
+        if len(same) < 2:
+            continue
+        inner = []
+        for i in same:
+            rest = _SEG_TREE.match(items[i]).group("rest")
+            inner.append(rest[1:-1] if rest.startswith("{") and rest.endswith("}") and rest.count("{") == 1 else rest)
+        nested = f"{seg}/{{{','.join(inner)}}}/**"
+        if len(nested) < len(", ".join(items[i] for i in same)):
+            items = [nested if i == same[0] else it for i, it in enumerate(items) if i == same[0] or i not in same]
+    trees = [i for i, it in enumerate(items) if _TREE.match(it)]
+    if len(trees) > 1:
+        folded = "{" + ",".join(_TREE.match(items[i]).group("path") for i in trees) + "}/**"
+        if len(folded) < len(", ".join(items[i] for i in trees)):
+            items = [folded if i == trees[0] else it for i, it in enumerate(items) if i == trees[0] or i not in trees]
+    return ", ".join(items)
+
+
 def _routes_text(role: Role) -> str:
     """Routes grouped by target role, so a target is named once."""
     by_target: dict[str, list[str]] = {}
@@ -190,13 +238,13 @@ def _routes_text(role: Role) -> str:
         by_target.setdefault(target, []).append(glob)
     if not by_target:
         return ""
-    return "Route elsewhere: " + "; ".join(f"{_compact_globs(globs)} -> {t}" for t, globs in by_target.items()) + "."
+    return "Routes: " + "; ".join(f"{_fold_card_globs(_compact_globs(globs))} -> {t}" for t, globs in by_target.items()) + "."
 
 
 def _role_line(role: Role, roster: Roster) -> str:
     seat = "" if role.seat_status == "staffed" else f" (unstaffed, held by {role.interim_holder})"
-    owns = _compact_globs(role.owns)
-    counted = _compact_globs(role.owns, count_scattered=True)
+    owns = _fold_card_globs(_compact_globs(role.owns))
+    counted = _fold_card_globs(_compact_globs(role.owns, count_scattered=True))
     if has_count_entry(counted) and len(counted) + len(COUNT_NOTE) + 4 < len(owns):  # the note must pay for itself
         owns = f"{counted} ({COUNT_NOTE})"
     parts = [
@@ -239,4 +287,4 @@ def compose_card(role_id: str, roster: Roster, authority: Authority, root: Path 
     if role.card_note:
         parts.append(role.card_note)
     parts.append(_authority_line(role, authority))
-    return "\n\n".join(parts)
+    return "\n".join(parts)  # one newline between sections: the card is read as raw text (budget, TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN)

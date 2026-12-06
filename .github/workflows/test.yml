@@ -1223,3 +1223,53 @@ jobs:
           sarif_file: reports/code_health/code-health.sarif
           category: code-health
         continue-on-error: true
+
+  # ── Post-close check (report-only) ───────────────────────────────────────
+  # TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB: runs after every other job and writes the post-close
+  # conditions, both test-scope floors, the architecture-verdict line and OD-12 to the step summary. Report-only:
+  # findings never fail it (it exits non-zero only when the check itself crashes). Required by owner practice
+  # while M1 is deferred, never by branch protection. Its code and path list come from the PR itself (§28a
+  # residual). needs: all 21 other jobs, exclusion list empty (the drift test in test_post_close_check.py).
+  close-check:
+    name: "Post-close check (report-only)"
+    runs-on: ubuntu-latest
+    needs: [unit-core-world, unit-gameplay, unit-infra, integration, tools-a-e, tools-f-z, api-cli-engine,
+            agent-orchestration, simulation-quality, arch-docs, frontend, docker-build, changed-files, resync-gate,
+            perf-cert-arena, scenario-lane, migration-lanes, typecheck, simq-grade-drift, code-health,
+            code-health-sarif]
+    if: always()
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    steps:
+      # always() keeps a superseded run alive in a cancel-in-progress group; this step alone runs on cancel,
+      # before checkout and uv sync, so a re-push waits seconds, not minutes.
+      - name: Cancelled run
+        if: cancelled()
+        run: 'echo "run cancelled: nothing checked"'
+      - name: Other events
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: echo "nothing checked on $EVENT_NAME"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+      - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: uv sync --locked --no-install-project --no-group lint
+      - name: Post-close check
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m tools.gate_checks.post_close_check ci

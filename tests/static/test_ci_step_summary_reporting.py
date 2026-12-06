@@ -443,6 +443,13 @@ def test_no_cross_job_aggregate_step_or_job_added() -> None:
         "code-health-sarif",
         # TCK-20261005-CI-SKIP-HEAVY-JOBS-ON-REGISTRY-ONLY-RESYNC: the re-sync skip gate (no pytest).
         "resync-gate",
+        # TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB (owner: the job, #1045 7439011294 item 2; this exemption,
+        # #1045 7439377010): the report-only
+        # post-close check (no pytest). It is a cross-job aggregate by design: it reads the other jobs' results and
+        # writes its own step summary. It adds nothing to the fast-lane reporting this test pins (no step in any
+        # _FASTLANE_JOBS job, no JUnit file, no base-branch collection), so the scope note in the message below
+        # still holds for that reporting.
+        "close-check",
     }
     assert set(_jobs().keys()) == expected_job_names, (
         "job set changed -- a new CI job must be added to this expected set deliberately (no cross-job "
