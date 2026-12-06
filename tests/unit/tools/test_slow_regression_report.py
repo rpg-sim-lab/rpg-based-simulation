@@ -190,13 +190,14 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
     "anchor",
     [
         "frontier_marches_seed42_200t_narrative",
-        "frontier_extended_seed42_200t_narrative",
+        # frontier_extended_seed42_200t_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
+        # (owner #1045 7441616188 Q1, exemption Q2 (b)).
         # urban_political_seed42_1000t_social exempt: owned broken under TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
         # (owner #1045 7410894649 B5 (ii), exemption #1045 7411265419); any other exemption is its own owner ask.
         # unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
         # (owner #1045 7436251301 item 5, exemption #1045 7436468808 Q1).
-        # simq_routing_test_seed42_1000t_cognition exempt: owned broken under TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK
-        # (owner #1045 7436251301 item 3, exemption #1045 7436468808 Q1).
+        # simq_routing_test_seed42_1000t_cognition exempt: owned broken under TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS
+        # (owner #1045 7436251301 item 3, exemption #1045 7436468808 Q1, owner moved #1045 7441663650).
     ],
 )
 def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor(anchor):
@@ -208,20 +209,21 @@ def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanch
     assert owner is None or owner["kind"] == "flaky"
 
 
-FLAKY_CORPUS_GUARDS = (
-    "urban_political_seed123_1000t_social_economy",
-    "generated_frontier_3_42_seed123_200t_combat_narrative",
-    "frontier_extended_seed42_200t_narrative",
-    "frontier_extended_seed123_200t_combat_progression_narrative",
+CORPUS_GUARDS_RE_OWNED_AS_BROKEN = (
+    ("urban_political_seed123_1000t_social_economy", "TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED"),
+    ("generated_frontier_3_42_seed123_200t_combat_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
+    ("frontier_extended_seed42_200t_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
+    ("frontier_extended_seed123_200t_combat_progression_narrative", "TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK"),
 )
 
 
-@pytest.mark.parametrize("guard", FLAKY_CORPUS_GUARDS)
-def test_real_file_owns_each_flaky_corpus_guard_as_flaky_under_the_throttle_ticket(guard):
+@pytest.mark.parametrize("guard, ticket", CORPUS_GUARDS_RE_OWNED_AS_BROKEN)
+def test_real_file_owns_each_four_corpus_guard_as_broken_under_its_real_owning_ticket(guard, ticket):
+    # TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN: the 2026-11-23 flaky filing misread gate skips as passes; owner #1045 7441616188 Q2 (a).
     known = srr.load_known_reds(REAL_KNOWN_REDS)
     owner = srr.owner_of(f"{CORPUS}{guard}_grade_stability", known)
-    assert owner is not None and owner["kind"] == "flaky"
-    assert owner["ticket"] == "TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2" and owner["expires_on"] == "2026-12-15"
+    assert owner is not None and owner["kind"] == "broken" and owner["owner"] == "rpg-planner"
+    assert owner["ticket"] == ticket and owner["expires_on"] == "2026-12-31"
 
 
 HELD_V1_KEYS = {
@@ -244,12 +246,12 @@ def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_i
     entry = srr.owner_of(test_id, known)
     assert entry is not None and entry["match"] == test_id and entry["kind"] == "broken"
     assert entry["ticket"] == "TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE" and str(entry["expires_on"]) == "2026-12-31"  # #1045 7436473131
-    # the other two former catch-all keys read re-anchored COGNITION rows; they are owned broken under the scorer-defect ticket, not the
-    # held-row ticket (#1045 7436251301 item 3, pin #1045 7436468808 Q2)
+    # the other two former catch-all keys read re-anchored COGNITION rows; they are owned broken under the concern-lifecycle ticket, not the
+    # held-row ticket (#1045 7436251301 item 3, pin #1045 7436468808 Q2; owner moved #1045 7441663650)
     for other in ("simq_routing_test_seed42_500t", "simq_routing_test_seed42_1000t"):
         other_entry = srr.owner_of(f"{CORPUS}{other}_cognition_grade_stability", known)
         assert other_entry is not None and other_entry["kind"] == "broken"
-        assert other_entry["ticket"] == "TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK"
+        assert other_entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS"
 
 
 def test_real_file_no_longer_owns_the_arena_tests_whose_gold_assertions_were_fixed():
@@ -562,3 +564,48 @@ def test_real_file_no_longer_owns_a_population_stability_test(test_id):
     # Retired after expiring on 2026-11-04 (TCK-20261129-SLOW-KNOWN-REDS-RETIRE-THE-THREE-EXPIRED-POPULATION-STABILITY-ENTRIES): a new failure reports as UNOWNED.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
     assert srr.owner_of(f"{CORPUS}{test_id}", known) is None
+
+
+# --- TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE ---
+# Run 47387037946's UNOWNED annotation said "6 failing" and named 5: every id is now named, split across annotations if long.
+
+SIX_UNOWNED = {
+    "tests.arena.test_arena_quests::test_arena_quest_progression_paid_by_a_funded_treasury": "slow tests",
+    "tests.integration.scenarios.test_demographics::test_population_pressure_region_responds_to_real_births": "slow tests",
+    "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_1000t_cognition_grade_stability": "corpus diversity",
+    "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_500t_cognition_grade_stability": "corpus diversity",
+    "tests.unit.worldassembly.test_corpus_diversity::test_unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative_grade_stability": "corpus diversity",
+    "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed123_500t_cognition_grade_stability": "corpus diversity",
+}
+
+
+def test_an_unowned_reason_names_all_six_tests_not_the_first_five():
+    result = _run(FakeClient([]), dict(SIX_UNOWNED))
+    assert result.exit_code == 1
+    unowned = [r for r in result.reasons if "UNOWNED" in r]
+    assert unowned == [r for r in unowned if r.startswith("6 failing test(s) with no known-reds entry (UNOWNED)")]
+    named = "".join(unowned)
+    for test_id in SIX_UNOWNED:
+        assert test_id in named, test_id
+
+
+def test_named_reasons_split_a_long_list_into_parts_naming_each_id_once():
+    ids = [f"tests.t{i}::test_{'x' * 40}" for i in range(12)]
+    parts = srr.named_reasons("12 failing test(s) under an EXPIRED entry", ids, max_chars=200)
+    assert len(parts) > 1
+    assert all(len(p) <= 200 for p in parts)
+    assert [p.split(": ", 1)[0] for p in parts] == [f"12 failing test(s) under an EXPIRED entry (part {i}/{len(parts)})" for i in range(1, len(parts) + 1)]
+    named = [t for p in parts for t in p.split(": ", 1)[1].split(", ")]
+    assert named == ids
+
+
+def test_named_reasons_keep_one_unsplit_reason_when_it_fits():
+    assert srr.named_reasons("2 failing test(s) under an EXPIRED entry", ["a::b", "c::d"]) == ["2 failing test(s) under an EXPIRED entry: a::b, c::d"]
+
+
+def test_an_expired_reason_names_every_test(tmp_path):
+    expired = {f"tests.old.t{i}::test_x": "slow tests" for i in range(7)}
+    known = [_entry("tests.old.*", expires="2026-01-01")]
+    result = _run(FakeClient([]), dict(expired), known=known)
+    named = "".join(r for r in result.reasons if "EXPIRED" in r)
+    assert all(test_id in named for test_id in expired)

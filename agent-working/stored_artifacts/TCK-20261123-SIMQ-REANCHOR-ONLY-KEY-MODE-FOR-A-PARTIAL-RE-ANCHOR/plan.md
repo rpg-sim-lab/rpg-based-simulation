@@ -4,6 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261123-SIMQ-REANCHOR-ONLY-KEY-MODE-FOR-A-PARTIAL-RE-ANCHOR
+artifact_type: plan
 phase: done
 date: 2026-11-23
 tags: []

@@ -76,6 +76,26 @@ class TrackerError(Exception):
     """The tracker issue cannot be chosen unambiguously; reported as a ::error, exit 1."""
 
 
+# One reason is printed as one `::error` annotation. Every id is named: when the list would make one annotation longer than this,
+# the rest go into further annotations marked "(part i/k)", never cut off (TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-
+# PILLAR-NOT-A-TRUNCATED-MESSAGE: run 47387037946's UNOWNED line said "6" and named 5). Well under GitHub's annotation message size.
+REASON_MAX_CHARS = 4000
+
+
+def named_reasons(head: str, test_ids: Sequence[str], max_chars: int = REASON_MAX_CHARS) -> List[str]:
+    """``head: id1, id2, ...`` as one or more reasons, each at most ``max_chars`` unless a single id is longer; every id appears exactly once."""
+    chunks: List[List[str]] = [[]]
+    for test_id in test_ids:
+        current = chunks[-1]
+        if current and len(f"{head} (part 99/99): " + ", ".join([*current, test_id])) > max_chars:
+            chunks.append([test_id])
+        else:
+            current.append(test_id)
+    if len(chunks) == 1:
+        return [f"{head}: " + ", ".join(chunks[0])]
+    return [f"{head} (part {i}/{len(chunks)}): " + ", ".join(chunk) for i, chunk in enumerate(chunks, 1)]
+
+
 @dataclass
 class Result:
     message: str
@@ -300,9 +320,9 @@ def run_report(
     unowned, expired = classify(failing, known, today)
     reasons: List[str] = []
     if unowned:
-        reasons.append(f"{len(unowned)} failing test(s) with no known-reds entry (UNOWNED): " + ", ".join(unowned[:5]))
+        reasons += named_reasons(f"{len(unowned)} failing test(s) with no known-reds entry (UNOWNED)", unowned)
     if expired:
-        reasons.append(f"{len(expired)} failing test(s) under an EXPIRED entry: " + ", ".join(expired[:5]))
+        reasons += named_reasons(f"{len(expired)} failing test(s) under an EXPIRED entry", expired)
     if missing:
         reasons.append("steps with no JUnit result: " + ", ".join(missing))
     if unmeasured:

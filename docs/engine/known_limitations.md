@@ -109,6 +109,26 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
     2. `TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET`;
     3. later, `TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS`.
 
+### 1.7 Gate worlds: escorts spawned on overlapping hazard tiles
+- **Some caravan escorts still die at the start.**
+  - The caravan escort (`merchant_caravan`, spawn region bandit_road) is drawn from bandit_road's whole rectangle.
+  - In crowded_frontier and frontier_living_world, some of those tiles resolve by region precedence to goblin_camp (hazard 3.0) or old_mine (2.0).
+  - With bandit_road's hazard at 0 (`TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`), 5 of 30 escorts in the gate cells still start on such a tile and are lost to the hazard at t3-t5:
+    - goblin_camp: s45 id 20 and s46 id 21, both worlds;
+    - old_mine: frontier_living_world s43 id 20.
+  - Executed: `/mnt/data2/rpg-measure/caravanguards/chain_guard_trace_v2.log` sha256 7dc98309 and `chain_strip_occupants.log` sha256 94bc73bb.
+  - The spawn draw is fixed by `TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD`.
+
+### 1.8 Corpus scores moved by the caravan road fix
+- **Four corpus grade scores move out of tolerance once bandit_road's hazard is 0** (`TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`), because the caravan escorts now survive the road.
+  - The four, with main 2dcceb49d / branch 71885a45f / anchor:
+    - urban_political s42 200t SOCIAL: 38.98 / 29.29 / 37.31;
+    - urban_political s123 1000t ECONOMY: 0.478 / 0.360 / 0.497;
+    - frontier_living_world s123 200t COMBAT: 0.259 / 0.287 / 0.231;
+    - frontier_living_world s123 200t NARRATIVE: 2.051 / 2.250 / 1.865.
+  - Executed: `/mnt/data2/rpg-measure/caravanguards/chain_road_moves_read.log` sha256 bd8c96e4 (S9 #1045 7416705302).
+  - They are known reds expiring 2026-12-31 (owner #1045 7417469589), re-measured and re-anchored by `TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED`.
+
 ## 2. Runtime / Performance Constraints
 
 ### 2.1 Execution Modes

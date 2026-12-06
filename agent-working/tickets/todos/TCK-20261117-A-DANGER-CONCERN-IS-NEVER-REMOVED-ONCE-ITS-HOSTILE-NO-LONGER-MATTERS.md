@@ -44,6 +44,8 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 ## Acceptance Criteria
 - A danger concern has a defined end (decay or removal), with a test.
 - The counts are reported.
+- After the end rule lands, re-read COGNITION on simq_routing s42 500t and 1000t and urban_political s123 500t. If they are back to no-data, retire the known-red entries; if not, report the remaining acted_against_top_danger episodes to rpg-planner before any re-anchor. (Added 2026-12-05 by rpg-planner-ubuntu on rpg-planner's behalf, #1045 7441625200; this ticket owns the three COGNITION grade-stability known reds in tools/test_architecture/slow_known_reds.yaml, moved from TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK, expiring 2026-12-31.)
+- The same re-read covers hero_guild_routing s42 1000t COGNITION, under the same retire-or-report rule. (Added 2026-12-06 by rpg-planner, ruling #1045 7453327418 row 6.) This row reads C −0.0188 on main d9e144669 and on the pre-#1068 tree 096cd7414 alike, from 3 `decision_divergence_detected` episodes (bodies 2, 3 and 5, ticks 178-319); r5 reading #1045 7452869930 §3. It is the same class as the three rows above. Its known-red entry moves here from TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE through the escorts owner ask, not through this ticket.
 
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC

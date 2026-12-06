@@ -100,6 +100,20 @@ See the child tickets.
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-12-06, CHILD STATUS (rpg-planner; owner R2, #1045 7451903965; read against main 096cd7414). Done tickets are in done/ with Status DONE and a completion summary (inspected):
+  - Item 1, kind=species and occupation (TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD): DONE. Steps 2-5 are #946, #949, #952, #965; in done/ since 4af5ef2a3.
+  - Item 2, coarse property bands and the appraisal: NOT STARTED. Waits for the power-seam order (designer at dispatch). It carries the two moved-in measures, TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER and TCK-20260915-COMBAT-RISK-EVALUATION-ACCEPTABLE-AT-3X-MISMATCH.
+  - Item 3, honest perception: DONE, closed by its children 02a and 02b in #1046 (291c369c7).
+  - Item 4, places from perception and memory: STARTED. Slice 0 (home range and home position, nothing reads it yet) is #1048 (6133b802d). Slices 1+ are next at the front of the rpg queue once #1068-#1071 land (owner R3, 7451903965).
+  - Item 5, activity period and hazard tolerance: NOT STARTED.
+  - Item 6, retire role/kind/faction name branches: NOT STARTED as its own stages. R1 waits for item 4's range readers; the step-4 rulings (11-17) are recorded in its notes.
+  - Item 7, each monster kind declares why it fights: STARTED (INPROGRESS). The rule text is accepted and its docs are merged; owner answers are in 7332882672. The code step comes after item 2's power seam.
+  - Item 8, the hero is work and the guild is membership: STARTED (answers only). The owner answered Q1-Q6 at 7332882672; no code yet.
+  - Item 9, basic wild births: DONE, #1019; in done/ since 6331ff211.
+  - Item 10, who a place refuses: BLOCKED on per-subject records (owner #715 6356123802). It is out of the M1 done list until those exist.
+  - Name-check probe: DONE (b6ac7dabb). Content-alone probe (TCK-20261115-...): HELD. It is the milestone's done-proof and runs on the M1 record commit.
+  - Item 12, the record and disclosure: OPEN. Disclosure lines are collected as items land.
+  - Drive profiles (TCK-20261007-COMPILED-ENTITIES-GET-DEFAULT-NEED-AND-DRIVE-PROFILES-WITH-VISIBLE-PROVENANCE): NOT STARTED. An owner question comes first: scope item 1 is stale.
 - 2026-12-01, DISPATCH QUEUE (rpg-planner; was only in messages and the board): after the act-proposal strip (#1044): the XP-refill fix (own short branch, owner #715 7300561524), then item 4 slice 0 (home range and home position; own S9, G1 hash read), item 4 slices 1+, the calendar (stage 1), item 5, item 6 R1 (not before item 4's range readers), the extinction line (tooling, before the record freeze), drive profiles (owner question first: its scope item 1 is stale and rule (b) reads role, against "role-based defaults dropped"), item 2 with the one power seam (rpg-designer 4938f97b, e976c259; owner #715 7305832579; the self-rating scale mismatch is fixed with it, 7306064882; the P3 eviction ticket TCK-20261201-A-NEWLY-LEARNED-OPPONENT-MODEL-... belongs with its salience), item 7 (rule text accepted, merged docs; code step after item 2's seam), item 6 R2/R3, item 8 (owner questions Q1-Q7 asked after the strip). Order between the judge_power seam ticket and item 2: named by the designer at dispatch. Nothing here is a dispatch yes; each step keeps its own.
 - 2026-12-01, STANDING RULE CHECK: each S10 and merge recommendation walks these standing rules (hunger rows for every food-touching PR, clock line, settings-in-data, bar-design, perf read): #1044 was held because the hunger rows were missed.
 - 2026-11-21: the owner named Milestone 1 **systemic_foundation** (#715 7064089876). Write "systemic_foundation (M1)" in tickets, PRs, #715 records and handovers. The gate baseline label stays `M1` until the milestone ends. roadmap.md §12.3 item 1 and the §12.5 heading carry the name (rpg-planner).

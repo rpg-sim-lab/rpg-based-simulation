@@ -61,6 +61,7 @@ The starvation chain (Tier 1 of the decision-core epic): #403 (capacity gate), #
 - `tools/test_architecture/slow_known_reds.yaml` (testing owns the entry)
 
 ## Assumptions / Open Questions
+- Owner 2026-12-05 (#1045 7436251301 item 2): this is the rebaseline ticket, after the systemic_foundation milestone; no baseline change now. alive_avg, gold_avg and quest_active_count are all out both before and after the levelling change (nightly annotations, executed). The known entry is re-dated to post-milestone (testing-planner edits slow_known_reds.yaml).
 - If SURV-07 still leaves mass starvation, rebaseline anyway on the then-current main and disclose it. Do not hold the gate red waiting on Tier 2.
 
 ## Implementation Notes

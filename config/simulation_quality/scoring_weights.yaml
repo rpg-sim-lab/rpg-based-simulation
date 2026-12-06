@@ -1,6 +1,6 @@
 COGNITION:
   belief_active: 2.0
-  subjective_divergence: 5.0
+  subjective_divergence: 5.0  # reserved: no COGNITION event yields it since decision_divergence_detected became a warning (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)
   knowledge_sharpening: 1.0
   cognition_replan: 3.0
   zero_knowledge_decision: -2.0
@@ -9,6 +9,7 @@ COGNITION:
   self_model_active: 1.0
   belief_system_dormant: -15.0
   omniscience_collapse: -20.0
+  acted_against_top_danger: -2.0  # per episode; provisional, pre-registered before the re-run (#1045 7438152935), not changed after a grade is seen
 
 AGENCY:
   action_taken: 1.0
