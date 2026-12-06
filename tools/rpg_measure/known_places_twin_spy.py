@@ -55,6 +55,25 @@ def mask(data, path, shapes):
     return data
 
 
+def mask2(data, t0_ids):
+    """MASK 2 (rpg-planner, pre-registered): mask 1 plus `home_position` set to None under every entity whose id is NOT in the t0 set (born after t0). Returns the number of values nulled."""
+    n = 0
+    for eid, ent in data.get("entities", {}).items():
+        if int(eid) in t0_ids:
+            continue
+        stack = [ent]
+        while stack:
+            d = stack.pop()
+            if isinstance(d, dict):
+                if "home_position" in d:
+                    d["home_position"] = None
+                    n += 1
+                stack.extend(d.values())
+            elif isinstance(d, list):
+                stack.extend(d)
+    return n
+
+
 def canonical(state, masked):
     data = CanonicalStateHasher.to_canonical_data(state)
     shapes = []
@@ -123,7 +142,9 @@ run_id = f"kp_{args.world}_{args.seed}"
 kernel = build_kernel(args.world, args.seed, run_id)
 masked = args.mask == "known_places"
 t0_ids = sorted(kernel.state.entities)
-trail, checkpoints = [], {}
+trail, checkpoints, checkpoints2 = [], {}, {}
+t0_set = set(t0_ids)
+first_birth_tick = None
 count_kind_t0, count_region_t0 = t0_counts(kernel.state)
 f4_max = 0
 loop_t0 = time.perf_counter()
@@ -139,9 +160,13 @@ for i in range(args.ticks):
                 st.entities[eid] = dataclasses.replace(e, navigation=dataclasses.replace(e.navigation, position=(x + 1.0, y)))
     trail.append(tick_rows(st))
     f4_max = max(f4_max, max_per_kind(st))
+    if first_birth_tick is None and any(e not in t0_set for e in st.entities):
+        first_birth_tick = int(st.tick)
     if (i + 1) % args.every == 0:
         data, _ = canonical(st, masked)
         checkpoints[str(st.tick)] = digest(data)
+        mask2(data, t0_set)
+        checkpoints2[str(st.tick)] = digest(data)
 loop_s = time.perf_counter() - loop_t0
 state = kernel.state
 data, shapes = canonical(state, masked)
@@ -157,7 +182,7 @@ for eid in sorted(state.entities):
     newborns.append({"id": eid, "kind": e.identity.kind if hasattr(e.identity, "kind") else None, "home_position": None if e.navigation.home_position is None else list(e.navigation.home_position),
                      "leash_radius": e.navigation.leash_radius, "birth_tick": e.lifecycle.birth_tick, "known_places": len(places_of(e)), "kinds": sorted({p.place_kind for p in places_of(e).values()})})
 doc = {"p3_t0_by_place_kind": count_kind_t0, "p3_t0_by_region_type": count_region_t0, "p2_f4_max_places_of_one_kind_per_entity": f4_max, "p3_newborns": newborns, "world": args.world, "seed": args.seed, "ticks": args.ticks, "final_tick": state.tick, "mask": args.mask, "mutant": args.mutant, "final_hash_masked_or_plain": final_hash,
-       "final_hash_unmasked": digest(unmasked_data), "checkpoints": checkpoints, "tick_rows_trail": trail, "mask_shapes": sorted(set(shapes)), "mask_removed_keys": len(shapes),
+       "final_hash_unmasked": digest(unmasked_data), "checkpoints": checkpoints, "checkpoints_mask2": checkpoints2, "first_birth_tick": first_birth_tick, "births_after_t0": len([e for e in state.entities if e not in t0_set]), "tick_rows_trail": trail, "mask_shapes": sorted(set(shapes)), "mask_removed_keys": len(shapes),
        "entities_final": len(state.entities), "entities_with_field": n_with, "entities_with_nonempty_known_places": n_nonempty, "t0_entity_ids": t0_ids, "run_id": run_id,
        "hashseed": os.environ.get("PYTHONHASHSEED"), "loop_wall_s": loop_s, "ms_per_tick": 1000.0 * loop_s / max(1, args.ticks), "cwd": os.getcwd()}
 with open(args.out, "w", encoding="utf-8") as f:

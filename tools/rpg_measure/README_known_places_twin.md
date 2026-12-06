@@ -5,7 +5,10 @@ Ticket: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-P
 Proof P1: the canonical state hash of the S1 tree with `known_places` masked equals main (27ebb86b8) on three gate worlds x seed 42 x 5000 ticks, tick by tick for positions and actions, and
 every 100 ticks for the masked hash. The worlds and the tick count are item 3's own job (evidence/3b-perceived-decisions-kit af253219b, tools/rpg_measure/perceived_decisions_launch.sh line 19:
 `CELLS="crowded_frontier:42:5000 frontier_living_world:42:5000 urban_political:42:5000"`); the BASE-and-FIX archive pattern and the busy gate follow that launcher.
-Pre-registered (rpg-planner): on frontier_living_world the only differences allowed are the home position of entities born after t0 (`entities/<id>/navigation/home_position`); anything else is a
+v2 (rpg-planner, before any run): P1b has two masks. MASK 1 (`known_places` only) is the reported one and must be equal at every checkpoint before the first birth. MASK 2 = mask 1 plus
+`home_position` set to None under every entity whose id is not in BASE's t0 set; it must be equal at EVERY checkpoint. P1c (the field-level diff at the end) stays the authority on what moved.
+The pre-registered set applies on ALL three worlds (`--expect-births` everywhere); the birth count per world is printed.
+Pre-registered (rpg-planner): the only differences allowed are the home position of entities born after t0 (`entities/<id>/navigation/home_position`); anything else is a
 STOP. The mask is never widened.
 
 Files: `known_places_twin_spy.py` (one arm), `known_places_twin_summary.py` (the reader), `known_places_twin_launch.sh` (the driver, STAGE=controls or proof).

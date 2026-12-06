@@ -38,7 +38,7 @@ rc_all=0
 for c in crowded_frontier frontier_living_world urban_political; do
   arm "$BASE_TREE" $c 42 5000 "$OUT/${c}_base.json"
   arm "$FIX_TREE" $c 42 5000 "$OUT/${c}_fix.json"
-  flag=""; [ "$c" = frontier_living_world ] && flag="--expect-births"
+  flag="--expect-births"   # world-independent rule: a homed-kind birth is the same ruled change on every world
   echo "== $c s42 5000t"; sum "$OUT/${c}_base.json" "$OUT/${c}_fix.json" $flag; r=$?; echo "twin_rc[$c]=$r"; [ $r -ne 0 ] && rc_all=1
 done
 exit $rc_all

@@ -32,9 +32,16 @@ if first is not None or len(tb) != len(tf):
 
 # P1b
 cb, cf = base["checkpoints"], fix["checkpoints"]
-bad = [t for t in cb if cb[t] != cf.get(t)]
-print(f"P1b masked hash: {len(cb)} checkpoints, differing at {bad[:5] or 'none'}; final BASE {base['final_hash_masked_or_plain'][:16]} FIX {fix['final_hash_masked_or_plain'][:16]}")
-if bad or base["final_hash_masked_or_plain"] != fix["final_hash_masked_or_plain"]:
+# v2 rule (rpg-planner): MASK 1 (known_places only; the reported one) must be equal at every checkpoint BEFORE the first birth; MASK 2 (mask 1 + navigation home_position of ids not in BASE's t0 set,
+# the pre-registered newborn-home set) must be equal at EVERY checkpoint. P1c below stays the authority on what moved.
+fb_birth = fix.get("first_birth_tick") if fix.get("first_birth_tick") is not None else base.get("first_birth_tick")
+print(f"births after t0: BASE {base.get('births_after_t0')} FIX {fix.get('births_after_t0')}; first birth tick BASE {base.get('first_birth_tick')} FIX {fix.get('first_birth_tick')}")
+bad1 = [t for t in cb if (fb_birth is None or int(t) < fb_birth) and cb[t] != cf.get(t)]
+cb2, cf2 = base["checkpoints_mask2"], fix["checkpoints_mask2"]
+bad2 = [t for t in cb2 if cb2[t] != cf2.get(t)]
+print(f"P1b mask 1 before the first birth: {sum(1 for t in cb if fb_birth is None or int(t) < fb_birth)} checkpoints, differing at {bad1[:5] or 'none'}; mask 2: {len(cb2)} checkpoints, differing at {bad2[:5] or 'none'}")
+print(f"   mask 1 final hash BASE {base['final_hash_masked_or_plain'][:16]} FIX {fix['final_hash_masked_or_plain'][:16]} (informational when births happened)")
+if bad1 or bad2:
     problems.append("P1b")
 
 
