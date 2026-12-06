@@ -9,7 +9,11 @@ from src.simulation_quality.weights import ScoringWeights
 
 
 class CognitionScorer(PillarScorer):
-    """Scores Cognition pillar: SQ-21 (primary), SQ-01/SQ-02 (secondary via goal-lock)."""
+    """Scores Cognition pillar: SQ-21 (primary), SQ-01/SQ-02 (secondary via goal-lock).
+
+    ``decision_divergence_detected`` (once per episode) is the warning ``acted_against_top_danger``, not ``subjective_divergence``
+    (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK).
+    """
 
     PILLAR_ID = PillarId.COGNITION
 
@@ -104,9 +108,9 @@ class CognitionScorer(PillarScorer):
                     )
                 return None
             return _rec(
-                self.weights["subjective_divergence"],
-                "entities in same region diverged on route choice",
-                ("subjective_divergence",),
+                self.weights["acted_against_top_danger"],
+                "kept non-survival work while its top concern was high regional danger",
+                ("acted_against_top_danger",),
             )
 
         if et == "knowledge_default_fallback":

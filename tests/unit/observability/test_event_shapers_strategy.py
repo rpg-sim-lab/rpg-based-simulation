@@ -471,3 +471,40 @@ def test_episodes_are_tracked_per_entity_and_cleared_at_run_start():
     assert not DivergenceEpisodes.started(1, "harvesting")
     EventExtractor.reset_run_state()  # the kernel's run-start reset clears the episodes too
     assert DivergenceEpisodes.started(1, "harvesting")  # a new run starts every entity's history afresh
+
+
+# decision_divergence_detected once per episode (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)
+def _against_danger_prior(urgency=0.9, concern_id="regional_trauma_r1"):
+    proj = _project("p1", "harvesting")
+    concern = _concern(concern_id, "danger", urgency=urgency)
+    return _prior_state({1: _entity(_strategic_component(projects={"p1": proj}, concerns={concern_id: concern}, current_project_id="p1"))})
+
+
+def _against_danger_events(prior, tick):
+    upd = _update({1: _entity_update(strategic=_strategic_update(current_project_id_set="p1"))})
+    return [e for e in StrategyShaper().shape(prior, upd, tick=tick) if e.event_type == "decision_divergence_detected"]
+
+
+def test_acting_against_the_top_danger_emits_once_per_episode_not_once_per_update():
+    from src.observability.event_extractor import EventExtractor
+    EventExtractor.reset_run_state()
+    prior = _against_danger_prior()
+    assert [len(_against_danger_events(prior, tick)) for tick in range(10, 20)] == [1] + [0] * 9
+
+
+def test_leaving_and_re_entering_the_state_is_a_second_episode():
+    from src.observability.event_extractor import EventExtractor
+    EventExtractor.reset_run_state()
+    held, calm = _against_danger_prior(), _against_danger_prior(urgency=0.5)
+    assert len(_against_danger_events(held, 10)) == 1
+    assert len(_against_danger_events(held, 11)) == 0
+    assert len(_against_danger_events(calm, 12)) == 0  # urgency at or below 0.7: the episode ends
+    assert len(_against_danger_events(held, 13)) == 1
+
+
+def test_a_new_top_danger_id_inside_a_held_episode_is_the_same_episode_and_the_id_is_reported():
+    from src.observability.event_extractor import EventExtractor
+    EventExtractor.reset_run_state()
+    first = _against_danger_events(_against_danger_prior(concern_id="regional_trauma_r1"), 10)
+    assert len(first) == 1 and first[0].payload["concern_id"] == "regional_trauma_r1"
+    assert _against_danger_events(_against_danger_prior(concern_id="regional_trauma_r2"), 11) == []

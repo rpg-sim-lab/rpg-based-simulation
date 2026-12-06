@@ -1,0 +1,106 @@
+{
+ "kit": "cognition_rerun",
+ "version": 1,
+ "note": "corpus_test_tally_spy.py and kit_preflight.py are impl-2's, taken unchanged from 600a5580edeff7e122884f18fc0b755874ba2ab0 by the launcher (git show); the others are this branch's",
+ "files": [
+  {
+   "path": "cognition_rerun_tally_spy.py",
+   "sha256": "4ec0ff1b1e51d2c5f4bdbc6c6301e53003c6f8803b1f85e18e8291bb1172530b"
+  },
+  {
+   "path": "corpus_test_tally_spy.py",
+   "sha256": "cebb03705f0a87760106ef5c43d43a837a6dc6ac39cf94d69ba3df424c22a73d"
+  },
+  {
+   "path": "cognition_rerun_summary.py",
+   "sha256": "6c63d033a8fc03cb464bd579ba142ff16cf89a00495c393baeda1612a5344997"
+  },
+  {
+   "path": "person_attack_tree_check.py",
+   "sha256": "52911f76d77d4d5f6ac4d6ce613aafdd9fd9478935a1c59bfce45a5c01ca3049"
+  },
+  {
+   "path": "kit_preflight.py",
+   "sha256": "0c6ca60ac169483d1e217da5e0066c7ce84bcba1cc958d037eaf3912615e325c"
+  },
+  {
+   "path": "cognition_rerun_launch.sh",
+   "sha256": "856c6f6eb6b1913d15407da997b998ee8e8d070565387aca20a1bc2814c04459",
+   "role": "runner"
+  }
+ ],
+ "processes": [
+  {
+   "name": "cognition_rerun_tally_spy",
+   "entry": [
+    "{python}",
+    "-B",
+    "{file:cognition_rerun_tally_spy.py}",
+    "SR500",
+    "{out}",
+    "{ticks}"
+   ],
+   "env": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0"
+   },
+   "heavy": true,
+   "import_files": [
+    "cognition_rerun_tally_spy.py"
+   ],
+   "fixture": {
+    "world": "simq_routing_test",
+    "seed": 42,
+    "ticks": 20
+   },
+   "output": {
+    "fields": [
+     {
+      "path": "reports[0].tick"
+     },
+     {
+      "path": "reports[0].pillars.COGNITION.event_count",
+      "may_be_constant": true
+     },
+     {
+      "path": "event_digest"
+     },
+     {
+      "path": "verdict",
+      "may_be_constant": true
+     },
+     {
+      "path": "positive_control",
+      "may_be_constant": true
+     },
+     {
+      "path": "record_control",
+      "may_be_constant": true
+     },
+     {
+      "path": "ticks_cap",
+      "may_be_constant": true
+     },
+     {
+      "path": "tree_changed_count",
+      "may_be_constant": true
+     }
+    ]
+   },
+   "guards": {
+    "ok_regex": "COGNITION RERUN OK",
+    "bad_regex": "CORPUS TALLY VOID|COGNITION RERUN VOID|Traceback"
+   },
+   "hooks": [
+    {
+     "name": "quality_report_wrap",
+     "count_path": "hooks.reports_captured"
+    },
+    {
+     "name": "run_engine_wrap",
+     "count_path": "hooks.runs_captured"
+    }
+   ]
+  }
+ ]
+}
