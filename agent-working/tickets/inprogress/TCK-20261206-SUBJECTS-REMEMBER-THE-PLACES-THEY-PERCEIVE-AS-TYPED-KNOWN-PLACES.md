@@ -92,6 +92,11 @@ Rulings that bind this slice (rpg-planner, #1045 7460282303 and its replies):
   (`worldassembly/entity_spawner`) is NOT touched in S1.
 - `seen_state` is `PlaceSign(open, serves, work_offered, food_visible)`, built from declared state only (SERVICE_KINDS, `offers_work`, the item's food class).
 
+- Parity row STRAT-363 (docs/parity_ledger/strategic_cognition.yaml) is `missing` on purpose: the writer has landed, but the claim "a subject finds a place only from what it perceives or remembers" is not true until the readers move (S2a, S2b, S3).
+- Perf inventories regenerated with their own tools (owner #1045 7460797613): phase calls 44 -> 45, distinct names 44 -> 45, flagged 12 -> 12; wall-clock +1 `time.perf_counter_ns` read. `modules_reachable_from_kernel` 506 -> 550 is 43 stale on main (live count at base 27ebb86b8 is 549) plus 1 new module (`src.engine.known_places`, from `src.engine.pipeline`); executed in-process with the tool's own reachability function. No heavy module is newly reachable.
+- Perf baseline policy (docs/performance/perf_baseline_policy.md) read: invalidation fires on a blocking baseline-identity field; a new phase is not one. P4 gives the cost number. Flag only (owner 11-30: no engine optimisation).
+- Test edits approved by the owner (#1045 7460797613): the held-anchor test deleted, the newborn home test renamed to the new rule, the 4 new required fields added to two fixtures, test_wild_food_node empties known_places before its whole-state compare.
+
 ## Test Summary
 (filled at close)
 
