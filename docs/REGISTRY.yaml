@@ -8035,6 +8035,20 @@
   - calibration
   - determinism
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE.md
+  ticket_id: TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE
+  title: A slow-lane red's annotation carries every drifted pillar, not pytest's truncated
+    message, and the report's UNOWNED annotation names every test
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/ci_junit_summary.py
+  - tools/test_architecture/slow_regression_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN.md
   ticket_id: TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN
   title: Re-own the four corpus grade reds filed as flaky as broken, under their real
@@ -8062,6 +8076,19 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261205-A-RAIDER-BUYS-A-SECOND-INN-MEAL-AT-HUNGER-24.md
+  ticket_id: TCK-20261205-A-RAIDER-BUYS-A-SECOND-INN-MEAL-AT-HUNGER-24
+  title: A body buys a second paid inn meal ten ticks after its first, at hunger 24,
+    far below every line that starts eating
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-05'
+  related_code_areas:
+  - can_use_inn_meal (appraisal.py:96); action_router.py:36 service_building "EAT";
+    building_services.service_delta / service_terms("EAT")
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
@@ -8102,7 +8129,10 @@
   related_code_areas:
   - src/worldbuilding/compiler.py; src/worldbuilding/resolver.py; data/content/entities/populations.yaml;
     data/worlds modules
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD/plan.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
