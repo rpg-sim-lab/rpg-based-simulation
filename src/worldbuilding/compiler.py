@@ -923,6 +923,11 @@ class WorldCompiler:
             pending_self_model_information_events=pending_self_model_information_events
         )
 
+        # M1 item 4 S1 (KNOW-05, spec 5): each t0 body starts knowing only what is declared for it (a trading body: the buildings of its region; a homed body: the food places in reach of its
+        # home), written before the fingerprint so the t0 hash covers it.
+        from src.engine.known_places import with_starting_knowledge
+        state = with_starting_knowledge(state)
+
         # Calculate fingerprint state hash
         fingerprint = StateFingerprinter.get_fingerprint(state)
         state_hash = fingerprint["state_hash"]

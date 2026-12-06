@@ -286,6 +286,35 @@ class FailedSearchMemory:
 
 
 @dataclass(frozen=True, slots=True)
+class PlaceSign:
+    """What shows of a place from outside (M1 item 4 spec 2 and 6, the "sign at the door"): observable only. Nothing here is a purse, a pay, a price or a remaining yield; those are
+    read on arrival (S2). ``serves`` is the sorted actions the place's kind serves (EAT, REST, SELL, REPAIR); ``open`` is whether the place is functional; ``work_offered`` whether it
+    declares a shift; ``food_visible`` whether food shows."""
+    open: bool = True
+    serves: Tuple[str, ...] = ()
+    work_offered: bool = False
+    food_visible: bool = False
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        return {"open": self.open, "serves": list(self.serves), "work_offered": self.work_offered, "food_visible": self.food_visible}
+
+
+@dataclass(frozen=True, slots=True)
+class KnownPlace:
+    """A place a subject remembers having perceived (M1 item 4 spec 2). ``place_id`` is ``"<class>:<id>"`` (class building, node or carcass); ``place_kind`` is the content kind
+    (an inn, a herb patch) or ``carcass``, the unit the per-kind bound counts; ``position`` and ``seen_state`` are as last seen at ``last_seen_tick``."""
+    place_id: str
+    place_kind: str
+    position: Tuple[float, float]
+    last_seen_tick: int
+    seen_state: PlaceSign = field(default_factory=PlaceSign)
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        return {"place_id": self.place_id, "place_kind": self.place_kind, "position": list(self.position), "last_seen_tick": self.last_seen_tick,
+                "seen_state": self.seen_state.to_canonical_dict()}
+
+
+@dataclass(frozen=True, slots=True)
 class SpatialMemory:
     """Phase 13 Spatial Memory Container."""
     visited_regions: Mapping[str, RegionVisitMemory] = field(default_factory=dict)
@@ -294,11 +323,15 @@ class SpatialMemory:
     known_resource_sites: Mapping[str, ResourceSiteMemory] = field(default_factory=dict)
     failed_search_locations: Mapping[str, FailedSearchMemory] = field(default_factory=dict)
     home_base: Optional[str] = None
+    # M1 item 4 (S1): the typed places this subject has perceived, keyed by place_id, bounded per place_kind (``known_places_per_kind``). Written only by the known-places phase
+    # (``src.engine.known_places``); no decision reads it in S1. LAST field: an appended field (the checkpoint schema check accepts only an append, and only where a row names this class).
+    known_places: Mapping[str, KnownPlace] = field(default_factory=dict)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         return {
             "visited_regions_count": len(self.visited_regions),
-            "home_base": self.home_base
+            "home_base": self.home_base,
+            "known_places": [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)],
         }
 
 

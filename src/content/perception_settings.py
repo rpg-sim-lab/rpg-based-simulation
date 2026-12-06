@@ -29,6 +29,10 @@ class PerceptionSettings:
     distance_factor_min: float
     night_vision_steps: int
     size_visibility: Mapping[str, str]
+    settlement_region_types: Mapping[str, bool]  # region type (compiled kind, upper case) -> is a settlement
+    place_perception_every_ticks: int
+    known_places_per_kind: int
+    place_signals: Mapping[str, Mapping[str, Any]]  # place kind -> {visibility, scent?, food_visible}
 
     @property
     def undeclared_visibility(self) -> str:
@@ -45,4 +49,7 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
     return PerceptionSettings(
         float(record.perception_threshold), float(record.distance_falloff_per_tile), float(record.distance_factor_min), int(record.night_vision_steps),
         MappingProxyType(dict(record.size_visibility)),
+        MappingProxyType(dict(record.settlement_region_types)),
+        int(record.place_perception_every_ticks), int(record.known_places_per_kind),
+        MappingProxyType({kind: MappingProxyType(dict(sig)) for kind, sig in record.place_signals.items()}),
     )

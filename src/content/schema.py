@@ -506,6 +506,38 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     distance_factor_min: float = Field(..., gt=0.0, lt=1.0, strict=True, description="Floor of the distance factor; the floor alone must not admit a channel")
     night_vision_steps: int = Field(..., ge=0, le=7, strict=True, description="Ladder rungs vision drops at night unless the profile declares night vision")
     size_visibility: Dict[str, str] = Field(..., description="Visibility a body gives off by size: small, medium, large (strictly increasing on the signal ladder); an undeclared size gives off the medium entry")
+    settlement_region_types: Dict[str, bool] = Field(..., description="Region type (the compiled region kind, upper case) to whether it is a settlement: a trading body placed in a settlement region starts knowing its buildings (M1 item 4 S1)")
+    place_perception_every_ticks: int = Field(..., ge=1, strict=True, description="A subject perceives places on ticks where (tick + entity id) % N == 0 (M1 item 4, S1); deterministic, no RNG")
+    known_places_per_kind: int = Field(..., ge=1, strict=True, description="The K most recent known places kept per place kind (M1 item 4 spec 2)")
+    place_signals: Dict[str, Dict[str, Any]] = Field(..., description="What each place kind (building, resource_node, carcass) gives off: visibility and optional scent on the signal ladder, and food_visible (true, false or null = derived)")
+
+    @field_validator("settlement_region_types")
+    @classmethod
+    def validate_settlement_region_types(cls, value: Dict[str, bool]) -> Dict[str, bool]:
+        """Not empty; each key an upper-case region type, each value a real bool (strict: 1 and "true" are refused)."""
+        if not value:
+            raise ValueError("settlement_region_types must declare at least one region type")
+        bad = {k: v for k, v in value.items() if not k or k != k.upper() or not isinstance(v, bool)}
+        if bad:
+            raise ValueError(f"settlement_region_types keys must be upper-case region types and values true or false; got {bad}")
+        return value
+
+    @field_validator("place_signals")
+    @classmethod
+    def validate_place_signals(cls, value: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+        """Exactly building, resource_node and carcass; each declares a visibility (a signal level other than none), an optional scent level, and food_visible (bool or null)."""
+        if set(value) != {"building", "resource_node", "carcass"}:
+            raise ValueError(f"place_signals keys must be exactly building, resource_node, carcass; got {sorted(value)}")
+        for kind, sig in value.items():
+            if set(sig) - {"visibility", "scent", "food_visible"} or "visibility" not in sig or "food_visible" not in sig:
+                raise ValueError(f"place_signals[{kind!r}] must declare visibility and food_visible and may declare scent; got {sorted(sig)}")
+            if sig["visibility"] not in SIGNAL_LEVELS or sig["visibility"] == "none":
+                raise ValueError(f"place_signals[{kind!r}].visibility must be a signal level above none; got {sig['visibility']!r}")
+            if "scent" in sig and sig["scent"] not in SIGNAL_LEVELS:
+                raise ValueError(f"place_signals[{kind!r}].scent must be a signal level; got {sig['scent']!r}")
+            if sig["food_visible"] is not None and not isinstance(sig["food_visible"], bool):
+                raise ValueError(f"place_signals[{kind!r}].food_visible must be true, false or null; got {sig['food_visible']!r}")
+        return value
 
     @field_validator("size_visibility")
     @classmethod

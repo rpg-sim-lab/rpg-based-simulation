@@ -1,0 +1,102 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
+phase: open
+date: 2026-12-06
+tags: []
+---
+
+# TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
+
+## Title
+Subjects remember the places they perceive as typed known places (M1 item 4, slice S1: the writer only)
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Request Summary
+A child of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY. Dispatched by rpg-planner (#1045 7460282303) under owner R3 (#1045 7451903965). S1 writes what a subject perceives
+and remembers of the buildings, resource nodes and carcasses around it, as typed `KnownPlace` records in `SpatialMemory.known_places`, plus starting knowledge and the newborn's home. No
+reader moves: nothing reads known_places in S1 except tests and inspection (the readers are S2a, S2b and S3).
+
+## Scope
+- Places are perceivable (spec 1): buildings, nodes and carcasses through the sense gate, on the subject's place-perception cadence, plus arrival every tick; visibility per place kind is data.
+- Typed memory (spec 2): `KnownPlace(place_id, place_kind, position, last_seen_tick, seen_state)`, bounded per place_kind to K (data), replaced on re-sight, always on.
+- `seen_state` = the sign at the door (spec 6), observable only.
+- Starting knowledge (spec 5), as the designer ruled it (below); the newborn's home and leash (designer ruling 5c5f5476 (2)).
+- Docs and parity for KNOW-05, the Bible chapter 04 and the strategic_cognition ledger; the checkpoint restore row.
+
+## Out of Scope
+- Readers (S2a food, S2b money and town, arrival rechecks, F1/F2), S3 (told leads, the starvation record, the a == b pin), dispersal of young, any optimisation (owner 11-30).
+
+## Acceptance Criteria
+1. P1: a twin state hash with known_places masked equals main 27ebb86b8 on the 3 gate worlds x seed 42, except the pre-registered newborn set (home_base of entities born after t0) on the world with births; positions and actions equal tick by tick.
+2. P2 (F4): known_places never over K for any kind.
+3. P3: starting-knowledge counts per kind at t0 (compiler path only), split by region type; newborn counts separately.
+4. P4: the tick cost of the always-on place perception, reported as S2's perf baseline (a number, not a budget).
+5. Newborn home: mother homed -> the mother's home with the birth set off-home; mother unhomed -> the birth tile; non-homed kind -> None; the leash is inherited.
+6. No RNG draw and no entry into any set another reader walks (a static allowlist test).
+
+## Related Tickets
+TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY (parent).
+
+## Related Docs
+docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (item 4); docs/world_rules/knowledge-agency/knowledge-information.md (KNOW-05); docs/mechanics/04_strategic_cognition.md; docs/parity_ledger/strategic_cognition.yaml;
+.claude/handover/drafts/rpg-designer-item4-slicing-and-newborn-home-ruling.md (sha256 5c5f5476...0814).
+
+## Related Stored Artifacts
+(filled at close)
+
+## Related Code Areas
+src/core/cognition.py; src/engine/known_places.py; src/engine/pipeline.py; src/engine/access_audit/declarations.py; src/engine/checkpoint_fields.py; src/entities/archetype_factory.py; src/content/home_range.py;
+src/world/births.py; src/worldbuilding/compiler.py; src/content/perception_settings.py; src/content/schema.py; data/content/perception/perception_settings.yaml.
+
+## Assumptions / Open Questions
+See Implementation Notes (the rulings that bind this slice).
+
+## Durable state, lifecycle and clocks
+- **New durable state:** `SpatialMemory.known_places` (Mapping[place_id, KnownPlace]), typed and frozen, on each entity's cognition memory. Lifecycle: written by the always-on known_places phase on the
+  subject's place-perception ticks and on arrival; replaced on re-sight; bounded per place_kind to K, the oldest `last_seen_tick` evicted first (ties by place_id); never deleted otherwise (a place that
+  is gone stays remembered until evicted: S2's arrival rechecks revise it). Seeded at t0 and at a newborn's birth tick by starting knowledge.
+- **Inspection:** it is in `SpatialMemory.to_canonical_dict()` (sorted by place_id), so the state hash covers it.
+- **Persistence:** pickled with the state; a checkpoint that predates it is filled by a `FIELD_RULES` row (empty mapping).
+- **Clock:** the place-perception cadence `(tick + entity id) % place_perception_every_ticks == 0` (data; deterministic; no RNG), plus arrival every tick.
+- **PerceivedPlaces** is a per-call typed result, not durable.
+
+## Implementation Notes
+Rulings that bind this slice (rpg-planner, #1045 7460282303 and its replies):
+- Designer ruling 5c5f5476...0814: the writer's perceived places go to their own typed output (BLOCKER), no RNG; newborn of a homed kind takes the mother's home else the birth tile; the leash is inherited or
+  the kind default from data, never a fixed 0; K, the recheck window and the place visibility values are data.
+- **Settlement rule (rpg-designer ruling (c); the designer's reading of owner Q3(a), NOT a new owner ruling):** a `keeps_coin` subject placed in a region whose region TYPE is declared `is_settlement` in
+  data (`settlement_region_types`: TOWN true, SETTLEMENT true, WILDERNESS false, ROAD false) knows every building of that region at t0 or at its birth tick, however far. Anywhere else it starts knowing no
+  building; its first perception tick fills in what it sees. A type the table does not declare is a loud error. Replaces rpg-planner's first-accepted "the region it stands in, whatever its kind".
+- Homed creatures: the food places within `DEFAULT_RADIUS` (10 tiles) of the home tile. That radius is the perception outer bound (`perceived_neighbours.DEFAULT_RADIUS`), an existing hard-coded sim setting
+  that this change does not move: it stands in for the home-range radius, which item 6 R1's tiles table will define. Interim; noted for item 6.
+- Newborn leash: inherited from the mother when she has a home; else the kind default from data (`default_leash`; none declared today); else the mother's own value. Every mother's leash is 0 today, so the inherited
+  value is 0 and no leash reader moves (rpg_depth :190/:200/:211/:222). The held `_COPY_MOTHER_ANCHORS` is retired.
+- Data: the new values extend the existing `perception_settings` record (no new content family): `place_perception_every_ticks: 5` (a NEW value; there was no perception cadence), `known_places_per_kind: 8`,
+  `place_signals`, `settlement_region_types`. No existing value moves.
+- t0 paths: the classic compiler (`WorldCompiler.compile`, the path the gate worlds use) calls `with_starting_knowledge` before the fingerprint; births call `starting_places` at the birth tick. The spawner path
+  (`worldassembly/entity_spawner`) is NOT touched in S1.
+- `seen_state` is `PlaceSign(open, serves, work_offered, food_visible)`, built from declared state only (SERVICE_KINDS, `offers_work`, the item's food class).
+
+## Test Summary
+(filled at close)
+
+## Files Changed
+(filled at close)
+
+## Completion Summary
+(filled at close)
