@@ -37,41 +37,12 @@ args = ap.parse_args()
 from src.engine.checkpoint import CanonicalStateHasher  # noqa: E402
 from tools.test_architecture.rpg_gate_run import build_kernel  # noqa: E402
 
-MASK_KEY = "known_places"
+import importlib.util  # noqa: E402
 
-
-def mask(data, path, shapes):
-    """A copy of ``data`` without any dict key named MASK_KEY; records the path shape of every removal."""
-    if isinstance(data, dict):
-        out = {}
-        for k, v in data.items():
-            if k == MASK_KEY:
-                shapes.append(re.sub(r"\d+", "*", "/".join(path + [k])))
-                continue
-            out[k] = mask(v, path + [str(k)], shapes)
-        return out
-    if isinstance(data, list):
-        return [mask(v, path + ["[]"], shapes) for v in data]
-    return data
-
-
-def mask2(data, t0_ids):
-    """MASK 2 (rpg-planner, pre-registered): mask 1 plus `home_position` set to None under every entity whose id is NOT in the t0 set (born after t0). Returns the number of values nulled."""
-    n = 0
-    for eid, ent in data.get("entities", {}).items():
-        if int(eid) in t0_ids:
-            continue
-        stack = [ent]
-        while stack:
-            d = stack.pop()
-            if isinstance(d, dict):
-                if "home_position" in d:
-                    d["home_position"] = None
-                    n += 1
-                stack.extend(d.values())
-            elif isinstance(d, list):
-                stack.extend(d)
-    return n
+_spec = importlib.util.spec_from_file_location("kp_masks", os.path.join(os.path.dirname(os.path.abspath(__file__)), "known_places_twin_masks.py"))
+_masks = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_masks)
+MASK_KEY, mask, mask2 = _masks.MASK_KEY, _masks.mask, _masks.mask2   # v4: one shared module (also used by the summary and control 4)
 
 
 def canonical(state, masked):
@@ -138,7 +109,73 @@ def max_per_kind(state):
     return m
 
 
+def redirect_run_root(run_root):
+    """v4 (from evidence/3b-perceived-decisions-kit perceived_decisions_spy.py redirect_run_root): wrap ReplayManager.__init__ so the kernel's relative `data/runs/<id>` becomes `<run_root>/<id>`;
+    no file lands in the frozen tree. Returns the counter."""
+    from pathlib import Path
+    from src.engine import replay_manager as module
+    original = module.ReplayManager.__init__
+    counts = {"redirected": 0, "other": 0}
+    root = Path(run_root).resolve()
+
+    def init(self, *a, **kw):
+        given = kw["run_dir"] if "run_dir" in kw else (a[0] if a else None)
+        path = Path(given) if given is not None else None
+        if path is not None and not path.is_absolute() and path.parent == Path("data") / "runs":
+            moved = root / path.name
+            counts["redirected"] += 1
+            if "run_dir" in kw:
+                kw["run_dir"] = moved
+            else:
+                a = (moved,) + tuple(a[1:])
+        else:
+            counts["other"] += 1
+        return original(self, *a, **kw)
+
+    module.ReplayManager.__init__ = init
+    return counts
+
+
+def non_settlement_knowers(state):
+    """P3 detail (v4): every subject in a region whose type is NOT declared a settlement that knows >= 1 place at t0: id, kind, region type, and per place the rule(s) that COULD grant it, recomputed
+    here from the same typed facts (person-settlement: the subject keeps coin and the building's region is the subject's region; homed-food: the subject's kind keeps a home and the place lies within
+    10 tiles of its home). Empty on a tree without the settlement table (BASE)."""
+    try:
+        from src.content.perception_settings import perception_settings
+        table = perception_settings().settlement_region_types
+    except (ImportError, AttributeError):
+        return []
+    from src.content.home_range import keeps_a_home
+    from src.core.species import species_of
+    from src.engine.serves import keeps_coin
+    from src.engine.spatial_query import SpatialQueryService
+    rows = []
+    for eid in sorted(state.entities):
+        e = state.entities[eid]
+        pl = places_of(e)
+        if not pl:
+            continue
+        reg = SpatialQueryService.get_region_at(state, e.navigation.position)
+        rt = None if reg is None else str(reg.kind).upper()
+        if rt is not None and table.get(rt) is True:
+            continue
+        home = e.navigation.home_position
+        out = []
+        for p in sorted(pl.values(), key=lambda x: x.place_id):
+            rules = []
+            if p.place_id.startswith("building:") and keeps_coin(e):
+                br = SpatialQueryService.get_building_region(state, int(p.place_id.split(":")[1]))
+                if reg is not None and br is not None and br.id == reg.id:
+                    rules.append("person-settlement")
+            if home is not None and keeps_a_home(species_of(e)) and abs(p.position[0] - home[0]) <= 10.0 and abs(p.position[1] - home[1]) <= 10.0:
+                rules.append("homed-food")
+            out.append({"place_id": p.place_id, "place_kind": p.place_kind, "rules_that_could_grant": rules or ["none-of-the-two (perception at t0 is not possible: no tick has run)"]})
+        rows.append({"id": eid, "kind": str(species_of(e)), "region_type": rt, "keeps_coin": bool(keeps_coin(e)), "home_position": None if home is None else list(home), "places": out})
+    return rows
+
+
 run_id = f"kp_{args.world}_{args.seed}_{args.ticks}t_{args.mask}_{args.mutant or 'plain'}"   # v3: distinct per arm (v2 reused one id, so the three FIX arms wrote one data/runs folder)
+redirected = redirect_run_root(args.run_root or os.path.join(os.path.dirname(os.path.abspath(args.out)), "runs"))
 kernel = build_kernel(args.world, args.seed, run_id)
 masked = args.mask == "known_places"
 t0_ids = sorted(kernel.state.entities)
@@ -146,6 +183,7 @@ trail, checkpoints, checkpoints2 = [], {}, {}
 t0_set = set(t0_ids)
 first_birth_tick = None
 count_kind_t0, count_region_t0 = t0_counts(kernel.state)
+p3_detail = non_settlement_knowers(kernel.state)
 f4_max = 0
 loop_t0 = time.perf_counter()
 for i in range(args.ticks):
@@ -183,7 +221,7 @@ for eid in sorted(state.entities):
     e = state.entities[eid]
     newborns.append({"id": eid, "kind": e.identity.kind if hasattr(e.identity, "kind") else None, "home_position": None if e.navigation.home_position is None else list(e.navigation.home_position),
                      "leash_radius": e.navigation.leash_radius, "birth_tick": e.lifecycle.birth_tick, "known_places": len(places_of(e)), "kinds": sorted({p.place_kind for p in places_of(e).values()})})
-doc = {"p3_t0_by_place_kind": count_kind_t0, "p3_t0_by_region_type": count_region_t0, "p2_f4_max_places_of_one_kind_per_entity": f4_max, "p3_newborns": newborns, "world": args.world, "seed": args.seed, "ticks": args.ticks, "final_tick": state.tick, "mask": args.mask, "mutant": args.mutant, "final_hash_masked_or_plain": final_hash,
+doc = {"p3_detail_non_settlement_knowers": p3_detail, "run_root_redirect": redirected, "p3_t0_by_place_kind": count_kind_t0, "p3_t0_by_region_type": count_region_t0, "p2_f4_max_places_of_one_kind_per_entity": f4_max, "p3_newborns": newborns, "world": args.world, "seed": args.seed, "ticks": args.ticks, "final_tick": state.tick, "mask": args.mask, "mutant": args.mutant, "final_hash_masked_or_plain": final_hash,
        "final_hash_unmasked": digest(unmasked_data), "checkpoints": checkpoints, "checkpoints_mask2": checkpoints2, "first_birth_tick": first_birth_tick, "births_after_t0": len([e for e in state.entities if e not in t0_set]), "tick_rows_trail": trail, "mask_shapes": sorted(set(shapes)), "mask_removed_keys": len(shapes),
        "entities_final": len(state.entities), "entities_with_field": n_with, "entities_with_nonempty_known_places": n_nonempty, "t0_entity_ids": t0_ids, "run_id": run_id,
        "hashseed": os.environ.get("PYTHONHASHSEED"), "loop_wall_s": loop_s, "ms_per_tick": 1000.0 * loop_s / max(1, args.ticks), "cwd": os.getcwd()}

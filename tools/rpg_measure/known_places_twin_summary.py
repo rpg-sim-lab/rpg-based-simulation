@@ -59,11 +59,14 @@ def flat(d, path=""):
 fb, ff = dict(flat(canon(paths[0]))), dict(flat(canon(paths[1])))
 diff = sorted(p for p in set(fb) | set(ff) if fb.get(p, "<absent>") != ff.get(p, "<absent>"))
 t0 = set(str(i) for i in base["t0_entity_ids"])
-expected_re = re.compile(r"^/entities/(\d+)/navigation/home_position$")
+import importlib.util
+from pathlib import Path
+_spec = importlib.util.spec_from_file_location("kp_masks", Path(__file__).with_name("known_places_twin_masks.py"))
+_masks = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_masks)
 outside = []
 for p in diff:
-    m = expected_re.match(p)
-    if expect_births and m and m.group(1) not in t0:
+    if expect_births and _masks.in_expected_set(p, t0):
         continue
     outside.append(p)
 print(f"P1c field-level diff BASE vs FIX masked: {len(diff)} differing paths; in the pre-registered set: {len(diff) - len(outside)}; OUTSIDE it: {len(outside)}")
@@ -83,6 +86,10 @@ print(f"P2 F4 (max places of one kind held by one entity, sampled every tick; K 
 if fix["p2_f4_max_places_of_one_kind_per_entity"] > 8:
     problems.append("P2")
 print("P3 t0 (compiler path) by place kind: " + json.dumps(fix["p3_t0_by_place_kind"], sort_keys=True))
+print(f"P3 detail: subjects in a NON-settlement region type that know >= 1 place at t0: {len(fix['p3_detail_non_settlement_knowers'])}")
+for row in fix["p3_detail_non_settlement_knowers"]:
+    print("   " + json.dumps(row, sort_keys=True))
+print(f"run-root redirect (FIX): {fix.get('run_root_redirect')}")
 print("P3 t0 by region type of the subject: " + json.dumps(fix["p3_t0_by_region_type"], sort_keys=True))
 print(f"P3 newborns (born after t0): {len(fix['p3_newborns'])}; " + json.dumps(fix["p3_newborns"][:10], sort_keys=True))
 print(f"info: FIX entities with non-empty known_places at the end: {fix['entities_with_nonempty_known_places']} of {fix['entities_final']}; ms/tick BASE {base['ms_per_tick']:.3f} FIX {fix['ms_per_tick']:.3f} (diff {fix['ms_per_tick'] - base['ms_per_tick']:+.3f})")

@@ -13,12 +13,20 @@ py=${PY:-/mnt/data/venv-sync2/bin/python}
 [ -e "$OUT" ] && { echo "STOP: out dir exists: $OUT"; exit 9; }
 mkdir -p "$OUT/runs"
 gate() { rpg_host_gate || exit 9; f=$(df --output=avail -k /mnt/data2 | tail -1); [ "$f" -lt 3000000 ] && { echo "STOP: /mnt/data2 < 3 GB"; exit 15; }; return 0; }
+treesnap() { # the frozen-tree check (v4): data/runs names, __pycache__ count, and any file newer than the stamp
+  echo "runs=[$(ls "$1/data/runs" 2>/dev/null | tr '\n' ' ')] pycache=$(find "$1" -name __pycache__ | wc -l)"
+}
 arm() { # tree world seed ticks out [extra args]
   local tree=$1 w=$2 s=$3 t=$4 o=$5; shift 5
   gate
+  local before; before=$(treesnap "$tree"); touch "$OUT/.stamp_$$"
   SIM_OBS_MODE=OFF RPG_OBS_MODE=OFF PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$tree systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 timeout $(( t * 2 + 900 )) \
     bash -c "cd $tree && $py -B $KIT/tools/rpg_measure/known_places_twin_spy.py $w $s $t $o --run-root $OUT/runs $*" > "${o%.json}.log" 2>&1
-  local rc=$?; [ $rc -ne 0 ] && { echo "STOP: arm rc=$rc ($tree $w s$s ${t}t)"; exit 13; }; return 0
+  local rc=$?; [ $rc -ne 0 ] && { echo "STOP: arm rc=$rc ($tree $w s$s ${t}t)"; exit 13; }
+  local after newer; after=$(treesnap "$tree"); newer=$(find "$tree" -newer "$OUT/.stamp_$$" -type f | head -3)
+  echo "tree check $tree: before {$before} after {$after} newer-files {${newer:-none}}"
+  [ "$before" != "$after" ] || [ -n "$newer" ] && { echo "STOP: the frozen tree changed during the arm"; exit 17; }
+  return 0
 }
 sum() { $py -I -B "$KIT/tools/rpg_measure/known_places_twin_summary.py" "$@"; }
 W=frontier_living_world
@@ -30,6 +38,7 @@ if [ "$STAGE" = controls ]; then
   arm "$FIX_TREE" $W 42 $T "$OUT/ctl_fix_mutant.json" --mutant reader
   echo "== twin comparison on the controls (must be P1 PASS or the pre-registered set):"; sum "$OUT/ctl_base.json" "$OUT/ctl_fix.json" --expect-births; echo "twin_rc=$?"
   echo "== control 1 (the mask is real):"; $py -I -B -c "import json;a=json.load(open('$OUT/ctl_fix.json'));b=json.load(open('$OUT/ctl_fix_unmasked.json'));print('masked',a['final_hash_masked_or_plain'][:16],'unmasked',b['final_hash_masked_or_plain'][:16],'nonempty',b['entities_with_nonempty_known_places']);raise SystemExit(0 if a['final_hash_masked_or_plain']!=b['final_hash_masked_or_plain'] and b['entities_with_nonempty_known_places']>0 else 1)"; echo "control1_rc=$?"
+  echo "== control 4 (mask 2 and the expected set on a synthetic newborn; no sim):"; $py -I -B "$KIT/tools/rpg_measure/known_places_twin_mask_control.py" "$OUT/ctl_fix.json"; echo "control4_rc=$?"
   echo "== control 3 (the reader mutant must BREAK the twin):"; sum "$OUT/ctl_base.json" "$OUT/ctl_fix_mutant.json" --expect-births --expect-diff; echo "control3_rc=$?"
   exit 0
 fi
