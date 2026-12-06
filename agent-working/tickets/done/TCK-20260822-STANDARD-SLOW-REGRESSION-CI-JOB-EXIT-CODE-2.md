@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-phase: open
+phase: done
 date: 2026-08-22
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 "Slow regression" CI job (push-to-main only) has failed with exit code 2 on 4 of the last 7 runs
 
 ## Status
-BLOCKED
+DONE
 
 ## Tier
 standard
@@ -305,4 +305,4 @@ _(unchanged — no test work performed; this is a documentation-only update)_
 _(this ticket file only — no source/test files changed)_
 
 ## Completion Summary
-_(unchanged — this ticket is not being closed; the fix remains deliberately deferred)_
+Closed 2026-12-06 by TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN (owner answer #1045 7441616188 Q3). The misread: on 2026-11-23 four corpus grade tests were filed as `kind: flaky` under this ticket because they appeared to pass and fail on the same sha; their "passes" were gate skips (runs 44947428405 and 44967781810). rpg-planner ruled on 2026-12-05 that all four are deterministic anchor drifts. Re-ownership as broken, owner rpg-planner, expiring 2026-12-31: UP123 under TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED, GF123 and FE42 under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT, FE123 under TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK. This ticket owns no known-reds entry now; its earlier deferral of the exit-code-2 fix is unchanged.

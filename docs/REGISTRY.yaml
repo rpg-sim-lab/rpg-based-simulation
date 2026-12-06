@@ -8017,6 +8017,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN.md
+  ticket_id: TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN
+  title: Re-own the four corpus grade reds filed as flaky as broken, under their real
+    owning tickets
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  - tests/unit/tools/test_slow_regression_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES.md
   ticket_id: TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES
   title: Add known entries, re-date expiries and change pins for the slow reds the
@@ -43266,6 +43280,24 @@
   - performance
   - determinism
 - type: ticket
+  path: agent-working/tickets/done/TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2.md
+  ticket_id: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
+  title: '"Slow regression" CI job (push-to-main only) has failed with exit code 2
+    on 4 of the last 7 runs'
+  tier: standard
+  ticket_type: bug
+  date: '2026-08-22'
+  related_code_areas:
+  - slow
+  - simq-corpus-diversity-slow-isolated
+  - src/engine/kernel.py
+  - RuntimeMode.DEGRADED
+  - src/engine/governor.py
+  - RuntimeMode.DEGRADED
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20260822-WORLD-GRAMMAR-REACHABILITY-VALIDATOR.md
   ticket_id: TCK-20260822-WORLD-GRAMMAR-REACHABILITY-VALIDATOR
   title: Retrofit World Grammar Reachability Validation for Quest Content
@@ -43291,24 +43323,6 @@
   tags:
   - world
   - content
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2.md
-  ticket_id: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-  title: '"Slow regression" CI job (push-to-main only) has failed with exit code 2
-    on 4 of the last 7 runs'
-  tier: standard
-  ticket_type: bug
-  date: '2026-08-22'
-  related_code_areas:
-  - slow
-  - simq-corpus-diversity-slow-isolated
-  - src/engine/kernel.py
-  - RuntimeMode.DEGRADED
-  - src/engine/governor.py
-  - RuntimeMode.DEGRADED
-  artifact_files: []
-  tags:
-  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20260821-COMPILER-NOISE-FILL.md
   ticket_id: TCK-20260821-COMPILER-NOISE-FILL

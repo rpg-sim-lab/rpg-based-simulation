@@ -66,33 +66,33 @@ known_reds:
     kind: broken
     note: "measured on de5a223ca: WORLD 0.25 against anchor B 0.32 (past the 20 percent tolerance); first mover #769 (d914bace7), cleared by rpg-designer's ruling of 2026-10-31; re-anchor waits on the groups, churn and retention fixes. The entry cannot bound the value: the ticket re-measures at close and reports any further drift. Re-dated 2026-11-29 to 2026-12-13 (#715 7250856410): the re-anchor waits on the group, churn and retention fixes plus 3b; re-measure on a main with 3b merged. Grade drift only, not M1 HARD (#715 7186989213). Re-dated 2026-12-13 to 2026-12-31 (#1045 7436251301 item 5, 7436473131)."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed123_1000t_social_economy_grade_stability"
-    ticket: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-    owner: testing-planner
+    ticket: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
+    owner: rpg-planner
     added_on: "2026-11-23"
-    expires_on: "2026-12-15"
-    kind: flaky
-    note: "fails and passes on the same sha in the scheduled slow run: failed at 613a8365b on 2026-11-21 20:39 and passed at 613a8365b on 2026-11-22 00:40; same shape at c540a0b17 (fail 11-20 10:27, pass 11-20 21:56) and 0c18f6151; failed in runs 45068558150 (19f6ecac8) and 45011543158 (cae7f4078); host or load sensitivity from the owner-parked wall-clock throttle; owned as flaky, no rerun (#715 7090950152, 7090968271)"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); ECONOMY moves with the caravan road fix (0.478 to 0.360, anchor 0.497; S9 7416705302; #1045 7417469589 item 3); it also owns the SOCIAL red on main (35.6 vs 53.8, rpg-planner's local read); one re-measure re-anchors both pillars after caravan PR #1068"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability"
-    ticket: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-    owner: testing-planner
+    ticket: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
+    owner: rpg-planner
     added_on: "2026-11-23"
-    expires_on: "2026-12-15"
-    kind: flaky
-    note: "fails and passes on the same sha in the scheduled slow run: failed at 613a8365b on 2026-11-21 20:39 and passed at 613a8365b on 2026-11-22 00:40; same shape at c540a0b17 (fail 11-20 10:27, pass 11-20 21:56) and 0c18f6151; failed in runs 45068558150 (19f6ecac8) and 45011543158 (cae7f4078); host or load sensitivity from the owner-parked wall-clock throttle; owned as flaky, no rerun (#715 7090950152, 7090968271)"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); ubuntu's Brief A class read (#1045 7439406332, 7439409494): a07 is intended (02a step clock) and a12 is a lawful combination; ruling: re-anchor at main's value, ubuntu measures it under rpg-planner's owner ask (#1045 7441616415)"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed42_200t_narrative_grade_stability"
-    ticket: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-    owner: testing-planner
+    ticket: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
+    owner: rpg-planner
     added_on: "2026-11-23"
-    expires_on: "2026-12-15"
-    kind: flaky
-    note: "fails and passes on the same sha in the scheduled slow run: failed at 613a8365b on 2026-11-21 20:39 and passed at 613a8365b on 2026-11-22 00:40; same shape at c540a0b17 (fail 11-20 10:27, pass 11-20 21:56) and 0c18f6151; failed in runs 45068558150 (19f6ecac8) and 45011543158 (cae7f4078); host or load sensitivity from the owner-parked wall-clock throttle; owned as flaky, no rerun (#715 7090950152, 7090968271)"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); Brief A: intended (touch a05 and step clock a07); NARRATIVE 1.43 vs anchor 2.28 on main; it may go green after caravan PR #1068, then it is retired after the first post-merge slow run"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability"
-    ticket: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-    owner: testing-planner
+    ticket: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
+    owner: rpg-planner
     added_on: "2026-11-23"
-    expires_on: "2026-12-15"
-    kind: flaky
-    note: "fails and passes on the same sha in the scheduled slow run: failed at 613a8365b on 2026-11-21 20:39 and passed at 613a8365b on 2026-11-22 00:40; same shape at c540a0b17 (fail 11-20 10:27, pass 11-20 21:56) and 0c18f6151; failed in runs 45068558150 (19f6ecac8) and 45011543158 (cae7f4078); host or load sensitivity from the owner-parked wall-clock throttle; owned as flaky, no rerun (#715 7090950152, 7090968271)"
+    expires_on: "2026-12-31"
+    kind: broken
+    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); red on main since fbc9e2f0e: PROGRESSION A vs B, NARRATIVE S vs A; its AC3 rides rpg PR #1069; re-read after the pace tune"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed42_1000t_social_grade_stability"
     ticket: TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
     owner: rpg-planner

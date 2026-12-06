@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN
-phase: open
+phase: done
 date: 2026-12-05
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Re-own the four corpus grade reds filed as flaky as broken, under their real owning tickets
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -98,9 +98,16 @@ Re-own each one as broken under the ticket that re-anchors or fixes it, as the o
 Revert the yaml and test diffs, and reopen TCK-20260822.
 
 ## Implementation Notes
+Edited in place the four entries' kind, ticket, owner, expires_on and note (added_on kept); the notes cite #1045 7441616188. Test: the flaky-owner test and constant became `test_real_file_owns_each_four_corpus_guard_as_broken_under_its_real_owning_ticket` over `CORPUS_GUARDS_RE_OWNED_AS_BROKEN`; the 11-23 pin drops frontier_extended_seed42_200t_narrative with a UP42-form comment. Not pushed: the push waits for caravan #1068 on main (AC5).
 
 ## Test Summary
+- tests/unit/tools/test_slow_regression_report.py at -n 1: 67 passed (/mnt/data2/rpg-measure/testing-four-corpus-reds-re-owned/report_tests.out).
+- tests/tools at -n 1: 6603 passed, 1 failed (the REGISTRY no-drift test, expected before the close regenerated the registry), 57 skipped, 1 xfailed (tests_tools.out). The no-drift test is re-run after the close.
 
 ## Files Changed
+- tools/test_architecture/slow_known_reds.yaml (four entries)
+- tests/unit/tools/test_slow_regression_report.py (items 5-6)
+- this ticket and TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2 (closed), docs/REGISTRY.yaml, agent-monitoring shards
 
 ## Completion Summary
+The four corpus grade reds filed as flaky on 2026-11-23 are owned as broken under the tickets that fix them, expiring 2026-12-31, per owner answers Q1-Q3 in #1045 7441616188. TCK-20260822 is closed (Q3). GF123 and FE42 stay until ubuntu's re-anchor merges; UP123's split is told to the planner if #1068 slips past about 12-13.
