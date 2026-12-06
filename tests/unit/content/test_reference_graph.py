@@ -1,4 +1,9 @@
 """Tests for ContentReferenceGraph.add_module_edges and normalized module edge building."""
+import os
+import subprocess
+import sys
+from types import SimpleNamespace
+
 import pytest
 from src.content.reference_graph import ContentReferenceGraph
 from src.worldmodules.normalizer import NormalizedWorldModule
@@ -128,3 +133,28 @@ def test_graph_build_uses_add_module_edges():
     assert ("module:graph_test_module", "ecology:grassland_ecology") in graph.edges
     assert ("module:graph_test_module", "population:settler_pop") in graph.edges
     assert ("module:graph_test_module", "faction_relationship:treaty_rel") in graph.edges
+
+
+_BUILT_IN_TERRAIN_ORDER = ["terrain:floor", "terrain:grass", "terrain:hill", "terrain:sand"]
+_PRINT_TERRAIN_NODE_ORDER = (
+    "from types import SimpleNamespace;"
+    "from src.content.reference_graph import ContentReferenceGraph;"
+    "print(list(ContentReferenceGraph(SimpleNamespace()).nodes))"
+)
+
+
+def test_built_in_terrain_nodes_are_added_in_sorted_order():
+    """The built-in terrains enter the graph sorted, so CAT-DEAD-001 reports them in that order (TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER)."""
+    graph = ContentReferenceGraph(SimpleNamespace())
+    assert [n for n in graph.nodes if n.startswith("terrain:")] == _BUILT_IN_TERRAIN_ORDER
+
+
+@pytest.mark.parametrize("hash_seed", ["0", "1", "2", "3"])
+def test_graph_node_order_does_not_depend_on_the_hash_seed(hash_seed: str):
+    """The same node order under different PYTHONHASHSEED values (a fresh interpreter each, as the seed is fixed at start-up)."""
+    out = subprocess.run(
+        [sys.executable, "-c", _PRINT_TERRAIN_NODE_ORDER],
+        env={**os.environ, "PYTHONHASHSEED": hash_seed},
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    assert out == str(_BUILT_IN_TERRAIN_ORDER)
