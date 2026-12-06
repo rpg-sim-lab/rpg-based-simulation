@@ -8017,6 +8017,38 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
+  ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
+  title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
+    measure the spread and propose a trial count, tolerance or anchor shape per row'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-06'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/simq_reanchor.py
+  artifact_files: []
+  tags:
+  - testing
+  - corpus
+  - calibration
+  - determinism
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN.md
+  ticket_id: TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN
+  title: Re-own the four corpus grade reds filed as flaky as broken, under their real
+    owning tickets
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  - tests/unit/tools/test_slow_regression_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES.md
   ticket_id: TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES
   title: Add known entries, re-date expiries and change pins for the slow reds the
@@ -8188,6 +8220,18 @@
   date: '2026-12-04'
   related_code_areas:
   - tools/test_architecture/slow_known_reds.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261204-THREE-TESTING-STORED-ARTIFACT-SETS-STATE-THEIR-ARTIFACT-TYPE.md
+  ticket_id: TCK-20261204-THREE-TESTING-STORED-ARTIFACT-SETS-STATE-THEIR-ARTIFACT-TYPE
+  title: Three testing stored-artifact sets state their artifact_type, so their frontmatter
+    validates
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas: []
   artifact_files: []
   tags:
   - testing
@@ -43319,6 +43363,24 @@
   - performance
   - determinism
 - type: ticket
+  path: agent-working/tickets/done/TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2.md
+  ticket_id: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
+  title: '"Slow regression" CI job (push-to-main only) has failed with exit code 2
+    on 4 of the last 7 runs'
+  tier: standard
+  ticket_type: bug
+  date: '2026-08-22'
+  related_code_areas:
+  - slow
+  - simq-corpus-diversity-slow-isolated
+  - src/engine/kernel.py
+  - RuntimeMode.DEGRADED
+  - src/engine/governor.py
+  - RuntimeMode.DEGRADED
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20260822-WORLD-GRAMMAR-REACHABILITY-VALIDATOR.md
   ticket_id: TCK-20260822-WORLD-GRAMMAR-REACHABILITY-VALIDATOR
   title: Retrofit World Grammar Reachability Validation for Quest Content
@@ -43344,24 +43406,6 @@
   tags:
   - world
   - content
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2.md
-  ticket_id: TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2
-  title: '"Slow regression" CI job (push-to-main only) has failed with exit code 2
-    on 4 of the last 7 runs'
-  tier: standard
-  ticket_type: bug
-  date: '2026-08-22'
-  related_code_areas:
-  - slow
-  - simq-corpus-diversity-slow-isolated
-  - src/engine/kernel.py
-  - RuntimeMode.DEGRADED
-  - src/engine/governor.py
-  - RuntimeMode.DEGRADED
-  artifact_files: []
-  tags:
-  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20260821-COMPILER-NOISE-FILL.md
   ticket_id: TCK-20260821-COMPILER-NOISE-FILL
