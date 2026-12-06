@@ -16,7 +16,8 @@ from src.core.state import AuthoritativeState, BuildingState, RegionState, Resou
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine import known_places as kp
 from src.engine.known_places import (
-    KnownPlacesPhase, PerceivedPlaces, UndeclaredRegionTypeError, arrival_places, building_sign, node_sign, perceive_places, place_due, remember, starting_places, with_starting_knowledge,
+    KnownPlacesPhase, PerceivedPlaces, UndeclaredRegionTypeError, arrival_places, building_sign, check_region_types, node_sign, perceive_places, place_due, remember, starting_places,
+    with_starting_knowledge,
 )
 
 
@@ -208,10 +209,28 @@ def test_a_body_that_does_not_trade_gets_no_starting_buildings():
     assert starting_places(state, subject) == ()
 
 
-def test_an_undeclared_region_type_fails_loudly():
+def test_an_undeclared_region_type_at_runtime_is_not_a_settlement_and_does_not_raise():
+    """A hand-built state (RegionState.kind defaults to FOREST, which the table does not declare): not a settlement, and no crash inside the birth path."""
     state, subject = _world("FOREST")
-    with pytest.raises(UndeclaredRegionTypeError, match="FOREST"):
-        starting_places(state, subject)
+    assert starting_places(state, subject) == ()
+
+
+def test_the_compile_check_names_the_region_and_its_type():
+    state, _ = _world("FOREST")
+    with pytest.raises(UndeclaredRegionTypeError, match=r"region 'home' has type 'FOREST'"):
+        check_region_types(state.regions)
+    check_region_types({"a": _region("a", "TOWN"), "b": _region("b", "wilderness"), "c": _region("c", "ROAD"), "d": _region("d", "SETTLEMENT")})   # declared types pass, any letter case
+
+
+def test_a_world_spec_with_an_undeclared_region_type_fails_the_compile_naming_it():
+    from src.worldbuilding.compiler import WorldCompiler
+    from src.worldbuilding.repository import WorldRepository
+    from src.worldbuilding.schema import InvalidWorldSpecError
+    spec, ctx = WorldRepository("data/worlds").load_world_with_context("frontier_living_world")
+    first = spec.regions[0]
+    bad = spec.model_copy(update={"regions": [first.model_copy(update={"type": "forest"}), *spec.regions[1:]]})
+    with pytest.raises(InvalidWorldSpecError, match=rf"region '{first.id}' has type 'FOREST'"):
+        WorldCompiler.compile(bad, 42, context=ctx)
 
 
 def _node(i, item, x):
@@ -332,3 +351,73 @@ def test_a_carcass_re_read_as_unknown_keeps_the_first_known_kind():
     assert kept.place_kind == "carcass:wolf" and kept.last_seen_tick == 9   # the kind is kept, the sighting is refreshed
     first_unknown = remember(SpatialMemory(), PerceivedPlaces((later,)), 8)
     assert first_unknown.known_places["carcass:5"].place_kind == "carcass:unknown"   # a first sighting with no kind stays unknown
+
+
+# --- the canonical dict: the key joins only when something is remembered (no proof-digest scheme bump) ---------------------------------------
+
+def test_an_empty_memory_adds_no_key_and_a_non_empty_one_adds_it_sorted():
+    assert "known_places" not in SpatialMemory().to_canonical_dict()
+    canon = remember(SpatialMemory(), PerceivedPlaces((_place(2), _place(1))), 8).to_canonical_dict()
+    assert [p["place_id"] for p in canon["known_places"]] == ["building:1", "building:2"]
+
+
+def test_a_memory_that_empties_again_drops_the_key_so_the_digest_never_depends_on_history():
+    full = remember(SpatialMemory(), PerceivedPlaces((_place(1),)), 8)
+    emptied = dataclasses.replace(full, known_places={})   # the bound never empties a map (it keeps K >= 1 per kind); this is the only way a map becomes empty again
+    assert emptied.to_canonical_dict() == SpatialMemory().to_canonical_dict()
+
+
+# --- write on substance; refresh last_seen_tick only past the window (rpg-designer) --------------------------------------------------------
+
+def _seen(place_id="building:1", kind="inn", tick=1, **sign):
+    return KnownPlace(place_id, kind, (1.0, 1.0), tick, PlaceSign(**sign))
+
+
+def test_a_re_sight_inside_the_window_changes_nothing():
+    first = remember(SpatialMemory(), PerceivedPlaces((_seen(tick=10),)), 8, refresh_ticks=50)
+    again = remember(first, PerceivedPlaces((_seen(tick=59),)), 8, refresh_ticks=50)
+    assert again is first   # 49 < 50: the same object, so the phase stages nothing
+
+
+def test_a_re_sight_at_or_past_the_window_refreshes_last_seen_tick():
+    first = remember(SpatialMemory(), PerceivedPlaces((_seen(tick=10),)), 8, refresh_ticks=50)
+    at = remember(first, PerceivedPlaces((_seen(tick=60),)), 8, refresh_ticks=50)
+    assert at is not first and at.known_places["building:1"].last_seen_tick == 60
+
+
+def test_a_sign_position_or_kind_change_inside_the_window_writes_at_once():
+    first = remember(SpatialMemory(), PerceivedPlaces((_seen(tick=10),)), 8, refresh_ticks=50)
+    for changed in (_seen(tick=11, open=False), _seen(tick=11, serves=("EAT",)), _seen(tick=11, food_visible=True), dataclasses.replace(_seen(tick=11), position=(2.0, 2.0)), _seen(tick=11, kind="shop")):
+        out = remember(first, PerceivedPlaces((changed,)), 8, refresh_ticks=50)
+        assert out is not first and out.known_places["building:1"] == changed
+
+
+def test_a_new_place_and_an_eviction_write_at_once():
+    first = remember(SpatialMemory(), PerceivedPlaces((_seen(tick=10),)), 1, refresh_ticks=50)
+    out = remember(first, PerceivedPlaces((_seen("building:2", tick=11),)), 1, refresh_ticks=50)
+    assert list(out.known_places) == ["building:2"]   # K=1: the new place evicted the older one
+
+
+def test_equal_last_seen_ticks_at_the_bound_evict_by_place_id_on_every_run():
+    for order in ((1, 2, 3), (3, 2, 1), (2, 3, 1)):   # the insertion order must not matter
+        spatial = SpatialMemory()
+        for i in order:
+            spatial = remember(spatial, PerceivedPlaces((_seen(f"building:{i}", tick=5),)), 8)
+        spatial = remember(spatial, PerceivedPlaces(tuple(_seen(f"building:{i}", tick=5) for i in range(4, 10))), 8)
+        assert sorted(spatial.known_places) == [f"building:{i}" for i in range(2, 10)]   # nine places at tick 5, K=8: building:1 (the lowest id) is the one evicted, every time
+
+
+def test_a_tick_with_nothing_new_stages_no_update_for_that_entity(settings):
+    subject = _body(10, "human", 0, 0)
+    state = _state([subject], [_building(1, "inn", 1, 0)], tick=10)
+    first = KnownPlacesPhase.apply(state, StateUpdate())
+    written = first.entity_updates[10].cognition_bundle_set
+    seen_before = dataclasses.replace(subject, cognition=written)
+    later = _state([seen_before], [_building(1, "inn", 1, 0)], tick=10 + settings.known_place_refresh_ticks - 1)
+    assert 10 not in KnownPlacesPhase.apply(later, StateUpdate()).entity_updates   # the building is beside it, nothing changed, the window has not passed
+    past = _state([seen_before], [_building(1, "inn", 1, 0)], tick=10 + settings.known_place_refresh_ticks)
+    assert 10 in KnownPlacesPhase.apply(past, StateUpdate()).entity_updates   # the window passed: a refresh is staged
+
+
+def test_the_refresh_window_is_a_data_value_with_a_default(settings):
+    assert settings.known_place_refresh_ticks == 50

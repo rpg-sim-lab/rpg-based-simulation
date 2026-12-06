@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
+from src.content.perception_settings import perception_settings
 from src.content.resolver import EntityArchetypeResolver
 from src.core.builder import build_parent_bond_updates_for_birth
 from src.core.enums import Domain
@@ -21,9 +22,7 @@ from src.core.updates import (
     WorldUpdate,
 )
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
-from src.content.perception_settings import perception_settings
 from src.engine.behavior_consumers import get_catalog
-from src.engine.known_places import starting_places, with_known_places
 from src.engine.spatial_query import SpatialQueryService
 from src.entities.archetype_factory import (
     ArchetypeEntityFactory,
@@ -200,6 +199,9 @@ def _birth_at_term(check: _Check, mother: EntityState, profile: ReproductionProf
     region = SpatialQueryService.get_region_at(state, mother.navigation.position)
     home_region_id = mother.strategic.home_region_id or (region.id if region is not None else None)
     newborns: List[EntityState] = []
+    # Imported here, not at module level: a real cycle, known_places -> core.updates -> engine.intent.action_intent -> engine.domain.action_router -> engine.work_shift -> engine.work_wake
+    # -> engine.perceived_neighbours -> engine.cognition -> engine.world_dynamics -> world.births -> known_places (full chain in src/engine/known_places.py).
+    from src.engine.known_places import starting_places, with_known_places
     _known_settings = perception_settings()
     unplaced: List[Any] = []
     for slot in range(pregnancy.litter_size):

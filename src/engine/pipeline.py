@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
 from src.engine.interaction import InteractionSystem
+from src.engine.known_places import KnownPlacesPhase
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
@@ -162,11 +163,8 @@ class AuthoritativeApplyPipeline:
         )
         costs["memory_update"] = (time.perf_counter_ns() - t_start) / 1e6
 
-        # --- Known places (M1 item 4 S1, TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES) ---
-        # The always-on writer of SpatialMemory.known_places: no feature flag (it does not depend on ENABLE_MEMORY_UPDATE), and no decision reads what it writes in S1. Runs right after
-        # memory_update and before habit_bias_action_style so it reads through any cognition write staged this tick, and every later cognition writer reads through it.
+        # Known places (M1 item 4 S1): always on (no flag), right after memory_update so later cognition writers read through it.
         t_start = time.perf_counter_ns()
-        from src.engine.known_places import KnownPlacesPhase
         update = run_phase("known_places", update, lambda u: KnownPlacesPhase.apply(state, u))
         costs["known_places"] = (time.perf_counter_ns() - t_start) / 1e6
 

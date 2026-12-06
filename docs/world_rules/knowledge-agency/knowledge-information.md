@@ -338,8 +338,8 @@ places item (TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY).**
   `SpatialMemory.known_resource_sites` has no writer or reader; a VAGUE lead carries exact
   coordinates (`GuildAction.visit` derives them from the true map); the starvation record's judged
   column equals the true map by construction (memo row 56). **Update 2026-12-06 (M1 item 4 S1, TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES): the WRITER landed**:
-  `SpatialMemory.known_places` holds typed `KnownPlace` records (building, resource node, carcass; at most K = 8 per place kind) written by the always-on
-  `known_places` phase on perception (every 5 ticks per subject, data) and on arrival, plus starting knowledge; `seen_state` carries only what shows at the door. **No decision reads it yet**
+  `SpatialMemory.known_places` holds typed `KnownPlace` records (building, resource node, carcass keyed `carcass:<kind of the dead body>`; at most K = 8 per key) written by the always-on
+  `known_places` phase on perception (every 5 ticks per subject, data) and on arrival, plus starting knowledge; a re-sight that changes nothing but `last_seen_tick` refreshes it only once the stored one is `known_place_refresh_ticks` old (data, 50), while a new place, an eviction or a changed sign, position or kind is written at once; `seen_state` carries only what shows at the door. **No decision reads it yet**
   (the readers are S2a food, S2b money and town, S3 leads), so the conflicts listed here still stand until those land. Limits: a remembered place is never forgotten except by eviction (S2's
   arrival rechecks revise it); the homed creature's start range is the 10-tile perception bound, not a home-range radius. Fixed in Milestone 1: M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
 

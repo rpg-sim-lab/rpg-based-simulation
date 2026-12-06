@@ -924,8 +924,14 @@ class WorldCompiler:
         )
 
         # M1 item 4 S1 (KNOW-05, spec 5): each t0 body starts knowing only what is declared for it (a trading body: the buildings of its region; a homed body: the food places in reach of its
-        # home), written before the fingerprint so the t0 hash covers it.
-        from src.engine.known_places import with_starting_knowledge
+        # home), written before the fingerprint so the t0 hash covers it. Imported here: a real cycle (known_places -> ... -> engine.world_dynamics -> domains.world_emergence.quest_grammar ->
+        # worldbuilding -> worldbuilding.compiler -> known_places; full chain in src/engine/known_places.py). A region type the settlement table does not declare fails the COMPILE, here and not
+        # in WorldSpec validation: the world-budget guardrail test builds specs with type 'forest' and never compiles them.
+        from src.engine.known_places import UndeclaredRegionTypeError, check_region_types, with_starting_knowledge
+        try:
+            check_region_types(state.regions)
+        except UndeclaredRegionTypeError as exc:
+            raise InvalidWorldSpecError(f"world '{spec.world_id}': {exc}") from exc
         state = with_starting_knowledge(state)
 
         # Calculate fingerprint state hash

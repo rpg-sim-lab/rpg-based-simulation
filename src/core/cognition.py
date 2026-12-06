@@ -296,6 +296,7 @@ class PlaceSign:
     food_visible: bool = False
 
     def to_canonical_dict(self) -> Dict[str, Any]:
+        """The sign as plain data: four categorical fields, no counts."""
         return {"open": self.open, "serves": list(self.serves), "work_offered": self.work_offered, "food_visible": self.food_visible}
 
 
@@ -310,6 +311,7 @@ class KnownPlace:
     seen_state: PlaceSign = field(default_factory=PlaceSign)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
+        """The record as plain data, in a fixed key order."""
         return {"place_id": self.place_id, "place_kind": self.place_kind, "position": list(self.position), "last_seen_tick": self.last_seen_tick,
                 "seen_state": self.seen_state.to_canonical_dict()}
 
@@ -328,11 +330,13 @@ class SpatialMemory:
     known_places: Mapping[str, KnownPlace] = field(default_factory=dict)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "visited_regions_count": len(self.visited_regions),
-            "home_base": self.home_base,
-            "known_places": [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)],
-        }
+        """The memory as plain data. ``known_places`` joins only once the subject remembers a place (sorted by place_id), so a body with none keeps the digest it had before the field existed (the
+        ``_grief_fields`` / ``next_group_id`` precedent in ``CanonicalStateHasher``, ``docs/engine/deterministic_execution.md``): no proof-digest scheme bump. It depends on the CURRENT map alone,
+        never on its history (a map that empties again drops the key)."""
+        data: Dict[str, Any] = {"visited_regions_count": len(self.visited_regions), "home_base": self.home_base}
+        if self.known_places:
+            data["known_places"] = [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)]
+        return data
 
 
 @dataclass(frozen=True, slots=True)

@@ -8017,6 +8017,21 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES.md
+  ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
+  title: 'Subjects remember the places they perceive as typed known places (M1 item
+    4, slice S1: the writer only)'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-06'
+  related_code_areas:
+  - src/core/cognition.py; src/engine/known_places.py; src/engine/pipeline.py; src/engine/access_audit/declarations.py;
+    src/engine/checkpoint_fields.py; src/entities/archetype_factory.py; src/content/home_range.py;
+  - src/world/births.py; src/worldbuilding/compiler.py; src/content/perception_settings.py;
+    src/content/schema.py; data/content/perception/perception_settings.yaml.
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
   ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
   title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
