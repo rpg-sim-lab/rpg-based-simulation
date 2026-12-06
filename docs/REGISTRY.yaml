@@ -8017,6 +8017,24 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
+  ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
+  title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
+    measure the spread and propose a trial count, tolerance or anchor shape per row'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-06'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/simq_reanchor.py
+  artifact_files: []
+  tags:
+  - testing
+  - corpus
+  - calibration
+  - determinism
+- type: ticket
   path: agent-working/tickets/done/TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN.md
   ticket_id: TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN
   title: Re-own the four corpus grade reds filed as flaky as broken, under their real
