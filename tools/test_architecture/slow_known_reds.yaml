@@ -78,14 +78,14 @@ known_reds:
     added_on: "2026-11-23"
     expires_on: "2026-12-31"
     kind: broken
-    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); ubuntu's Brief A class read (#1045 7439406332, 7439409494): a07 is intended (02a step clock) and a12 is a lawful combination; ruling: re-anchor at main's value, ubuntu measures it under rpg-planner's owner ask (#1045 7441616415)"
+    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); ubuntu's Brief A class read (#1045 7439406332, 7439409494): a07 is intended (02a step clock) and a12 is a lawful combination; the Brief A re-anchor (#1045 7441616415) is dropped: its pre-gate run stopped (#1045 7452671460), and rpg-planner's ruling #1045 7453327418 row 1 classes the row as trajectory sensitivity (COMBAT back in tolerance at the escorts head, NARRATIVE the failing pillar there); no re-anchor"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed42_200t_narrative_grade_stability"
     ticket: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
     owner: rpg-planner
     added_on: "2026-11-23"
     expires_on: "2026-12-31"
     kind: broken
-    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); Brief A: intended (touch a05 and step clock a07); NARRATIVE 1.43 vs anchor 2.28 on main; it may go green after caravan PR #1068, then it is retired after the first post-merge slow run"
+    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); Brief A: intended (touch a05 and step clock a07); NARRATIVE 1.43 vs anchor 2.28 on main; not retired on a single-trial pass (it passes at the escorts head, #1045 7453086617): retired only when its owning ticket's acceptance criteria say so, or at expires_on (rpg-planner ruling #1045 7453327418; the owner's answer on that rule is pending in the escorts ask)"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability"
     ticket: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
     owner: rpg-planner
