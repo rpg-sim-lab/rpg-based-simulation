@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS
-phase: open
+phase: done
 date: 2026-12-06
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 docs/REGISTRY.yaml stops making every queued PR conflict after each merge
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ Phase 2 (an owner ask through the lead; lands only when no open PR carries REGIS
 - docs/README.md ("The doc registry")
 
 ## Related Stored Artifacts
-None yet.
+- agent-working/stored_artifacts/TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS/ (plan.md, investigation.md, test_plan.md)
 
 ## Related Code Areas
 These read the committed file directly. Checked on origin/main 096cd7414 with `git grep`, after search_docs.
@@ -122,9 +122,32 @@ The options weighed:
 - Phase 2: revert the PR, which re-tracks the file, after one `make docs-registry`.
 
 ## Implementation Notes
+Phase 1a (lead's D1 split, #1045 7460363092; plan OK #1045 7460401542; planner review of the code APPROVE with F1-F3, folded in).
+- New `tools/registry_cache.py`: `registry_entries()`, `ensure_registry()`, `fingerprint()`, `RegistryUnavailable`. The cache is `<git-dir>/registry-cache/<fingerprint>.yaml`, written to a tmp file then `os.replace`; N = 2 files, pruned by the module itself (self-managed cache). A file that vanishes between resolve and open is a cache miss (one retry); a damaged copy is dropped and regenerated once; a failure is always `RegistryUnavailable`, never `[]`. Generation runs as a child process (the generator's stdout/stderr redirection is process-global, which is unsafe with two threads). No `.git`: regenerate once per process into a temp dir, never trust a tracked file. One module under both import names (`registry_cache`, `tools.registry_cache`).
+- Readers in 1a: `tools/gate_checks/premise_staleness_check.py` (NOT RUN, exit 3, on `RegistryUnavailable`), `tools/registry_query.py` (exit 1 with the reason), `tools/hybrid_retrieval.py` (`load_default_registry_index()`). The tracked `docs/REGISTRY.yaml` is untouched by the loader; the explicit writers and the done_checker, size-metric, hook and pre-push paths are unchanged (plan section 5).
+- Deviations from the ticket's wording, both accepted in review R1: the cache is content-addressed with no sidecar, and it lives in the git dir, so there is no `.gitignore` edit.
+- AC4's example was reworded: a ticket with bad frontmatter still gets a default entry, so the close fails only when the ticket is absent from done/ or not tracked or staged.
+- Measured (S9 #1045 7460363092): one full regeneration takes 3.2 to 3.9 s, 69 MB peak.
 
 ## Test Summary
+Head cec7cf7d9768c8b2545fa5e2548682f23198cce2; host runs under rpg-planner's GO with busy_gate v4; outputs under /mnt/data2/tmp-u24/registry_cache/.
+- Run 1 (62af1052a, run1/): test_registry_cache 29 passed; premise 23; registry_query 12; hybrid_retrieval 15 passed 1 skipped; done_checker_static 189 passed; test_generate_registry 70 passed 1 failed (this branch's own stale tracked registry, fixed by `make docs-registry` in d2941b4e4).
+- Run 1b (2d1290e03, run1b/): test_registry_cache 35 passed; premise 23; registry_query 12; hybrid_retrieval 15 passed 1 skipped; test_generate_registry 71 passed; mypy rc 2 (one file under two module names, fixed in cec7cf7d9).
+- Run 2 (cec7cf7d9, run2/): registry_cache, premise, registry_query, hybrid 85 passed 1 skipped; tests/architecture 262 passed; mypy 13 errors (inspected: none on lines this PR changed; 12 identical to main's, the 13th is tools/generate_registry.py:514, reported only because registry_cache.py now imports that file; generate_registry.py is byte-identical to main).
+- Run 3 (cec7cf7d9, run3/): 16 mutants of registry_cache.py, all killed; `make code-health` (venv-sync2 python) rc 0 "OK: 3 new, 2 worse, 136 improved, 47 gone, 3358 unchanged (5 report-only)", all jscpd report-only in untouched src/.
+- Timings: fingerprint() 86 to 91 ms; a cache hit 89 ms; registry_entries() 3.2 s (YAML parse); hybrid per call 86 to 91 ms with the lru hit.
+- The two real-tree premise tests and the premise CLI now regenerate into the running checkout's own `<git-dir>/registry-cache` (about 3.5 s cold, bounded to 2 files).
 
 ## Files Changed
+- tools/registry_cache.py (new); tools/gate_checks/premise_staleness_check.py; tools/registry_query.py; tools/hybrid_retrieval.py
+- tests/tools/test_registry_cache.py (new); tests/tools/test_premise_staleness_check.py (comment only)
+- docs/REGISTRY.yaml (regenerated); this ticket and its stored artifacts (plan, investigation, test_plan); W49 shards
 
 ## Completion Summary
+Phase 1a done: one shared loader, three query-only readers go through it, the tracked file is untouched, behaviour with the file committed is unchanged.
+Known gap: Phase 1a does not reduce conflicts. The file stays tracked and every PR still carries it; 1a is the seam that makes Phase 2's untracking a no-behaviour-change step.
+Known gap: Phase 1b (the two codebase-owned readers, `codebase/reports/code_health_impact.py` and `pr_impact_report.py`) is not done. It waits for codebase-planner's OK, and Phase 2's owner ask waits for it. This ticket's AC2 holds for the three 1a readers only.
+Known gap: Phase 2 (untracking `docs/REGISTRY.yaml`, the CLAUDE.md and delivery_process wording, retiring the driver and hooks) is not done and stays its own owner ask through the lead.
+Known gap: `tools/gate_checks/premise_staleness_check.py` and `make premise-staleness-check` used to always exit 0 and can now exit 3 (NOT RUN) when the registry cannot be built.
+Known gap: the two real-tree premise tests and the premise CLI regenerate the registry into the running checkout's own `<git-dir>/registry-cache` (about 3.5 s cold, at most 2 files); CI runners and seats pay it once per tree state.
+Known gap: the local mypy check on tools/ is not a CI gate (CI runs `mypy src/` only), ran on mypy 2.4.0 against the 2.4.1 pin, and reports 13 errors none of which are on lines this PR changed (inspected mapping, plus a run on main's 3 files that gives 12 of the same).
