@@ -8119,6 +8119,19 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE.md
+  ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
+  title: The arena quest progression test reads 33 evolution points, not 10, after
+    the fight-XP change, and the slow suite reports it unowned
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/arena/test_arena_quests.py:47-68
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD.md
   ticket_id: TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD
   title: Caravan escorts are drawn onto goblin-camp and mine tiles inside the road's
@@ -8309,19 +8322,6 @@
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/plan.md
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/test_plan.md
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE.md
-  ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
-  title: The arena quest progression test reads 33 evolution points, not 10, after
-    the fight-XP change, and the slow suite reports it unowned
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-04'
-  related_code_areas:
-  - tests/arena/test_arena_quests.py:47-68
-  artifact_files: []
-  tags:
-  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
   ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS
@@ -8573,6 +8573,22 @@
   tags:
   - progression
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE.md
+  ticket_id: TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE
+  title: The population-pressure births test fails on main, and the spawn placement
+    change is a candidate by reading
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-02'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE/plan.md
+  - agent-working/stored_artifacts/TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE/test_plan.md
+  tags:
+  - regression
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS.md
   ticket_id: TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS
   title: No body ever holds a REST or SLEEP task in the gate worlds
@@ -8607,19 +8623,6 @@
   - src/engine/evolution.py, src/engine/apply.py, src/ai/goals (rest and sleep choice)
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE.md
-  ticket_id: TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE
-  title: The population-pressure births test fails on main, and the spawn placement
-    change is a candidate by reading
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-02'
-  related_code_areas:
-  - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
-  artifact_files: []
-  tags:
-  - regression
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED.md
   ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-1000T-COGNITION-GRADE-UNOWNED
