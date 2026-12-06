@@ -7,6 +7,7 @@ import random
 
 import pytest
 
+import src.core.registries  # noqa: F401  (seeds the item registry from content: food_class reads it)
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceSign, SpatialMemory
@@ -136,7 +137,8 @@ def test_perception_draws_no_random_number(monkeypatch, settings):
 
 
 def test_a_lodger_perceives_no_place(settings):
-    lodger = _body(10, "human", 0, 0, lodged_in=1)
+    lodger = _body(10, "human", 0, 0)
+    lodger = dataclasses.replace(lodger, navigation=dataclasses.replace(lodger.navigation, lodged_in=1))
     assert perceive_places(_state([lodger], [_building(1, "inn", 1, 0)]), lodger, settings).places == ()
     assert arrival_places(_state([lodger], [_building(1, "inn", 1, 0)]), lodger, settings).places == ()
 
@@ -213,7 +215,7 @@ def test_an_undeclared_region_type_fails_loudly():
 
 
 def test_a_homed_body_knows_the_food_places_within_reach_of_its_home():
-    node = ResourceNodeState(id=7, kind="berry", position=(8.0, 5.0), yields_item="berry", remaining_charges=1, max_charges=1, required_ticks=1)
+    node = ResourceNodeState(id=7, kind="berry", position=(8.0, 5.0), yields_item="wild_berries", remaining_charges=1, max_charges=1, required_ticks=1)
     stone = ResourceNodeState(id=8, kind="rock", position=(9.0, 5.0), yields_item="stone", remaining_charges=1, max_charges=1, required_ticks=1)
     wolf = _body(10, "wolf", 5, 5, home_position=(5.0, 5.0))
     state = _state([wolf], [], [node, stone], regions=[_region("home", "WILDERNESS")], tick=0)
