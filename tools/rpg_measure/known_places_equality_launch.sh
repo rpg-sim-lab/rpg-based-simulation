@@ -9,6 +9,7 @@ py=${PY:-/mnt/data/venv-sync2/bin/python}
 : "${OUT:?}" "${OLD_TREE:?}" "${NEW_TREE:?}" "${BASE_TREE:?}" "${KIT:?}"
 [ -e "$OUT" ] && { echo "STOP: out dir exists: $OUT"; exit 9; }
 mkdir -p "$OUT/runs"
+echo "== preflight (synthetic, in memory, before any arm):"; $py -I -B "$KIT/tools/rpg_measure/known_places_equality_summary.py" --selfcheck-only || { echo "STOP: the equality reader failed its preflight"; exit 11; }
 gate() { rpg_host_gate || exit 9; f=$(df --output=avail -k /mnt/data2 | tail -1); [ "$f" -lt 3000000 ] && { echo "STOP: /mnt/data2 < 3 GB"; exit 15; }; return 0; }
 treesnap() { echo "runs=[$(ls "$1/data/runs" 2>/dev/null | tr '\n' ' ')] pycache=$(find "$1" -name __pycache__ | wc -l)"; }
 arm() { # tree out

@@ -22,11 +22,43 @@ import sys
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 selfcheck = "--selfcheck" in sys.argv
-old, new = json.load(open(args[0])), json.load(open(args[1]))
-base = json.load(open(args[2])) if len(args) > 2 else None
+selfcheck_only = "--selfcheck-only" in sys.argv   # v10: the preflight, on a synthetic in-memory pair, before any arm runs (no files read)
+if not selfcheck_only:
+    old, new = json.load(open(args[0])), json.load(open(args[1]))
+    base = json.load(open(args[2])) if len(args) > 2 else None
 canon = lambda p: json.load(gzip.open(p + ".canonical.json.gz", "rt"))  # noqa: E731
 places = lambda p: json.load(gzip.open(p + ".places.json.gz", "rt"))  # noqa: E731
 problems = []
+
+
+def _strip(rec):
+    return (rec[0], rec[1], tuple(rec[2]), json.dumps(rec[4], sort_keys=True))
+
+
+def _compare(po, pn):
+    out = []
+    for eid in sorted(set(po) | set(pn), key=int):
+        if {_strip(r) for r in po.get(eid, [])} != {_strip(r) for r in pn.get(eid, [])}:
+            out.append(eid)
+    return out
+
+
+if selfcheck_only:
+    syn = {"1": [["building:1", "inn", [1.0, 2.0], 5, {"open": True, "serves": ["EAT"], "work_offered": False, "food_visible": True}],
+                 ["node:2", "herb_patch", [3.0, 4.0], 7, {"open": True, "serves": [], "work_offered": False, "food_visible": True}]]}
+    bad_cases = []
+    for name, mutate, flag in (("drop one place", lambda m: m["1"].pop(), True),
+                               ("change a seen_state", lambda m: m["1"][0][4].__setitem__("open", False), True),
+                               ("change last_seen_tick only", lambda m: m["1"][0].__setitem__(3, 999), False),
+                               ("identical", lambda m: None, False)):
+        m = copy.deepcopy(syn)
+        mutate(m)
+        got = bool(_compare(syn, m))
+        print(f"preflight selfcheck {name}: flagged={got} (required {flag}): {'ok' if got == flag else 'BAD'}")
+        if got != flag:
+            bad_cases.append(name)
+    print("PREFLIGHT " + ("PASS" if not bad_cases else "FAIL " + ",".join(bad_cases)))
+    sys.exit(1 if bad_cases else 0)
 
 # E1
 to, tn = old["tick_rows_trail"], new["tick_rows_trail"]

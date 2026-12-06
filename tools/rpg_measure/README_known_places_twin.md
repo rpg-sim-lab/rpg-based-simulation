@@ -56,3 +56,4 @@ does or remembers? Arms (sequential, frontier_living_world s42, 5000 ticks, one 
   three arms and the percent differences (a single run per arm: a flag, not a verdict).
 - `--selfcheck` (in memory): E5 must flag a dropped place and a changed seen_state, and must NOT flag a changed last_seen_tick alone.
 - The tree check (exit 17) and the run-root redirect are as in v5. Nothing is deleted; the arms' run data go under `$OUT/runs` and join the S12 list.
+- **v10 (rpg-planner):** NEW is the post-pin head (the head after the owner's edits), not ba6dbcd3e. The launcher's first step is a preflight, before any arm: `known_places_equality_summary.py --selfcheck-only` checks E5's comparison on a synthetic in-memory pair (drop a place and change a seen_state must flag; a changed last_seen_tick alone and an identical pair must not); STOP exit 11 on a failure. `--selfcheck` on the real arms stays. `.v9` copies kept.
