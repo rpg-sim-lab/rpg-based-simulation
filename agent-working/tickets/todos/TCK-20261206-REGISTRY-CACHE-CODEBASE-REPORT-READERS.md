@@ -32,7 +32,8 @@ Phase 1b of TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS (option B, 
 ## Scope
 - `codebase/reports/code_health_impact.py::load_registry_entries`: the default (no path) goes through `registry_cache.registry_entries()`; an injected path is read as today; a missing or ungeneratable registry no longer returns `[]`: the report marks its registry section `unavailable: <reason>`.
 - `codebase/reports/pr_impact_report.py` (l.55 on 27ebb86b8): stop passing `repo_root / "docs" / "REGISTRY.yaml"`; pass nothing.
-- Tests for both, including the unavailable case (never a populated-looking empty section).
+- `tools/hybrid_retrieval.py::load_default_registry_index()` (moved here from Phase 1a after CI, lead's option A, #1045 7461446384): a default-path function beside `load_registry_index`, built from `registry_cache.ensure_registry()`; the path-taking function stays; a vanished file is retried once and then raises `RegistryUnavailable`, never `{}`; a damaged file raises `RegistryUnavailable`. It was written and tested in the 1a branch (35 tests, M8 mutant) and is recoverable from commit cec7cf7d9 on `agent-working-registry-cache-loader` (`git show cec7cf7d9:tools/hybrid_retrieval.py`).
+- Tests for all three readers, including the unavailable case (never a populated-looking empty section); the two hybrid tests (`test_t12_hybrid_retrieval_default_index...`, `test_f2_hybrid_default_index...`) and mutant M8 come back with the hunk.
 
 ## Out of Scope
 - `codebase_health_baseline.py` / `codebase_health_snapshot.py` (they measure the committed file; Phase 2 retires or recomputes that metric).
@@ -42,11 +43,14 @@ Phase 1b of TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS (option B, 
 1. codebase-planner OKs the two hunks before Implement (cited in the ticket).
 2. Both reports load through the loader by default; an explicit path is unchanged.
 3. A test per report: generator failure gives the `unavailable` marker, not an empty section.
-4. The parent ticket's AC1 rows 4-5 are met.
+4. The parent ticket's AC1 rows 2 (hybrid_retrieval) and 4-5 are met.
+5. Owner OK on the 3 hash pins, `test_{exact_lookup_convention,context_kind_priority,stored_artifact_kind}_decision.py::test_no_code_changes_to_named_tools_modules` (rehash or retire), logged on #1045 before Implement. Each pins the sha256 of `tools/hybrid_retrieval.py` (706b9b4b on main) and of `tools/context_packet_assembler.py`; a pin change is an owner ask.
+6. Before Implement, `git grep -l "<changed module>" -- tests` is run for every module the change touches, and every test file it lists is run (the 1a slip: three pin tests were missed).
 
 ## Related Tickets
 - TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS (parent, Phase 1a; plan §5 rows 4-5)
 - TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2 (waits for this)
+- TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS (route ownership of `tools/registry_cache.py`, `tools/registry_query.py` and `tools/hybrid_retrieval.py`; overlap scan, same files, not a duplicate)
 
 ## Related Docs
 - docs/guides/delivery_process.md
@@ -57,6 +61,7 @@ Phase 1b of TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS (option B, 
 ## Related Code Areas
 - codebase/reports/code_health_impact.py
 - codebase/reports/pr_impact_report.py
+- tools/hybrid_retrieval.py
 - tools/registry_cache.py
 
 ## Assumptions / Open Questions

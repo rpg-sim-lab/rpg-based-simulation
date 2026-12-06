@@ -8081,6 +8081,7 @@
   related_code_areas:
   - codebase/reports/code_health_impact.py
   - codebase/reports/pr_impact_report.py
+  - tools/hybrid_retrieval.py
   - tools/registry_cache.py
   artifact_files: []
   tags:

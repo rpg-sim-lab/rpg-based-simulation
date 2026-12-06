@@ -133,3 +133,6 @@ Code: about 150 lines of module, about 60 changed lines across five readers, abo
 1. Planner review of this revision (R2-R7, 1a scope), then the lead's OK.
 2. codebase-planner's OK for 1b: not needed for 1a; Phase 2's owner ask waits for it.
 3. The two deviations (content-addressed cache without a sidecar; cache in `<git-dir>`) were accepted in review R1.
+
+## Note added after CI (moved to 1b)
+The `hybrid_retrieval.py` hunk in sections 3 and 5 (row 2), the hybrid tests (T12 hybrid, F2 hybrid) and mutant M8 were dropped from this PR after #1079 went red at 37dcf64a4: three 2026-08-02 decision tests pin the sha256 of `tools/hybrid_retrieval.py`, and a pin change is an owner ask. Lead's option A (#1045 7461446384). They move to TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS. The text above is left as it was written.

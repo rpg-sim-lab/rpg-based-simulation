@@ -460,24 +460,6 @@ def test_t13_premise_check_reports_not_run_with_a_distinct_exit_and_no_empty_val
     assert psc.load_open_ticket_entries(Path("/nonexistent/registry.yaml")) == []  # an injected path keeps its old contract
 
 
-def test_t12_hybrid_retrieval_default_index_follows_the_cache_file_and_never_returns_an_empty_index_for_a_vanished_file(monkeypatch, tmp_path):
-    import hybrid_retrieval as hr
-
-    one = tmp_path / ("1" * 64 + ".yaml")
-    one.write_text(yaml.safe_dump([{"path": "docs/a.md", "authority": "P1"}]), encoding="utf-8")
-    two = tmp_path / ("2" * 64 + ".yaml")
-    two.write_text(yaml.safe_dump([{"path": "docs/b.md", "authority": "P0"}]), encoding="utf-8")
-    hr._load_registry_index_cached.cache_clear()
-    monkeypatch.setattr(rc, "ensure_registry", lambda root=None: one)
-    assert set(hr.load_default_registry_index()) == {"docs/a.md"}
-    monkeypatch.setattr(rc, "ensure_registry", lambda root=None: two)  # the fingerprint moved: a new file name
-    assert set(hr.load_default_registry_index()) == {"docs/b.md"}
-    gone = tmp_path / ("3" * 64 + ".yaml")
-    monkeypatch.setattr(rc, "ensure_registry", lambda root=None: gone)
-    with pytest.raises(rc.RegistryUnavailable, match="vanished twice"):
-        hr.load_default_registry_index()
-
-
 # ---------------------------------------------------------------------------
 # Review F1: one module under both import names. F2: a damaged cache file is RegistryUnavailable, not a YAMLError.
 # ---------------------------------------------------------------------------
@@ -535,14 +517,3 @@ def test_f2_a_generator_that_keeps_writing_invalid_yaml_raises_registry_unavaila
     monkeypatch.setattr(rc, "_run_generator", garbage)
     with pytest.raises(rc.RegistryUnavailable, match=r"registry cache file .*\.yaml is not valid YAML"):
         rc.registry_entries(repo)
-
-
-def test_f2_hybrid_default_index_raises_registry_unavailable_for_invalid_yaml(monkeypatch, tmp_path):
-    import hybrid_retrieval as hr
-
-    bad = tmp_path / ("4" * 64 + ".yaml")
-    bad.write_text("a: [unclosed\n  - : :\n", encoding="utf-8")
-    hr._load_registry_index_cached.cache_clear()
-    monkeypatch.setattr(rc, "ensure_registry", lambda root=None: bad)
-    with pytest.raises(rc.RegistryUnavailable, match="is not valid YAML"):
-        hr.load_default_registry_index()

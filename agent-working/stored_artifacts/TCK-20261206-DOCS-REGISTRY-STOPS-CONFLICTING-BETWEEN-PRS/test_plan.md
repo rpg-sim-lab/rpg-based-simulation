@@ -49,3 +49,6 @@ S9 run (regen only, review R4): 3x timed `generate_registry.py --root <worktree>
 | 4 | unit | existing | done_checker tests | a close with no entry in done/ still fails (the three FAIL tests named in plan §6) | pytest tests/tools/test_done_checker_static.py -k "registry_entry" |
 | 2 | unit | fault injection through a reader | review R2 | a failing generator never reads as a pass | pytest tests/tools/test_registry_cache.py -k T13 |
 | 2 | unit | input-class sensitivity | traced import closure | every fingerprint input moves it; registries/*.jsonl does not and changes no output | pytest tests/tools/test_registry_cache.py -k T14 |
+
+## Note added after CI (moved to 1b)
+T12 for `hybrid_retrieval` (`test_t12_hybrid_retrieval_default_index...`), F2 for hybrid (`test_f2_hybrid_default_index...`) and mutant M8 were removed from this PR with the hybrid hunk (three decision tests pin its sha256; lead's option A, #1045 7461446384); they move to TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS. 33 tests and 15 mutants remain. The text above is left as it was written.
