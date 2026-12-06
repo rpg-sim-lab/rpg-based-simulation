@@ -925,13 +925,13 @@ class WorldCompiler:
 
         # M1 item 4 S1 (KNOW-05): t0 starting knowledge, before the fingerprint. Lazy import: a real cycle through worldbuilding.compiler (chain in src/engine/known_places.py). An undeclared region
         # type fails the COMPILE, not WorldSpec validation (the world-budget test builds 'forest' specs and never compiles them).
-        from src.engine.known_places import UndeclaredRegionTypeError, check_region_types, with_starting_knowledge
+        from src.engine import known_places
 
         try:
-            check_region_types(state.regions)
-        except UndeclaredRegionTypeError as exc:
+            known_places.check_region_types(state.regions)
+        except known_places.UndeclaredRegionTypeError as exc:
             raise InvalidWorldSpecError(f"world '{spec.world_id}': {exc}") from exc
-        state = with_starting_knowledge(state)
+        state = known_places.with_starting_knowledge(state)
 
         # Calculate fingerprint state hash
         fingerprint = StateFingerprinter.get_fingerprint(state)
