@@ -10,7 +10,7 @@ regions:
     type: "road"
     grid_bounds: [40, 40, 100, 60]
     terrain: "road"
-    hazard_level: 2.0
+    hazard_level: 0.0
     hazard_kind: "NATURAL_TERRAIN"
     tags: [wilderness]
 factions: ["bandit_company", "merchant_league"]
