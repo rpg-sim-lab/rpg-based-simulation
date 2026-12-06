@@ -1,12 +1,12 @@
 {
-  "manifest_id": "prov_e2c2f4f5098f677c",
+  "manifest_id": "prov_4ff5e0973f12bd9b",
   "world_id": "simq_scale_stress_seed42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "f26e73885a28246da6ad53c2224b3ce3b15d7ed38db68d9ab52f9c8ad7b3eb25",
+  "catalog_fingerprint": "c76eaae0da9ee49ed7779962af332f62881fd88b6f84992a41ab1d0d46f240a8",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
-    "bandit_road_trade_pressure": "aa350454ab34ccb615a928faceff3c8d77a6dd3358eeee43e8828e0eb6b8a76d",
+    "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
     "moon_cult_ruins": "221540c964e3501b5484973b794233e06a5a3217fd9f6398a34c85b9ab9c11ac",
@@ -20,8 +20,8 @@
   },
   "composition_fingerprint": "dd358694e8bb6cf9ed8dea16947a1e8d4f83ea1e645fd7ab37242b41e27bd9a7",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "e2c2f4f5098f677cbf1da112d1dc9a5357d3bba14650ed77627caa82c691fc2c",
-  "created_at": "2026-11-18T03:46:41.687783Z",
+  "content_fingerprint": "4ff5e0973f12bd9bcd4925345bbb5c1caf86cf0b4f3516eec7dae419cc9cca42",
+  "created_at": "2026-12-06T05:59:08.582999Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -553,7 +553,30 @@
           60
         ],
         "terrain": "road",
-        "hazard_level": 2.0,
+        "hazard_level": 0.0,
+        "ecology_source": [
+          "bandit_road_ecology"
+        ]
+      }
+    },
+    "trade_road_waystation": {
+      "element_id": "trade_road_waystation",
+      "element_type": "region",
+      "source_module": "bandit_road_trade_pressure",
+      "recipe_type": "region",
+      "parameters": {},
+      "profiles": {
+        "biome": "bandit_road"
+      },
+      "details": {
+        "bounds": [
+          40,
+          58,
+          69,
+          59
+        ],
+        "terrain": "road",
+        "hazard_level": 0.0,
         "ecology_source": [
           "bandit_road_ecology"
         ]
@@ -602,7 +625,7 @@
       },
       "details": {
         "count": 2,
-        "spawn_region": "bandit_road",
+        "spawn_region": "trade_road_waystation",
         "archetype_source": "traveling_merchant",
         "population_recipe_source": "merchant_caravan"
       }
@@ -626,7 +649,7 @@
       },
       "details": {
         "count": 2,
-        "spawn_region": "bandit_road",
+        "spawn_region": "trade_road_waystation",
         "archetype_source": "frontier_guard",
         "population_recipe_source": "merchant_caravan"
       }

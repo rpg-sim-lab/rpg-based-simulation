@@ -2,14 +2,14 @@
   "world_id": "frontier_marches",
   "seed": 42,
   "entity_count": 68,
-  "region_count": 10,
+  "region_count": 11,
   "resource_node_count": 26,
   "building_count": 6,
   "quest_count": 19,
   "distinct_populated_factions": 10,
   "warnings": [],
-  "compile_duration_ms": 639.5014580339193,
-  "state_hash": "1361e838e78175eb5bc0c25916f5b461",
-  "canonical_state_hash": "336c41d992b9ab7e818ff481515cdf718805a15ce465ac3074b391084db453f4",
+  "compile_duration_ms": 1122.7358620089944,
+  "state_hash": "339a8c0d30cae0403372308a1788a6a6",
+  "canonical_state_hash": "256e7907cfffe1fb38f8e1764f037a77747d7100371d769868ac17e750a06232",
   "place_count": 4
 }

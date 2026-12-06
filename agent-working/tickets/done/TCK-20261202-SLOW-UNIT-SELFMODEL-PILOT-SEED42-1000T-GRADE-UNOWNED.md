@@ -60,6 +60,7 @@ Filed by rpg-planner on 2026-12-02, report-only, under the owner's answer on the
 - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
 
 ## Assumptions / Open Questions
+- Owner 2026-12-05 (#1045 7436251301 item 5): a known entry owned under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT, whose own 12-13 expiry is re-dated to the same post-milestone date (testing-planner edits slow_known_reds.yaml).
 - Whether the test is deterministic on one sha; the family's notes say some are not.
 
 ## Durable state, lifecycle and clocks

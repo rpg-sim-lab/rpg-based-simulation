@@ -7,12 +7,12 @@ _worlds:
   crowded_frontier:
     archetype: civilian_settlement
     density:
-      building_density: 0.8333
+      building_density: 0.7143
       entity_density_per_area: 0.001872
-      entity_density_per_region: 6.3333
-      faction_density: 1.0
+      entity_density_per_region: 5.4286
+      faction_density: 0.8571
       quest_density: 0.3158
-      resource_density: 1.5
+      resource_density: 1.2857
     run_keys:
     - crowded_frontier_seed123_200t
     - crowded_frontier_seed42_200t
@@ -22,7 +22,7 @@ _worlds:
       distinct_populated_factions: 6
       entity_count: 38
       quest_count: 12
-      region_count: 6
+      region_count: 7
       resource_node_count: 9
     tier: stress
   dungeon_crawl:
@@ -56,12 +56,12 @@ _worlds:
   frontier_extended:
     archetype: civilian_settlement
     density:
-      building_density: 0.6667
+      building_density: 0.6154
       entity_density_per_area: 0.002673
-      entity_density_per_region: 5.4167
-      faction_density: 0.8333
+      entity_density_per_region: 5.0
+      faction_density: 0.7692
       quest_density: 0.3846
-      resource_density: 3.0833
+      resource_density: 2.8462
     run_keys:
     - frontier_extended_seed123_200t
     - frontier_extended_seed42_200t
@@ -71,18 +71,18 @@ _worlds:
       distinct_populated_factions: 10
       entity_count: 65
       quest_count: 25
-      region_count: 12
+      region_count: 13
       resource_node_count: 37
     tier: end_to_end
   frontier_living_world:
     archetype: civilian_settlement
     density:
-      building_density: 0.8889
+      building_density: 0.8
       entity_density_per_area: 0.003223
-      entity_density_per_region: 6.1111
-      faction_density: 0.7778
+      entity_density_per_region: 5.5
+      faction_density: 0.7
       quest_density: 0.3455
-      resource_density: 2.2222
+      resource_density: 2.0
     run_keys:
     - frontier_living_world_seed123_200t
     - frontier_living_world_seed42_200t
@@ -92,18 +92,18 @@ _worlds:
       distinct_populated_factions: 7
       entity_count: 55
       quest_count: 19
-      region_count: 9
+      region_count: 10
       resource_node_count: 20
     tier: end_to_end
   frontier_marches:
     archetype: civilian_settlement
     density:
-      building_density: 0.6
+      building_density: 0.5455
       entity_density_per_area: 0.002543
-      entity_density_per_region: 6.8
-      faction_density: 1.0
+      entity_density_per_region: 6.1818
+      faction_density: 0.9091
       quest_density: 0.2794
-      resource_density: 2.6
+      resource_density: 2.3636
     run_keys:
     - frontier_marches_seed123_200t
     - frontier_marches_seed42_200t
@@ -113,18 +113,18 @@ _worlds:
       distinct_populated_factions: 10
       entity_count: 68
       quest_count: 19
-      region_count: 10
+      region_count: 11
       resource_node_count: 26
     tier: stress
   generated_frontier_3_42:
     archetype: civilian_settlement
     density:
-      building_density: 0.8571
+      building_density: 0.75
       entity_density_per_area: 0.001972
-      entity_density_per_region: 6.2857
-      faction_density: 1.0
+      entity_density_per_region: 5.5
+      faction_density: 0.875
       quest_density: 0.3636
-      resource_density: 1.4286
+      resource_density: 1.25
     run_keys:
     - generated_frontier_3_42_seed123_200t
     - generated_frontier_3_42_seed42_1000t
@@ -135,7 +135,7 @@ _worlds:
       distinct_populated_factions: 7
       entity_count: 44
       quest_count: 16
-      region_count: 7
+      region_count: 8
       resource_node_count: 10
     tier: end_to_end
   hero_guild_routing:
@@ -290,12 +290,12 @@ _worlds:
   simq_scale_stress_seed42:
     archetype: civilian_settlement
     density:
-      building_density: 0.5
+      building_density: 0.4667
       entity_density_per_area: 0.002767
-      entity_density_per_region: 5.2857
-      faction_density: 0.8571
+      entity_density_per_region: 4.9333
+      faction_density: 0.8
       quest_density: 0.3649
-      resource_density: 3.5
+      resource_density: 3.2667
     run_keys:
     - simq_scale_stress_seed42_seed42_200t
     scale:
@@ -303,7 +303,7 @@ _worlds:
       distinct_populated_factions: 12
       entity_count: 74
       quest_count: 27
-      region_count: 14
+      region_count: 15
       resource_node_count: 49
     tier: stress
   swamp_border_world:
@@ -417,12 +417,12 @@ _worlds:
   urban_political:
     archetype: civilian_settlement
     density:
-      building_density: 2.3333
+      building_density: 1.75
       entity_density_per_area: 0.00297
-      entity_density_per_region: 10.0
-      faction_density: 1.3333
+      entity_density_per_region: 7.5
+      faction_density: 1.0
       quest_density: 0.3
-      resource_density: 1.0
+      resource_density: 0.75
     run_keys:
     - urban_political_seed123_1000t
     - urban_political_seed123_500t
@@ -439,7 +439,7 @@ _worlds:
       distinct_populated_factions: 4
       entity_count: 30
       quest_count: 9
-      region_count: 3
+      region_count: 4
       resource_node_count: 3
     tier: regression_baseline
   wilderness_survival:
@@ -471,7 +471,7 @@ crowded_frontier_seed123_200t:
     distinct_populated_factions: 6
     entity_count: 38
     quest_count: 12
-    region_count: 6
+    region_count: 7
     resource_node_count: 9
   seed: 123
   ticks: 200
@@ -485,7 +485,7 @@ crowded_frontier_seed42_200t:
     distinct_populated_factions: 6
     entity_count: 38
     quest_count: 12
-    region_count: 6
+    region_count: 7
     resource_node_count: 9
   seed: 42
   ticks: 200
@@ -499,7 +499,7 @@ crowded_frontier_seed456_200t:
     distinct_populated_factions: 6
     entity_count: 38
     quest_count: 12
-    region_count: 6
+    region_count: 7
     resource_node_count: 9
   seed: 456
   ticks: 200
@@ -654,7 +654,7 @@ frontier_extended_seed123_200t:
     distinct_populated_factions: 10
     entity_count: 65
     quest_count: 25
-    region_count: 12
+    region_count: 13
     resource_node_count: 37
   seed: 123
   ticks: 200
@@ -669,7 +669,7 @@ frontier_extended_seed42_200t:
     distinct_populated_factions: 10
     entity_count: 65
     quest_count: 25
-    region_count: 12
+    region_count: 13
     resource_node_count: 37
   seed: 42
   ticks: 200
@@ -684,7 +684,7 @@ frontier_extended_seed456_200t:
     distinct_populated_factions: 10
     entity_count: 65
     quest_count: 25
-    region_count: 12
+    region_count: 13
     resource_node_count: 37
   seed: 456
   ticks: 200
@@ -700,7 +700,7 @@ frontier_living_world_seed123_200t:
     distinct_populated_factions: 7
     entity_count: 55
     quest_count: 19
-    region_count: 9
+    region_count: 10
     resource_node_count: 20
   seed: 123
   ticks: 200
@@ -716,7 +716,7 @@ frontier_living_world_seed42_200t:
     distinct_populated_factions: 7
     entity_count: 55
     quest_count: 19
-    region_count: 9
+    region_count: 10
     resource_node_count: 20
   seed: 42
   ticks: 200
@@ -732,7 +732,7 @@ frontier_living_world_seed456_200t:
     distinct_populated_factions: 7
     entity_count: 55
     quest_count: 19
-    region_count: 9
+    region_count: 10
     resource_node_count: 20
   seed: 456
   ticks: 200
@@ -747,7 +747,7 @@ frontier_marches_seed123_200t:
     distinct_populated_factions: 10
     entity_count: 68
     quest_count: 19
-    region_count: 10
+    region_count: 11
     resource_node_count: 26
   seed: 123
   ticks: 200
@@ -762,7 +762,7 @@ frontier_marches_seed42_200t:
     distinct_populated_factions: 10
     entity_count: 68
     quest_count: 19
-    region_count: 10
+    region_count: 11
     resource_node_count: 26
   seed: 42
   ticks: 200
@@ -777,7 +777,7 @@ frontier_marches_seed456_200t:
     distinct_populated_factions: 10
     entity_count: 68
     quest_count: 19
-    region_count: 10
+    region_count: 11
     resource_node_count: 26
   seed: 456
   ticks: 200
@@ -792,7 +792,7 @@ generated_frontier_3_42_seed123_200t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 7
+    region_count: 8
     resource_node_count: 10
   seed: 123
   ticks: 200
@@ -807,7 +807,7 @@ generated_frontier_3_42_seed42_1000t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 7
+    region_count: 8
     resource_node_count: 10
   seed: 42
   ticks: 1000
@@ -822,7 +822,7 @@ generated_frontier_3_42_seed42_200t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 7
+    region_count: 8
     resource_node_count: 10
   seed: 42
   ticks: 200
@@ -837,7 +837,7 @@ generated_frontier_3_42_seed456_200t:
     distinct_populated_factions: 7
     entity_count: 44
     quest_count: 16
-    region_count: 7
+    region_count: 8
     resource_node_count: 10
   seed: 456
   ticks: 200
@@ -1196,7 +1196,7 @@ simq_scale_stress_seed42_seed42_200t:
     distinct_populated_factions: 12
     entity_count: 74
     quest_count: 27
-    region_count: 14
+    region_count: 15
     resource_node_count: 49
   seed: 42
   ticks: 200
@@ -1477,7 +1477,7 @@ urban_political_seed123_1000t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 123
   ticks: 1000
@@ -1493,7 +1493,7 @@ urban_political_seed123_500t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 123
   ticks: 500
@@ -1509,7 +1509,7 @@ urban_political_seed42_1000t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 42
   ticks: 1000
@@ -1525,7 +1525,7 @@ urban_political_seed42_2000t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 42
   ticks: 2000
@@ -1541,7 +1541,7 @@ urban_political_seed42_200t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 42
   ticks: 200
@@ -1557,7 +1557,7 @@ urban_political_seed42_500t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 42
   ticks: 500
@@ -1573,7 +1573,7 @@ urban_political_seed456_1000t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 456
   ticks: 1000
@@ -1589,7 +1589,7 @@ urban_political_seed456_500t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 456
   ticks: 500
@@ -1607,7 +1607,7 @@ urban_political_selfmodel_execution_probe_seed42_200t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 42
   ticks: 200
@@ -1623,7 +1623,7 @@ urban_political_selfmodel_probe_seed42_200t:
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
-    region_count: 3
+    region_count: 4
     resource_node_count: 3
   seed: 42
   ticks: 200

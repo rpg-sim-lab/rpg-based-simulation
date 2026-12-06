@@ -46,6 +46,7 @@ Changing the XP shape before the fight-supply work lands. Combat balance.
 ## Acceptance Criteria
 1. The leader deaths' cause is shown with executed evidence, and said to be combat or not.
 2. After the fight-supply work, the pace is re-measured, and the targets are re-asked of the owner before any tuning.
+3. The slow corpus test `test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability` (FE123), red on main for PROGRESSION and NARRATIVE since before #955, is owned here as a known red (rpg-planner ruling 2026-12-05, moved from TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2). When the pace tune lands, re-read FE123 on main and take its re-anchor to the owner, or say why it stays red.
 
 ## Related Tickets
 TCK-20261204-FIGHT-XP-CARRIES-LEVELLING-AND-THE-KILL-BONUS-BECOMES-SMALL (landed fix); TCK-20261204-URBAN-GATE-WORLDS-HAVE-TOO-FEW-FIGHTS-FOR-ANY-BODY-TO-REACH-LEVEL-3; TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION; TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS.

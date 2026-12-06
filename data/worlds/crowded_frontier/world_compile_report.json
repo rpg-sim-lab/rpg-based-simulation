@@ -2,14 +2,14 @@
   "world_id": "crowded_frontier",
   "seed": 42,
   "entity_count": 38,
-  "region_count": 6,
+  "region_count": 7,
   "resource_node_count": 9,
   "building_count": 5,
   "quest_count": 12,
   "distinct_populated_factions": 6,
   "warnings": [],
-  "compile_duration_ms": 1273.2230802066624,
-  "state_hash": "df8c64d55653f7deb9cc81c35cbc3c86",
-  "canonical_state_hash": "2fd634ba01b1b99661547fbb7dc917ae1b89bb67e46d4d0dc062780d8a1f35fa",
+  "compile_duration_ms": 1150.8596090134233,
+  "state_hash": "0ac34a12aa11e08c6ac1337332ba4494",
+  "canonical_state_hash": "3f09d7f06843ba538be9ad7cc317f7ba28a8ba7ba9694acdcf1ae9d2fe4503c5",
   "place_count": 2
 }

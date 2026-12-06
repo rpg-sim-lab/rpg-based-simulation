@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
-phase: open
+phase: done
 date: 2026-12-04
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The arena quest progression test reads 33 evolution points, not 10, after the fight-XP change, and the slow suite reports it unowned
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -59,6 +59,7 @@ None.
 - `tests/arena/test_arena_quests.py:47-68`
 
 ## Assumptions / Open Questions
+- Owner 2026-12-05 (#1045 7436251301 item 1): the expectation becomes the value-free form `100 + kill grant`, read from the tuned values (not a plain number). On main after #1061 the test reads 5 vs `== 10` (executed, lane A). Value-change scope: run the whole test trees before the S10.
 - The window is read from first-parent history between the two tested heads. Which commit moved the value is not traced.
 
 ## Durable state, lifecycle and clocks
@@ -71,18 +72,20 @@ A new unowned red in the slow suite on main.
 Rule first (rpg), then update the test or fix the cause.
 
 ## Revert Path
-Ticket only. Delete this file.
+Revert this ticket's test commit: `tests/arena/test_arena_quests.py` goes back to its literal `evolution_points` expectation. No code or tuned value changes.
 
 ## Implementation Notes
-_(none yet)_
+`test_arena_quest_progression_paid_by_a_funded_treasury` no longer compares `evolution_points` to a literal. It computes the expectation through the code's own readers of the tuned values (data/content/progression/progression_settings.yaml): the quest's reward XP (`strategic.projects["test_hunt"].reward.xp`) plus the kill grant (`src.progression.combat_xp.kill_xp(hero, goblin).amount`), minus `LevelingService.get_xp_required(1)`, the XP spent on the level-1 to level-2 rise the test already asserts. No src change; the other two arena tests are unchanged. Dispatch: rpg-planner, lane C; landed together with TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE on branch slow-reds-test-edits-1212.
 
 Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). Item 1: the value-free form. The expectation becomes `100 + kill grant`, read from the tuned values, not a literal 10 or 33. This replaces the re-measure route. The test edit still needs its own dispatch and the owner's yes for the push.
 
 ## Test Summary
-Nothing was run. The evidence is the slow JUnit artifacts of runs 47299646558 and 47087964535.
+Executed 2026-12-05 on head af7c7b87a (chain /mnt/data2/rpg-measure/test_edits_1212/chain.sh sha256 961a676a, fresh `git archive` tree, frozen venv, `-B`): target run (the 3 arena tests and the population-pressure test, slow and extra_slow included) 4 passed; full run: tests/unit 12247 passed, 1 failed (tests/unit/observability/test_live_anomaly_worker.py::test_worker_lifecycle_in_process, the known local red of TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN); tests/integration 1148 passed, 2 xfailed; tests/mechanic_scenarios 239 passed, 2 xfailed; tests/tools 6598 passed, 1 failed (tests/tools/test_generate_registry.py::TestRealDocsTree::test_check_flag_detects_no_drift_against_real_registry: the branch had moved both tickets from todos/ to inprogress/ without regenerating docs/REGISTRY.yaml; this close commit regenerates it); the edited tests again 4 passed; mypy 0 new errors (baseline 1332 entries). Outputs: /mnt/data2/rpg-measure/test_edits_1212/combined_target_af7c7b87/ and combined_full_af7c7b87/.
 
 ## Files Changed
-_(none yet)_
+- `tests/arena/test_arena_quests.py` (two imports, the `evolution_points` assertion of the funded-treasury test)
+- `agent-working/tickets/done/TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE.md` (moved from todos/)
+- `docs/REGISTRY.yaml` (regenerated)
 
 ## Completion Summary
-_(open)_
+DONE. The funded-treasury arena test reads its expected evolution points from the tuned values, per the owner's value-free form (#1045 7436251301 item 1). The expression also subtracts the level-1 threshold (`LevelingService.get_xp_required(1)`), because the hero levels up within the 5 ticks and spends that XP; this makes the owner's "100 + kill grant" exact against what the test reads (`evolution_points` after the level-up). The passing exact assertion also shows no FIGHT_XP reached the hero's points in the 5 ticks (inferred from the assert). Green on af7c7b87a; see Test Summary. Gap stated: which commit moved the value from 10 is still not traced (the value-free form makes that moot for this test).

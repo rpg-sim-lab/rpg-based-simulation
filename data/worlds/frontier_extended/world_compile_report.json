@@ -2,14 +2,14 @@
   "world_id": "frontier_extended",
   "seed": 42,
   "entity_count": 65,
-  "region_count": 12,
+  "region_count": 13,
   "resource_node_count": 37,
   "building_count": 8,
   "quest_count": 25,
   "distinct_populated_factions": 10,
   "warnings": [],
-  "compile_duration_ms": 872.718726284802,
-  "state_hash": "ecf60add3ce052a49e4eb81519d5975c",
-  "canonical_state_hash": "f5dfa90b9b862bec6ee78820802190847cf1e1acb8666388a630aa7b26d96395",
+  "compile_duration_ms": 996.1002610216383,
+  "state_hash": "9fca46db58caf21f20ca9988e1ce8d9b",
+  "canonical_state_hash": "979861573de84526044226a7bc016d2979569110b955147e8320733120567f40",
   "place_count": 4
 }

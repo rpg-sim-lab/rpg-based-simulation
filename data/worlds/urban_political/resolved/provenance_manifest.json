@@ -1,18 +1,18 @@
 {
-  "manifest_id": "prov_e904d7b6f4822da4",
+  "manifest_id": "prov_63bacbe18e2fe09e",
   "world_id": "urban_political",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "f26e73885a28246da6ad53c2224b3ce3b15d7ed38db68d9ab52f9c8ad7b3eb25",
+  "catalog_fingerprint": "c76eaae0da9ee49ed7779962af332f62881fd88b6f84992a41ab1d0d46f240a8",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
-    "bandit_road_trade_pressure": "aa350454ab34ccb615a928faceff3c8d77a6dd3358eeee43e8828e0eb6b8a76d",
+    "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
     "hero_adventurers": "9b0ff1d383b294faebd459136cfd085f19277a5b0f0bc57c18438ef3b8956c84",
     "trading_company_hub": "555572694bcb8ad723476f31abb84a62d8889e2098b585d434a48fdec6aac28c"
   },
   "composition_fingerprint": "ced42d55377d4ee33e9cece157899dfd69c04756479299d419cd55b2c57a63b3",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "e904d7b6f4822da4534835f3f408ff5745a86bcac36008cf31bef402aab87947",
-  "created_at": "2026-11-18T03:46:54.998559Z",
+  "content_fingerprint": "63bacbe18e2fe09e6cb1fd348256eb6b098ed1ee91a95cf4cba26d54d021d562",
+  "created_at": "2026-12-06T05:58:48.800123Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -531,7 +531,30 @@
           60
         ],
         "terrain": "road",
-        "hazard_level": 2.0,
+        "hazard_level": 0.0,
+        "ecology_source": [
+          "bandit_road_ecology"
+        ]
+      }
+    },
+    "trade_road_waystation": {
+      "element_id": "trade_road_waystation",
+      "element_type": "region",
+      "source_module": "bandit_road_trade_pressure",
+      "recipe_type": "region",
+      "parameters": {},
+      "profiles": {
+        "biome": "bandit_road"
+      },
+      "details": {
+        "bounds": [
+          40,
+          58,
+          69,
+          59
+        ],
+        "terrain": "road",
+        "hazard_level": 0.0,
         "ecology_source": [
           "bandit_road_ecology"
         ]
@@ -580,7 +603,7 @@
       },
       "details": {
         "count": 2,
-        "spawn_region": "bandit_road",
+        "spawn_region": "trade_road_waystation",
         "archetype_source": "traveling_merchant",
         "population_recipe_source": "merchant_caravan"
       }
@@ -604,7 +627,7 @@
       },
       "details": {
         "count": 2,
-        "spawn_region": "bandit_road",
+        "spawn_region": "trade_road_waystation",
         "archetype_source": "frontier_guard",
         "population_recipe_source": "merchant_caravan"
       }

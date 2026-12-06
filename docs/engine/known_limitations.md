@@ -109,6 +109,26 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
     2. `TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET`;
     3. later, `TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS`.
 
+### 1.7 Gate worlds: escorts spawned on overlapping hazard tiles (fixed)
+- **Fixed by `TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD`; kept as the record of the cause.**
+  - The caravan escort (`merchant_caravan`, spawn region bandit_road) was drawn from bandit_road's whole rectangle. 9 of 30 escorts in the gate cells started on a tile another region owns by precedence:
+    - 5 on hazardous tiles, lost to the hazard at t3-t5 even with bandit_road's hazard at 0 (`TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`): goblin_camp (hazard 3.0) s45 id 20 and s46 id 21 in crowded_frontier and frontier_living_world; old_mine (2.0) frontier_living_world s43 id 20;
+    - 4 on trading_hometown tiles (hazard 0, so no early death): frontier_living_world and urban_political s42 ids 20 and 21.
+  - Executed: `/mnt/data2/rpg-measure/caravanguards/chain_guard_trace_v2.log` sha256 7dc98309 and `chain_strip_occupants.log` sha256 94bc73bb.
+  - The caravan now spawns in `trade_road_waystation`, a hazard-free 30x2 strip (40,58)-(69,59) inside bandit_road that no other region overlaps (module `bandit_road_trade_pressure`; recipe `merchant_caravan`). A compile-only check over the 7 composing worlds x seeds 42-46 found all 4 caravan bodies per cell in the strip, no other body, resource or building moved, and no escort off its own region.
+  - Limit: the strip was chosen and checked against seeds 42-46 only. The other off-region bodies corpus-wide (238 of 1870 in that read, merchants and scouts among them) are not touched: a corpus-wide spawn-only-on-own-region rule needs a per-overlap audit.
+  - The caravan bodies' start positions and the world state hashes moved in all 7 worlds; the corpus scores that moved are in 1.8.
+
+### 1.8 Corpus scores moved by the caravan road fix
+- **Four corpus grade scores move out of tolerance once bandit_road's hazard is 0** (`TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION`), because the caravan escorts now survive the road.
+  - The four, with main 2dcceb49d / branch 71885a45f / anchor:
+    - urban_political s42 200t SOCIAL: 38.98 / 29.29 / 37.31;
+    - urban_political s123 1000t ECONOMY: 0.478 / 0.360 / 0.497;
+    - frontier_living_world s123 200t COMBAT: 0.259 / 0.287 / 0.231;
+    - frontier_living_world s123 200t NARRATIVE: 2.051 / 2.250 / 1.865.
+  - Executed: `/mnt/data2/rpg-measure/caravanguards/chain_road_moves_read.log` sha256 bd8c96e4 (S9 #1045 7416705302).
+  - They are known reds expiring 2026-12-31 (owner #1045 7417469589), re-measured and re-anchored by `TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED`.
+
 ## 2. Runtime / Performance Constraints
 
 ### 2.1 Execution Modes
