@@ -27,15 +27,12 @@ from src.core.cognition import KnownPlace, PlaceSign, SpatialMemory
 from src.content.home_range import keeps_a_home
 from src.core.items import food_class
 from src.core.species import species_of
-from src.engine.behavior_consumers import get_perception_gate
-from src.engine.building_services import SERVICE_KINDS, offers_work
-from src.engine.perceived_neighbours import DEFAULT_RADIUS
-from src.engine.serves import keeps_coin
-from src.engine.spatial_query import SpatialQueryService
 
 CLASS_BUILDING = "building"
 CLASS_NODE = "resource_node"
 CLASS_CARCASS = "carcass"
+# The engine modules (spatial query, building services, serves, the perception gate and the neighbour query) are imported inside the functions that use them: this module is imported by
+# the compiler and by births, and those engine modules import them back (a circular import at load otherwise).
 KIND_CARCASS = "carcass"  # the place_kind of a carcass (a body has no content kind of its own as a place)
 
 
@@ -52,6 +49,7 @@ def place_due(entity_id: int, tick: int, every: int) -> bool:
 
 def building_sign(building: Any, settings: PerceptionSettings) -> PlaceSign:
     """The sign at a building's door from declared state only: functional, the actions its kind serves, a declared shift, and whether food shows."""
+    from src.engine.building_services import SERVICE_KINDS, offers_work
     serves = tuple(sorted(action for action, kinds in SERVICE_KINDS.items() if building.kind in kinds))
     declared = settings.place_signals[CLASS_BUILDING]["food_visible"]
     food = bool(declared) if declared is not None else "EAT" in serves
@@ -80,6 +78,8 @@ def _signals(settings: PerceptionSettings, place_class: str) -> Dict[str, str]:
 
 def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Iterable[Tuple[str, KnownPlace]]:
     """Every place within the radius, as (place_class, record) in a fixed order: buildings by id, nodes by id, carcasses by id."""
+    from src.engine.perceived_neighbours import DEFAULT_RADIUS
+    from src.engine.spatial_query import SpatialQueryService
     px, py = subject.navigation.position
     tick = int(state.tick)
     for bid in sorted(state.buildings):
@@ -98,6 +98,7 @@ def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Itera
 def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
     """The places ``subject`` perceives now through the sense gate: within the radius, against the kind's signals, by the subject's own senses. A lodger perceives none (the same rule as bodies).
     Deterministic and RNG-free. Read-only."""
+    from src.engine.behavior_consumers import get_perception_gate
     settings = settings or perception_settings()
     if subject.navigation.lodged_in is not None:
         return PerceivedPlaces()
@@ -121,6 +122,7 @@ def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSetti
 
 def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
     """The places the subject has arrived at, whatever the cadence: the building at its tile or orthogonally beside it, and the node and carcass on its tile. Indexed lookups, no scan."""
+    from src.engine.spatial_query import SpatialQueryService
     settings = settings or perception_settings()
     if subject.navigation.lodged_in is not None:
         return PerceivedPlaces()
@@ -195,6 +197,9 @@ def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettin
       * a subject whose kind keeps a home (``keeps_a_home``) and holds a home position knows the food places (a node or building whose sign shows food) within ``DEFAULT_RADIUS``
         tiles of its home. S1 has no declared range radius (the tiles table is item 6 R1), so the perception outer bound stands in for the range.
     The same function serves t0 bodies (the compiler) and newborns (births, at the birth tick). Read-only, no RNG."""
+    from src.engine.perceived_neighbours import DEFAULT_RADIUS
+    from src.engine.serves import keeps_coin
+    from src.engine.spatial_query import SpatialQueryService
     settings = settings or perception_settings()
     tick = int(state.tick)
     found: List[KnownPlace] = []
