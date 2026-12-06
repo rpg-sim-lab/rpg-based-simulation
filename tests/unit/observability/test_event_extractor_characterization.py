@@ -63,11 +63,13 @@ def test_reset_run_state_clears_all_eight_collections_and_divergence_episodes():
         EventExtractor._last_capability_growth_tick[1] = 7
         EventExtractor._emitted_capability_stalled.add(1)
         DivergenceEpisodes._diverged.add(1)
+        DivergenceEpisodes._against_danger.add(1)
         assert len(_STATE_NAMES) == 8
         EventExtractor.reset_run_state()
         for name in _STATE_NAMES:
             assert not getattr(EventExtractor, name), name
         assert not DivergenceEpisodes._diverged
+        assert not DivergenceEpisodes._against_danger
     finally:
         EventExtractor.reset_run_state()
 

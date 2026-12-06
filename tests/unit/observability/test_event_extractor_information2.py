@@ -358,3 +358,25 @@ class TestDivergenceEpisodes:
         counts = [len(self._step(diverged, t)) for t in (10, 11, 12)]
         counts += [len(self._step(resolved, 13)), len(self._step(diverged, 14))]
         assert counts == [1, 0, 0, 0, 1]
+
+
+class TestAgainstDangerEpisodes:
+    """The rollback extractor path keeps parity with the live shaper: one decision_divergence_detected per episode
+    (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)."""
+
+    def _step(self, entity, tick):
+        events = EventExtractor.extract(_state({1: entity}, tick=tick), _state({1: entity}, tick=tick), _update(1), ObservabilityMode.NORMAL)
+        return [e for e in events if e.event_type == "decision_divergence_detected"]
+
+    @staticmethod
+    def _held(urgency):
+        concern = MagicMock(); concern.kind = MagicMock(); concern.kind.value = "danger"; concern.urgency = urgency; concern.id = "regional_trauma_r1"
+        proj = MagicMock(); proj.kind = MagicMock(); proj.kind.value = "harvesting"
+        return _entity(current_project_id="p1", projects={"p1": proj}, concerns={"c1": concern})
+
+    def test_a_held_state_emits_once_and_leaving_then_re_entering_emits_again(self):
+        EventExtractor.reset_run_state()
+        held, calm = self._held(0.9), self._held(0.5)
+        counts = [len(self._step(held, t)) for t in (10, 11, 12)]
+        counts += [len(self._step(calm, 13)), len(self._step(held, 14))]
+        assert counts == [1, 0, 0, 0, 1]

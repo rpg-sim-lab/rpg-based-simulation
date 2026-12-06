@@ -1,18 +1,18 @@
 {
-  "manifest_id": "prov_e904d7b6f4822da4",
+  "manifest_id": "prov_de7f0e64e64dfae2",
   "world_id": "urban_political",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "f26e73885a28246da6ad53c2224b3ce3b15d7ed38db68d9ab52f9c8ad7b3eb25",
+  "catalog_fingerprint": "34be34804f2f133be429ed6060cb073582b42743d2783e43faa7e19bf10297c6",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
-    "bandit_road_trade_pressure": "aa350454ab34ccb615a928faceff3c8d77a6dd3358eeee43e8828e0eb6b8a76d",
+    "bandit_road_trade_pressure": "3b467a2d2c2dcaf6656e9edd6c3ccdf75231eede4d73cac72d6a5be167068041",
     "hero_adventurers": "9b0ff1d383b294faebd459136cfd085f19277a5b0f0bc57c18438ef3b8956c84",
     "trading_company_hub": "555572694bcb8ad723476f31abb84a62d8889e2098b585d434a48fdec6aac28c"
   },
   "composition_fingerprint": "ced42d55377d4ee33e9cece157899dfd69c04756479299d419cd55b2c57a63b3",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "e904d7b6f4822da4534835f3f408ff5745a86bcac36008cf31bef402aab87947",
-  "created_at": "2026-11-18T03:46:54.998559Z",
+  "content_fingerprint": "de7f0e64e64dfae2b2ce65f5adad37b34eff3a69dd5d8ff58284b8e94e68a316",
+  "created_at": "2026-12-04T13:22:26.443264Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -531,7 +531,7 @@
           60
         ],
         "terrain": "road",
-        "hazard_level": 2.0,
+        "hazard_level": 0.0,
         "ecology_source": [
           "bandit_road_ecology"
         ]
