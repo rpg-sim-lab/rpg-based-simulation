@@ -8179,6 +8179,18 @@
   - platform
   - observability
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER.md
+  ticket_id: TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER
+  title: The content validator's dead-terrain warnings (CAT-DEAD-001) come out in
+    a run-dependent order, so a world resolve rewrites unchanged warnings
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - src/content/validator.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-CROSS-SESSION-GUIDE-NAMES-THE-FULL-APPROVALS-ISSUE
   title: 'The cross-session guide names #715 as the approvals log, which is full;
@@ -8346,18 +8358,6 @@
   related_code_areas:
   - src/ai/ (goals and routines); src/world/raid.py (retired raids); RoutineService.get_role_utility_boost
     (PATROLLING, currently never produced); data/worlds/*
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER.md
-  ticket_id: TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER
-  title: The content validator's dead-terrain warnings (CAT-DEAD-001) come out in
-    a run-dependent order, so a world resolve rewrites unchanged warnings
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-04'
-  related_code_areas:
-  - src/content/validator.py
   artifact_files: []
   tags: []
 - type: ticket
