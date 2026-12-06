@@ -314,3 +314,21 @@ def test_nine_carcasses_of_one_kind_keep_the_eight_most_recent():
         spatial = remember(spatial, PerceivedPlaces((KnownPlace(f"carcass:{i}", "carcass:wolf", (0.0, 0.0), i, PlaceSign()),)), 8)
     held = sorted(int(p.place_id.split(":")[1]) for p in spatial.known_places.values())
     assert held == list(range(1, 9))   # the oldest (0) was evicted
+
+
+def test_a_re_sight_under_another_key_replaces_the_one_entry_by_place_id():
+    first = KnownPlace("carcass:5", "carcass:wolf", (0.0, 0.0), 1, PlaceSign())
+    again = KnownPlace("carcass:5", "carcass:goblin", (0.0, 0.0), 2, PlaceSign())
+    spatial = remember(remember(SpatialMemory(), PerceivedPlaces((first,)), 8), PerceivedPlaces((again,)), 8)
+    assert list(spatial.known_places) == ["carcass:5"] and spatial.known_places["carcass:5"].place_kind == "carcass:goblin"   # one entry, filed under the latest key
+
+
+def test_a_carcass_re_read_as_unknown_keeps_the_first_known_kind():
+    """The dead entity can leave the state while its corpse stays (entities_remove, src/engine/apply.py:290): the same body must not move to the `unknown` bucket."""
+    seen = KnownPlace("carcass:5", "carcass:wolf", (0.0, 0.0), 1, PlaceSign())
+    later = KnownPlace("carcass:5", "carcass:unknown", (0.0, 0.0), 9, PlaceSign())
+    spatial = remember(remember(SpatialMemory(), PerceivedPlaces((seen,)), 8), PerceivedPlaces((later,)), 8)
+    kept = spatial.known_places["carcass:5"]
+    assert kept.place_kind == "carcass:wolf" and kept.last_seen_tick == 9   # the kind is kept, the sighting is refreshed
+    first_unknown = remember(SpatialMemory(), PerceivedPlaces((later,)), 8)
+    assert first_unknown.known_places["carcass:5"].place_kind == "carcass:unknown"   # a first sighting with no kind stays unknown

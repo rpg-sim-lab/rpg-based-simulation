@@ -158,8 +158,14 @@ def remember(spatial: SpatialMemory, perceived: PerceivedPlaces, per_kind: int) 
         return spatial
     merged = dict(spatial.known_places)
     changed = False
+    unknown_carcass = f"{KIND_CARCASS}:{UNKNOWN_BODY_KIND}"
     for place in perceived.places:
-        if merged.get(place.place_id) != place:
+        # One entry per place_id whatever key it was filed under (the mapping is keyed by place_id, so a re-sight under another key REPLACES the entry). A carcass re-read as `unknown` (its dead entity
+        # was removed since) keeps the first known kind, so the same body is never moved to the `unknown` bucket.
+        old = merged.get(place.place_id)
+        if old is not None and place.place_kind == unknown_carcass and old.place_kind != unknown_carcass:
+            place = replace(place, place_kind=old.place_kind)
+        if old != place:
             merged[place.place_id] = place
             changed = True
     if not changed:
