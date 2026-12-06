@@ -13,7 +13,8 @@ def _perception_settings_record():
     """The shipped calibration record, for a mock catalog (the gate built by warmup reads it)."""
     from src.content.schema import PerceptionSettingsDefinition
     return {"perception_settings": PerceptionSettingsDefinition(id="perception_settings", perception_threshold=0.15, distance_falloff_per_tile=0.04, distance_factor_min=0.05,
-                                                              night_vision_steps=2, size_visibility={"small": "medium_high", "medium": "high", "large": "very_high"})}
+                                                              night_vision_steps=2, size_visibility={"small": "medium_high", "medium": "high", "large": "very_high"},
+                                                              settlement_region_types={'TOWN': True, 'SETTLEMENT': True, 'WILDERNESS': False, 'ROAD': False}, place_perception_every_ticks=5, known_places_per_kind=8, place_signals={'building': {'visibility': 'high', 'food_visible': None}, 'resource_node': {'visibility': 'medium', 'food_visible': None}, 'carcass': {'visibility': 'low', 'scent': 'medium', 'food_visible': True}})}
 
 
 # ---------------------------------------------------------------------------

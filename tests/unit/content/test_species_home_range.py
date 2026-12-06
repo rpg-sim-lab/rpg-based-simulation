@@ -113,10 +113,11 @@ def test_an_archetype_native_spawn_of_a_kind_that_keeps_none_has_no_home(repo):
     assert person.navigation.home_position is None and person.navigation.leash_radius == 0.0
 
 
-def test_a_newborn_gets_no_home_position_the_mothers_anchor_is_not_copied(repo):
+def test_a_newborn_of_a_homed_kind_gets_its_mothers_home_and_leash(repo):
+    # M1 item 4 S1 (designer ruling 5c5f5476 (2); owner #1045 7460797613): the held anchor copy is retired. This fixture's mother has home (1.0, 2.0) and leash 6.0 (real t0 mothers have 0).
     from tests.unit.entities.test_newborn_build import _newborn
     _, _, _, child = _newborn(repo, archetype_id="hungry_wolf")
-    assert child.navigation.home_position is None and child.navigation.leash_radius == 0.0
+    assert child.navigation.home_position == (1.0, 2.0) and child.navigation.leash_radius == 6.0
 
 
 def test_a_compiled_world_gives_a_home_position_only_to_a_kind_that_keeps_one():

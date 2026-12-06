@@ -322,6 +322,12 @@ places item (TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY).**
 - **Amendment, starting knowledge (decided by the owner, 2026-11-17, Q3(a), owner answers #715 6937049127 (recommended option on every question)).** A person
   starts knowing every building of the settlement it lives in; a creature with a home range starts
   knowing the food places inside it; nothing else.
+  *Reading in code (rpg-designer ruling (c) on M1 item 4 S1, 2026-12-06; the designer's reading of Q3(a), not a new owner ruling):*
+  "settlement" is a region **type** declared `is_settlement` in data (`settlement_region_types` in
+  `data/content/perception/perception_settings.yaml`: TOWN and SETTLEMENT true; WILDERNESS and ROAD false). A body that keeps coin
+  and trades, placed in such a region at t0 or at its birth tick, knows every building of that region however far; anywhere else it knows
+  no building at the start. A region type missing from the table is a loud error. A creature with a home range knows the food places
+  within `DEFAULT_RADIUS` (10 tiles) of its home: the perception outer bound stands in for the range until M1 item 6's tiles table.
 - **Amendment, service at the door (decided by the owner, 2026-11-17, Q4(a)).** Whether an inn
   serves, a shop buys or work is offered is known on sight or from memory; purse and pay only on
   arrival; a refusal is remembered.
@@ -330,7 +336,11 @@ places item (TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY).**
   all nodes; scavenge over all corpses; `nearest_sale` / `nearest_work` read true purses and pay);
   `SpatialMemory.known_resource_sites` has no writer or reader; a VAGUE lead carries exact
   coordinates (`GuildAction.visit` derives them from the true map); the starvation record's judged
-  column equals the true map by construction (memo row 56). Fixed in Milestone 1: M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
+  column equals the true map by construction (memo row 56). **Update 2026-12-06 (M1 item 4 S1, TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES): the WRITER landed**:
+  `SpatialMemory.known_places` holds typed `KnownPlace` records (building, resource node, carcass; at most K = 8 per place kind) written by the always-on
+  `known_places` phase on perception (every 5 ticks per subject, data) and on arrival, plus starting knowledge; `seen_state` carries only what shows at the door. **No decision reads it yet**
+  (the readers are S2a food, S2b money and town, S3 leads), so the conflicts listed here still stand until those land. Limits: a remembered place is never forgotten except by eviction (S2's
+  arrival rechecks revise it); the homed creature's start range is the 10-tile perception bound, not a home-range radius. Fixed in Milestone 1: M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
 
 ---
 
