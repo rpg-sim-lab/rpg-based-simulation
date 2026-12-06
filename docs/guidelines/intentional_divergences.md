@@ -607,10 +607,11 @@ This document is the canonical record of intentional behavior shifts in `src` co
   - Evidence (executed; S9 #1045 7407926419 and 7409960708): `/mnt/data2/rpg-measure/caravanguards/chain_guard_trace.log` sha256 198739c7, and `chain_guard_trace_v2.log` sha256 7dc98309.
   - The formula is unchanged since the ruling.
   - Fix (owner #1045 7410095274 and 7410894649): bandit_road's hazard is set to 0 in the module `bandit_road_trade_pressure`, so all 7 worlds that compose it change.
-  - **Not fixed by this change:** 5 of 30 escorts in the gate cells start on a tile that resolves to another hazardous region by precedence, and are still lost to its drain.
+  - **Fixed by a follow-up** (`TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD`): the hazard fix above left 5 of 30 escorts in the gate cells on a tile that resolves to another hazardous region by precedence (still lost to its drain), and 4 more on trading_hometown tiles (hazard 0), 9 in all.
     - 4 on goblin_camp tiles (3.0, 30 per tick): crowded_frontier and frontier_living_world, s45 id 20 and s46 id 21, gone at t3-t5.
     - 1 on an old_mine tile (2.0): frontier_living_world s43 id 20, gone at t5.
-    - The escort spawn draw is fixed by a follow-up ticket (`TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD`).
+    - 4 on trading_hometown tiles (0): frontier_living_world and urban_political, s42 ids 20 and 21.
+    - The caravan (merchants and escorts) now spawns in `trade_road_waystation`, a hazard-free caravan stop inside bandit_road (not a safe zone: bandits may attack there). Compile-only check, 7 worlds x seeds 42-46: 0 escorts off their own region; checked on those seeds only.
   - The drain's scale and cadence are a separate world-rule question: `TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN`.
 - **Status**: ACTIVE
 

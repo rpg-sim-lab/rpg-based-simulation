@@ -79,6 +79,16 @@
   controlling_faction: "bandit_company"
 
 # STATE: ADDITIONAL
+# TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD
+# A small hazard-free caravan stop on the trade road, where caravans form up and rest. Not a safe zone: bandits may attack here
+# (danger_level 1, no controlling faction).
+- id: "trade_road_waystation"
+  display_name: "Trade Road Waystation"
+  biome: "bandit_road"
+  tags: ["road", "trade", "waystation"]
+  danger_level: 1
+
+# STATE: ADDITIONAL
 # TCK-20260915-MECHANIC-VERIFICATION-SCENARIOS
 - id: "judgement_arena"
   display_name: "Judgement Arena"
