@@ -28,3 +28,17 @@ Preflight controls (STAGE=controls, frontier_living_world s42, 300 ticks):
 
 Other rows printed from the same runs: P2 (F4: never more than K = 8 places of one kind in one entity, sampled every tick), P3 (t0 counts per place kind and per region type of the subject, compiler path only;
 newborn rows separately, with home and leash), P4 (ms per tick of each arm; the difference is the cost of the writer).
+
+
+## Profile arm (v6; rpg-planner and the lead, before any run of it)
+
+Question: where does the writer's +13% to +18% per tick over 5000 ticks (stage 2) go? One arm, FIX only, frontier_living_world s42, 5000 ticks, under cProfile; no masks and no per-tick hashing (they would
+pollute the profile). Files: `known_places_profile_spy.py` (the arm), `known_places_profile_summary.py` (the reader), `known_places_profile_launch.sh` (the driver; tree check, STOP exit 17).
+The reader prints SHARES, never absolute milliseconds (cProfile inflates them), and the un-profiled stage 2 ms/tick beside them as context.
+**Buckets, named before the run (functions in src/engine/known_places.py unless stated; pstats names are the plain function name):**
+- writer phase = `KnownPlacesPhase.apply` (cumulative).
+- (a) scan = `perceive_places` + `arrival_places` (cumulative; they include the sense gate `PerceptionGate.can_perceive`, the spatial queries and the sign builders they call). Sub-line "of which signs" = `building_sign` + `node_sign` + `carcass_sign` (a part of (a), not added).
+- (b) write = `remember_all` (cumulative; it calls `remember`: the per-key bound, replace by place_id, eviction).
+- (c) canonical = `to_canonical_dict` of `KnownPlace` and `PlaceSign` (src/core/cognition.py, picked by line span of those two classes): cost the new field adds to every canonical dict. It runs in the kernel's hash path, OUTSIDE the phase, so it is charged to the tick, not to the phase.
+Shares are of the total tick (cumulative of `Kernel.tick_once`) and of `fused_strategic_pass` (cumulative, a yardstick). Also printed: the top 25 functions by tottime overall, and the top 10 inside the writer (the functions
+reachable from `KnownPlacesPhase.apply` by the profile's caller edges; a function shared with other callers is counted whole, so this is an upper bound).
