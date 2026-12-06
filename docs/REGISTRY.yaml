@@ -8147,6 +8147,22 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD.md
+  ticket_id: TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD
+  title: Caravan escorts are drawn onto goblin-camp and mine tiles inside the road's
+    rectangle, so 5 of 30 still die early after the road hazard goes to 0
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - src/worldbuilding/compiler.py; src/worldbuilding/resolver.py; data/content/entities/populations.yaml;
+    data/worlds modules
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD/plan.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
   ticket_id: TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION
   title: The caravan guards on bandit_road are gone by tick 5, which isn't the slow
@@ -8345,19 +8361,6 @@
   related_code_areas:
   - src/ai/ (goals and routines); src/world/raid.py (retired raids); RoutineService.get_role_utility_boost
     (PATROLLING, currently never produced); data/worlds/*
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD.md
-  ticket_id: TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD
-  title: Caravan escorts are drawn onto goblin-camp and mine tiles inside the road's
-    rectangle, so 5 of 30 still die early after the road hazard goes to 0
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-04'
-  related_code_areas:
-  - src/worldbuilding/compiler.py; src/worldbuilding/resolver.py; data/content/entities/populations.yaml;
-    data/worlds modules
   artifact_files: []
   tags: []
 - type: ticket
