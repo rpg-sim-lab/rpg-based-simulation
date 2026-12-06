@@ -56,7 +56,13 @@ _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
 from tools.agent_working_paths import TICKETS, posix  # noqa: E402
-from tools.registry_cache import RegistryUnavailable, registry_entries  # noqa: E402
+# Imported as the top-level `registry_cache`, like the other readers (tools/registry_query.py, tools/hybrid_retrieval.py):
+# mypy refuses one file reachable under two module names ("registry_cache" and "tools.registry_cache"). At runtime the
+# module also answers to the second name and is the same object (see its docstring).
+_TOOLS_DIR_STR = str(Path(__file__).resolve().parents[1])
+if _TOOLS_DIR_STR not in sys.path:
+    sys.path.append(_TOOLS_DIR_STR)
+from registry_cache import RegistryUnavailable, registry_entries  # noqa: E402
 
 # Exit value of `main` when the registry cannot be loaded (TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS).
 # 0 is a completed run (health ratchet or sweep), 2 is argparse's usage error; 3 is "NOT RUN", so it never reads

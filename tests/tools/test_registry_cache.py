@@ -508,9 +508,10 @@ def test_f1_a_reader_importing_each_name_catches_the_same_exception_class():
     code = (
         "import sys\n"
         f"sys.path[:0] = [{str(_TOOLS_DIR)!r}, {str(_REPO_ROOT)!r}, {str(_TOOLS_DIR / 'gate_checks')!r}]\n"
-        "import premise_staleness_check as psc\n"   # imports tools.registry_cache
+        "import tools.registry_cache\n"             # the second import name, loaded first on purpose
+        "import premise_staleness_check as psc\n"   # imports registry_cache
         "import registry_query as rq\n"             # imports registry_cache
-        "assert psc.RegistryUnavailable is rq.RegistryUnavailable\n"
+        "assert psc.RegistryUnavailable is rq.RegistryUnavailable is tools.registry_cache.RegistryUnavailable\n"
         "print('same class')\n"
     )
     out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=str(_REPO_ROOT))
