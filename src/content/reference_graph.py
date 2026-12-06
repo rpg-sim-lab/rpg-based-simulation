@@ -3,6 +3,10 @@ from src.content.repository import CatalogRepository, CANONICAL_FAMILIES
 from src.worldmodules.schema import WorldModuleSpec
 from src.worldassembly.schema import WorldCompositionSpec
 
+# Engine-supported terrains that may not be defined in catalog yaml files. A tuple, in sorted order: a set literal iterates in
+# hash-seed order, which put the CAT-DEAD-001 warnings in a run-dependent order.
+_BUILT_IN_TERRAINS: tuple[str, ...] = ("floor", "grass", "hill", "sand")
+
 FAMILY_TO_SHORT = {
     "foundation.materials": "material",
     "foundation.traits": "trait",
@@ -241,7 +245,7 @@ class ContentReferenceGraph:
         compositions: List[WorldCompositionSpec],
     ) -> None:
         # Add engine-supported terrains that may not be explicitly defined in catalog yaml files
-        for t in {"grass", "floor", "hill", "sand"}:
+        for t in _BUILT_IN_TERRAINS:
             self.add_node(f"terrain:{t}", {"id": t, "display_name": t.capitalize(), "built_in": True})
 
         # 1. Add catalog records
