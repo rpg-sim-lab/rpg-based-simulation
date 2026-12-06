@@ -190,7 +190,8 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
     "anchor",
     [
         "frontier_marches_seed42_200t_narrative",
-        "frontier_extended_seed42_200t_narrative",
+        # frontier_extended_seed42_200t_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
+        # (owner #1045 7441616188 Q1, exemption Q2 (b)).
         # urban_political_seed42_1000t_social exempt: owned broken under TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
         # (owner #1045 7410894649 B5 (ii), exemption #1045 7411265419); any other exemption is its own owner ask.
         # unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
@@ -208,20 +209,21 @@ def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanch
     assert owner is None or owner["kind"] == "flaky"
 
 
-FLAKY_CORPUS_GUARDS = (
-    "urban_political_seed123_1000t_social_economy",
-    "generated_frontier_3_42_seed123_200t_combat_narrative",
-    "frontier_extended_seed42_200t_narrative",
-    "frontier_extended_seed123_200t_combat_progression_narrative",
+CORPUS_GUARDS_RE_OWNED_AS_BROKEN = (
+    ("urban_political_seed123_1000t_social_economy", "TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED"),
+    ("generated_frontier_3_42_seed123_200t_combat_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
+    ("frontier_extended_seed42_200t_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
+    ("frontier_extended_seed123_200t_combat_progression_narrative", "TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK"),
 )
 
 
-@pytest.mark.parametrize("guard", FLAKY_CORPUS_GUARDS)
-def test_real_file_owns_each_flaky_corpus_guard_as_flaky_under_the_throttle_ticket(guard):
+@pytest.mark.parametrize("guard, ticket", CORPUS_GUARDS_RE_OWNED_AS_BROKEN)
+def test_real_file_owns_each_four_corpus_guard_as_broken_under_its_real_owning_ticket(guard, ticket):
+    # TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN: the 2026-11-23 flaky filing misread gate skips as passes; owner #1045 7441616188 Q2 (a).
     known = srr.load_known_reds(REAL_KNOWN_REDS)
     owner = srr.owner_of(f"{CORPUS}{guard}_grade_stability", known)
-    assert owner is not None and owner["kind"] == "flaky"
-    assert owner["ticket"] == "TCK-20260822-STANDARD-SLOW-REGRESSION-CI-JOB-EXIT-CODE-2" and owner["expires_on"] == "2026-12-15"
+    assert owner is not None and owner["kind"] == "broken" and owner["owner"] == "rpg-planner"
+    assert owner["ticket"] == ticket and owner["expires_on"] == "2026-12-31"
 
 
 HELD_V1_KEYS = {
