@@ -55,6 +55,12 @@ def test_every_job_but_the_gates_is_a_lane(workflow):
     assert {l.name for l in workflow.lanes} == set(jobs) - {"changed-files"} - lanes.GATE_JOBS
 
 
+def test_the_report_only_close_check_job_is_a_gate_not_a_lane(workflow):
+    """TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB: it runs no tests, so no lane and no test-coverage claim."""
+    assert "close-check" in lanes.GATE_JOBS
+    assert "close-check" not in {l.name for l in workflow.lanes}
+
+
 def _mutated(tmp_path, old, new, count=1):
     text = lanes.TEST_WORKFLOW.read_text(encoding="utf-8")
     assert old in text

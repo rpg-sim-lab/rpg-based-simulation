@@ -205,6 +205,16 @@ way: branch protection on `main` is disabled.
 
 ---
 
+### The close-check job is a gate, not a lane (`TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB`)
+
+`close-check` runs no tests. It needs every other job, runs under `always()` after them, and reports post-close
+conditions and the test-scope floor to the step summary (report-only; `docs/guides/delivery_process.md`, "The
+post-close check on every PR"). `tools/delivery/ci_lanes.py` lists it in `GATE_JOBS` beside `resync-gate`, so it
+has no lane and makes no coverage claim. It needs `resync-gate` only to run after it: the re-sync skip never skips
+it (`tests/static/test_ci_registry_resync_skip_jobs.py` counts a job as gated only when the gate can skip it).
+
+---
+
 ## Running Locally
 
 ```bash

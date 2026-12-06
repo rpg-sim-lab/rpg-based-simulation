@@ -42,7 +42,7 @@ WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 TEST_WORKFLOW = WORKFLOWS_DIR / "test.yml"
 CHANGED_FILES_JOB = "changed-files"
 # Jobs that gate or feed other jobs rather than being a test lane.
-GATE_JOBS = frozenset({"resync-gate"})
+GATE_JOBS = frozenset({"resync-gate", "close-check"})  # close-check: report-only, runs no tests (TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB)
 
 # changed-files output -> the regex variable its step computes it from. run_scenario_lane is the classifier.
 OUTPUT_REGEX_VAR = {

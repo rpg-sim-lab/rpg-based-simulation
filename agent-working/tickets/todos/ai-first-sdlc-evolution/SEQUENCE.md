@@ -34,6 +34,8 @@ Deferred, out of live scope until the owner reopens them:
 
 Filing only. Dispatch is a separate owner go. Phase 1 is deferred, so "required" means required by owner practice.
 
+**2026-12-01:** the owner approved dispatch of item 1 only, to u24 (#715 7300145763); ubuntu released its claim on 1 and 2 (#634 7300295764). Item 2 is unclaimed and needs its own go.
+
 Dispatch order:
 1. TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB (Phase 2, P2), first. It is report-only and covers the three OD-4 layers, the test-scope floor line and the OD-12 two-PR detection line. It also runs the E1-replay over 50 merged closing PRs, counting the pipeline-only checks each hand close lacked.
 2. TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS (Phase 3, P2), after 1. It depends on 1 only through close-check condition 6, which it switches on. It covers L1, L2 and L3 (OD-11), plus E5.
