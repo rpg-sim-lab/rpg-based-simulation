@@ -95,6 +95,8 @@ Findings behind it. These come from a static read by the QnA session, relayed by
 ## Implementation Notes
 (implementer)
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Still valid on 183db2e9c: src/engine/scenario_checkpoint.py still has no `governor` reference, so the restore path still builds its Kernel without the service's governor. Disposition: keep OPEN. It runs in a free host slot named by rpg-planner, as filed.
+
 ## Test Summary
 (implementer)
 
