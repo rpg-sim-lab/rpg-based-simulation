@@ -3020,7 +3020,10 @@
     emits decision_diverged_by_belief. When a DANGER concern with urgency > 0.7 coexists
     with a non-survival project (harvesting, exploration, social, crafting), EventExtractor
     emits decision_divergence_detected. Neither event fires without the requisite
-    lead/concern state. (TCK-20260701-SIMQ-EMIT-LEAD-BELIEFS)
+    lead/concern state. (TCK-20260701-SIMQ-EMIT-LEAD-BELIEFS) Both fire once per episode,
+    on the update that moves the entity into the state; decision_divergence_detected
+    carries the id of the top concern as information only, and a new top-danger id inside
+    a held state is the same episode. (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)
 
     '
   status: verified
@@ -3031,10 +3034,15 @@
     \ constant. As of the push-shaper migrations (see STRAT-247), both events are\
     \ also derived by the live-default apply-layer StrategyShaper (src/observability/event_shapers.py);\
     \ src/observability/extraction/leads.py's block above is now the flag-gated (_push_shapers_phase2_active)\
-    \ rollback path, not the sole terminus.\n"
+    \ rollback path, not the sole terminus. Both paths read the condition and the\
+    \ per-entity episode history from src/observability/divergence_episode.py\
+    \ (against_top_danger, DivergenceEpisodes.against_danger_started), so they cannot\
+    \ disagree (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK).\n"
   proof_type: parity
   test_path: tests/unit/observability/test_event_extractor_information2.py::TestDecisionDivergedByBelief;
-    tests/unit/observability/test_event_extractor_information2.py::TestDecisionDivergenceDetected
+    tests/unit/observability/test_event_extractor_information2.py::TestDecisionDivergenceDetected;
+    tests/unit/observability/test_event_extractor_information2.py::TestAgainstDangerEpisodes;
+    tests/unit/observability/test_event_shapers_strategy.py::test_acting_against_the_top_danger_emits_once_per_episode_not_once_per_update
   divergence_note: null
   support_boundary: 'archetype-blocked in dungeon_crawl: all entities are permanently
     in combat/survival mode; _NON_SURVIVAL_PROJECT_KINDS condition (src/systems/event_extractor/phase.py)

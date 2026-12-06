@@ -70,6 +70,8 @@ Files: src/App.tsx, src/components/{GameCanvas,InspectPanel,Sidebar}.tsx, src/co
 
 ## Implementation Notes
 
+Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Still valid on 183db2e9c: .github/workflows/test.yml has no `npm run lint` step. The lint count was not re-measured (that needs npm ci). Disposition: keep OPEN. The fix is frontend code (rpg's) plus a lint step in test.yml (testing's), and the step lands only once lint is green. It needs its own go.
+
 ## Test Summary
 
 ## Files Changed

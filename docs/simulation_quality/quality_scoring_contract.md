@@ -582,7 +582,7 @@ decisions — or are they behaving as effectively omniscient agents with flat di
 | Signal | Delta | Tag |
 |---|---|---|
 | Belief updated from event (entity changes known state) | +2 | `belief_active` |
-| Two entities in same region diverge on route choice due to belief difference | +5 | `subjective_divergence` |
+| Two entities in same region diverge on route choice due to belief difference (reserved: no COGNITION event yields it since TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK) | +5 | `subjective_divergence` |
 | Lead certainty increased from new information | +1 | `knowledge_sharpening` |
 | Strategic goal changed by re-scoring (not by external event) | +3 | `cognition_replan` |
 | Entity makes decision on zero knowledge (default fallback path fired) | −2 | `zero_knowledge_decision` |
@@ -591,6 +591,7 @@ decisions — or are they behaving as effectively omniscient agents with flat di
 | Self-model updated and belief reflects new vital state | +1 | `self_model_active` |
 | Zero belief updates population-wide in a 100-tick window | −15 | `belief_system_dormant` |
 | All entities share identical lead certainty distributions | −20 | `omniscience_collapse` |
+| Kept non-survival work while its top concern was high regional danger (`decision_divergence_detected`, once per episode; the weight is provisional and pre-registered, #1045 7438152935) | −2 per episode | `acted_against_top_danger` |
 
 **Loop signal:** `goal_lock_no_cognition` at >70% of window → `loop_detected:goal_lock`
 

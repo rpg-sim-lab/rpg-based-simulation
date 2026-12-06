@@ -1,0 +1,43 @@
+== 2026-12-04T17:08:47Z ai_worker health, stream group, AOF
+ai_worker health: healthy restarts=0
+['sim_stream_consumer_up 1.0']
+-- XINFO GROUPS simulation:events
+name
+observatory:consumers
+consumers
+6
+pending
+0
+last-delivered-id
+1796404127676-1
+entries-read
+125926
+lag
+0
+-- CONFIG GET appendonly
+appendonly
+yes
+-- INFO server/persistence (selected)
+redis_version:8.12.0
+loading:0
+rdb_last_bgsave_status:ok
+aof_enabled:1
+aof_last_bgrewrite_status:ok
+aof_last_write_status:ok
+-- redis log, AOF load lines
+1:C 04 Dec 2026 16:56:23.549 * Redis version=8.12.0, bits=64, commit=00000000, modified=1, pid=1, just started
+1:M 04 Dec 2026 16:56:23.604 * <bf> RedisBloom version 8.12.0 (Git=unknown)
+1:M 04 Dec 2026 16:56:23.609 * <bf> 	{ bf-error-rate       :      0.01 }
+1:M 04 Dec 2026 16:56:23.650 * <search> Redis version found by RedisSearch : 8.12.0 - oss
+1:M 04 Dec 2026 16:56:23.650 * <search> RediSearch version 8.12.1 (Git=)
+1:M 04 Dec 2026 16:56:23.656 * <timeseries> RedisTimeSeries version 81200, git_sha=
+1:M 04 Dec 2026 16:56:23.656 * <timeseries> Redis version found by RedisTimeSeries : 8.12.0 - oss
+1:M 04 Dec 2026 16:56:23.670 * <ReJSON> version: 81200 git sha: unknown branch: unknown
+1:M 04 Dec 2026 16:56:23.672 * <search> LOAD start source=AOF sst=false disk=rebuild-from-keyspace
+1:M 04 Dec 2026 16:56:23.674 * Reading RDB base file on AOF loading...
+1:M 04 Dec 2026 16:56:23.674 * Loading RDB produced by version 8.10.2
+1:M 04 Dec 2026 16:56:23.674 * RDB is base AOF
+1:M 04 Dec 2026 16:56:23.678 * DB loaded from base file appendonly.aof.2.base.rdb: 0.005 seconds
+1:M 04 Dec 2026 16:56:24.133 * DB loaded from incr file appendonly.aof.2.incr.aof: 0.455 seconds
+1:M 04 Dec 2026 16:56:24.147 * Opening AOF incr file appendonly.aof.2.incr.aof on server start
+1:M 04 Dec 2026 16:56:24.147 * Ready to accept connections tcp
