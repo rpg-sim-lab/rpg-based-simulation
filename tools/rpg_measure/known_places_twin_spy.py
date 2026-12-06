@@ -174,7 +174,7 @@ def non_settlement_knowers(state):
     return rows
 
 
-run_id = f"kp_{args.world}_{args.seed}_{args.ticks}t_{args.mask}_{args.mutant or 'plain'}"   # v3: distinct per arm (v2 reused one id, so the three FIX arms wrote one data/runs folder)
+run_id = f"kp_{args.world}_{args.seed}_{args.ticks}t_{args.mask}_{args.mutant or 'plain'}_{os.path.basename(os.getcwd())}"   # v3: distinct per arm and per tree (v5 adds the tree's directory name, so BASE and FIX never share a run folder; v2 reused one id, so the three FIX arms wrote one data/runs folder)
 redirected = redirect_run_root(args.run_root or os.path.join(os.path.dirname(os.path.abspath(args.out)), "runs"))
 kernel = build_kernel(args.world, args.seed, run_id)
 masked = args.mask == "known_places"
