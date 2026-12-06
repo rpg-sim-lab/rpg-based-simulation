@@ -32,7 +32,7 @@ Owner R1, #1045 7451903965 (logged by lead-planner-u24, 2026-12-06): agent-worki
 ## Scope
 Phase 0 (this filing): every reader, the options and a recommendation (below), sent to the lead as the plan. Implementation waits for the owner's pick.
 
-Phase 1 (if B is picked; no owner ask) is split by the lead's D1 ruling (#1045 7460363092): **1a** (agent-working; the loader, its tests, `premise_staleness_check`, `tools/registry_query.py`, `tools/hybrid_retrieval.py`) and **1b** (the two `codebase/reports` readers, which wait for codebase-planner's OK; Phase 2 waits for 1b). Add one shared loader, `tools/registry_cache.py`.
+Phase 1 (if B is picked; no owner ask) is split by the lead's D1 ruling (#1045 7460363092): **1a** (this ticket closes as Phase 1a; agent-working; the loader, its tests, `premise_staleness_check`, `tools/registry_query.py`, `tools/hybrid_retrieval.py`) and **1b** (the two `codebase/reports` readers, which wait for codebase-planner's OK; Phase 2 waits for 1b). Moved out of this ticket when it closed: 1b is TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS; Phase 2 is TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2; the route ownership follow-up is TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS. Add one shared loader, `tools/registry_cache.py`.
 - `load_registry()` returns the entries, and `ensure_registry()` returns a path.
 - It regenerates with `generate_registry()` when the file is missing or stale. "Stale" means a fingerprint of the generator's inputs has changed: `git ls-files -s` over its source roots plus the generator's own blob id, kept in a sidecar file.
 - Route every direct reader below through it. The file stays committed during Phase 1, so behaviour doesn't change.
@@ -52,9 +52,9 @@ Phase 2 (an owner ask through the lead; lands only when no open PR carries REGIS
 - The parse helpers other tools import from `generate_registry.py` (parse_body_section and the like). They don't read the file and are unchanged.
 
 ## Acceptance Criteria
-1. The plan lists every reader of the committed file (below), with its Phase 1 change.
+1. The plan lists every reader of the committed file (below), with its Phase 1 change. MET for all rows (plan.md section 5); rows 4-5 (the two codebase readers) are carried to TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS, not met here.
 2. Phase 1: every direct reader goes through the loader. Tests cover four cases: a missing file, a stale fingerprint, a fresh file that is not regenerated, and a generator failure (the reader gets a clear error, never an empty registry that looks valid).
-3. Phase 2 (after the owner's yes): two PRs that each close a ticket, merged one after the other, leave the second PR MERGEABLE on GitHub with no re-sync. Shown with real PRs, or with a driverless `merge-tree` of both heads onto main.
+3. CARRIED to TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2 (its AC2), not met here. Phase 2 (after the owner's yes): two PRs that each close a ticket, merged one after the other, leave the second PR MERGEABLE on GitHub with no re-sync. Shown with real PRs, or with a driverless `merge-tree` of both heads onto main.
 4. done_checker still fails a close whose ticket has no entry in the generated registry, for example a closing ticket that is absent from done/, or not tracked/staged. (Reworded in Implement, per the planner's ruling and the lead's OK #1045 7460401542: a ticket with bad frontmatter still gets a default entry, so it was never an example.)
 
 ## Related Tickets
@@ -144,10 +144,9 @@ Head cec7cf7d9768c8b2545fa5e2548682f23198cce2; host runs under rpg-planner's GO 
 - docs/REGISTRY.yaml (regenerated); this ticket and its stored artifacts (plan, investigation, test_plan); W49 shards
 
 ## Completion Summary
-Phase 1a done: one shared loader, three query-only readers go through it, the tracked file is untouched, behaviour with the file committed is unchanged.
-Known gap: Phase 1a does not reduce conflicts. The file stays tracked and every PR still carries it; 1a is the seam that makes Phase 2's untracking a no-behaviour-change step.
-Known gap: Phase 1b (the two codebase-owned readers, `codebase/reports/code_health_impact.py` and `pr_impact_report.py`) is not done. It waits for codebase-planner's OK, and Phase 2's owner ask waits for it. This ticket's AC2 holds for the three 1a readers only.
-Known gap: Phase 2 (untracking `docs/REGISTRY.yaml`, the CLAUDE.md and delivery_process wording, retiring the driver and hooks) is not done and stays its own owner ask through the lead.
+Phase 1a shipped: one shared loader (`tools/registry_cache.py`); `premise_staleness_check`, `registry_query` and `hybrid_retrieval` read the registry through it; the tracked `docs/REGISTRY.yaml` is untouched, so behaviour with the file committed is unchanged. The remaining scope is split out by id: Phase 1b is TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS; Phase 2 is TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2 (blocked on 1b, its own owner ask, and an empty queue); the route ownership follow-up is TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS. AC1 rows 4-5 and AC3 are carried to those tickets, not met here.
+Known gap: Phase 1 alone does not reduce conflicts. The file stays tracked and every PR still carries it; 1a is the seam that makes Phase 2's untracking a no-behaviour-change step.
 Known gap: `tools/gate_checks/premise_staleness_check.py` and `make premise-staleness-check` used to always exit 0 and can now exit 3 (NOT RUN) when the registry cannot be built.
 Known gap: the two real-tree premise tests and the premise CLI regenerate the registry into the running checkout's own `<git-dir>/registry-cache` (about 3.5 s cold, at most 2 files); CI runners and seats pay it once per tree state.
-Known gap: the local mypy check on tools/ is not a CI gate (CI runs `mypy src/` only), ran on mypy 2.4.0 against the 2.4.1 pin, and reports 13 errors none of which are on lines this PR changed (inspected mapping, plus a run on main's 3 files that gives 12 of the same).
+Known gap: Phase 1b (TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS) and Phase 2 (TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2) are open; until 1b lands, the two `codebase/reports` readers still read the tracked file.
+Known gap: the local mypy check on tools/ is not a CI gate (CI runs `mypy src/` only), ran on mypy 2.4.0 against the 2.4.1 pin, and reports 13 errors, none on lines this PR changed (inspected line mapping plus a run on main's 3 files, which shows 12 of the same).

@@ -8051,6 +8051,59 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2.md
+  ticket_id: TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2
+  title: Stop committing docs/REGISTRY.yaml so queued PRs stop conflicting on it (option
+    B, Phase 2)
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-06'
+  related_code_areas:
+  - docs/REGISTRY.yaml
+  - tools/gate_checks/done_checker_static.py
+  - tools/hooks/registry_post_merge_regen.sh
+  - tools/hooks/post-commit-reindex.sh
+  - tools/delivery/pre_push_advisory_hook.py
+  - tools/agent-monitoring/record_hand_orchestrated_closure.py
+  - tests/tools/test_generate_registry.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS.md
+  ticket_id: TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS
+  title: The two codebase impact reports read the registry through the shared loader
+    (Phase 1b)
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-06'
+  related_code_areas:
+  - codebase/reports/code_health_impact.py
+  - codebase/reports/pr_impact_report.py
+  - tools/registry_cache.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
+  ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
+  title: The session route gives agent-working the registry loader and its two tool
+    readers
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-06'
+  related_code_areas:
+  - registries/session_roles.yaml
+  - tools/sessions/route.py
+  - tools/sessions/card.py
+  - .claude/agents/
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
   ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
   title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
@@ -8138,6 +8191,21 @@
     building_services.service_delta / service_terms("EAT")
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES.md
+  ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
+  title: The close check's docs lines stop flagging generated, folded and ride-along
+    docs, and disposition closes
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py
+  - tests/tools/test_post_close_check.py
+  artifact_files: []
+  tags:
+  - ai
+  - governance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
