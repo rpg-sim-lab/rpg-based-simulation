@@ -1,0 +1,102 @@
+{
+ "kit": "gate_rerun",
+ "version": 1,
+ "note": "corpus_test_tally_spy.py (the spy r5 used) and kit_preflight.py are impl-2's, taken unchanged from 4f6acf79523356abf9945d6002358ed845c1d5ff by the launcher (git show); the others are this branch's",
+ "files": [
+  {
+   "path": "gate_rerun_spy.py",
+   "sha256": "0c197c44e73670973fd070874459c15e4e0345e26e869cceb9103d2cf4b233ae"
+  },
+  {
+   "path": "corpus_test_tally_spy.py",
+   "sha256": "a7096e6dde2c35f84895d55e3e0b499f73731544008eeb2cfb9db98af07752c5"
+  },
+  {
+   "path": "kit_preflight.py",
+   "sha256": "0c6ca60ac169483d1e217da5e0066c7ce84bcba1cc958d037eaf3912615e325c"
+  },
+  {
+   "path": "gate_rerun_summary.py",
+   "sha256": "898984aed7b245c4932e1f31fe84c0b49b1a77c5daa02ebd64b114fc0468004f"
+  },
+  {
+   "path": "person_attack_tree_check.py",
+   "sha256": "52911f76d77d4d5f6ac4d6ce613aafdd9fd9478935a1c59bfce45a5c01ca3049"
+  },
+  {
+   "path": "gate_rerun_launch.sh",
+   "sha256": "47e9cc8007bd6212544cf5dde493230d48a61977f306d591f8e1e6fc3b8da53c",
+   "role": "runner"
+  }
+ ],
+ "processes": [
+  {
+   "name": "gate_rerun_spy",
+   "entry": [
+    "{python}",
+    "-B",
+    "{file:gate_rerun_spy.py}",
+    "FLW42",
+    "{out}",
+    "{ticks}"
+   ],
+   "env": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONHASHSEED": "0"
+   },
+   "heavy": true,
+   "import_files": [
+    "gate_rerun_spy.py"
+   ],
+   "fixture": {
+    "world": "frontier_living_world",
+    "seed": 42,
+    "ticks": 20
+   },
+   "output": {
+    "fields": [
+     {
+      "path": "reports[0].tick"
+     },
+     {
+      "path": "reports[0].pillars.SOCIAL.event_count",
+      "may_be_constant": true
+     },
+     {
+      "path": "event_digest"
+     },
+     {
+      "path": "verdict",
+      "may_be_constant": true
+     },
+     {
+      "path": "positive_control",
+      "may_be_constant": true
+     },
+     {
+      "path": "ticks_cap",
+      "may_be_constant": true
+     },
+     {
+      "path": "tree_changed_count",
+      "may_be_constant": true
+     }
+    ]
+   },
+   "guards": {
+    "ok_regex": "GATE RERUN OK",
+    "bad_regex": "CORPUS TALLY VOID|GATE RERUN VOID|Traceback"
+   },
+   "hooks": [
+    {
+     "name": "quality_report_wrap",
+     "count_path": "hooks.reports_captured"
+    },
+    {
+     "name": "run_engine_wrap",
+     "count_path": "hooks.runs_captured"
+    }
+   ]
+  }
+ ]
+}
