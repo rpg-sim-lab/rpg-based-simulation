@@ -32,7 +32,7 @@ Owner R1, #1045 7451903965 (logged by lead-planner-u24, 2026-12-06): agent-worki
 ## Scope
 Phase 0 (this filing): every reader, the options and a recommendation (below), sent to the lead as the plan. Implementation waits for the owner's pick.
 
-Phase 1 (if B is picked; agent-working-owned code, no owner ask): add one shared loader, `tools/registry_cache.py`.
+Phase 1 (if B is picked; no owner ask) is split by the lead's D1 ruling (#1045 7460363092): **1a** (agent-working; the loader, its tests, `premise_staleness_check`, `tools/registry_query.py`, `tools/hybrid_retrieval.py`) and **1b** (the two `codebase/reports` readers, which wait for codebase-planner's OK; Phase 2 waits for 1b). Add one shared loader, `tools/registry_cache.py`.
 - `load_registry()` returns the entries, and `ensure_registry()` returns a path.
 - It regenerates with `generate_registry()` when the file is missing or stale. "Stale" means a fingerprint of the generator's inputs has changed: `git ls-files -s` over its source roots plus the generator's own blob id, kept in a sidecar file.
 - Route every direct reader below through it. The file stays committed during Phase 1, so behaviour doesn't change.
