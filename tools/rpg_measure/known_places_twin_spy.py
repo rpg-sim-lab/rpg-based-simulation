@@ -138,7 +138,7 @@ def max_per_kind(state):
     return m
 
 
-run_id = f"kp_{args.world}_{args.seed}"
+run_id = f"kp_{args.world}_{args.seed}_{args.ticks}t_{args.mask}_{args.mutant or 'plain'}"   # v3: distinct per arm (v2 reused one id, so the three FIX arms wrote one data/runs folder)
 kernel = build_kernel(args.world, args.seed, run_id)
 masked = args.mask == "known_places"
 t0_ids = sorted(kernel.state.entities)
@@ -157,7 +157,9 @@ for i in range(args.ticks):
             kp = getattr(e.cognition.memory.spatial, MASK_KEY)
             if len(kp) >= 1 and eid % 7 == 0 and e.combat.alive:
                 x, y = e.navigation.position
-                st.entities[eid] = dataclasses.replace(e, navigation=dataclasses.replace(e.navigation, position=(x + 1.0, y)))
+                moved = dataclasses.replace(e, navigation=dataclasses.replace(e.navigation, position=(x + 1.0, y)))
+                kernel._state = dataclasses.replace(kernel.state, entities={**dict(kernel.state.entities), eid: moved})   # the live mapping is read-only: swap in a new state (v3; v2 wrote into it and raised ReadOnlyError)
+                st = kernel.state
     trail.append(tick_rows(st))
     f4_max = max(f4_max, max_per_kind(st))
     if first_birth_tick is None and any(e not in t0_set for e in st.entities):
