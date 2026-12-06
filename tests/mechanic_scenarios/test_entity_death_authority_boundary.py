@@ -177,30 +177,37 @@ def test_hazard_drain_no_longer_destroys_a_same_tick_combat_kill_record():
     )
 
 
-# The corpus run ends at the first terminal DEFEAT or at this many ticks, whichever comes first. It runs `frontier_marches` seed 44 (CORPUS_SEED).
+# The corpus run ends at the first terminal DEFEAT or at this many ticks, whichever comes first. It runs `frontier_marches` seed 45 (CORPUS_SEED).
+# Re-sized for the caravan road fix (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION: bandit_road's hazard 2.0 -> 0, owner
+# #1045 7410894649; this re-size owner #1045 7417469589). Measured on branch 71885a45f (S9 #1045 7416844541; this test's own path and pinned kernel, to t2400),
+# first terminal DEFEAT tick: s42 131, s43 96, s44 428, s45 87, s46 1418; no DEFEAT was hazard-only. rpg-designer's rule (fixed before the results,
+# 1d139b12): step 1, a first DEFEAT at or before t200 keeps the window at 400, the earliest such seed wins: seed 45 (t87: bandit 16, killed by the
+# caravan escort 20 on bandit_road, which now survives the road). Control: main 2dcceb49d s44 still showed its first DEFEAT at t158.
+# History, the earlier sizings follow.
 # Re-sized for levelling step 3's interim XP values (TCK-20261203-TUNE-THE-LEVELLING-PACE-TO-THE-OWNER-TARGET-ON-THE-GATE-WORLDS; owner #1045 7403334258).
 # Measured figures (S9 #1045 7403038379), in this test's own path and pinned kernel, 1200 ticks, first terminal DEFEAT tick on main 5657dc16e -> the
 # interim values: s42 196 -> 412, s43 393 -> 870, s44 158 -> 158, s45 225 -> 225, s46 260 -> 317. rpg-designer's rule (fixed before the results): step 1,
 # a first DEFEAT at or before t200 keeps the window at 400, the earliest such seed wins: seed 44. Seed 44 is a seed the interim values did not move, so the
 # new seed is not evidence that DEFEAT timing is unchanged (s42 and s43 moved later).
 # Earlier sizing (S1, 2.204; rpg-designer ruling, 2026-11-12): seed 43, 1 DEFEAT by tick 400, the first at tick 110 on the fix tree.
-CORPUS_SEED = 44
+CORPUS_SEED = 45
 CORPUS_DEFEAT_WINDOW = 400
 
 
 @pytest.mark.slow
 def test_defeat_deaths_are_recorded_in_unscripted_corpus_play():
     """C1's Q1/Q2 production finding, rewritten to the fixed contract by
-    TCK-20261001-DEFEAT-REBIRTH-CONVERTED-TO-DEATH-BY-PASSIVE-HP-GATE. The same `frontier_marches` seed-42 run once showed terminal
+    TCK-20261001-DEFEAT-REBIRTH-CONVERTED-TO-DEATH-BY-PASSIVE-HP-GATE. (History:) a `frontier_marches` seed-42 run once showed terminal
     `DEFEAT` outcomes (src/engine/combat.py forces is_lethal=False for HERO defenders) committed as combat-dead / lifecycle-alive with no
     death_reason. Now every terminal DEFEAT is a recorded death with its own reason, deactivated by resolve_lifecycle (hero rebirth was
     retired).
 
     The claim is that EVERY DEFEAT that occurs is a recorded death, not that one occurs by a given tick: the run goes on until the first
     DEFEAT, bounded at `CORPUS_DEFEAT_WINDOW` ticks, and a run with no DEFEAT inside the bound still fails (so the test cannot pass
-    vacuously). The window and seed are sized by the figures in the comment above CORPUS_DEFEAT_WINDOW (S1, 2.204; rpg-designer ruling, 2026-11-12, session message).
+    vacuously). The window and seed are sized by the figures in the comment above CORPUS_DEFEAT_WINDOW (rpg-designer's rule 1d139b12, step 1; owner #1045 7417469589).
 
-    The premise rests on one DEFEAT (s44, t158 on 6b26e8d4 and main 5657dc16e; see the comment above CORPUS_DEFEAT_WINDOW). If a later change removes it, re-size from measured cells per this ruling. Do not delete the test or script the DEFEAT.
+    The premise rests on one DEFEAT (s45, t87 on branch 71885a45f: bandit 16 killed by the caravan escort 20 on bandit_road; see the comment above
+    CORPUS_DEFEAT_WINDOW). If a later change removes it, re-size from measured cells per this ruling. Do not delete the test or script the DEFEAT.
 
     The remaining combat-dead / lifecycle-active / unrecorded residue is the hazard route
     (world_dynamics.py:39 overwrites outcome_kind), owned by
