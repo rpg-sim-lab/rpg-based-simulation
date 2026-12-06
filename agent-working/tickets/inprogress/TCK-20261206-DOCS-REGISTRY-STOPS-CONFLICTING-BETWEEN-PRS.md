@@ -1,0 +1,130 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS
+phase: open
+date: 2026-12-06
+tags: [delivery, process-improvement]
+---
+
+# TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS
+
+## Title
+docs/REGISTRY.yaml stops making every queued PR conflict after each merge
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+refactor
+
+## Priority
+P1
+
+## Request Summary
+Owner R1, #1045 7451903965 (logged by lead-planner-u24, 2026-12-06): agent-working (u24) gets a ticket to stop `docs/REGISTRY.yaml` from conflicting between PRs. Each merge leaves every queued PR CONFLICTING on that one file, so each needs an S7 re-sync, a fresh CI run and a new pinned merge command. On 12-06 that meant 4 PRs (#1068-#1071), about 4 extra rounds per merge in the queue. The design options are scoped here. Any CLAUDE.md, delivery_process or CI-test change goes back to the owner as its own ask, through the lead.
+
+## Scope
+Phase 0 (this filing): every reader, the options and a recommendation (below), sent to the lead as the plan. Implementation waits for the owner's pick.
+
+Phase 1 (if B is picked; agent-working-owned code, no owner ask): add one shared loader, `tools/registry_cache.py`.
+- `load_registry()` returns the entries, and `ensure_registry()` returns a path.
+- It regenerates with `generate_registry()` when the file is missing or stale. "Stale" means a fingerprint of the generator's inputs has changed: `git ls-files -s` over its source roots plus the generator's own blob id, kept in a sidecar file.
+- Route every direct reader below through it. The file stays committed during Phase 1, so behaviour doesn't change.
+
+Phase 2 (an owner ask through the lead; lands only when no open PR carries REGISTRY):
+- `git rm --cached docs/REGISTRY.yaml` and add it to `.gitignore`. The path stays the same, so `grep` on it keeps working once the loader has written it.
+- done_checker's `registry_entry_regenerated` checks the closing ticket's entry in a fresh in-memory generation, not in a committed file.
+- Drop the no-drift CI test, `TestRealDocsTree::test_check_flag_detects_no_drift_against_real_registry`. The "real tree generates with rc 0" test stays.
+- Wording changes in CLAUDE.md (After Work's "stage REGISTRY" lines and the driver paragraph) and in delivery_process.md.
+- Retire the merge driver and the post-merge/post-commit regen hooks, plus the pre-push stale-registry advisory (check E).
+- record_hand_orchestrated_closure stops writing the file into the commit.
+
+## Out of Scope
+- Any open PR carrying `docs/REGISTRY.yaml` at Phase 2 time: no change to them. Phase 2 lands only on an empty queue of such PRs, because untracking the file gives any PR still carrying it a one-time modify/delete conflict. (The #1068-#1071 queue named at filing has drained.)
+- Retiring the registry re-sync gate (`tools/test_architecture/registry_resync_skip.py`) and its CI jobs. That gets its own ticket once Phase 2 shows REGISTRY-only re-syncs have stopped.
+- Monitoring shards and working_log.csv: their `merge=union` path is a separate mechanism.
+- The parse helpers other tools import from `generate_registry.py` (parse_body_section and the like). They don't read the file and are unchanged.
+
+## Acceptance Criteria
+1. The plan lists every reader of the committed file (below), with its Phase 1 change.
+2. Phase 1: every direct reader goes through the loader. Tests cover four cases: a missing file, a stale fingerprint, a fresh file that is not regenerated, and a generator failure (the reader gets a clear error, never an empty registry that looks valid).
+3. Phase 2 (after the owner's yes): two PRs that each close a ticket, merged one after the other, leave the second PR MERGEABLE on GitHub with no re-sync. Shown with real PRs, or with a driverless `merge-tree` of both heads onto main.
+4. done_checker still fails a close whose ticket has no generatable entry (for example, bad frontmatter).
+
+## Related Tickets
+- TCK-20260912-REGISTRY-YAML-MERGE-CONFLICT-TAX: shipped the local merge driver (its Option A). It recorded B ("stop committing") as rejected for the size of the change; that reason is weighed again here.
+- TCK-20260925-CLAUDE-MD-REGISTRY-DRIVER-SERVER-SIDE-CAVEAT and TCK-20261111-CLAUDE-MD-REGISTRY-DRIVER-WORDING: the driver never applies to GitHub's server-side merge.
+- TCK-20261015-REGISTRY-DETERMINISTIC-OUTPUT: the output is byte-deterministic, so a regenerated cache is safe.
+- TCK-20261024-PRE-PUSH-WARNS-ON-A-STALE-DOCS-REGISTRY.
+- TCK-20260924-MONITORING-SHARD-SQUASH-MERGE-CONFLICT-AVOIDANCE: `merge=union` doesn't survive GitHub squash merges either.
+
+## Related Docs
+- CLAUDE.md (After Work; Graphify Integration; Proactive Tool Use, "REGISTRY.yaml exists" row)
+- docs/guides/delivery_process.md
+- docs/README.md ("The doc registry")
+
+## Related Stored Artifacts
+None yet.
+
+## Related Code Areas
+These read the committed file directly. Checked on origin/main 096cd7414 with `git grep`, after search_docs.
+- `tools/registry_query.py` reads it by default (`--registry`).
+- `tools/hybrid_retrieval.py` loads and caches it by `path`.
+- `tools/gate_checks/premise_staleness_check.py` reads `_REGISTRY_PATH`.
+- `codebase/reports/code_health_impact.py` and `codebase/reports/pr_impact_report.py` read `load_registry_entries` (the `related_code_areas` field).
+- `codebase/reports/codebase_health_baseline.py` and `codebase_health_snapshot.py` use the file's size and line count as a metric; that metric gets retired or recomputed.
+- `tools/gate_checks/done_checker_static.py` regenerates the file and checks the entry (`check_registry_entry_regenerated`, `run_finalize_selfcheck`).
+- `tools/agent-monitoring/record_hand_orchestrated_closure.py` writes it at close.
+
+These name the path without reading it:
+- `tools/delivery/pre_push_advisory_hook.py` (check E);
+- `tools/hooks/registry_post_merge_regen.sh` and `tools/hooks/post-commit-reindex.sh`;
+- `.gitattributes` (`merge=registry-regen`);
+- Makefile targets `docs-registry`, `docs-registry-check` and `setup-merge-drivers`;
+- `tools/gate_checks/docs_search.py` (excludes it);
+- `tools/agent_replay/defect_detectors.py` (exempts it);
+- `tools/agent_codex_pilot_entrypoint/preparation.py` (lists it);
+- `.claude/workflows/implement-ticket.js` (Finalize).
+
+Tests:
+- `tests/tools/test_generate_registry.py::TestRealDocsTree` contains the no-drift test (CI);
+- `tests/integrity/test_registry_merge_driver.py`;
+- the done_checker and close-sequence tests, which use tmp fixtures and are unaffected.
+
+The knowledge index doesn't read it: there are no hits in `tools/knowledge_search.py` or the search tools.
+
+## Assumptions / Open Questions
+- **Decision (owner, #1045 7452132670, 2026-12-06): option B.** Phase 1 dispatches to agent-working-implementer-u24 after #1071 merges, RPG first on the host. Phase 2 is its own owner ask via lead-planner-u24, landing only on an empty PR queue.
+- **Option A (main regenerates after merge) is blocked as things stand.** Ruleset 14220945 (protect_branches, the default branch) has an `update` rule whose only bypass actor is the admin role. So a workflow's GITHUB_TOKEN cannot push the regenerated file to main. A workflow (or later the machine account) would have to be added as a bypass actor; that is an owner ruleset change, tied to the machine account deferred at #715 6889318166 item 1.
+- Generation time on a full checkout: the pre-push hook calls it "a few seconds" (offline). It is not measured here (RPG first on the host); Phase 1 times it once.
+- Churn on main: 203 commits touched the 2.85 MB file between 2026-11-06 and 2026-12-06 (`git log --since`). Untracking it also stops that history growth.
+
+## Durable state, lifecycle and clocks
+N/A: no src change. The generated file becomes a local cache. It is rebuilt from tracked sources and has no state of its own.
+
+## Problem
+`docs/REGISTRY.yaml` is a generated file committed by every closing PR. GitHub's server-side merge never runs the local regen driver, so each merge leaves every other queued PR CONFLICTING on it. Each of those PRs then needs an S7 re-sync, a fresh CI run and a new pinned merge command.
+
+## Approach
+The options weighed:
+- **(A) PRs stop carrying the file; main regenerates it after merge.** Blocked by the ruleset unless the owner adds a bypass actor. It also adds a bot commit of a 2.85 MB file per merge, and the file is stale between a merge and its regen.
+- **(B) Recommended: stop committing it; one shared loader regenerates a local cache on demand.** It ends the conflicts outright, needs no ruleset or bot change, and stops the history churn. The earlier objection (size of the change) is met by Phase 1: one loader, about 8 readers, with no behaviour change while the file is still committed.
+- **(C) Shard it**, for example one file per closed ticket plus per-directory doc shards. That cuts ticket conflicts, but two PRs touching docs in the same directory still conflict. It adds about 4.4k files, and every reader has to glob.
+
+## Revert Path
+- Phase 1: revert the loader PR; readers go back to opening the file.
+- Phase 2: revert the PR, which re-tracks the file, after one `make docs-registry`.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
