@@ -169,21 +169,31 @@ def remember(spatial: SpatialMemory, perceived: PerceivedPlaces, per_kind: int, 
         return spatial
     merged = dict(spatial.known_places)
     changed = False
-    unknown_carcass = f"{KIND_CARCASS}:{UNKNOWN_BODY_KIND}"
     for place in perceived.places:
-        # One entry per place_id whatever key it was filed under (the mapping is keyed by place_id, so a re-sight under another key REPLACES the entry). A carcass re-read as `unknown` (its dead entity
-        # was removed since) keeps the first known kind, so the same body is never moved to the `unknown` bucket.
-        old = merged.get(place.place_id)
-        if old is not None and place.place_kind == unknown_carcass and old.place_kind != unknown_carcass:
-            place = replace(place, place_kind=old.place_kind)
-        if old == place:
-            continue
-        if old is not None and replace(place, last_seen_tick=old.last_seen_tick) == old and place.last_seen_tick - old.last_seen_tick < refresh_ticks:
-            continue   # only last_seen_tick moved, and the stored one is younger than the refresh window: no write
-        merged[place.place_id] = place
-        changed = True
+        changed |= _write_if_due(merged, place, refresh_ticks)
     if not changed:
         return spatial
+    return replace(spatial, known_places=_bounded(merged, per_kind))
+
+
+def _write_if_due(merged: Dict[str, KnownPlace], place: KnownPlace, refresh_ticks: int) -> bool:
+    """Write ``place`` into ``merged`` unless it adds nothing; True when it wrote. One entry per place_id whatever key it was filed under (a re-sight under another key REPLACES the entry). A carcass
+    re-read as `unknown` (its dead entity was removed since) keeps the first known kind, so the same body is never moved to the `unknown` bucket. A re-sight that moved only ``last_seen_tick``, with
+    the stored one younger than ``refresh_ticks``, is not written."""
+    unknown_carcass = f"{KIND_CARCASS}:{UNKNOWN_BODY_KIND}"
+    old = merged.get(place.place_id)
+    if old is not None and place.place_kind == unknown_carcass and old.place_kind != unknown_carcass:
+        place = replace(place, place_kind=old.place_kind)
+    if old == place:
+        return False
+    if old is not None and replace(place, last_seen_tick=old.last_seen_tick) == old and place.last_seen_tick - old.last_seen_tick < refresh_ticks:
+        return False
+    merged[place.place_id] = place
+    return True
+
+
+def _bounded(merged: Dict[str, KnownPlace], per_kind: int) -> Dict[str, KnownPlace]:
+    """``merged`` with each place_kind cut to its ``per_kind`` most recent (oldest ``last_seen_tick`` first, ties by place_id, never by insertion order)."""
     by_kind: Dict[str, List[KnownPlace]] = {}
     for place in merged.values():
         by_kind.setdefault(place.place_kind, []).append(place)
@@ -192,7 +202,7 @@ def remember(spatial: SpatialMemory, perceived: PerceivedPlaces, per_kind: int, 
             kind_places.sort(key=lambda p: (p.last_seen_tick, p.place_id))
             for dropped in kind_places[: len(kind_places) - per_kind]:
                 del merged[dropped.place_id]
-    return replace(spatial, known_places=merged)
+    return merged
 
 
 def remember_all(spatial: SpatialMemory, places: Iterable[KnownPlace], per_kind: int, refresh_ticks: int = 0) -> SpatialMemory:

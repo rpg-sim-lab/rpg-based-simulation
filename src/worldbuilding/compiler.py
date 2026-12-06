@@ -923,11 +923,10 @@ class WorldCompiler:
             pending_self_model_information_events=pending_self_model_information_events
         )
 
-        # M1 item 4 S1 (KNOW-05, spec 5): each t0 body starts knowing only what is declared for it (a trading body: the buildings of its region; a homed body: the food places in reach of its
-        # home), written before the fingerprint so the t0 hash covers it. Imported here: a real cycle (known_places -> ... -> engine.world_dynamics -> domains.world_emergence.quest_grammar ->
-        # worldbuilding -> worldbuilding.compiler -> known_places; full chain in src/engine/known_places.py). A region type the settlement table does not declare fails the COMPILE, here and not
-        # in WorldSpec validation: the world-budget guardrail test builds specs with type 'forest' and never compiles them.
+        # M1 item 4 S1 (KNOW-05): t0 starting knowledge, before the fingerprint. Lazy import: a real cycle through worldbuilding.compiler (chain in src/engine/known_places.py). An undeclared region
+        # type fails the COMPILE, not WorldSpec validation (the world-budget test builds 'forest' specs and never compiles them).
         from src.engine.known_places import UndeclaredRegionTypeError, check_region_types, with_starting_knowledge
+
         try:
             check_region_types(state.regions)
         except UndeclaredRegionTypeError as exc:

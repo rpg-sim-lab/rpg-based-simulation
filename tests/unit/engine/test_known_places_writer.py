@@ -89,7 +89,7 @@ def test_the_canonical_dict_shows_the_places_sorted():
     canon = spatial.to_canonical_dict()
     assert [p["place_id"] for p in canon["known_places"]] == ["building:1", "building:2"]
     assert canon["known_places"][0]["seen_state"] == {"open": True, "serves": [], "work_offered": False, "food_visible": False}
-    assert SpatialMemory().to_canonical_dict()["known_places"] == []
+    assert "known_places" not in SpatialMemory().to_canonical_dict()   # emitted only once something is remembered
 
 
 # --- the sign at the door: observable only -------------------------------------------------------------------------------------------
