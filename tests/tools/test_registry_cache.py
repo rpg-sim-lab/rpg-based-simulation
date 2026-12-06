@@ -375,11 +375,18 @@ def test_t10_three_fingerprints_leave_only_two_files(repo):
 # T14: every fingerprint input class moves the fingerprint; registries/*.jsonl does not and changes no output
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("code_file", rc._CODE_FILES)
+# Written out here, not read from `rc._CODE_FILES`: the closure is traced from the generator's imports, and a mutant
+# that drops a name from the module's own tuple must still be tested for that file.
+_GENERATOR_CLOSURE = (
+    "generate_registry.py", "validate_frontmatter.py", "agent_working_paths.py", "tag_registry.py", "layer_registry.py",
+)
+
+
+@pytest.mark.parametrize("code_file", _GENERATOR_CLOSURE)
 def test_t14_each_code_file_in_the_generators_import_closure_moves_the_fingerprint(repo, tmp_path, monkeypatch, code_file):
     code = tmp_path / "code"
     code.mkdir()
-    for name in rc._CODE_FILES:
+    for name in _GENERATOR_CLOSURE:
         shutil.copy(_TOOLS_DIR / name, code / name)
     monkeypatch.setattr(rc, "_CODE_DIR", code)
     before = rc.fingerprint(repo)
