@@ -327,7 +327,8 @@ places item (TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY).**
   `data/content/perception/perception_settings.yaml`: TOWN and SETTLEMENT true; WILDERNESS and ROAD false). A body that keeps coin
   and trades, placed in such a region at t0 or at its birth tick, knows every building of that region however far; anywhere else it knows
   no building at the start. A region type missing from the table is a loud error. A creature with a home range knows the food places
-  within `DEFAULT_RADIUS` (10 tiles) of its home: the perception outer bound stands in for the range until M1 item 6's tiles table.
+  within `home_food_radius_tiles` (data, default 10) of its home, **and only a food place THIS subject can use** (rpg-designer Q1(i)): a node whose yield is in its diet; a paid food building (an inn)
+  only when the subject keeps coin and its diet takes a prepared meal. The 10 tiles stand in for the range until M1 item 6's tiles table (interim; they equal, but are not, the perception bound).
 - **Amendment, service at the door (decided by the owner, 2026-11-17, Q4(a)).** Whether an inn
   serves, a shop buys or work is offered is known on sight or from memory; purse and pay only on
   arrival; a refusal is remembered.

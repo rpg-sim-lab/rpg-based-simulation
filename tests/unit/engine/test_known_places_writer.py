@@ -214,13 +214,63 @@ def test_an_undeclared_region_type_fails_loudly():
         starting_places(state, subject)
 
 
-def test_a_homed_body_knows_the_food_places_within_reach_of_its_home():
-    node = ResourceNodeState(id=7, kind="berry", position=(8.0, 5.0), yields_item="wild_berries", remaining_charges=1, max_charges=1, required_ticks=1)
-    stone = ResourceNodeState(id=8, kind="rock", position=(9.0, 5.0), yields_item="stone", remaining_charges=1, max_charges=1, required_ticks=1)
-    wolf = _body(10, "wolf", 5, 5, home_position=(5.0, 5.0))
-    state = _state([wolf], [], [node, stone], regions=[_region("home", "WILDERNESS")], tick=0)
-    ids = [p.place_id for p in starting_places(state, wolf)]
-    assert "node:7" in ids and "node:8" not in ids   # only a place whose sign shows food
+def _node(i, item, x):
+    return ResourceNodeState(id=i, kind="n", position=(float(x), 5.0), yields_item=item, remaining_charges=1, max_charges=1, required_ticks=1)
+
+
+def _starting_ids(kind, nodes=(), buildings=(), coin_home_body=None):
+    body = _body(10, kind, 5, 5, home_position=(5.0, 5.0))
+    state = _state([body], list(buildings), list(nodes), regions=[_region("home", "WILDERNESS")], tick=0)
+    return [p.place_id for p in starting_places(state, body)]
+
+
+def test_a_grazer_near_grass_knows_it_and_a_predator_does_not():
+    """rpg-designer Q1(i): a node counts only if its yield is in THIS subject's diet (grass_cover is graze food, hunger_recovery 20: items.yaml)."""
+    grass = _node(7, "grass_cover", 8)
+    assert "node:7" in _starting_ids("small_plant_eater", [grass])
+    assert "node:7" not in _starting_ids("wolf", [grass])
+
+
+def test_a_predator_near_meat_knows_it_and_only_a_node_beyond_the_reach_is_left_out():
+    meat, far = _node(7, "raw_meat", 8), _node(8, "raw_meat", 40)
+    ids = _starting_ids("wolf", [meat, far])
+    assert "node:7" in ids and "node:8" not in ids
+
+
+def test_a_non_coin_grazer_near_an_inn_knows_no_inn():
+    """The designer's case (stage 1: small_plant_eater 54 knew inn 20007): a paid food building needs a body that keeps coin."""
+    inn = _building(1, "inn", 7, 5)
+    assert _starting_ids("small_plant_eater", buildings=[inn]) == []
+
+
+def test_a_coin_keeping_homed_body_knows_the_inn_only_when_its_diet_takes_a_prepared_meal():
+    from src.engine.appraisal import can_use_inn_meal
+    inn = _building(1, "inn", 7, 5)
+    goblin = _body(10, "goblin", 5, 5, home_position=(5.0, 5.0))
+    ids = [p.place_id for p in starting_places(_state([goblin], [inn], regions=[_region("home", "WILDERNESS")], tick=0), goblin)]
+    assert ("building:1" in ids) == can_use_inn_meal(goblin)
+
+
+def test_the_home_food_reach_is_a_data_value_and_defaults_to_ten(settings):
+    assert settings.home_food_radius_tiles == 10.0
+    import dataclasses as dc
+    near = _node(7, "grass_cover", 14)   # 9 tiles from the home at x=5
+    body = _body(10, "small_plant_eater", 5, 5, home_position=(5.0, 5.0))
+    state = _state([body], [], [near], regions=[_region("home", "WILDERNESS")], tick=0)
+    assert [p.place_id for p in starting_places(state, body, settings)] == ["node:7"]
+    short = dc.replace(settings, home_food_radius_tiles=5.0)
+    assert starting_places(state, body, short) == ()
+
+
+def test_a_newborn_gets_the_same_filter_at_its_birth_tick():
+    """The births path calls the same function: a grazer newborn (home = the mother's) near grass knows it; a predator newborn does not."""
+    from src.engine.known_places import with_known_places
+    for kind, expect in (("small_plant_eater", True), ("wolf", False)):
+        baby = _body(11, kind, 5, 5, home_position=(5.0, 5.0))
+        state = _state([baby], [], [_node(7, "grass_cover", 8)], regions=[_region("home", "WILDERNESS")], tick=500)
+        got = with_known_places(baby, starting_places(state, baby), 8)
+        assert ("node:7" in got.cognition.memory.spatial.known_places) is expect
+        assert all(p.last_seen_tick == 500 for p in got.cognition.memory.spatial.known_places.values())
 
 
 def test_with_starting_knowledge_writes_the_bounded_memory_into_the_entities():

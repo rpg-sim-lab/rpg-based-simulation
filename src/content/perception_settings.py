@@ -33,6 +33,7 @@ class PerceptionSettings:
     place_perception_every_ticks: int
     known_places_per_kind: int
     place_signals: Mapping[str, Mapping[str, Any]]  # place kind -> {visibility, scent?, food_visible}
+    home_food_radius_tiles: float = 10.0  # starting knowledge only (optional in data, default 10.0)
 
     @property
     def undeclared_visibility(self) -> str:
@@ -52,4 +53,5 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         MappingProxyType(dict(record.settlement_region_types)),
         int(record.place_perception_every_ticks), int(record.known_places_per_kind),
         MappingProxyType({kind: MappingProxyType(dict(sig)) for kind, sig in record.place_signals.items()}),
+        float(record.home_food_radius_tiles),
     )

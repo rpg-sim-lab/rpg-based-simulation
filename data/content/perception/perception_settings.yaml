@@ -35,6 +35,9 @@
     SETTLEMENT: true
     WILDERNESS: false
     ROAD: false
+  # home_food_radius_tiles (optional; 10.0 when absent): how far from its home a homed creature's STARTING knowledge of food places reaches (rpg-designer Q1(i), M1 item 4 S1). The same value as the
+  #   perception outer bound (perceived_neighbours DEFAULT_RADIUS, 10 tiles, which has other readers and is not moved); read only by starting knowledge. Interim until M1 item 6's home-range tiles.
+  home_food_radius_tiles: 10.0
   place_perception_every_ticks: 5
   known_places_per_kind: 8
   place_signals:

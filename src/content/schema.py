@@ -509,6 +509,7 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     settlement_region_types: Dict[str, bool] = Field(..., description="Region type (the compiled region kind, upper case) to whether it is a settlement: a trading body placed in a settlement region starts knowing its buildings (M1 item 4 S1)")
     place_perception_every_ticks: int = Field(..., ge=1, strict=True, description="A subject perceives places on ticks where (tick + entity id) % N == 0 (M1 item 4, S1); deterministic, no RNG")
     known_places_per_kind: int = Field(..., ge=1, strict=True, description="The K most recent known places kept per place kind (M1 item 4 spec 2)")
+    home_food_radius_tiles: float = Field(10.0, gt=0.0, strict=True, description="OPTIONAL (default 10.0, the value in data): the reach in tiles of a homed creature's STARTING knowledge of food places around its home (M1 item 4 S1, rpg-designer Q1(i)); read only by starting knowledge, never by perception (perceived_neighbours' DEFAULT_RADIUS is a different value with other readers). Interim until M1 item 6's home-range tiles.")
     place_signals: Dict[str, Dict[str, Any]] = Field(..., description="What each place kind (building, resource_node, carcass) gives off: visibility and optional scent on the signal ladder, and food_visible (true, false or null = derived)")
 
     @field_validator("settlement_region_types")

@@ -195,12 +195,14 @@ def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettin
         (``settlement_region_types``: rpg-designer ruling (c), the designer's reading of owner Q3(a)) knows every building of that region, however far; anywhere else it knows no building at the
         start and its first perception tick fills in what it sees. A region type the table does not declare is a loud error (``UndeclaredRegionTypeError``), never a default;
       * a subject whose kind keeps a home (``keeps_a_home``) and holds a home position knows the food places (a node or building whose sign shows food) within ``DEFAULT_RADIUS``
-        tiles of its home. S1 has no declared range radius (the tiles table is item 6 R1), so the perception outer bound stands in for the range.
+        tiles of its home (``home_food_radius_tiles``, data, default 10: S1 has no declared range radius, the tiles table is item 6 R1), and only a food place THIS subject can use (rpg-designer Q1(i):
+        a node whose yield is in its diet; a paid food building only when it keeps coin and its diet takes a prepared meal).
     The same function serves t0 bodies (the compiler) and newborns (births, at the birth tick). Read-only, no RNG."""
-    from src.engine.perceived_neighbours import DEFAULT_RADIUS
+    from src.engine.appraisal import can_eat_item, can_use_inn_meal
     from src.engine.serves import keeps_coin
     from src.engine.spatial_query import SpatialQueryService
     settings = settings or perception_settings()
+    reach = float(settings.home_food_radius_tiles)
     tick = int(state.tick)
     found: List[KnownPlace] = []
     pos = entity.navigation.position
@@ -214,13 +216,16 @@ def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettin
     home = entity.navigation.home_position
     if home is not None and keeps_a_home(species_of(entity)):
         hx, hy = home
+        # rpg-designer Q1(i): a food place counts only if THIS subject can use it. A paid food building (an inn) needs a body that keeps coin AND whose diet takes a prepared meal (the purse amount
+        # stays an arrival read); a node needs a yield in the subject's diet. The perception writer is unchanged (it records everything seen); the same filter at choice time is S2a's.
+        spends = keeps_coin(entity) and can_use_inn_meal(entity)
         for bid in sorted(state.buildings):
             b = state.buildings[bid]
-            if abs(b.position[0] - hx) <= DEFAULT_RADIUS and abs(b.position[1] - hy) <= DEFAULT_RADIUS and building_sign(b, settings).food_visible:
+            if abs(b.position[0] - hx) <= reach and abs(b.position[1] - hy) <= reach and spends and building_sign(b, settings).food_visible:
                 found.append(_building_place(b, tick, settings))
-        for nid in sorted(SpatialQueryService.get_nodes_near(state, (hx, hy), DEFAULT_RADIUS)):
+        for nid in sorted(SpatialQueryService.get_nodes_near(state, (hx, hy), reach)):
             n = state.resource_nodes[nid]
-            if node_sign(n, settings).food_visible:
+            if node_sign(n, settings).food_visible and can_eat_item(entity, n.yields_item):
                 found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)))
     return tuple(found)
 
