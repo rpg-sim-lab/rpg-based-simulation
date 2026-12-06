@@ -390,3 +390,86 @@ def test_main_annotates_a_corpus_grade_failure_with_its_pillar_value_and_anchor(
         + message.replace("\n", "%0A")
     ]
     assert "PROGRESSION: mean_score=0.6512" in lines[0] and "anchor_score=0.4240506329113924" in lines[0]
+
+
+# --- TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE ---
+# Shaped from run 47387037946's frontier_extended s123 annotation: CI's pytest cut the `message` attribute after two pillar lines.
+
+_FE123_ID = "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability"
+_FE123_HEAD = "AssertionError: frontier_extended_seed123_200t -- 3 pillar(s) drifted beyond evidence-derived score tolerance:"
+_FE123_PILLARS = [
+    "  COMBAT: mean_score=0.3721 across 1 trials outside tolerance of anchor_score=0.2914285714285714 (abs_floor=0.05) -- per-trial values: [0.37209302325581395]",
+    "  PROGRESSION: mean_score=1.4600 across 1 trials outside tolerance of anchor_score=0.4240506329113924 (abs_floor=0.05) -- per-trial values: [1.46]",
+    "  NARRATIVE: mean_score=2.5200 across 1 trials outside tolerance of anchor_score=1.9898477157360406 (abs_floor=0.05) -- per-trial values: [2.52]",
+]
+
+
+def _xml_attr(text: str) -> str:
+    return text.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "&#10;")
+
+
+def _xml_text(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _write_failure(path: Path, message: str, text: str) -> Path:
+    classname, name = _FE123_ID.split("::")
+    path.write_text(
+        '<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="1.0">'
+        f'<testcase classname="{classname}" name="{name}" time="1.0"><failure message="{_xml_attr(message)}">{_xml_text(text)}</failure></testcase>'
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    return path
+
+
+def _fe123_traceback(extra_e_lines: int = 0) -> str:
+    e_lines = [f"E   {_FE123_HEAD}"] + [f"E     {p}" for p in _FE123_PILLARS] + [f"E   filler line {i}" for i in range(extra_e_lines)]
+    e_lines.append("E   assert not ['  COMBAT: ...', '  PROGRESSION: ...', '  NARRATIVE: ...']")
+    return "\n".join([
+        "tests/unit/worldassembly/test_corpus_diversity.py:1597: in test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability",
+        "    assert not score_failures, (",
+        *e_lines,
+    ])
+
+
+def test_a_truncated_message_is_annotated_with_every_drifted_pillar_from_the_element_text(tmp_path, capsys) -> None:
+    truncated = "\n".join([_FE123_HEAD, *_FE123_PILLARS[:2], "[+2 more lines; full report in element text]"])
+    junit = _write_failure(tmp_path / "corpus_9.xml", truncated, _fe123_traceback())
+
+    assert main([str(junit), "slow · corpus diversity (corpus_9.xml)"]) == 0
+    lines = [line for line in capsys.readouterr().err.splitlines() if line.startswith("::error::")]
+
+    assert len(lines) == 1
+    line = lines[0]
+    assert line.startswith(f"::error::FAILED {_FE123_ID} - {_FE123_HEAD}%0A")
+    for pillar in ("COMBAT: mean_score=0.3721", "PROGRESSION: mean_score=1.4600", "NARRATIVE: mean_score=2.5200"):
+        assert pillar in line, pillar
+    assert "full report in element text" not in line
+    assert "assert not score_failures" not in line and "test_corpus_diversity.py:1597" not in line, "the traceback frame is never annotated"
+    assert "\n" not in line and "%0A" in line  # escaping unchanged: one workflow-command line
+
+
+def test_the_first_assertion_block_is_bounded_in_lines(tmp_path) -> None:
+    from tools.ci_junit_summary import FIRST_BLOCK_MAX_LINES
+
+    junit = _write_failure(tmp_path / "long.xml", "short", _fe123_traceback(extra_e_lines=40))
+    message = parse_testcase_records(junit)[0].message
+    lines = message.split("\n")
+    assert len(lines) == FIRST_BLOCK_MAX_LINES + 1
+    assert lines[-1].startswith("[+") and lines[-1].endswith("more lines in the junit text]")
+
+
+def test_the_first_assertion_block_is_bounded_in_characters(tmp_path) -> None:
+    from tools.ci_junit_summary import FIRST_BLOCK_MAX_CHARS
+
+    junit = _write_failure(tmp_path / "wide.xml", "short", "E   AssertionError: " + "x" * (FIRST_BLOCK_MAX_CHARS * 2))
+    message = parse_testcase_records(junit)[0].message
+    assert len(message) < FIRST_BLOCK_MAX_CHARS + 100 and message.endswith("the rest is in the junit text]")
+
+
+def test_the_message_attribute_stays_when_the_text_has_no_longer_block(tmp_path) -> None:
+    no_e_lines = _write_failure(tmp_path / "plain.xml", "assert 1 == 2", "AssertionError")
+    assert parse_testcase_records(no_e_lines)[0].message == "assert 1 == 2"
+    shorter = _write_failure(tmp_path / "shorter.xml", "AssertionError: a much longer message attribute than the block", "x.py:1: in t\nE   AssertionError")
+    assert parse_testcase_records(shorter)[0].message == "AssertionError: a much longer message attribute than the block"
