@@ -59,6 +59,7 @@ None.
 - `tests/arena/test_arena_quests.py:47-68`
 
 ## Assumptions / Open Questions
+- Owner 2026-12-05 (#1045 7436251301 item 1): the expectation becomes the value-free form `100 + kill grant`, read from the tuned values (not a plain number). On main after #1061 the test reads 5 vs `== 10` (executed, lane A). Value-change scope: run the whole test trees before the S10.
 - The window is read from first-parent history between the two tested heads. Which commit moved the value is not traced.
 
 ## Durable state, lifecycle and clocks

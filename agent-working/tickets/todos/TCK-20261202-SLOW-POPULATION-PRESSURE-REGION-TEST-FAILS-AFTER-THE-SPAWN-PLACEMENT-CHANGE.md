@@ -60,6 +60,7 @@ Filed by rpg-planner on 2026-12-02, report-only, under the owner's answer on the
 - tests/unit/worldassembly/test_corpus_diversity.py, tests/integration/scenarios/test_demographics.py
 
 ## Assumptions / Open Questions
+- Owner 2026-12-05 (#1045 7436251301 item 4): widen the 1x1 fixture so a free in-world tile exists for the child (#1032's placement law is correct); `assert len(children) == 1` is unchanged. Executed on main 183db2e9c: rc 1 at test_demographics.py:375, 0 children after the pregnancy step passed.
 - Whether the test is deterministic on one sha; the family's notes say some are not.
 
 ## Durable state, lifecycle and clocks

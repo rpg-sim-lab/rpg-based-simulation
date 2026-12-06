@@ -8077,6 +8077,19 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261205-A-RAIDER-BUYS-A-SECOND-INN-MEAL-AT-HUNGER-24.md
+  ticket_id: TCK-20261205-A-RAIDER-BUYS-A-SECOND-INN-MEAL-AT-HUNGER-24
+  title: A body buys a second paid inn meal ten ticks after its first, at hunger 24,
+    far below every line that starts eating
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-05'
+  related_code_areas:
+  - can_use_inn_meal (appraisal.py:96); action_router.py:36 service_building "EAT";
+    building_services.service_delta / service_terms("EAT")
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
   title: 'A milestone gate baseline accepts an owner ruling recorded on the current
