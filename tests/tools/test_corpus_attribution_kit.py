@@ -144,7 +144,7 @@ def test_the_one_tree_read_judges_each_test_pillar_against_that_tree_own_anchor(
 
 def test_the_spy_knows_the_three_corpus_tests_by_their_own_function_names() -> None:
     assert spy.TESTS["FE123"] == ("test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_extended_seed123_200t")
-    assert set(spy.TESTS) == set(summary.TEST_PILLARS) == {"GF123", "FE42", "FE123"}
+    assert set(summary.TEST_PILLARS) == {"GF123", "FE42", "FE123"} <= set(spy.TESTS)   # the pass kit adds URB42, FLW123, URB123 and HERO to the spy
 
 
 def test_the_sweep_names_one_step_or_steps_and_never_hides_a_missing_arm() -> None:

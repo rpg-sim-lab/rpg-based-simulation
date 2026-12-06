@@ -1,0 +1,31 @@
+{
+ "kit": "corpus_pass",
+ "version": 1,
+ "files": [
+  {
+   "path": "corpus_test_tally_spy.py",
+   "sha256": "a7096e6dde2c35f84895d55e3e0b499f73731544008eeb2cfb9db98af07752c5"
+  },
+  {
+   "path": "corpus_attribution_summary.py",
+   "sha256": "6a1915c5daf7384fdf6b8ec3757dc516ea33d1632e29486d09a32fa1978c7819"
+  },
+  {
+   "path": "corpus_pass_summary.py",
+   "sha256": "db66346e6adcec888f8474d2e1955b4fcb0c8075d7d6d6508db618bcabbc8e31"
+  },
+  {
+   "path": "contract_volume_read.py",
+   "sha256": "5027419dadb34009d79fd9bbc0a95cf71a0f4774a5148fde25278e8b8b5061ac"
+  },
+  {
+   "path": "corpus_pass_launch.sh",
+   "sha256": "c0d603c1dc9afdd3d93477ea4b133d00b7acb3f9c6f02af9a2a681c033ed9ccc",
+   "role": "runner"
+  },
+  {
+   "path": "person_attack_tree_check.py",
+   "sha256": "52911f76d77d4d5f6ac4d6ce613aafdd9fd9478935a1c59bfce45a5c01ca3049"
+  }
+ ]
+}
