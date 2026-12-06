@@ -32,7 +32,7 @@
   members:
     traveling_merchant: 2
     frontier_guard: 2
-  preferred_regions: ["trade_road", "hometown"]
+  preferred_regions: ["trade_road_waystation", "hometown"]
 
 # STATE: ADDITIONAL
 - id: "forest_warden_patrol"

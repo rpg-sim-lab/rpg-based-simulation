@@ -2,14 +2,14 @@
   "world_id": "urban_political",
   "seed": 42,
   "entity_count": 30,
-  "region_count": 3,
+  "region_count": 4,
   "resource_node_count": 3,
   "building_count": 7,
   "quest_count": 9,
   "distinct_populated_factions": 4,
   "warnings": [],
-  "compile_duration_ms": 663.5959530249238,
-  "state_hash": "0511490e2ed625879bc927563cc7cd6d",
-  "canonical_state_hash": "45ce02d601f01890b19a0cddfef1dd781afb355c170a37c0b037eb21b4d5d61a",
+  "compile_duration_ms": 1188.872838014504,
+  "state_hash": "dfc278e58f353b2cfd639bc9822b3894",
+  "canonical_state_hash": "5a323b75b609a2b5e646bf56f5fd2948675072fc94db62b79c8be63dc6157e1b",
   "place_count": 1
 }

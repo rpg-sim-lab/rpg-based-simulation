@@ -2,14 +2,14 @@
   "world_id": "frontier_living_world",
   "seed": 42,
   "entity_count": 55,
-  "region_count": 9,
+  "region_count": 10,
   "resource_node_count": 20,
   "building_count": 8,
   "quest_count": 19,
   "distinct_populated_factions": 7,
   "warnings": [],
-  "compile_duration_ms": 1031.086944974959,
-  "state_hash": "2440031e98530998c74fb1bb1fc58017",
-  "canonical_state_hash": "f2453236d54474afa7e89e64c037f8b12202f2618c19475b8318e6f8557386b9",
+  "compile_duration_ms": 1045.451071986463,
+  "state_hash": "b6e834cda8ae4d949ae17b4dac29851d",
+  "canonical_state_hash": "ad2d9aa0c229a9957d2a0bb5ac59f700c04c4ae721abd08a26ae80af7e1f144e",
   "place_count": 4
 }
