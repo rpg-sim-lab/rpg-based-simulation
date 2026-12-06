@@ -8017,6 +8017,37 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS.md
+  ticket_id: TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS
+  title: docs/REGISTRY.yaml stops making every queued PR conflict after each merge
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-06'
+  related_code_areas:
+  - git grep
+  - tools/registry_query.py
+  - tools/hybrid_retrieval.py
+  - tools/gate_checks/premise_staleness_check.py
+  - codebase/reports/code_health_impact.py
+  - codebase/reports/codebase_health_baseline.py
+  - tools/gate_checks/done_checker_static.py
+  - tools/agent-monitoring/record_hand_orchestrated_closure.py
+  - tools/delivery/pre_push_advisory_hook.py
+  - tools/hooks/registry_post_merge_regen.sh
+  - .gitattributes
+  - docs-registry
+  - tools/gate_checks/docs_search.py
+  - tools/agent_replay/defect_detectors.py
+  - tools/agent_codex_pilot_entrypoint/preparation.py
+  - .claude/workflows/implement-ticket.js
+  - tests/tools/test_generate_registry.py::TestRealDocsTree
+  - tests/integrity/test_registry_merge_driver.py
+  - tools/knowledge_search.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
   ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
   title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
