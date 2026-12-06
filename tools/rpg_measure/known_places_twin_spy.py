@@ -33,6 +33,7 @@ ap.add_argument("--mask", choices=("known_places", "none"), default="known_place
 ap.add_argument("--mutant", choices=("reader",), default=None)
 ap.add_argument("--every", type=int, default=100)
 ap.add_argument("--run-root", default=None)
+ap.add_argument("--places-out", default=None, help="v9: write every entity's known places (full records) here, for the behaviour-equality reader")
 args = ap.parse_args()
 from src.engine.checkpoint import CanonicalStateHasher  # noqa: E402
 from tools.test_architecture.rpg_gate_run import build_kernel  # noqa: E402
@@ -64,6 +65,18 @@ def tick_rows(state):
         rows.append([eid, list(e.navigation.position), None if e.navigation.target is None else list(e.navigation.target) if isinstance(e.navigation.target, (tuple, list)) else str(e.navigation.target),
                      e.combat.hp, bool(e.combat.alive)])
     return hashlib.sha256(json.dumps(rows, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
+
+
+def _count_keys(data):
+    """v9: yield once per dict key named MASK_KEY anywhere in the canonical data (how many keys the mask has to remove)."""
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if k == MASK_KEY:
+                yield 1
+            yield from _count_keys(v)
+    elif isinstance(data, list):
+        for v in data:
+            yield from _count_keys(v)
 
 
 def places_of(e):
@@ -213,6 +226,7 @@ data, shapes = canonical(state, masked)
 final_hash = digest(data)
 unmasked_data, _ = canonical(state, False)
 n_with = sum(1 for e in state.entities.values() if hasattr(e.cognition.memory.spatial, MASK_KEY))
+n_keys_unmasked = sum(_count_keys(unmasked_data))   # v9: the keys named known_places in the UNMASKED canonical data (control 2 of the equality pair: the mask removes exactly these)
 n_nonempty = sum(1 for e in state.entities.values() if len(getattr(e.cognition.memory.spatial, MASK_KEY, {}) or {}) > 0)
 newborns = []
 for eid in sorted(state.entities):
@@ -223,11 +237,15 @@ for eid in sorted(state.entities):
                      "leash_radius": e.navigation.leash_radius, "birth_tick": e.lifecycle.birth_tick, "known_places": len(places_of(e)), "kinds": sorted({p.place_kind for p in places_of(e).values()})})
 doc = {"p3_detail_non_settlement_knowers": p3_detail, "run_root_redirect": redirected, "p3_t0_by_place_kind": count_kind_t0, "p3_t0_by_region_type": count_region_t0, "p2_f4_max_places_of_one_kind_per_entity": f4_max, "p3_newborns": newborns, "world": args.world, "seed": args.seed, "ticks": args.ticks, "final_tick": state.tick, "mask": args.mask, "mutant": args.mutant, "final_hash_masked_or_plain": final_hash,
        "final_hash_unmasked": digest(unmasked_data), "checkpoints": checkpoints, "checkpoints_mask2": checkpoints2, "first_birth_tick": first_birth_tick, "births_after_t0": len([e for e in state.entities if e not in t0_set]), "tick_rows_trail": trail, "mask_shapes": sorted(set(shapes)), "mask_removed_keys": len(shapes),
-       "entities_final": len(state.entities), "entities_with_field": n_with, "entities_with_nonempty_known_places": n_nonempty, "t0_entity_ids": t0_ids, "run_id": run_id,
+       "entities_final": len(state.entities), "entities_with_field": n_with, "unmasked_known_places_keys": n_keys_unmasked, "entities_with_nonempty_known_places": n_nonempty, "t0_entity_ids": t0_ids, "run_id": run_id,
        "hashseed": os.environ.get("PYTHONHASHSEED"), "loop_wall_s": loop_s, "ms_per_tick": 1000.0 * loop_s / max(1, args.ticks), "cwd": os.getcwd()}
 with open(args.out, "w", encoding="utf-8") as f:
     json.dump(doc, f, sort_keys=True)
 with gzip.open(args.out + ".canonical.json.gz", "wt", encoding="utf-8") as f:
     json.dump(data, f, sort_keys=True, separators=(",", ":"))
+if args.places_out:   # v9: the equality pair compares what each arm REMEMBERS (the reader strips last_seen_tick); full records, sorted
+    places = {str(eid): sorted([p.place_id, p.place_kind, list(p.position), int(p.last_seen_tick), dataclasses.asdict(p.seen_state)] for p in places_of(e).values()) for eid, e in sorted(state.entities.items()) if places_of(e)}
+    with gzip.open(args.places_out, "wt", encoding="utf-8") as f:
+        json.dump(places, f, sort_keys=True, separators=(",", ":"))
 kernel.shutdown()
 print(f"twin spy {args.world} s{args.seed} {args.ticks}t mask={args.mask} mutant={args.mutant} final={final_hash[:16]} removed_keys={len(shapes)} shapes={doc['mask_shapes']}")

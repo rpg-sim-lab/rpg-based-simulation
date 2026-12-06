@@ -42,3 +42,17 @@ The reader prints SHARES, never absolute milliseconds (cProfile inflates them), 
 - (c) canonical = `to_canonical_dict` of `KnownPlace` and `PlaceSign` (src/core/cognition.py, picked by line span of those two classes): cost the new field adds to every canonical dict. It runs in the kernel's hash path, OUTSIDE the phase, so it is charged to the tick, not to the phase.
 Shares are of the total tick (cumulative of `Kernel.tick_once`) and of `fused_strategic_pass` (cumulative, a yardstick). Also printed: the top 25 functions by tottime overall, and the top 10 inside the writer (the functions
 reachable from `KnownPlacesPhase.apply` by the profile's caller edges; a function shared with other callers is counted whole, so this is an upper bound).
+
+## Behaviour-equality pair (v9; rpg-planner, before any run; kit change, S9 amended)
+
+Question: did the fixes after da44fcff3 (write on substance with `known_place_refresh_ticks` 50, emit-only-when-non-empty canonical dict, split writer, compile-time region check) change what any body
+does or remembers? Arms (sequential, frontier_living_world s42, 5000 ticks, one process at a time): **OLD** = da44fcff3, **NEW** = the head, **BASE** = main (cost only). Driver
+`known_places_equality_launch.sh`; reader `known_places_equality_summary.py <old> <new> [<base>] [--selfcheck]`; the arm is the v8 spy plus `--places-out` and the doc key `unmasked_known_places_keys`
+(`known_places_twin_spy.py.v8` kept). **Pre-registered rows (any STOP ends the stage and goes to rpg-planner; nothing is auto-excused):**
+- E1 positions-and-actions trail equal on every tick; E2 masked hash (mask 1 and mask 2) equal at every checkpoint AND at the end (births are identical in both arms, so no pre-birth restriction);
+  E3 the field-level diff of the two masked canonical documents has exactly 0 paths; E4 control 2: the mask removed exactly the keys present unmasked (OLD: every entity; NEW: exactly the entities with a
+  non-empty known_places); E5 what each entity remembers, as a set of (place_id, place_kind, position, seen_state) with **last_seen_tick ignored** (it differs by design), equal for every entity;
+  a difference is printed in full and judged by rpg-planner (a refresh window can change which place is evicted over K = 8 of one kind; the F4 max is printed beside it); E6 info only: ms/tick of the
+  three arms and the percent differences (a single run per arm: a flag, not a verdict).
+- `--selfcheck` (in memory): E5 must flag a dropped place and a changed seen_state, and must NOT flag a changed last_seen_tick alone.
+- The tree check (exit 17) and the run-root redirect are as in v5. Nothing is deleted; the arms' run data go under `$OUT/runs` and join the S12 list.
