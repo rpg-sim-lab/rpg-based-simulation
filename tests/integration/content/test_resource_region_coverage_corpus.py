@@ -45,6 +45,9 @@ from src.core.registries import CatalogToResourceRegistryAdapter
 # placement (not just an absent source_region_tags entry) before adding a region here.
 _ACCEPTED_ZERO_CONTENT_REGIONS = frozenset({
     "bandit_road", "goblin_camp", "wolf_den", "deep_forest", "survivor_outpost",
+    # TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD: trade_road_waystation is the hazard-free caravan stop on the
+    # trade road; it has no resource_recipes by design (measured: 0 resource nodes and 0 buildings in it, 7 worlds x seeds 42-46), as bandit_road has none.
+    "trade_road_waystation",
     # TCK-20260915-MECHANIC-VERIFICATION-SCENARIOS: judgement_arena is a deliberately minimal
     # combat-judgement mechanic-scenario region (combat_judgement_arena.yaml) with no
     # resource_recipes at all by design -- a two-entity hostile pairing, not a foraging area.
