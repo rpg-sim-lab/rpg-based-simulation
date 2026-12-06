@@ -112,7 +112,11 @@ def load_default_registry_index() -> dict[str, dict]:
 
     for _attempt in range(2):
         path = registry_cache.ensure_registry()
-        index = _load_registry_index_cached(str(path.resolve()))
+        try:
+            index = _load_registry_index_cached(str(path.resolve()))
+        except yaml.YAMLError as exc:
+            _load_registry_index_cached.cache_clear()
+            raise registry_cache.RegistryUnavailable(f"registry cache file {path} is not valid YAML: {exc}") from exc
         if index or path.exists():
             return index
         _load_registry_index_cached.cache_clear()  # the file vanished before it was opened: do not keep its {}

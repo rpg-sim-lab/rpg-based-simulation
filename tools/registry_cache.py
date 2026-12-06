@@ -55,6 +55,7 @@ from __future__ import annotations
 import atexit
 import contextlib
 import hashlib
+import importlib
 import os
 import re
 import shutil
@@ -64,11 +65,25 @@ import tempfile
 import time
 from pathlib import Path
 
+# One module under two import names. Readers import it as `registry_cache` (tools/ on sys.path) or as
+# `tools.registry_cache` (repo root on sys.path); without this, a process importing both would hold two copies, with two
+# `RegistryUnavailable` classes (an `except` for one would miss the other) and two no-git memos. Whichever name loads
+# first, the other name resolves to the same module object (the import system returns `sys.modules[name]` after exec).
+_ALIASES = ("registry_cache", "tools.registry_cache")
+_loaded = next((sys.modules[a] for a in _ALIASES if a in sys.modules and sys.modules[a] is not sys.modules.get(__name__)), None)
+if _loaded is not None:
+    sys.modules[__name__] = _loaded
+else:
+    for _alias in _ALIASES:
+        sys.modules.setdefault(_alias, sys.modules[__name__])
+
 _TOOLS_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _TOOLS_DIR.parent
 for _p in (str(_TOOLS_DIR), str(_REPO_ROOT)):
     if _p not in sys.path:
         sys.path.append(_p)
+with contextlib.suppress(Exception):  # so `import tools; tools.registry_cache` also works when it loaded as `registry_cache`
+    setattr(importlib.import_module("tools"), "registry_cache", sys.modules[__name__])
 
 FORMAT_TAG = "registry-cache-v1"
 KEEP_FILES = 2
@@ -299,7 +314,8 @@ def registry_entries(root: Path | str | None = None, path: Path | str | None = N
 
     if path is not None:
         return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or []
-    last: FileNotFoundError | None = None
+    last: Exception | None = None
+    cache_file: Path | None = None
     for _attempt in range(2):
         cache_file = ensure_registry(root)
         try:
@@ -307,10 +323,18 @@ def registry_entries(root: Path | str | None = None, path: Path | str | None = N
         except FileNotFoundError as exc:  # pruned between resolve and open: a cache miss, retry once
             last = exc
             continue
-        entries = yaml.safe_load(text)
+        try:
+            entries = yaml.safe_load(text)
+        except yaml.YAMLError as exc:  # a damaged copy of OUR OWN cache file: drop it, the next pass regenerates it
+            last = exc
+            with contextlib.suppress(OSError):
+                cache_file.unlink()
+            continue
         if entries is None:
             entries = []
         if not isinstance(entries, list):
             raise RegistryUnavailable(f"{cache_file} does not hold a list of entries")
         return entries
-    raise RegistryUnavailable(f"registry cache file vanished twice while reading: {last}")
+    if isinstance(last, FileNotFoundError):
+        raise RegistryUnavailable(f"registry cache file vanished twice while reading: {last}")
+    raise RegistryUnavailable(f"registry cache file {cache_file} is not valid YAML (twice): {last}")

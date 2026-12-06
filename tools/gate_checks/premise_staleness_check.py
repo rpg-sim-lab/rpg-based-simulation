@@ -40,6 +40,11 @@ independently:**
 Mirrors the batch's own `check_*()` shape where it applies: `List[dict]` (`{"status":
 "PASS"|"FAIL", "evidence": "..."}`), `MARKER:` + `json.dumps(result)` stdout contract in
 `__main__`.
+
+**Exit codes (TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS).** 0 for any completed run, whatever the measured
+rate or the number of candidates. 3 (`NOT_RUN_EXIT`) when the registry cannot be built (`registry_cache.RegistryUnavailable`):
+the MARKER line then carries `status: "NOT RUN"` and the reason, and stderr carries `registry unavailable: <reason>`. A
+NOT RUN never reads as a pass and never as an empty-but-valid result. (`make premise-staleness-check` can therefore exit 3.)
 """
 import argparse
 import json

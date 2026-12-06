@@ -476,3 +476,72 @@ def test_t12_hybrid_retrieval_default_index_follows_the_cache_file_and_never_ret
     monkeypatch.setattr(rc, "ensure_registry", lambda root=None: gone)
     with pytest.raises(rc.RegistryUnavailable, match="vanished twice"):
         hr.load_default_registry_index()
+
+
+# ---------------------------------------------------------------------------
+# Review F1: one module under both import names. F2: a damaged cache file is RegistryUnavailable, not a YAMLError.
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("first, second", [
+    ("tools.registry_cache", "registry_cache"),
+    ("registry_cache", "tools.registry_cache"),
+])
+def test_f1_both_import_names_resolve_to_one_module_in_either_order(first, second):
+    code = (
+        "import importlib, sys\n"
+        f"sys.path[:0] = [{str(_TOOLS_DIR)!r}, {str(_REPO_ROOT)!r}]\n"
+        f"a = importlib.import_module({first!r})\n"
+        f"b = importlib.import_module({second!r})\n"
+        "assert a is b, (a, b)\n"
+        "assert a.RegistryUnavailable is b.RegistryUnavailable\n"
+        "assert a._UNTRACKED_COPIES is b._UNTRACKED_COPIES\n"
+        "import registry_cache, tools\n"
+        "import tools.registry_cache\n"
+        "assert registry_cache.RegistryUnavailable is tools.registry_cache.RegistryUnavailable\n"
+        "print('one module')\n"
+    )
+    out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=str(_REPO_ROOT))
+    assert out.returncode == 0 and "one module" in out.stdout, out.stderr
+
+
+def test_f1_a_reader_importing_each_name_catches_the_same_exception_class():
+    code = (
+        "import sys\n"
+        f"sys.path[:0] = [{str(_TOOLS_DIR)!r}, {str(_REPO_ROOT)!r}, {str(_TOOLS_DIR / 'gate_checks')!r}]\n"
+        "import premise_staleness_check as psc\n"   # imports tools.registry_cache
+        "import registry_query as rq\n"             # imports registry_cache
+        "assert psc.RegistryUnavailable is rq.RegistryUnavailable\n"
+        "print('same class')\n"
+    )
+    out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=str(_REPO_ROOT))
+    assert out.returncode == 0 and "same class" in out.stdout, out.stderr
+
+
+def test_f2_a_damaged_cache_file_is_dropped_and_regenerated(repo, counter):
+    rc.registry_entries(repo)
+    cache_file = _cache_dir(repo) / f"{rc.fingerprint(repo)}.yaml"
+    cache_file.write_text("a: [unclosed\n  - : :\n", encoding="utf-8")
+    entries = rc.registry_entries(repo)
+    assert _titles(entries)["TCK-1"] == "First ticket"
+    assert counter["n"] == 2 and yaml.safe_load(cache_file.read_text(encoding="utf-8")) == entries
+
+
+def test_f2_a_generator_that_keeps_writing_invalid_yaml_raises_registry_unavailable_naming_the_file(repo, monkeypatch):
+    def garbage(root, output):
+        Path(output).write_text("a: [unclosed\n  - : :\n", encoding="utf-8")
+        return 0, ""
+
+    monkeypatch.setattr(rc, "_run_generator", garbage)
+    with pytest.raises(rc.RegistryUnavailable, match=r"registry cache file .*\.yaml is not valid YAML"):
+        rc.registry_entries(repo)
+
+
+def test_f2_hybrid_default_index_raises_registry_unavailable_for_invalid_yaml(monkeypatch, tmp_path):
+    import hybrid_retrieval as hr
+
+    bad = tmp_path / ("4" * 64 + ".yaml")
+    bad.write_text("a: [unclosed\n  - : :\n", encoding="utf-8")
+    hr._load_registry_index_cached.cache_clear()
+    monkeypatch.setattr(rc, "ensure_registry", lambda root=None: bad)
+    with pytest.raises(rc.RegistryUnavailable, match="is not valid YAML"):
+        hr.load_default_registry_index()
