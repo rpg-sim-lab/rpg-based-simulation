@@ -55,7 +55,7 @@ Phase 2 (an owner ask through the lead; lands only when no open PR carries REGIS
 1. The plan lists every reader of the committed file (below), with its Phase 1 change.
 2. Phase 1: every direct reader goes through the loader. Tests cover four cases: a missing file, a stale fingerprint, a fresh file that is not regenerated, and a generator failure (the reader gets a clear error, never an empty registry that looks valid).
 3. Phase 2 (after the owner's yes): two PRs that each close a ticket, merged one after the other, leave the second PR MERGEABLE on GitHub with no re-sync. Shown with real PRs, or with a driverless `merge-tree` of both heads onto main.
-4. done_checker still fails a close whose ticket has no generatable entry (for example, bad frontmatter).
+4. done_checker still fails a close whose ticket has no entry in the generated registry, for example a closing ticket that is absent from done/, or not tracked/staged. (Reworded in Implement, per the planner's ruling and the lead's OK #1045 7460401542: a ticket with bad frontmatter still gets a default entry, so it was never an example.)
 
 ## Related Tickets
 - TCK-20260912-REGISTRY-YAML-MERGE-CONFLICT-TAX: shipped the local merge driver (its Option A). It recorded B ("stop committing") as rejected for the size of the change; that reason is weighed again here.

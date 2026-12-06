@@ -86,7 +86,7 @@ Not edited, with the reason: see §5.
 `tools/registry_cache.py` (new), `tools/registry_query.py` and `tools/hybrid_retrieval.py` were unowned by `route` on 27ebb86b8; the lead ruled they are registry and search process tooling and agent-working takes them under the `tools/**` route. Making that durable in the route config is a separate follow-up of the planner's, not this PR. `codebase/reports/*` stay codebase-owned and form Phase 1b. Tests under `tests/tools/*` are split rpg + agent-working, as `route` reports.
 
 ## 4. Revert path
-Revert the Phase 1 PR: the new module and test file go, the five reader hunks return to opening the file. The tracked `docs/REGISTRY.yaml` is untouched by Phase 1, so no data moves. A leftover `<git-dir>/registry-cache/` is inert (outside the tree, untracked); deleting it is the owner's call, not needed.
+Revert the Phase 1 PR: the new module and test file go, the three 1a reader hunks (premise_staleness_check, registry_query, hybrid_retrieval) return to opening the file. The tracked `docs/REGISTRY.yaml` is untouched by Phase 1, so no data moves. A leftover `<git-dir>/registry-cache/` is inert (outside the tree, untracked); deleting it is the owner's call, not needed.
 
 ## 5. Reader table (planner point 5; derived with `git grep` on 27ebb86b8)
 | # | file | kind | Phase 1 change | why |

@@ -101,6 +101,24 @@ def load_registry_index(registry_path: Path) -> dict[str, dict]:
     return _load_registry_index_cached(str(registry_path.resolve()))
 
 
+def load_default_registry_index() -> dict[str, dict]:
+    """The same index as `load_registry_index`, built from a fresh generated registry (tools/registry_cache.py).
+
+    `ensure_registry()` names its file after the fingerprint of the generator's inputs, so the lru_cache key above
+    (the resolved path) changes exactly when the registry would: a long-lived process never serves a stale index.
+    A missing file is never `{}` here: it raises `RegistryUnavailable` after one retry (a prune can remove the file
+    between resolve and open)."""
+    import registry_cache  # noqa: PLC0415 - tools/ is on sys.path like this module itself
+
+    for _attempt in range(2):
+        path = registry_cache.ensure_registry()
+        index = _load_registry_index_cached(str(path.resolve()))
+        if index or path.exists():
+            return index
+        _load_registry_index_cached.cache_clear()  # the file vanished before it was opened: do not keep its {}
+    raise registry_cache.RegistryUnavailable(f"registry cache file vanished twice: {path}")
+
+
 def resolve_metadata(path: str, source_type: str, registry_index: dict[str, dict]) -> dict:
     """Resolve a knowledge_docs row's authority/freshness/kind against the loaded registry index.
 
