@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261202-SLOW-SIMQ-ROUTING-SEED42-500T-COGNITION-GRADE-UNOWNED
-phase: open
+phase: done
 date: 2026-12-02
 tags: [regression]
 ---
@@ -15,7 +15,7 @@ tags: [regression]
 simq_routing_test seed42 500t COGNITION grade-stability test fails on main and has no owner
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -78,8 +78,13 @@ No code.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 12 of 12 runs, with the same "pillar gained data (anchor is no-data, live='A')" message as the 1000t sibling. Disposition: one shared rpg ruling, then a re-anchor by simq_reanchor.py if the data is intended. See the 1000t ticket.
 
+Owner ruling 2026-12-05 (folded in by testing-planner; #1045 7436251301, 7436468808, 7436473131, verified by API; ticket text only, no code or entry changed here). Same as the 1000t sibling: known red owned `broken` under TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK, expiring 2026-12-31, with no re-anchor now (7436251301 item 3; 7436468808 items 2 and 3). This ticket closes when that entry lands.
+
 ## Test Summary
+Nothing was run. The failing values are from the Slow regression check-run annotations of run 47387037946 (schedule, 9a6e2e5d3, 2026-12-04).
 
 ## Files Changed
+None in this ticket. The known entry landed in #1067 (93751879e): tools/test_architecture/slow_known_reds.yaml.
 
 ## Completion Summary
+Closed 2026-12-05 by testing-planner with no code change. This ticket asked for an owner for an unowned slow red. Owner answer #1045 7436251301 gave the route, and #1067 (93751879e) landed the scoped known entry: kind broken, owner rpg-planner, ticket TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK, expiring 2026-12-31. The entry's owning ticket then moved: #1072 (096cd7414) re-owned it to TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS (owner #1045 7441663650; named by rpg-planner 7441625200), expiry unchanged; on main 096cd7414 that is the entry's ticket. The red is now owned, so this ticket's ask is met. Run 47387037946: `simq_routing_test_seed42_500t COGNITION: pillar gained data (anchor is no-data, live='A'): re-anchor under a ruling`, with event_count 77, raw_score 385.0, normalized_score 1.218, grade A and loop_detected True. The cause stays with TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS; this close does not fix or re-anchor anything. If the entry expires on 2026-12-31 without a fix, the red shows as EXPIRED, and that is the owning ticket's to handle, not a reopen of this one. The failing value above is from run 47387037946, before #1072 changed the COGNITION scorer; the 12-05 scheduled run 47574263894 on 096cd7414 reads the post-fix grade C, still owned (#1045 7451847335).
