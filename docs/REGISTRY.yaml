@@ -8031,6 +8031,20 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES.md
+  ticket_id: TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES
+  title: Add known entries, re-date expiries and change pins for the slow reds the
+    owner answered on 2026-12-05
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  - tests/unit/tools/test_slow_regression_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
   title: 'A milestone gate baseline accepts an owner ruling recorded on the current
@@ -8059,6 +8073,22 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
+  ticket_id: TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION
+  title: The caravan guards on bandit_road are gone by tick 5, which isn't the slow
+    attrition their ratified hazard exposure assumes
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - src/engine/environment (EnvironmentService.calculate_hazard_drain); data/content/social/factions.yaml;
+    data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION/investigation.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION/plan.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION/test_plan.md
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF.md
   ticket_id: TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF
@@ -8134,6 +8164,35 @@
   - ai
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS.md
+  ticket_id: TCK-20261204-SLOW-WATCHDOG-DOUBLE-RUNS-AND-RED-DISPATCH-RUNS
+  title: A Slow regression run dispatched by the watchdog is often followed by a late
+    scheduled run on the same head, and the dispatched run is red where the scheduled
+    one is green
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - .github/workflows/slow-regression.yml
+  - .github/workflows/slow-regression-watchdog.yml
+  - tools/test_architecture/slow_regression_gate.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES.md
+  ticket_id: TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES
+  title: The corpus grade reds that the caravan road fix moves get owner-approved
+    scoped known entries
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY.md
   ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
   title: The urban_political seed42 social grade red that the fight-XP landing causes
@@ -8143,6 +8202,18 @@
   date: '2026-12-04'
   related_code_areas:
   - tools/test_architecture/slow_known_reds.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261204-THREE-TESTING-STORED-ARTIFACT-SETS-STATE-THEIR-ARTIFACT-TYPE.md
+  ticket_id: TCK-20261204-THREE-TESTING-STORED-ARTIFACT-SETS-STATE-THEIR-ARTIFACT-TYPE
+  title: Three testing stored-artifact sets state their artifact_type, so their frontmatter
+    validates
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas: []
   artifact_files: []
   tags:
   - testing
@@ -8178,6 +8249,19 @@
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE.md
+  ticket_id: TCK-20261204-ARENA-QUEST-PROGRESSION-TEST-READS-33-EVOLUTION-POINTS-AFTER-THE-FIGHT-XP-CHANGE
+  title: The arena quest progression test reads 33 evolution points, not 10, after
+    the fight-XP change, and the slow suite reports it unowned
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/arena/test_arena_quests.py:47-68
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
   ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS
   title: Bandits return to the world through their own origins (turning to banditry,
@@ -8204,16 +8288,55 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
-  ticket_id: TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION
-  title: The caravan guards on bandit_road are gone by tick 5, which isn't the slow
-    attrition their ratified hazard exposure assumes
+  path: agent-working/tickets/todos/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD.md
+  ticket_id: TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD
+  title: Caravan escorts are drawn onto goblin-camp and mine tiles inside the road's
+    rectangle, so 5 of 30 still die early after the road hazard goes to 0
   tier: standard
   ticket_type: bug
   date: '2026-12-04'
   related_code_areas:
-  - src/engine/environment (EnvironmentService.calculate_hazard_drain); data/content/social/factions.yaml;
-    data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
+  - src/worldbuilding/compiler.py; src/worldbuilding/resolver.py; data/content/entities/populations.yaml;
+    data/worlds modules
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER.md
+  ticket_id: TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER
+  title: The content validator's dead-terrain warnings (CAT-DEAD-001) come out in
+    a run-dependent order, so a world resolve rewrites unchanged warnings
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - src/content/validator.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI.md
+  ticket_id: TCK-20261204-LONG-RUN-STABILITY-TESTS-ARE-COLLECTED-BUT-ALWAYS-SKIPPED-IN-CI
+  title: The long-run stability tests are collected by the slow workflow but always
+    skipped in CI, so nothing checks them
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-04'
+  related_code_areas:
+  - tests/integration/world/test_long_run_stability.py
+  - tests/certification/test_cert_long_run_stability.py
+  - .github/workflows/slow-regression.yml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED.md
+  ticket_id: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
+  title: Re-measure the four corpus scores the caravan road fix moved out of tolerance,
+    then re-anchor or fix each
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-04'
+  related_code_areas:
+  - src/simulation_quality/; src/social/; data/worlds/*
   artifact_files: []
   tags: []
 - type: ticket
@@ -8230,6 +8353,19 @@
   artifact_files: []
   tags:
   - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN.md
+  ticket_id: TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN
+  title: 'Terrain hazard drain kills a non-immune body within seconds, not over a
+    campaign: set its scale and cadence against HP'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-04'
+  related_code_areas:
+  - src/world/environment.py (EnvironmentService.calculate_hazard_drain); src/world/world_dynamics.py;
+    data/worlds/*
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
   ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
@@ -11272,6 +11408,20 @@
   - agent-working/stored_artifacts/TCK-20261117-SPLIT-INTELLIGENCE-PY-BELOW-ITS-LINE-CEILINGS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK.md
+  ticket_id: TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK
+  title: The SimQ COGNITION scorer counts decision_divergence_detected once per tick,
+    so one stale cause reads as an S or A grade
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK/investigation.md
+  - agent-working/stored_artifacts/TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK/plan.md
+  - agent-working/stored_artifacts/TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261117-THE-LABEL-READERS-READ-OCCUPATION-NOT-KIND.md
   ticket_id: TCK-20261117-THE-LABEL-READERS-READ-OCCUPATION-NOT-KIND
   title: The label readers read `occupation`, not `kind` (M1 step 3 of 5)
@@ -11477,17 +11627,6 @@
   date: '2026-11-17'
   related_code_areas:
   - src/core/species.py, src/world/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK.md
-  ticket_id: TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK
-  title: The SimQ COGNITION scorer counts decision_divergence_detected once per tick,
-    so one stale cause reads as an S or A grade
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas: []
   artifact_files: []
   tags: []
 - type: ticket
@@ -23397,6 +23536,21 @@
   - delivery
   - workflows
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
+  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
+  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
+    its scheduled run
+  tier: standard
+  ticket_type: feature
+  date: '2026-10-08'
+  related_code_areas:
+  - .github/workflows/
+  - tools/test_architecture/
+  - tests/unit/tools/
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02.md
   ticket_id: TCK-20261008-STARVATION-WEAKENS-FIRST-AND-KILLS-OVER-DAYS-SURV-02
   title: Past the hunger line a person weakens first (slower recovery, worse in a
@@ -23731,21 +23885,6 @@
   tags:
   - architecture
   - planning
-  - testing
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG.md
-  ticket_id: TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG
-  title: An hourly watchdog starts the Slow regression workflow when GitHub has dropped
-    its scheduled run
-  tier: standard
-  ticket_type: feature
-  date: '2026-10-08'
-  related_code_areas:
-  - .github/workflows/
-  - tools/test_architecture/
-  - tests/unit/tools/
-  artifact_files: []
-  tags:
   - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261008-PERF-KERNEL-VALIDATES-FLAGS-AFTER-STARTING-WORKERS.md
