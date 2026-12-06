@@ -7,7 +7,7 @@ Prints SHARES, never absolute milliseconds (cProfile inflates them). Buckets, na
         of which signs = building_sign + node_sign + carcass_sign (cumulative, called from the scan; printed as a sub-line, not added)
   (b) write       = remember_all (cumulative; remember: the bound, replace by place_id, eviction) 
   (c) canonical   = KnownPlace.to_canonical_dict + PlaceSign.to_canonical_dict (cumulative; the cost the new field adds to every canonical dict, charged in the kernel's hash path OUTSIDE the phase)
-Shares of: the total tick (cumulative of Kernel.tick_once) and of fused_strategic_pass (cumulative, the same pass kept as a yardstick). Also the top 25 by tottime overall, the top 10 by tottime inside
+Shares of: the total tick (v8: the sum of tottime over all functions) and of fused_strategic_pass (cumulative, the same pass kept as a yardstick). Also the top 25 by tottime overall, the top 10 by tottime inside
 the writer (the functions reachable from KnownPlacesPhase.apply through the profile's caller edges; a function shared with other callers is counted whole: an upper bound), and the un-profiled ms/tick of stage 2
 (BASE, FIX) given on the command line, as context only.
 """
@@ -31,7 +31,9 @@ def class_spans(path, names):
     return [(n.lineno, n.end_lineno) for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name in names]
 
 
-tick = sum(v[3] for k, v in rows.items() if k[2] in ("tick_once", "Kernel.tick_once") and k[0].endswith("kernel.py")) or sum(v[3] for k, v in rows.items() if k[2].endswith("tick_once") and k[0].endswith("kernel.py"))
+# v8: the denominator is the sum of tottime over ALL functions (= the profiled loop time, within a few %), NOT the cumulative of `tick_once`: in the FLW 5000 t profile that entry's cumulative was 2238.7 s
+# against a profiled wall of 1083 s (the entry has 30 unrelated callers: cProfile re-entrancy), so every share taken from it was about 2.1x too small.
+tick = sum(v[2] for v in rows.values())
 fused = sum(v[3] for k, v in rows.items() if "fused_strategic_pass" in k[2])
 phase = sum(v[3] for k, v in rows.items() if "known_places.py" in k[0] and k[2] in ("apply", "KnownPlacesPhase.apply"))
 a_scan = sum(v[3] for k, v in rows.items() if "known_places.py" in k[0] and k[2] in ("perceive_places", "arrival_places"))
@@ -52,7 +54,7 @@ def share(label, x, base, base_name):
 print("SHARES (cumulative; bucket names in the README):")
 for lbl, val in (("writer phase (KnownPlacesPhase.apply)", phase), ("(a) scan (perceive_places + arrival_places)", a_scan), ("      of which signs (building/node/carcass_sign)", a_sign),
                  ("(b) write (remember_all)", b_write), ("(c) canonical (KnownPlace/PlaceSign.to_canonical_dict; outside the phase)", c_canon)):
-    share(lbl, val, tick, "the total tick")
+    share(lbl, val, tick, "the profiled time (sum of tottime)")
     share(lbl, val, fused, "fused_strategic_pass")
 print(f"  total tick cumulative found: {'yes' if tick else 'NO'}; fused_strategic_pass found: {'yes' if fused else 'NO'}")
 print("TOP 25 by tottime overall (share of the sum of tottime):")
