@@ -87,8 +87,8 @@ Rulings that bind this slice (rpg-planner, #1045 7460282303 and its replies):
 - **Homed creature starting food (rpg-designer Q1(i), 2026-12-06, replaces the first reading):** a food place counts only if THIS subject can use it: a node whose yield is in its diet (`can_eat_item`); a paid food
   building only if the subject keeps coin and `can_use_inn_meal`. The reach is the NEW optional data key `home_food_radius_tiles` (default 10, in perception_settings.yaml; not `DEFAULT_RADIUS`, which has other
   readers and does not move; optional so the owner-approved fixtures need no further edit). The perception writer is unchanged (it records everything seen); the same filter at choice time is S2a's.
-- `place_kind` granularity (inspected): buildings key on the building kind (`b.kind`, known_places.py :88, :136, :176), nodes on the node kind (`n.kind`, :91, :139, :229), carcasses on one kind `carcass` (:95, :142).
-  K = 8 applies per place_kind, so all carcasses share one bucket of 8.
+- `place_kind` granularity (inspected): buildings key on the building kind (`b.kind`, known_places.py :88, :136, :176), nodes on the node kind (`n.kind`, :91, :139, :229), carcasses first on one kind `carcass`; **changed by rpg-designer's ruling (2026-12-07) to `carcass:<kind of the dead body>`** (`carcass_kind`, read from the entity the corpse names;
+  `carcass:unknown` if that entity is gone), like a node on its kind. K = 8 applies per key, so the bound is K x the kinds that leave a carcass. Usability stays a reader's filter (S2a).
 - Newborn leash: inherited from the mother when she has a home; else the kind default from data (`default_leash`; none declared today); else the mother's own value. Every mother's leash is 0 today, so the inherited
   value is 0 and no leash reader moves (rpg_depth :190/:200/:211/:222). The held `_COPY_MOTHER_ANCHORS` is retired.
 - Data: the new values extend the existing `perception_settings` record (no new content family): `place_perception_every_ticks: 5` (a NEW value; there was no perception cadence), `known_places_per_kind: 8`,

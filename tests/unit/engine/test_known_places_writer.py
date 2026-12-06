@@ -278,3 +278,39 @@ def test_with_starting_knowledge_writes_the_bounded_memory_into_the_entities():
     out = with_starting_knowledge(state)
     assert sorted(out.entities[10].cognition.memory.spatial.known_places) == ["building:1", "building:2"]
     assert state.entities[10].cognition.memory.spatial.known_places == {}   # the input state is untouched
+
+
+# --- a carcass keys on the dead body's kind (rpg-designer ruling, M1 item 4 S1) ---------------------------------------------------------------
+
+def _carcass_world(dead_kinds):
+    dead = [_body(100 + i, k, 5, 5) for i, k in enumerate(dead_kinds)]
+    corpses = [CorpseState(id=1000000 + 100 + i, original_entity_id=100 + i, position=(5.0, 5.0), items=[], decay_tick=500) for i in range(len(dead))]
+    subject = _body(10, "human", 5, 5)
+    return _state([subject] + dead, corpses=corpses, regions=[_region("r", "WILDERNESS")], tick=50), subject
+
+
+def test_the_key_carries_the_dead_bodys_kind(settings):
+    state, subject = _carcass_world(["wolf"])
+    (place,) = [p for p in perceive_places(state, subject, settings).places if p.place_id.startswith("carcass:")]
+    assert place.place_kind == "carcass:wolf" and place.place_id == "carcass:1000100"
+
+
+def test_a_corpse_whose_dead_entity_is_gone_keys_unknown(settings):
+    state, subject = _carcass_world(["wolf"])
+    state = dataclasses.replace(state, entities={subject.id: subject})
+    (place,) = [p for p in perceive_places(state, subject, settings).places if p.place_id.startswith("carcass:")]
+    assert place.place_kind == "carcass:unknown"
+
+
+def test_carcasses_of_two_kinds_are_held_in_separate_buckets(settings):
+    state, subject = _carcass_world(["wolf", "goblin"])
+    spatial = remember(SpatialMemory(), perceive_places(state, subject, settings), 1)   # K = 1 per key: one of each kind survives
+    assert sorted(p.place_kind for p in spatial.known_places.values() if p.place_id.startswith("carcass:")) == ["carcass:goblin", "carcass:wolf"]
+
+
+def test_nine_carcasses_of_one_kind_keep_the_eight_most_recent():
+    spatial = SpatialMemory()
+    for i in range(9):
+        spatial = remember(spatial, PerceivedPlaces((KnownPlace(f"carcass:{i}", "carcass:wolf", (0.0, 0.0), i, PlaceSign()),)), 8)
+    held = sorted(int(p.place_id.split(":")[1]) for p in spatial.known_places.values())
+    assert held == list(range(1, 9))   # the oldest (0) was evicted

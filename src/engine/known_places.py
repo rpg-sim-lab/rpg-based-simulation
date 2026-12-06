@@ -33,7 +33,8 @@ CLASS_NODE = "resource_node"
 CLASS_CARCASS = "carcass"
 # The engine modules (spatial query, building services, serves, the perception gate and the neighbour query) are imported inside the functions that use them: this module is imported by
 # the compiler and by births, and those engine modules import them back (a circular import at load otherwise).
-KIND_CARCASS = "carcass"  # the place_kind of a carcass (a body has no content kind of its own as a place)
+KIND_CARCASS = "carcass"  # the prefix of a carcass's place_kind: `carcass:<kind of the dead body>` (rpg-designer, M1 item 4 S1: a carcass keys on the dead body's kind, like a node on its kind; K applies per key)
+UNKNOWN_BODY_KIND = "unknown"  # a corpse whose dead entity is no longer in the state
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +46,13 @@ class PerceivedPlaces:
 def place_due(entity_id: int, tick: int, every: int) -> bool:
     """True when this subject perceives places on this tick: deterministic, offset by the entity id so the load spreads, no RNG."""
     return (tick + entity_id) % every == 0
+
+
+def carcass_kind(state: Any, corpse: Any) -> str:
+    """A carcass's place_kind: ``carcass:<kind of the dead body>``, the species the dead entity had (read from the entity the corpse names; ``carcass:unknown`` if it is gone). Not whether the subject can eat it:
+    usability is a reader's filter (S2a)."""
+    dead = state.entities.get(corpse.original_entity_id)
+    return f"{KIND_CARCASS}:{species_of(dead) if dead is not None else UNKNOWN_BODY_KIND}"
 
 
 def building_sign(building: Any, settings: PerceptionSettings) -> PlaceSign:
@@ -92,7 +100,7 @@ def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Itera
     for cid in sorted(state.corpses):
         c = state.corpses[cid]
         if abs(c.position[0] - px) <= DEFAULT_RADIUS and abs(c.position[1] - py) <= DEFAULT_RADIUS:
-            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", KIND_CARCASS, (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings))
+            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings))
 
 
 def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
@@ -139,7 +147,7 @@ def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettin
         found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)))
     c = SpatialQueryService.get_corpse_at(state, (x, y))
     if c is not None:
-        found.append(KnownPlace(f"carcass:{c.id}", KIND_CARCASS, (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings)))
+        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings)))
     return PerceivedPlaces(tuple(found))
 
 
