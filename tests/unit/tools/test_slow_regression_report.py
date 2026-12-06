@@ -245,7 +245,7 @@ def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_i
     test_id = f"{CORPUS}hero_guild_routing_seed42_1000t_cognition_grade_stability"
     entry = srr.owner_of(test_id, known)
     assert entry is not None and entry["match"] == test_id and entry["kind"] == "broken"
-    assert entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS" and str(entry["expires_on"]) == "2026-12-31"  # #1045 7436473131; owner moved #1045 7453327418 row 6 (owner #1045 <OWNER-ID>)
+    assert entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS" and str(entry["expires_on"]) == "2026-12-31"  # #1045 7436473131; owner moved #1045 7453327418 row 6 (owner #1045 7457466703)
     # the other two former catch-all keys read re-anchored COGNITION rows; they are owned broken under the concern-lifecycle ticket, not the
     # held-row ticket (#1045 7436251301 item 3, pin #1045 7436468808 Q2; owner moved #1045 7441663650)
     for other in ("simq_routing_test_seed42_500t", "simq_routing_test_seed42_1000t"):
