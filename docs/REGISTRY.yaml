@@ -8075,6 +8075,22 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
+  ticket_id: TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION
+  title: The caravan guards on bandit_road are gone by tick 5, which isn't the slow
+    attrition their ratified hazard exposure assumes
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - src/engine/environment (EnvironmentService.calculate_hazard_drain); data/content/social/factions.yaml;
+    data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION/investigation.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION/plan.md
+  - agent-working/stored_artifacts/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF.md
   ticket_id: TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF
   title: 'Take Dependabot #1038''s five compose image bumps by hand, with the redis
@@ -8261,16 +8277,28 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION.md
-  ticket_id: TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION
-  title: The caravan guards on bandit_road are gone by tick 5, which isn't the slow
-    attrition their ratified hazard exposure assumes
+  path: agent-working/tickets/todos/TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD.md
+  ticket_id: TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD
+  title: Caravan escorts are drawn onto goblin-camp and mine tiles inside the road's
+    rectangle, so 5 of 30 still die early after the road hazard goes to 0
   tier: standard
   ticket_type: bug
   date: '2026-12-04'
   related_code_areas:
-  - src/engine/environment (EnvironmentService.calculate_hazard_drain); data/content/social/factions.yaml;
-    data/worlds/*/resolved/world.resolved.yaml (bandit_road placements)
+  - src/worldbuilding/compiler.py; src/worldbuilding/resolver.py; data/content/entities/populations.yaml;
+    data/worlds modules
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER.md
+  ticket_id: TCK-20261204-CONTENT-VALIDATOR-DEAD-TERRAIN-WARNINGS-COME-OUT-IN-HASH-SEED-ORDER
+  title: The content validator's dead-terrain warnings (CAT-DEAD-001) come out in
+    a run-dependent order, so a world resolve rewrites unchanged warnings
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-04'
+  related_code_areas:
+  - src/content/validator.py
   artifact_files: []
   tags: []
 - type: ticket
@@ -8289,6 +8317,18 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED.md
+  ticket_id: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
+  title: Re-measure the four corpus scores the caravan road fix moved out of tolerance,
+    then re-anchor or fix each
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-04'
+  related_code_areas:
+  - src/simulation_quality/; src/social/; data/worlds/*
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK.md
   ticket_id: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
   title: Resume the levelling pace once the gate worlds supply enough fights, starting
@@ -8302,6 +8342,19 @@
   artifact_files: []
   tags:
   - progression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN.md
+  ticket_id: TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN
+  title: 'Terrain hazard drain kills a non-immune body within seconds, not over a
+    campaign: set its scale and cadence against HP'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-04'
+  related_code_areas:
+  - src/world/environment.py (EnvironmentService.calculate_hazard_drain); src/world/world_dynamics.py;
+    data/worlds/*
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
   ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
