@@ -44,6 +44,7 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 ## Acceptance Criteria
 - A danger concern has a defined end (decay or removal), with a test.
 - The counts are reported.
+- After the end rule lands, re-read COGNITION on simq_routing s42 500t and 1000t and urban_political s123 500t. If they are back to no-data, retire the known-red entries; if not, report the remaining acted_against_top_danger episodes to rpg-planner before any re-anchor. (Added 2026-12-05 by rpg-planner-ubuntu on rpg-planner's behalf, #1045 7441625200; this ticket owns the three COGNITION grade-stability known reds in tools/test_architecture/slow_known_reds.yaml, moved from TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK, expiring 2026-12-31.)
 
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
