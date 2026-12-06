@@ -240,8 +240,7 @@ class ContentReferenceGraph:
         modules: List[WorldModuleSpec],
         compositions: List[WorldCompositionSpec],
     ) -> None:
-        # Add engine-supported terrains that may not be explicitly defined in catalog yaml files
-        # Sorted: a set literal of strings iterates in hash-seed order, which put the dead-terrain warnings (CAT-DEAD-001) in a run-dependent order.
+        # Add engine-supported terrains that may not be explicitly defined in catalog yaml files, sorted so CAT-DEAD-001 order is not hash-seed order
         for t in sorted({"grass", "floor", "hill", "sand"}):
             self.add_node(f"terrain:{t}", {"id": t, "display_name": t.capitalize(), "built_in": True})
 
