@@ -35,6 +35,10 @@
     SETTLEMENT: true
     WILDERNESS: false
     ROAD: false
+    # 2026-12-07 (owner #1045 7477259547): GRASSLAND, FOREST and SWAMP are declared not settlements, because the compile check is hard and the lab CLI test world has a grassland region. ZONE is not declared.
+    GRASSLAND: false
+    FOREST: false
+    SWAMP: false
   # home_food_radius_tiles (required): how far from its home a homed creature's STARTING knowledge of food places reaches (rpg-designer Q1(i), M1 item 4 S1). The same value as the
   #   perception outer bound (perceived_neighbours DEFAULT_RADIUS, 10 tiles, which has other readers and is not moved); read only by starting knowledge. Interim until M1 item 6's home-range tiles.
   home_food_radius_tiles: 10.0

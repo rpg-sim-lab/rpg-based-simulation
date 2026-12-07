@@ -53,7 +53,7 @@ def _region(rid, kind, bounds=(0, 0, 100, 100)):
 
 def test_the_new_data_values_are_read_from_the_catalog(settings):
     assert (settings.known_places_per_kind, settings.place_perception_every_ticks) == (8, 5)
-    assert dict(settings.settlement_region_types) == {"TOWN": True, "SETTLEMENT": True, "WILDERNESS": False, "ROAD": False}
+    assert dict(settings.settlement_region_types) == {"TOWN": True, "SETTLEMENT": True, "WILDERNESS": False, "ROAD": False, "GRASSLAND": False, "FOREST": False, "SWAMP": False}
     assert settings.place_signals["building"]["visibility"] == "high" and settings.place_signals["resource_node"]["visibility"] == "medium"
     assert settings.place_signals["carcass"]["visibility"] == "low" and settings.place_signals["carcass"]["scent"] == "medium"
 

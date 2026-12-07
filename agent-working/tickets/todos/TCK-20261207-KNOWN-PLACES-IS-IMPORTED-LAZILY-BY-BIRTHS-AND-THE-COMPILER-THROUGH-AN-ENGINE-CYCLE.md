@@ -42,6 +42,7 @@ The cycles, as lane A traced them by a static import read:
 Rows this ticket retires (as measured in S1):
 - src/world/births.py PLC0415 (new row, value 1);
 - src/worldbuilding/compiler.py PLC0415 (3 > 2).
+- Second raise for the same import (PR #1081 CI, owner #1045 7477259547): the `Registry layer order` import contract in codebase/structure/importlinter.toml gains the ignore_imports line `src.worldbuilding.compiler -> src.engine.known_places`. This ticket retires both: the PLC0415 ceilings and this contract exception.
 
 ## Out of Scope
 - Any behaviour change.
