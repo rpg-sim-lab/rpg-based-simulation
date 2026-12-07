@@ -210,14 +210,14 @@ def test_a_body_that_does_not_trade_gets_no_starting_buildings():
 
 
 def test_an_undeclared_region_type_at_runtime_is_not_a_settlement_and_does_not_raise():
-    """A hand-built state (RegionState.kind defaults to FOREST, which the table does not declare): not a settlement, and no crash inside the birth path."""
-    state, subject = _world("FOREST")
+    """A hand-built state (a region kind, MOUNTAIN, that the table does not declare): not a settlement, and no crash inside the birth path."""
+    state, subject = _world("MOUNTAIN")
     assert starting_places(state, subject) == ()
 
 
 def test_the_compile_check_names_the_region_and_its_type():
-    state, _ = _world("FOREST")
-    with pytest.raises(UndeclaredRegionTypeError, match=r"region 'home' has type 'FOREST'"):
+    state, _ = _world("MOUNTAIN")
+    with pytest.raises(UndeclaredRegionTypeError, match=r"region 'home' has type 'MOUNTAIN'"):
         check_region_types(state.regions)
     check_region_types({"a": _region("a", "TOWN"), "b": _region("b", "wilderness"), "c": _region("c", "ROAD"), "d": _region("d", "SETTLEMENT")})   # declared types pass, any letter case
 
@@ -228,8 +228,8 @@ def test_a_world_spec_with_an_undeclared_region_type_fails_the_compile_naming_it
     from src.worldbuilding.schema import InvalidWorldSpecError
     spec, ctx = WorldRepository("data/worlds").load_world_with_context("frontier_living_world")
     first = spec.regions[0]
-    bad = spec.model_copy(update={"regions": [first.model_copy(update={"type": "forest"}), *spec.regions[1:]]})
-    with pytest.raises(InvalidWorldSpecError, match=rf"region '{first.id}' has type 'FOREST'"):
+    bad = spec.model_copy(update={"regions": [first.model_copy(update={"type": "mountain"}), *spec.regions[1:]]})
+    with pytest.raises(InvalidWorldSpecError, match=rf"region '{first.id}' has type 'MOUNTAIN'"):
         WorldCompiler.compile(bad, 42, context=ctx)
 
 

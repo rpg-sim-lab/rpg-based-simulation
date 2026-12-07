@@ -221,7 +221,7 @@ class UndeclaredRegionTypeError(ValueError):
 def check_region_types(regions: Any, settings: Optional[PerceptionSettings] = None) -> None:
     """Fail loudly, naming the region and its type, when a compiled world holds a region type the settlement table does not declare. Called by ``WorldCompiler.compile`` (not by WorldSpec
     validation: the world-budget guardrail test builds specs with type ``forest`` and never compiles them). A hand-built state never goes through this: at runtime an undeclared type is simply not a
-    settlement (``_is_settlement``); ``RegionState.kind`` defaults to ``FOREST``, which the table does not declare."""
+    settlement (``_is_settlement``); a region kind the table does not declare (for example MOUNTAIN) is the case in point."""
     declared = (settings or perception_settings()).settlement_region_types
     for rid in sorted(regions):
         kind = str(regions[rid].kind).upper()
