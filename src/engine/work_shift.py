@@ -46,31 +46,24 @@ def _can_pay_shift(state: Any, building: Any) -> bool:
     return holder is not None and can_pay(state.global_resources, holder, WAGE_GOLD - building.inventory.gold)
 
 
-def nearest_inn(state: Any, pos: Any, subject: Any = None) -> Optional[Any]:
-    """The inn nearest to ``pos``, or None. The ONE selection of "the inn": the wage's meal (`meal_position_after`) and "an inn in reach" (`inn_in_reach`, read by the way set, the hunger scorer, the arrival and the re-point).
-    M1 item 4 S2a (designer ruling, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): with a ``subject`` it chooses among the inns THAT SUBJECT KNOWS (its own ``SpatialMemory.known_places``: an inn record whose last-seen sign
-    is open), nearest to ``pos`` by Manhattan distance, ties by place id; a body that knows no inn gets None on every path. A record whose building no longer stands in the state is skipped. Without a ``subject`` it is the
-    measurement-and-test selection over the whole map (the same answer as the spatial index: the first strictly smaller wins, in ``state.buildings`` order); no decision path passes ``None``. Whether the subject MAY use the inn
-    (coin, diet) stays the callers' admission (`admits`)."""
-    # A direct read of ``state.buildings``, not `SpatialQueryService.nearest_building`: this is read from a tactical ENTITY_BRAIN worker (`building_arrival` -> `shift_takeable`) on a WorkerPacket, which carries ``buildings`` but not the
-    # `world_indexes` the spatial query reads (an undeclared state read stops the run: docs/engine/contracts/bounded_concurrency_contract.md section 4).
+def nearest_inn(state: Any, pos: Any, subject: Any) -> Optional[Any]:
+    """The inn the ``subject`` KNOWS that is nearest to ``pos``, or None. The ONE selection of "the inn": the wage's meal (`meal_position_after`) and "an inn in reach" (`inn_in_reach`, read by the way set, the hunger scorer, the
+    arrival and the re-point). M1 item 4 S2a (designer ruling, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the choice is among the inns in the subject's own ``SpatialMemory.known_places`` (an inn record whose last-seen sign is open),
+    nearest to ``pos`` by Manhattan distance, ties by place id; a body that knows no inn gets None on every path, and there is NO whole-map selection (the subject is required). A record whose building no longer stands in the state
+    is skipped: a crash guard only (the building is read by id from ``state.buildings``, which a worker packet carries; the position and the sign come from the record); the number of times it filters out a known inn is a measured count
+    (S2a measure plan). Whether the subject MAY use the inn (coin, diet) stays the callers' admission (`admits`)."""
+    # Read from a tactical ENTITY_BRAIN worker (`building_arrival` -> `shift_takeable`) on a WorkerPacket, which carries ``buildings`` and the subject's own known places but not the `world_indexes` the spatial query reads
+    # (an undeclared state read stops the run: docs/engine/contracts/bounded_concurrency_contract.md section 4).
+    known = subject.cognition.memory.spatial.known_places
     inn, best = None, float("inf")
-    if subject is not None:
-        for place_id in sorted(subject.cognition.memory.spatial.known_places, key=lambda p: (len(p), p)):
-            place = subject.cognition.memory.spatial.known_places[place_id]
-            if not place_id.startswith("building:") or place.place_kind != "inn" or not place.seen_state.open:
-                continue
-            building = state.buildings.get(int(place_id.split(":", 1)[1]))
-            if building is None:
-                continue
-            dist = abs(place.position[0] - pos[0]) + abs(place.position[1] - pos[1])
-            if dist < best:
-                inn, best = building, dist
-        return inn
-    for building in state.buildings.values():
-        if building.kind != "inn":
+    for place_id in sorted(known, key=lambda p: (len(p), p)):
+        place = known[place_id]
+        if not place_id.startswith("building:") or place.place_kind != "inn" or not place.seen_state.open:
             continue
-        dist = abs(building.position[0] - pos[0]) + abs(building.position[1] - pos[1])
+        building = state.buildings.get(int(place_id.split(":", 1)[1]))
+        if building is None:
+            continue
+        dist = abs(place.position[0] - pos[0]) + abs(place.position[1] - pos[1])
         if dist < best:
             inn, best = building, dist
     return inn
@@ -106,8 +99,8 @@ def shift_held(entity: Any, state: Any) -> bool:
     return payload.get("action") == "WORK" and start is not None and int(state.tick) - int(start) + 1 < SHIFT_TICKS
 
 
-def meal_position_after(state: Any, work_pos: Any, subject: Any = None) -> Optional[tuple]:
-    """Where the wage is spent: the inn nearest to the place of work among the inns the ``subject`` knows (S2a; whole map only when no subject is given), or None when there is none."""
+def meal_position_after(state: Any, work_pos: Any, subject: Any) -> Optional[tuple]:
+    """Where the wage is spent: the inn nearest to the place of work among the inns the ``subject`` knows (S2a), or None when it knows none."""
     inn = nearest_inn(state, work_pos, subject)
     return None if inn is None else (inn.position[0], inn.position[1])
 
