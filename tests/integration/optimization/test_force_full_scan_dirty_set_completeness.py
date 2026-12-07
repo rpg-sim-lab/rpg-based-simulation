@@ -38,7 +38,7 @@ def _idle_entities_state() -> AuthoritativeState:
         )
     # Entity 1 stands beside the shop and already remembers it (as of tick 1), so the always-on known-places writer has nothing new to write on this one tick (M1 item 4 S1, owner #1045 7468968297).
     one = entities[1]
-    seeded = replace(one.cognition.memory.spatial, known_places={"building:100": KnownPlace("building:100", "shop", (0.0, 0.0), 1, PlaceSign())})
+    seeded = replace(one.cognition.memory.spatial, known_places={"building:100": KnownPlace("building:100", "shop", (0.0, 0.0), 1, PlaceSign(serves=("SELL",)))})
     entities[1] = replace(one, cognition=replace(one.cognition, memory=replace(one.cognition.memory, spatial=seeded)))
     building = BuildingState(id=100, kind="shop", position=(0, 0), functional=True)
     state = AuthoritativeState(tick=1, seed=42, entities=entities)
