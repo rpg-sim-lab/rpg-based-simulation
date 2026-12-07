@@ -39,10 +39,17 @@ Code read on origin/main (inspected by rpg-implementer-2; generator.py and same_
 - intelligence.py:1053 resumes only SUSPENDED projects, and a guild quest is never suspended.
 
 ## Scope
-- Make a guild-issued quest selectable as the current project through the authoritative path, with a typed kind (ProjectKind.QUEST or an equivalent typed record), not a str.
-- Decide with rpg-designer which goal or route continues it, and how a body that holds one moves toward its target.
-- A stuck quest must not hold a live slot forever: define its lifecycle (expiry, abandon or completion), consistent with docs/mechanics/04_strategic_cognition.md:263-271 and 07 §7.
-- Mechanics Bible and parity ledger updates in the same change. Tests: a guild quest becomes current and progresses; a str kind is rejected or typed at construction.
+Owner ruling, #1045 7483618747: "Fix now as a defect". Keep it small.
+- Make a guild-issued quest selectable as the current project through the authoritative path. Give it a typed kind (ProjectKind.QUEST or an equivalent typed record) at construction, in both builders (generator.py:190-192, quests.py:152), so same_kind matches.
+- The smallest lifecycle rule that stops a never-pursuable quest from holding a live slot forever. It must fit docs/mechanics/04_strategic_cognition.md:263-271 and 07 §7. Any new timer value goes in a data file, not code.
+- Mechanics Bible and parity ledger updates in the same change.
+- Tests: a guild quest becomes current and progresses, and a str kind is typed or rejected at construction.
+- Before/after measure. Use A2's cognition_metrics, plus a probe-4-style count, on the same pinned world, seed and ticks, base vs fix:
+  (1) quests that ever become current;
+  (2) live-slot use: slots held by quests, and per-body counts of stuck quests;
+  (3) A2's class table (survival / conflict / work / ambition / roaming shares).
+  Each run needs a lead S9 first.
+- Test scope: this changes behaviour, so it runs the full affected test trees (tests/unit, integration, mechanic_scenarios, tools, plus tests/cli, tests/api and import_contracts ci), every test that names a changed module, mypy and the code-health gate before the S10.
 
 ## Out of Scope
 - The other kind strings outside ProjectKind (combat_engage, resolve_blocker, …): A2 reports them as a separate finding.
@@ -69,7 +76,9 @@ src/quests/generator.py; src/town/guild.py; src/engine/pipeline_phases/guild_vis
 
 ## Assumptions / Open Questions
 - Does the adventure route's QUEST candidate also never match world-authored ProjectKind.QUEST quests? Check at investigation.
-- This changes RPG logic, so it waits for the cognition design (B1-B7) and its place in the order. Not dispatched.
+- Owner ruled fix now (7483618747), so it no longer waits for B1-B7.
+- Order: lane B (rpg-implementer-2) after A2's PR lands, because the fix moves the A2 baseline numbers. It goes before the A1 relabel hotfix. The A2 gate-world baseline is the "before" of the measure.
+- Which goal or route continues the quest, and how a body moves toward its target: the plan proposes this and rpg-planner rules on it. If the answer is a design question, it goes to rpg-designer via the lead.
 
 ## Durable state, lifecycle and clocks
 ProjectState / QuestState in strategic state, a durable typed record. The lifecycle needs defining: created, current, progressed, completed, expired or abandoned.
@@ -78,7 +87,7 @@ ProjectState / QuestState in strategic state, a durable typed record. The lifecy
 Guild quests are created but can never become the current project, so bodies never pursue them, and they take up project slots.
 
 ## Approach
-Type the quest kind, route it through the same-kind continuation, and define its lifecycle. To be detailed at investigation.
+Type the quest kind at construction so the same-kind continuation matches, and add the smallest lifecycle rule that frees a slot. Measure before and after with A2's tool.
 
 ## Revert Path
 Revert the commit. Quests go back to being created but never pursued.
