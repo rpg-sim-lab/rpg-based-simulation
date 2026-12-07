@@ -1,0 +1,26 @@
+---
+status: active
+layer: ai
+authority: P2
+audience: agent
+ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
+artifact_type: test_plan
+tags: [ai, governance]
+---
+
+# Test plan: close check condition 5
+
+All in `tests/tools/test_post_close_check.py` using the file's existing temp-tree helpers (T1 `test_t1_reverse_docs_flags_an_undeclared_doc_and_ignores_registry` is the model). No test writes under docs/ of the real repo.
+
+| AC | Test | Positive | Negative |
+|---|---|---|---|
+| 1 (a) | generated doc accepted | a temp tree with a module-level `_DEFAULT_OUTPUT = ROOT / "docs" / "brainstorm" / "x_view.md"`; changed `docs/brainstorm/x_view.md` passes | a changed `docs/brainstorm/other.md` that no generator names still flags |
+| 1 (b) | ride-along named in another changed ticket file | doc named in `Files Changed` of a todos/ ticket changed in the same PR passes | same doc named in a ticket file NOT changed in the PR still flags; named in that ticket's `Request Summary` (not an accepted section) still flags |
+| 1 (c) | folded form | `Files Changed` line `docs/guides/ a.md, b.md` covers `docs/guides/a.md` and `b.md` | the same line under `## Implementation Notes` covers nothing; a bare `a.md` with no directory token on its line covers nothing; `docs/guides/c.md` not listed still flags |
+| 3 | derived list | the test builds a second generator file in the temp tree with a new output and asserts it is picked up without any code edit | a real-tree test: every `*OUTPUT*` docs constant found by an independent regex over `tools/**` is in `generated_docs(REAL_ROOT)`; adding a generator whose output the AST rule cannot see makes this fail (mutant check at implement) |
+| 4 (T3) | disposition forward | a closing ticket with a valid `## Disposition` is `NA (disposition)` on 5 forward | an invalid Disposition still flags; a non-disposition standard ticket with a missing investigation.md still flags (existing) |
+| 5 | header | `HEADER` contains "branch protection" and not "owner practice" | regex `\bM1\b` does not match `HEADER`; the existing header-shape tests still pass |
+
+Mutants at implement (killed, listed in the ticket): drop rule (a) subtraction; drop the same-section restriction in (c); drop the "changed in this PR" restriction in (b); drop the disposition branch.
+
+Host: no pytest until rpg-planner's GO; each run single-file or listed files, `-n 1`, busy_gate v4 first. Before any S10: `git grep -l post_close_check -- tests` and run every hit. The replay (AC2) needs its own S9 and a host GO, on an evidence branch kit.
