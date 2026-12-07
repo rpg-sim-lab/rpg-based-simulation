@@ -154,22 +154,3 @@ def test_traced_winner_equals_the_option_decide_selects(name):
         assert traced == [], "decide() defers, so no route may be marked selected"
     else:
         assert traced == [selected.family.value]
-
-
-def test_the_writer_and_decide_share_one_ranking_function():
-    from src.domains.adventure import ranking, service
-    from src.observability.cognition import decision_trace_writer
-
-    assert service.rank_candidates is ranking.rank_candidates
-    assert decision_trace_writer.rank_candidates is ranking.rank_candidates
-
-
-def test_rank_candidates_is_pure():
-    from src.domains.adventure.ranking import rank_candidates
-
-    options = [_option(RouteFamily.RECOVER, 0.9, blockers=("x",)), _option(RouteFamily.GATHER_RESOURCE, 0.2), _option(RouteFamily.CRAFT_UPGRADE, 0.4)]
-    before = list(options)
-    valid, blocked = rank_candidates(options)
-    assert options == before
-    assert [o.family for o in valid] == [RouteFamily.CRAFT_UPGRADE, RouteFamily.GATHER_RESOURCE]
-    assert [o.family for o in blocked] == [RouteFamily.RECOVER]

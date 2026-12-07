@@ -14,7 +14,7 @@ import pytest
 
 from src.ai.goals.base import GoalScore
 from src.core.strategic import GoalKind
-from src.observability.active_goal_choice_trace import get_active_goal_choice_writer, set_active_goal_choice_writer
+from src.core.active_goal_choice_trace import get_active_goal_choice_writer, set_active_goal_choice_writer
 from src.observability.cognition.goal_choice_trace import GoalChoiceOutcome, build_record
 from src.observability.cognition.goal_choice_trace_writer import (
     SUMMARY_FILE_NAME,
@@ -62,7 +62,7 @@ def _competition():
 
 def test_record_lists_positive_candidates_in_order_with_outcomes():
     base, final = _competition()
-    record = build_record(7, 12, base, final, final[0], FLOOR)
+    record = build_record(7, 12, (base, final), final[0])
     d = record.to_dict()
 
     assert (d["tick"], d["entity_id"], d["floor"], d["schema_version"]) == (12, 7, 20.0, 1)
@@ -78,7 +78,7 @@ def test_record_lists_positive_candidates_in_order_with_outcomes():
 
 def test_base_utility_is_the_scorers_own_value_before_the_passes():
     base, final = _competition()
-    d = build_record(1, 1, base, final, final[0], FLOOR).to_dict()
+    d = build_record(1, 1, (base, final), final[0]).to_dict()
     assert [c["base_utility"] for c in d["candidates"]] == [50.0, 60.0, 30.0, 10.0]
     assert d["candidates"][0]["utility"] == 80.0  # the passes lifted hunger
 
@@ -87,13 +87,13 @@ def test_base_utility_is_the_scorers_own_value_before_the_passes():
 
 def test_no_winner_when_nothing_clears_the_floor_or_has_a_target():
     final = [GoalScore(kind=GoalKind.SOCIAL, utility=10.0, target_id="x"), GoalScore(kind=GoalKind.GUILD, utility=30.0)]
-    d = build_record(1, 3, final, final, None, FLOOR).to_dict()
+    d = build_record(1, 3, (final, final), None).to_dict()
     assert d["winner"] is None
     assert [c["outcome"] for c in d["candidates"]] == ["below_floor", "no_target"]
 
 
 def test_record_with_no_scores_is_empty_but_valid():
-    d = build_record(1, 3, [], [], None, FLOOR).to_dict()
+    d = build_record(1, 3, ([], []), None).to_dict()
     assert d["winner"] is None and d["candidates"] == [] and d["n_nonpositive_utility"] == 0
 
 
@@ -107,7 +107,7 @@ def test_base_utility_is_none_without_a_one_to_one_match_and_committed_intention
         GoalScore(kind=GoalKind.RECOVER, utility=90.0, target_id="r", metadata={"committed_intention_id": "ci1"}),
     ]
     final = [base[3], base[1], base[0], base[2]]
-    d = build_record(1, 1, base, final, final[0], FLOOR).to_dict()
+    d = build_record(1, 1, (base, final), final[0]).to_dict()
     rows = {(c["kind"], c["target_id"]): c for c in d["candidates"]}
     assert rows[("recover", "r")]["from_committed_intention"] is True
     assert rows[("recover", "r")]["base_utility"] is None
@@ -119,7 +119,7 @@ def test_base_utility_is_none_without_a_one_to_one_match_and_committed_intention
 def test_build_record_does_not_modify_its_inputs():
     base, final = _competition()
     before = (list(base), list(final))
-    build_record(1, 1, base, final, final[0], FLOOR)
+    build_record(1, 1, (base, final), final[0])
     assert (base, final) == before
 
 
@@ -146,7 +146,7 @@ def test_flag_turns_on_by_programmatic_override():
 
 def test_hook_helper_does_nothing_with_an_empty_slot():
     assert get_active_goal_choice_writer() is None
-    intelligence._trace_goal_choice(1, 1, object(), object(), object())  # would raise if it touched its arguments
+    intelligence._trace_goal_choice(1, 1, (object(), object()), object())  # would raise if it touched its arguments
 
 
 def test_hook_helper_hands_the_competition_and_the_competitions_floor_to_the_writer():
@@ -158,9 +158,9 @@ def test_hook_helper_hands_the_competition_and_the_competitions_floor_to_the_wri
 
     set_active_goal_choice_writer(_Fake())
     base, final = _competition()
-    intelligence._trace_goal_choice(5, 9, base, final, final[0])
-    assert calls == [(5, 9, base, final, final[0], 20.0)]
-    assert intelligence._TIER5_WINNER_UTILITY_FLOOR == 20.0
+    intelligence._trace_goal_choice(5, 9, (base, final), final[0])
+    assert calls == [(5, 9, (base, final), final[0])]
+    assert intelligence.TIER5_WINNER_UTILITY_FLOOR == 20.0 == FLOOR
 
 
 # --- writer -------------------------------------------------------------------------------------------------------------------------
@@ -175,7 +175,7 @@ def test_writer_writes_one_sorted_line_per_competition_and_a_summary():
     with tempfile.TemporaryDirectory() as run_dir:
         writer = GoalChoiceTraceWriter(run_dir=run_dir)
         for tick in (1, 1, 2):
-            writer.write_competition(tick, tick, base, final, final[0], FLOOR)
+            writer.write_competition(tick, tick, (base, final), final[0])
         writer.close()
         writer.close()  # idempotent
 
@@ -204,7 +204,7 @@ def test_overflow_is_counted_in_the_summary_and_the_file_stays_valid_jsonl():
         writer = GoalChoiceTraceWriter(run_dir=run_dir, max_queue_size=1)
         writer._worker.stop()  # nothing drains while we fill the one slot
         for tick in range(3):
-            writer.write_competition(1, tick, base, final, final[0], FLOOR)
+            writer.write_competition(1, tick, (base, final), final[0])
         writer.close()
 
         lines = _read_lines(run_dir)
@@ -216,5 +216,5 @@ def test_overflow_is_counted_in_the_summary_and_the_file_stays_valid_jsonl():
 def test_write_competition_never_raises_into_the_caller():
     with tempfile.TemporaryDirectory() as run_dir:
         writer = GoalChoiceTraceWriter(run_dir=run_dir)
-        writer.write_competition(1, 1, None, None, None, FLOOR)  # malformed inputs
+        writer.write_competition(1, 1, None, None)  # malformed inputs
         writer.close()

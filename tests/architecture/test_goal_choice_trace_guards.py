@@ -5,9 +5,9 @@ TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP, test plan T10: the
 
 1. ``GoalChoiceTraceWriter.write_competition`` reaches no file I/O (hot-path safety contract section 3; same AST rule as
    test_decision_trace_hot_path_no_io.py).
-2. The slot module imports nothing from the cognition package or the queue (OFF-mode import isolation).
+2. The slot module (src.core) imports nothing from the cognition package or the queue (OFF-mode import isolation).
 3. The record builder and the writer use no clock, no random numbers and no uuid; the hook helper in intelligence.py only reads the slot.
-4. intelligence.py imports exactly one thing from src.observability: the slot module.
+4. intelligence.py imports nothing from src.observability: it reads the slot in src.core (the lowest layer).
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def test_write_competition_reaches_no_file_io():
 def test_slot_module_imports_no_cognition_or_queue_modules():
     probe = (
         "import sys\n"
-        "import src.observability.active_goal_choice_trace\n"
+        "import src.core.active_goal_choice_trace\n"
         "bad = sorted(n for n in sys.modules if n.startswith('src.observability.cognition') or n == 'src.observability.queue')\n"
         "print(','.join(bad))\n"
     )
@@ -83,10 +83,10 @@ def test_hook_helper_only_reads_the_slot_and_calls_the_writer():
     assert calls == ["get_active_goal_choice_writer", "write_competition"]
 
 
-def test_intelligence_imports_only_the_slot_module_from_the_observability_package():
+def test_intelligence_imports_nothing_from_the_observability_package():
     tree = ast.parse(inspect.getsource(intelligence))
     imported = sorted(
         node.module for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module and node.module.startswith("src.observability")
     )
-    assert imported == ["src.observability.active_goal_choice_trace"]
+    assert imported == []

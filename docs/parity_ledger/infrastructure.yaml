@@ -2499,8 +2499,7 @@
     \ option, the one AdventureDecisionService.decide() picks). Valid routes are sorted\
     \ by (score, confidence, expected benefit) descending; blocked options follow,\
     \ flagged blocked, and are never the winner or a runner-up, and with every option\
-    \ blocked no route is selected; the winner rule is the shared rank_candidates (src/domains/adventure/ranking.py)\
-    \ that decide() also calls (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP). A per-entity goal-score cache (top-3) is maintained and\
+    \ blocked no route is selected; the writer's copy of decide()'s winner rule is held equal to decide() by test (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP). A per-entity goal-score cache (top-3) is maintained and\
     \ exposed to EntityInspectionSnapshot via get_latest_goal_scores(). execute_brain()\
     \ is not modified. (TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE: the writer call\
     \ was ported byte-equivalent from the deleted AdventureDecisionPhase.apply() into\

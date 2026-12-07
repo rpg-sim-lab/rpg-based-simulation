@@ -15,10 +15,10 @@ import json
 import logging
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence, Tuple, cast
 
-from src.observability.config import ObservabilityConfig
 from src.observability.cognition.goal_choice_trace import SCHEMA_VERSION, build_record
+from src.observability.config import ObservabilityConfig
 from src.observability.queue import BoundedObservabilityQueue, QueueDrainWorker
 
 logger = logging.getLogger(__name__)
@@ -53,25 +53,17 @@ class GoalChoiceTraceWriter:
         self._worker = QueueDrainWorker(queue=self._queue, file_write_fn=self._write_item_to_file)
         self._worker.start()
 
-    def write_competition(
-        self,
-        entity_id: int,
-        tick: int,
-        base_scores: Sequence[Any],
-        final_scores: Sequence[Any],
-        winner: Optional[Any],
-        floor: float,
-    ) -> None:
+    def write_competition(self, entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequence[Any]], winner: Optional[Any]) -> None:
         """Build the record from the competition's lists and enqueue it. No file I/O here; never raises into the caller."""
         try:
-            record = build_record(entity_id, tick, base_scores, final_scores, winner, floor)
+            record = build_record(entity_id, tick, scores, winner)
             line = json.dumps(record.to_dict(), sort_keys=True)
             kinds = tuple(c.kind for c in record.candidates)
-            self._queue.try_push(_GoalChoiceQueueItem(line=line, kinds=kinds))
+            self._queue.try_push(cast(Any, _GoalChoiceQueueItem(line=line, kinds=kinds)))  # the queue is typed for event envelopes; it only needs .severity
         except Exception:
             logger.exception("GoalChoiceTraceWriter.write_competition failed (non-fatal)")
 
-    def _write_item_to_file(self, item: _GoalChoiceQueueItem) -> None:
+    def _write_item_to_file(self, item: Any) -> None:  # a _GoalChoiceQueueItem; Any because the shared drain worker is typed for event envelopes
         if self._file is None:
             os.makedirs(os.path.dirname(self._path), exist_ok=True)
             self._file = open(self._path, "a", encoding="utf-8")
@@ -81,6 +73,7 @@ class GoalChoiceTraceWriter:
         self._kinds_seen.update(item.kinds)
 
     def summary(self) -> Dict[str, Any]:
+        """The counts written to goal_choice_trace_summary.json at close."""
         return {
             "schema_version": SCHEMA_VERSION,
             "records_written": self._records_written,

@@ -81,7 +81,7 @@ Candidate:
 ```
 
 `outcome`: `winner` is the first candidate in order that is at or above the floor and has a target id or a position (the winner rule at
-`intelligence.py`, `_TIER5_WINNER_UTILITY_FLOOR`); `below_floor` and `no_target` name why a candidate above the winner did not win;
+`intelligence.py`, `TIER5_WINNER_UTILITY_FLOOR`, defined in `src/core/active_goal_choice_trace.py`); `below_floor` and `no_target` name why a candidate above the winner did not win;
 `lower_rank` is a candidate that would qualify but sits below the winner.
 
 `kind` values are the `GoalKind` values (`src/core/strategic.py`). The adventure goal kind is `z_adventure_route`.
@@ -99,7 +99,7 @@ queue floor is 100,000 entries so a gate-world run should not drop.
 
 `GoalChoiceTraceWriter.write_competition` builds the record and enqueues it on a private bounded queue; a private `QueueDrainWorker` does the
 file I/O (`docs/architecture/observability_hot_path_safety_contract.md` section 3). Guards: `tests/architecture/test_goal_choice_trace_guards.py`.
-The slot module `src/observability/active_goal_choice_trace.py` is dependency-free so an OFF-mode process does not load the cognition package.
+The slot module `src/core/active_goal_choice_trace.py` lives in the lowest layer, so the strategic system reads it without an upward import, and it is dependency-free so an OFF-mode process does not load the cognition package. The Kernel starts and stops the writer through `start_goal_choice_trace` / `stop_goal_choice_trace` in `src/observability/cognition/decision_trace_writer.py` (the module it already imports for its trace sinks, only when observability is on).
 
 ## Verification
 

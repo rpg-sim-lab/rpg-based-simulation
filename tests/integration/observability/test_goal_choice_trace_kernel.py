@@ -15,7 +15,7 @@ import pytest
 
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.kernel import Kernel
-from src.observability.active_goal_choice_trace import get_active_goal_choice_writer
+from src.core.active_goal_choice_trace import get_active_goal_choice_writer
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.platform.rng import DeterministicRNG
 from tests.integration.observability.test_decision_trace_determinism import SEED, TICKS, _build_profile, _build_state

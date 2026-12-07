@@ -18,7 +18,7 @@ from typing import Dict, List, Optional, Any, TYPE_CHECKING, cast
 import ast
 import logging
 
-from src.observability.active_goal_choice_trace import get_active_goal_choice_writer
+from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
 
 logger = logging.getLogger(__name__)
 
@@ -28,17 +28,32 @@ logger = logging.getLogger(__name__)
 # failures to self-resolve. STRAT-234.
 _MAX_CONSECUTIVE_REJECTIONS: int = 20
 
-# The tier-5 winner floor: the first candidate at or above this utility that also has a target wins (the competition in
-# evaluate_strategic_intent). Named so the goal-choice trace reads the same number the competition uses (it was a literal there).
-_TIER5_WINNER_UTILITY_FLOOR: float = 20.0
-
-
-def _trace_goal_choice(entity_id: int, tick: int, base_scores: Any, final_scores: Any, winner: Any) -> None:
+def _trace_goal_choice(entity_id: int, tick: int, scores: tuple[Any, Any], winner: Any) -> None:
     """Report-only (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP): hand the finished competition to the active goal-choice
-    trace writer. With the OBS_GOAL_CHOICE_TRACE flag off the slot is empty and this is one global read. Reads only; changes nothing."""
+    trace writer (``scores`` is the pair (base scores, final scores)). With the OBS_GOAL_CHOICE_TRACE flag off the slot is empty and this is one global read. Reads only; changes nothing."""
     writer = get_active_goal_choice_writer()
     if writer is not None:
-        writer.write_competition(entity_id, tick, base_scores, final_scores, winner, _TIER5_WINNER_UTILITY_FLOOR)
+        writer.write_competition(entity_id, tick, scores, winner)
+
+
+def _rank_tier5_candidates(entity: Any, state: Any, all_scores: List[Any]) -> List[Any]:
+    """PH9 routine and role boosts, PH7 leadership influence, then the score modifiers; returns the candidates sorted best first (utility
+    descending, ties by kind). Moved out of evaluate_strategic_intent unchanged (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP,
+    to keep that function inside its length ceiling)."""
+    # PH9: Routine & Life-Rhythm Biasing
+    all_scores = [
+        replace(s, utility=s.utility + 
+                RoutineService.get_routine_utility_boost(entity, s.kind.lower(), state.world_time) +
+                RoutineService.get_role_utility_boost(entity, s.kind.lower()))
+        for s in all_scores
+    ]
+
+    # PH7: Leadership Influence
+    all_scores = PartyCoordinationSystem.apply_leadership_influence(entity, state, all_scores)
+
+    modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, all_scores)
+    modified_scores.sort(key=lambda x: (-x.utility, x.kind))
+    return modified_scores
 
 # Declared score ceiling for System A (AdventureRouteScorer) candidates/currents, used only to
 # normalize the lock-bypass comparison below — not a hard clamp on AdventureRouteScorer's own
@@ -1305,29 +1320,16 @@ class StrategicIntelligenceSystem:
                         target_entity_id=_hint_entity_id,
                     )]
 
-        base_scores = all_scores  # the scorers' own utilities (plus the committed-intention candidate), before the passes below; for the goal-choice trace
-        # PH9: Routine & Life-Rhythm Biasing
-        all_scores = [
-            replace(s, utility=s.utility + 
-                    RoutineService.get_routine_utility_boost(entity, s.kind.lower(), state.world_time) +
-                    RoutineService.get_role_utility_boost(entity, s.kind.lower()))
-            for s in all_scores
-        ]
-        
-        # PH7: Leadership Influence
-        all_scores = PartyCoordinationSystem.apply_leadership_influence(entity, state, all_scores)
-        
-        modified_scores = ScoreModifierSystem.apply_modifiers(entity, state, all_scores)
-        modified_scores.sort(key=lambda x: (-x.utility, x.kind))
+        modified_scores = _rank_tier5_candidates(entity, state, all_scores)
         
         best_candidate = None
         for g_score in modified_scores:
-            if g_score.utility < _TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
+            if g_score.utility < TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
                 continue
             best_candidate = g_score
             break
 
-        _trace_goal_choice(entity.id, state.tick, base_scores, modified_scores, best_candidate)
+        _trace_goal_choice(entity.id, state.tick, (all_scores, modified_scores), best_candidate)
             
         # Observability: Trace chosen goal and rejected alternatives
         if modified_scores:

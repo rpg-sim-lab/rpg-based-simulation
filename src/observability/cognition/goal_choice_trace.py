@@ -14,7 +14,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR
 
 SCHEMA_VERSION = 1
 _ROUND = 4
@@ -31,6 +33,8 @@ class GoalChoiceOutcome(str, Enum):
 
 @dataclass(frozen=True)
 class GoalChoiceCandidate:
+    """One scored goal in the competition, as the trace records it."""
+
     kind: str
     utility: float
     base_utility: Optional[float]  # the scorer's own utility before routine/role/leadership/modifier passes; None without a 1:1 match
@@ -41,6 +45,7 @@ class GoalChoiceCandidate:
     from_committed_intention: bool
 
     def to_dict(self) -> Dict[str, Any]:
+        """JSON-ready form; floats rounded to four places."""
         return {
             "kind": self.kind,
             "utility": round(self.utility, _ROUND),
@@ -55,6 +60,8 @@ class GoalChoiceCandidate:
 
 @dataclass(frozen=True)
 class GoalChoiceRecord:
+    """One goal competition: every candidate above zero in the competition's order, and the winner."""
+
     tick: int
     entity_id: int
     floor: float
@@ -64,6 +71,7 @@ class GoalChoiceRecord:
     schema_version: int = SCHEMA_VERSION
 
     def to_dict(self) -> Dict[str, Any]:
+        """JSON-ready form of the record."""
         return {
             "schema_version": self.schema_version,
             "tick": self.tick,
@@ -107,15 +115,11 @@ def _outcome(score: Any, winner: Any, floor: float) -> GoalChoiceOutcome:
     return GoalChoiceOutcome.LOWER_RANK
 
 
-def build_record(
-    entity_id: int,
-    tick: int,
-    base_scores: Sequence[Any],
-    final_scores: Sequence[Any],
-    winner: Optional[Any],
-    floor: float,
-) -> GoalChoiceRecord:
-    """Build the record from the competition's own lists (read only). ``final_scores`` must already be in the competition's sort order and ``winner`` one of its elements (or None)."""
+def build_record(entity_id: int, tick: int, scores: Tuple[Sequence[Any], Sequence[Any]], winner: Optional[Any]) -> GoalChoiceRecord:
+    """Build the record from the competition's own lists (read only). ``scores`` is (base scores, final scores); the final scores must already be in the
+    competition's sort order and ``winner`` one of its elements (or None). The floor is the competition's own ``TIER5_WINNER_UTILITY_FLOOR``."""
+    base_scores, final_scores = scores
+    floor = TIER5_WINNER_UTILITY_FLOOR
     base = _base_utilities(base_scores)
     candidates: List[GoalChoiceCandidate] = []
     winner_row: Optional[GoalChoiceCandidate] = None
