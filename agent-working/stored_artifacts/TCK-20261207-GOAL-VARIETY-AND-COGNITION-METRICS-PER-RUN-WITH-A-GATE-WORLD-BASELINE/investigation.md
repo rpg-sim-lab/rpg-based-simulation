@@ -20,3 +20,9 @@ tags: []
 - The first version read a null `target_purpose_set` as a cleared goal and gave 54.6% "no goal set" on the held FLW s42 replay.
 - `target_purpose_set` is the purpose of a movement target (`src/core/navigation_purpose.py`), not the goal.
 - Probe 3 on the same replay: a project is held for about 87% of body-ticks; the goal_share-style column reproduces the brief's section 2 numbers.
+
+## Projects created vs ever current (held FLW s42 5000-tick replay)
+
+- 17 `quest` projects created, 0 ever current; every other kind written was current at least once.
+- Guild quests carry the string kind "quest" (`src/quests/generator.py`), which no goal kind matches. Filed as its own ticket.
+- A follower's held project is its leader's objective kind (party sync). Filed as its own ticket.

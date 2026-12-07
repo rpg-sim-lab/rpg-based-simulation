@@ -24,3 +24,9 @@ Source: the plan sent to rpg-planner (a2_plan.md, section 9 update). Rulings: go
 - Primary goal time is the project the body holds. Movement purpose is a second, labelled table. Brief section 2 measured movement purpose.
 - Kind strings outside `ProjectKind` are reported, not fixed here.
 - Follow-up (separate ticket, filed by rpg-planner): the three-view review labels movement purpose as goals.
+
+## Later changes (2026-12-07)
+
+- Added the "projects created by kind vs ever held as current" table.
+- Split `compute`, `render_md`, `state_metrics` and `_read_update` into helpers; no behaviour change.
+- The 3-world baseline moved out of this ticket (rpg-planner ruling).

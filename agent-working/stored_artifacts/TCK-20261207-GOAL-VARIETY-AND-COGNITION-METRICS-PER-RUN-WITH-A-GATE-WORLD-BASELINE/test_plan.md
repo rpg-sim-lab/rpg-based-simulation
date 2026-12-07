@@ -17,3 +17,8 @@ tests/tools/test_cognition_metrics.py: goal time against an independent read of 
 - Removing the null fields from the real chunk changes no share.
 - Movement purpose is separate from goal time; a target clear touches no goal.
 - The two synthetic clear/literal-none cases are restated on project writes.
+
+## Added later (2026-12-07)
+
+- Created-vs-current: an independent read of the real chunk, and a synthetic never-current project.
+- Refactor proof: same tests, and byte comparison of both report files on the held replay.
