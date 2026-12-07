@@ -1,0 +1,15 @@
+---
+status: active
+layer: observability
+authority: P2
+audience: agent
+ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
+artifact_type: investigation
+tags: []
+---
+
+# Investigation
+
+- The brief's goal-share script (goal_share.py, sha 8dfcc9ae…0874) drops each body's last open interval and divides by counted intervals; this tool closes it at death or the run end and divides by body-ticks, so shares differ by design (lead ruling).
+- The A1 fixture chunk holds no directive and no cleared goal; those rules are tested on small synthetic replays.
+- The gate's arm_child.py writes no replay chunks, so the baseline uses a one-off kit on evidence/goal-variety-baseline-kit.

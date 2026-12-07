@@ -1,0 +1,8 @@
+{
+  "_note": "Goal-kind classes for cognition_metrics. A DRAFT for rpg-designer review, not a ruling. A goal kind not listed here is shown as 'unclassified', never guessed. 'conflict' and 'work' are kept apart from 'survival' on purpose: combat has many motives (owner rule), so it is not counted as survival. 'resolve_blocker' (clearing a block) is a judgement call.",
+  "survival": ["stabilize", "hunger", "fatigue", "recovery", "town_return", "combat_retreat", "resolve_blocker", "region_stabilization"],
+  "conflict": ["combat", "fighting"],
+  "work": ["harvesting", "crafting"],
+  "ambition": ["quest", "exploration", "information", "information_seeking", "career_change", "training", "preparation", "social", "social_contract", "guild"],
+  "roaming": ["travel", "z_adventure_route"]
+}

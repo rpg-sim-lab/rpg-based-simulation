@@ -4,7 +4,7 @@ layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
-phase: open
+phase: inprogress
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Goal-variety and cognition metrics are computed per run and recorded as a gate-world baseline
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
