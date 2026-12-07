@@ -315,6 +315,103 @@ def test_rule_c_a_folded_line_outside_files_changed_and_related_docs_declares_no
     assert _reverse(tmp_path, ["docs/guides/g.md"]).state == pcc.PASS
 
 
+V2_1015 = ("src: core/service_refusals.py (new); data/content/strategy/blocker_settings.yaml. docs: "
+           "mechanics/04_strategic_cognition.md, mechanics/content_usage_matrix.md, guidelines/intentional_divergences.md "
+           "(2.227), parity_ledger/strategic_cognition.yaml (STRAT-358), REGISTRY.yaml. tests: the four above plus x/y.md")
+V2_1052 = (
+    "- **docs and registries:** docs/mechanics/01_entity_anatomy.md §5, 02_combat_laws.md §4, "
+    "attribute_progression_contract.md; docs/guidelines/intentional_divergences.md\n"
+    "  2.260 and 2.261; docs/parity_ledger/progression.yaml (PROG-064 rewritten, notes on 065/066/087, new PROG-139) "
+    "and social_narrative.yaml (SOC-253);\n"
+    "  docs/engine/known_limitations.md (dirty-audit line); docs/performance/phase_inventory.json; "
+    "registries/mechanisms.yaml (`evolution`);")
+V2_1026 = (
+    "- docs: engine/deterministic_execution.md, engine/kernel.md, engine/known_limitations.md; "
+    "architecture/performance_optimization_decisions.md, distributed_workers_adr.md, next_generation_engine_adr.md; "
+    "four files in plans/architecture; parity_ledger combat_movement, infrastructure, social_narrative, "
+    "strategic_cognition; guidelines/intentional_divergences.md; performance/benchmark_identity_schema.md, "
+    "hash_callsite_inventory.md and .json; simulation_quality/event_type_coverage.md; "
+    "testing/requirement_traceability.md; REGISTRY.yaml")
+V2_995 = (
+    "- docs/: guidelines/intentional_divergences.md (2.218, 2.222-2.224 incl. the Measured lines), mechanics/03 and 04, "
+    "parity_ledger (strategic_cognition STRAT-290..292, town_resource), core/update_intents.md, "
+    "world_rules/life-body/survival-needs.md, REGISTRY.yaml.")
+V2_1020 = ("data/content/perception/perception_settings.yaml; docs (known_limitations, intentional_divergences 2.229, "
+           "ch04, content_usage_matrix, perception.md, parity STRAT-360); tests (test_perception_calibration)")
+V2_1057 = ("- docs/plans/agent_infrastructure/: github_delivery_process/plan.md, plans_tracking.md, "
+           "and in ai_first_hardening_epics/: standalone_items.md")
+
+
+def _v2(text: str) -> set[str]:
+    return pcc.docs_context_docs(text)
+
+
+def test_v2_1015_a_docs_context_mid_line_declares_its_four_docs_and_stops_at_tests() -> None:
+    """V2 1015 a docs context mid line declares its four docs and stops at tests."""
+    got = _v2(V2_1015)
+    assert {"docs/mechanics/04_strategic_cognition.md", "docs/mechanics/content_usage_matrix.md",
+            "docs/guidelines/intentional_divergences.md", "docs/parity_ledger/strategic_cognition.yaml"} <= got
+    assert not any(x.endswith("blocker_settings.yaml") or x.endswith("y.md") or "service_refusals" in x for x in got)
+
+
+def test_v2_1052_declares_its_eight_named_paths_over_the_continuation_lines() -> None:
+    """V2 1052 declares its eight named paths over the continuation lines."""
+    assert _v2(V2_1052) == {
+        "docs/mechanics/01_entity_anatomy.md", "docs/mechanics/02_combat_laws.md",
+        "docs/mechanics/attribute_progression_contract.md", "docs/guidelines/intentional_divergences.md",
+        "docs/parity_ledger/progression.yaml", "docs/parity_ledger/social_narrative.yaml",
+        "docs/engine/known_limitations.md", "docs/performance/phase_inventory.json"}
+
+
+def test_v2_1026_declares_every_path_with_an_extension_and_nothing_else() -> None:
+    """V2 1026 declares every path with an extension and nothing else."""
+    got = _v2(V2_1026)
+    assert got >= {
+        "docs/engine/deterministic_execution.md", "docs/engine/kernel.md", "docs/engine/known_limitations.md",
+        "docs/architecture/performance_optimization_decisions.md", "docs/architecture/distributed_workers_adr.md",
+        "docs/architecture/next_generation_engine_adr.md", "docs/guidelines/intentional_divergences.md",
+        "docs/performance/benchmark_identity_schema.md", "docs/performance/hash_callsite_inventory.md",
+        "docs/simulation_quality/event_type_coverage.md", "docs/testing/requirement_traceability.md"}
+    assert not [x for x in got if "parity_ledger" in x or "plans/architecture" in x or x.endswith(".json")]
+
+
+def test_v2_995_declares_the_named_paths_and_not_the_shorthand() -> None:
+    """V2 995 declares the named paths and not the shorthand."""
+    got = _v2(V2_995)
+    assert {"docs/guidelines/intentional_divergences.md", "docs/core/update_intents.md",
+            "docs/world_rules/life-body/survival-needs.md"} <= got
+    assert not [x for x in got if "mechanics" in x or "parity_ledger" in x]
+
+
+def test_v2_1020_the_extensionless_shorthand_line_declares_nothing() -> None:
+    """V2 1020 the extensionless shorthand line declares nothing."""
+    assert _v2(V2_1020) == set()
+
+
+def test_v2_leaves_v1_alone_and_adds_nothing_for_a_v1_line() -> None:
+    """V2 leaves v1 alone and adds nothing for a v1 line."""
+    assert pcc.folded_docs(V2_1057)
+    assert not any("ai_first_hardening_epics" in x for x in _v2(V2_1057))
+
+
+def test_v2_negatives_bare_name_without_directory_extensionless_and_parenthesised_declare_nothing() -> None:
+    """V2 negatives bare name without directory extensionless and parenthesised declare nothing."""
+    assert _v2("docs: a.md, b.yaml") == set()  # bare names, no current directory
+    assert _v2("- docs: guides/parity_ledger, mechanics/ch04") == set()  # no extension
+    assert _v2("- docs/guides/g.md (see also docs/guides/hidden.md, other.md)") == {"docs/guides/g.md"}  # parens
+    assert _v2("docs: guides/a.md. tests: tests/x.md, guides/b.md") == {"docs/guides/a.md"}  # stops at `. tests:`
+    assert _v2("- see x.md and y.yaml") == set()  # prose, no docs token, no directory
+    assert _v2("docs: guides/a.md; b.md") == {"docs/guides/a.md"}  # a group ends at `;`, so b.md has no directory
+
+
+def test_v2_only_files_changed_and_related_docs_count_through_the_check(tmp_path: Path) -> None:
+    """V2 only files changed and related docs count through the check."""
+    make_tree(tmp_path, files_changed="- nothing", extra=f"\n## Implementation Notes\n{V2_1015}\n")
+    assert _reverse(tmp_path, ["docs/mechanics/content_usage_matrix.md"]).state == pcc.FLAG
+    make_tree(tmp_path, tid="TCK-C", files_changed=V2_1015)
+    assert _reverse(tmp_path, ["docs/mechanics/content_usage_matrix.md"]).state == pcc.PASS
+
+
 def test_forward_a_valid_disposition_closure_is_na_and_an_invalid_one_flags(tmp_path: Path) -> None:
     """Forward a valid disposition closure is na and an invalid one flags."""
     make_tree(tmp_path, artifacts=False, extra=DISPOSITION)

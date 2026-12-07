@@ -62,3 +62,12 @@ Resolved by the planner's review (planner_plan_review_df0024a1e.md): D1 tools/**
 
 ## 7. Revert path
 Revert the PR; the check returns to the noisier line.
+
+
+### Rule (c) amended: grammar v2 (written 2026-12-07, after the lead's condition (1); #1045 7476557240)
+Rule (c) v1 above was fixed from #1057 alone. The AC2 rerun at kit ec88c2649 left #1015, #1052, #1026, #995 and #1020 flagged on folded shapes it does not cover. The planner collected the corpus first (`/mnt/data2/tmp-u24/close_check_docs/folded_corpus.md`, sha256 60319ab1a050835697143ed0ea43ed5c40c7cb09ce18b40245ac924b1680da7f) and posted grammar v2 before any code. No replay output shaped it. v1 (`folded_docs`) is unchanged; v2 is the new `docs_context_docs`, unioned in `_declared_docs`, in `## Files Changed` and `## Related Docs` only. Rules, as posted:
+1. v1 stays.
+2. A `docs:` / `docs/:` token opens a docs context (line start or mid-line), running to the next `. <word>:` or the line end; a context item `<dir>/<name>.<ext>` declares `docs/<dir>/<name>.<ext>`.
+3. Directory carry: a full `docs/<dir>/<name>.<ext>` token anywhere, or a context item with a directory, sets the directory; a following bare `<name>.<ext>` in the same group (`;` ends it) declares under it. A bare name with no directory declares nothing.
+4. Balanced `( ... )` notes and `§...` marks are removed, then items split on `,`, `;` and ` and `. List markers and `**label:**` are ignored.
+5. Stopping rule: names without an extension, shorthand (`ch04`, `mechanics/03 and 04`), counts (`four files in plans/architecture`) and `.json` alone declare nothing. Known gap: authors should write paths. #1022 stays flagged (rule (b), approved D2).

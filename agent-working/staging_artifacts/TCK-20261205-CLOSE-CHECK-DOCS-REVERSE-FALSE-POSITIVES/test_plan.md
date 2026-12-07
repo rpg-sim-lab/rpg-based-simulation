@@ -24,3 +24,7 @@ All in `tests/tools/test_post_close_check.py` using the file's existing temp-tre
 Mutants at implement (killed, listed in the ticket): drop rule (a) subtraction; drop the same-section restriction in (c); drop the "changed in this PR" restriction in (b); drop the disposition branch.
 
 Host: no pytest until rpg-planner's GO; each run single-file or listed files, `-n 1`, busy_gate v4 first. Before any S10: `git grep -l post_close_check -- tests` and run every hit. The replay (AC2) needs its own S9 and a host GO, on an evidence branch kit.
+
+
+## Grammar v2 tests (written 2026-12-07; #1045 7476557240)
+Positives use the real corpus lines: #1015 (docs context mid-line, stops at `. tests:`), #1052 (three lines, 8 named paths), #1026 (every path with an extension; no parity_ledger names, no plans/architecture, no `.json`), #995 (named paths, not `mechanics/03 and 04` or the parity_ledger names), #1057 (v1 unchanged). #1020's line declares nothing. Negatives: bare name without a directory; extensionless names; a parenthesised note's contents; a context ends at `. tests:`; a group ends at `;`; prose with no docs token; the same text under another section declares nothing through `_reverse`. Mutants M14-M24 (rules 2-5, wiring and section scope) in the S9 run; each counts as killed only if its failing set grows over the unmutated baseline.

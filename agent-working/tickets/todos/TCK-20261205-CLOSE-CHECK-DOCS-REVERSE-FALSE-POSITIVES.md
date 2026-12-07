@@ -81,6 +81,8 @@ Revert the PR; the check returns to the noisier line.
 
 ## Implementation Notes
 
+Grammar v2 for rule (c) (2026-12-07): the replay rerun showed rule (c) v1 (fixed from #1057 alone) missing other folded shapes. The corpus (sha256 60319ab1...) and rules 1-5 were posted on #1045 as 7476557240 before any code; `docs_context_docs` implements them, v1 `folded_docs` unchanged, and no replay output shaped it. Known gaps stay: names with no extension, shorthand and counts declare nothing, so #1020 stays flagged; #1022 stays flagged by rule (b).
+
 ## Test Summary
 
 ## Files Changed

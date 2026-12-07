@@ -338,12 +338,70 @@ def folded_docs(section_text: str) -> set[str]:
     return declared
 
 
+_CTX_OPEN = re.compile(r"(?<![A-Za-z0-9_./-])docs/?:")
+_CTX_END = re.compile(r"\.\s+[A-Za-z]+:")
+_V2_EXT = r"\.(?:md|yaml|yml|json|html)"
+_V2_FULL = re.compile(r"docs/[A-Za-z0-9_./-]+/[A-Za-z0-9_.-]+" + _V2_EXT + r"(?![A-Za-z0-9_])")
+_V2_BARE = re.compile(r"^[A-Za-z0-9_.-]+" + _V2_EXT + "$")
+_V2_REL = re.compile(r"^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+" + _V2_EXT + "$")
+_V2_SPLIT = re.compile(r"\s+and\s+|,")
+
+
+def _v2_clean(text: str) -> str:
+    """Rule 4 cleaning: balanced `( ... )` notes (innermost first) and `§...` marks are removed."""
+    prev = None
+    while prev != text:
+        prev, text = text, re.sub(r"\([^()]*\)", "", text)
+    return re.sub(r"§[A-Za-z0-9_.]*", "", text)
+
+
+def _v2_segment(segment: str, in_context: bool, out: set[str]) -> None:
+    """One stretch of a line: groups end at `;`; a directory item sets the directory a bare name then inherits."""
+    for group in _v2_clean(segment).split(";"):
+        directory = ""
+        for raw in _V2_SPLIT.split(group):
+            item = re.sub(r"\*\*[^*]*\*\*", "", raw)
+            item = re.sub(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?", "", item).strip().strip("`").strip().rstrip(".").strip("`")
+            full = _V2_FULL.search(item)
+            if full:
+                out.add(full.group(0))
+                directory = full.group(0).rsplit("/", 1)[0]
+            elif in_context and _V2_REL.match(item):
+                out.add("docs/" + item)
+                directory = "docs/" + item.rsplit("/", 1)[0]
+            elif directory and _V2_BARE.match(item):
+                out.add(directory + "/" + item)
+
+
+def docs_context_docs(section_text: str) -> set[str]:
+    """Folded docs, grammar v2 (rules 2-5, #1045 7476557240); rule 1 is `folded_docs`, unchanged.
+
+    A `docs:` / `docs/:` token opens a docs context that runs to the next `. <word>:` or the line end; inside it
+    `<dir>/<name>.<ext>` declares `docs/<dir>/<name>.<ext>`. In or out of a context a full `docs/<dir>/<name>.<ext>`
+    sets the directory, and a bare `<name>.<ext>` after it in the same `;` group declares under it. Balanced
+    parentheses and `§` marks are dropped first. No extension, shorthand or count declares anything.
+    """
+    out: set[str] = set()
+    for line in section_text.splitlines():
+        pos = 0
+        for opener in _CTX_OPEN.finditer(line):
+            if opener.start() < pos:
+                continue
+            _v2_segment(line[pos:opener.start()], False, out)
+            end = _CTX_END.search(line, opener.end())
+            stop = end.start() + 1 if end else len(line)
+            _v2_segment(line[opener.end():stop], True, out)
+            pos = stop
+        _v2_segment(line[pos:], False, out)
+    return out
+
+
 def _declared_docs(text: str) -> set[str]:
-    """The docs a ticket declares: its Files Changed and Related Docs sections only, plain and folded."""
+    """The docs a ticket declares: its Files Changed and Related Docs sections only, plain and folded (v1 and v2)."""
     declared: set[str] = set()
     for heading in ("Files Changed", "Related Docs"):
         section = dcs._extract_section_text(text, heading)
-        declared |= dcs._prose_docs_paths(section) | folded_docs(section)
+        declared |= dcs._prose_docs_paths(section) | folded_docs(section) | docs_context_docs(section)
     return declared
 
 
