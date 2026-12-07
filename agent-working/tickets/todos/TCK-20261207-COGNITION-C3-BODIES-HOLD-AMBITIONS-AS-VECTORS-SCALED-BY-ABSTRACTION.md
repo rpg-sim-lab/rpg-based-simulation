@@ -1,0 +1,91 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261207-COGNITION-C3-BODIES-HOLD-AMBITIONS-AS-VECTORS-SCALED-BY-ABSTRACTION
+phase: open
+date: 2026-12-07
+tags: []
+---
+
+# TCK-20261207-COGNITION-C3-BODIES-HOLD-AMBITIONS-AS-VECTORS-SCALED-BY-ABSTRACTION
+
+## Title
+Cognition C3: bodies hold up to four ambitions as vectors over drive axes, with abstraction scaled by an intelligence property
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Request Summary
+Slice C3 (design §2, §15.1). Owner Q1.1 (abstraction scales with intelligence), Q1.2 (vectors) and the 12 types (7472081222) were answered.
+
+Authority: owner placement and design answers on #1045: 7471392508 (cognition after M1, the designer drafts), 7471998475, 7472032053 and 7472081222. Design: docs/plans/systemic_world/cognition_milestone_design.md (v7, sha256 f850b94b...cca6b). Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202. Filed by rpg-planner on 2026-12-07. **Not dispatched until M1 ends**, except where rpg-planner pulls a C0 defect forward.
+
+## Scope
+1. The Ambition model, catalogue and drive-axis mapping in data, including the new drive keys strength, mastery and standing (lead direction).
+2. The eligibility rule: min_band or kind-natural; hunt requires meat; kin requires reproduction or a group.
+3. Draws on the AMBITION_DRAW block.
+4. This replaces C2's stub A.
+5. The flag ENABLE_COG_AMBITIONS.
+
+## Out of Scope
+- Telling (C4), the revision table (C5a).
+
+## Acceptance Criteria
+- Measures M1 (ambition share), M4, M5, M10 and M11 are read against the baseline.
+- The low-abstraction kinds hold only concrete ambitions, with a test.
+- No kind name appears in code.
+
+## Related Tickets
+- TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
+- TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP
+
+## Related Docs
+- docs/plans/systemic_world/cognition_milestone_design.md
+- docs/plans/systemic_world/roadmap.md §12.3
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- /mnt/data2/rpg-measure/cognition_part_a/spec_review_cognition_design_v4.md
+- /mnt/data2/rpg-measure/cognition_part_a/architecture_review_cognition_design_v5.md
+
+## Related Code Areas
+- src/core/strategic.py, data/content/living/drive_profiles.yaml, cognition_profiles.yaml
+
+## Assumptions / Open Questions
+- Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
+- Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
+- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
+- Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
+- Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
+
+## Durable state, lifecycle and clocks
+Ambition records (design §12).
+
+## Problem
+Creatures have no lasting goal.
+
+## Approach
+Vector ambitions behind a flag.
+
+## Revert Path
+Flag off.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

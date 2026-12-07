@@ -37,6 +37,8 @@ Evidence (rpg-designer, drafts/rpg-designer-k2fix-frontier-view.md, sha256 00209
 - With the K2 fix (282b25981), the same measure is 30 (run 1, k2fix_ownjob_out). The most likely reading is that the same never-slept cohort is larger on a diverged trajectory. That's an inference: the fix arm's windows were lost to the v3 kit's serialization crash.
 - Also unread: what subjects refused by the K2 fix's (A) WAY_CLOSED (an unpayable inn bed) do in the next 200 t. That's own-job A(ii), which never produced fix-arm data.
 
+NEW EVIDENCE (rpg-planner, 2026-12-07, cognition part A5; plan #1045 7471420001, OK'd by the lead at 7471427457): lead-planner-u24's three-view review of frontier_living_world s42, 5000 t, on main 27ebb86b8 (brief #1045 7471390157 §2) found merchants #12 and #19 never slept in 5000 ticks. #12 also sat at hunger 100 for more than 2000 ticks (a stuck regroup). The prototype ledger is /mnt/data2/rpg-measure/lead-u24/entity_lives/ledger_merchant_12.html. The next step is a read with the standing three-view tool, TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY, under its own S9, on lane C; then rpg-designer reads the cause. Cross-links: TCK-20261202-NO-BODY-EVER-HOLDS-A-REST-OR-SLEEP-TASK-IN-THE-GATE-WORLDS, TCK-20261103-A-CREATURE-WITH-BOTH-NEEDS-PRESSING-NEITHER-SLEEPS-NOR-FEEDS-ENOUGH.
+
 ## Scope
 - Find why a cohort that keeps_coin has gold 0 and never chooses sleep for about 2,000 t: which project holds them, and whether fatigue ever wins scoring for them.
 - Read the K2 fix's WAY_CLOSED follow-ups (A(ii)) with a serialization-fixed own-job kit, if still needed after the cognition rework.
