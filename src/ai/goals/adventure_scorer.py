@@ -109,6 +109,7 @@ class AdventureGoalScorer(GoalScorer):
         from src.systems.strategic_systems.intelligence import _GOAL_UTILITY_SCORE_MAX
         from src.domains.adventure.generator import AdventureRouteGenerator
         from src.domains.adventure.service import AdventureDecisionService
+        from src.engine.known_places import known_nodes_view
         from src.world.providers.resources import ResourceOpportunityProvider
         from src.world.providers.services import ServiceOpportunityProvider
 
@@ -166,7 +167,7 @@ class AdventureGoalScorer(GoalScorer):
             entity,
             candidates,
             tick=state.tick,
-            resource_nodes=state.resource_nodes,
+            resource_nodes=known_nodes_view(state, entity),  # M1 item 4 S2a: the nodes this subject knows, never the world's map
             faction_directives=None,
             factions=state.factions,
             culture_state=culture_state,

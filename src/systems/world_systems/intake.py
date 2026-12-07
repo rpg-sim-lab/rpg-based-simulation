@@ -55,15 +55,19 @@ class ConcernIntakeSystem:
         # 3. Opportunity: Resource Nodes (Salience based on hunger/needs)
         # (This is often handled by goals, but can be a 'concern' if we are starving)
         if entity.biological.hunger > 60.0:
-            for node_id, node in state.resource_nodes.items():
-                dist = abs(node.position[0] - entity.navigation.position[0]) + abs(node.position[1] - entity.navigation.position[1])
-                if dist <= 5.0 and node.remaining_charges > 0:
-                     concerns.append(ConcernState(
-                         id=f"opp_food_{node_id}",
-                         kind="opportunity",
-                         source=str(node_id),
-                         urgency=entity.biological.hunger / 100.0,
-                         created_tick=state.tick
-                     ))
+            # M1 item 4 S2a: the opportunity is a node THIS subject knows within 5 tiles and last saw showing food (never the whole-map scan); its charges are read on arrival.
+            for place in sorted(entity.cognition.memory.spatial.known_places.values(), key=lambda p: (len(p.place_id), p.place_id)):
+                if not place.place_id.startswith("node:") or not place.seen_state.food_visible:
+                    continue
+                dist = abs(place.position[0] - entity.navigation.position[0]) + abs(place.position[1] - entity.navigation.position[1])
+                if dist <= 5.0:
+                    node_id = int(place.place_id.split(":", 1)[1])
+                    concerns.append(ConcernState(
+                        id=f"opp_food_{node_id}",
+                        kind="opportunity",
+                        source=str(node_id),
+                        urgency=entity.biological.hunger / 100.0,
+                        created_tick=state.tick
+                    ))
 
         return concerns

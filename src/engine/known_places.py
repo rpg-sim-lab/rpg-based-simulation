@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, replace
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.content.home_range import keeps_a_home
 from src.content.perception_settings import PerceptionSettings, perception_settings
@@ -302,6 +302,65 @@ def with_starting_knowledge(state: Any, entity_ids: Optional[Iterable[int]] = No
             continue
         entities[eid] = with_known_places(e, starting_places(state, e, settings), settings.known_places_per_kind)
     return replace(state, entities=entities)
+
+
+def _usable_node(state: Any, subject: Any, place: KnownPlace) -> bool:
+    """A node place the subject can use as food: food shows at it as last seen, and its yield (a static property of the node, read by id: a node never moves or changes its item) is in the subject's diet."""
+    if not place.seen_state.food_visible:
+        return False
+    node = state.resource_nodes.get(int(place.place_id.split(":", 1)[1]))
+    return node is not None and can_eat_item(subject, node.yields_item)
+
+
+def _usable_building(subject: Any, place: KnownPlace) -> bool:
+    """A paid food building the subject can use, by properties only: it shows food and serves EAT as last seen, is open, and the subject keeps coin and its diet takes a prepared meal."""
+    sign = place.seen_state
+    return bool(sign.open and sign.food_visible and "EAT" in sign.serves and keeps_coin(subject) and can_use_inn_meal(subject))
+
+
+_PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:"}  # the carcass reader lands with the carcass family (3a-ii)
+
+
+def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[Tuple[float, float]] = None, accept: Optional[Callable[[KnownPlace], bool]] = None, food_only: bool = True) -> Optional[KnownPlace]:
+    """The nearest place of ``place_class`` (``CLASS_BUILDING`` or ``CLASS_NODE``) the SUBJECT remembers AND can use (M1 item 4 S2a, KNOW-05): the reader every food site moves to. Reads only the subject's own
+    ``SpatialMemory.known_places``; the one thing it reads from the world is a node's static ``yields_item`` (its diet test). Usability is a filter here, never a key. Nearest by Manhattan distance
+    from ``origin`` (default the subject's position), ties by ``place_id``. ``food_only=False`` is the gatherer's reading (a node of any item, food or not: the caller's ``accept`` carries its own gate, e.g. the diet test on a food yield); depletion is learnable only for food (``food_visible``), so a non-food node is
+    checked live on arrival. ``accept`` is the caller's own extra test on a candidate (for example its leash range); a place it refuses is skipped, never the nearest-then-fail. Read-only, no RNG;
+    ``None`` when the subject knows no such place."""
+    prefix = _PLACE_ID_PREFIX[place_class]
+    ox, oy = origin if origin is not None else subject.navigation.position
+    best: Optional[KnownPlace] = None
+    best_key: Optional[Tuple[float, str]] = None
+    for place in subject.cognition.memory.spatial.known_places.values():
+        if not place.place_id.startswith(prefix):
+            continue
+        if place_class == CLASS_NODE and food_only and not _usable_node(state, subject, place):
+            continue
+        if place_class == CLASS_BUILDING and not _usable_building(subject, place):
+            continue
+        if accept is not None and not accept(place):
+            continue
+        key = (abs(place.position[0] - ox) + abs(place.position[1] - oy), place.place_id)
+        if best_key is None or key < best_key:
+            best, best_key = place, key
+    return best
+
+
+def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:
+    """The nodes THIS subject knows, as the node records a scorer reads (the adventure decision, ``adventure_scorer``): keyed by node id, only the remembered ones, never the world's map. The static
+    properties (kind, item, position) are the node's own; the live count is NOT passed: a node whose last-seen sign shows no food reads as empty (0 charges), every other as full (``max_charges``), because
+    only whether food shows is remembered. DISCLOSED (S2a): where no fraction is recorded the depletion factor is 1.0, so an unseen depletion no longer lowers a gather score."""
+    view: Dict[int, Any] = {}
+    for place in subject.cognition.memory.spatial.known_places.values():
+        if not place.place_id.startswith("node:"):
+            continue
+        node = state.resource_nodes.get(int(place.place_id.split(":", 1)[1]))
+        if node is None:
+            continue
+        shows_food = place.seen_state.food_visible
+        charges = node.max_charges if (shows_food or food_class(node.yields_item) is None) else 0
+        view[node.id] = replace(node, remaining_charges=charges, cooldown_remaining=0)
+    return view
 
 
 class KnownPlacesPhase:

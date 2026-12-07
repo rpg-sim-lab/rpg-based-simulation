@@ -1,0 +1,70 @@
+"""The known-places reader (M1 item 4 S2a; KNOW-05; TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): ``known_place_of`` picks the nearest place the SUBJECT remembers and can use,
+and a body that remembers none gets ``None`` whatever the true map holds. Usability is a filter at the reader, by properties only."""
+import dataclasses
+
+import src.core.registries  # noqa: F401  (seeds the item registry from content)
+from src.core.cognition import KnownPlace, PlaceSign
+from src.engine.known_places import CLASS_BUILDING, CLASS_NODE, known_place_of, with_known_places
+from tests.unit.engine.test_known_places_writer import _body, _building, _node, _state
+
+
+def _knows(entity, *places):
+    return with_known_places(entity, places, 8)
+
+
+def _node_place(node, food=True):
+    return KnownPlace(f"node:{node.id}", node.kind, node.position, 1, PlaceSign(food_visible=food))
+
+
+def _inn_place(b, **sign):
+    sign = {"open": True, "serves": ("EAT",), "food_visible": True, **sign}
+    return KnownPlace(f"building:{b.id}", b.kind, b.position, 1, PlaceSign(**sign))
+
+
+def test_a_body_that_knows_no_node_gets_none_though_one_stands_beside_it():
+    grass = _node(7, "grass_cover", 6)
+    body = _body(10, "small_plant_eater", 5, 5)
+    assert known_place_of(_state([body], nodes=[grass]), body, CLASS_NODE) is None
+
+
+def test_the_nearest_known_usable_node_wins_and_a_nearer_unknown_one_does_not_count():
+    near, far, unknown = _node(1, "grass_cover", 7), _node(2, "grass_cover", 12), _node(3, "grass_cover", 6)
+    body = _knows(_body(10, "small_plant_eater", 5, 5), _node_place(far), _node_place(near))
+    got = known_place_of(_state([body], nodes=[near, far, unknown]), body, CLASS_NODE)
+    assert got is not None and got.place_id == "node:1"
+
+
+def test_a_node_outside_the_diet_or_showing_no_food_is_skipped():
+    meat, grass = _node(1, "raw_meat", 6), _node(2, "grass_cover", 9)
+    herbivore = _knows(_body(10, "small_plant_eater", 5, 5), _node_place(meat), _node_place(grass))
+    assert known_place_of(_state([herbivore], nodes=[meat, grass]), herbivore, CLASS_NODE).place_id == "node:2"
+    empty = _knows(_body(11, "small_plant_eater", 5, 5), _node_place(grass, food=False))
+    assert known_place_of(_state([empty], nodes=[grass]), empty, CLASS_NODE) is None
+
+
+def test_ties_break_by_place_id_not_insertion_order():
+    a, b = _node(2, "grass_cover", 7), _node(1, "grass_cover", 3)
+    body = _knows(_body(10, "small_plant_eater", 5, 5), _node_place(a), _node_place(b))
+    assert known_place_of(_state([body], nodes=[a, b]), body, CLASS_NODE).place_id == "node:1"
+
+
+def test_a_paid_food_building_needs_a_coin_keeper_and_a_sign_that_shows_food_and_is_open():
+    inn = _building(1, "inn", 7, 5)
+    coin = _knows(_body(10, "human", 5, 5), _inn_place(inn))
+    assert known_place_of(_state([coin], buildings=[inn]), coin, CLASS_BUILDING).place_id == "building:1"
+    grazer = _knows(_body(11, "small_plant_eater", 5, 5), _inn_place(inn))
+    assert known_place_of(_state([grazer], buildings=[inn]), grazer, CLASS_BUILDING) is None
+    for closed in ({"open": False}, {"food_visible": False}, {"serves": ()}):
+        body = _knows(_body(12, "human", 5, 5), _inn_place(inn, **closed))
+        assert known_place_of(_state([body], buildings=[inn]), body, CLASS_BUILDING) is None
+
+
+def test_the_reader_is_read_only_and_draws_no_random_number(monkeypatch):
+    import random
+    monkeypatch.setattr(random, "random", lambda: (_ for _ in ()).throw(AssertionError("RNG drawn")))
+    grass = _node(1, "grass_cover", 7)
+    body = _knows(_body(10, "small_plant_eater", 5, 5), _node_place(grass))
+    state = _state([body], nodes=[grass])
+    before = dataclasses.replace(body)
+    known_place_of(state, body, CLASS_NODE)
+    assert body == before

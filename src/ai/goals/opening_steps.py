@@ -31,6 +31,7 @@ from src.core.state import (
 from src.core.strategic import SEEK_WORK_TARGET_ID
 from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
+from src.engine.known_places import CLASS_NODE, known_place_of
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.serves import keeps_coin
@@ -62,19 +63,11 @@ def _has_room_for(entity: EntityState, item_id: str) -> bool:
 
 
 def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
-    px, py = entity.navigation.position
-    best: Optional[ResourceNodeState] = None
-    best_distance = 0.0
-    for node in state.resource_nodes.values():  # insertion order of the node dict is deterministic; ties keep the first
-        if node.remaining_charges <= 0 or node.cooldown_remaining > 0 or food_hunger_recovery(node.yields_item) <= 0.0:
-            continue
-        if not LeashService.way_in_range(entity, node.position):
-            continue  # a range-bound subject forages inside its range only
-        if not can_eat_item(entity, node.yields_item):
-            continue  # decision 44: the diet gate; a meat-only body does not forage berries
-        distance = abs(node.position[0] - px) + abs(node.position[1] - py)
-        if best is None or distance < best_distance:
-            best, best_distance = node, distance
+    """The nearest food node THE SUBJECT KNOWS (M1 item 4 S2a: ``known_place_of``, never the true map): it shows food as last seen, its yield recovers hunger, it lies inside the subject's range (a range-bound
+    subject forages inside its range only) and its yield is in its diet (decision 44: a meat-only body does not forage berries; the diet test is the reader's usability filter). A body that knows none
+    has no forage step: it finds food by walking and perceiving, never by a walk to a place it has not seen."""
+    known = known_place_of(state, entity, CLASS_NODE, accept=lambda p: LeashService.way_in_range(entity, p.position) and food_hunger_recovery(state.resource_nodes[int(p.place_id.split(":", 1)[1])].yields_item) > 0.0)
+    best = state.resource_nodes[int(known.place_id.split(":", 1)[1])] if known is not None else None
     if best is None:
         return OpeningStep(OpeningStepKind.FORAGE, False, "no food node with charges left")
     if not _has_room_for(entity, best.yields_item):

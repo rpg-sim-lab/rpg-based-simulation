@@ -3,6 +3,7 @@ from typing import Tuple
 from src.core.calendar import is_night
 from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess
 from src.ai.goals.opening_steps import first_open_step
+from src.engine.known_places import CLASS_NODE, known_place_of
 from src.core.items import food_hunger_recovery
 from src.engine.appraisal import can_eat_item
 from src.engine.service_admission import admits, admits_at
@@ -40,8 +41,9 @@ class HarvestScorer(GoalScorer):
                 except Exception:
                     pass
 
-        from src.engine.spatial_query import SpatialQueryService
-        best_node = SpatialQueryService.nearest_resource_node(state, entity.navigation.position)
+        # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate the diet (decision 44, below).
+        known = known_place_of(state, entity, CLASS_NODE, food_only=False)
+        best_node = state.resource_nodes.get(int(known.place_id.split(":", 1)[1])) if known is not None else None
         if best_node and not _may_gather(entity, best_node.yields_item):
             return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)  # decision 44: a diet that cannot eat the food does not gather it
         if best_node:
