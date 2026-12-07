@@ -44,6 +44,7 @@ class Body:
     goals: List[Tuple[int, str]] = field(default_factory=list)  # (tick, held project kind or NO_GOAL)
     moves: List[Tuple[int, str]] = field(default_factory=list)  # (tick, movement purpose)
     projects: Dict[str, str] = field(default_factory=dict)  # project id -> kind
+    current_ids: Set[str] = field(default_factory=set)  # ids that were ever the current project
     target: Any = None
     death: Optional[int] = None
 
@@ -79,6 +80,7 @@ def _read_update(body: Body, t: int, u: Dict[str, Any]) -> None:
     pid = strat.get("current_project_id_set")
     if pid is not None:
         body.goals.append((t, NO_GOAL if pid == "" else body.projects.get(str(pid), UNKNOWN_KIND)))
+        body.current_ids.add(str(pid))
     nav = u.get("navigation") or {}
     target, purpose = nav.get("target_set"), nav.get("target_purpose_set")
     if target is not None:
@@ -189,6 +191,18 @@ def state_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def project_use(bodies: Dict[int, Body]) -> Dict[str, Dict[str, Any]]:
+    """Per kind: project ids written in the replay, and how many of them were ever their body's current project."""
+    created: Counter = Counter()
+    used: Counter = Counter()
+    for b in bodies.values():
+        for pid, kind in b.projects.items():
+            created[kind] += 1
+            used[kind] += pid in b.current_ids
+    return {k: {"created": n, "ever_current": used[k], "never_current_share": round(1 - used[k] / n, 4)}
+            for k, n in sorted(created.items(), key=lambda kv: (-kv[1], kv[0]))}
+
+
 def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     classes = classes if classes is not None else load_classes()
     party = load_party_follow()
@@ -235,6 +249,7 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
         "movement_purpose_share": {k: share(n) for k, n in sorted(move.items(), key=lambda kv: (-kv[1], kv[0]))},
         "kinds_without_project_key": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and f"project:{k}" not in classes),
         "party_follow_share": {k: share(n) for k, n in sorted(ticks.items()) if _is_party_follow(k, classes, party)},
+        "project_use": project_use(bodies),
         "unclassified_kinds": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and classify(k, classes, party) == UNCLASSIFIED),
         "distinct_goal_kinds_per_body": {str(k): v for k, v in sorted(distinct.items())},
         "bodies_with_one_goal_kind": distinct.get(1, 0),
@@ -269,6 +284,10 @@ def render_md(m: Dict[str, Any], label: str) -> str:
         lines += ["", "Unclassified goal kinds: " + ", ".join(m["unclassified_kinds"])]
     if m["kinds_without_project_key"]:
         lines += ["", "Held projects carry kind strings that are not ProjectKind values (no project: key in the classes table): " + ", ".join(m["kinds_without_project_key"]) + "."]
+    lines += ["", "## Projects created by kind vs ever held as current", "",
+              "A project id written for a body, and whether it was ever that body's current project.", "",
+              "| kind | created | ever current | never current |", "|---|---|---|---|"]
+    lines += [f"| {k} | {v['created']} | {v['ever_current']} | {pct(v['never_current_share'])} |" for k, v in m["project_use"].items()]
     lines += ["", "## Movement purpose share (not goal time)", "",
               "The project kind recorded with a body's movement target. The cognition brief section 2 numbers measured this, not goal time.", "",
               "| purpose | share |", "|---|---|"]

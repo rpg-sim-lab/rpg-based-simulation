@@ -207,3 +207,30 @@ def test_an_objective_kind_held_as_a_project_is_social_party_follow(tmp_path):  
     assert "| social: party follow (part of the row above) | 50.0% | investigate |" in md
     for cls in set(classes.values()):
         assert f"| {cls} | " in md
+
+
+def test_projects_created_versus_ever_current_matches_an_independent_read():
+    created: dict = {}
+    current: set = set()
+    for r in _records():
+        for sid, u in r["payload"]["update"]["entity_updates"].items():
+            strat = u.get("strategic") or {}
+            for p in strat.get("projects_add_or_update") or []:
+                created[(sid, p["id"])] = p["kind"]
+            if strat.get("current_project_id_set"):
+                current.add((sid, strat["current_project_id_set"]))
+    assert created  # the real chunk does write projects
+    got = cm.compute(FIX)["project_use"]
+    assert {k: v["created"] for k, v in got.items()} == Counter(created.values())
+    for kind, row in got.items():
+        used = sum(1 for key, k in created.items() if k == kind and key in current)
+        assert row["ever_current"] == used and row["never_current_share"] == round(1 - used / row["created"], 4)
+
+
+def test_a_project_that_is_never_current_shows_as_such(tmp_path):  # SYNTHETIC
+    quest = {"strategic": {"projects_add_or_update": [{"id": "q1", "kind": "quest"}], "current_project_id_set": None}}
+    d = _synthetic(tmp_path, [(0, {"1": _holds("guild")}), (5, {"1": quest}), (9, {"1": quest})])
+    m = cm.compute(d)
+    assert m["project_use"]["quest"] == {"created": 1, "ever_current": 0, "never_current_share": 1.0}
+    assert m["project_use"]["guild"] == {"created": 1, "ever_current": 1, "never_current_share": 0.0}
+    assert "| quest | 1 | 0 | 100.0% |" in cm.render_md(m, "x")
