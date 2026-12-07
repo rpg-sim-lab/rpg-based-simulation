@@ -186,8 +186,15 @@ def test_the_corpus_tests_use_the_shared_tolerance_and_the_fixture_anchors():
     import ast
 
     corpus = (REPO / "tests" / "unit" / "worldassembly" / "test_corpus_diversity.py").read_text(encoding="utf-8")
-    assert corpus.count('"abs_floor": 0.05}') == 2 and "FIXTURE_PATH.read_text" in corpus  # the two returns of _anchor
-    assert all("abs_floor=" not in line.split("#")[0] or "abs_floor=target" in line or "abs_floor=anchor" in line for line in corpus.splitlines() if "abs_floor=" in line and "def " not in line)
+    tree = ast.parse(corpus)
+    anchor_fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_anchor")
+    assert ast.get_source_segment(corpus, anchor_fn).count('"abs_floor": 0.05}') == 2 and "FIXTURE_PATH.read_text" in ast.get_source_segment(corpus, anchor_fn)  # the two returns of _anchor
+    floors = [
+        ast.get_source_segment(corpus, kw.value)
+        for call in ast.walk(tree) if isinstance(call, ast.Call) and getattr(call.func, "id", None) == "_within_score_tolerance"
+        for kw in call.keywords if kw.arg == "abs_floor"
+    ]
+    assert floors and set(floors) <= {'target["abs_floor"]', 'anchor["abs_floor"]'}, floors  # no call passes its own floor
     regression = ast.parse((REPO / "tests" / "simulation_quality" / "test_grade_regression.py").read_text(encoding="utf-8"))
     constants = {t.targets[0].id: ast.literal_eval(t.value) for t in regression.body if isinstance(t, ast.Assign) and isinstance(t.targets[0], ast.Name) and t.targets[0].id.startswith("SCORE_TOLERANCE")}
     assert constants["SCORE_TOLERANCE_ABS_FLOOR"] == summary.SCORE_ABS_FLOOR == 0.05 and constants["SCORE_TOLERANCE_REL_PCT"] == summary.SCORE_REL_PCT == 0.20
