@@ -57,10 +57,10 @@ Ruling for the escorts rows: rpg-planner, #1045 7453327418. testing-planner shap
 - Fixing an RPG determinism leak. If one is found it goes to rpg-planner.
 
 ## Acceptance Criteria
-- [ ] AC1: the determinism check result is recorded, with run ids and a pillar-by-pillar diff. If a leak is found, it is reported to rpg-planner with a ticket id.
+- [x] AC1: the determinism check result is recorded, with run ids and a pillar-by-pillar diff. If a leak is found, it is reported to rpg-planner with a ticket id. (Met 2026-12-07: MATCH, no leak; see Implementation Notes.)
 - [ ] AC2: a spread table for the 11 rows: every pillar, K perturbations, min/max/mean against the anchor and the current tolerance, under a sealed run with S9 ids.
 - [ ] AC3: the per-row proposal and its CI cost, sent to the owner through lead-planner-u24; the answer's comment id is recorded here.
-- [ ] AC4: the FLW s42 entry is on main under this ticket (escorts PR), or this ticket records why it is not.
+- [x] AC4: the FLW s42 entry is on main under this ticket (escorts PR), or this ticket records why it is not. (Met: #1076 merged bc84b796b; owner #1045 7457466703.)
 - [ ] AC5: before 2026-12-31, either the owner-approved test changes are dispatched as their own ticket, or the entry's re-date is asked for.
 
 ## Related Tickets
@@ -102,6 +102,34 @@ Rule out a determinism leak, measure the spread under small perturbations, then 
 Doc and ticket only until AC3. A later test change is reverted on its own.
 
 ## Implementation Notes
+**AC1, determinism check (2026-12-07): MATCH, no leak.**
+- Approvals: S9 #1045 7468972101, amended 7468983742 (one busy_gate, `busy_gate.sh` b1b1bafc, before the single invocation). rpg-planner HOST GO 08:33. Owner delete scope 7468968297, exact ids, scratch tree only.
+- Tree: `git archive` of main db574c48b at /mnt/data2/rpg-measure/single-trial-determinism/tree-db574c48b.
+  - Manifest tree_manifest.sha256, sha256 9a101391f7a2…, 21385 files, equal to the blob count.
+  - Re-hash after the run: all 21385 files are byte-identical. The only additions are 514 `__pycache__/*.pyc` files written by the calibrate child processes. They are kept; there is no delete ask.
+- Command: `python -m tools.test_architecture.simq_audit_rows --fixture tests/simulation_quality/fixtures/grade_anchors.json --out .../out --workers 1 --key frontier_living_world_seed42_200t`. Each rep is its own `calibrate_simq --audit-mode` process.
+- Executed by testing-implementer. testing-planner read rows.jsonl.
+- Runs: rep 1 `frontier_living_world_42_200_2526273_ba68e48d` (16.1 s), rep 2 `frontier_living_world_42_200_2526997_f89a21ff` (14.9 s). Both rc 0, with audit_mode and signals_zeroed True on both. The run ids were filed on #1045 (7469012678) and the folders deleted by the tool.
+- Every cell is identical between the two reps:
+
+| pillar | grade | norm | raw | events |
+|---|---|---|---|---|
+| SOCIAL | S | 76.48 | 15296 | 4093 |
+| COMBAT | B | 0.32990 | 64 | 35 |
+| ECONOMY | A | 0.60914 | 120 | 20 |
+| PROGRESSION | S | 2.13131 | 422 | 30 |
+| INFORMATION | A | 1.64706 | 280 | 31 |
+| WORLD | B | 0.44 | 88 | 20 |
+| NARRATIVE | S | 2.47959 | 486 | 82 |
+| COGNITION | no-data | | 3 | 2 (min 3) |
+| AGENCY, FACTION | no-data | | 0 | 0 |
+
+  Overall: S 12.016713964947328.
+- Reading:
+  - The docstring's same-seed spread (16.98/21.31/17.56, 24.985/20.515/32.53) was measured on the throttled kernel without audit_mode, as the docstring itself says. That is pre-§11b behaviour, not a leak.
+  - The wording fix belongs to rpg-planner, who holds it until the AC2 plan: it goes in with any test change, or as a small ticket on rpg-planner's side.
+  - SOCIAL 76.48 on main equals the escorts-head value, so the FLW s42 red is deterministic and owned by #1076's entry.
+  - At about 15 s per 200t rep, AC2's perturbation spread is cheap.
 
 ## Test Summary
 
