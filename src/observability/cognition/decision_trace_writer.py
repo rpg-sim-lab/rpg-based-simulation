@@ -31,6 +31,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from src.domains.adventure.ranking import rank_candidates
 from src.observability.active_decision_trace import get_active_writer, set_active_writer  # noqa: F401  (re-export)
 from src.observability.config import ObservabilityConfig
 from src.observability.cognition.tick_index import DecisionTraceIndex
@@ -98,16 +99,11 @@ class DecisionTraceWriter:
 
         try:
             # The winner is what AdventureDecisionService.decide() picks: the best VALID option (no blockers), by
-            # (score, confidence, expected_benefit) descending (service.py, "Sort candidates to find the best selection"). Blocked options
+            # (score, confidence, expected_benefit) descending, through the shared rank_candidates (src/domains/adventure/ranking.py). Blocked options
             # are never the winner or a runner-up; they follow the valid ones, by score, flagged blocked. When every option is blocked
             # decide() falls back to DEFER_WITH_REASON, so no route is selected. (Before TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-
             # ITS-RUNNERS-UP the writer ranked all options by score alone, so a blocked option could be called the winner.)
-            valid_routes = [r for r in scored_routes if not getattr(r, "blockers", ())]
-            blocked_routes = [r for r in scored_routes if getattr(r, "blockers", ())]
-            valid_routes.sort(
-                key=lambda r: (r.score, getattr(r, "confidence", 0.0), getattr(r, "expected_benefit", 0.0)),
-                reverse=True,
-            )
+            valid_routes, blocked_routes = rank_candidates(scored_routes)  # the same function decide() calls
             blocked_routes.sort(key=lambda r: r.score, reverse=True)
             ordered_routes = valid_routes + blocked_routes
 

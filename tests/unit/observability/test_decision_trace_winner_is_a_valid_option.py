@@ -101,3 +101,75 @@ def test_routes_without_blocker_information_keep_the_old_order_and_selection():
     assert [r["route_kind"] for r in record["routes"]] == ["craft_upgrade", "gather_resource"]
     assert [r["selected"] for r in record["routes"]] == [True, False]
     assert all(r["blocked"] is False for r in record["routes"])
+
+
+# --- one rule, two callers: the traced winner equals what decide() selects --------------------------------------------------------------
+
+def _decide_selected(options):
+    """What AdventureDecisionService.decide() selects when the scorer leaves each option as it is."""
+    from unittest.mock import patch
+
+    from src.core.builder import V2EntityBuilder
+    from src.domains.adventure.scoring import AdventureRouteScorer
+    from src.domains.adventure.service import AdventureDecisionService
+
+    entity = V2EntityBuilder(1).kind("hero").location(0.0, 0.0).build()
+    with patch.object(AdventureRouteScorer, "score", side_effect=lambda ent, cand, **kwargs: cand):
+        return AdventureDecisionService.decide(entity, list(options), tick=4).selected
+
+
+_OPTION_SETS = {
+    "blocked_outscores_valid": [
+        _option(RouteFamily.RECOVER, 0.9, blockers=("no_inn",)),
+        _option(RouteFamily.GATHER_RESOURCE, 0.6),
+        _option(RouteFamily.CRAFT_UPGRADE, 0.5),
+    ],
+    "all_blocked": [
+        _option(RouteFamily.RECOVER, 0.9, blockers=("no_inn",)),
+        _option(RouteFamily.BUY_UPGRADE, 0.7, blockers=("no_gold",)),
+    ],
+    "tie_on_score_broken_by_confidence": [
+        _option(RouteFamily.GATHER_RESOURCE, 0.5, confidence=0.4),
+        _option(RouteFamily.CRAFT_UPGRADE, 0.5, confidence=0.9),
+    ],
+    "tie_on_score_and_confidence_broken_by_benefit": [
+        _option(RouteFamily.GATHER_RESOURCE, 0.5, confidence=0.7, expected_benefit=0.2),
+        _option(RouteFamily.CRAFT_UPGRADE, 0.5, confidence=0.7, expected_benefit=0.8),
+    ],
+    "full_tie_keeps_input_order": [
+        _option(RouteFamily.GATHER_RESOURCE, 0.5),
+        _option(RouteFamily.CRAFT_UPGRADE, 0.5),
+    ],
+    "single_valid": [_option(RouteFamily.TRAIN_SKILL, 0.3)],
+}
+
+
+@pytest.mark.parametrize("name", sorted(_OPTION_SETS))
+def test_traced_winner_equals_the_option_decide_selects(name):
+    options = _OPTION_SETS[name]
+    selected = _decide_selected(options)
+    record, _ = _trace(options)
+    traced = [r["route_kind"] for r in record["routes"] if r["selected"]]
+    if selected.family == RouteFamily.DEFER_WITH_REASON:
+        assert traced == [], "decide() defers, so no route may be marked selected"
+    else:
+        assert traced == [selected.family.value]
+
+
+def test_the_writer_and_decide_share_one_ranking_function():
+    from src.domains.adventure import ranking, service
+    from src.observability.cognition import decision_trace_writer
+
+    assert service.rank_candidates is ranking.rank_candidates
+    assert decision_trace_writer.rank_candidates is ranking.rank_candidates
+
+
+def test_rank_candidates_is_pure():
+    from src.domains.adventure.ranking import rank_candidates
+
+    options = [_option(RouteFamily.RECOVER, 0.9, blockers=("x",)), _option(RouteFamily.GATHER_RESOURCE, 0.2), _option(RouteFamily.CRAFT_UPGRADE, 0.4)]
+    before = list(options)
+    valid, blocked = rank_candidates(options)
+    assert options == before
+    assert [o.family for o in valid] == [RouteFamily.CRAFT_UPGRADE, RouteFamily.GATHER_RESOURCE]
+    assert [o.family for o in blocked] == [RouteFamily.RECOVER]

@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from src.domains.culture.model import CultureState
     from src.domains.fame.legend import LegendFact
     from src.domains.belief_institution.model import BeliefInstitution
+from src.domains.adventure.ranking import rank_candidates
 from src.domains.adventure.schema import (
     RouteFamily,
     AdventureRouteOption,
@@ -104,16 +105,9 @@ class AdventureDecisionService:
             )
             scored_candidates.append(scored)
 
-        # 2. Separate into valid and blocked/rejected lists
-        valid_candidates = [c for c in scored_candidates if not c.blockers]
-        blocked_candidates = [c for c in scored_candidates if c.blockers]
-
-        # 3. Sort candidates to find the best selection
-        # Criteria: Highest score, then highest confidence, then expected benefit
-        valid_candidates.sort(
-            key=lambda x: (x.score, x.confidence, x.expected_benefit),
-            reverse=True,
-        )
+        # 2 + 3. Separate into valid and blocked/rejected lists and sort the valid ones to find the best selection
+        # Criteria: Highest score, then highest confidence, then expected benefit (rank_candidates, shared with the decision trace writer)
+        valid_candidates, blocked_candidates = rank_candidates(scored_candidates)
 
         selected: Optional[AdventureRouteOption] = None
         rejected_list: List[RejectedRoute] = []
