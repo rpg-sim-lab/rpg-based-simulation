@@ -26,3 +26,6 @@ Tests (tests/tools/test_three_view_review.py), expected values read straight fro
 - an AST walk fails on any `src` import in the four modules.
 
 Scope before S10 (rpg-planner): all of tests/tools, mypy and the code-health gate on the new files, graphify update. Acceptance diff on the full replay (S9 and HOST GO).
+
+## Closed (written at close, 2026-12-07)
+The ticket is done; see its Completion Summary. This file stays as written during the work.

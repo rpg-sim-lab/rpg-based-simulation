@@ -28,3 +28,6 @@ Authority: owner answers #1045 7471392508 and 7471418804; plan OK'd by lead-plan
 
 ## Acceptance
 Render bodies 12, 20 and 30 of the FLW s42 equality base replay and diff against the lead's prototype pages, listing each difference with its cause; render 19 and 48 for the A5 reads without a diff.
+
+## Closed (written at close, 2026-12-07)
+The ticket is done; see its Completion Summary. This file stays as written during the work.

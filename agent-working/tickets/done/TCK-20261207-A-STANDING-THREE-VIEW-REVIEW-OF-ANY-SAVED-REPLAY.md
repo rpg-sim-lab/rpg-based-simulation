@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A standing three-view review (travel map, action timeline, decision ledger and goal-switch diagram) runs on any saved replay
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -88,9 +88,18 @@ Port, parameterise and test the prototype. Keep it read-only.
 Revert the commit; the tool is standalone.
 
 ## Implementation Notes
+- Four standard-library modules in tools/rpg_measure (replay_reader, run_survey, three_view_render, three_view_review); nothing is imported from src (an AST test enforces it). Optional --state adds regions, buildings and kinds; unknown kinds show as unknown, never guessed.
+- Fixture size: tests/tools/fixtures/replay_chunk_flw_s42/chunk_0000.json is 667,219 bytes, not the "under 300 KB" of S9 #1045 7471622720 item 1. The cut ran once and the one allowed re-run is unused. The records are byte copies of real ones, so they cannot be shrunk by hand. Deviation reported at #1045 7474579777; rpg-planner ruled keep (7472975353); the lead accepted it (7474594855, corrected by 7474597145).
+- The cut script is on evidence/three-view-kit at 5ae92a1a7 (not in this PR).
 
 ## Test Summary
+- tests/tools/test_three_view_review.py: 16 passed. Scope chain on head cdfc82a90: tests/architecture 262 passed; tests/tools 6769 passed, 29 skipped, 1 xfailed, 0 failed; mypy 0 new errors; code-health OK (report-only duplicates in files this branch does not touch).
+- Acceptance: the render of the FLW s42 replay matches the lead's prototypes (byte-identical polylines, equal ledger rows; every difference has a stated cause).
 
 ## Files Changed
+- tools/rpg_measure/{replay_reader,run_survey,three_view_render,three_view_review}.py, tools/rpg_measure/README.md
+- tests/tools/test_three_view_review.py and tests/tools/fixtures/replay_chunk_flw_s42/
+- this ticket and its stored artifacts
 
 ## Completion Summary
+Done 2026-12-07. A read-only tool renders the travel map, action timelines, decision ledger, goal-switch diagram and run survey for any saved replay. Standard library only; deterministic output.
