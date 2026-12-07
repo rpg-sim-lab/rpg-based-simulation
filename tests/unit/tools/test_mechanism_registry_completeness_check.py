@@ -328,7 +328,8 @@ def test_wider_scope_numbers_pinned():
     # 405 -> 407 on 2026-12-03 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, owner #1045 7373111350 (C), from the check's own output): +src/progression/combat_xp.py, +src/engine/pipeline_phases/fight_record.py (both bound under `evolution`); unbound_files stays 277
     # 407 -> 408 on 2026-12-03 (same ticket, owner #1045 7373276507): +src/core/fight.py (FightOpponent/FightRecord moved out of state.py, the src/core/pregnancy.py pattern; bound under `evolution`)
     # 408 -> 409 on 2026-12-07 (TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES, owner #1045 7468968297): +src/engine/known_places.py (the known-places writer)
-    assert wider["scope_files"] == 409
+    # 409 -> 410 on 2026-12-07 (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP, owner #1045 7485776470, from the check's own output): +src/core/active_goal_choice_trace.py (the goal-choice trace's run-scoped slot; constants and a set/get pair, no class)
+    assert wider["scope_files"] == 410
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -410,7 +411,8 @@ def test_wider_scope_numbers_pinned():
     # 272 -> 275 on 2026-11-26 (the same four moves, from the check's own output): spawn_errors.py, intent_result.py and profile_lookups.py are unbound (no mechanism owns them); rise_trigger.py is bound under `corpse_rising`
     # 275 -> 276 on 2026-11-27 (the same module, from the check's own output): a shared validator, bound to no mechanism
     # 276 -> 277 on 2026-12-02 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT; owner #1045 7335331972, ask m1close/slice0_unbound_pin_owner_ask.md 0b230bfe): +src/content/home_range.py, unbound until Item 6 stage R1 binds it
-    assert wider["unbound_files"] == 277
+    # 277 -> 278 on 2026-12-07 (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP, owner #1045 7485776470): +src/core/active_goal_choice_trace.py, a pure helper left unbound (option A)
+    assert wider["unbound_files"] == 278
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
