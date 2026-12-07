@@ -140,8 +140,11 @@ def test_closing_a_ticket_moves_the_rate_but_cannot_fail_ci(tmp_path):
     assert rate_before != rate_after  # the population change really does move the rate
 
     # The CLI's own reporting (main(), which computes this same rate against the real corpus)
-    # always exits 0 regardless of the measured value -- there is no branch left that can turn a
-    # population-driven rate change into a CI failure.
+    # exits 0 for any measured value -- there is no branch left that can turn a population-driven
+    # rate change into a CI failure. The one non-zero exit is NOT_RUN_EXIT (3), taken only when the
+    # registry itself cannot be built (registry_cache.RegistryUnavailable): that is "not run", never a
+    # measured value. This real-tree run builds the registry into the checkout's own
+    # <git-dir>/registry-cache (about 3.5 s cold, bounded to 2 files).
     result = subprocess.run(
         [sys.executable, str(_GATE_CHECKS_DIR / "premise_staleness_check.py")],
         cwd=str(_REPO_ROOT), capture_output=True, text=True,

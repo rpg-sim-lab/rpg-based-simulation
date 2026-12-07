@@ -40,6 +40,11 @@ independently:**
 Mirrors the batch's own `check_*()` shape where it applies: `List[dict]` (`{"status":
 "PASS"|"FAIL", "evidence": "..."}`), `MARKER:` + `json.dumps(result)` stdout contract in
 `__main__`.
+
+**Exit codes (TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS).** 0 for any completed run, whatever the measured
+rate or the number of candidates. 3 (`NOT_RUN_EXIT`) when the registry cannot be built (`registry_cache.RegistryUnavailable`):
+the MARKER line then carries `status: "NOT RUN"` and the reason, and stderr carries `registry unavailable: <reason>`. A
+NOT RUN never reads as a pass and never as an empty-but-valid result. (`make premise-staleness-check` can therefore exit 3.)
 """
 import argparse
 import json
@@ -51,6 +56,18 @@ _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
 from tools.agent_working_paths import TICKETS, posix  # noqa: E402
+# Imported as the top-level `registry_cache`, like the other readers (tools/registry_query.py, tools/hybrid_retrieval.py):
+# mypy refuses one file reachable under two module names ("registry_cache" and "tools.registry_cache"). At runtime the
+# module also answers to the second name and is the same object (see its docstring).
+_TOOLS_DIR_STR = str(Path(__file__).resolve().parents[1])
+if _TOOLS_DIR_STR not in sys.path:
+    sys.path.append(_TOOLS_DIR_STR)
+from registry_cache import RegistryUnavailable, registry_entries  # noqa: E402
+
+# Exit value of `main` when the registry cannot be loaded (TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS).
+# 0 is a completed run (health ratchet or sweep), 2 is argparse's usage error; 3 is "NOT RUN", so it never reads
+# as a pass. The MARKER line carries status "NOT RUN" with the reason.
+NOT_RUN_EXIT = 3
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _REGISTRY_PATH = _REPO_ROOT / "docs" / "REGISTRY.yaml"
@@ -88,14 +105,19 @@ def _strip_symbol_line_suffix(citation: str) -> str:
 
 
 def load_open_ticket_entries(registry_path: Path = None) -> List[dict]:
-    """Load docs/REGISTRY.yaml (or a supplied path -- tests inject a synthetic file instead) and
-    return only the ticket entries whose own path is under agent-working/tickets/todos/ or agent-working/tickets/inprogress/."""
+    """Load the registry (a fresh generated copy via tools/registry_cache.py, or a supplied path -- tests inject a
+    synthetic file instead) and return only the ticket entries whose own path is under agent-working/tickets/todos/ or agent-working/tickets/inprogress/."""
     import yaml as _yaml
 
-    path = registry_path if registry_path is not None else _REGISTRY_PATH
-    if not path.exists():
-        return []
-    entries = _yaml.safe_load(path.read_text(encoding="utf-8")) or []
+    if registry_path is None:
+        # The default registry goes through tools/registry_cache.py: a fresh generated copy, never the tracked file, and
+        # RegistryUnavailable (not []) when it cannot be built. An injected path keeps the old read-as-is behaviour.
+        entries = registry_entries(_REPO_ROOT)
+    else:
+        path = registry_path
+        if not path.exists():
+            return []
+        entries = _yaml.safe_load(path.read_text(encoding="utf-8")) or []
     return [
         e for e in entries
         if e.get("type") == "ticket"
@@ -169,6 +191,16 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
 
+    try:
+        return _run(args)
+    except RegistryUnavailable as exc:
+        message = f"registry unavailable: {exc}"
+        print(message, file=sys.stderr)
+        print("MARKER:" + json.dumps([{"status": "NOT RUN", "evidence": message}]))
+        return NOT_RUN_EXIT
+
+
+def _run(args) -> int:
     if args.touched_paths is not None:
         result = find_potentially_stale_open_tickets(args.touched_paths)
         print("MARKER:" + json.dumps(result))
