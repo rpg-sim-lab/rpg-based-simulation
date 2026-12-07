@@ -7,6 +7,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import stat
 from pathlib import Path
 
@@ -204,6 +205,127 @@ def test_t1_reverse_docs_flags_an_undeclared_doc_and_ignores_registry(tmp_path: 
     lines = by_label(pcc.build(ctx(tmp_path, ["docs/guides/a.md", "docs/guides/b.md"])))
     assert lines["5 changed docs are declared"].state == pcc.FLAG
     assert "docs/guides/b.md" in lines["5 changed docs are declared"].detail
+
+
+# --------------------------------------------------------------------------- TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
+
+REVERSE = "5 changed docs are declared"
+FORWARD = "5 docs declared were updated"
+GEN_SRC = 'from pathlib import Path\n_REPO_ROOT = Path(".")\n_DEFAULT_OUTPUT = _REPO_ROOT / "docs" / "brainstorm" / "x_view.md"\n'
+FOLDED = ("- docs/plans/infra/: sub/plan.md, a.md, and in epics/: b.md, c.md\n"
+          "- docs/guides/: `g.md`")
+
+
+def _reverse(root: Path, changed: list[str]) -> Line:
+    return by_label(pcc.build(ctx(root, changed)))[REVERSE]
+
+
+def _write(root: Path, rel: str, text: str) -> None:
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text, encoding="utf-8")
+
+
+def test_rule_a_a_doc_a_tools_generator_names_as_its_output_is_accepted(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    _write(tmp_path, "tools/gen/make_view.py", GEN_SRC)
+    assert _reverse(tmp_path, ["docs/brainstorm/x_view.md"]).state == pcc.PASS
+    other = _reverse(tmp_path, ["docs/brainstorm/x_view.md", "docs/brainstorm/other.md"])
+    assert other.state == pcc.FLAG and "docs/brainstorm/other.md" in other.detail and "x_view" not in other.detail
+
+
+def test_rule_a_the_list_is_derived_so_a_new_generator_needs_no_code_change(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    assert pcc.generated_docs(tmp_path) == set()
+    _write(tmp_path, "tools/gen/one.py", GEN_SRC)
+    _write(tmp_path, "tools/gen/two.py", GEN_SRC.replace("x_view.md", "y_view.md").replace("_DEFAULT_OUTPUT", "_COMBINED_OUTPUT_PATH"))
+    _write(tmp_path, "tools/gen/regen.py", '"""python3 tools/gen/regen.py --format md > docs/performance/inv.md"""\n')
+    _write(tmp_path, "tools/gen/not_output.py", '_REPO_ROOT = 1\n_NAME = _REPO_ROOT / "docs" / "z.md"\n_OUTPUT_DIR = "docs/z.md"\n')
+    _write(tmp_path, "tools/gen/broken.py", "def (:\n")
+    assert pcc.generated_docs(tmp_path) == {"docs/brainstorm/x_view.md", "docs/brainstorm/y_view.md", "docs/performance/inv.md"}
+
+
+def test_rule_a_real_tree_every_docs_output_constant_under_tools_is_in_the_derived_list() -> None:
+    found = set()
+    for path in (REPO / "tools").rglob("*.py"):
+        for m in re.finditer(r'^_?[A-Z_]*OUTPUT[A-Z_]*\s*=\s*_REPO_ROOT\s*/\s*"docs"((?:\s*/\s*"[^"]+")+)', path.read_text(encoding="utf-8"), re.M):
+            found.add("docs" + "".join("/" + part for part in re.findall(r'"([^"]+)"', m.group(1))))
+    assert len(found) >= 7
+    assert found <= pcc.generated_docs(REPO)
+    assert "docs/performance/phase_inventory.md" in pcc.generated_docs(REPO)
+
+
+def test_rule_b_a_doc_named_by_another_ticket_file_changed_in_the_pr_is_accepted(tmp_path: Path) -> None:
+    make_tree(tmp_path, files_changed="- `docs/guides/a.md`")
+    ride = f"{TICKETS.as_posix()}/todos/TCK-RIDE.md"
+    _write(tmp_path, ride, ticket_text("TCK-RIDE", files_changed="- `docs/guides/b.md`"))
+    assert _reverse(tmp_path, ["docs/guides/a.md", "docs/guides/b.md", ride]).state == pcc.PASS
+    assert _reverse(tmp_path, ["docs/guides/a.md", "docs/guides/b.md"]).state == pcc.FLAG  # ticket file not in this PR
+
+
+def test_rule_b_only_the_two_sections_count_and_a_deleted_ticket_declares_nothing(tmp_path: Path) -> None:
+    make_tree(tmp_path, files_changed="- `docs/guides/a.md`")
+    ride = f"{TICKETS.as_posix()}/todos/TCK-RIDE.md"
+    _write(tmp_path, ride, ticket_text("TCK-RIDE", files_changed="- nothing", extra="\n## Request Summary\nSee docs/guides/b.md\n"))
+    gone = f"{TICKETS.as_posix()}/todos/TCK-GONE.md"  # in the changed list, absent at head
+    result = _reverse(tmp_path, ["docs/guides/a.md", "docs/guides/b.md", ride, gone])
+    assert result.state == pcc.FLAG and "docs/guides/b.md" in result.detail
+
+
+def test_rule_c_folded_form_declares_names_under_the_directory_prefix(tmp_path: Path) -> None:
+    assert pcc.folded_docs(FOLDED) == {
+        "docs/plans/infra/sub/plan.md", "docs/plans/infra/a.md",
+        "docs/plans/infra/epics/b.md", "docs/plans/infra/epics/c.md", "docs/guides/g.md"}
+    make_tree(tmp_path, files_changed=FOLDED)
+    changed = ["docs/plans/infra/sub/plan.md", "docs/plans/infra/epics/c.md", "docs/guides/g.md"]
+    assert _reverse(tmp_path, changed).state == pcc.PASS
+    missing = _reverse(tmp_path, changed + ["docs/plans/infra/d.md"])
+    assert missing.state == pcc.FLAG and "docs/plans/infra/d.md" in missing.detail
+
+
+@pytest.mark.parametrize("line", [
+    "docs/plans/infra/: a.md",  # no list marker is fine, so this one DOES count; see the assertion below
+    "- some prose: docs/plans/infra/: a.md",
+    "- docs/plans/infra: a.md",
+    "- docs/plans/infra/ a.md, b.md",
+    "- docs/plans/infra/: see the note.md",
+    "- docs/plans/infra/: a.md and b.md",
+    "- a.md, b.md",
+])
+def test_rule_c_strictness_negative_cases(line: str) -> None:
+    got = pcc.folded_docs(line)
+    if line.startswith("docs/plans/infra/: a.md"):
+        assert got == {"docs/plans/infra/a.md"}
+    else:
+        assert got == set()
+
+
+def test_rule_c_a_folded_line_outside_files_changed_and_related_docs_declares_nothing(tmp_path: Path) -> None:
+    make_tree(tmp_path, files_changed="- nothing", extra=f"\n## Implementation Notes\n{FOLDED}\n")
+    result = _reverse(tmp_path, ["docs/guides/g.md"])
+    assert result.state == pcc.FLAG
+    make_tree(tmp_path, tid="TCK-C", files_changed="- nothing", extra=f"\n## Related Docs\n{FOLDED}\n")
+    assert _reverse(tmp_path, ["docs/guides/g.md"]).state == pcc.PASS
+
+
+def test_forward_a_valid_disposition_closure_is_na_and_an_invalid_one_flags(tmp_path: Path) -> None:
+    make_tree(tmp_path, artifacts=False, extra=DISPOSITION)
+    lines = [ln for ln in pcc.build(ctx(tmp_path, [])) if ln.section == "ticket TCK-A"]
+    assert by_label(lines)[FORWARD].state == "NA (disposition)"
+    bad = "\n## Disposition\nNOT-A-VALUE\n\n## Disposition Rationale\nsee 791e6bf6b\n"
+    make_tree(tmp_path / "bad", artifacts=False, extra=bad)
+    lines = [ln for ln in pcc.build(ctx(tmp_path / "bad", [])) if ln.section == "ticket TCK-A"]
+    assert by_label(lines)[FORWARD].state == pcc.FLAG
+    make_tree(tmp_path / "plain", artifacts=False)  # a standard ticket with no investigation.md still flags
+    lines = [ln for ln in pcc.build(ctx(tmp_path / "plain", [])) if ln.section == "ticket TCK-A"]
+    assert by_label(lines)[FORWARD].state == pcc.FLAG
+
+
+def test_header_has_no_owner_practice_no_bare_m1_and_the_v4_sentence() -> None:
+    assert "owner practice" not in pcc.HEADER and not re.search(r"\bM1\b", pcc.HEADER)
+    assert "not required by branch protection" in pcc.HEADER and "6889318166" in pcc.HEADER
+    assert pcc.HEADER.startswith("Report-only: nothing here fails the PR. ")
+    assert pcc.HEADER.endswith("This code and its path list come from the PR itself (§28a residual).")
+    assert "It is not required by branch protection: the SDLC merge rule that would make checks " in pcc.HEADER
 
 
 # --------------------------------------------------------------------------- T2 which tickets a PR closes

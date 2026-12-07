@@ -23,6 +23,7 @@ GITHUB_STEP_SUMMARY (optional; stdout always gets the report).
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import re
@@ -71,8 +72,9 @@ ADVISORY_JOBS = {"code-health-sarif": "continue-on-error, result not meaningful 
 ARCH_PHASE, ARCH_AGENT, ARCH_GATE_ID = "Architecture-Verify", "architecture-reviewer", "Architecture-Verify:verdict"
 OD12_MAX_PRS, OD12_FILES_LIMIT, RESYNC_WALK = 50, 3000, 10
 CONDITION_6 = "off until TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS"
-HEADER = ("Report-only: nothing here fails the PR. Required checks are required by owner practice while M1 is "
-          "deferred, not by this job. This code and its path list come from the PR itself (§28a residual).")
+HEADER = ("Report-only: nothing here fails the PR. It is not required by branch protection: the SDLC merge rule that "
+          "would make checks branch-protection-required is deferred with the machine account (owner, #715 "
+          "6889318166 item 1). This code and its path list come from the PR itself (§28a residual).")
 _TICKET_NAME = re.compile(r"^TCK-[A-Z0-9-]+\.md$")
 _CMD_SPAN = re.compile(r"`([^`]*(?:pytest|ci_lanes)[^`]*)`")
 # A bare (unquoted) Test Summary line counts as a command only when it starts like one, after list markers and an
@@ -203,7 +205,7 @@ def ticket_conditions(ctx: Context, tid: str, rel: Path, changed: list[str]) -> 
         tid, csv_path=root / TICKETS / "working_log.csv", data_root=root / AGENT_MONITORING / "data"))))
     out.append(Line(sec, "4 tier and priority", *_guard(lambda: dcs.check_ticket_field_values_valid(
         tid, ticket_path=root / rel))))
-    out.append(_docs_forward(root, tid, tier, changed, sec))
+    out.append(_docs_forward(root, tid, tier, changed, body))
     out.append(Line(sec, "6 closure record", CONDITION_6))
     return out
 
@@ -236,9 +238,20 @@ def _condition_2(ctx: Context, tid: str, body: str, tier: str, changed: list[str
         tid, tier, staging_dir=root / STAGING_ARTIFACTS / tid, stored_dir=root / STORED_ARTIFACTS / tid)))
 
 
-def _docs_forward(root: Path, tid: str, tier: str, changed: list[str], sec: str) -> Line:
-    """Condition 5, forward half: every doc investigation.md requires is changed by this PR."""
-    label = "5 docs declared were updated"
+def _docs_forward(root: Path, tid: str, tier: str, changed: list[str], body: str = "") -> Line:
+    """Condition 5, forward half: every doc investigation.md requires is changed by this PR.
+
+    A valid `## Disposition` closure is NA, as in `_condition_2`: it has no investigation.md to read.
+    """
+    sec, label = f"ticket {tid}", "5 docs declared were updated"
+    try:
+        disposition = _disposition(body) if body else None
+    except Exception as exc:  # noqa: BLE001
+        return Line(sec, label, f"unknown (read failed: {type(exc).__name__})")
+    if disposition is not None:
+        if disposition[0] != "PASS":
+            return Line(sec, label, FLAG, f"disposition fields invalid: {_safe(disposition[1])}")
+        return Line(sec, label, "NA (disposition)")
     if tier in ("hotfix", "epic"):
         return Line(sec, label, f"NA ({tier}: no investigation.md)")
     path = root / STORED_ARTIFACTS / tid / "investigation.md"
@@ -256,24 +269,117 @@ def _docs_forward(root: Path, tid: str, tier: str, changed: list[str], sec: str)
     return Line(sec, label, PASS, f"{len(required)} declared doc(s) changed")
 
 
+_OUTPUT_NAME = re.compile(r"^_?[A-Z_]*OUTPUT[A-Z_]*$")
+_REGEN_MD = re.compile(r"--format\s+md\s*>\s*(docs/[A-Za-z0-9_./-]+\.md)")
+_FOLD_HEAD = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?`?(docs/[A-Za-z0-9_./-]*/):`?\s*(.+)$")
+_FOLD_ITEM = re.compile(r"^[A-Za-z0-9_./-]+\.(?:md|yaml|yml|json|html)$")
+_FOLD_SWITCH = re.compile(r"^and in ([A-Za-z0-9_./-]+/):\s*(.*)$")
+
+
+def _docs_output_constant(node: ast.stmt) -> str | None:
+    """`_X_OUTPUT = _REPO_ROOT / "docs" / "a" / "b.md"` (module level): the joined `docs/a/b.md`, else None."""
+    if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+            and _OUTPUT_NAME.match(node.targets[0].id)):
+        return None
+    parts: list[str] = []
+    cur: ast.expr = node.value
+    while isinstance(cur, ast.BinOp) and isinstance(cur.op, ast.Div):
+        if not (isinstance(cur.right, ast.Constant) and isinstance(cur.right.value, str)):
+            return None
+        parts.append(cur.right.value)
+        cur = cur.left
+    parts.reverse()
+    return "/".join(parts) if parts and parts[0] == "docs" and len(parts) > 1 else None
+
+
+def generated_docs(root: Path) -> set[str]:
+    """docs/ files that a `tools/**` generator names as its output, read from the tree at `root` (no hand list).
+
+    Two rules: a module-level `*OUTPUT*` constant built as `<root> / "docs" / ... / "file"`, and a
+    `--format md > docs/...md` regeneration command in the module's own text. Known gap: read from the PR head,
+    so a PR could add a generator naming its own doc (the §28a residual).
+    """
+    out: set[str] = set()
+    tools = root / "tools"
+    if not tools.is_dir():
+        return out
+    for path in sorted(tools.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+            tree = ast.parse(text)
+        except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+            continue
+        out.update(d for d in map(_docs_output_constant, tree.body) if d)
+        out.update(_REGEN_MD.findall(text))
+    return out
+
+
+def folded_docs(section_text: str) -> set[str]:
+    """Docs declared in folded form: `docs/<dir>/: a.md, sub/b.md, and in <sub>/: c.md` (strict; see the plan).
+
+    Only a line that starts with a `docs/` directory ending in `/:` counts. Each comma item must be a path with a
+    file extension and no spaces; `and in <sub>/:` moves the prefix under `<dir>/<sub>/`. Prose declares nothing.
+    """
+    declared: set[str] = set()
+    for line in section_text.splitlines():
+        head = _FOLD_HEAD.match(line)
+        if not head:
+            continue
+        base = prefix = head.group(1)
+        for raw in head.group(2).split(","):
+            item = raw.strip().strip("`")
+            switch = _FOLD_SWITCH.match(item)
+            if switch:
+                prefix, item = base + switch.group(1), switch.group(2).strip().strip("`")
+            if _FOLD_ITEM.match(item):
+                declared.add(prefix + item)
+    return declared
+
+
+def _declared_docs(text: str) -> set[str]:
+    """The docs a ticket declares: its Files Changed and Related Docs sections only, plain and folded."""
+    declared: set[str] = set()
+    for heading in ("Files Changed", "Related Docs"):
+        section = dcs._extract_section_text(text, heading)
+        declared |= dcs._prose_docs_paths(section) | folded_docs(section)
+    return declared
+
+
 def docs_reverse(root: Path, closing: dict[str, Path], changed: list[str]) -> Line:
-    """Condition 5, reverse half, PR-wide: every changed docs/ path is declared by some closing ticket."""
-    touched = {p for p in changed if p.startswith("docs/")} - dcs._GENERATED_DOCS_EXCLUDED_FROM_REVERSE_CHECK
+    """Condition 5, reverse half, PR-wide: every changed docs/ path is declared by some ticket file in the PR.
+
+    Accepted besides a closing ticket's own declaration: a doc a `tools/**` generator names as its output
+    (`generated_docs`), and a doc declared by any other ticket file this PR changes (read only if it exists at
+    head). Folded declarations count, in the two sections only.
+    """
+    label = "5 changed docs are declared"
+    changed_docs = {p for p in changed if p.startswith("docs/")} - dcs._GENERATED_DOCS_EXCLUDED_FROM_REVERSE_CHECK
+    if not changed_docs:
+        return Line("PR", label, PASS, "no docs/ path changed")
+    touched = changed_docs - generated_docs(root)
     if not touched:
-        return Line("PR", "5 changed docs are declared", PASS, "no docs/ path changed")
+        return Line("PR", label, PASS, f"{len(changed_docs)} changed doc(s), all generator outputs")
     declared: set[str] = set()
     for rel in closing.values():
         try:
             text = (root / rel).read_text(encoding="utf-8")
         except OSError:
-            return Line("PR", "5 changed docs are declared", "unknown (a closing ticket is not readable)")
-        declared |= dcs._prose_docs_paths(dcs._extract_section_text(text, "Files Changed"))
-        declared |= dcs._prose_docs_paths(dcs._extract_section_text(text, "Related Docs"))
+            return Line("PR", label, "unknown (a closing ticket is not readable)")
+        declared |= _declared_docs(text)
+    closing_paths = {posix(rel) for rel in closing.values()}
+    ticket_prefix = posix(TICKETS) + "/"
+    for p in changed:
+        if p.startswith(ticket_prefix) and p.endswith(".md") and p not in closing_paths:
+            try:
+                declared |= _declared_docs((root / p).read_text(encoding="utf-8"))
+            except OSError:
+                continue  # deleted or unreadable: declares nothing
     uncovered = dcs._touched_docs_paths_uncovered(touched, declared)
     if uncovered:
-        return Line("PR", "5 changed docs are declared", FLAG,
-                    "no closing ticket declares: " + ", ".join(_safe(u, 80) for u in uncovered[:5]))
-    return Line("PR", "5 changed docs are declared", PASS, f"{len(touched)} changed doc(s) declared")
+        return Line("PR", label, FLAG, "no closing ticket declares: " + ", ".join(_safe(u, 80) for u in uncovered[:5]))
+    return Line("PR", label, PASS, f"{len(changed_docs)} changed doc(s) declared or generated")
 
 
 def ledger_line(root: Path, ids: list[str]) -> Line:
