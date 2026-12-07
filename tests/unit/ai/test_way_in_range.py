@@ -44,6 +44,16 @@ def _node(node_id, pos):
     return ResourceNodeState(id=node_id, kind="berry_thicket", position=pos, yields_item="wild_berries", remaining_charges=4,
                              max_charges=8, required_ticks=8, cooldown_remaining=0)
 
+# 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the readers choose among the places the body KNOWS, so the body here knows the two berry thickets (10 at (58, 50), 11 at (51, 62)); the second is 12 tiles from HOME, so it was seen while patrolling inside its range (e.g. from (51, 52)), not from home, which it stands 8 tiles from (node 10) (inside the perception radius, in sight);
+# the sign is what node_sign produces. Nothing else about the scene or any assertion changes.
+def _knowing(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    settings = perception_settings()
+    return with_known_places(entity, [KnownPlace(f"node:{n.id}", n.kind, n.position, int(state.tick), node_sign(n, settings)) for n in state.resource_nodes.values()], 8)
+
+
 
 def _state(inn=None, nodes=()):
     buildings = {20003: BuildingState(id=20003, kind="inn", position=inn, functional=True)} if inn else {}
@@ -84,6 +94,7 @@ def test_a_person_holding_nothing_has_no_inn_to_target_under_atomic():
 
 def test_a_range_bound_subject_forages_a_node_inside_its_range_and_not_a_nearer_one_outside():
     inside, outside = _node(10, (58.0, 50.0)), _node(11, (51.0, 62.0))  # 8 away; 13 away
-    step = first_open_step(_subject(), _state(nodes=[outside, inside]))
+    both, only_outside = _state(nodes=[outside, inside]), _state(nodes=[outside])
+    step = first_open_step(_knowing(_subject(), both), both)
     assert step.kind is OpeningStepKind.FORAGE and step.target_id == "10"
-    assert first_open_step(_subject(), _state(nodes=[outside])) is None
+    assert first_open_step(_knowing(_subject(), only_outside), only_outside) is None

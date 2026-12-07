@@ -61,6 +61,16 @@ def _kinds(projects):
 def _berries():
     return ResourceNodeState(id=10, kind="berry_thicket", position=(3.0, 0.0), yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8, cooldown_remaining=0)
 
+# 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the readers choose among the places the body KNOWS, so the body here knows the berry thicket, which it stands 3 tiles from, at (3, 0) against (0, 0) (inside the perception radius, in sight);
+# the sign is what node_sign produces. Nothing else about the scene or any assertion changes.
+def _knowing(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    settings = perception_settings()
+    return with_known_places(entity, [KnownPlace(f"node:{n.id}", n.kind, n.position, int(state.tick), node_sign(n, settings)) for n in state.resource_nodes.values()], 8)
+
+
 
 # ---- the step itself ------------------------------------------------------------------------------------------------------------------------------
 
@@ -75,6 +85,7 @@ def test_seek_work_is_the_last_step_and_open_for_a_coin_keeper_with_every_earlie
 def test_an_earlier_open_step_wins_over_seek_work():
     ent = _subject()
     state = _state(ent, nodes=[_berries()])
+    ent = _knowing(ent, state)
     steps = {s.kind: s for s in opening_steps(ent, state)}
     assert first_open_step(ent, state).kind is OpeningStepKind.FORAGE
     assert not steps[OpeningStepKind.SEEK_WORK].available and "earlier step" in steps[OpeningStepKind.SEEK_WORK].reason

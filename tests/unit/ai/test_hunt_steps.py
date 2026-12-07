@@ -38,6 +38,16 @@ def _kind(eid, species, pos, faction, hunger=0.0):
             .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True).lifecycle(active=True)
             .biological(hunger=hunger).replace_self_model(default_self_model()).build())
 
+# 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the readers choose among the places the body KNOWS, so the body here knows the berry thicket (and the wood node in the harvest test), which it stands 2 tiles from, at (12, 10) against (10, 10) (inside the perception radius, in sight);
+# the sign is what node_sign produces. Nothing else about the scene or any assertion changes.
+def _knowing(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    settings = perception_settings()
+    return with_known_places(entity, [KnownPlace(f"node:{n.id}", n.kind, n.position, int(state.tick), node_sign(n, settings)) for n in state.resource_nodes.values()], 8)
+
+
 
 def _state(*entities, corpses=(), nodes=()):
     return AuthoritativeState(world_time=DAY_WORLD_TIME, tick=5, seed=1, entities={e.id: e for e in entities}, corpses={c.id: c for c in corpses},
@@ -92,8 +102,9 @@ def test_a_meat_only_body_does_not_forage_berries_but_a_person_does():
     berries = ResourceNodeState(id=10, kind="berry_thicket", position=(12.0, 10.0), yields_item="wild_berries",
                                 remaining_charges=4, max_charges=8, required_ticks=8, cooldown_remaining=0)
     wolf, person = _wolf(), _kind(4, "human", (10.0, 10.0), Faction.HERO_GUILD, 60.0)
-    assert all(not s.available or s.kind is not OpeningStepKind.FORAGE for s in opening_steps(wolf, _state(wolf, nodes=[berries])))
-    assert first_open_step(person, _state(person, nodes=[berries])).kind is OpeningStepKind.FORAGE
+    state_w, state_p = _state(wolf, nodes=[berries]), _state(person, nodes=[berries])
+    assert all(not s.available or s.kind is not OpeningStepKind.FORAGE for s in opening_steps(_knowing(wolf, state_w), state_w))
+    assert first_open_step(_knowing(person, state_p), state_p).kind is OpeningStepKind.FORAGE
 
 
 def test_a_leashed_animal_hunts_and_scavenges_only_within_its_own_range():
@@ -120,6 +131,7 @@ def test_a_meat_only_body_does_not_harvest_a_berry_thicket_through_the_generic_h
     wood = ResourceNodeState(id=11, kind="wood_node", position=(12.0, 10.0), yields_item="wood",
                              remaining_charges=4, max_charges=8, required_ticks=8, cooldown_remaining=0)
     wolf, person = _wolf(), _kind(4, "human", (10.0, 10.0), Faction.HERO_GUILD, 60.0)
-    assert HarvestScorer().score(wolf, _state(wolf, nodes=[berries])).utility == 0.0
-    assert HarvestScorer().score(person, _state(person, nodes=[berries])).utility > 0.0
-    assert HarvestScorer().score(wolf, _state(wolf, nodes=[wood])).utility > 0.0
+    st_wb, st_pb, st_ww = _state(wolf, nodes=[berries]), _state(person, nodes=[berries]), _state(wolf, nodes=[wood])
+    assert HarvestScorer().score(_knowing(wolf, st_wb), st_wb).utility == 0.0
+    assert HarvestScorer().score(_knowing(person, st_pb), st_pb).utility > 0.0
+    assert HarvestScorer().score(_knowing(wolf, st_ww), st_ww).utility > 0.0

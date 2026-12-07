@@ -80,10 +80,12 @@ def building_sign(building: Any, settings: PerceptionSettings) -> PlaceSign:
 
 
 def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
-    """A node shows whether the item it yields is food, from the item's content. Its remaining yield is NOT part of the sign (read on arrival, S2)."""
+    """What shows of a node from outside (owner yes 7486914370 / 7486927187): ``open`` is whether it is harvestable NOW (charges left and not cooling down: the test the readers use), and ``food_visible`` is whether
+    FOOD shows: the item it yields is food AND it is open. Whether it shows, never how much: the sign holds no count. A re-sight after regrowth writes ``open`` back to true."""
     declared = settings.place_signals[CLASS_NODE]["food_visible"]
-    food = bool(declared) if declared is not None else food_class(node.yields_item) is not None
-    return PlaceSign(open=True, food_visible=food)
+    is_food = bool(declared) if declared is not None else food_class(node.yields_item) is not None
+    harvestable = node.remaining_charges > 0 and node.cooldown_remaining <= 0
+    return PlaceSign(open=harvestable, food_visible=is_food and harvestable)
 
 
 def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:

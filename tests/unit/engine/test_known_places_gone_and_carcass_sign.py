@@ -60,3 +60,26 @@ def test_a_building_gone_from_its_neighbouring_tile_is_forgotten_on_arrival():
     place = KnownPlace("building:1", "inn", (6.0, 5.0), 1, PlaceSign(open=True, serves=("EAT",), food_visible=True))
     subject = with_known_places(_body(10, "human", 5, 5), [place], 8)
     assert gone_places(_state([subject], tick=50), subject, SETTINGS) == ("building:1",)
+
+
+def _inn_record(i, x, y):
+    return KnownPlace(f"building:{i}", "inn", (float(x), float(y)), 1, PlaceSign(open=True, serves=("EAT",), food_visible=True))
+
+
+def test_a_different_building_on_the_remembered_tile_does_not_protect_the_old_record_and_is_written_as_a_new_sight():
+    """Designer guard (owner yes #1045 7487080622 batch; removal is keyed on the REMEMBERED building's own id and position): building 2 now stands where building 1 was remembered."""
+    subject = with_known_places(_body(10, "human", 5, 5), [_inn_record(1, 6, 5)], 8)
+    state = _state([subject], [_building(2, "inn", 6, 5)], tick=51)
+    assert gone_places(state, subject, SETTINGS) == ("building:1",)
+    memory = KnownPlacesPhase.apply(state, StateUpdate()).entity_updates[10].cognition_bundle_set.memory.spatial.known_places
+    assert "building:1" not in memory and "building:2" in memory
+
+
+def test_an_adjacent_different_building_neither_triggers_nor_protects_the_removal():
+    # the remembered building 1 stands at (6,5), the subject is at (5,5): present, so a different adjacent building 2 at (5,6) must not remove it ...
+    subject = with_known_places(_body(10, "human", 5, 5), [_inn_record(1, 6, 5)], 8)
+    state = _state([subject], [_building(1, "inn", 6, 5), _building(2, "inn", 5, 6)], tick=51)
+    assert gone_places(state, subject, SETTINGS) == ()
+    # ... and when building 1 is gone from its own tile, an adjacent building 2 elsewhere does not keep its record
+    state = _state([subject], [_building(2, "inn", 5, 6)], tick=51)
+    assert gone_places(state, subject, SETTINGS) == ("building:1",)

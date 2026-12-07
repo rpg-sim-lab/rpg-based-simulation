@@ -71,12 +71,16 @@ def test_the_reader_is_read_only_and_draws_no_random_number(monkeypatch):
 
 
 def test_a_gatherer_skips_a_node_last_seen_not_harvestable_and_takes_it_again_once_re_seen():
-    """Designer ruling (open = harvestable now): an ore node seen empty is not chosen; once it is re-seen harvestable it is chosen again."""
+    """Designer ruling, owner yes #1045 7487080622 (7486914370 / 7486927187): open = harvestable now, with the sign produced by node_sign. An ore node seen empty is not chosen; once it regrows and is re-seen it is chosen again."""
+    from dataclasses import replace
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import node_sign
+    settings = perception_settings()
     ore = _node(1, "iron_ore", 7)
-    spent = KnownPlace("node:1", ore.kind, ore.position, 1, PlaceSign(open=False))
-    body = _knows(_body(10, "human", 5, 5), spent)
-    assert known_place_of(_state([body], nodes=[ore]), body, CLASS_NODE, food_only=False) is None
-    body = _knows(body, KnownPlace("node:1", ore.kind, ore.position, 9, PlaceSign(open=True)))
+    spent = replace(ore, remaining_charges=0)
+    body = _knows(_body(10, "human", 5, 5), KnownPlace("node:1", ore.kind, ore.position, 1, node_sign(spent, settings)))
+    assert known_place_of(_state([body], nodes=[spent]), body, CLASS_NODE, food_only=False) is None
+    body = _knows(body, KnownPlace("node:1", ore.kind, ore.position, 9, node_sign(ore, settings)))
     assert known_place_of(_state([body], nodes=[ore]), body, CLASS_NODE, food_only=False).place_id == "node:1"
 
 
