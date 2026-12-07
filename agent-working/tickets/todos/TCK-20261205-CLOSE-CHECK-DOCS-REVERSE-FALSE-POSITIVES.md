@@ -51,6 +51,7 @@ Replay the same 50 commits (new kit, same start sha) and report before/after cou
 
 ## Related Tickets
 - TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB (parent; replay_report.md in its stored artifacts)
+- TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN (rpg-planner; known gap: docs/mechanics/content_usage_matrix.md keeps flagging until its write moves to a tools/ generator with a module-level `*OUTPUT*` constant, which the derived rule then picks up unchanged)
 
 ## Related Docs
 - docs/guides/delivery_process.md
