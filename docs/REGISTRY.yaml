@@ -2181,6 +2181,17 @@
   - adventure-routing
   - phase-2
 - type: doc
+  path: docs/observability/goal_choice_trace_contract.md
+  title: Goal Choice Trace Contract — `goal_choice_trace.jsonl`
+  status: active
+  layer: observability
+  authority: P1
+  audience: agent
+  tags:
+  - observability
+  - schema
+  - cognition
+- type: doc
   path: docs/observability/hard_law_monitor.md
   title: Hard Law Monitor (HardLawMonitor)
   status: active
