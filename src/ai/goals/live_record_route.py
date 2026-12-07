@@ -9,9 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional
 
+from src.ai.goals.base import OpeningStepKind
 from src.core.state import EntityState
 from src.core.strategic import (
     NEED_PROJECT_KINDS,
+    SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
     BlockerState,
     ProjectState,
@@ -83,6 +85,21 @@ def repoint_earn_to_consume(entity: EntityState, state: Any, existing: ProjectSt
     return repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)  # the one re-point, shared with the arrival
 
 
+def repoint_search_to_known_way(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
+    """A need project whose active objective is the SEARCH leg (`SEARCH_TARGET_ID`) can ALWAYS be pre-empted (designer ruling, S2a): when the candidate now names a known way (a target other than the
+    search, from any step that is open: forage, scavenge, hunt, earn, ask, the inn) the SAME project (same id) is re-pointed to it through the one re-point (`repoint_to_consume`), not dropped
+    and recreated. General, not a threat special case: a newly perceived node or carcass is the same case. Otherwise None."""
+    if existing.id != entity.strategic.current_project_id or str(getattr(existing.kind, "value", existing.kind)) not in NEED_PROJECT_KINDS:
+        return None
+    active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
+    if active is None or getattr(active, "target", None) != SEARCH_TARGET_ID:
+        return None
+    if best_candidate.target_id is None or best_candidate.target_id == SEARCH_TARGET_ID or getattr(best_candidate, "opening_step", None) is OpeningStepKind.SEARCH:
+        return None
+    kind_str = getattr(best_candidate.kind, "value", best_candidate.kind)
+    return repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
+
+
 def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
     """The live record a goal of `best_candidate.kind` continues, resumes, makes current or contests the current project with (see the module docstring).
 
@@ -95,7 +112,7 @@ def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable
     existing = same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
     matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id)
     if existing is not None and not matches:
-        return LiveRecordRoute(existing, matches, repoint_earn_to_consume(entity, state, existing, best_candidate))
+        return LiveRecordRoute(existing, matches, repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate))
     if existing is None or not matches:
         return LiveRecordRoute(existing, matches)
     if existing.id == strat.current_project_id:

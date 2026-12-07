@@ -99,3 +99,103 @@ def test_the_search_ticks_carry_no_known_way_and_a_body_with_no_region_has_no_st
     assert score.opening_step is OpeningStepKind.SEARCH and score.need_access is NeedAccess.NO_KNOWN_WAY and not score.no_open_step
     nowhere = EatScorer().score(wolf, _state(wolf, region=False))
     assert nowhere.opening_step is None and nowhere.no_open_step and nowhere.need_access is NeedAccess.NO_WAY_WITHIN_REACH
+
+
+# --- the SEARCH project can always be pre-empted (designer ruling, S2a): the same project is re-pointed, not dropped and recreated ---
+def _search_project():
+    from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
+
+    obj = ObjectiveState(id="hunger_search", kind=ObjectiveKind.REACH_LOCATION, target=SEARCH_TARGET_ID, target_position=(50.0, 40.0), status=ObjectiveStatus.ACTIVE)
+    return ProjectState(id="proj_search_1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=90.0, objectives=[obj], active_objective_id=obj.id)
+
+
+def _route(wolf, state, candidate):
+    from src.ai.goals.live_record_route import route_live_record
+
+    return route_live_record(wolf, candidate, lambda e, i: None, state)
+
+
+def test_a_search_project_is_repointed_to_a_forage_step_that_opens_with_the_same_project_id():
+    from src.ai.goals.base import GoalScore
+    from src.core.strategic import GoalKind, ObjectiveStatus
+
+    project = _search_project()
+    wolf = _wolf()
+    wolf = replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}, current_project_id=project.id))
+    forage = GoalScore(kind=GoalKind.HUNGER, utility=80.0, target_id="node:10", target_pos=(53.0, 50.0), opening_step=OpeningStepKind.FORAGE, need_access=NeedAccess.NO_WAY_WITHIN_REACH)
+    upd = _route(wolf, _state(wolf), forage).update
+    assert upd is not None and [p.id for p in upd.projects_add_or_update] == [project.id]   # the SAME project, no new one
+    moved = upd.projects_add_or_update[0]
+    active = next(o for o in moved.objectives if o.id == moved.active_objective_id)
+    assert active.target == "node:10" and active.status == ObjectiveStatus.ACTIVE and upd.current_objective_id_set == active.id
+    assert next(o for o in moved.objectives if o.id != active.id).status == ObjectiveStatus.RESOLVED
+
+
+def test_a_search_candidate_does_not_repoint_a_search_project_and_a_non_search_project_is_untouched():
+    from src.ai.goals.base import GoalScore
+    from src.core.strategic import GoalKind, SEARCH_TARGET_ID
+
+    project = _search_project()
+    wolf = _wolf()
+    wolf = replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}, current_project_id=project.id))
+    again = GoalScore(kind=GoalKind.HUNGER, utility=80.0, target_id=SEARCH_TARGET_ID, target_pos=(60.0, 50.0), opening_step=OpeningStepKind.SEARCH, need_access=NeedAccess.NO_KNOWN_WAY)
+    assert _route(wolf, _state(wolf), again).update is not None and _route(wolf, _state(wolf), again).update.projects_add_or_update == []   # the same target: it continues, nothing re-pointed
+
+
+# --- the joint ruling: SEARCH opens only when there is truly NO known way; RULE 0 walks to a known settlement place first ---
+def test_search_does_not_open_while_the_body_carries_food():
+    from src.core.state import ItemStack
+
+    wolf = _wolf()
+    wolf = replace(wolf, inventory=replace(wolf.inventory, items=[ItemStack("raw_meat", 1)]))
+    assert not _search(wolf, _state(wolf)).available and "food" in _search(wolf, _state(wolf)).reason
+
+
+def test_search_does_not_open_while_a_need_project_that_serves_the_need_is_current():
+    from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus
+
+    project = _search_project()
+    work = ObjectiveState(id="hunger_10", kind=ObjectiveKind.REACH_LOCATION, target="10", target_position=(20.0, 10.0), status=ObjectiveStatus.ACTIVE)
+    project = replace(project, objectives=[work], active_objective_id=work.id)
+    wolf = _wolf()
+    wolf = replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}, current_project_id=project.id))
+    step = _search(wolf, _state(wolf))
+    assert not step.available and "need project" in step.reason
+    searching = replace(project, objectives=_search_project().objectives, active_objective_id=_search_project().active_objective_id)
+    wolf = replace(wolf, strategic=replace(wolf.strategic, projects={searching.id: searching}))
+    assert _search(wolf, _state(wolf)).available   # a project on the search leg itself does not close the search
+
+
+def test_search_does_not_open_when_a_known_way_to_earn_is_blocked_only_by_a_present_threat(monkeypatch):
+    from src.core.state import BuildingState
+    from src.engine import work_shift
+
+    human = V2EntityBuilder(3).kind("human").location(50.0, 50.0).build()
+    human = replace(human, biological=replace(human.biological, hunger=0.75 * HUNGER_LINE))
+    hall = BuildingState(id=10, kind="guild_hall", position=(55.0, 50.0), functional=True)
+    state = replace(_state(human), buildings={10: hall})
+    monkeypatch.setattr(work_shift, "nearest_work", lambda s, e: hall, raising=False)
+    import src.ai.goals.opening_steps as steps
+    monkeypatch.setattr(steps, "nearest_work", lambda s, e: hall)
+    monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)
+    blocked = _search(human, state)
+    assert not blocked.available and "threat" in blocked.reason
+    monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: False)
+    monkeypatch.setattr(steps, "work_in_reach", lambda e, s: None)   # no threat and the earn step still closed: nothing known, the search opens
+    assert _search(human, state).available
+
+
+def test_rule_zero_a_known_settlement_place_with_no_food_building_is_the_first_search_target():
+    from src.core.cognition import KnownPlace, PlaceSign
+
+    wolf = _wolf(pos=(20.0, 20.0))
+    town = RegionState(id="town", name="town", bounds=(60, 60, 90, 90), kind="TOWN")
+    wild = RegionState(id="wild", name="wild", bounds=(0, 0, 59, 59), kind="WILDERNESS")
+    state = replace(_state(wolf), regions={"town": town, "wild": wild})
+    near_wild = KnownPlace("building:1", "shrine", (25.0, 20.0), 400, PlaceSign(open=True))      # known, but in a wilderness: not a settlement place
+    far_town = KnownPlace("building:2", "inn", (70.0, 70.0), 400, PlaceSign(open=False))        # a settlement place with no usable food
+    nearer_town = KnownPlace("building:3", "smithy", (62.0, 61.0), 400, PlaceSign(open=True))   # the nearest settlement place
+    wolf = with_known_places(wolf, [near_wild, far_town, nearer_town], 8)
+    step = _search(wolf, state)
+    assert step.available and step.target_pos == (62.0, 61.0)   # before home or the sweep
+    assert EatScorer().score(wolf, state).need_access is NeedAccess.NO_KNOWN_WAY
