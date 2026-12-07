@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
-phase: open
+phase: done
 date: 2026-12-06
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Subjects remember the places they perceive as typed known places (M1 item 4, slice S1: the writer only)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -57,7 +57,7 @@ docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (item 4); docs/world_rules
 .claude/handover/drafts/rpg-designer-item4-slicing-and-newborn-home-ruling.md (sha256 5c5f5476...0814).
 
 ## Related Stored Artifacts
-(filled at close)
+agent-working/stored_artifacts/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES/ (plan.md, investigation.md, test_plan.md; written at close).
 
 ## Related Code Areas
 src/core/cognition.py; src/engine/known_places.py; src/engine/pipeline.py; src/engine/access_audit/declarations.py; src/engine/checkpoint_fields.py; src/entities/archetype_factory.py; src/content/home_range.py;
@@ -110,10 +110,10 @@ Rulings that bind this slice (rpg-planner, #1045 7460282303 and its replies):
 - Test edits approved by the owner (#1045 7460797613): the held-anchor test deleted, the newborn home test renamed to the new rule, the 4 new required fields added to two fixtures, test_wild_food_node empties known_places before its whole-state compare.
 
 ## Test Summary
-(filled at close)
+Executed: chain v6 on dd216ce26 (mypy 0 new, architecture 262 passed, mechanic_scenarios 239 passed); chain v7 on 73216d15e (code-health OK, integration 1148 passed incl. test_force_full_scan_dirty_set_completeness, unit and tools reds were the anomaly flake plus three stale generated-file/atlas-pin tests); chain v8 on 6a03d639d (anomaly 1, mechanism tests 276, generate_registry 71 passed, 0 failed). Equality run: E1-E5 pass, final masked hash identical. Tick cost +6.4% vs main (flag only, accepted #1045 7474528552). The anomaly-worker lifecycle test is a known flake (rpg-planner's ticket TCK-20261207-THE-LIVE-ANOMALY-WORKER-...), green in isolation.
 
 ## Files Changed
-(filled at close)
+45 files changed against the base 27ebb86b8 (before the close commit). src and data (12): data/content/perception/perception_settings.yaml, src/content/home_range.py, src/content/perception_settings.py, src/content/schema.py, src/core/cognition.py, src/engine/access_audit/declarations.py, src/engine/checkpoint_fields.py, src/engine/known_places.py, src/engine/pipeline.py, src/entities/archetype_factory.py, src/world/births.py, src/worldbuilding/compiler.py. tests (14): tests/fixtures/event_extractor_characterization/kernel_runs.jsonl, tests/integration/optimization/test_force_full_scan_dirty_set_completeness.py, tests/unit/content/test_species_home_range.py, tests/unit/engine/test_checkpoint_group_fields.py, tests/unit/engine/test_content_hotpath_guard.py, tests/unit/engine/test_known_places_writer.py, tests/unit/engine/test_perceived_places_have_one_reader.py, tests/unit/entities/test_newborn_build.py, tests/unit/entities/test_newborn_home.py, tests/unit/kernel/golden/live_signals_v1.json, tests/unit/tools/test_mechanism_atlas_regenerate.py, tests/unit/tools/test_mechanism_registry_completeness_check.py, tests/unit/world/test_perception_calibration.py, tests/unit/worldbuilding/test_wild_food_node.py. Other (19): docs, parity ledger, registries, codebase baselines, tickets.
 
 ## Completion Summary
-(filled at close)
+S1 landed the writer only: typed `KnownPlace` memory, the always-on `KnownPlacesPhase`, starting knowledge, the newborn home, data values, checkpoint row, docs and parity (STRAT-363 stays missing until the readers move in S2). Owner-approved pins, fixtures and required keys: #1045 7468968297, 7471547505, 7474528552. Follow-ups: the lazy-import cycle ticket TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE; readers S2a, S2b, S3. Limits are in Implementation Notes. Closed by hand orchestration.

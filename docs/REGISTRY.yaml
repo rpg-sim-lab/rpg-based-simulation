@@ -8030,7 +8030,7 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES.md
+  path: agent-working/tickets/done/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES.md
   ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
   title: 'Subjects remember the places they perceive as typed known places (M1 item
     4, slice S1: the writer only)'
