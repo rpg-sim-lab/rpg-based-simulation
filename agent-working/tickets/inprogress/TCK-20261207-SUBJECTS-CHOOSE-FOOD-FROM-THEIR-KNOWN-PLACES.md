@@ -65,6 +65,8 @@ No new durable field proposed; reads SpatialMemory.known_places (S1). Writer cha
 
 ## Implementation Notes
 Written at open; updated as work lands.
+- 2026-12-07 measure additions: the R2 carcass report counts `carcass:unknown` keys per gate world (settles the stale event_shapers.py:1349 comment); the known-inn "building no longer stands" filter is counted per gate world (follow-up if > 0); the GATHER_RESOURCE reach count at adventure_scorer.py:169 (follow-up charge-fraction ticket if > 0). Details: staging plan.md.
+- Designer rulings on gone / depleted / diet (node open = harvestable now, carcass sign, gone removal, usability from the key) and on nearest_inn (subject required, no whole-map selection) are in plan.md.
 
 ## Test Summary
 Pending.
