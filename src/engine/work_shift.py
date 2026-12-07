@@ -49,19 +49,18 @@ def _can_pay_shift(state: Any, building: Any) -> bool:
 def nearest_inn(state: Any, pos: Any, subject: Any) -> Optional[Any]:
     """The inn the ``subject`` KNOWS that is nearest to ``pos``, or None. The ONE selection of "the inn": the wage's meal (`meal_position_after`) and "an inn in reach" (`inn_in_reach`, read by the way set, the hunger scorer, the
     arrival and the re-point). M1 item 4 S2a (designer ruling, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the choice is among the inns in the subject's own ``SpatialMemory.known_places`` (an inn record whose last-seen sign is open),
-    nearest to ``pos`` by Manhattan distance, ties by place id; a body that knows no inn gets None on every path, and there is NO whole-map selection (the subject is required). A record whose building no longer stands in the state
-    is skipped: a crash guard only (the building is read by id from ``state.buildings``, which a worker packet carries; the position and the sign come from the record); the number of times it filters out a known inn is a measured count
+    nearest to ``pos`` by Manhattan distance, a tie to the first in ``state.buildings`` order (the world index's own rule); a body that knows no inn gets None on every path, and there is NO whole-map selection (the subject is required). A known inn whose building no longer stands in the state
+    is never reached: the walk is over ``state.buildings`` (which a worker packet carries), and the position and the sign come from the record; the number of times it filters out a known inn is a measured count
     (S2a measure plan). Whether the subject MAY use the inn (coin, diet) stays the callers' admission (`admits`)."""
     # Read from a tactical ENTITY_BRAIN worker (`building_arrival` -> `shift_takeable`) on a WorkerPacket, which carries ``buildings`` and the subject's own known places but not the `world_indexes` the spatial query reads
     # (an undeclared state read stops the run: docs/engine/contracts/bounded_concurrency_contract.md section 4).
     known = subject.cognition.memory.spatial.known_places
     inn, best = None, float("inf")
-    for place_id in sorted(known, key=lambda p: (len(p), p)):
-        place = known[place_id]
-        if not place_id.startswith("building:") or place.place_kind != "inn" or not place.seen_state.open:
+    for building in state.buildings.values():   # in ``state.buildings`` order: the first strictly smaller wins, the tie rule the world index has always had
+        if building.kind != "inn":
             continue
-        building = state.buildings.get(int(place_id.split(":", 1)[1]))
-        if building is None:
+        place = known.get(f"building:{building.id}")
+        if place is None or place.place_kind != "inn" or not place.seen_state.open:
             continue
         dist = abs(place.position[0] - pos[0]) + abs(place.position[1] - pos[1])
         if dist < best:
