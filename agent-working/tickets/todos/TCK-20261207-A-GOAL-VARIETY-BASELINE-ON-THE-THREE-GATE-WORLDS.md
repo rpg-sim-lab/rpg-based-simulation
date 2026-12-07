@@ -37,6 +37,7 @@ The baseline is also the "before" measure for TCK-20261207-GUILD-QUESTS-ARE-STOR
 - Post on #1045: run ids, main sha, S9 id, the class table and the created-vs-current table per world.
 - Frozen archive tree, own S9, rpg-planner's HOST GO.
 - Clean up own data/runs by id under S12, with the list filed first.
+- At closure, also record A2's review: `python3 tools/agent-monitoring/record_review.py --ticket-id TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE --review-ref 1083#7485327845`. This rides here so #1083 is not re-pushed (lead, 2026-12-07).
 
 ## Out of Scope
 - Any src or tool change.
