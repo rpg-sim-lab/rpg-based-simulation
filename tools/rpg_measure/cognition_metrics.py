@@ -43,6 +43,11 @@ def load_classes(path: Path = CLASSES_FILE) -> Dict[str, str]:
     return {kind: cls for cls, kinds in raw.items() if not cls.startswith("_") for kind in kinds}
 
 
+def classify(kind: str, classes: Dict[str, str]) -> str:
+    """The class of one replay value: project:<value> first, then goal:<value>; a value in neither is unclassified. One value per tick, so a tick is counted once."""
+    return classes.get(f"project:{kind}") or classes.get(f"goal:{kind}") or UNCLASSIFIED
+
+
 def collect(replay: Path | str) -> Tuple[Dict[int, Body], Dict[str, Set[str]], int, int, Counter]:
     """One pass: per-body goal changes and death, directive ids by kind, and the replay's first and last tick."""
     bodies: Dict[int, Body] = {}
@@ -161,7 +166,7 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
     share = lambda n: round(n / total, 4) if total else 0.0  # noqa: E731
     cls_ticks: Counter = Counter()
     for kind, n in ticks.items():
-        cls_ticks["no goal set" if kind == NO_GOAL else "none (literal goal)" if kind == "none" else classes.get(kind, UNCLASSIFIED)] += n
+        cls_ticks["no goal set" if kind == NO_GOAL else "none (literal goal)" if kind == "none" else classify(kind, classes)] += n
     held = {i: {k for k in c if k not in (NO_GOAL, "none")} for i, c in per_body.items()}
     distinct = Counter(len(v) for v in held.values())
     mixes = _dist({i: Counter({k: n for k, n in c.items() if k != NO_GOAL}) for i, c in per_body.items()})
@@ -183,7 +188,7 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
         "replay": {"first_tick": first, "last_tick": last, "bodies_updated": len(bodies), "deaths": sum(1 for b in bodies.values() if b.death is not None), "body_ticks": total},
         "goal_time_share": {k: share(n) for k, n in sorted(ticks.items(), key=lambda kv: (-kv[1], kv[0]))},
         "class_share": {k: share(n) for k, n in sorted(cls_ticks.items(), key=lambda kv: (-kv[1], kv[0]))},
-        "unclassified_kinds": sorted(k for k in ticks if k not in classes and k not in (NO_GOAL, "none")),
+        "unclassified_kinds": sorted(k for k in ticks if k not in (NO_GOAL, "none") and classify(k, classes) == UNCLASSIFIED),
         "distinct_goal_kinds_per_body": {str(k): v for k, v in sorted(distinct.items())},
         "bodies_with_one_goal_kind": distinct.get(1, 0),
         "bodies_with_no_goal_kind": distinct.get(0, 0),
@@ -200,8 +205,12 @@ def render_md(m: Dict[str, Any], label: str) -> str:
     lines = [f"# Cognition metrics: {label}", "", f"{r['bodies_updated']} bodies updated, ticks {r['first_tick']}-{r['last_tick']}, {r['deaths']} deaths, {r['body_ticks']} body-ticks.", "",
              "## Goal time share", "", "| goal | share |", "|---|---|"]
     lines += [f"| {k} | {pct(v)} |" for k, v in m["goal_time_share"].items()]
-    lines += ["", "## Class share (draft table, for designer review)", "", "| class | share |", "|---|---|"]
-    lines += [f"| {k} | {pct(v)} |" for k, v in m["class_share"].items()]
+    lines += ["", "## Class share", "", "| class | share | holds |", "|---|---|---|"]
+    held: Dict[str, List[str]] = defaultdict(list)
+    for key, cls in sorted(m["classes_used"].items()):
+        held[cls].append(key)
+    holds = {k: ", ".join(held.get(k, [])) or "-" for k in m["class_share"]}
+    lines += [f"| {k} | {pct(v)} | {holds[k]} |" for k, v in m["class_share"].items()]
     if m["unclassified_kinds"]:
         lines += ["", "Unclassified goal kinds: " + ", ".join(m["unclassified_kinds"])]
     lines += ["", "## Variety", "", f"- Bodies holding one goal kind: {m['bodies_with_one_goal_kind']}; holding none: {m['bodies_with_no_goal_kind']}.",

@@ -1,8 +1,12 @@
 {
-  "_note": "Goal-kind classes for cognition_metrics. A DRAFT for rpg-designer review, not a ruling. A goal kind not listed here is shown as 'unclassified', never guessed. 'conflict' and 'work' are kept apart from 'survival' on purpose: combat has many motives (owner rule), so it is not counted as survival. 'resolve_blocker' (clearing a block) is a judgement call.",
-  "survival": ["stabilize", "hunger", "fatigue", "recovery", "town_return", "combat_retreat", "resolve_blocker", "region_stabilization"],
-  "conflict": ["combat", "fighting"],
-  "work": ["harvesting", "crafting"],
-  "ambition": ["quest", "exploration", "information", "information_seeking", "career_change", "training", "preparation", "social", "social_contract", "guild"],
-  "roaming": ["travel", "z_adventure_route"]
+  "_note": "Goal-kind classes for cognition_metrics, from rpg-designer's review (a2-goal-classes review, 4a9d66dc). A key is 'project:<kind>' or 'goal:<kind>'. A replay tick carries ONE value (target_purpose_set.project_kind, the active project's kind), looked up as project:<value> first, then goal:<value>, so a tick is counted once. A value in neither is 'unclassified', never guessed. z_adventure_route is roaming only when a tick has no project; with a project the tick is classed by that project.",
+  "survival": ["goal:hunger", "goal:fatigue", "goal:recover", "goal:combat_retreat", "project:recovery"],
+  "conflict": ["goal:combat_engage", "project:combat"],
+  "work": ["goal:harvesting", "project:harvesting", "project:crafting", "project:preparation"],
+  "ambition": ["project:quest", "project:training", "goal:guild", "project:career_change", "goal:occupation_change"],
+  "social": ["goal:social", "goal:social_contract", "project:social"],
+  "roaming": ["project:travel", "project:exploration", "project:information", "project:information_seeking", "goal:z_adventure_route"],
+  "unblocking": ["goal:resolve_blocker"],
+  "regional danger": ["goal:region_stabilization", "project:stabilize"],
+  "town_return (mixed)": ["goal:town_return"]
 }

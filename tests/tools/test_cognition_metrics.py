@@ -63,7 +63,7 @@ def test_fixture_goal_time_matches_an_independent_read():
 def test_a_goal_lasts_to_the_next_goal_a_clear_ends_it_and_death_closes_the_span(tmp_path):  # SYNTHETIC
     d = _synthetic(tmp_path, [(10, {"1": _goal("stabilize")}), (20, {"1": _goal("harvesting")}), (30, {"1": _goal(None)}),
                           (40, {"1": {"combat": {"alive_set": False}}}), (50, {"2": {}})])
-    m = cm.compute(d, classes={"stabilize": "survival", "harvesting": "work"})
+    m = cm.compute(d, classes={"project:stabilize": "regional danger", "project:harvesting": "work"})
     # body 1 spans 10..40 (death): stabilize 10, harvesting 10, no goal set 10; body 2 spans 50..50: nothing
     assert m["replay"]["body_ticks"] == 30 and m["replay"]["deaths"] == 1
     assert m["goal_time_share"] == {cm.NO_GOAL: 0.3333, "harvesting": 0.3333, "stabilize": 0.3333}
@@ -71,14 +71,17 @@ def test_a_goal_lasts_to_the_next_goal_a_clear_ends_it_and_death_closes_the_span
 
 def test_the_literal_none_goal_is_kept_apart_from_no_goal_set(tmp_path):  # SYNTHETIC
     d = _synthetic(tmp_path, [(0, {"1": {}}), (10, {"1": _goal("none")}), (20, {"1": _goal("stabilize")}), (30, {"1": {}})])
-    m = cm.compute(d, classes={"stabilize": "survival"})
+    m = cm.compute(d, classes={"project:stabilize": "regional danger"})
     assert m["goal_time_share"] == {"none": 0.3333, cm.NO_GOAL: 0.3333, "stabilize": 0.3333}
     assert m["class_share"]["none (literal goal)"] == 0.3333 and m["class_share"]["no goal set"] == 0.3333
 
 
 def test_classes_come_from_data_combat_is_not_survival_and_unknown_kinds_are_unclassified(tmp_path):  # SYNTHETIC
     classes = cm.load_classes()
-    assert classes["combat"] == "conflict" and classes["harvesting"] == "work" and classes["stabilize"] == "survival"
+    assert cm.classify("combat", classes) == "conflict" and cm.classify("harvesting", classes) == "work" and cm.classify("stabilize", classes) == "regional danger"
+    assert cm.classify("resolve_blocker", classes) == "unblocking" and cm.classify("combat_retreat", classes) == "survival" and cm.classify("town_return", classes) == "town_return (mixed)"
+    assert cm.classify("social", classes) == "social" and cm.classify("training", classes) == "ambition" and cm.classify("preparation", classes) == "work" and cm.classify("exploration", classes) == "roaming"
+    assert "fighting" not in " ".join(classes)
     d = _synthetic(tmp_path, [(0, {"1": _goal("brand_new_goal")}), (10, {"1": {}})])
     m = cm.compute(d)
     assert m["class_share"] == {cm.UNCLASSIFIED: 1.0} and m["unclassified_kinds"] == ["brand_new_goal"]
@@ -139,3 +142,12 @@ def test_the_tool_imports_nothing_from_src():
     for node in ast.walk(tree):
         mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""] if isinstance(node, ast.ImportFrom) else []
         assert all(m.split(".")[0] != "src" for m in mods)
+
+
+def test_a_tick_is_counted_once_and_a_name_in_both_spaces_gets_one_class(tmp_path):  # SYNTHETIC
+    """A replay tick holds ONE value (the active project's kind). 'training' is looked up as project:training (ambition); a goal-only name such as
+    z_adventure_route is roaming; 'harvesting' exists as goal and project and both are work, so the tick is counted in exactly one class."""
+    d = _synthetic(tmp_path, [(0, {"1": _goal("z_adventure_route")}), (10, {"1": _goal("training")}), (20, {"1": _goal("harvesting")}), (30, {"1": {}})])
+    m = cm.compute(d)
+    assert m["class_share"] == {"roaming": 0.3333, "ambition": 0.3333, "work": 0.3333}
+    assert abs(sum(m["class_share"].values()) - 1) < 0.001 and m["unclassified_kinds"] == []
