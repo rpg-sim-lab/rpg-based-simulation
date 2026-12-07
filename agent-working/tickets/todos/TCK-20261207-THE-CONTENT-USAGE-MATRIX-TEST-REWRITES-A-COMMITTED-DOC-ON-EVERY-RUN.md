@@ -34,10 +34,18 @@ P3
 
 Found by agent-working-planner-u24 while scoping TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES, which leaves the matrix flagged as a known gap. Filed by rpg-planner.
 
+**SECOND INSTANCE, same class** (added by rpg-planner on 2026-12-07, at lead-planner-u24's request): lane A's chain v7 on m1-known-places-writer 73216d15e (/mnt/data2/rpg-measure/known-places/chain_final5, "tree after" line, executed) found that a full tests/unit run rewrote 4 committed generated views:
+- docs/brainstorm/mechanism_priority_view.md
+- docs/brainstorm/mechanism_registry.html
+- docs/brainstorm/mechanism_registry_view.md
+- docs/brainstorm/mechanism_system_rollup_view.md
+The likely writers are the `test_make_target_generates_*` tests in tests/unit/tools/ (test_mechanism_priority_derivation.py, test_mechanism_registry_html.py, test_mechanism_registry_view.py and test_mechanism_system_rollup_view.py). They run the generator for real instead of a `--check`. test_mechanism_registry.py::test_make_target_generates_verification_view already uses `--check`, which is the pattern to follow. The fix in Scope applies to these as well.
+
 ## Scope
 1. The test stops writing. It generates the report in memory and asserts it equals the committed doc, read via a repo-root path, not the cwd. A drift fails with the regenerate command in the message.
 2. Move the regenerate step into a tool or make target, the same pattern as the committed perf inventories (tests/tools/test_perf_inventories_committed_in_sync.py).
 3. Regenerate the committed doc once if it has drifted, and say so in the PR.
+4. The same for the four mechanism view tests named above: each asserts the committed view is in sync (`--check`), and writes nothing.
 
 ## Out of Scope
 - The matrix content and CONTENT_USAGE_MATRIX itself.
