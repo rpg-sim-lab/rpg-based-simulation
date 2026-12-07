@@ -8276,6 +8276,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE.md
+  ticket_id: TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE
+  title: births.py and the world compiler import src.engine.known_places lazily, because
+    a module-level import would close an engine import cycle
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-07'
+  related_code_areas:
+  - src/engine/known_places.py, src/world/births.py, src/worldbuilding/compiler.py,
+    src/engine/world_dynamics.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-ONE-FULL-FEATURED-REVIEW-WORLD-PROFILE.md
   ticket_id: TCK-20261207-ONE-FULL-FEATURED-REVIEW-WORLD-PROFILE
   title: One full-featured review world profile, with everything that works switched
@@ -8423,6 +8436,24 @@
   tags:
   - delivery
   - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES.md
+  ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
+  title: 'Subjects remember the places they perceive as typed known places (M1 item
+    4, slice S1: the writer only)'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-06'
+  related_code_areas:
+  - src/core/cognition.py; src/engine/known_places.py; src/engine/pipeline.py; src/engine/access_audit/declarations.py;
+    src/engine/checkpoint_fields.py; src/entities/archetype_factory.py; src/content/home_range.py;
+  - src/world/births.py; src/worldbuilding/compiler.py; src/content/perception_settings.py;
+    src/content/schema.py; data/content/perception/perception_settings.yaml.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES/plan.md
+  - agent-working/stored_artifacts/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES/test_plan.md
+  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2.md
   ticket_id: TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2

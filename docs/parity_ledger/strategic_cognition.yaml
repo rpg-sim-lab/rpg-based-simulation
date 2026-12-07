@@ -4856,3 +4856,13 @@
   test_path: tests/unit/engine/test_closing_is_an_act_only_while_recent.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.253.
   support_boundary: 'Executed 2026-11-30: tests/unit/engine/test_closing_is_an_act_only_while_recent.py (red arm: the recency mutant, 7 failed and 5 passed; main not run because the tests take three arguments), test_appraisal.py, test_engagement_hold.py and the re-stamped fixture files green (targeted rerun 2133 passed on 42aafc81c); the full gate on the real worktree (unit 3 failed: the two moved characterization rows, repinned with owner #715 7274626361, and the known flake; integration 1148, architecture 262, mechanic_scenarios 149, checkpoint/digest 276, wiring 2 + 13). Own job (S9 #715 7275336663, kit af253219, seed 42, 5000 t): FC-1 rows 0 in crowded_frontier, frontier_living_world and urban_political (stage 1: 220 and 322 rows in the first two), need_yields True 387 / 159 / 14, designer recount fc0a6105 PASS. Limits: the counter is 0 by construction with W = 10 and shows the wiring; is_engaged and THREATENING are not counted; the flee-episode and PERF figures are reported, not attributed.'
+- id: STRAT-363
+  text: 'TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES (ch04 §5 Known places; KNOW-05; M1 item 4 S1): a subject remembers the buildings, resource nodes and carcasses it perceives or arrives at as typed KnownPlace records (K per kind from data, replaced on re-sight, seen_state = the sign at the door), starts with the knowledge KNOW-05 amendment Q3(a) gives it (settlement = a region type declared is_settlement), and a newborn of a homed kind takes its mother''s home. WRITER ONLY: no decision reads known_places yet, so place-finding still reads the true map (readers: S2a, S2b, S3).'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/known_places.py (KnownPlacesPhase, starting_places), src/core/cognition.py (KnownPlace, PlaceSign, SpatialMemory.known_places), src/entities/archetype_factory.py (newborn_home), src/engine/checkpoint_fields.py, data/content/perception/perception_settings.yaml, docs/world_rules/knowledge-agency/knowledge-information.md (KNOW-05), docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_known_places_writer.py
+  divergence_note: null
+  support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close.'
