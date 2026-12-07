@@ -822,7 +822,7 @@ def test_t17_closer_floor_is_labelled_self_reported_and_prints_no_summary_text(t
 # --------------------------------------------------------------------------- T18 "required" means owner practice
 
 
-def test_t18_every_required_in_the_jobs_own_text_carries_the_branch_protection_qualifier(tmp_path: Path) -> None:
+def test_t18_jobs_text_qualifies_every_required(tmp_path: Path) -> None:
     """Scope: text this module writes (its string literals and the rendered header). v4: every use of "required" must
     carry "not required by branch protection" or the "branch-protection-required ... deferred" clause; "owner practice"
     appears nowhere. Evidence quoted from a reused done_checker check (e.g. "required with ## Disposition") is not scanned."""
