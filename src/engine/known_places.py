@@ -85,10 +85,11 @@ def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
     return PlaceSign(open=True, food_visible=food)
 
 
-def carcass_sign(settings: PerceptionSettings) -> PlaceSign:
-    """A carcass shows whether food shows (the kind's own declaration); it is open to any body. Its remaining meat is not part of the sign."""
+def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
+    """A carcass shows whether food shows: the kind's own declaration AND at least one item with quantity left on the body (any food counts; the diet is the reader's filter). It is open to any body.
+    Whether food shows, never how much."""
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
-    return PlaceSign(open=True, food_visible=bool(declared))
+    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 for stack in corpse.items))
 
 
 def _signals(settings: PerceptionSettings, place_class: str) -> Dict[str, str]:
@@ -113,7 +114,7 @@ def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Itera
     for cid in sorted(state.corpses):
         c = state.corpses[cid]
         if abs(c.position[0] - px) <= DEFAULT_RADIUS and abs(c.position[1] - py) <= DEFAULT_RADIUS:
-            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings))
+            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c))
 
 
 def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
@@ -157,8 +158,65 @@ def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettin
         found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)))
     c = SpatialQueryService.get_corpse_at(state, (x, y))
     if c is not None:
-        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings)))
+        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c)))
     return PerceivedPlaces(tuple(found))
+
+
+def _still_there(state: Any, place_id: str) -> bool:
+    """True when the place of this id still stands in the world (a building, a node or a corpse by id)."""
+    place_class, _, raw = place_id.partition(":")
+    pool = {"building": state.buildings, "node": state.resource_nodes, "carcass": state.corpses}.get(place_class)
+    return pool is None or int(raw) in pool
+
+
+_SIGHT_CLASS = {"building": CLASS_BUILDING, "node": CLASS_NODE, "carcass": CLASS_CARCASS}
+
+
+def gone_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None, perception_due: bool = False) -> Tuple[str, ...]:
+    """The remembered places this subject perceives GONE now (designer ruling, S2a): the place stands in its memory but no longer in the world, and the subject sees the empty tile. ``Perceives empty``
+    means ON ARRIVAL (the tile itself; a building's tile or an orthogonal neighbour, as ``arrival_places``) or, on a perception tick (``perception_due``), a tile within ``DEFAULT_RADIUS`` that the place
+    class's sight gate admits at that distance (the same gate as ``perceive_places``; scent-only detection does not count: the gate here is the sight signal alone). A place out of sight is kept. A building still
+    standing but not functional is not gone (its sign says ``open=False``). Sorted ids; read-only, no RNG."""
+    settings = settings or perception_settings()
+    if subject.navigation.lodged_in is not None:
+        return ()
+    remembered = subject.cognition.memory.spatial.known_places
+    if not remembered:
+        return ()
+    px, py = float(subject.navigation.position[0]), float(subject.navigation.position[1])
+    ix, iy = int(px), int(py)
+    gate = get_perception_gate() if perception_due else None
+    night = is_night(state.world_time) if perception_due else False
+    gone: List[str] = []
+    for place_id in sorted(remembered):
+        if _still_there(state, place_id):
+            continue
+        place = remembered[place_id]
+        place_class = place_id.partition(":")[0]
+        tx, ty = int(place.position[0]), int(place.position[1])
+        on_arrival = (tx, ty) == (ix, iy) or (place_class == "building" and abs(tx - ix) + abs(ty - iy) == 1)
+        seen = on_arrival
+        if not seen and perception_due and abs(place.position[0] - px) <= DEFAULT_RADIUS and abs(place.position[1] - py) <= DEFAULT_RADIUS:
+            dist = abs(place.position[0] - px) + abs(place.position[1] - py)
+            reach = max(abs(place.position[0] - px), abs(place.position[1] - py))
+            sight = {"visibility": _signals(settings, _SIGHT_CLASS[place_class])["visibility"]}
+            try:
+                seen = bool(gate.can_perceive(subject, sight, {"distance": float(dist), "reach": float(reach), "night": night}).perceived)
+            except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); it is not swallowed silently
+                logger.error("place sight gate error: entity %s toward %s", subject.id, place_id, exc_info=True)
+                seen = False
+        if seen:
+            gone.append(place_id)
+    return tuple(gone)
+
+
+def forget(spatial: SpatialMemory, place_ids: Iterable[str]) -> SpatialMemory:
+    """``spatial`` without the listed places (the typed removal, the same path as an eviction); ``spatial`` itself when none of them is remembered."""
+    drop = [p for p in place_ids if p in spatial.known_places]
+    if not drop:
+        return spatial
+    kept = {pid: place for pid, place in spatial.known_places.items() if pid not in drop}
+    return replace(spatial, known_places=kept)
 
 
 def remember(spatial: SpatialMemory, perceived: PerceivedPlaces, per_kind: int, refresh_ticks: int = 0) -> SpatialMemory:
@@ -380,14 +438,16 @@ class KnownPlacesPhase:
         for e in state.entities.values():
             if not (e.lifecycle.active and e.combat.alive):
                 continue
+            due = place_due(e.id, tick, every)
             perceived: List[KnownPlace] = list(arrival_places(state, e, settings).places)
-            if place_due(e.id, tick, every):
+            if due:
                 perceived.extend(perceive_places(state, e, settings).places)
-            if not perceived:
+            gone = gone_places(state, e, settings, due)
+            if not perceived and not gone:
                 continue
             existing = new_updates.get(e.id)
             base = read_through_cognition(e.cognition, existing)
-            new_spatial = remember_all(base.memory.spatial, perceived, per_kind, refresh)
+            new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone)
             if new_spatial is base.memory.spatial:
                 continue
             new_cognition = replace(base, memory=replace(base.memory, spatial=new_spatial))
