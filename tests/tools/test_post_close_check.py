@@ -840,7 +840,9 @@ def test_t18_every_required_in_the_jobs_own_text_carries_the_branch_protection_q
                  and (("required" in x.lower() and not qualified(x)) or "owner practice" in x.lower())]
     assert offending == []
     make_tree(tmp_path)
-    header = [ln for ln in pcc.render(pcc.build(ctx(tmp_path, []))).splitlines() if "required" in ln.lower()]
+    rendered = pcc.render(pcc.build(ctx(tmp_path, []))).splitlines()
+    head = rendered[:next(i for i, ln in enumerate(rendered) if ln.startswith("|"))]  # the header, before the table
+    header = [ln for ln in head if "required" in ln.lower()]
     assert header and all("owner practice" not in ln.lower() and qualified(ln) for ln in header)
 
 
