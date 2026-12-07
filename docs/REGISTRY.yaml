@@ -6982,6 +6982,15 @@
   - live-map
   - accessibility
 - type: doc
+  path: docs/plans/systemic_world/cognition_milestone_design.md
+  title: 'Cognition milestone: design draft from brief §4.B (B1-B7), v7'
+  status: active
+  layer: strategy
+  authority: P2
+  audience: agent
+  tags: []
+  last_verified: '2026-12-07'
+- type: doc
   path: docs/plans/systemic_world/evidence/2026-09-27-authority-boundary-audit-findings.md
   title: Bounded cross-domain authority audit — findings
   status: historical
@@ -8016,6 +8025,370 @@
   - world
   - content
   last_verified: '2026-10-09'
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY.md
+  ticket_id: TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY
+  title: A standing three-view review (travel map, action timeline, decision ledger
+    and goal-switch diagram) runs on any saved replay
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/rpg_measure/
+  - src/observability/cognition/decision_trace_writer.py (read only)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/investigation.md
+  - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/plan.md
+  - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED.md
+  ticket_id: TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED
+  title: When a detour ends, the first SUSPENDED project resumes, not the project
+    the detour interrupted
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py
+  - src/core/strategic.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-A-PLACE-SELLS-MEALS-BEDS-AND-REPAIRS-WITHOUT-CHECKING-WHO-IS-BUYING.md
+  ticket_id: TCK-20261207-A-PLACE-SELLS-MEALS-BEDS-AND-REPAIRS-WITHOUT-CHECKING-WHO-IS-BUYING
+  title: A town place sells meals, beds and repairs without checking the buyer's relationship,
+    so a hostile warlord eats at its enemies' inn
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/domains/*/building_services.py (shared admission)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-A-WOLF-BITES-A-SLEEPING-GOBLIN-EVERY-TWENTY-TICKS-WITHOUT-ENDING-THE-FIGHT.md
+  ticket_id: TCK-20261207-A-WOLF-BITES-A-SLEEPING-GOBLIN-EVERY-TWENTY-TICKS-WITHOUT-ENDING-THE-FIGHT
+  title: A wolf bites a sleeping goblin for 3 damage about every 20 ticks in a loop
+    that neither kills nor ends
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/domains/combat_engagement/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY.md
+  ticket_id: TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY
+  title: 'Cognition C0: fix the dead cognition paths and add one RNG sub-id registry,
+    with no behaviour change'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-07'
+  related_code_areas:
+  - src/platform/rng.py (read)
+  - src/domains/combat_engagement/power.py
+  - src/world/motivation/pressure_resolver.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE.md
+  ticket_id: TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE
+  title: 'Cognition C1: bodies of one kind vary in attributes, aptitudes, three new
+    traits and a visible physique band'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/core/builder.py, src/systems/lifecycle_systems/genetics.py, src/content_semantics/personality.py,
+    src/worldbuilding/compiler.py, data/content/living/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP.md
+  ticket_id: TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP
+  title: 'Cognition C2: one Plan model with two tiers, where pressing needs pause
+    a plan and it resumes at its step'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py, project_switch_rules.py, src/core/strategic.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-C3-BODIES-HOLD-AMBITIONS-AS-VECTORS-SCALED-BY-ABSTRACTION.md
+  ticket_id: TCK-20261207-COGNITION-C3-BODIES-HOLD-AMBITIONS-AS-VECTORS-SCALED-BY-ABSTRACTION
+  title: 'Cognition C3: bodies hold up to four ambitions as vectors over drive axes,
+    with abstraction scaled by an intelligence property'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/core/strategic.py, data/content/living/drive_profiles.yaml, cognition_profiles.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-C4-BODIES-HOLD-TYPED-BELIEFS-ABOUT-OTHER-BODIES-AND-TELL-THEM.md
+  ticket_id: TCK-20261207-COGNITION-C4-BODIES-HOLD-TYPED-BELIEFS-ABOUT-OTHER-BODIES-AND-TELL-THEM
+  title: 'Cognition C4: bodies hold typed beliefs about other bodies and opportunities,
+    and tell them at existing interactions'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/core/strategic.py, the perception step, a new belief_exchange phase
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-C5A-TURNING-POINTS-RESHAPE-THE-SELF-MODEL-AND-AMBITIONS.md
+  ticket_id: TCK-20261207-COGNITION-C5A-TURNING-POINTS-RESHAPE-THE-SELF-MODEL-AND-AMBITIONS
+  title: 'Cognition C5a: turning points are written, rebuild the self-model and reshape
+    ambitions through a revision table'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/core/strategic.py, self_model_phase, combat, evolution and lifecycle writers
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-C5B-STRENGTH-IS-JUDGED-FROM-PRIORS-VISIBLE-CUES-AND-FIGHT-HISTORY.md
+  ticket_id: TCK-20261207-COGNITION-C5B-STRENGTH-IS-JUDGED-FROM-PRIORS-VISIBLE-CUES-AND-FIGHT-HISTORY
+  title: 'Cognition C5b: strength is judged from kind priors, visible cues and fight
+    history, combined by their certainty'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/domains/combat_engagement/power.py, the judge_power seam
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1.md
+  ticket_id: TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
+  title: 'Cognition milestone after M1: ambitions as vectors, plan chains with guaranteed
+    resume, typed beliefs about bodies, and a growth loop'
+  tier: epic
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/core/strategic.py, src/core/cognition.py, src/systems/strategic_systems/,
+    data/content/living/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-COMMITTED-INTENTION-HAS-A-READER-BUT-NO-PRODUCER-AND-NEVER-COMPLETES.md
+  ticket_id: TCK-20261207-COMMITTED-INTENTION-HAS-A-READER-BUT-NO-PRODUCER-AND-NEVER-COMPLETES
+  title: CommittedIntention is read by goal choice but nothing produces it, and an
+    active head never completes
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/core/strategic.py
+  - src/systems/strategic_systems/intelligence.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-CONTENT-IS-ENRICHED-WITH-VARIATION-WITHIN-A-KIND-AND-POPULATED-VALUES.md
+  ticket_id: TCK-20261207-CONTENT-IS-ENRICHED-WITH-VARIATION-WITHIN-A-KIND-AND-POPULATED-VALUES
+  title: 'Content is enriched: variation within a kind, populated values and preferences,
+    richer archetypes and wealth sources'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - data/content/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-CORPUS-DIVERSITY-DOCSTRINGS-STILL-DESCRIBE-EVIDENCE-DERIVED-FLOORS-THE-CODE-NO-LONGER-USES.md
+  ticket_id: TCK-20261207-CORPUS-DIVERSITY-DOCSTRINGS-STILL-DESCRIBE-EVIDENCE-DERIVED-FLOORS-THE-CODE-NO-LONGER-USES
+  title: The corpus-diversity test docstrings still describe evidence-derived floors
+    and same-seed spreads that the code no longer uses
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-07'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/simulation_quality/test_grade_regression.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON.md
+  ticket_id: TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON
+  title: 'Each of the 17 off feature flags gets a recorded verdict: switch on, rework
+    or cut'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-07'
+  related_code_areas:
+  - src/domains/optimization/feature_flags.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.md
+  ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
+  title: 'Every goal choice is traced with the winner, its runners-up and their scores:
+    check what the existing decision trace covers and build only the gap'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/observability/cognition/decision_trace_writer.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-FULL-FEATURED-WORLD-TRACK-AFTER-M1.md
+  ticket_id: TCK-20261207-FULL-FEATURED-WORLD-TRACK-AFTER-M1
+  title: 'Full-featured world track after milestone 1: flag verdicts, richer content
+    and one full-featured review world'
+  tier: epic
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - data/content/, src/domains/optimization/feature_flags.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-GENETICS-IS-COMPUTED-BUT-NEVER-APPLIED-AND-ATTRIBUTE-BIAS-IS-UNREAD.md
+  ticket_id: TCK-20261207-GENETICS-IS-COMPUTED-BUT-NEVER-APPLIED-AND-ATTRIBUTE-BIAS-IS-UNREAD
+  title: Genetics is computed at birth but never applied, the species attribute_bias
+    is never read, and veterancy has no producer
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/systems/lifecycle_systems/genetics.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE.md
+  ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
+  title: Goal-variety and cognition metrics are computed per run and recorded as a
+    gate-world baseline
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/rpg_measure/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-ONE-FULL-FEATURED-REVIEW-WORLD-PROFILE.md
+  ticket_id: TCK-20261207-ONE-FULL-FEATURED-REVIEW-WORLD-PROFILE
+  title: One full-featured review world profile, with everything that works switched
+    on, for three-view reviews and baselines
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - data/content/ (world profiles)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-PERSONALITY-BIAS-KEYS-NAME-GOAL-KINDS-THAT-DO-NOT-EXIST.md
+  ticket_id: TCK-20261207-PERSONALITY-BIAS-KEYS-NAME-GOAL-KINDS-THAT-DO-NOT-EXIST
+  title: Personality bias keys combat, flee, loot, trade and crafting match no GoalKind,
+    so those biases never apply
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/ai/personality.py
+  - src/systems/strategic_systems/learning.py, src/systems/learning.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE.md
+  ticket_id: TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE
+  title: SocialMemory.to_canonical_dict checks hasattr(self, "SocialMemory"), which
+    is always false
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/core/cognition.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN.md
+  ticket_id: TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN
+  title: The content usage matrix test rewrites docs/mechanics/content_usage_matrix.md,
+    a committed doc, on every pytest run, through a relative path
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tests/unit/content/test_content_usage_matrix.py, the generate_matrix_report source
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-THE-LEVEL-TO-NUMBER-SCALE-IS-COPIED-TWICE-AND-ONE-COPY-LACKS-MEDIUM-LOW.md
+  ticket_id: TCK-20261207-THE-LEVEL-TO-NUMBER-SCALE-IS-COPIED-TWICE-AND-ONE-COPY-LACKS-MEDIUM-LOW
+  title: The level-to-number scale is hard-coded in two places, and the motivation
+    copy lacks medium_low, so that level reads as 0.0
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/world/motivation/pressure_resolver.py
+  - src/world/perception/gate.py
+  - data/content/living/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-THE-LIVE-ANOMALY-WORKER-LIFECYCLE-TEST-FAILS-ONLY-INSIDE-A-FULL-UNIT-RUN.md
+  ticket_id: TCK-20261207-THE-LIVE-ANOMALY-WORKER-LIFECYCLE-TEST-FAILS-ONLY-INSIDE-A-FULL-UNIT-RUN
+  title: The live anomaly worker's lifecycle test reads DEGRADED instead of RUNNING
+    inside a full tests/unit run, and passes when run alone
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/observability/ (the live anomaly worker), tests/unit/observability/test_live_anomaly_worker.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-THE-SIMQ-FLAG-OVERRIDE-SILENTLY-IGNORES-OFF-AND-THE-FLAG-DEFAULT-COMMENT-IS-STALE.md
+  ticket_id: TCK-20261207-THE-SIMQ-FLAG-OVERRIDE-SILENTLY-IGNORES-OFF-AND-THE-FLAG-DEFAULT-COMMENT-IS-STALE
+  title: The SimQ feature-flag override silently ignores "OFF", and the flag-default
+    comment and guide still say defaults never reach real runs
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/calibrate_simq.py
+  - src/domains/optimization/feature_flags.py
+  - src/engine/kernel.py (read only)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-TRIAL-RUNS-WITH-EVERY-OFF-FEATURE-FLAG-ON-ONE-GROUP-AT-A-TIME.md
+  ticket_id: TCK-20261207-TRIAL-RUNS-WITH-EVERY-OFF-FEATURE-FLAG-ON-ONE-GROUP-AT-A-TIME
+  title: Trial runs on the gate worlds with every off feature flag on, one flag group
+    at a time, measured with the three-view review and the goal-variety metrics
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-07'
+  related_code_areas:
+  - src/domains/optimization/feature_flags.py (read; flags set per run only)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-TURNING-POINT-WRITERS-HAVE-NO-CALLER-AND-THE-CONTRACT-BETRAYAL-BRANCH-IS-UNREACHABLE.md
+  ticket_id: TCK-20261207-TURNING-POINT-WRITERS-HAVE-NO-CALLER-AND-THE-CONTRACT-BETRAYAL-BRANCH-IS-UNREACHABLE
+  title: process_project_outcome and record_turning_point have no caller, and the
+    contract betrayal branch can never run
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/engine/pipeline_phases/contracts.py
+  - src/systems/strategic_systems/intelligence.py:824-870
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS.md
   ticket_id: TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS

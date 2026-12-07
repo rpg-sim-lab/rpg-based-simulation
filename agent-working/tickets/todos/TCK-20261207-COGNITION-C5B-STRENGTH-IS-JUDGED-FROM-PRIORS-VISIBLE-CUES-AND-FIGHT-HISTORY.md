@@ -1,0 +1,90 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261207-COGNITION-C5B-STRENGTH-IS-JUDGED-FROM-PRIORS-VISIBLE-CUES-AND-FIGHT-HISTORY
+phase: open
+date: 2026-12-07
+tags: []
+---
+
+# TCK-20261207-COGNITION-C5B-STRENGTH-IS-JUDGED-FROM-PRIORS-VISIBLE-CUES-AND-FIGHT-HISTORY
+
+## Title
+Cognition C5b: strength is judged from kind priors, visible cues and fight history, combined by their certainty
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Request Summary
+Slice C5b (design §5, §15.9). Owner Q4.1: a layered foundation from weak to strong. It also closes the KNOW-02 gap that today's apparent_power reads true stats (left to C5 by the owner, #1045 7472081222). The seam routing stays with TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM.
+
+Authority: owner placement and design answers on #1045: 7471392508 (cognition after M1, the designer drafts), 7471998475, 7472032053 and 7472081222. Design: docs/plans/systemic_world/cognition_milestone_design.md (v7, sha256 f850b94b...cca6b). Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202. Filed by rpg-planner on 2026-12-07. **Not dispatched until M1 ends**, except where rpg-planner pulls a C0 defect forward.
+
+## Scope
+1. A three-layer judge_power on one power scale, with uncertainty floors in data.
+2. Layer (b) reads the visible physique_band, size, gear and condition, never true stats.
+3. The flag ENABLE_COG_LAYERED_JUDGE_POWER.
+
+## Out of Scope
+- Disguise (later).
+
+## Acceptance Criteria
+- Measure M12 (judgement error per layer and combined) is pre-registered and reported on the gate worlds, not tuned to pass. It folds in TCK-20260915's 3x mismatch read.
+- The apparent_power change has its own before/after.
+
+## Related Tickets
+- TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
+- TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE (physique_band)
+- TCK-20261207-COGNITION-C4-BODIES-HOLD-TYPED-BELIEFS-ABOUT-OTHER-BODIES-AND-TELL-THEM (BodyBelief)
+- TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM
+
+## Related Docs
+- docs/plans/systemic_world/cognition_milestone_design.md
+- docs/plans/systemic_world/roadmap.md §12.3
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- /mnt/data2/rpg-measure/cognition_part_a/spec_review_cognition_design_v4.md
+- /mnt/data2/rpg-measure/cognition_part_a/architecture_review_cognition_design_v5.md
+
+## Related Code Areas
+- src/domains/combat_engagement/power.py, the judge_power seam
+
+## Assumptions / Open Questions
+- Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
+- Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
+- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
+- Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
+- Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
+
+## Durable state, lifecycle and clocks
+None new beyond the BodyBelief band cache.
+
+## Problem
+Bodies judge opponents from true stats.
+
+## Approach
+Layered estimate behind a flag.
+
+## Revert Path
+Flag off.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

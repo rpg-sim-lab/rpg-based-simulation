@@ -78,3 +78,14 @@ The measurement kits and their tests were renamed so a file name says what it me
 
 Kit directories on the host (unchanged, old names): `k2k3_kit_v5`/`v6`, `k2fix_ownjob_kit_v1`-`v3`, `k3_phase0_kit_v1`/`v2`, `k3_switch_kit_v1`-`v3`, and their output directories (`k3_phase0_out`, `k3_ownjob_*_out`, `k3_k6_neg_out`, `k2fix_*`). Closed tickets, stored artifacts, monitoring shards and archive docs keep the old names as history. `tests/tools/test_file_names_carry_meaning.py` fails on a new file whose name carries a bare internal code.
 
+
+## Three-view review of a saved replay (TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY)
+
+Read-only, standard library only (nothing from `src`, so a run needs no S9 for importing the engine). Renders, per chosen body, the travel map, the action timelines, the decision ledger and the goal-switch diagram, plus the run survey.
+
+```
+python -m tools.rpg_measure.three_view_review --replay <dir of chunk_NNNN.json> --out <dir> (--bodies 12,20,30 | --auto N)
+    [--state <name>.canonical.json.gz] [--decision-trace decision_trace.jsonl] [--label <name>]
+```
+
+Writes `three_lives.html`, `ledger_<id>.html` per body and `survey.html`. `--auto N` takes the N busiest bodies (ties: lower id first). The replay holds no regions, buildings, body kinds or end-state needs: pass `--state` for them, otherwise each page lists what it dropped and shows an unknown kind as unknown. Rejected alternatives appear only when a `decision_trace.jsonl` (adventure routes only) is given or sits in the replay dir. Output has no timestamps or absolute paths, so equal input gives equal bytes. `replay_reader.py` (`iter_updates`, `collect_lives`, `body_activity`, `busiest`) is the reusable reader for later metrics tools. Tests: `tests/tools/test_three_view_review.py` on a fixture cut from a real chunk.
