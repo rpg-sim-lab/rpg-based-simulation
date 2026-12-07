@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: observability
-authority: P1
+authority: P2
 audience: agent
 ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
 artifact_type: test_plan
+tags: []
 ---
 # Test plan: goal-choice trace
 Written by rpg-implementer-3 on 2026-12-07 before any code. Runs need an S9 from the lead and HOST GO from rpg-planner; only inspection was done so far.
@@ -25,3 +26,6 @@ Written by rpg-implementer-3 on 2026-12-07 before any code. Runs need an S9 from
 | T12 | existing trace tests updated for the defect (test_decision_trace.py, test_phase17_decision_trace_contract.py, test_decision_trace_determinism.py, the presenter and inspector tests) | unit | pass |
 
 Scope before any S10 (value/behaviour rule): tests/unit/observability, tests/integration/observability, tests/architecture, the intelligence/strategic and adventure tests, the API decisions tests, plus mypy and the code-health gate. The twin hash on a gate world, and the timing flag (trace on vs off, same arm, reported only), run under an S9 as a read of a frozen tree, not on the host without a GO.
+
+## Close note (written at close, 2026-12-07)
+Run: targeted pytest, two whole-tree chains, tests/cli and tests/api, `import_contracts ci`, and four twin runs (trace on vs off, equal final and sampled state hashes). The ticket's Test Summary and Implementation Notes carry the results. The test of the writer's copy of the winner rule uses six option sets (the shared-function and purity tests of the first plan were dropped with `rank_candidates`).

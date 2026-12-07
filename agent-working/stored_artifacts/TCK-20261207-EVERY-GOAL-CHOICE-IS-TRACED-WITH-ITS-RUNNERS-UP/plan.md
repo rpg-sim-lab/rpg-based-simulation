@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: observability
-authority: P1
+authority: P2
 audience: agent
 ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
 artifact_type: plan
+tags: []
 ---
 # Plan: a durable goal-choice trace (report-only, off by default)
 Written by rpg-implementer-3 on 2026-12-07 before any code. Authority: owner #1045 7471392508 / 7471418804; lead plan OK 7471427457; dispatch from rpg-planner 2026-12-07. Branch goal-choice-trace-with-runners-up off origin/main 40f51a393. This plan is for review by rpg-planner before code.
@@ -52,3 +53,6 @@ Off: one global read per evaluation. On: per evaluation, one list of at most 14 
 
 ## 10. Order of work
 Tests first (the twin, the record shape, the flag-off no-file case, the defect case), then the module and hook, then the Kernel wiring, then the adventure fix, then docs and the ledger. Targeted tests and the affected trees (tests/unit/observability, tests/integration/observability, tests/architecture, tests/unit/ai, intelligence tests, mypy and the code-health gate), and the twin hash run under an S9 before any S10.
+
+## Close note (written at close, 2026-12-07)
+The plan above was written before any code. What changed in the build: the slot and the winner-floor constant live in `src/core/active_goal_choice_trace.py` (not in observability); the Kernel starts and stops the writer through `start_goal_choice_trace` and `stop_goal_choice_trace` in `decision_trace_writer.py`; the adventure writer keeps its own copy of `decide()`'s rule (no `rank_candidates`, no `src.domains` import), held equal by a test on six option sets; `_rank_tier5_candidates` was extracted from `evaluate_strategic_intent` unchanged to stay under the length ceiling; the record builder takes `(base_scores, final_scores)`. See the ticket's Implementation Notes.

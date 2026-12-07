@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: observability
-authority: P1
+authority: P2
 audience: agent
 ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
 artifact_type: investigation
+tags: []
 ---
 # Investigation: what the goal choice trace has to cover and where it can hook in
 Written by rpg-implementer-3 on 2026-12-07, before any code, by reading origin/main 40f51a393 (inspected; nothing was run). Companion: plan.md, test_plan.md. The first read (A4 coverage) is /mnt/data2/rpg-measure/cognition_part_a/read1_a4_decision_trace.md (sha256 d3411fe3).

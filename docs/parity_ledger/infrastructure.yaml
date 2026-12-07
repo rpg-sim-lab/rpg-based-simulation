@@ -13166,3 +13166,34 @@
     writes a manifest. A run on a lane scratch script outside the repo is classified
     only if its manifest is offered to the helper; the close-time advisory sees only
     evidence scripts stored in the repo.
+- id: INFRA-441
+  text: 'Goal-choice trace (report-only, OFF by default in every observability mode):
+    with OBS_GOAL_CHOICE_TRACE on, StrategicIntelligenceSystem.evaluate_strategic_intent
+    writes one goal_choice_trace.jsonl line per tier-5 competition across goal kinds
+    (entity, tick, winner kind, the winner and runners-up with their base_utility and
+    utility, and the counts of kinds scored at or below zero), and a goal_choice_trace_summary.json
+    at shutdown. The winner is the top of the competition, not necessarily the adopted
+    project (lock and switch margin come after); join with the replay project change
+    at the same (tick, entity_id). The writer enqueues to its own bounded queue drained
+    off the tick path, reads no clock and draws no random number, and a run with the
+    trace on has the same state hash as the run with it off (twin test, plus the
+    A4 twin runs on frontier_living_world, urban_political and crowded_frontier at
+    300 ticks and frontier_living_world at 2000 ticks: equal final and sampled hashes).
+    TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.'
+  status: verified
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: src/observability/cognition/goal_choice_trace.py (GoalChoiceRecord, build_record);
+    src/observability/cognition/goal_choice_trace_writer.py::GoalChoiceTraceWriter.write_competition;
+    src/observability/cognition/decision_trace_writer.py (start_goal_choice_trace, stop_goal_choice_trace);
+    src/core/active_goal_choice_trace.py (the run-scoped slot, TIER5_WINNER_UTILITY_FLOOR);
+    src/systems/strategic_systems/intelligence.py (_trace_goal_choice, _rank_tier5_candidates);
+    src/engine/kernel.py (starts and stops the writer); src/observability/config.py::OBS_GOAL_CHOICE_TRACE
+  proof_type: feature
+  test_path: tests/unit/observability/test_goal_choice_trace.py; tests/integration/observability/test_goal_choice_trace_kernel.py;
+    tests/architecture/test_goal_choice_trace_guards.py
+  divergence_note: null
+  support_boundary: Report-only and off by default; it changes no score, sort or winner.
+    It records the sort winner, not the adopted project. About 1.6 KB per record
+    (5.2 MB for 3175 records over 2000 ticks on frontier_living_world). Only
+    the tier-5 competition is traced; the adventure route options stay in decision_trace.jsonl.
