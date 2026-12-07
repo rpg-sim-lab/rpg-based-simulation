@@ -192,3 +192,18 @@ def test_a_tick_is_counted_once_and_a_name_in_both_spaces_gets_one_class(tmp_pat
     m = cm.compute(d)
     assert m["class_share"] == {"roaming": 0.3333, "ambition": 0.3333, "work": 0.3333}
     assert abs(sum(m["class_share"].values()) - 1) < 0.001 and m["unclassified_kinds"] == []
+
+
+def test_an_objective_kind_held_as_a_project_is_social_party_follow(tmp_path):  # SYNTHETIC
+    """Party sync makes a follower hold its leader's objective kind as its project kind. A string that is also a project or goal kind keeps that class."""
+    classes, party = cm.load_classes(), cm.load_party_follow()
+    assert len(party) == 14 and all(cm.classify(k, classes) == "social" for k in party)
+    assert not party & {key.split(":", 1)[1] for key in classes}  # no ObjectiveKind string is also a classed project or goal kind today
+    assert cm.classify("harvesting", {"goal:harvesting": "work"}, {"harvesting"}) == "work"
+    d = _synthetic(tmp_path, [(0, {"1": _holds("investigate")}), (10, {"1": _holds("social")}), (20, {"1": {}})])
+    m = cm.compute(d)
+    assert m["class_share"] == {"social": 1.0} and m["party_follow_share"] == {"investigate": 0.5} and m["unclassified_kinds"] == []
+    md = cm.render_md(m, "x")
+    assert "| social: party follow (part of the row above) | 50.0% | investigate |" in md
+    for cls in set(classes.values()):
+        assert f"| {cls} | " in md

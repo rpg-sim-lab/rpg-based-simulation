@@ -33,9 +33,9 @@ UNKNOWN_KIND = "(unknown kind)"
 TARGET_CLEARED = "(target cleared)"
 NO_PURPOSE = "(none recorded)"
 UNCLASSIFIED = "unclassified"
+PARTY_CLASS = "social"  # rpg-designer: a follower holds its leader's objective kind as its project kind (party sync)
 CLASSES_FILE = Path(__file__).with_name("goal_classes.json")
 MIN_GROUP = 3  # bodies a kind needs before its spread is reported
-ALWAYS_SHOWN = ("survival", "conflict", "work", "ambition", "roaming", UNCLASSIFIED)  # class rows printed even at zero
 
 
 @dataclass
@@ -54,9 +54,21 @@ def load_classes(path: Path = CLASSES_FILE) -> Dict[str, str]:
     return {kind: cls for cls, kinds in raw.items() if not cls.startswith("_") for kind in kinds}
 
 
-def classify(kind: str, classes: Dict[str, str]) -> str:
-    """The class of one replay value: project:<value> first, then goal:<value>; a value in neither is unclassified. One value per tick, so a tick is counted once."""
-    return classes.get(f"project:{kind}") or classes.get(f"goal:{kind}") or UNCLASSIFIED
+def load_party_follow(path: Path = CLASSES_FILE) -> Set[str]:
+    """The ObjectiveKind strings that, held as a project kind, mean "party follow" (class ``PARTY_CLASS``)."""
+    return set(json.loads(path.read_text(encoding="utf-8"))["_party_follow_objective_kinds"])
+
+
+def classify(kind: str, classes: Dict[str, str], party: Optional[Set[str]] = None) -> str:
+    """The class of one replay value: project:<value>, then goal:<value>, then a party-follow objective kind; else unclassified. One value per tick."""
+    found = classes.get(f"project:{kind}") or classes.get(f"goal:{kind}")
+    if found:
+        return found
+    return PARTY_CLASS if kind in (load_party_follow() if party is None else party) else UNCLASSIFIED
+
+
+def _is_party_follow(kind: str, classes: Dict[str, str], party: Set[str]) -> bool:
+    return kind in party and f"project:{kind}" not in classes and f"goal:{kind}" not in classes
 
 
 def _read_update(body: Body, t: int, u: Dict[str, Any]) -> None:
@@ -179,6 +191,7 @@ def state_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
 
 def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     classes = classes if classes is not None else load_classes()
+    party = load_party_follow()
     bodies, directives, first, last, records = collect(replay)
     kinds = kinds_from_state(state)
     ticks: Counter = Counter()
@@ -197,7 +210,7 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
             move[value] += n
     cls_ticks: Counter = Counter()
     for kind, n in ticks.items():
-        cls_ticks["no current project" if kind == NO_GOAL else "not yet seen" if kind == NOT_SEEN else classify(kind, classes)] += n
+        cls_ticks["no current project" if kind == NO_GOAL else "not yet seen" if kind == NOT_SEEN else classify(kind, classes, party)] += n
     held = {i: {k for k in c if k not in (NO_GOAL, NOT_SEEN)} for i, c in per_body.items()}
     distinct = Counter(len(v) for v in held.values())
     mixes = _dist({i: Counter({k: n for k, n in c.items() if k not in (NO_GOAL, NOT_SEEN)}) for i, c in per_body.items()})
@@ -221,7 +234,8 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
         "class_share": {k: share(n) for k, n in sorted(cls_ticks.items(), key=lambda kv: (-kv[1], kv[0]))},
         "movement_purpose_share": {k: share(n) for k, n in sorted(move.items(), key=lambda kv: (-kv[1], kv[0]))},
         "kinds_without_project_key": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and f"project:{k}" not in classes),
-        "unclassified_kinds": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and classify(k, classes) == UNCLASSIFIED),
+        "party_follow_share": {k: share(n) for k, n in sorted(ticks.items()) if _is_party_follow(k, classes, party)},
+        "unclassified_kinds": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and classify(k, classes, party) == UNCLASSIFIED),
         "distinct_goal_kinds_per_body": {str(k): v for k, v in sorted(distinct.items())},
         "bodies_with_one_goal_kind": distinct.get(1, 0),
         "bodies_with_no_goal_kind": distinct.get(0, 0),
@@ -239,12 +253,18 @@ def render_md(m: Dict[str, Any], label: str) -> str:
              "## Goal time share (the project a body holds)", "", "| goal | share |", "|---|---|"]
     lines += [f"| {k} | {pct(v)} |" for k, v in m["goal_time_share"].items()]
     lines += ["", "## Class share (held project)", "", "| class | share | holds |", "|---|---|---|"]
-    shares = {**m["class_share"], **{k: m["class_share"].get(k, 0.0) for k in ALWAYS_SHOWN}}
+    shares = {**m["class_share"], **{k: m["class_share"].get(k, 0.0) for k in sorted(set(m["classes_used"].values()) | {UNCLASSIFIED})}}
     held: Dict[str, List[str]] = defaultdict(list)
     for key, cls in sorted(m["classes_used"].items()):
         held[cls].append(key)
     holds = {k: ", ".join(held.get(k, [])) or "-" for k in shares}
-    lines += [f"| {k} | {pct(v)} | {holds[k]} |" for k, v in shares.items()]
+    follow = m["party_follow_share"]
+    for k, v in shares.items():
+        lines.append(f"| {k} | {pct(v)} | {holds[k]} |")
+        if k == PARTY_CLASS:
+            lines.append(f"| {k}: party follow (part of the row above) | {pct(sum(follow.values()))} | {', '.join(follow) or '-'} |")
+    if follow:
+        lines += ["", "Party sync writes an objective kind into ProjectState.kind, so a follower's held project hides the leader's motive."]
     if m["unclassified_kinds"]:
         lines += ["", "Unclassified goal kinds: " + ", ".join(m["unclassified_kinds"])]
     if m["kinds_without_project_key"]:
