@@ -83,6 +83,8 @@ Revert the PR; the check returns to the noisier line.
 
 Grammar v2 for rule (c) (2026-12-07): the replay rerun showed rule (c) v1 (fixed from #1057 alone) missing other folded shapes. The corpus (sha256 60319ab1...) and rules 1-5 were posted on #1045 as 7476557240 before any code; `docs_context_docs` implements them, v1 `folded_docs` unchanged, and no replay output shaped it. Known gaps stay: names with no extension, shorthand and counts declare nothing, so #1020 stays flagged; #1022 stays flagged by rule (b).
 
+Known gap, v2 carry: a trailing bare name after a directory item is carried under that directory, so `REGISTRY.yaml` at the end of a docs line declares a phantom `docs/<dir>/REGISTRY.yaml` (seen on #995 and #1015). It covers no real file: docs/REGISTRY.yaml is excluded from the reverse check and no real doc sits at that path.
+
 ## Test Summary
 
 ## Files Changed
