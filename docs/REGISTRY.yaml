@@ -8017,6 +8017,36 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS.md
+  ticket_id: TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS
+  title: The close check's docs lines say how many paths they flag, not only the first
+    five
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py
+  - tests/tools/test_post_close_check.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK.md
+  ticket_id: TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK
+  title: done_checker's git status stops leaving a stale index.lock when it times
+    out
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/gate_checks/done_checker_static.py
+  - tests/tools/test_done_checker_static.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS.md
   ticket_id: TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS
   title: docs/REGISTRY.yaml stops making every queued PR conflict after each merge
@@ -8050,6 +8080,23 @@
   tags:
   - delivery
   - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
+  ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
+  title: The session route gives agent-working the registry loader and its two tool
+    readers
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-06'
+  related_code_areas:
+  - registries/session_roles.yaml
+  - tools/sessions/route.py
+  - tools/sessions/card.py
+  - .claude/agents/
+  artifact_files: []
+  tags:
+  - ai
+  - governance
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2.md
   ticket_id: TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2
@@ -8088,23 +8135,6 @@
   - delivery
   - process-improvement
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
-  ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
-  title: The session route gives agent-working the registry loader and its two tool
-    readers
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-06'
-  related_code_areas:
-  - registries/session_roles.yaml
-  - tools/sessions/route.py
-  - tools/sessions/card.py
-  - .claude/agents/
-  artifact_files: []
-  tags:
-  - ai
-  - governance
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
   ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
   title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
@@ -8136,6 +8166,25 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES.md
+  ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
+  title: The close check's docs lines stop flagging generated, folded and ride-along
+    docs, and disposition closes
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py
+  - tests/tools/test_post_close_check.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/plan.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/test_plan.md
+  tags:
+  - ai
+  - governance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN.md
   ticket_id: TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN
@@ -8192,21 +8241,6 @@
     building_services.service_delta / service_terms("EAT")
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES.md
-  ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
-  title: The close check's docs lines stop flagging generated, folded and ride-along
-    docs, and disposition closes
-  tier: standard
-  ticket_type: repair
-  date: '2026-12-05'
-  related_code_areas:
-  - tools/gate_checks/post_close_check.py
-  - tests/tools/test_post_close_check.py
-  artifact_files: []
-  tags:
-  - ai
-  - governance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE

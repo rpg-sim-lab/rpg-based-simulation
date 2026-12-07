@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
-phase: open
+phase: done
 date: 2026-12-05
 tags: [ai, governance]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance]
 The close check's docs lines stop flagging generated, folded and ride-along docs, and disposition closes
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -80,13 +80,35 @@ Three accept rules, then a replay against the same 50 commits.
 Revert the PR; the check returns to the noisier line.
 
 ## Implementation Notes
-
 Grammar v2 for rule (c) (2026-12-07): the replay rerun showed rule (c) v1 (fixed from #1057 alone) missing other folded shapes. The corpus (sha256 60319ab1...) and rules 1-5 were posted on #1045 as 7476557240 before any code; `docs_context_docs` implements them, v1 `folded_docs` unchanged, and no replay output shaped it. Known gaps stay: names with no extension, shorthand and counts declare nothing, so #1020 stays flagged; #1022 stays flagged by rule (b).
 
 Known gap, v2 carry: a trailing bare name after a directory item is carried under that directory, so `REGISTRY.yaml` at the end of a docs line declares a phantom `docs/<dir>/REGISTRY.yaml` (seen on #995 and #1015). It covers no real file: docs/REGISTRY.yaml is excluded from the reverse check and no real doc sits at that path.
 
+Rules in `tools/gate_checks/post_close_check.py`: (a) `generated_docs` derives generator outputs from `tools/**` (module-level `*OUTPUT*` constants and the `--format md > docs/...` regen command); (b) a doc declared by any other ticket file the PR changes counts, Files Changed and Related Docs only; (c) `folded_docs` (v1) and `docs_context_docs` (v2); a valid `## Disposition` makes the forward line NA; the header drops the "owner practice" sentence.
+
+T18 (`test_t18_jobs_text_qualifies_every_required`) was rewritten because the old predicate failed against the new header. Old: the module's text never says "required" without "owner practice". New: every "required" carries the branch-protection qualifier and "owner practice" is banned. The AST half covers the module's own literals; the rendered half scans every rendered line with `tmp_path` masked as `<tmp>`, and the test name's first 30 characters avoid "required" because pytest puts them in `tmp_path`.
+
 ## Test Summary
+Under rpg-planner's HOST GO, S9 #1045 7476649773, kit 3d224d8c9096143065bfe3ab00ee4fd6650112ce, 2026-12-07 11:20-11:33Z:
+- `pytest -n 1 tests/tools/test_post_close_check.py tests/tools/test_replay_close_checks.py`: 103 passed (the second file lives only on the kit branch).
+- Mutants M1-M24: 24/24 killed (failing set grows over the unmutated baseline, which fails two tests only in the scratch tree).
+- Replay of the same 50 commits: PRs flagged on the reverse line 17 (parent) -> 16 (run 1) -> 13 (run 2) -> 12 (run 3). Cleared: #1057 (c v1), #1035 and #1032 (a, inferred), #1016 (b, inferred), #1015 (c v2). Shrunk but still flagged: #1052, #995, #1026. Newly flagged: none. #1001 forward: NA (disposition).
+Earlier, run1 (head 19e4448bd): the 64-file `tests/tools` list; the only failure was the old T18, since rewritten (conftest in the list collects nothing).
+mypy: CI gates `src/` only. With `--explicit-package-bases` the changed tools files show errors only in lines this branch did not change (`_ticket_body` no-any-return is identical on main); the run1 form without the flag was an invocation error.
 
 ## Files Changed
+- tools/gate_checks/post_close_check.py
+- tests/tools/test_post_close_check.py
+- docs/guides/delivery_process.md
+- Evidence only, never merged: `evidence/close-check-replay-kit` @ 3d224d8c9096143065bfe3ab00ee4fd6650112ce
 
 ## Completion Summary
+The reverse line accepts generator outputs, ride-along ticket declarations and folded lines; the forward line honours a Disposition; the header carries the v4 sentence. Report: `agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md`.
+
+AC1, AC3, AC4 and AC5: met by the tests above. AC2: NOT met as written. The parent judgement output shows 6 (not 7) PRs whose flags were all false positives; 5 cleared, #1022 still flags under the approved rule (b) sections limit; #1001 clears and the real-gap PRs still flag.
+
+Known gaps:
+- `docs/mechanics/content_usage_matrix.md` still flags: a test writes it (rpg ticket TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN).
+- The generator list is read from the PR head, so a PR can name its own doc as an output (the §28a residual).
+- #1020 and other shorthand (no extension, `ch04`, counts) declare nothing (rule 5); #1022 stays flagged (D2).
+- A trailing bare `REGISTRY.yaml` on a docs line declares a phantom `docs/<dir>/REGISTRY.yaml`; it covers no real file.
