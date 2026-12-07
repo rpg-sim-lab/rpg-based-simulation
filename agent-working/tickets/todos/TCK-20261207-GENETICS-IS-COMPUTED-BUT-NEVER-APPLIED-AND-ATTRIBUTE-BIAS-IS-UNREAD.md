@@ -27,7 +27,7 @@ bug
 P3
 
 ## Request Summary
-Designer D-g: src/systems/lifecycle_systems/genetics.py:54 (_combined_genetics has no caller), and schema.py:194 attribute_bias is unread. Design B5 and W2 would use both.
+Designer D-g, CORRECTED by the v4 spec review (2026-12-07): `GeneticsSystem.apply_genetic_profile` (src/systems/lifecycle_systems/genetics.py:54) has no caller. `_combined_genetics` is a different function, at src/core/builder.py:86; it IS called at builder.py:710 and stores a genetic_profile that nothing applies. schema.py:194 attribute_bias is unread. Design B5 and W2 would use both.
 
 Found by rpg-designer while drafting the cognition design (draft §10). The draft is in the main checkout, .claude/handover/drafts/rpg-designer-cognition-design-b1-b7-v2.md, sha256 d6a598db...7f77. Inspected on origin/main 40f51a393; nothing was run. Routed at #1045 7471602931, and filed by rpg-planner on 2026-12-07. The line numbers are on 40f51a393 and must be re-checked before acting. The cognition build order puts this in C0 (defects and cleanup, no new behaviour). It is held until the cognition milestone unless rpg-planner pulls it forward.
 
