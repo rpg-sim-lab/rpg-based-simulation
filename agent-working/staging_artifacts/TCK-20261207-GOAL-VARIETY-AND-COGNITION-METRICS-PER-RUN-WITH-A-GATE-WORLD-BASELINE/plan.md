@@ -18,3 +18,9 @@ Source: the plan sent to rpg-planner (a2_plan.md, section 9 update). Rulings: go
 - Metrics: (1) time share per goal kind; (2) survival vs ambition share, via a classification table of goal kinds kept as DATA (a small YAML/JSON next to the tool, listed in the md, unknown kinds shown as "unclassified", never guessed) — the table goes to the designer for review; first cut: survival = stabilize, hunger, fatigue, fighting, clearing a block, back to town; ambition = quest, investigate, career change, guild, travel; harvesting = work (own bucket, so I do not decide it); (3) distinct goal kinds per body and bodies holding one kind; (4) directive kinds and counts (from the strategic channel's directives); (5) beliefs and known facts per body (state); (6) within-kind divergence: coefficient of variation of attributes, aptitudes and personality per kind (state), plus goal-mix spread per kind (chunks).
 - No targets, no pass lines, no CI gate, no behaviour change.
 
+
+## Change (2026-12-07, approved by rpg-planner)
+
+- Primary goal time is the project the body holds. Movement purpose is a second, labelled table. Brief section 2 measured movement purpose.
+- Kind strings outside `ProjectKind` are reported, not fixed here.
+- Follow-up (separate ticket, filed by rpg-planner): the three-view review labels movement purpose as goals.

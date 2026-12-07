@@ -11,3 +11,9 @@ tags: []
 # Test plan
 
 tests/tools/test_cognition_metrics.py: goal time against an independent read of the real A1 fixture; synthetic replays for next-goal, clear, death, literal none, unknown kinds, variety, directives; state metrics; within-kind spread; byte stability; exit 2; no src import.
+
+## Added (2026-12-07)
+
+- Removing the null fields from the real chunk changes no share.
+- Movement purpose is separate from goal time; a target clear touches no goal.
+- The two synthetic clear/literal-none cases are restated on project writes.
