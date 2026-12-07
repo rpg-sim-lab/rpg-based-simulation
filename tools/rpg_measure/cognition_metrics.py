@@ -5,10 +5,13 @@
 Read-only; standard library only (nothing from ``src``). Writes ``cognition_metrics.json`` and ``cognition_metrics.md``.
 Output has no timestamps and no absolute paths: the same input gives the same bytes.
 
-Goal time: a body's goal lasts from one ``target_purpose_set`` to the next. A set whose project kind is the literal "none" is reported
-as "none"; ticks from the body's first update to its first goal, and after a cleared goal, are "no goal set". A body's span ends at its
-death or at the replay's last tick. Shares divide by the summed spans of all bodies. Beliefs, known facts and the within-kind spread of
-attributes, aptitudes and personality come from the end state and show "not available" without ``--state``.
+The replay writes every optional update field, so ``null`` means UNCHANGED, never cleared (``src/engine/patches.py``).
+Goal time (primary) is the project a body HOLDS: ``strategic.current_project_id_set`` (a string takes that project, ``""`` clears it),
+with the kind from ``projects_add_or_update``. Ticks before a body's first such write are "(not yet seen)".
+Movement purpose (second table, not goal time) is the project kind recorded with the body's movement target: a new ``target_set``
+replaces it, ``target_clear`` / ``clear_target`` clears it, a re-emitted same target keeps it.
+A body's span runs from its first update to its death or the replay's last tick; shares divide by the summed spans of all bodies.
+Beliefs, known facts and the within-kind spread come from the end state and show "not available" without ``--state``.
 """
 
 from __future__ import annotations
@@ -24,16 +27,24 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from tools.rpg_measure.replay_reader import ReplayError, iter_updates, kinds_from_state, load_state
 
-NO_GOAL = "(no goal set)"
+NO_GOAL = "(no current project)"
+NOT_SEEN = "(not yet seen)"
+UNKNOWN_KIND = "(unknown kind)"
+TARGET_CLEARED = "(target cleared)"
+NO_PURPOSE = "(none recorded)"
 UNCLASSIFIED = "unclassified"
 CLASSES_FILE = Path(__file__).with_name("goal_classes.json")
 MIN_GROUP = 3  # bodies a kind needs before its spread is reported
+ALWAYS_SHOWN = ("survival", "conflict", "work", "ambition", "roaming", UNCLASSIFIED)  # class rows printed even at zero
 
 
 @dataclass
 class Body:
     first: int
-    goals: List[Tuple[int, Optional[str]]] = field(default_factory=list)  # (tick, kind or None for a cleared goal)
+    goals: List[Tuple[int, str]] = field(default_factory=list)  # (tick, held project kind or NO_GOAL)
+    moves: List[Tuple[int, str]] = field(default_factory=list)  # (tick, movement purpose)
+    projects: Dict[str, str] = field(default_factory=dict)  # project id -> kind
+    target: Any = None
     death: Optional[int] = None
 
 
@@ -48,8 +59,31 @@ def classify(kind: str, classes: Dict[str, str]) -> str:
     return classes.get(f"project:{kind}") or classes.get(f"goal:{kind}") or UNCLASSIFIED
 
 
+def _read_update(body: Body, t: int, u: Dict[str, Any]) -> None:
+    """Apply one body's update. A null field is unchanged."""
+    strat = u.get("strategic") or {}
+    for p in strat.get("projects_add_or_update") or []:
+        body.projects[str(p.get("id"))] = str(p.get("kind"))
+    pid = strat.get("current_project_id_set")
+    if pid is not None:
+        body.goals.append((t, NO_GOAL if pid == "" else body.projects.get(str(pid), UNKNOWN_KIND)))
+    nav = u.get("navigation") or {}
+    target, purpose = nav.get("target_set"), nav.get("target_purpose_set")
+    if target is not None:
+        if purpose is not None:
+            body.moves.append((t, purpose.get("project_kind") or NO_PURPOSE))
+        elif target != body.target:
+            body.moves.append((t, NO_PURPOSE))
+        body.target = target
+    elif nav.get("target_clear") or nav.get("clear_target"):
+        body.moves.append((t, TARGET_CLEARED))
+        body.target = None
+    if (u.get("combat") or {}).get("alive_set") is False and body.death is None:
+        body.death = t
+
+
 def collect(replay: Path | str) -> Tuple[Dict[int, Body], Dict[str, Set[str]], int, int, Counter]:
-    """One pass: per-body goal changes and death, directive ids by kind, and the replay's first and last tick."""
+    """One pass: per-body held project and movement purpose changes and death, directive ids by kind, and the first and last tick."""
     bodies: Dict[int, Body] = {}
     directives: Dict[str, Set[str]] = defaultdict(set)
     records: Counter = Counter()
@@ -60,14 +94,7 @@ def collect(replay: Path | str) -> Tuple[Dict[int, Body], Dict[str, Set[str]], i
             first, seen = t, True
         last = t
         for sid, u in (U.get("entity_updates") or {}).items():
-            body = bodies.setdefault(int(sid), Body(first=t))
-            nav = u.get("navigation") or {}
-            if "target_purpose_set" in nav:
-                tp = nav["target_purpose_set"]
-                kind = tp.get("project_kind") if isinstance(tp, dict) else None
-                body.goals.append((t, kind or None))
-            if (u.get("combat") or {}).get("alive_set") is False and body.death is None:
-                body.death = t
+            _read_update(bodies.setdefault(int(sid), Body(first=t)), t, u)
             for d in (u.get("strategic") or {}).get("directives_add_or_update") or []:
                 kind = str(d.get("kind"))
                 records[kind] += 1
@@ -77,18 +104,18 @@ def collect(replay: Path | str) -> Tuple[Dict[int, Body], Dict[str, Set[str]], i
     return bodies, dict(directives), first, last, records
 
 
-def intervals(body: Body, run_end: int) -> List[Tuple[str, int]]:
-    """[(goal kind or NO_GOAL, ticks)] covering the body's span, which ends at its death or the run end."""
+def intervals(body: Body, changes: List[Tuple[int, str]], initial: str, run_end: int) -> List[Tuple[str, int]]:
+    """[(value, ticks)] covering the body's span, which ends at its death or the run end."""
     end = body.death if body.death is not None else run_end
     out: List[Tuple[str, int]] = []
-    cursor, current = body.first, None
-    for t, kind in sorted(body.goals, key=lambda g: g[0]):
+    cursor, current = body.first, initial
+    for t, value in changes:
         t = min(max(t, cursor), end)
         if t > cursor:
-            out.append((current or NO_GOAL, t - cursor))
-        cursor, current = t, kind
+            out.append((current, t - cursor))
+        cursor, current = t, value
     if end > cursor:
-        out.append((current or NO_GOAL, end - cursor))
+        out.append((current, end - cursor))
     return out
 
 
@@ -158,18 +185,22 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
     per_body: Dict[int, Counter] = {}
     for i, b in bodies.items():
         c: Counter = Counter()
-        for kind, n in intervals(b, last):
+        for kind, n in intervals(b, b.goals, NOT_SEEN, last):
             c[kind] += n
         per_body[i] = c
         ticks.update(c)
     total = sum(ticks.values())
     share = lambda n: round(n / total, 4) if total else 0.0  # noqa: E731
+    move: Counter = Counter()
+    for b in bodies.values():
+        for value, n in intervals(b, b.moves, NO_PURPOSE, last):
+            move[value] += n
     cls_ticks: Counter = Counter()
     for kind, n in ticks.items():
-        cls_ticks["no goal set" if kind == NO_GOAL else "none (literal goal)" if kind == "none" else classify(kind, classes)] += n
-    held = {i: {k for k in c if k not in (NO_GOAL, "none")} for i, c in per_body.items()}
+        cls_ticks["no current project" if kind == NO_GOAL else "not yet seen" if kind == NOT_SEEN else classify(kind, classes)] += n
+    held = {i: {k for k in c if k not in (NO_GOAL, NOT_SEEN)} for i, c in per_body.items()}
     distinct = Counter(len(v) for v in held.values())
-    mixes = _dist({i: Counter({k: n for k, n in c.items() if k != NO_GOAL}) for i, c in per_body.items()})
+    mixes = _dist({i: Counter({k: n for k, n in c.items() if k not in (NO_GOAL, NOT_SEEN)}) for i, c in per_body.items()})
     by_kind: Dict[str, Any] = {}
     if kinds:
         groups: Dict[str, List[int]] = defaultdict(list)
@@ -188,7 +219,9 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
         "replay": {"first_tick": first, "last_tick": last, "bodies_updated": len(bodies), "deaths": sum(1 for b in bodies.values() if b.death is not None), "body_ticks": total},
         "goal_time_share": {k: share(n) for k, n in sorted(ticks.items(), key=lambda kv: (-kv[1], kv[0]))},
         "class_share": {k: share(n) for k, n in sorted(cls_ticks.items(), key=lambda kv: (-kv[1], kv[0]))},
-        "unclassified_kinds": sorted(k for k in ticks if k not in (NO_GOAL, "none") and classify(k, classes) == UNCLASSIFIED),
+        "movement_purpose_share": {k: share(n) for k, n in sorted(move.items(), key=lambda kv: (-kv[1], kv[0]))},
+        "kinds_without_project_key": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and f"project:{k}" not in classes),
+        "unclassified_kinds": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and classify(k, classes) == UNCLASSIFIED),
         "distinct_goal_kinds_per_body": {str(k): v for k, v in sorted(distinct.items())},
         "bodies_with_one_goal_kind": distinct.get(1, 0),
         "bodies_with_no_goal_kind": distinct.get(0, 0),
@@ -203,16 +236,23 @@ def render_md(m: Dict[str, Any], label: str) -> str:
     r = m["replay"]
     pct = lambda x: f"{x * 100:.1f}%"  # noqa: E731
     lines = [f"# Cognition metrics: {label}", "", f"{r['bodies_updated']} bodies updated, ticks {r['first_tick']}-{r['last_tick']}, {r['deaths']} deaths, {r['body_ticks']} body-ticks.", "",
-             "## Goal time share", "", "| goal | share |", "|---|---|"]
+             "## Goal time share (the project a body holds)", "", "| goal | share |", "|---|---|"]
     lines += [f"| {k} | {pct(v)} |" for k, v in m["goal_time_share"].items()]
-    lines += ["", "## Class share", "", "| class | share | holds |", "|---|---|---|"]
+    lines += ["", "## Class share (held project)", "", "| class | share | holds |", "|---|---|---|"]
+    shares = {**m["class_share"], **{k: m["class_share"].get(k, 0.0) for k in ALWAYS_SHOWN}}
     held: Dict[str, List[str]] = defaultdict(list)
     for key, cls in sorted(m["classes_used"].items()):
         held[cls].append(key)
-    holds = {k: ", ".join(held.get(k, [])) or "-" for k in m["class_share"]}
-    lines += [f"| {k} | {pct(v)} | {holds[k]} |" for k, v in m["class_share"].items()]
+    holds = {k: ", ".join(held.get(k, [])) or "-" for k in shares}
+    lines += [f"| {k} | {pct(v)} | {holds[k]} |" for k, v in shares.items()]
     if m["unclassified_kinds"]:
         lines += ["", "Unclassified goal kinds: " + ", ".join(m["unclassified_kinds"])]
+    if m["kinds_without_project_key"]:
+        lines += ["", "Held projects carry kind strings that are not ProjectKind values (no project: key in the classes table): " + ", ".join(m["kinds_without_project_key"]) + "."]
+    lines += ["", "## Movement purpose share (not goal time)", "",
+              "The project kind recorded with a body's movement target. The cognition brief section 2 numbers measured this, not goal time.", "",
+              "| purpose | share |", "|---|---|"]
+    lines += [f"| {k} | {pct(v)} |" for k, v in m["movement_purpose_share"].items()]
     lines += ["", "## Variety", "", f"- Bodies holding one goal kind: {m['bodies_with_one_goal_kind']}; holding none: {m['bodies_with_no_goal_kind']}.",
               "- Distinct goal kinds per body (kinds: bodies): " + ", ".join(f"{k}: {v}" for k, v in m["distinct_goal_kinds_per_body"].items()), "",
               "## Directives (unique ids; records in brackets)", ""]

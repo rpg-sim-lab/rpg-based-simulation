@@ -1,7 +1,7 @@
 """Goal-variety and cognition metrics of a saved replay (TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE).
 
 The real-chunk fixture is A1's ``replay_chunk_flw_s42`` (a real cut; no record in it is hand-written). That chunk holds no directive and
-no cleared goal, so those rules are tested on small replays the tests write in tmp_path; each is marked SYNTHETIC. Expected values are
+no case for several lifecycle rules, so those are tested on small replays the tests write in tmp_path; each is marked SYNTHETIC. Expected values are
 computed by a few independent lines here, not by the tool.
 """
 
@@ -33,24 +33,41 @@ def _synthetic(tmp_path: Path, updates: list[tuple[int, dict]], name: str = "syn
     return d
 
 
-def _goal(kind):
-    return {"navigation": {"target_purpose_set": {"project_kind": kind} if kind is not None else None}}
+def _holds(kind, pid=None):
+    """A strategic update that adds project ``pid`` of ``kind`` and makes it current. ``kind=""`` clears the current project."""
+    if kind == "":
+        return {"strategic": {"current_project_id_set": ""}}
+    pid = pid or f"p-{kind}"
+    return {"strategic": {"projects_add_or_update": [{"id": pid, "kind": kind}], "current_project_id_set": pid}}
+
+
+def _move(kind, target):
+    return {"navigation": {"target_set": target, "target_purpose_set": {"project_kind": kind} if kind is not None else None}}
+
+
+NOTHING = {"strategic": {"current_project_id_set": None}, "navigation": {"target_set": None, "target_purpose_set": None}}
+
+
+def _records():
+    return [r for r in json.load(open(FIX / "chunk_0000.json")) if r["event_type"] == "REFINED_UPDATE"]
 
 
 def test_fixture_goal_time_matches_an_independent_read():
-    recs = [r for r in json.load(open(FIX / "chunk_0000.json")) if r["event_type"] == "REFINED_UPDATE"]
+    recs = _records()
     last = recs[-1]["tick"]
     expected: Counter = Counter()
     for sid in {s for r in recs for s in r["payload"]["update"]["entity_updates"]}:
         mine = [(r["tick"], r["payload"]["update"]["entity_updates"][sid]) for r in recs if sid in r["payload"]["update"]["entity_updates"]]
-        cur, cursor = None, mine[0][0]
+        cur, cursor, projects = cm.NOT_SEEN, mine[0][0], {}
         for t, u in mine:
-            tp = (u.get("navigation") or {}).get("target_purpose_set", "absent")
-            if tp == "absent":
+            strat = u.get("strategic") or {}
+            projects.update({p["id"]: p["kind"] for p in strat.get("projects_add_or_update") or []})
+            pid = strat.get("current_project_id_set")
+            if pid is None:
                 continue
-            expected[cur or cm.NO_GOAL] += t - cursor
-            cur, cursor = (tp or {}).get("project_kind"), t
-        expected[cur or cm.NO_GOAL] += last - cursor
+            expected[cur] += t - cursor
+            cur, cursor = (projects.get(pid, cm.UNKNOWN_KIND) if pid else cm.NO_GOAL), t
+        expected[cur] += last - cursor
     m = cm.compute(FIX, _state())
     total = sum(expected.values())
     assert m["replay"]["body_ticks"] == total
@@ -58,22 +75,45 @@ def test_fixture_goal_time_matches_an_independent_read():
         if n:
             assert m["goal_time_share"][kind] == round(n / total, 4)
     assert abs(sum(m["goal_time_share"].values()) - 1) < 0.001
+    assert abs(sum(m["movement_purpose_share"].values()) - 1) < 0.001
+
+
+def test_a_null_field_in_the_real_chunk_ends_no_interval(tmp_path):
+    """The replay writes every optional field, so null means unchanged. Removing the nulls from the real chunk must change nothing."""
+    recs = json.load(open(FIX / "chunk_0000.json"))
+    removed: Counter = Counter()
+    for r in recs:
+        if r["event_type"] != "REFINED_UPDATE":
+            continue
+        for u in r["payload"]["update"]["entity_updates"].values():
+            for part, key in (("navigation", "target_purpose_set"), ("strategic", "current_project_id_set")):
+                if u.get(part) and key in u[part] and u[part][key] is None:
+                    del u[part][key]
+                    removed[key] += 1
+    assert removed["target_purpose_set"] and removed["current_project_id_set"]  # the real chunk does carry both nulls
+    d = tmp_path / "stripped"
+    d.mkdir()
+    (d / "chunk_0000.json").write_text(json.dumps(recs))
+    got, want = cm.compute(d), cm.compute(FIX)
+    for key in ("goal_time_share", "movement_purpose_share", "class_share"):
+        assert got[key] == want[key]
 
 
 def test_a_goal_lasts_to_the_next_goal_a_clear_ends_it_and_death_closes_the_span(tmp_path):  # SYNTHETIC
-    d = _synthetic(tmp_path, [(10, {"1": _goal("stabilize")}), (20, {"1": _goal("harvesting")}), (30, {"1": _goal(None)}),
+    d = _synthetic(tmp_path, [(10, {"1": _holds("stabilize")}), (15, {"1": NOTHING}), (20, {"1": _holds("harvesting")}), (30, {"1": _holds("")}),
                           (40, {"1": {"combat": {"alive_set": False}}}), (50, {"2": {}})])
     m = cm.compute(d, classes={"project:stabilize": "regional danger", "project:harvesting": "work"})
-    # body 1 spans 10..40 (death): stabilize 10, harvesting 10, no goal set 10; body 2 spans 50..50: nothing
+    # body 1 spans 10..40 (death): stabilize 10, harvesting 10, no current project 10; body 2 spans 50..50: nothing
     assert m["replay"]["body_ticks"] == 30 and m["replay"]["deaths"] == 1
     assert m["goal_time_share"] == {cm.NO_GOAL: 0.3333, "harvesting": 0.3333, "stabilize": 0.3333}
 
 
-def test_the_literal_none_goal_is_kept_apart_from_no_goal_set(tmp_path):  # SYNTHETIC
-    d = _synthetic(tmp_path, [(0, {"1": {}}), (10, {"1": _goal("none")}), (20, {"1": _goal("stabilize")}), (30, {"1": {}})])
+def test_movement_purpose_is_a_separate_view_and_a_target_clear_touches_no_goal(tmp_path):  # SYNTHETIC
+    d = _synthetic(tmp_path, [(0, {"1": _holds("stabilize")}), (10, {"1": _move("none", [1, 1])}), (20, {"1": NOTHING}),
+                          (30, {"1": {"navigation": {"target_clear": True}}}), (40, {"1": {}})])
     m = cm.compute(d, classes={"project:stabilize": "regional danger"})
-    assert m["goal_time_share"] == {"none": 0.3333, cm.NO_GOAL: 0.3333, "stabilize": 0.3333}
-    assert m["class_share"]["none (literal goal)"] == 0.3333 and m["class_share"]["no goal set"] == 0.3333
+    assert m["goal_time_share"] == {"stabilize": 1.0}
+    assert m["movement_purpose_share"] == {"none": 0.5, cm.NO_PURPOSE: 0.25, cm.TARGET_CLEARED: 0.25}
 
 
 def test_classes_come_from_data_combat_is_not_survival_and_unknown_kinds_are_unclassified(tmp_path):  # SYNTHETIC
@@ -82,13 +122,14 @@ def test_classes_come_from_data_combat_is_not_survival_and_unknown_kinds_are_unc
     assert cm.classify("resolve_blocker", classes) == "unblocking" and cm.classify("combat_retreat", classes) == "survival" and cm.classify("town_return", classes) == "town_return (mixed)"
     assert cm.classify("social", classes) == "social" and cm.classify("training", classes) == "ambition" and cm.classify("preparation", classes) == "work" and cm.classify("exploration", classes) == "roaming"
     assert "fighting" not in " ".join(classes)
-    d = _synthetic(tmp_path, [(0, {"1": _goal("brand_new_goal")}), (10, {"1": {}})])
+    d = _synthetic(tmp_path, [(0, {"1": _holds("brand_new_goal")}), (10, {"1": {}})])
     m = cm.compute(d)
     assert m["class_share"] == {cm.UNCLASSIFIED: 1.0} and m["unclassified_kinds"] == ["brand_new_goal"]
+    assert "| ambition | 0.0% |" in cm.render_md(m, "x")
 
 
 def test_variety_counts_distinct_goal_kinds_per_body(tmp_path):  # SYNTHETIC
-    d = _synthetic(tmp_path, [(0, {"1": _goal("a"), "2": _goal("a"), "3": {}}), (5, {"1": _goal("b"), "2": _goal("a")}), (9, {"1": {}})])
+    d = _synthetic(tmp_path, [(0, {"1": _holds("a"), "2": _holds("a"), "3": {}}), (5, {"1": _holds("b"), "2": _holds("a")}), (9, {"1": {}})])
     m = cm.compute(d, classes={})
     assert m["distinct_goal_kinds_per_body"] == {"0": 1, "1": 1, "2": 1}
     assert m["bodies_with_one_goal_kind"] == 1 and m["bodies_with_no_goal_kind"] == 1
@@ -147,7 +188,7 @@ def test_the_tool_imports_nothing_from_src():
 def test_a_tick_is_counted_once_and_a_name_in_both_spaces_gets_one_class(tmp_path):  # SYNTHETIC
     """A replay tick holds ONE value (the active project's kind). 'training' is looked up as project:training (ambition); a goal-only name such as
     z_adventure_route is roaming; 'harvesting' exists as goal and project and both are work, so the tick is counted in exactly one class."""
-    d = _synthetic(tmp_path, [(0, {"1": _goal("z_adventure_route")}), (10, {"1": _goal("training")}), (20, {"1": _goal("harvesting")}), (30, {"1": {}})])
+    d = _synthetic(tmp_path, [(0, {"1": _holds("z_adventure_route")}), (10, {"1": _holds("training")}), (20, {"1": _holds("harvesting")}), (30, {"1": {}})])
     m = cm.compute(d)
     assert m["class_share"] == {"roaming": 0.3333, "ambition": 0.3333, "work": 0.3333}
     assert abs(sum(m["class_share"].values()) - 1) < 0.001 and m["unclassified_kinds"] == []

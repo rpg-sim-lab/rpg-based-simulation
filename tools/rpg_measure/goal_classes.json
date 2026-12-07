@@ -1,5 +1,5 @@
 {
-  "_note": "Goal-kind classes for cognition_metrics, from rpg-designer's review (a2-goal-classes review, 4a9d66dc). A key is 'project:<kind>' or 'goal:<kind>'. A replay tick carries ONE value (target_purpose_set.project_kind, the active project's kind), looked up as project:<value> first, then goal:<value>, so a tick is counted once. A value in neither is 'unclassified', never guessed. z_adventure_route is roaming only when a tick has no project; with a project the tick is classed by that project.",
+  "_note": "Goal-kind classes for cognition_metrics, from rpg-designer's review (a2-goal-classes review, 4a9d66dc). A key is 'project:<kind>' or 'goal:<kind>'. A tick carries ONE value (the kind of the project the body holds), looked up as project:<value> first, then goal:<value>, so a tick is counted once. A value in neither is 'unclassified', never guessed. z_adventure_route is roaming only when a tick has no project; with a project the tick is classed by that project.",
   "survival": ["goal:hunger", "goal:fatigue", "goal:recover", "goal:combat_retreat", "project:recovery"],
   "conflict": ["goal:combat_engage", "project:combat"],
   "work": ["goal:harvesting", "project:harvesting", "project:crafting", "project:preparation"],
