@@ -30,16 +30,23 @@ class ControlFailed(AssertionError):
 
 
 def negative_control(anchor: int, make_state: Callable[[int], Any], ks: Sequence[int] = keyset.KS) -> Dict[str, Any]:
-    """``make_state(k)`` returns the perturbed state for offset ``k``. Holds when ``seed == anchor + k`` for every k and the seed-excluded hash is one value across all k."""
-    hashes: Dict[int, str] = {}
+    """``make_state(k)`` returns the perturbed state for offset ``k``. Holds when ``seed == anchor + k`` for every k and BOTH hashes are one value across all k: the engine's own
+    (``fingerprint()["state_hash"]`` with the seed normalised to the anchor, the primary) and ``canon.state_hash`` (seed excluded). ``coverage`` (leaf and opaque-leaf counts of the
+    canon dump) is reported, never a stop."""
+    engine: Dict[int, str] = {}
+    dump: Dict[int, str] = {}
+    cover = None
     for k in ks:
         state = make_state(k)
         if state.seed != anchor + k:
             raise ControlFailed(f"k={k}: seed is {state.seed}, expected {anchor + k}")
-        hashes[k] = canon.state_hash(state)
-    if len(set(hashes.values())) != 1:
-        raise ControlFailed(f"the seed-excluded state differs across k: {hashes}")
-    return {"hash": next(iter(hashes.values())), "ks": list(ks)}
+        engine[k] = canon.engine_hash(state, anchor)
+        dump[k] = canon.state_hash(state)
+        cover = cover or canon.coverage(state)
+    for name, hashes in (("engine fingerprint", engine), ("canon dump", dump)):
+        if len(set(hashes.values())) != 1:
+            raise ControlFailed(f"the {name} of the seed-excluded state differs across k: {hashes}")
+    return {"fingerprint_hash": next(iter(engine.values())), "hash": next(iter(dump.values())), "coverage": cover, "ks": list(ks)}
 
 
 def controls_for_key(key: str) -> Dict[str, Any]:
@@ -59,14 +66,14 @@ def controls_for_key(key: str) -> Dict[str, Any]:
 
     result = negative_control(anchor, make_state)
     copies = canon.seed_copies(compiled_by_k[keyset.KS[0]], anchor)
-    return {"key": key, "world": world, "profile": profile, "anchor": anchor, "ticks": ticks, "neg_control_hash": result["hash"], "seed_copy_paths": copies}
+    return {"key": key, "world": world, "profile": profile, "anchor": anchor, "ticks": ticks, "neg_control_fingerprint_hash": result["fingerprint_hash"], "neg_control_hash": result["hash"], "coverage": result["coverage"], "seed_copy_paths": copies}
 
 
 def run_controls(out: Path) -> Dict[str, Any]:
     results: Dict[str, Any] = {}
     for key in keyset.KEYS:
         results[key] = controls_for_key(key)
-        print(f"[controls] {key}: neg-control ok hash={results[key]['neg_control_hash'][:12]} seed-copy paths={len(results[key]['seed_copy_paths'])}", flush=True)
+        print(f"[controls] {key}: neg-control ok fingerprint={results[key]['neg_control_fingerprint_hash'][:12]} dump={results[key]['neg_control_hash'][:12]} leaves={results[key]['coverage']['leaves']} opaque={results[key]['coverage']['opaque']} {results[key]['coverage']['opaque_types']} seed-copy paths={len(results[key]['seed_copy_paths'])}", flush=True)
     (out / "controls.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     return results
 
@@ -77,12 +84,12 @@ def run_id_of(stdout: str) -> Optional[str]:
     return run_id_from_stdout(stdout)
 
 
-def run_cell(tree: Path, out: Path, key: str, k: int) -> Dict[str, Any]:
-    """One (key, k) in its own process; returns its row."""
+def run_cell(tree: Path, out: Path, key: str, k: int, tag: str = "") -> Dict[str, Any]:
+    """One (key, k) in its own process; returns its row. ``tag`` (e.g. ``_repeat``) names a separate output folder."""
     from tools.test_architecture.simq_audit_rows import build_row  # noqa: PLC0415
     from tools.test_architecture.simq_run_record import read_run_determinism  # noqa: PLC0415
 
-    run_out = out / f"{key}__k{k}"
+    run_out = out / f"{key}__k{k}{tag}"
     run_out.mkdir(parents=True, exist_ok=True)
     started = time.time()
     proc = subprocess.run([sys.executable, "-B", str(KIT / "run_one.py"), "--key", key, "--k", str(k), "--out", str(run_out)], cwd=tree, capture_output=True, text=True)
@@ -96,6 +103,8 @@ def run_cell(tree: Path, out: Path, key: str, k: int) -> Dict[str, Any]:
     end_record = json.loads(end.read_text(encoding="utf-8")) if end.exists() else {}
     row["k"] = k
     row["end_state_hash"] = end_record.get("end_state_hash")
+    row["fingerprint_hash"] = end_record.get("fingerprint_hash")
+    row["coverage"] = end_record.get("coverage")
     return row
 
 
@@ -115,20 +124,39 @@ def done_cells(rows: Sequence[Dict[str, Any]]) -> set:
 
 
 def positive_control(tree: Path, out: Path) -> bool:
-    """The first run step: FLW s42 200t, k=1 and 2; the end-state hashes must differ. Returns False (STOP) when they are equal or missing."""
+    """The first run step, three processes of FLW s42 200t: k=1, k=2, and k=1 again (the repeat; its row goes to ``repeat_rows.jsonl``, never rows.jsonl, so K stays 8).
+
+    STOP (False) unless (1) the repeat equals k=1 on both hashes (else "hash not reproducible"), then (2) k=1 and k=2 differ on the fingerprint hash (else "runtime seed not reaching
+    the trajectory"). A finished cell is not run again."""
     key = keyset.POSITIVE_CONTROL_KEY
     rows = load_rows(out / "rows.jsonl")
+    cells: Dict[int, Dict[str, Any]] = {}
     for k in keyset.POSITIVE_CONTROL_KS:
-        if (key, k) not in done_cells(rows):
+        row = next((r for r in rows if r["key"] == key and r["k"] == k and r["exit"] == 0), None)
+        if row is None:
             row = run_cell(tree, out, key, k)
             append_row(out, row)
-            rows.append(row)
-            print(f"[positive] {key} k={k} exit={row['exit']} run_id={row['run_id']} end_state_hash={row['end_state_hash']}", flush=True)
-    hashes = [next((r["end_state_hash"] for r in rows if r["key"] == key and r["k"] == k and r["exit"] == 0), None) for k in keyset.POSITIVE_CONTROL_KS]
-    if None in hashes or hashes[0] == hashes[1]:
-        print(f"[positive] STOP: end-state hashes {hashes} (equal or missing); nothing more runs", flush=True)
+            print(f"[positive] {key} k={k} exit={row['exit']} run_id={row['run_id']} fingerprint={row['fingerprint_hash']} dump={row['end_state_hash']}", flush=True)
+        cells[k] = row
+    repeat_path = out / "repeat_rows.jsonl"
+    repeats = load_rows(repeat_path)
+    repeat = next((r for r in repeats if r["exit"] == 0), None)
+    if repeat is None:
+        repeat = run_cell(tree, out, key, keyset.POSITIVE_CONTROL_KS[0], tag="_repeat")
+        with repeat_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(repeat) + "\n")
+        with (out / "run_ids.txt").open("a", encoding="utf-8") as handle:
+            handle.write(f"{key}\tk={repeat['k']} (repeat)\t{repeat['run_id']}\n")
+        print(f"[positive] {key} k={repeat['k']} REPEAT exit={repeat['exit']} run_id={repeat['run_id']}", flush=True)
+    first, second = cells[keyset.POSITIVE_CONTROL_KS[0]], cells[keyset.POSITIVE_CONTROL_KS[1]]
+    hashes = (first.get("fingerprint_hash"), first.get("end_state_hash"), repeat.get("fingerprint_hash"), repeat.get("end_state_hash"), second.get("fingerprint_hash"))
+    if None in hashes or hashes[0] != hashes[2] or hashes[1] != hashes[3]:
+        print(f"[positive] STOP: hash not reproducible (k=1 vs its repeat, or a hash missing): {hashes}; nothing more runs", flush=True)
         return False
-    print("[positive] ok: the end states differ", flush=True)
+    if hashes[0] == hashes[4]:
+        print(f"[positive] STOP: runtime seed not reaching the trajectory (k=1 and k=2 have the same fingerprint {hashes[0]}); nothing more runs", flush=True)
+        return False
+    print("[positive] ok: the repeat reproduces k=1 on both hashes, and k=1 and k=2 differ", flush=True)
     return True
 
 

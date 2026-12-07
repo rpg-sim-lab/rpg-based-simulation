@@ -15,7 +15,19 @@ EXCLUDE_TOP = ("seed",)
 _PRIMITIVES = (type(None), bool, int, float, str, bytes)
 
 
+class Opaque:
+    """A leaf the walker could not open (not a dataclass, mapping, sequence, set, enum or ``to_canonical_dict``): recorded by type name only, and counted in ``coverage``."""
+
+    def __init__(self, type_name: str) -> None:
+        self.type_name = type_name
+
+    def __repr__(self) -> str:
+        return f"<opaque {self.type_name}>"
+
+
 def _leaf(value: Any) -> str:
+    if isinstance(value, Opaque):
+        return repr(value)
     if isinstance(value, enum.Enum):
         return f"{type(value).__name__}.{value.name}"
     return f"{type(value).__name__}:{value!r}"
@@ -27,7 +39,7 @@ def leaves(obj: Any, path: str = "", _stack: Tuple[int, ...] = ()) -> Iterator[T
         yield path, obj
         return
     if id(obj) in _stack:
-        yield path, f"<cycle {type(obj).__name__}>"
+        yield path, Opaque(f"cycle:{type(obj).__name__}")
         return
     stack = _stack + (id(obj),)
     if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
@@ -48,7 +60,7 @@ def leaves(obj: Any, path: str = "", _stack: Tuple[int, ...] = ()) -> Iterator[T
     elif hasattr(obj, "to_canonical_dict"):
         yield from leaves(obj.to_canonical_dict(), path, stack)
     else:
-        yield path, f"<{type(obj).__name__}>"
+        yield path, Opaque(type(obj).__name__)
 
 
 def state_leaves(state: Any, exclude_top: Tuple[str, ...] = EXCLUDE_TOP) -> Iterator[Tuple[str, Any]]:
@@ -70,3 +82,20 @@ def state_hash(state: Any, exclude_top: Tuple[str, ...] = EXCLUDE_TOP) -> str:
 def seed_copies(state: Any, anchor: int, exclude_top: Tuple[str, ...] = EXCLUDE_TOP) -> list:
     """Every field path other than the top-level ``seed`` whose value equals ``anchor`` (an int, not a bool). Information only: a count that happens to equal the seed is listed too."""
     return [path for path, value in state_leaves(state, exclude_top) if isinstance(value, int) and not isinstance(value, bool) and value == anchor]
+
+
+def coverage(state: Any, exclude_top: Tuple[str, ...] = EXCLUDE_TOP) -> dict:
+    """How much of the state the dump actually sees: ``{"leaves": n, "opaque": n_opaque, "opaque_types": {type name: count}}``. Opaque types are reported, not a stop."""
+    total, types = 0, {}
+    for _path, value in state_leaves(state, exclude_top):
+        total += 1
+        if isinstance(value, Opaque):
+            types[value.type_name] = types.get(value.type_name, 0) + 1
+    return {"leaves": total, "opaque": sum(types.values()), "opaque_types": dict(sorted(types.items()))}
+
+
+def engine_hash(state: Any, anchor: int) -> str:
+    """The engine's own state hash (``state.fingerprint()["state_hash"]``, what the kernel's isolation guard trusts) with the seed normalised back to ``anchor``.
+
+    The fingerprint contains the seed, the one field the perturbation changes; replacing it with ``anchor`` removes that difference and nothing else."""
+    return dataclasses.replace(state, seed=anchor).fingerprint()["state_hash"]

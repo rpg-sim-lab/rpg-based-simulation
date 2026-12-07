@@ -100,22 +100,98 @@ def test_the_patched_loader_refuses_the_generic_fallback():
 
 
 def _fake_cell(hashes):
-    def fake(tree, out, key, k):
-        return {"key": key, "k": k, "rep": k, "exit": 0, "wall_s": 1.0, "run_id": f"id{k}", "pillars": {}, "overall": None, "end_state_hash": hashes[k]}
+    """``hashes[(k, call)]`` -> (fingerprint, dump); a repeat call is the second call for k=1."""
+    calls = {}
+
+    def fake(tree, out, key, k, tag=""):
+        calls[k] = calls.get(k, 0) + 1
+        fingerprint, dump = hashes[(k, calls[k])]
+        return {"key": key, "k": k, "rep": k, "exit": 0, "wall_s": 1.0, "run_id": f"id{k}{tag}", "pillars": {}, "overall": None, "end_state_hash": dump, "fingerprint_hash": fingerprint}
 
     return fake
 
 
-def test_positive_control_stops_when_the_end_states_are_equal(tmp_path, monkeypatch):
-    monkeypatch.setattr(driver, "run_cell", _fake_cell({1: "a", 2: "a"}))
+GOOD = {(1, 1): ("f1", "d1"), (2, 1): ("f2", "d2"), (1, 2): ("f1", "d1")}
+
+
+def test_positive_control_passes_when_the_repeat_reproduces_and_k1_differs_from_k2(tmp_path, monkeypatch):
+    monkeypatch.setattr(driver, "run_cell", _fake_cell(GOOD))
+    assert driver.positive_control(tmp_path, tmp_path) is True
+    assert len(driver.load_rows(tmp_path / "rows.jsonl")) == 2 and len(driver.load_rows(tmp_path / "repeat_rows.jsonl")) == 1  # the repeat never reaches rows.jsonl
+    monkeypatch.setattr(driver, "run_cell", lambda *a, **k: pytest.fail("a finished cell must not run again"))
+    assert driver.positive_control(tmp_path, tmp_path) is True
+
+
+@pytest.mark.parametrize("bad_repeat", [("f1", "dX"), ("fX", "d1")])
+def test_positive_control_stops_when_the_hash_is_not_reproducible(tmp_path, monkeypatch, capsys, bad_repeat):
+    monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (1, 2): bad_repeat}))
     assert driver.positive_control(tmp_path, tmp_path) is False
+    assert "hash not reproducible" in capsys.readouterr().out
 
 
-def test_positive_control_passes_when_the_end_states_differ_and_resumes(tmp_path, monkeypatch):
-    monkeypatch.setattr(driver, "run_cell", _fake_cell({1: "a", 2: "b"}))
-    assert driver.positive_control(tmp_path, tmp_path) is True
-    monkeypatch.setattr(driver, "run_cell", lambda *a: pytest.fail("a finished cell must not run again"))
-    assert driver.positive_control(tmp_path, tmp_path) is True
+def test_positive_control_stops_when_the_runtime_seed_does_not_reach_the_trajectory(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(driver, "run_cell", _fake_cell({(1, 1): ("f1", "d1"), (2, 1): ("f1", "d2"), (1, 2): ("f1", "d1")}))
+    assert driver.positive_control(tmp_path, tmp_path) is False
+    assert "runtime seed not reaching the trajectory" in capsys.readouterr().out
+
+
+def test_install_writes_the_end_state_once_and_calls_the_original_shutdown(tmp_path, monkeypatch, flw_compiled):
+    import inspect
+    import types
+
+    import tools.calibrate_simq as calibrate
+    from src.engine.kernel import Kernel
+
+    assert "kernel.shutdown()" in inspect.getsource(calibrate._run_engine)  # the audit path shuts the Kernel down, so the wrapper's file gets written
+    anchor, _world, state = flw_compiled
+    calls = []
+    monkeypatch.setattr(Kernel, "shutdown", lambda self, *a, **k: calls.append("original"))
+    monkeypatch.setattr(calibrate, "_load_world_state", calibrate._load_world_state)  # restored at teardown
+    perturb.install(anchor, tmp_path / "end.json")
+    fake = types.SimpleNamespace(_state=state)
+    Kernel.shutdown(fake)
+    Kernel.shutdown(fake)
+    record = json.loads((tmp_path / "end.json").read_text(encoding="utf-8"))
+    assert calls == ["original", "original"]
+    assert record["fingerprint_hash"] == canon.engine_hash(state, anchor) and record["end_state_hash"] == canon.state_hash(state) and record["coverage"]["leaves"] > 0
+
+
+def test_coverage_reports_the_dump_size_and_its_opaque_types(flw_compiled):
+    _anchor, _world, state = flw_compiled
+    cover = canon.coverage(state)
+    assert cover["leaves"] > 0 and cover["opaque"] == sum(cover["opaque_types"].values())
+
+
+def test_engine_hash_removes_only_the_seed(flw_compiled):
+    anchor, _world, state = flw_compiled
+    assert canon.engine_hash(dataclasses.replace(state, seed=anchor + 3), anchor) == canon.engine_hash(state, anchor)
+    assert canon.engine_hash(dataclasses.replace(state, tick=state.tick + 1), anchor) != canon.engine_hash(state, anchor)
+
+
+def test_guarded_pillars_match_the_corpus_test_functions():
+    import ast
+    import re
+
+    source = (REPO / "tests" / "unit" / "worldassembly" / "test_corpus_diversity.py").read_text(encoding="utf-8")
+    functions = {n.name: ast.get_source_segment(source, n) for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)}
+    assert sorted(keyset.GUARDED) == sorted(keyset.KEYS)
+    for key, (name, pillars) in keyset.GUARDED.items():
+        assert name in functions, f"{name} is not in test_corpus_diversity.py"
+        asserted = re.findall(r'_anchor\(\s*"([^"]+)",\s*"([A-Z]+)"\s*\)', functions[name])
+        assert sorted(set(asserted)) == sorted((key, p) for p in pillars), f"{name}: {asserted}"
+
+
+def test_the_corpus_tests_use_the_shared_tolerance_and_the_fixture_anchors():
+    """No corpus test keeps its own floor or anchor: ``_anchor`` reads grade_anchors.json with abs_floor 0.05; the score rule and the band are the shared ones."""
+    import ast
+
+    corpus = (REPO / "tests" / "unit" / "worldassembly" / "test_corpus_diversity.py").read_text(encoding="utf-8")
+    assert corpus.count('"abs_floor": 0.05}') == 2 and "FIXTURE_PATH.read_text" in corpus  # the two returns of _anchor
+    assert all("abs_floor=" not in line.split("#")[0] or "abs_floor=target" in line or "abs_floor=anchor" in line for line in corpus.splitlines() if "abs_floor=" in line and "def " not in line)
+    regression = ast.parse((REPO / "tests" / "simulation_quality" / "test_grade_regression.py").read_text(encoding="utf-8"))
+    constants = {t.targets[0].id: ast.literal_eval(t.value) for t in regression.body if isinstance(t, ast.Assign) and isinstance(t.targets[0], ast.Name) and t.targets[0].id.startswith("SCORE_TOLERANCE")}
+    assert constants["SCORE_TOLERANCE_ABS_FLOOR"] == summary.SCORE_ABS_FLOOR == 0.05 and constants["SCORE_TOLERANCE_REL_PCT"] == summary.SCORE_REL_PCT == 0.20
+    assert constants["SCORE_TOLERANCE_OVERRIDES"] == {}
 
 
 def _ac1_rows():
@@ -139,6 +215,9 @@ def test_summary_maths_on_the_ac1_rows():
     assert progression["sd"] == 0.0 and progression["in_band"] == 0  # live S 2.13 against an anchor of A 0.63: outside the score tolerance
     cognition = result["pillars"]["COGNITION"]  # the AC1 live run left COGNITION no-data; the anchor is graded
     assert cognition["no_data_k"] == [1, 2, 3] and cognition["in_band"] == 0 and "min" not in cognition
+    assert result["guarded"] == ["SOCIAL"] and result["pillars"]["SOCIAL"]["guarded"] and not progression["guarded"]
+    social = result["pillars"]["SOCIAL"]  # live 76.48 against anchor 57.315: 33% off, outside max(0.05, 20%) = 11.46
+    assert social["in_band"] == 0 and result["guarded_k_in_band"] == 0  # SOCIAL is this key's only guarded pillar, so no k passes its corpus test; PROGRESSION (unguarded) is out of band too
 
 
 def test_summary_tolerances_agree_with_simq_pillar_compare():

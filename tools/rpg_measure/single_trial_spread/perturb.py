@@ -4,7 +4,8 @@
 
 * ``tools.calibrate_simq._load_world_state(name, seed)`` compiles at ``anchor`` whatever ``seed`` it is asked for, then returns ``dataclasses.replace(state, seed=seed)``.
   ``calibrate_simq._run_engine`` builds ``DeterministicRNG(seed)`` from the same ``seed`` (the CLI ``--seed anchor+k``), before the Kernel is built.
-* ``Kernel.shutdown`` first writes ``{"end_state_hash", "tick", "entities"}`` (hash excludes the top-level ``seed``) to ``end_state_path``, once.
+* ``Kernel.shutdown`` first writes ``{end_state_hash, fingerprint_hash, coverage, tick, entities}`` to ``end_state_path``, once: ``end_state_hash`` is ``canon.state_hash`` (seed excluded), ``fingerprint_hash``
+  the engine's own hash with the seed normalised to the anchor, ``coverage`` the leaf/opaque counts of the dump. ``calibrate_simq._run_engine`` calls ``kernel.shutdown()`` unconditionally.
 """
 from __future__ import annotations
 
@@ -42,7 +43,10 @@ def install(anchor: int, end_state_path: Path) -> None:
     def shutdown(self, *args: Any, **kwargs: Any):
         if not written:
             state = getattr(self, "_state", None)
-            record = {"end_state_hash": canon.state_hash(state), "tick": getattr(state, "tick", None), "entities": len(getattr(state, "entities", {}) or {})}
+            record = {
+                "end_state_hash": canon.state_hash(state), "fingerprint_hash": canon.engine_hash(state, anchor), "coverage": canon.coverage(state),
+                "tick": getattr(state, "tick", None), "entities": len(getattr(state, "entities", {}) or {}),
+            }
             Path(end_state_path).write_text(json.dumps(record), encoding="utf-8")
             written.append(True)
         return original_shutdown(self, *args, **kwargs)
