@@ -8017,6 +8017,18 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.md
+  ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
+  title: 'Every goal choice is traced with the winner, its runners-up and their scores:
+    check what the existing decision trace covers and build only the gap'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/observability/cognition/decision_trace_writer.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS.md
   ticket_id: TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS
   title: docs/REGISTRY.yaml stops making every queued PR conflict after each merge

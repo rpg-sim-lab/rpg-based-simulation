@@ -2495,8 +2495,11 @@
     \ scored route breakdown to decision_trace.jsonl after each strategic decision,\
     \ capturing all 8 score-term fields (urgency, benefit, personality_bias, confidence_bonus,\
     \ risk_penalty, blocker_penalty, score, selected) plus runner_up_scores (ranks\
-    \ 2\u20133) and source_goal_score (winner). Routes are sorted descending by score\
-    \ before serialization. A per-entity goal-score cache (top-3) is maintained and\
+    \ 2\u20133, valid options only) and source_goal_score (winner = the best VALID\
+    \ option, the one AdventureDecisionService.decide() picks). Valid routes are sorted\
+    \ by (score, confidence, expected benefit) descending; blocked options follow,\
+    \ flagged blocked, and are never the winner or a runner-up, and with every option\
+    \ blocked no route is selected (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP). A per-entity goal-score cache (top-3) is maintained and\
     \ exposed to EntityInspectionSnapshot via get_latest_goal_scores(). execute_brain()\
     \ is not modified. (TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE: the writer call\
     \ was ported byte-equivalent from the deleted AdventureDecisionPhase.apply() into\
@@ -2513,7 +2516,8 @@
     \ + src/observability/config.py::OBS_DECISION_TRACE"
   proof_type: feature
   test_path: tests/unit/observability/test_decision_trace.py::test_decision_trace_runner_up_scores_present;
-    tests/unit/observability/test_decision_trace.py::test_adventure_goal_scorer_wires_writer
+    tests/unit/observability/test_decision_trace.py::test_adventure_goal_scorer_wires_writer;
+    tests/unit/observability/test_decision_trace_winner_is_a_valid_option.py::test_a_blocked_option_that_outscores_every_valid_one_is_not_the_winner
   divergence_note: null
   support_boundary: null
 - id: INFRA-212

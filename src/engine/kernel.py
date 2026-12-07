@@ -53,7 +53,7 @@ class Kernel:
         "_current_signals", "_current_policy", "_current_work_items",
         "_source_packets", "_source_work_items", "_final_results", "_final_compute_ms",
         "_phase_costs", "_metrics", "_audit_mode", "_no_frame_pacing", "_no_replay", "_audit_dirty_set", "_perf_tracker", "_force_full_scan", "_current_update", "_cache_registry", "_cache_policy", "_opt_profile", "_event_listeners", "_event_recorder", "_entity_timeline_store",
-        "_run_id", "_run_id_is_default", "_artifact_repo", "_metric_recorder", "_current_tick_event_count", "_current_tick_violation_count", "_cognition_recorder", "_decision_trace_writer", "_personality_recorder",
+        "_run_id", "_run_id_is_default", "_artifact_repo", "_metric_recorder", "_current_tick_event_count", "_current_tick_violation_count", "_cognition_recorder", "_decision_trace_writer", "_goal_choice_trace_writer", "_personality_recorder",
         "_workers_started", "_last_shutdown_report",
         "_quality_hub", "_quality_feed",
     )
@@ -266,6 +266,10 @@ class Kernel:
         self._metric_recorder = None
         self._cognition_recorder = None
         self._decision_trace_writer = None
+        self._goal_choice_trace_writer = None
+        # The slot is process-global: clear any writer a Kernel that was not shut down left behind, so this run never traces into it.
+        from src.observability.active_goal_choice_trace import set_active_goal_choice_writer as _set_goal_choice_writer
+        _set_goal_choice_writer(None)
         self._personality_recorder = None
         if obs_mode != ObservabilityMode.OFF:
             from src.observability.reporting.metric_recorder import MetricWindowRecorder
@@ -286,6 +290,11 @@ class Kernel:
             )
             self._decision_trace_writer = DecisionTraceWriter(run_dir=run_dir_str)
             set_active_writer(self._decision_trace_writer)
+            if ObservabilityConfig.is_goal_choice_trace_enabled():
+                # TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP: report-only, off in every mode unless the flag is set.
+                from src.observability.cognition.goal_choice_trace_writer import GoalChoiceTraceWriter
+                self._goal_choice_trace_writer = GoalChoiceTraceWriter(run_dir=run_dir_str)
+                _set_goal_choice_writer(self._goal_choice_trace_writer)
             from src.observability.personality.recorder import PersonalitySnapshotRecorder
             self._personality_recorder = PersonalitySnapshotRecorder(
                 run_id=self._run_id,
@@ -298,7 +307,7 @@ class Kernel:
         # Lifecycle supervisor: count registered workers for shutdown accounting.
         # 2 = EventRecorder._worker + DecisionTraceWriter._worker (both QueueDrainWorker
         # instances), started when obs is enabled.
-        self._workers_started = 2 if (obs_mode != ObservabilityMode.OFF) else 0
+        self._workers_started = (2 + (1 if self._goal_choice_trace_writer is not None else 0)) if (obs_mode != ObservabilityMode.OFF) else 0
         self._last_shutdown_report = None
 
         reset_run_state(profile.cadence.strategic_intelligence, ESCALATION_ONSET * HUNGER_LINE, should_run, profile.max_observability_budget_percent > 0,
@@ -1180,6 +1189,15 @@ class Kernel:
                 logger.exception("DecisionTraceWriter.close() failed during shutdown (non-fatal)")
             from src.observability.cognition.decision_trace_writer import set_active_writer
             set_active_writer(None)
+            workers_stopped += 1
+
+        if getattr(self, "_goal_choice_trace_writer", None):
+            try:
+                self._goal_choice_trace_writer.close()
+            except Exception:
+                logger.exception("GoalChoiceTraceWriter.close() failed during shutdown (non-fatal)")
+            from src.observability.active_goal_choice_trace import set_active_goal_choice_writer
+            set_active_goal_choice_writer(None)
             workers_stopped += 1
 
         # Wire BehaviorWorker into shutdown: join any running behavior-normalization threads.

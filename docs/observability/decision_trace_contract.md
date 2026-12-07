@@ -53,8 +53,8 @@ Controlled by `OBS_DECISION_TRACE` flag in `ObservabilityConfig`.
 {
   "entity_id": <int>,
   "tick": <int>,
-  "source_goal_score": <float|null>,   // Winner's score (rank 1); null if no candidates
-  "runner_up_scores": [                // Ranks 2 and 3 (empty if fewer than 2 candidates)
+  "source_goal_score": <float|null>,   // Winner's score (rank 1, best VALID option); null if no candidates or every option is blocked
+  "runner_up_scores": [                // Ranks 2 and 3 among VALID options (empty if fewer than 2 valid options)
     {
       "goal_id": <string>,             // RouteFamily value of the alternative route
       "score": <float>,                // Its computed score
@@ -74,17 +74,19 @@ Controlled by `OBS_DECISION_TRACE` flag in `ObservabilityConfig`.
                                       // capability key -- see docs/mechanics/04_strategic_cognition.md §6.12
       "risk_penalty": <float>,       // Risk penalty (risk × multiplier × 0.5)
       "blocker_penalty": <float>,    // Blocker penalty (2.0 if blocked, else 0.0)
-      "selected": <bool>             // true for the winning route (index 0)
+      "selected": <bool>,            // true for the winning route (index 0) when at least one option is valid
+      "blocked": <bool>              // true for an option with active blockers; blocked options follow the valid ones and are never selected
     },
     ...
   ]
 }
 ```
 
-- `routes` contains at most 5 entries, sorted by descending score (winner first).
-- `selected: true` marks the route actually committed to a strategic project.
+- `routes` contains at most 5 entries: the valid options first, sorted by (score, confidence, expected benefit) descending, which is the order `AdventureDecisionService.decide()` uses (winner first), then the blocked options by score.
+- `selected: true` marks the best valid option, the one `decide()` picks. When every option is blocked no route is selected (`decide()` falls back to defer-with-reason). Since TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP a blocked option is never the winner or a runner-up; before it, all options were ranked by score alone and a blocked option that outscored every valid one could be written as the winner. Whether the selected route is then adopted depends on the tier-5 goal competition: see [`goal_choice_trace_contract.md`](goal_choice_trace_contract.md).
 - `runner_up_scores` gives a compact summary of why the winner was chosen over alternatives.
 - All float fields are rounded to 4 decimal places.
+- Goal *kinds* (hunger, fatigue, combat, ...) competing at tier 5 are not in this file; they are in `goal_choice_trace.jsonl` ([`goal_choice_trace_contract.md`](goal_choice_trace_contract.md)).
 
 ## Score Formula
 
@@ -185,7 +187,7 @@ verification paths.
 ## Goal Score Cache (EntityInspector integration)
 
 `DecisionTraceWriter` maintains an in-memory cache of the top-3 goal scores per entity
-(the last tick written). `EntityInspectionSnapshot.goal_scores` is populated from this
+(the last tick written; valid options only, so a blocked option is never listed). `EntityInspectionSnapshot.goal_scores` is populated from this
 cache via `get_active_writer().get_latest_goal_scores(entity_id)`.
 
 Each `goal_scores` entry: `{"goal_id": str, "score": float, "rank": int}`.
@@ -199,5 +201,6 @@ only. The full history is in `decision_trace.jsonl`.
 - `docs/audits/D01_rpg_feature_impact.md` — Decision Explanation Model [PARTIAL] → now LIGHT mode
 - TCK-20260619-E22B-TICK-INDEX — builds the tick index sidecar (implemented)
 - TCK-20260619-E22C-REST-API — REST API that uses `lookup()` to serve per-tick queries
+- `docs/observability/goal_choice_trace_contract.md` — the tier-5 goal-kind competition trace (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP)
 - `src/domains/adventure/schema.py:AdventureRouteOption` — source data schema
 - `src/observability/live/entity_inspector.py:EntityInspectionSnapshot` — `goal_scores` field

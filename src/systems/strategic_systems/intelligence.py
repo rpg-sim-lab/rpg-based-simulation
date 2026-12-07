@@ -18,6 +18,8 @@ from typing import Dict, List, Optional, Any, TYPE_CHECKING, cast
 import ast
 import logging
 
+from src.observability.active_goal_choice_trace import get_active_goal_choice_writer
+
 logger = logging.getLogger(__name__)
 
 # Maximum consecutive intent failures before a stale project is abandoned.
@@ -25,6 +27,18 @@ logger = logging.getLogger(__name__)
 # make progress. N=20 caps per-project retry depth while still allowing transient
 # failures to self-resolve. STRAT-234.
 _MAX_CONSECUTIVE_REJECTIONS: int = 20
+
+# The tier-5 winner floor: the first candidate at or above this utility that also has a target wins (the competition in
+# evaluate_strategic_intent). Named so the goal-choice trace reads the same number the competition uses (it was a literal there).
+_TIER5_WINNER_UTILITY_FLOOR: float = 20.0
+
+
+def _trace_goal_choice(entity_id: int, tick: int, base_scores: Any, final_scores: Any, winner: Any) -> None:
+    """Report-only (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP): hand the finished competition to the active goal-choice
+    trace writer. With the OBS_GOAL_CHOICE_TRACE flag off the slot is empty and this is one global read. Reads only; changes nothing."""
+    writer = get_active_goal_choice_writer()
+    if writer is not None:
+        writer.write_competition(entity_id, tick, base_scores, final_scores, winner, _TIER5_WINNER_UTILITY_FLOOR)
 
 # Declared score ceiling for System A (AdventureRouteScorer) candidates/currents, used only to
 # normalize the lock-bypass comparison below — not a hard clamp on AdventureRouteScorer's own
@@ -1291,6 +1305,7 @@ class StrategicIntelligenceSystem:
                         target_entity_id=_hint_entity_id,
                     )]
 
+        base_scores = all_scores  # the scorers' own utilities (plus the committed-intention candidate), before the passes below; for the goal-choice trace
         # PH9: Routine & Life-Rhythm Biasing
         all_scores = [
             replace(s, utility=s.utility + 
@@ -1307,10 +1322,12 @@ class StrategicIntelligenceSystem:
         
         best_candidate = None
         for g_score in modified_scores:
-            if g_score.utility < 20.0 or (g_score.target_id is None and g_score.target_pos is None):
+            if g_score.utility < _TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
                 continue
             best_candidate = g_score
             break
+
+        _trace_goal_choice(entity.id, state.tick, base_scores, modified_scores, best_candidate)
             
         # Observability: Trace chosen goal and rejected alternatives
         if modified_scores:

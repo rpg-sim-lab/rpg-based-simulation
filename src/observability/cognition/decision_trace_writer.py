@@ -87,7 +87,7 @@ class DecisionTraceWriter:
         Write top-5 scored routes for one entity at one tick.
 
         scored_routes is a list of AdventureRouteOption instances (already scored).
-        The first entry is the selected route; remaining are rejected alternatives.
+        The selected route is the best valid option (the one decide() picks); blocked options follow the valid ones and are flagged blocked.
         Silently no-ops if OBS_DECISION_TRACE flag is disabled.
         """
         if not ObservabilityConfig.is_decision_trace_enabled():
@@ -97,11 +97,22 @@ class DecisionTraceWriter:
             return
 
         try:
-            # Sort descending by score so winner is always at index 0.
-            sorted_routes = sorted(scored_routes, key=lambda r: r.score, reverse=True)
+            # The winner is what AdventureDecisionService.decide() picks: the best VALID option (no blockers), by
+            # (score, confidence, expected_benefit) descending (service.py, "Sort candidates to find the best selection"). Blocked options
+            # are never the winner or a runner-up; they follow the valid ones, by score, flagged blocked. When every option is blocked
+            # decide() falls back to DEFER_WITH_REASON, so no route is selected. (Before TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-
+            # ITS-RUNNERS-UP the writer ranked all options by score alone, so a blocked option could be called the winner.)
+            valid_routes = [r for r in scored_routes if not getattr(r, "blockers", ())]
+            blocked_routes = [r for r in scored_routes if getattr(r, "blockers", ())]
+            valid_routes.sort(
+                key=lambda r: (r.score, getattr(r, "confidence", 0.0), getattr(r, "expected_benefit", 0.0)),
+                reverse=True,
+            )
+            blocked_routes.sort(key=lambda r: r.score, reverse=True)
+            ordered_routes = valid_routes + blocked_routes
 
-            # Build top-3 goal-score list (winner + up to 2 runner-ups).
-            top3 = sorted_routes[:3]
+            # Build top-3 goal-score list (winner + up to 2 runner-ups), valid options only.
+            top3 = valid_routes[:3]
             goal_scores_list: List[Dict[str, Any]] = [
                 {
                     "goal_id": r.family.value if hasattr(r.family, "value") else str(r.family),
@@ -113,12 +124,12 @@ class DecisionTraceWriter:
             # Cache for EntityInspector queries between ticks.
             self._latest_goal_scores[entity_id] = goal_scores_list
 
-            source_goal_score: Optional[float] = sorted_routes[0].score if sorted_routes else None
+            source_goal_score: Optional[float] = valid_routes[0].score if valid_routes else None
             # Runner-up scores are ranks 2 and 3 only (winner is captured in source_goal_score).
             runner_up_scores = goal_scores_list[1:]
 
             routes_payload = []
-            for idx, r in enumerate(sorted_routes[:5]):
+            for idx, r in enumerate(ordered_routes[:5]):
                 routes_payload.append({
                     "route_kind": r.family.value if hasattr(r.family, "value") else str(r.family),
                     "score": r.score,
@@ -128,7 +139,8 @@ class DecisionTraceWriter:
                     "confidence_bonus": getattr(r, "confidence_bonus", 0.0),
                     "risk_penalty": getattr(r, "risk_penalty", 0.0),
                     "blocker_penalty": getattr(r, "blocker_penalty", 0.0),
-                    "selected": idx == 0,
+                    "selected": bool(valid_routes) and idx == 0,
+                    "blocked": idx >= len(valid_routes),
                 })
             entry = {
                 "entity_id": entity_id,
