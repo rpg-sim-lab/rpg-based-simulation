@@ -1207,6 +1207,9 @@ overcome it), estimated from senses and wits, serves hunting, fleeing and warine
    order is M1 → cognition → M2 → M3. Cognition covers ambition, plan chains, beliefs and the growth loop.
    rpg-designer drafts its design from brief §4.B (B1-B7, #1045 7471390157). The owner amends and
    approves it, it goes through spec and architecture review, and then rpg-planner files the tickets.
+   Done 2026-12-07: the design is `docs/plans/systemic_world/cognition_milestone_design.md` (v7; owner answers
+   7471998475, 7472032053 and 7472081222; reviews 7472119320, 7472263969, 7472352771 and 7472411202). The epic is
+   TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1, with slices C0-C5b, each behind a default-OFF flag.
    Its measurement part A (A1-A5: the three-view review tool, goal-variety metrics and baseline, trial
    runs with the off feature flags on, the goal-choice trace check, and defects) runs during milestone 1,
    behind item 4. It changes no behaviour, and no flag is switched on in main.
