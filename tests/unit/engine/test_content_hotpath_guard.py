@@ -12,9 +12,10 @@ from unittest.mock import patch, MagicMock
 def _perception_settings_record():
     """The shipped calibration record, for a mock catalog (the gate built by warmup reads it)."""
     from src.content.schema import PerceptionSettingsDefinition
+    # 2026-12-07, owner yes #1045 7488689032 (S2a ask #4, (b)): the two required SEARCH keys, the approved values; no assert touched.
     return {"perception_settings": PerceptionSettingsDefinition(id="perception_settings", perception_threshold=0.15, distance_falloff_per_tile=0.04, distance_factor_min=0.05,
                                                               night_vision_steps=2, size_visibility={"small": "medium_high", "medium": "high", "large": "very_high"},
-                                                              settlement_region_types={'TOWN': True, 'SETTLEMENT': True, 'WILDERNESS': False, 'ROAD': False}, place_perception_every_ticks=5, home_food_radius_tiles=10.0, known_place_refresh_ticks=50, known_places_per_kind=8, place_signals={'building': {'visibility': 'high', 'food_visible': None}, 'resource_node': {'visibility': 'medium', 'food_visible': None}, 'carcass': {'visibility': 'low', 'scent': 'medium', 'food_visible': True}})}
+                                                              settlement_region_types={'TOWN': True, 'SETTLEMENT': True, 'WILDERNESS': False, 'ROAD': False}, place_perception_every_ticks=5, home_food_radius_tiles=10.0, known_place_refresh_ticks=50, search_leg_tiles=10.0, search_leg_ticks=15, known_places_per_kind=8, place_signals={'building': {'visibility': 'high', 'food_visible': None}, 'resource_node': {'visibility': 'medium', 'food_visible': None}, 'carcass': {'visibility': 'low', 'scent': 'medium', 'food_visible': True}})}
 
 
 # ---------------------------------------------------------------------------
