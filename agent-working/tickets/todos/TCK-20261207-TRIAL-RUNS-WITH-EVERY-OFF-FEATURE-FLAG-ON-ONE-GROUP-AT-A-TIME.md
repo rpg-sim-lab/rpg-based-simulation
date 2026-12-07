@@ -36,7 +36,7 @@ Four trial arms on the 3 gate worlds, s42, 5000 t, each in a frozen archive tree
 1. **Thinking:** SELF_MODEL_COGNITION, MEMORY_UPDATE, HABIT_BIAS_ACTION_STYLE, ROLE_MODEL_IMITATION, INFORMATION_INTENT_EXECUTION, INFORMATION_HUB_ACCUMULATION.
 2. **World:** WORLD_EMERGENCE, WORLD_CAPABILITY_LAYER, CREATURE_TERRITORY_LIFECYCLE.
 3. **Progression and arcs:** PROGRESSION_EVOLUTION, LIFE_ARC_CAMPAIGNS, ADVENTURE_ROUTING.
-4. **Reproduction and creatures:** REPRODUCTION_MAGICAL_DEMONIC_PATH.
+4. ~~Reproduction and creatures~~ (owner, #1045 7472081222, question A): REPRODUCTION_MAGICAL_DEMONIC_PATH rides the **world arm**. It can only fire inside the calamity trigger (calamity.py:38-40 tick % 5000 == 0 and tick > 0; :44-45 region intensity > 0.3; spawn :63-71), so at 5000 t it is reported "not reached" unless it fires. A longer run happens only if W1 needs one. That leaves **three arms**.
 
 **Records flags (owner, #1045 7471547505):** ITEM_INSTANCE_HISTORY and ENHANCED_TRACE_EVENTS are ON in every arm, as instruments. Each arm has a twin with them OFF, and the two must give an equal state hash.
 
@@ -53,7 +53,7 @@ An arm that crashes is a result: report it with its traceback, and don't patch i
 - WORLD_BOSS_SPAWN and ACCESS_AUDIT (deferred by the owner's list).
 
 ## Acceptance Criteria
-- 4 arms run, each under a recorded S9, with run ids and tree shas posted on #1045.
+- 3 arms run (thinking; world plus reproduction; progression and arcs), each under a recorded S9, with run ids and tree shas posted on #1045.
 - Per arm: a metric table against the baseline, a crash/monitor table, a tick-cost flag and the A1 views.
 - Each flag gets one line (works / crashes / changes nothing visible / changes X), as input to W1.
 
@@ -91,7 +91,7 @@ None on main. Trial outputs are evidence under /mnt/data2/rpg-measure.
 Every review so far saw a trimmed world. Nobody knows what the 17 off layers do when on.
 
 ## Approach
-Group trials measured with A1 and A2, one S9 per arm.
+Group trials measured with A1 and A2, one S9 per arm. Flags are set through the profile's feature_flags block or state, never through calibrate_simq's override path, which ignores OFF (TCK-20261207-THE-SIMQ-FLAG-OVERRIDE-SILENTLY-IGNORES-OFF-AND-THE-FLAG-DEFAULT-COMMENT-IS-STALE), and each arm asserts the flag values it actually got.
 
 ## Revert Path
 Nothing lands in main; delete nothing without the owner's yes.
