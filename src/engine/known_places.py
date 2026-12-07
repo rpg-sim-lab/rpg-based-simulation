@@ -336,6 +336,8 @@ def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[
             continue
         if place_class == CLASS_NODE and food_only and not _usable_node(state, subject, place):
             continue
+        if place_class == CLASS_NODE and not food_only and not place.seen_state.open:
+            continue  # a gatherer skips a node last seen not harvestable now (designer ruling: open = harvestable now, so an empty ore node is not chosen again and again)
         if place_class == CLASS_BUILDING and not _usable_building(subject, place):
             continue
         if accept is not None and not accept(place):

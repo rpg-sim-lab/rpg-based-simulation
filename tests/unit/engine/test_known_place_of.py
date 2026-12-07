@@ -68,3 +68,13 @@ def test_the_reader_is_read_only_and_draws_no_random_number(monkeypatch):
     before = dataclasses.replace(body)
     known_place_of(state, body, CLASS_NODE)
     assert body == before
+
+
+def test_a_gatherer_skips_a_node_last_seen_not_harvestable_and_takes_it_again_once_re_seen():
+    """Designer ruling (open = harvestable now): an ore node seen empty is not chosen; once it is re-seen harvestable it is chosen again."""
+    ore = _node(1, "iron_ore", 7)
+    spent = KnownPlace("node:1", ore.kind, ore.position, 1, PlaceSign(open=False))
+    body = _knows(_body(10, "human", 5, 5), spent)
+    assert known_place_of(_state([body], nodes=[ore]), body, CLASS_NODE, food_only=False) is None
+    body = _knows(body, KnownPlace("node:1", ore.kind, ore.position, 9, PlaceSign(open=True)))
+    assert known_place_of(_state([body], nodes=[ore]), body, CLASS_NODE, food_only=False).place_id == "node:1"
