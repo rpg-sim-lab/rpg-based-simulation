@@ -120,7 +120,9 @@ def test_mapping_covers_exactly_73_of_the_atlas_carded_mechanisms():
         "sense_gated_detection", "role_fit_preference",
         # 2026-10-26: the orphan regional levy and conquest debuff, registered from code, no atlas card.
         "regional_levy_and_conquest_debuffs",
-    }, f"expected exactly these 42 to be unmapped (no atlas card), got {unmapped}"
+        # 2026-12-07 (TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES, owner #1045 7474528552): registered from code, no atlas card.
+        "known_places",
+    }, f"expected exactly these 43 to be unmapped (no atlas card), got {unmapped}"
     assert len(mapped) == 72  # 73 until `xp_leveling` merged into `evolution` (two cards, one id)
 
 
