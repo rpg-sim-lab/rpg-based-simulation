@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Tuple
 from src.core.calendar import is_night
-from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess
+from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import first_open_step
 from src.engine.known_places import CLASS_NODE, known_place_of
 from src.core.items import food_hunger_recovery
@@ -119,7 +119,7 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
     return GoalScore(
         kind=GoalKind.HUNGER, utility=_hunger_escalated_unless_threatened(entity, state, utility, pull), target_id=step.target_id,
-        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=access, opening_step=step.kind)
+        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind)
 
 
 class EatScorer(GoalScorer):

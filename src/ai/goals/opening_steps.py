@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any, List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
+from src.content.perception_settings import perception_settings
 from src.core.calendar import is_night
 from src.core.combat_constants import RETREAT_ARRIVAL_RADIUS
 from src.core.items import food_hunger_recovery
@@ -32,6 +33,7 @@ from src.core.strategic import SEEK_WORK_TARGET_ID
 from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
 from src.engine.known_places import CLASS_CARCASS, CLASS_NODE, known_place_of
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.serves import keeps_coin
@@ -78,6 +80,8 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
 # Fiction reasons: a scavenger smells carrion from farther than a hunter can track living prey; a hunt is held to the radius an entity-targeted
 # objective is held to (a target beyond it ends the objective), so the two cannot disagree.
 SCAVENGE_RADIUS = 20.0
+SEARCH_TARGET_ID = "search"
+_SEARCH_DIRECTIONS = ((0, -1), (1, 0), (0, 1), (-1, 0))  # N, E, S, W (y grows southward on the map)
 HUNT_RADIUS = 10.0
 
 
@@ -173,10 +177,44 @@ def _seek_work_step(entity: EntityState, state: AuthoritativeState, earlier: Lis
     return OpeningStep(OpeningStepKind.SEEK_WORK, True, target_id=SEEK_WORK_TARGET_ID, target_pos=centre)
 
 
+def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
+    """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
+    home; otherwise it sweeps one cardinal direction (N, E, S, W by ``(entity.id + tick // search_leg_ticks) % 4``) for ``search_leg_tiles``, clamped into its home range (homed) or the region that contains it. No random number,
+    no new durable state. Closed when an earlier step is open, when the subject is lodged, when it has no region to stay in, or when the clamped point is no farther than a tile (then the goal says ``no_open_step``: F8's only candidates).
+    A food place perceived on the way ends the search because the next decision's earlier step wins. The two lengths are data (``perception_settings``: search_leg_tiles, search_leg_ticks). Kind-neutral: no kind list."""
+    if any(step.available for step in earlier):
+        return OpeningStep(OpeningStepKind.SEARCH, False, "an earlier step is open")
+    if entity.navigation.lodged_in is not None:
+        return OpeningStep(OpeningStepKind.SEARCH, False, "it is lodged")
+    px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
+    home, leash = entity.navigation.home_position, float(entity.navigation.leash_radius or 0.0)
+    if home is not None and leash > 0:
+        if not LeashService.way_in_range(entity, (px, py)):
+            return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])))
+    settings = perception_settings()
+    dx, dy = _SEARCH_DIRECTIONS[(int(entity.id) + int(state.tick) // settings.search_leg_ticks) % 4]
+    point = (px + dx * settings.search_leg_tiles, py + dy * settings.search_leg_tiles)
+    if home is not None and leash > 0:
+        hx, hy = float(home[0]), float(home[1])
+        reach = abs(point[0] - hx) + abs(point[1] - hy)
+        if reach > leash:   # the same Manhattan range as LeashService.way_in_range: pull the point back toward home along the line until it is on the range's edge
+            point = (hx + (point[0] - hx) * leash / reach, hy + (point[1] - hy) * leash / reach)
+    else:
+        region = SpatialQueryService.get_region_at(state, (px, py))
+        if region is None:
+            return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
+        xmin, ymin, xmax, ymax = region.bounds
+        point = (min(max(point[0], float(xmin)), float(xmax)), min(max(point[1], float(ymin)), float(ymax)))
+    if abs(point[0] - px) + abs(point[1] - py) < 1.0:
+        return OpeningStep(OpeningStepKind.SEARCH, False, "no room to search in this direction")
+    return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=point)
+
+
 def opening_steps(entity: EntityState, state: AuthoritativeState) -> List[OpeningStep]:
-    """Every opening step, in the order they are tried (forage, scavenge, hunt, then earn-then-buy, then ask, then seek-work), each open or with its reason."""
+    """Every opening step, in the order they are tried (forage, scavenge, hunt, then earn-then-buy, then ask, then seek-work, then search), each open or with its reason."""
     steps = [_forage_step(entity, state), _scavenge_step(entity, state), _hunt_step(entity, state), _earn_then_buy_step(entity, state), _ask_step(entity, state)]
-    return steps + [_seek_work_step(entity, state, steps)]
+    steps = steps + [_seek_work_step(entity, state, steps)]
+    return steps + [_search_step(entity, state, steps)]
 
 
 def first_open_step(entity: EntityState, state: AuthoritativeState) -> Optional[OpeningStep]:

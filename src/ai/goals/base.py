@@ -13,6 +13,7 @@ class NeedAccess(str, Enum):
 
     WAY_WITHIN_REACH = "way_within_reach"
     NO_WAY_WITHIN_REACH = "no_way_within_reach"  # nothing in the world to meet the need with (e.g. no inn)
+    NO_KNOWN_WAY = "no_known_way"  # S2a (designer Q5): the subject knows no place that meets the need, so it is searching (the SEARCH step); R1 reports these ticks and the longest chain
     NO_AFFORDABLE_WAY = "no_affordable_way"  # a way exists but the subject cannot pay for it (AGENCY-03: not an actionable affordance)
 
 
@@ -24,6 +25,7 @@ class OpeningStepKind(str, Enum):
     HUNT = "hunt"
     EARN_THEN_BUY = "earn_then_buy"
     ASK = "ask"
+    SEARCH = "search"  # S2a (designer Q5): the very last step; a subject that knows no way to meet the need walks a deterministic search leg (home when outside its range, else a cardinal sweep inside it)
     SEEK_WORK = "seek_work"  # decision 73 (SURV-06): the last step; a subject that keeps coin and has no other step goes to the town centre, where paid work or a buyer may open earn_then_buy
 
 
