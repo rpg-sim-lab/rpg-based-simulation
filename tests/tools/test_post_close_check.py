@@ -226,6 +226,7 @@ def _write(root: Path, rel: str, text: str) -> None:
 
 
 def test_rule_a_a_doc_a_tools_generator_names_as_its_output_is_accepted(tmp_path: Path) -> None:
+    """Rule a a doc a tools generator names as its output is accepted."""
     make_tree(tmp_path)
     _write(tmp_path, "tools/gen/make_view.py", GEN_SRC)
     assert _reverse(tmp_path, ["docs/brainstorm/x_view.md"]).state == pcc.PASS
@@ -234,6 +235,7 @@ def test_rule_a_a_doc_a_tools_generator_names_as_its_output_is_accepted(tmp_path
 
 
 def test_rule_a_the_list_is_derived_so_a_new_generator_needs_no_code_change(tmp_path: Path) -> None:
+    """Rule a the list is derived so a new generator needs no code change."""
     make_tree(tmp_path)
     assert pcc.generated_docs(tmp_path) == set()
     _write(tmp_path, "tools/gen/one.py", GEN_SRC)
@@ -245,6 +247,7 @@ def test_rule_a_the_list_is_derived_so_a_new_generator_needs_no_code_change(tmp_
 
 
 def test_rule_a_real_tree_every_docs_output_constant_under_tools_is_in_the_derived_list() -> None:
+    """Rule a real tree every docs output constant under tools is in the derived list."""
     found = set()
     for path in (REPO / "tools").rglob("*.py"):
         for m in re.finditer(r'^_?[A-Z_]*OUTPUT[A-Z_]*\s*=\s*_REPO_ROOT\s*/\s*"docs"((?:\s*/\s*"[^"]+")+)', path.read_text(encoding="utf-8"), re.M):
@@ -255,6 +258,7 @@ def test_rule_a_real_tree_every_docs_output_constant_under_tools_is_in_the_deriv
 
 
 def test_rule_b_a_doc_named_by_another_ticket_file_changed_in_the_pr_is_accepted(tmp_path: Path) -> None:
+    """Rule b a doc named by another ticket file changed in the pr is accepted."""
     make_tree(tmp_path, files_changed="- `docs/guides/a.md`")
     ride = f"{TICKETS.as_posix()}/todos/TCK-RIDE.md"
     _write(tmp_path, ride, ticket_text("TCK-RIDE", files_changed="- `docs/guides/b.md`"))
@@ -263,6 +267,7 @@ def test_rule_b_a_doc_named_by_another_ticket_file_changed_in_the_pr_is_accepted
 
 
 def test_rule_b_only_the_two_sections_count_and_a_deleted_ticket_declares_nothing(tmp_path: Path) -> None:
+    """Rule b only the two sections count and a deleted ticket declares nothing."""
     make_tree(tmp_path, files_changed="- `docs/guides/a.md`")
     ride = f"{TICKETS.as_posix()}/todos/TCK-RIDE.md"
     _write(tmp_path, ride, ticket_text("TCK-RIDE", files_changed="- nothing", extra="\n## Request Summary\nSee docs/guides/b.md\n"))
@@ -272,6 +277,7 @@ def test_rule_b_only_the_two_sections_count_and_a_deleted_ticket_declares_nothin
 
 
 def test_rule_c_folded_form_declares_names_under_the_directory_prefix(tmp_path: Path) -> None:
+    """Rule c folded form declares names under the directory prefix."""
     assert pcc.folded_docs(FOLDED) == {
         "docs/plans/infra/sub/plan.md", "docs/plans/infra/a.md",
         "docs/plans/infra/epics/b.md", "docs/plans/infra/epics/c.md", "docs/guides/g.md"}
@@ -292,6 +298,7 @@ def test_rule_c_folded_form_declares_names_under_the_directory_prefix(tmp_path: 
     "- a.md, b.md",
 ])
 def test_rule_c_strictness_negative_cases(line: str) -> None:
+    """Rule c strictness negative cases."""
     got = pcc.folded_docs(line)
     if line.startswith("docs/plans/infra/: a.md"):
         assert got == {"docs/plans/infra/a.md"}
@@ -300,6 +307,7 @@ def test_rule_c_strictness_negative_cases(line: str) -> None:
 
 
 def test_rule_c_a_folded_line_outside_files_changed_and_related_docs_declares_nothing(tmp_path: Path) -> None:
+    """Rule c a folded line outside files changed and related docs declares nothing."""
     make_tree(tmp_path, files_changed="- nothing", extra=f"\n## Implementation Notes\n{FOLDED}\n")
     result = _reverse(tmp_path, ["docs/guides/g.md"])
     assert result.state == pcc.FLAG
@@ -308,6 +316,7 @@ def test_rule_c_a_folded_line_outside_files_changed_and_related_docs_declares_no
 
 
 def test_forward_a_valid_disposition_closure_is_na_and_an_invalid_one_flags(tmp_path: Path) -> None:
+    """Forward a valid disposition closure is na and an invalid one flags."""
     make_tree(tmp_path, artifacts=False, extra=DISPOSITION)
     lines = [ln for ln in pcc.build(ctx(tmp_path, [])) if ln.section == "ticket TCK-A"]
     assert by_label(lines)[FORWARD].state == "NA (disposition)"
@@ -321,6 +330,7 @@ def test_forward_a_valid_disposition_closure_is_na_and_an_invalid_one_flags(tmp_
 
 
 def test_header_has_no_owner_practice_no_bare_m1_and_the_v4_sentence() -> None:
+    """Header has no owner practice no bare m1 and the v4 sentence."""
     assert "owner practice" not in pcc.HEADER and not re.search(r"\bM1\b", pcc.HEADER)
     assert "not required by branch protection" in pcc.HEADER and "6889318166" in pcc.HEADER
     assert pcc.HEADER.startswith("Report-only: nothing here fails the PR. ")
@@ -812,21 +822,26 @@ def test_t17_closer_floor_is_labelled_self_reported_and_prints_no_summary_text(t
 # --------------------------------------------------------------------------- T18 "required" means owner practice
 
 
-def test_t18_the_jobs_own_text_never_says_required_without_owner_practice(tmp_path: Path) -> None:
-    """Scope: text this module writes (its string literals and the rendered header). Evidence quoted from a reused
-    done_checker check (e.g. "required with ## Disposition") is about ticket sections, not checks, and is not scanned."""
+def test_t18_every_required_in_the_jobs_own_text_carries_the_branch_protection_qualifier(tmp_path: Path) -> None:
+    """Scope: text this module writes (its string literals and the rendered header). v4: every use of "required" must
+    carry "not required by branch protection" or the "branch-protection-required ... deferred" clause; "owner practice"
+    appears nowhere. Evidence quoted from a reused done_checker check (e.g. "required with ## Disposition") is not scanned."""
+    def qualified(x: str) -> bool:
+        low = x.lower()
+        return "not required by branch protection" in low or ("branch-protection-required" in low and "deferred" in low)
+
     import ast
 
     source = ast.parse((REPO / "tools" / "gate_checks" / "post_close_check.py").read_text(encoding="utf-8"))
     strings = [n.value for n in ast.walk(source) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
     docstrings = {ast.get_docstring(n) for n in ast.walk(source)
                   if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and ast.get_docstring(n)}
-    offending = [x for x in strings if "required" in x.lower() and "owner practice" not in x and x.strip() not in
-                 {d.strip() for d in docstrings}]
+    offending = [x for x in strings if x.strip() not in {d.strip() for d in docstrings}
+                 and (("required" in x.lower() and not qualified(x)) or "owner practice" in x.lower())]
     assert offending == []
     make_tree(tmp_path)
     header = [ln for ln in pcc.render(pcc.build(ctx(tmp_path, []))).splitlines() if "required" in ln.lower()]
-    assert header and all("owner practice" in ln for ln in header)
+    assert header and all("owner practice" not in ln.lower() and qualified(ln) for ln in header)
 
 
 def test_line_shape_is_a_dataclass_of_strings() -> None:
