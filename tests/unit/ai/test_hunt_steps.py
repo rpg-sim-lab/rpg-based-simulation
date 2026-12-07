@@ -65,10 +65,27 @@ def _goblin(pos=(10.0, 13.0)):
 def _carcass(pos=(10.0, 15.0), items=(ItemStack("raw_meat", 2),), dead=3):
     return CorpseState(id=1000000 + dead, original_entity_id=dead, position=pos, items=list(items), decay_tick=100)
 
+# 2026-12-07, owner yes #1045 7487299303 (S2a fixture batch 2): scavenging reads the carcasses the body KNOWS, keyed by the dead body's kind, so each scene adds the dead goblin the corpse names (alive False, at the corpse's tile: dead
+# bodies stay in the state) and the wolf has sighted the carcass from where it stands (its own tile (10, 10), the carcasses 5 to 9 tiles away, inside the perception radius); the known place is built by the real carcass_kind /
+# carcass_sign, so the key is the one the writer produces. Nothing else about a scene or any assertion changes.
+def _dead_goblin(eid, pos):
+    dead = _kind(eid, "goblin", pos, Faction.TOWN_COUNCIL)
+    return replace(dead, combat=replace(dead.combat, alive=False))
+
+
+def _sighted(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import carcass_kind, carcass_sign, with_known_places
+    settings = perception_settings()
+    return with_known_places(entity, [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), c.position, int(state.tick), carcass_sign(settings, c)) for c in state.corpses.values()], 8)
+
+
 
 def test_a_meat_eater_with_no_food_node_scavenges_a_carcass_before_it_hunts():
     wolf, goblin, carcass = _wolf(), _goblin(), _carcass()
-    step = first_open_step(wolf, _state(wolf, goblin, corpses=[carcass]))
+    state = _state(wolf, goblin, _dead_goblin(3, carcass.position), corpses=[carcass])
+    step = first_open_step(_sighted(wolf, state), state)
     assert step.kind is OpeningStepKind.SCAVENGE and step.target_id == str(carcass.id) and step.target_pos == carcass.position
 
 
@@ -114,8 +131,10 @@ def test_a_leashed_animal_hunts_and_scavenges_only_within_its_own_range():
     wolf = replace(wolf, navigation=replace(wolf.navigation, home_position=(10.0, 10.0), leash_radius=8.0))
     outside = _carcass(pos=(10.0, 19.0))  # nine tiles from home: beyond the leash, though within scavenge reach
     inside = _carcass(pos=(10.0, 17.0), dead=4)
-    assert not [s for s in opening_steps(wolf, _state(wolf, corpses=[outside])) if s.available]
-    step = first_open_step(wolf, _state(wolf, corpses=[outside, inside]))
+    only_outside = _state(wolf, _dead_goblin(3, outside.position), corpses=[outside])
+    assert not [s for s in opening_steps(_sighted(wolf, only_outside), only_outside) if s.available]
+    both = _state(wolf, _dead_goblin(3, outside.position), _dead_goblin(4, inside.position), corpses=[outside, inside])
+    step = first_open_step(_sighted(wolf, both), both)
     assert step.kind is OpeningStepKind.SCAVENGE and step.target_id == str(inside.id)
     far_goblin = _goblin(pos=(10.0, 19.0))
     assert all(not s.available or s.kind is not OpeningStepKind.HUNT for s in opening_steps(wolf, _state(wolf, far_goblin)))
