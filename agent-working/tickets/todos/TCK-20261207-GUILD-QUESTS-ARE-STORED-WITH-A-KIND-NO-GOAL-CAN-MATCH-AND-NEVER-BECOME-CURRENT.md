@@ -41,7 +41,12 @@ Code read on origin/main (inspected by rpg-implementer-2; generator.py and same_
 ## Scope
 Owner ruling, #1045 7483618747: "Fix now as a defect". Keep it small.
 - Make a guild-issued quest selectable as the current project through the authoritative path. Give it a typed kind (ProjectKind.QUEST or an equivalent typed record) at construction, in both builders (generator.py:190-192, quests.py:152), so same_kind matches.
-- The smallest lifecycle rule that stops a never-pursuable quest from holding a live slot forever. It must fit docs/mechanics/04_strategic_cognition.md:263-271 and 07 §7. Any new timer value goes in a data file, not code.
+- Lifecycle rule, CONDITIONAL (lead 2026-12-07). It is a new rule, not a repair. First measure the kind fix alone. If quests then become current and complete, so their slots free themselves, drop the rule and file it as a follow-up. Otherwise:
+  - add only the smallest rule that frees a slot held by a quest that can never be pursued;
+  - the plan carries rpg-designer's ruling on when a quest is abandoned or expires, and why;
+  - the S10 states the rule as its own line, with its own before/after;
+  - it must fit docs/mechanics/04_strategic_cognition.md:263-271 and 07 §7;
+  - any timer value goes in a data file.
 - Mechanics Bible and parity ledger updates in the same change.
 - Tests: a guild quest becomes current and progresses, and a str kind is typed or rejected at construction.
 - Before/after measure. Use A2's cognition_metrics, plus a probe-4-style count, on the same pinned world, seed and ticks, base vs fix:
