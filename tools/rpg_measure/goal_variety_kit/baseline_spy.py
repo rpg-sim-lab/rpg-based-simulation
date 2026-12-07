@@ -1,4 +1,4 @@
-"""One gate world for the goal-variety baseline (A2, TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE). cwd = the frozen tree. NOT RUN by its author.
+"""One gate world for the goal-variety baseline (TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS). cwd = the frozen tree. NOT RUN by its author.
 
 Usage: python -B baseline_spy.py <world> <seed> <ticks> <out> --run-root <dir>
        python -B baseline_spy.py --check-only <run dir>      (no src import; the control: exit 4 when the run dir has no chunk_NNNN.json)
