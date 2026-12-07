@@ -13189,7 +13189,7 @@
     src/core/active_goal_choice_trace.py (the run-scoped slot, TIER5_WINNER_UTILITY_FLOOR);
     src/systems/strategic_systems/intelligence.py (_trace_goal_choice, _rank_tier5_candidates);
     src/engine/kernel.py (starts and stops the writer); src/observability/config.py::OBS_GOAL_CHOICE_TRACE
-  proof_type: feature
+  proof_type: contract
   test_path: tests/unit/observability/test_goal_choice_trace.py; tests/integration/observability/test_goal_choice_trace_kernel.py;
     tests/architecture/test_goal_choice_trace_guards.py
   divergence_note: null

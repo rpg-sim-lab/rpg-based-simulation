@@ -22,20 +22,27 @@ from tests.integration.observability.test_decision_trace_determinism import SEED
 from tests.named_run_dirs import remove_run_dir
 
 FLAG = "OBS_GOAL_CHOICE_TRACE"
-RUN_IDS = tuple(f"test_goal_choice_trace_kernel_{name}" for name in ("off_a", "off_b", "on_a", "on_b"))
+
+
+@pytest.fixture
+def run_ids(request):
+    """Four run ids private to ONE test. CI runs the integration lane with `-n auto --dist loadgroup`, so tests of this module run in
+    parallel workers in one `data/runs`; ids shared across tests (and a fixture that removed all of them) deleted a sibling's live run
+    directory and its manifest ("Manifest not found for run_id")."""
+    return tuple(f"test_goal_choice_trace_kernel_{request.node.name}_{name}" for name in ("off_a", "off_b", "on_a", "on_b"))
 
 
 @pytest.fixture(autouse=True)
-def _clean(monkeypatch):
+def _clean(monkeypatch, run_ids):
     for prefix in ("", "SIM_", "RPG_"):
         monkeypatch.delenv(prefix + FLAG, raising=False)
     ObservabilityConfig.clear_all_overrides()
     ObservabilityConfig.set_override_mode(ObservabilityMode.LIGHT)
-    for run_id in RUN_IDS:
+    for run_id in run_ids:
         remove_run_dir(run_id)
     yield
     ObservabilityConfig.clear_all_overrides()
-    for run_id in RUN_IDS:
+    for run_id in run_ids:
         remove_run_dir(run_id)
 
 
@@ -75,13 +82,13 @@ def _run(run_id: str, trace: bool):
 
 # --- T4 -----------------------------------------------------------------------------------------------------------------------------
 
-def test_flag_off_creates_no_writer_no_file_and_leaves_the_slot_empty():
-    hashes, lines, summary, facts = _run(RUN_IDS[0], trace=False)
+def test_flag_off_creates_no_writer_no_file_and_leaves_the_slot_empty(run_ids):
+    hashes, lines, summary, facts = _run(run_ids[0], trace=False)
     assert facts["writer"] is None
     assert facts["slot_during_run"] is None
     assert facts["workers_started"] == 2  # unchanged: event recorder + decision trace
     assert lines == [] and summary is None
-    run_dir = os.path.join("data", "runs", RUN_IDS[0])
+    run_dir = os.path.join("data", "runs", run_ids[0])
     assert not os.path.exists(os.path.join(run_dir, "goal_choice_trace.jsonl"))
     assert not os.path.exists(os.path.join(run_dir, "goal_choice_trace_summary.json"))
     assert len(hashes) == TICKS
@@ -89,8 +96,8 @@ def test_flag_off_creates_no_writer_no_file_and_leaves_the_slot_empty():
 
 # --- T5 + T8 ------------------------------------------------------------------------------------------------------------------------
 
-def test_flag_on_writes_one_valid_record_per_competition_and_clears_the_slot():
-    hashes, lines, summary, facts = _run(RUN_IDS[2], trace=True)
+def test_flag_on_writes_one_valid_record_per_competition_and_clears_the_slot(run_ids):
+    hashes, lines, summary, facts = _run(run_ids[2], trace=True)
     assert facts["writer"] is not None and facts["slot_during_run"] is facts["writer"]
     assert facts["slot_after_shutdown"] is None
     # The lifecycle supervisor counts the third drain worker, and every worker it started was stopped.
@@ -125,20 +132,20 @@ def test_flag_on_writes_one_valid_record_per_competition_and_clears_the_slot():
 
 # --- T9 -----------------------------------------------------------------------------------------------------------------------------
 
-def test_twin_trace_on_and_off_give_equal_state_hashes_every_tick():
-    off_a, *_ = _run(RUN_IDS[0], trace=False)
-    off_b, *_ = _run(RUN_IDS[1], trace=False)
+def test_twin_trace_on_and_off_give_equal_state_hashes_every_tick(run_ids):
+    off_a, *_ = _run(run_ids[0], trace=False)
+    off_b, *_ = _run(run_ids[1], trace=False)
     assert off_a == off_b, "the scenario itself is not deterministic across two runs; the twin cannot say anything"
-    on_a, lines, _, _ = _run(RUN_IDS[2], trace=True)
+    on_a, lines, _, _ = _run(run_ids[2], trace=True)
     assert lines, "the trace must have been written for the twin to mean anything"
     assert on_a == off_a, "turning the goal-choice trace on changed the simulation"
 
 
 # --- T11 ----------------------------------------------------------------------------------------------------------------------------
 
-def test_trace_is_identical_across_two_seeded_runs():
-    _, lines_a, summary_a, _ = _run(RUN_IDS[2], trace=True)
-    _, lines_b, summary_b, _ = _run(RUN_IDS[3], trace=True)
+def test_trace_is_identical_across_two_seeded_runs(run_ids):
+    _, lines_a, summary_a, _ = _run(run_ids[2], trace=True)
+    _, lines_b, summary_b, _ = _run(run_ids[3], trace=True)
     assert lines_a, "the trace must be non-empty for this test to prove anything"
     assert lines_a == lines_b
     assert summary_a["records_dropped"] == 0 and summary_b["records_dropped"] == 0

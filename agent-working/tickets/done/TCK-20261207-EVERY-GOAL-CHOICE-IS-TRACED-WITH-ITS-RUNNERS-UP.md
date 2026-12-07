@@ -105,6 +105,7 @@ One name differs from the plan: the record field is `n_nonpositive_utility` (kin
 ## Test Summary
 - New tests only; no existing assertion changed except the one owner-approved pin move above.
 - `tests/unit/observability/test_goal_choice_trace.py`, `test_decision_trace_winner_is_a_valid_option.py` (six option sets against `decide()`), `tests/integration/observability/test_goal_choice_trace_kernel.py` (trace on vs off, equal state hash on a small Kernel scenario), `tests/architecture/test_goal_choice_trace_guards.py` (5 cases).
+- CI on #1084 found two reds my local chains had missed, both fixed in a CI-fix commit: (1) the parity-ledger schema gate (`tests/codebase/test_parity_ledger_schema_gate.py`) rejected INFRA-441's `proof_type: feature` (the enum is parity, contract, differential, regression, null), so that gate belongs in any chain that edits `docs/parity_ledger`; (2) the integration lane runs `-n auto --dist loadgroup`, and my four kernel tests shared fixed run ids that the cleanup fixture deleted across workers ("Manifest not found"), so the run ids are now private to each test.
 - Whole-tree chain green except the known flake; mypy 0 new; code-health OK; import contracts 17 kept, 0 broken; tests/cli 31 and tests/api 195 passed; four twin runs equal. The pin test passes after the owner-approved move (rerun recorded in the S10).
 
 ## Files Changed
