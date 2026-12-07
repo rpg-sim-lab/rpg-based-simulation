@@ -49,6 +49,19 @@ def test_real_manifest_cases(real_roster: Roster, path: str, status: str, domain
     assert (result.status, result.domains, result.seats) == (status, domains, seats)
 
 
+@pytest.mark.parametrize("path", ["tools/registry_cache.py", "tools/registry_query.py", "tools/hybrid_retrieval.py"])
+def test_registry_loader_and_its_two_tool_readers_route_to_agent_working(real_roster: Roster, path: str) -> None:
+    """TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS (lead ruling #1045 7460363092): exact paths, not tools/**."""
+    result = route(path, real_roster)
+    assert (result.status, result.domains, result.seats, result.matched_glob) == (
+        OWNED, ("agent-working",), ("agent-working-planner",), path)
+
+
+@pytest.mark.parametrize("path", ["tools/registry_cache_extra.py", "tools/registry_queryx.py", "tools/hybrid_retrieval_new.py", "tools/registry_cache.py.bak"])
+def test_the_three_exact_paths_do_not_widen_to_their_neighbours(real_roster: Roster, path: str) -> None:
+    assert route(path, real_roster).status == UNOWNED
+
+
 def test_split_carries_reason(real_roster: Roster) -> None:
     assert "architecture" in route("tests/architecture/x.py", real_roster).reason
 
