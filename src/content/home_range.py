@@ -10,6 +10,12 @@ from typing import Optional
 from src.content.common_knowledge_seed import warmed_catalog
 
 
+def default_leash(species_id: Optional[str]) -> Optional[float]:
+    """The leash a kind of body gets by default, from data. NO data declares one today (the home-range tiles table is item 6 R1), so this answers None for every kind and a newborn inherits its
+    mother's leash (``newborn_home``). Item 6 reads its values from the catalog here; callers need no change."""
+    return None
+
+
 def keeps_a_home(species_id: Optional[str]) -> bool:
     """True when the warmed catalog declares this species a home range other than none. An unknown species, or one that declares nothing, keeps none."""
     species = warmed_catalog().species.get(species_id) if species_id else None

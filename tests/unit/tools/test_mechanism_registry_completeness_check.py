@@ -327,7 +327,8 @@ def test_wider_scope_numbers_pinned():
     # 404 -> 405 on 2026-12-03 (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA, owner #1045 7370574131): +src/content/progression_settings.py (the levelling values' accessor)
     # 405 -> 407 on 2026-12-03 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, owner #1045 7373111350 (C), from the check's own output): +src/progression/combat_xp.py, +src/engine/pipeline_phases/fight_record.py (both bound under `evolution`); unbound_files stays 277
     # 407 -> 408 on 2026-12-03 (same ticket, owner #1045 7373276507): +src/core/fight.py (FightOpponent/FightRecord moved out of state.py, the src/core/pregnancy.py pattern; bound under `evolution`)
-    assert wider["scope_files"] == 408
+    # 408 -> 409 on 2026-12-07 (TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES, owner #1045 7468968297): +src/engine/known_places.py (the known-places writer)
+    assert wider["scope_files"] == 409
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
