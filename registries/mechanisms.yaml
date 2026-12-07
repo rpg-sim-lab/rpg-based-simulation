@@ -3809,6 +3809,26 @@ mechanisms:
         TCK-20260920-MECHANISM-COMPLETENESS-CHECK-SCOPE-GAP: registered from the wider-scope completeness sweep (identity call: rpg-feature-planning 2026-09-30). Runtime probe: a positive-controlled per-method call counter wrapped around every method of the class, Kernel.tick_once() over crowded_frontier, quest_dense_frontier and frontier_living_world, seed 42, 1000 ticks each. `DisplacementService.compute_displacement` was called 30 times. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/. Reachability at runtime only; effect size was not measured.
         Moves population out of regions with calamity_intensity >= DISPLACEMENT_THRESHOLD (src/world/displacement.py) and writes each entity's home region (atlas idea 65). **Its only input is `calamity_intensity`, whose sole producer is never invoked (see that entry), so it cannot activate in the current build**; state `partial` records wired-but-input-starved. It becomes live if the producer is fixed (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
 
+  - id: known_places
+    layer: entity
+    summary: "A body remembers the buildings, resource nodes and carcasses it has seen as typed known places, bounded per kind; nothing reads them yet."
+    systems: [cognition]
+    depends_on: [perception]
+    state: partial
+    implemented_by:
+      - src/engine/known_places.py::KnownPlacesPhase
+      - src/core/cognition.py::KnownPlace
+    verified:
+      instrument: code_trace
+      verdict: observed
+      date: "2026-12-07"
+      note: >-
+        TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES (M1 item 4, slice S1, the writer only). Partial: the writer lands here; the readers (S2a, S2b, S3) are later slices, so no decision reads a known place yet.
+        KnownPlacesPhase runs always on, after memory_update, and stages one typed EntityUpdate(cognition_bundle_set) that replaces the subject's SpatialMemory.known_places: arrival places every tick (a building on or beside the subject, a node or carcass on its tile) and perceived places on the cadence (tick + id) % place_perception_every_ticks == 0 (data, 5).
+        Each KnownPlace records place_id, place_kind, position, last_seen_tick and a categorical PlaceSign (open, serves, work_offered, food_visible); the map keeps the known_places_per_kind (data, 8) most recent per kind, ties by place_id. It writes on substance: a new place, an eviction or a changed sign, position or kind writes at once, and a re-sight that changes only last_seen_tick refreshes it once the stored value is known_place_refresh_ticks (data, 50) old.
+        Starting knowledge is also an S1 write (starting_places, the same function at t0 and at a birth): a settled keeper of coin knows the buildings of its settlement-type region at t0, and a homed creature knows the usable food within home_food_radius_tiles (data, 10) of its home. A newborn takes its mother's home, else its birth tile (newborn_home, src/entities/archetype_factory.py), and starts with the same rules at its birth tick.
+        Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done.
+
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)
 # ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,4 @@
+real replay chunk_0001.json ticks 101-160, bodies [12, 20, 30]; records kept 60; bodies in state [12, 20, 30]
+source replay: frontier_living_world seed 42, 5000 ticks, the known-places equality run's base arm (kp_frontier_living_world_42_5000t_known_places_plain_base); state: its base.json.canonical.json.gz (sha256 98b33b00...)
+cut by tools/rpg_measure/three_view_kit/cut_fixture.py (sha256 fd047afc401817bad115c334abac455b4cdd1a22bb5ca18b7505b8d4d6e738de) at evidence/three-view-kit 5ae92a1a733cc3db2d7bb70c66b64328e056a8c8
+S9: #1045 7471622720 item 1; every kept sub-object is a byte copy of the real record, none is hand-written

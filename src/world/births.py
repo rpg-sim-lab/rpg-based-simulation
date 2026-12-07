@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set
 
+from src.content.perception_settings import perception_settings
 from src.content.resolver import EntityArchetypeResolver
 from src.core.builder import build_parent_bond_updates_for_birth
 from src.core.enums import Domain
@@ -198,6 +199,10 @@ def _birth_at_term(check: _Check, mother: EntityState, profile: ReproductionProf
     region = SpatialQueryService.get_region_at(state, mother.navigation.position)
     home_region_id = mother.strategic.home_region_id or (region.id if region is not None else None)
     newborns: List[EntityState] = []
+    # Imported here, not at module level: a real cycle, known_places -> core.updates -> engine.intent.action_intent -> engine.domain.action_router -> engine.work_shift -> engine.work_wake
+    # -> engine.perceived_neighbours -> engine.cognition -> engine.world_dynamics -> world.births -> known_places (full chain in src/engine/known_places.py).
+    from src.engine.known_places import starting_places, with_known_places
+    _known_settings = perception_settings()
     unplaced: List[Any] = []
     for slot in range(pregnancy.litter_size):
         try:
@@ -209,7 +214,10 @@ def _birth_at_term(check: _Check, mother: EntityState, profile: ReproductionProf
             mother, father, position, state.tick, state.seed, mother.lifecycle.genetic_profile or _fallback_genetics(state, mother),
             pregnancy.father_genetic_profile, home_region_id, declared_newborn_role(check.catalog, mother)[0],
         )
-        newborns.append(ArchetypeEntityFactory().build_newborn(generator.get_next_id(), check.contract(species_id), birth))
+        newborn = ArchetypeEntityFactory().build_newborn(generator.get_next_id(), check.contract(species_id), birth)
+        # M1 item 4 S1 (spec 5): a newborn starts knowing what its kind declares (a trading newborn the buildings of its birth region, a homed one the food places in reach of its home),
+        # as of the birth tick: the same function as t0 (src.engine.known_places.starting_places).
+        newborns.append(with_known_places(newborn, starting_places(state, newborn, _known_settings), _known_settings.known_places_per_kind))
 
     ended = LifecycleUpdate(pregnancy_clear=True)
     if not newborns:
