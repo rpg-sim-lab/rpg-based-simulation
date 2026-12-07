@@ -146,7 +146,7 @@ def _earn_then_buy_step(entity: EntityState, state: AuthoritativeState) -> Openi
     inn = work_in_reach(entity, state)
     if inn is None:
         return OpeningStep(OpeningStepKind.EARN_THEN_BUY, False, "nothing to sell that a shop with coin in its purse would buy, and no shift it can finish before the starvation line")
-    meal = meal_position_after(state, inn.position)  # the meal the wage is for: the shift is followed by the walk to it
+    meal = meal_position_after(state, inn.position, entity)  # the meal the wage is for: the shift is followed by the walk to it
     return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=str(inn.id), target_pos=(inn.position[0], inn.position[1]),
                        ticks_at_target=float(SHIFT_TICKS), onward_pos=meal)
 
