@@ -46,6 +46,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
   2. every call that omits sub_id is registered as an explicit default-0 block;
   3. the id-disjointness check covers runtime-allocated entity ids, with an asserted ceiling below the resource id base of 10000, or keys every WORLD tick-0 id.
   If these can't be met, STOP and report to rpg-planner.
+  C0's plan.md must state each of the three conditions with its test before Implement (lead-planner-u24, 2026-12-07: no v8; these are verification and keying details).
 - The block sizes are tested from dataclasses.fields, base + size ≤ next base.
 - Gate-world state hashes are unchanged: a twin under an S9.
 
