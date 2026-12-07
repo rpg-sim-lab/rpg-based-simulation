@@ -36,7 +36,9 @@ Four trial arms on the 3 gate worlds, s42, 5000 t, each in a frozen archive tree
 1. **Thinking:** SELF_MODEL_COGNITION, MEMORY_UPDATE, HABIT_BIAS_ACTION_STYLE, ROLE_MODEL_IMITATION, INFORMATION_INTENT_EXECUTION, INFORMATION_HUB_ACCUMULATION.
 2. **World:** WORLD_EMERGENCE, WORLD_CAPABILITY_LAYER, CREATURE_TERRITORY_LIFECYCLE.
 3. **Progression and arcs:** PROGRESSION_EVOLUTION, LIFE_ARC_CAMPAIGNS, ADVENTURE_ROUTING.
-4. **Reproduction and creatures:** REPRODUCTION_MAGICAL_DEMONIC_PATH. Question 1 below asks where CREATURE_TERRITORY_LIFECYCLE belongs.
+4. **Reproduction and creatures:** REPRODUCTION_MAGICAL_DEMONIC_PATH.
+
+**Records flags (owner, #1045 7471547505):** ITEM_INSTANCE_HISTORY and ENHANCED_TRACE_EVENTS are ON in every arm, as instruments. Each arm has a twin with them OFF, and the two must give an equal state hash.
 
 Before each arm, read each flag's recorded reason (docs/plans/systemic_world/rollout_flag_decisions_m1.md, docs/guides/feature_flags.md) and its known crashes or ledger gaps. Each arm reports:
 - A1 views for sampled bodies;
@@ -78,7 +80,7 @@ Part A siblings:
 - src/domains/optimization/feature_flags.py (read; flags set per run only)
 
 ## Assumptions / Open Questions
-- **Question 1 (open, sent to the owner via lead-planner-u24 at 7471428948):** the four groups leave out the records flags ITEM_INSTANCE_HISTORY and ENHANCED_TRACE_EVENTS. The proposal is to switch both ON in every arm, as instruments, checking with a twin that they don't change decisions. The question also asks which group CREATURE_TERRITORY_LIFECYCLE belongs to. The arms wait for the answer.
+- **Question 1, ANSWERED by the owner at #1045 7471547505:** the records flags are ON in every arm, each with a twin check. CREATURE_TERRITORY_LIFECYCLE goes in the world arm.
 - Progression flags may crash. Read first.
 - Host: every run, including a read-only script that imports src, needs an S9 recorded by lead-planner-u24 first and rpg-planner's HOST GO. Only one heavy job runs at a time, RPG first, and no pytest runs during a measurement run. Every push needs an S10. Part A is scheduled behind M1 item 4 (owner answer 1).
 
