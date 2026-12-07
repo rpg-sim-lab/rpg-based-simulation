@@ -78,7 +78,13 @@ def test_a_range_bound_subject_does_not_target_an_inn_outside_its_range():
 
 def test_a_person_targets_the_same_inn():
     person = _subject(leash=0.0)
-    score = EatScorer().score(replace(person, inventory=replace(person.inventory, gold=5)), _state(inn=(90.0, 50.0)))  # [TAG A FUND] holds the price: the test is about range, not payment
+    state = _state(inn=(90.0, 50.0))
+    # 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the inn is 40 tiles from HOME, so it can only be known as S1's starting knowledge gives a settlement person [H]: the goblin keeps coin and trades
+    # (S1's _person_places gate property; the scene builds no region, so the helper itself cannot run): the record is built by S1's own constructor. Nothing else changes.
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    person = with_known_places(person, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
+    score = EatScorer().score(replace(person, inventory=replace(person.inventory, gold=5)), state)  # [TAG A FUND] holds the price: the test is about range, not payment
     assert score.target_pos == (90.0, 50.0) and not score.no_open_step
 
 

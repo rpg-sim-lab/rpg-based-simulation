@@ -41,6 +41,12 @@ def _state(ent, nodes=(), town_center=CENTRE):
     return AuthoritativeState(tick=500, seed=1, entities={ent.id: ent}, buildings={7: inn}, resource_nodes={n.id: n for n in nodes}, town_center=town_center)
 
 
+# 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the body knows the inn it could have perceived (here 10 tiles away, Chebyshev 5: sighted [W], the REAL writer path); nothing else changes.
+def _knowing_inn(entity, state):
+    from src.engine.known_places import arrival_places, perceive_places, with_known_places
+    return with_known_places(entity, list(perceive_places(state, entity).places) + list(arrival_places(state, entity).places), 8)
+
+
 def _created(ent, state):
     update = StrategicIntelligenceSystem.evaluate_strategic_intent(state, ent, force=True)
     return list(update.projects_add_or_update or [])
@@ -131,6 +137,7 @@ def test_C1_with_room_it_is_a_hunger_seek_work_project_not_a_generic_town_return
 def test_C2_a_subject_that_can_pay_still_gets_a_hunger_project_toward_the_inn():
     ent = _subject(hunger=80.0, gold=10, projects=_full_cap())
     state = _state(ent)
+    ent = _knowing_inn(ent, state)
     score = EatScorer().score(ent, state)
     assert score.need_access is NeedAccess.WAY_WITHIN_REACH and score.opening_step is None and score.target_pos == INN_AT
     assert _kinds(_created(ent, state)) == [("hunger", ProjectStatus.ACTIVE)]
