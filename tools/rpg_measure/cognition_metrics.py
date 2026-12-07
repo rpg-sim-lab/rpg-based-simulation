@@ -25,10 +25,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from tools.rpg_measure.replay_reader import ReplayError, iter_updates, kinds_from_state, load_state
+from tools.rpg_measure.replay_reader import (
+    ReplayError,
+    iter_updates,
+    kinds_from_state,
+    load_state,
+)
 
 NO_GOAL = "(no current project)"
 NOT_SEEN = "(not yet seen)"
+NOT_GOALS = (NO_GOAL, NOT_SEEN)  # tick values that are not a goal kind
 UNKNOWN_KIND = "(unknown kind)"
 TARGET_CLEARED = "(target cleared)"
 NO_PURPOSE = "(none recorded)"
@@ -40,6 +46,8 @@ MIN_GROUP = 3  # bodies a kind needs before its spread is reported
 
 @dataclass
 class Body:
+    """What one pass keeps of one body: its held-project and movement-purpose changes, its projects and its death."""
+
     first: int
     goals: List[Tuple[int, str]] = field(default_factory=list)  # (tick, held project kind or NO_GOAL)
     moves: List[Tuple[int, str]] = field(default_factory=list)  # (tick, movement purpose)
@@ -72,16 +80,16 @@ def _is_party_follow(kind: str, classes: Dict[str, str], party: Set[str]) -> boo
     return kind in party and f"project:{kind}" not in classes and f"goal:{kind}" not in classes
 
 
-def _read_update(body: Body, t: int, u: Dict[str, Any]) -> None:
-    """Apply one body's update. A null field is unchanged."""
-    strat = u.get("strategic") or {}
+def _read_goal(body: Body, t: int, strat: Dict[str, Any]) -> None:
     for p in strat.get("projects_add_or_update") or []:
         body.projects[str(p.get("id"))] = str(p.get("kind"))
     pid = strat.get("current_project_id_set")
     if pid is not None:
         body.goals.append((t, NO_GOAL if pid == "" else body.projects.get(str(pid), UNKNOWN_KIND)))
         body.current_ids.add(str(pid))
-    nav = u.get("navigation") or {}
+
+
+def _read_movement(body: Body, t: int, nav: Dict[str, Any]) -> None:
     target, purpose = nav.get("target_set"), nav.get("target_purpose_set")
     if target is not None:
         if purpose is not None:
@@ -92,6 +100,12 @@ def _read_update(body: Body, t: int, u: Dict[str, Any]) -> None:
     elif nav.get("target_clear") or nav.get("clear_target"):
         body.moves.append((t, TARGET_CLEARED))
         body.target = None
+
+
+def _read_update(body: Body, t: int, u: Dict[str, Any]) -> None:
+    """Apply one body's update. A null field is unchanged."""
+    _read_goal(body, t, u.get("strategic") or {})
+    _read_movement(body, t, u.get("navigation") or {})
     if (u.get("combat") or {}).get("alive_set") is False and body.death is None:
         body.death = t
 
@@ -103,11 +117,11 @@ def collect(replay: Path | str) -> Tuple[Dict[int, Body], Dict[str, Set[str]], i
     records: Counter = Counter()
     first = last = 0
     seen = False
-    for t, U in iter_updates(replay):
+    for t, update in iter_updates(replay):
         if not seen:
             first, seen = t, True
         last = t
-        for sid, u in (U.get("entity_updates") or {}).items():
+        for sid, u in (update.get("entity_updates") or {}).items():
             _read_update(bodies.setdefault(int(sid), Body(first=t)), t, u)
             for d in (u.get("strategic") or {}).get("directives_add_or_update") or []:
                 kind = str(d.get("kind"))
@@ -162,13 +176,24 @@ def _summary(vals: List[int]) -> Dict[str, Any]:
     return {"bodies": len(vals), "mean": round(statistics.fmean(vals), 3), "median": statistics.median(vals), "max": max(vals), "zero": sum(1 for v in vals if not v)}
 
 
-def state_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
-    """Beliefs and known facts per alive body, and the spread of attributes, aptitudes and personality within each kind."""
-    alive = _alive(state)
-    kinds = kinds_from_state(state)
-    out: Dict[str, Any] = {"alive_bodies": len(alive)}
-    out["beliefs_per_body"] = _summary([_count((e.get("strategic") or {}).get("beliefs")) for e in alive.values()])
-    out["known_facts_per_body"] = _summary([_count(((e.get("self_model") or {}).get("knowledge") or {}).get("facts")) for e in alive.values()])
+def _section(entity: Dict[str, Any], name: str) -> Dict[str, Any]:
+    """One keyed block of an entity ("attributes", "aptitude" or "personality"); empty when it is not a mapping."""
+    found = (entity.get("identity") or {}).get(name) if name == "personality" else entity.get(name)
+    return found if isinstance(found, dict) else {}
+
+
+def _median_cv(group: List[Dict[str, Any]], name: str) -> Optional[float]:
+    sections = [_section(e, name) for e in group]
+    cvs = []
+    for key in sorted({k for s in sections for k in s}):
+        vals = [float(s[key]) for s in sections if isinstance(s.get(key), (int, float))]
+        cv = _spread(vals) if len(vals) >= MIN_GROUP else None
+        if cv is not None:
+            cvs.append(cv)
+    return round(statistics.median(cvs), 4) if cvs else None
+
+
+def _within_kind_spread(alive: Dict[int, Dict[str, Any]], kinds: Dict[int, str]) -> Dict[str, Any]:
     by_kind: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for i, e in alive.items():
         by_kind[kinds.get(i, "?")].append(e)
@@ -178,16 +203,19 @@ def state_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
         if len(group) < MIN_GROUP:
             continue
         row: Dict[str, Any] = {"bodies": len(group)}
-        for name, getter in (("attributes", lambda e: e.get("attributes")), ("aptitudes", lambda e: e.get("aptitude")), ("personality", lambda e: (e.get("identity") or {}).get("personality"))):
-            cvs = []
-            for key in sorted({k for e in group for k in (getter(e) or {})}):
-                vals = [float(getter(e)[key]) for e in group if isinstance(getter(e), dict) and isinstance(getter(e).get(key), (int, float))]
-                cv = _spread(vals) if len(vals) >= MIN_GROUP else None
-                if cv is not None:
-                    cvs.append(cv)
-            row[f"median_cv_{name}"] = round(statistics.median(cvs), 4) if cvs else None
+        for label, name in (("attributes", "attributes"), ("aptitudes", "aptitude"), ("personality", "personality")):
+            row[f"median_cv_{label}"] = _median_cv(group, name)
         spread[kind] = row
-    out["within_kind_spread"] = spread
+    return spread
+
+
+def state_metrics(state: Dict[str, Any]) -> Dict[str, Any]:
+    """Beliefs and known facts per alive body, and the spread of attributes, aptitudes and personality within each kind."""
+    alive = _alive(state)
+    out: Dict[str, Any] = {"alive_bodies": len(alive)}
+    out["beliefs_per_body"] = _summary([_count((e.get("strategic") or {}).get("beliefs")) for e in alive.values()])
+    out["known_facts_per_body"] = _summary([_count(((e.get("self_model") or {}).get("knowledge") or {}).get("facts")) for e in alive.values()])
+    out["within_kind_spread"] = _within_kind_spread(alive, kinds_from_state(state))
     return out
 
 
@@ -203,99 +231,138 @@ def project_use(bodies: Dict[int, Body]) -> Dict[str, Dict[str, Any]]:
             for k, n in sorted(created.items(), key=lambda kv: (-kv[1], kv[0]))}
 
 
+def _ranked(counts: Counter) -> List[Tuple[str, int]]:
+    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
+def _shares(counts: Counter, total: int) -> Dict[str, float]:
+    return {k: round(n / total, 4) if total else 0.0 for k, n in _ranked(counts)}
+
+
+def _summed_ticks(spans: List[List[Tuple[str, int]]]) -> Counter:
+    out: Counter = Counter()
+    for span in spans:
+        for value, n in span:
+            out[value] += n
+    return out
+
+
+def _class_ticks(ticks: Counter, classes: Dict[str, str], party: Set[str]) -> Counter:
+    named = {NO_GOAL: "no current project", NOT_SEEN: "not yet seen"}
+    out: Counter = Counter()
+    for kind, n in ticks.items():
+        out[named.get(kind) or classify(kind, classes, party)] += n
+    return out
+
+
+def _goal_ticks(counts: Counter) -> Counter:
+    return Counter({k: n for k, n in counts.items() if k not in NOT_GOALS})
+
+
+def _kind_row(ids: List[int], per_body: Dict[int, Counter]) -> Dict[str, Any]:
+    total: Counter = Counter()
+    for i in ids:
+        total.update(per_body[i])
+    all_ticks = sum(total.values())
+    mixes = _dist({i: _goal_ticks(per_body[i]) for i in ids})
+    spread = round(_tv_from_mean(list(mixes.values())), 4) if len(mixes) >= MIN_GROUP else None
+    return {"bodies": len(ids), "body_ticks": all_ticks, "single_goal_bodies": sum(1 for i in ids if len(_goal_ticks(per_body[i])) == 1),
+            "goal_mix_spread": spread,
+            "time_share": {g: round(n / all_ticks, 4) for g, n in _ranked(total)} if all_ticks else {}}
+
+
+def _by_kind(kinds: Dict[int, str], per_body: Dict[int, Counter]) -> Dict[str, Any]:
+    groups: Dict[str, List[int]] = defaultdict(list)
+    for i in per_body:
+        groups[kinds.get(i, "(kind unknown)")].append(i)
+    return {k: _kind_row(groups[k], per_body) for k in sorted(groups)}
+
+
 def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    """Every metric of one replay, as the mapping ``cognition_metrics.json`` holds."""
     classes = classes if classes is not None else load_classes()
     party = load_party_follow()
     bodies, directives, first, last, records = collect(replay)
     kinds = kinds_from_state(state)
-    ticks: Counter = Counter()
-    per_body: Dict[int, Counter] = {}
-    for i, b in bodies.items():
-        c: Counter = Counter()
-        for kind, n in intervals(b, b.goals, NOT_SEEN, last):
-            c[kind] += n
-        per_body[i] = c
-        ticks.update(c)
+    per_body = {i: _summed_ticks([intervals(b, b.goals, NOT_SEEN, last)]) for i, b in bodies.items()}
+    ticks = _summed_ticks([list(c.items()) for c in per_body.values()])
     total = sum(ticks.values())
-    share = lambda n: round(n / total, 4) if total else 0.0  # noqa: E731
-    move: Counter = Counter()
-    for b in bodies.values():
-        for value, n in intervals(b, b.moves, NO_PURPOSE, last):
-            move[value] += n
-    cls_ticks: Counter = Counter()
-    for kind, n in ticks.items():
-        cls_ticks["no current project" if kind == NO_GOAL else "not yet seen" if kind == NOT_SEEN else classify(kind, classes, party)] += n
-    held = {i: {k for k in c if k not in (NO_GOAL, NOT_SEEN)} for i, c in per_body.items()}
-    distinct = Counter(len(v) for v in held.values())
-    mixes = _dist({i: Counter({k: n for k, n in c.items() if k not in (NO_GOAL, NOT_SEEN)}) for i, c in per_body.items()})
-    by_kind: Dict[str, Any] = {}
-    if kinds:
-        groups: Dict[str, List[int]] = defaultdict(list)
-        for i in bodies:
-            groups[kinds.get(i, "(kind unknown)")].append(i)
-        for k in sorted(groups):
-            ids = groups[k]
-            kt: Counter = Counter()
-            for i in ids:
-                kt.update(per_body[i])
-            ktot = sum(kt.values())
-            by_kind[k] = {"bodies": len(ids), "body_ticks": ktot, "single_goal_bodies": sum(1 for i in ids if len(held[i]) == 1),
-                          "goal_mix_spread": round(_tv_from_mean([mixes[i] for i in ids if i in mixes]), 4) if len([i for i in ids if i in mixes]) >= MIN_GROUP else None,
-                          "time_share": {g: round(n / ktot, 4) for g, n in sorted(kt.items(), key=lambda kv: (-kv[1], kv[0]))} if ktot else {}}
+    move = _summed_ticks([intervals(b, b.moves, NO_PURPOSE, last) for b in bodies.values()])
+    goal_names = sorted(_goal_ticks(ticks))
+    distinct = Counter(len(_goal_ticks(c)) for c in per_body.values())
     return {
         "replay": {"first_tick": first, "last_tick": last, "bodies_updated": len(bodies), "deaths": sum(1 for b in bodies.values() if b.death is not None), "body_ticks": total},
-        "goal_time_share": {k: share(n) for k, n in sorted(ticks.items(), key=lambda kv: (-kv[1], kv[0]))},
-        "class_share": {k: share(n) for k, n in sorted(cls_ticks.items(), key=lambda kv: (-kv[1], kv[0]))},
-        "movement_purpose_share": {k: share(n) for k, n in sorted(move.items(), key=lambda kv: (-kv[1], kv[0]))},
-        "kinds_without_project_key": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and f"project:{k}" not in classes),
-        "party_follow_share": {k: share(n) for k, n in sorted(ticks.items()) if _is_party_follow(k, classes, party)},
+        "goal_time_share": _shares(ticks, total),
+        "class_share": _shares(_class_ticks(ticks, classes, party), total),
+        "movement_purpose_share": _shares(move, total),
+        "kinds_without_project_key": [k for k in goal_names if f"project:{k}" not in classes],
+        "party_follow_share": {k: round(ticks[k] / total, 4) if total else 0.0 for k in sorted(ticks) if _is_party_follow(k, classes, party)},
         "project_use": project_use(bodies),
-        "unclassified_kinds": sorted(k for k in ticks if k not in (NO_GOAL, NOT_SEEN) and classify(k, classes, party) == UNCLASSIFIED),
+        "unclassified_kinds": [k for k in goal_names if classify(k, classes, party) == UNCLASSIFIED],
         "distinct_goal_kinds_per_body": {str(k): v for k, v in sorted(distinct.items())},
         "bodies_with_one_goal_kind": distinct.get(1, 0),
         "bodies_with_no_goal_kind": distinct.get(0, 0),
         "directives": {k: {"unique_ids": len(v), "records": records[k]} for k, v in sorted(directives.items(), key=lambda kv: (-len(kv[1]), kv[0]))},
-        "by_kind": by_kind if kinds else "not available (no --state)",
+        "by_kind": _by_kind(kinds, per_body) if kinds else "not available (no --state)",
         "state": state_metrics(state) if state else "not available (no --state)",
         "classes_used": classes,
     }
 
 
-def render_md(m: Dict[str, Any], label: str) -> str:
-    r = m["replay"]
-    pct = lambda x: f"{x * 100:.1f}%"  # noqa: E731
-    lines = [f"# Cognition metrics: {label}", "", f"{r['bodies_updated']} bodies updated, ticks {r['first_tick']}-{r['last_tick']}, {r['deaths']} deaths, {r['body_ticks']} body-ticks.", "",
-             "## Goal time share (the project a body holds)", "", "| goal | share |", "|---|---|"]
-    lines += [f"| {k} | {pct(v)} |" for k, v in m["goal_time_share"].items()]
-    lines += ["", "## Class share (held project)", "", "| class | share | holds |", "|---|---|---|"]
+def _pct(x: float) -> str:
+    return f"{x * 100:.1f}%"
+
+
+def _class_table(m: Dict[str, Any]) -> List[str]:
+    lines = ["", "## Class share (held project)", "", "| class | share | holds |", "|---|---|---|"]
     shares = {**m["class_share"], **{k: m["class_share"].get(k, 0.0) for k in sorted(set(m["classes_used"].values()) | {UNCLASSIFIED})}}
     held: Dict[str, List[str]] = defaultdict(list)
     for key, cls in sorted(m["classes_used"].items()):
         held[cls].append(key)
-    holds = {k: ", ".join(held.get(k, [])) or "-" for k in shares}
     follow = m["party_follow_share"]
     for k, v in shares.items():
-        lines.append(f"| {k} | {pct(v)} | {holds[k]} |")
+        lines.append(f"| {k} | {_pct(v)} | {', '.join(held.get(k, [])) or '-'} |")
         if k == PARTY_CLASS:
-            lines.append(f"| {k}: party follow (part of the row above) | {pct(sum(follow.values()))} | {', '.join(follow) or '-'} |")
-    if follow:
+            lines.append(f"| {k}: party follow (part of the row above) | {_pct(sum(follow.values()))} | {', '.join(follow) or '-'} |")
+    return lines
+
+
+def _class_notes(m: Dict[str, Any]) -> List[str]:
+    lines: List[str] = []
+    if m["party_follow_share"]:
         lines += ["", "Party sync writes an objective kind into ProjectState.kind, so a follower's held project hides the leader's motive."]
     if m["unclassified_kinds"]:
         lines += ["", "Unclassified goal kinds: " + ", ".join(m["unclassified_kinds"])]
     if m["kinds_without_project_key"]:
         lines += ["", "Held projects carry kind strings that are not ProjectKind values (no project: key in the classes table): " + ", ".join(m["kinds_without_project_key"]) + "."]
-    lines += ["", "## Projects created by kind vs ever held as current", "",
-              "A project id written for a body, and whether it was ever that body's current project.", "",
-              "| kind | created | ever current | never current |", "|---|---|---|---|"]
-    lines += [f"| {k} | {v['created']} | {v['ever_current']} | {pct(v['never_current_share'])} |" for k, v in m["project_use"].items()]
+    return lines
+
+
+def _use_and_movement(m: Dict[str, Any]) -> List[str]:
+    lines = ["", "## Projects created by kind vs ever held as current", "",
+             "A project id written for a body, and whether it was ever that body's current project.", "",
+             "| kind | created | ever current | never current |", "|---|---|---|---|"]
+    lines += [f"| {k} | {v['created']} | {v['ever_current']} | {_pct(v['never_current_share'])} |" for k, v in m["project_use"].items()]
     lines += ["", "## Movement purpose share (not goal time)", "",
               "The project kind recorded with a body's movement target. The cognition brief section 2 numbers measured this, not goal time.", "",
               "| purpose | share |", "|---|---|"]
-    lines += [f"| {k} | {pct(v)} |" for k, v in m["movement_purpose_share"].items()]
-    lines += ["", "## Variety", "", f"- Bodies holding one goal kind: {m['bodies_with_one_goal_kind']}; holding none: {m['bodies_with_no_goal_kind']}.",
-              "- Distinct goal kinds per body (kinds: bodies): " + ", ".join(f"{k}: {v}" for k, v in m["distinct_goal_kinds_per_body"].items()), "",
-              "## Directives (unique ids; records in brackets)", ""]
-    lines += [f"- {k}: {v['unique_ids']} [{v['records']}]" for k, v in m["directives"].items()] or ["- none"]
+    return lines + [f"| {k} | {_pct(v)} |" for k, v in m["movement_purpose_share"].items()]
+
+
+def _variety_and_directives(m: Dict[str, Any]) -> List[str]:
+    lines = ["", "## Variety", "", f"- Bodies holding one goal kind: {m['bodies_with_one_goal_kind']}; holding none: {m['bodies_with_no_goal_kind']}.",
+             "- Distinct goal kinds per body (kinds: bodies): " + ", ".join(f"{k}: {v}" for k, v in m["distinct_goal_kinds_per_body"].items()), "",
+             "## Directives (unique ids; records in brackets)", ""]
+    return lines + ([f"- {k}: {v['unique_ids']} [{v['records']}]" for k, v in m["directives"].items()] or ["- none"])
+
+
+def render_md(m: Dict[str, Any], label: str) -> str:
+    """The same metrics as markdown tables, ``cognition_metrics.md``."""
+    r = m["replay"]
+    lines = [f"# Cognition metrics: {label}", "", f"{r['bodies_updated']} bodies updated, ticks {r['first_tick']}-{r['last_tick']}, {r['deaths']} deaths, {r['body_ticks']} body-ticks.", "",
+             "## Goal time share (the project a body holds)", "", "| goal | share |", "|---|---|"]
+    lines += [f"| {k} | {_pct(v)} |" for k, v in m["goal_time_share"].items()]
+    lines += _class_table(m) + _class_notes(m) + _use_and_movement(m) + _variety_and_directives(m)
     for title, key in (("Per kind", "by_kind"), ("End state", "state")):
         lines += ["", f"## {title}", ""]
         lines += [m[key]] if isinstance(m[key], str) else ["```json", json.dumps(m[key], indent=1, sort_keys=True), "```"]
@@ -303,6 +370,7 @@ def render_md(m: Dict[str, Any], label: str) -> str:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Command line entry: write the two report files; exit 2 on an unreadable replay."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--replay", required=True, type=Path, help="directory of chunk_NNNN.json files")
     ap.add_argument("--out", required=True, type=Path, help="directory for the two report files (created)")
