@@ -30,7 +30,7 @@ from src.core.cognition_write import read_through_cognition
 from src.core.items import food_class
 from src.core.species import species_of
 from src.core.updates import EntityUpdate
-from src.engine.appraisal import can_eat_item, can_use_inn_meal
+from src.engine.appraisal import can_eat_item, can_use_inn_meal, get_kind_properties
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
@@ -49,6 +49,7 @@ CLASS_CARCASS = "carcass"
 #   compiler: ... -> engine.world_dynamics -> domains.world_emergence -> domains.world_emergence.phase -> domains.world_emergence.quest_grammar -> worldbuilding -> worldbuilding.compiler
 #             -> known_places
 KIND_CARCASS = "carcass"  # the prefix of a carcass's place_kind: `carcass:<kind of the dead body>` (rpg-designer, M1 item 4 S1: a carcass keys on the dead body's kind, like a node on its kind; K applies per key)
+RAW_MEAT_ITEM = "raw_meat"  # what a meat-eating kind leaves on its body (src/engine/carcass.py RAW_MEAT_ITEM; docs/mechanics/03_economic_laws.md 3.2)
 UNKNOWN_BODY_KIND = "unknown"  # a corpse whose dead entity is no longer in the state
 
 
@@ -370,17 +371,31 @@ def _usable_node(state: Any, subject: Any, place: KnownPlace) -> bool:
     return node is not None and can_eat_item(subject, node.yields_item)
 
 
+def _usable_carcass(subject: Any, place: KnownPlace) -> bool:
+    """A carcass the subject can eat, from its KEY alone (designer ruling: never the live corpse from afar): food showed on it as last seen, the dead body's kind (``carcass:<kind>``) is not the subject's own
+    species, and that kind leaves meat (its static ``edible_as`` / ``meat_yield``, content) which the subject's diet takes. Live items are read only through perception or arrival (the sign)."""
+    if not place.seen_state.food_visible:
+        return False
+    dead_kind = place.place_kind.split(":", 1)[1]
+    if dead_kind == UNKNOWN_BODY_KIND or dead_kind == species_of(subject):
+        return False
+    _, body = get_kind_properties(dead_kind)
+    if body is None or body.meat_yield <= 0 or "meat" not in (body.edible_as or ()):
+        return False
+    return can_eat_item(subject, RAW_MEAT_ITEM)
+
+
 def _usable_building(subject: Any, place: KnownPlace) -> bool:
     """A paid food building the subject can use, by properties only: it shows food and serves EAT as last seen, is open, and the subject keeps coin and its diet takes a prepared meal."""
     sign = place.seen_state
     return bool(sign.open and sign.food_visible and "EAT" in sign.serves and keeps_coin(subject) and can_use_inn_meal(subject))
 
 
-_PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:"}  # the carcass reader lands with the carcass family (3a-ii)
+_PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:", CLASS_CARCASS: "carcass:"}
 
 
 def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[Tuple[float, float]] = None, accept: Optional[Callable[[KnownPlace], bool]] = None, food_only: bool = True) -> Optional[KnownPlace]:
-    """The nearest place of ``place_class`` (``CLASS_BUILDING`` or ``CLASS_NODE``) the SUBJECT remembers AND can use (M1 item 4 S2a, KNOW-05): the reader every food site moves to. Reads only the subject's own
+    """The nearest place of ``place_class`` (``CLASS_BUILDING``, ``CLASS_NODE`` or ``CLASS_CARCASS``) the SUBJECT remembers AND can use (M1 item 4 S2a, KNOW-05): the reader every food site moves to. Reads only the subject's own
     ``SpatialMemory.known_places``; the one thing it reads from the world is a node's static ``yields_item`` (its diet test). Usability is a filter here, never a key. Nearest by Manhattan distance
     from ``origin`` (default the subject's position), ties by ``place_id``. ``food_only=False`` is the gatherer's reading (a node of any item, food or not: the caller's ``accept`` carries its own gate, e.g. the diet test on a food yield); depletion is learnable only for food (``food_visible``), so a non-food node is
     checked live on arrival. ``accept`` is the caller's own extra test on a candidate (for example its leash range); a place it refuses is skipped, never the nearest-then-fail. Read-only, no RNG;
@@ -396,6 +411,8 @@ def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[
             continue
         if place_class == CLASS_NODE and not food_only and not place.seen_state.open:
             continue  # a gatherer skips a node last seen not harvestable now (designer ruling: open = harvestable now, so an empty ore node is not chosen again and again)
+        if place_class == CLASS_CARCASS and not _usable_carcass(subject, place):
+            continue
         if place_class == CLASS_BUILDING and not _usable_building(subject, place):
             continue
         if accept is not None and not accept(place):

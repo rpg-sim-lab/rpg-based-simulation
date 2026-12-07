@@ -78,3 +78,30 @@ def test_a_gatherer_skips_a_node_last_seen_not_harvestable_and_takes_it_again_on
     assert known_place_of(_state([body], nodes=[ore]), body, CLASS_NODE, food_only=False) is None
     body = _knows(body, KnownPlace("node:1", ore.kind, ore.position, 9, PlaceSign(open=True)))
     assert known_place_of(_state([body], nodes=[ore]), body, CLASS_NODE, food_only=False).place_id == "node:1"
+
+
+# --- carcasses (3a-ii): usability from the KEY carcass:<dead kind>, never from the live corpse ----------------------------------------------------------
+
+def _carcass_place(i, dead_kind, food=True, pos=(7.0, 5.0)):
+    return KnownPlace(f"carcass:{i}", f"carcass:{dead_kind}", pos, 1, PlaceSign(food_visible=food))
+
+
+def test_a_meat_eater_takes_a_known_carcass_of_another_kind_and_the_corpse_need_not_exist_in_the_world():
+    from src.engine.known_places import CLASS_CARCASS
+    wolf = _knows(_body(10, "wolf", 5, 5), _carcass_place(1, "goblin"))
+    got = known_place_of(_state([wolf]), wolf, CLASS_CARCASS)   # no corpses in the state: the live corpse is never read from afar
+    assert got is not None and got.place_id == "carcass:1"
+
+
+def test_a_carcass_of_its_own_kind_of_a_kind_that_leaves_no_meat_or_one_the_diet_refuses_is_skipped():
+    from src.engine.known_places import CLASS_CARCASS
+    wolf = _knows(_body(10, "wolf", 5, 5), _carcass_place(1, "wolf"), _carcass_place(2, "unknown"))
+    assert known_place_of(_state([wolf]), wolf, CLASS_CARCASS) is None   # own species, and an unknown dead kind
+    herbivore = _knows(_body(11, "small_plant_eater", 5, 5), _carcass_place(3, "goblin"))
+    assert known_place_of(_state([herbivore]), herbivore, CLASS_CARCASS) is None   # a plant-eater's diet does not take meat
+
+
+def test_a_carcass_last_seen_with_no_food_left_is_skipped():
+    from src.engine.known_places import CLASS_CARCASS
+    wolf = _knows(_body(10, "wolf", 5, 5), _carcass_place(1, "goblin", food=False))
+    assert known_place_of(_state([wolf]), wolf, CLASS_CARCASS) is None

@@ -31,7 +31,7 @@ from src.core.state import (
 from src.core.strategic import SEEK_WORK_TARGET_ID
 from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
-from src.engine.known_places import CLASS_NODE, known_place_of
+from src.engine.known_places import CLASS_CARCASS, CLASS_NODE, known_place_of
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.serves import keeps_coin
@@ -95,21 +95,12 @@ def _within(entity: EntityState, position: Tuple[float, float], radius: float) -
 
 
 def _scavenge_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
-    """Decision 44: a carcass within reach holding food the subject's diet can eat, never of its own species."""
-    own_species = species_of(entity)
-    best, best_distance = None, 0.0
-    for corpse in state.corpses.values():
-        distance = _within(entity, corpse.position, SCAVENGE_RADIUS)
-        if distance is None or not any(s.quantity > 0 and can_eat_item(entity, s.item_id) for s in corpse.items):
-            continue
-        dead = state.entities.get(corpse.original_entity_id)
-        if dead is not None and species_of(dead) == own_species:
-            continue
-        if best is None or distance < best_distance:
-            best, best_distance = corpse, distance
-    if best is None:
+    """Decision 44: a carcass within reach that THE SUBJECT KNOWS (M1 item 4 S2a: ``known_place_of``, never the live corpses) and whose body kind leaves food its diet can eat, never of its own species (the reader's
+    usability filter, from the key ``carcass:<kind>``). SCAVENGE_RADIUS is the outer bound only."""
+    known = known_place_of(state, entity, CLASS_CARCASS, accept=lambda p: _within(entity, p.position, SCAVENGE_RADIUS) is not None)
+    if known is None:
         return OpeningStep(OpeningStepKind.SCAVENGE, False, "no carcass within reach holding food its diet can eat")
-    return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=str(best.id), target_pos=best.position)
+    return OpeningStep(OpeningStepKind.SCAVENGE, True, target_id=known.place_id.split(":", 1)[1], target_pos=known.position)
 
 
 def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
