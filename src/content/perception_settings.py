@@ -33,8 +33,8 @@ class PerceptionSettings:
     place_perception_every_ticks: int
     known_places_per_kind: int
     place_signals: Mapping[str, Mapping[str, Any]]  # place kind -> {visibility, scent?, food_visible}
-    home_food_radius_tiles: float = 10.0  # starting knowledge only (optional in data, default 10.0)
-    known_place_refresh_ticks: int = 50  # a re-sight that changes only last_seen_tick refreshes it once the stored one is this old (optional in data, default 50)
+    home_food_radius_tiles: float  # starting knowledge only
+    known_place_refresh_ticks: int  # a re-sight that changes only last_seen_tick refreshes it once the stored one is this old
 
     @property
     def undeclared_visibility(self) -> str:

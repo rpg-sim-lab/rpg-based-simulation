@@ -35,10 +35,10 @@
     SETTLEMENT: true
     WILDERNESS: false
     ROAD: false
-  # home_food_radius_tiles (optional; 10.0 when absent): how far from its home a homed creature's STARTING knowledge of food places reaches (rpg-designer Q1(i), M1 item 4 S1). The same value as the
+  # home_food_radius_tiles (required): how far from its home a homed creature's STARTING knowledge of food places reaches (rpg-designer Q1(i), M1 item 4 S1). The same value as the
   #   perception outer bound (perceived_neighbours DEFAULT_RADIUS, 10 tiles, which has other readers and is not moved); read only by starting knowledge. Interim until M1 item 6's home-range tiles.
   home_food_radius_tiles: 10.0
-  # known_place_refresh_ticks (optional; 50 when absent): a re-sight that changes NOTHING but last_seen_tick refreshes it only when the stored one is at least this many ticks old (rpg-designer, M1 item 4 S1).
+  # known_place_refresh_ticks (required): a re-sight that changes NOTHING but last_seen_tick refreshes it only when the stored one is at least this many ticks old (rpg-designer, M1 item 4 S1).
   #   A new place, an eviction, or a changed sign, position or kind writes at once, on perception and on arrival. Keeps the writer from dirtying every body near a place on every due tick. The check
   #   "<= half of S2's recheck window" lands in S2, when the recheck window exists.
   known_place_refresh_ticks: 50
