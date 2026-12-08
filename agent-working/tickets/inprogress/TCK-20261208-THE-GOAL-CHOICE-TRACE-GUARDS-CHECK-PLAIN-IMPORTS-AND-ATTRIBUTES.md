@@ -4,7 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
-phase: open
+phase: inprogress
 date: 2026-12-08
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The goal-choice trace guards also catch plain `import` statements and attribute names
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
