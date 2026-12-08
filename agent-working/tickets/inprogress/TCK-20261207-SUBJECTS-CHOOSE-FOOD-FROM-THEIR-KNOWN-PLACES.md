@@ -59,6 +59,7 @@ src/engine/known_places.py, src/engine/work_shift.py, src/ai/goals/{opening_step
 
 ## Assumptions / Open Questions
 - Open (asked of rpg-planner 12-07): how seen_state encodes gone/depleted without a new typed field (proposal: food_visible/open false).
+- Testing's SINGLE-TRIAL AC5 re-anchors simq pillar rows (FLW/urban SOCIAL, FE/marches NARRATIVE, FLW COMBAT) to an 8-seed mean. Whichever of AC5 and S2a lands second re-anchors against the other (rpg-planner / testing-planner, 2026-12-09).
 
 ## Durable state, lifecycle and clocks
 No new durable field proposed; reads SpatialMemory.known_places (S1). Writer changes (if approved) only change existing PlaceSign values.
