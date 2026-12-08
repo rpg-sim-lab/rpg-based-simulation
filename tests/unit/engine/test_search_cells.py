@@ -165,7 +165,7 @@ def test_the_checkpoint_row_restores_an_old_state_with_no_marks():
 def test_the_gap_between_regions_is_the_larger_axis_distance_and_zero_when_they_touch_or_overlap():
     a = _region("a", (0, 0, 40, 40))
     assert sc.region_gap(a, _region("touch", (40, 0, 80, 40))) == 0 and sc.region_gap(a, _region("over", (30, 30, 60, 60))) == 0
-    assert sc.region_gap(a, _region("x", (50, 0, 80, 40))) == 10                      # 10 empty tiles on x only
+    assert sc.region_gap(a, _region("x", (50, 0, 80, 40))) == 10                      # x distance 10 between the bounds (9 tiles lie strictly between them), y overlaps
     assert sc.region_gap(a, _region("diag", (55, 52, 90, 90))) == 15                  # dx 15, dy 12: the larger
     assert sc.region_gap(a, _region("x", (50, 0, 80, 40))) == sc.region_gap(_region("x", (50, 0, 80, 40)), a)
 
@@ -190,7 +190,7 @@ def test_food_beyond_the_ring_limit_is_searched_out_not_reached():
     assert sc.next_search_target(state, done, S) == (None, True)   # SEARCHED_OUT: the region c_away is far past the gap
 
 
-def test_a_body_in_no_region_starts_from_the_nearest_region_by_the_gap_and_a_strip_body_searches_its_strip():
+def test_a_body_in_no_region_starts_from_the_nearest_region_by_the_gap_and_the_body_walks_into_it():
     a, b = _region("a", (0, 0, 40, 40)), _region("b", (100, 0, 140, 40))
     state = _state(regions={"a": a, "b": b})
     assert sc._start_region(state, (60.0, 20.0)).id == "a" and sc._start_region(state, (90.0, 20.0)).id == "b"   # gap 20 to a, 10 to b
