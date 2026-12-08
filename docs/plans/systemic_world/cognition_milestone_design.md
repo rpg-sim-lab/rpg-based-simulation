@@ -550,7 +550,7 @@ All of these go in data. "A2/A3" marks a value to be re-set from measured eviden
 | SPAWN_COLLISION_REROLL | WORLD | (0, entity) | 100-123 (base 100, 12 rerolls × 2: x at the computed sub_id, y at sub_id + 1) | compiler.py:122-123, 241-258 |
 | PARAM_DRAW | WORLD | (0, generator index i) | p_idx, with 0 ≤ p_idx < 10 asserted (the param-spec count read from data) | worldgeneration/generator.py:568-581 |
 | RISE_DRAW / BIRTH_DRAW / LITTER_DRAW | (as declared) | (as declared) | 13 / 7 / 11 | risen.py:27, births.py:43-44 |
-| QUEST_ANGLE / QUEST_RADIUS | QUEST | (tick, level) | 1, 2 | quests/generator.py:167-169 |
+| QUEST_ANGLE / QUEST_RADIUS | QUEST | (tick, level) | 1, 2 | quests/generator.py:168-170 |
 | TACTICAL_DEST_X / _Y | TACTICAL | (tick, id) | 0, 1, **positional** | tactical_destinations.py:93-94 |
 | GUILD_LEAD_PICK, others found by the scan | (as found) | (as found) | (as found) | registered at C0 |
 
