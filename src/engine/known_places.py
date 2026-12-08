@@ -174,6 +174,27 @@ def _still_there(state: Any, place_id: str) -> bool:
 _SIGHT_CLASS = {"building": CLASS_BUILDING, "node": CLASS_NODE, "carcass": CLASS_CARCASS}
 
 
+def _arrival_sees_empty(place: KnownPlace, ix: int, iy: int) -> bool:
+    """On arrival: the place's own tile, or (a building) an orthogonal neighbour of the tile the subject stands on."""
+    tx, ty = int(place.position[0]), int(place.position[1])
+    return (tx, ty) == (ix, iy) or (place.place_id.partition(":")[0] == "building" and abs(tx - ix) + abs(ty - iy) == 1)
+
+
+def _sight_sees_empty(gate: Any, subject: Any, place: KnownPlace, night: bool, settings: PerceptionSettings) -> bool:
+    """On a perception tick: the place's tile is within ``DEFAULT_RADIUS`` and its class's sight gate admits it at that distance (the sight signal alone)."""
+    px, py = float(subject.navigation.position[0]), float(subject.navigation.position[1])
+    if not (abs(place.position[0] - px) <= DEFAULT_RADIUS and abs(place.position[1] - py) <= DEFAULT_RADIUS):
+        return False
+    dist = abs(place.position[0] - px) + abs(place.position[1] - py)
+    reach = max(abs(place.position[0] - px), abs(place.position[1] - py))
+    sight = {"visibility": _signals(settings, _SIGHT_CLASS[place.place_id.partition(":")[0]])["visibility"]}
+    try:
+        return bool(gate.can_perceive(subject, sight, {"distance": float(dist), "reach": float(reach), "night": night}).perceived)
+    except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); it is not swallowed silently
+        logger.error("place sight gate error: entity %s toward %s", subject.id, place.place_id, exc_info=True)
+        return False
+
+
 def gone_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None, perception_due: bool = False) -> Tuple[str, ...]:
     """The remembered places this subject perceives GONE now (designer ruling, S2a): the place stands in its memory but no longer in the world, and the subject sees the empty tile. ``Perceives empty``
     means ON ARRIVAL (the tile itself; a building's tile or an orthogonal neighbour, as ``arrival_places``) or, on a perception tick (``perception_due``), a tile within ``DEFAULT_RADIUS`` that the place
@@ -194,20 +215,7 @@ def gone_places(state: Any, subject: Any, settings: Optional[PerceptionSettings]
         if _still_there(state, place_id):
             continue
         place = remembered[place_id]
-        place_class = place_id.partition(":")[0]
-        tx, ty = int(place.position[0]), int(place.position[1])
-        on_arrival = (tx, ty) == (ix, iy) or (place_class == "building" and abs(tx - ix) + abs(ty - iy) == 1)
-        seen = on_arrival
-        if not seen and perception_due and gate is not None and abs(place.position[0] - px) <= DEFAULT_RADIUS and abs(place.position[1] - py) <= DEFAULT_RADIUS:
-            dist = abs(place.position[0] - px) + abs(place.position[1] - py)
-            reach = max(abs(place.position[0] - px), abs(place.position[1] - py))
-            sight = {"visibility": _signals(settings, _SIGHT_CLASS[place_class])["visibility"]}
-            try:
-                seen = bool(gate.can_perceive(subject, sight, {"distance": float(dist), "reach": float(reach), "night": night}).perceived)
-            except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); it is not swallowed silently
-                logger.error("place sight gate error: entity %s toward %s", subject.id, place_id, exc_info=True)
-                seen = False
-        if seen:
+        if _arrival_sees_empty(place, ix, iy) or (perception_due and gate is not None and _sight_sees_empty(gate, subject, place, night, settings)):
             gone.append(place_id)
     return tuple(gone)
 
@@ -392,26 +400,31 @@ def _usable_building(subject: Any, place: KnownPlace) -> bool:
     return bool(sign.open and sign.food_visible and "EAT" in sign.serves and keeps_coin(subject) and can_use_inn_meal(subject))
 
 
-def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[Tuple[float, float]] = None, accept: Optional[Callable[[KnownPlace], bool]] = None, food_only: bool = True) -> Optional[KnownPlace]:
+def _place_usable(state: Any, subject: Any, place: KnownPlace, place_class: str, food_only: bool) -> bool:
+    """The usability filter of ``known_place_of`` for one remembered place (kept apart so the reader stays short)."""
+    if place_class == CLASS_NODE:
+        if food_only:
+            return _usable_node(state, subject, place)
+        return place.seen_state.open  # a gatherer skips a node last seen not harvestable now (designer ruling: open = harvestable now, so an empty ore node is not chosen again and again)
+    if place_class == CLASS_CARCASS:
+        return _usable_carcass(subject, place)
+    if place_class == CLASS_BUILDING:
+        return _usable_building(subject, place)
+    return True
+
+
+def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None, food_only: bool = True) -> Optional[KnownPlace]:
     """The nearest place of ``place_class`` (``CLASS_BUILDING``, ``CLASS_NODE`` or ``CLASS_CARCASS``) the SUBJECT remembers AND can use (M1 item 4 S2a, KNOW-05): the reader every food site moves to. Reads only the subject's own
     ``SpatialMemory.known_places``; the one thing it reads from the world is a node's static ``yields_item`` (its diet test). Usability is a filter here, never a key. Nearest by Manhattan distance
-    from ``origin`` (default the subject's position), ties by ``place_id``. ``food_only=False`` is the gatherer's reading (a node of any item, food or not: the caller's ``accept`` carries its own gate, e.g. the diet test on a food yield); depletion is learnable only for food (``food_visible``), so a non-food node is
+    from the subject's position, ties by ``place_id``. ``food_only=False`` is the gatherer's reading (a node of any item, food or not: the caller's ``accept`` carries its own gate, e.g. the diet test on a food yield); depletion is learnable only for food (``food_visible``), so a non-food node is
     checked live on arrival. ``accept`` is the caller's own extra test on a candidate (for example its leash range); a place it refuses is skipped, never the nearest-then-fail. Read-only, no RNG;
     ``None`` when the subject knows no such place."""
     prefix = PLACE_ID_PREFIX[place_class]
-    ox, oy = origin if origin is not None else subject.navigation.position
+    ox, oy = subject.navigation.position
     best: Optional[KnownPlace] = None
     best_key: Optional[Tuple[float, str]] = None
     for place in subject.cognition.memory.spatial.known_places.values():
-        if not place.place_id.startswith(prefix):
-            continue
-        if place_class == CLASS_NODE and food_only and not _usable_node(state, subject, place):
-            continue
-        if place_class == CLASS_NODE and not food_only and not place.seen_state.open:
-            continue  # a gatherer skips a node last seen not harvestable now (designer ruling: open = harvestable now, so an empty ore node is not chosen again and again)
-        if place_class == CLASS_CARCASS and not _usable_carcass(subject, place):
-            continue
-        if place_class == CLASS_BUILDING and not _usable_building(subject, place):
+        if not place.place_id.startswith(prefix) or not _place_usable(state, subject, place, place_class, food_only):
             continue
         if accept is not None and not accept(place):
             continue
@@ -440,9 +453,29 @@ def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:
 
 def _settlement_place(state: Any, place: KnownPlace, settings: PerceptionSettings) -> bool:
     """True when ``place`` stands in a settlement-type region (the places S1's ``settlement_region_types`` declares)."""
-    from src.engine.tactical_destinations import containing_region
+    from src.engine.tactical_destinations import containing_region  # noqa: PLC0415  # lazy on purpose: kept as it was; a module-level import was not checked against the engine import cycles
     region = containing_region(state, place.position)
     return region is not None and _is_settlement(region, settings)
+
+
+def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionSettings, tick: int) -> Any:
+    """The cognition write one subject needs this tick (``existing`` is any update an earlier phase staged for it), or None when its memory would not change."""
+    every, per_kind, refresh = settings.place_perception_every_ticks, settings.known_places_per_kind, settings.known_place_refresh_ticks
+    due = place_due(e.id, tick, every)
+    perceived: List[KnownPlace] = list(arrival_places(state, e, settings).places)
+    if due:
+        perceived.extend(perceive_places(state, e, settings).places)
+    gone = gone_places(state, e, settings, due)
+    base = read_through_cognition(e.cognition, existing)
+    new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
+    # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
+    places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
+    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places)
+    new_spatial = with_marks(new_spatial, marks, tick, settings)
+    if new_spatial is base.memory.spatial:
+        return None
+    new_cognition = replace(base, memory=replace(base.memory, spatial=new_spatial))
+    return replace(existing or EntityUpdate(entity_id=e.id), cognition_bundle_set=new_cognition)
 
 
 class KnownPlacesPhase:
@@ -454,26 +487,12 @@ class KnownPlacesPhase:
         """Stage, for each active alive subject, the cognition write that records what it perceived or arrived at this tick, and only when that changes what it remembers (a substantive change, or a
         refresh of ``last_seen_tick`` past ``known_place_refresh_ticks``): a body whose memory would not change stages nothing and stays out of the dirty set."""
         settings = perception_settings()
-        every, per_kind, refresh = settings.place_perception_every_ticks, settings.known_places_per_kind, settings.known_place_refresh_ticks
         tick = int(state.tick)
         new_updates = dict(update.entity_updates)
         for e in state.entities.values():
             if not (e.lifecycle.active and e.combat.alive):
                 continue
-            due = place_due(e.id, tick, every)
-            perceived: List[KnownPlace] = list(arrival_places(state, e, settings).places)
-            if due:
-                perceived.extend(perceive_places(state, e, settings).places)
-            gone = gone_places(state, e, settings, due)
-            existing = new_updates.get(e.id)
-            base = read_through_cognition(e.cognition, existing)
-            new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
-            # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
-            places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
-            marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places)
-            new_spatial = with_marks(new_spatial, marks, tick, settings)
-            if new_spatial is base.memory.spatial:
-                continue
-            new_cognition = replace(base, memory=replace(base.memory, spatial=new_spatial))
-            new_updates[e.id] = replace(existing or EntityUpdate(entity_id=e.id), cognition_bundle_set=new_cognition)
+            staged = _known_places_write(state, e, new_updates.get(e.id), settings, tick)
+            if staged is not None:
+                new_updates[e.id] = staged
         return replace(update, entity_updates=new_updates)
