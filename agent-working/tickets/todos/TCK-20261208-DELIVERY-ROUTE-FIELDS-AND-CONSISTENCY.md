@@ -56,6 +56,13 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
 
    Other prefixes are ignored: `changed`, `note`, and r3's `full-path:` (testing-planner's coded selector 029c93423). The `# route rN` line carries the pass rule after `;`, so the route is the first token after `# route`. Set letters include D (r2 domain dirs).
 
+   **Value change (lead clarification #1045 7506642565).** route_select passes `--value-change` to the selector when the change is a value or tuning change:
+   - a data/, config/ or content/ path (the selector also fires on these itself);
+   - or a changed module-level literal constant in src/ (AST, base vs head: a module- or class-level `NAME = <number|str|tuple/list/dict of literals>` whose value differs). This is a new detector.
+
+   Whether a src constant change ALSO escalates the route to R3 is not decided. In this ticket it prints as an info reason and only sets `--value-change` when the route is already R3. Escalating would be a trigger change that moves the owner's shares, so the AC2 per-PR read of the router ticket measures it and the owner decides.
+   The r3 output gains `test <dir>  [F]` lines, and the bare `full-path:` line goes. The prefix parser covers this; testing-planner sends the sha.
+
    A missing or failing selector prints `scope: unknown (<reason>)` and never raises. If testing-planner changes the line format in review, this item follows.
 8. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
 
