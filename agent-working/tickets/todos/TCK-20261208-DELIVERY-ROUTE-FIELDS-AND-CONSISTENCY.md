@@ -42,7 +42,12 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
    - a line in `pre_push_advisory_hook.py` (advisory).
 4. **Staging artifacts become route-dependent** in done_checker: required from R2 up. For R2, plan.md and test_plan.md, with the investigation folded into the plan.
 5. **path_report.py** reads per route (keyed by `## Route` via the closure record's path_reason or a new field), and counts `## Escape Of` per route.
-6. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
+6. **Roster ownership (lead ruling 2026-12-08).** In `registries/session_roles.yaml`, add owns globs to agent-working's entry, then regenerate the role cards:
+   - `tools/ticket_field_values.py` and `tools/validate_frontmatter.py`;
+   - the sibling top-level ticket validators `tools/tag_registry.py`, `tools/layer_registry.py` and `tools/working_log_writer.py`.
+
+   All five route as unowned today (`python -m tools.sessions.route`, executed 2026-12-08). `tools/generate_registry.py` is also unowned; whether it joins the list is settled at plan time with the lead. Review sees the roster diff in this PR.
+7. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
 
 ## Out of Scope
 - Blocking escalation (v3, an owner call after 2-4 weeks of data).
@@ -54,8 +59,9 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
 3. The re-route advisory fires on a fixture diff over 2x its estimate.
 4. done_checker requires staging artifacts by route, not tier, with tests for R1 (none) and R2 (plan + test_plan).
 5. path_report prints per-route rows and an escape count.
-6. The implement-ticket.js edit text has gone to the lead as an owner ask (comment id recorded) before any workflow change.
-7. Before the S10: the tests/tools files for each changed module, plus the git grep hits, ruff and mypy.
+6. `python -m tools.sessions.route` names agent-working for each of the five validator paths, and the role-card regeneration and route tests pass.
+7. The implement-ticket.js edit text has gone to the lead as an owner ask (comment id recorded) before any workflow change.
+8. Before the S10: the tests/tools files for each changed module, plus the git grep hits, ruff and mypy.
 
 ## Related Tickets
 - TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY (blocker)
@@ -75,12 +81,13 @@ None.
 - tools/gate_checks/done_checker_static.py
 - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
 - tools/agent-monitoring/path_report.py
+- registries/session_roles.yaml, .claude/agents/ role cards (regenerated)
 - .claude/workflows/implement-ticket.js (owner ask first)
 
 ## Assumptions / Open Questions
 - Whether route_consistent blocks or reports in v2 is decided at plan time from v1's report-only data, with the lead.
 - The cut-off date for required fields is set at plan time.
-- `tools/ticket_field_values.py` routes as unowned (`python -m tools.sessions.route`, 2026-12-08). Before implement, ask lead-planner-u24 who edits it.
+- `tools/ticket_field_values.py` routed as unowned; the lead ruled on 2026-12-08 that agent-working edits it, and Scope 6 adds the owns glob.
 
 ## Durable state, lifecycle and clocks
 N/A: delivery tooling only.
