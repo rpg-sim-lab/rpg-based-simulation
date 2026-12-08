@@ -152,7 +152,11 @@ def test_a_search_candidate_does_not_repoint_a_search_project_and_a_non_search_p
     wolf = _wolf()
     wolf = replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}, current_project_id=project.id))
     again = GoalScore(kind=GoalKind.HUNGER, utility=80.0, target_id=SEARCH_TARGET_ID, target_pos=(60.0, 50.0), opening_step=OpeningStepKind.SEARCH, need_access=NeedAccess.NO_KNOWN_WAY)
-    assert _route(wolf, _state(wolf), again).update is not None and _route(wolf, _state(wolf), again).update.projects_add_or_update == []   # the same target: it continues, nothing re-pointed
+    upd = _route(wolf, _state(wolf), again).update
+    # designer ruling a47ed5b3 Q1 (the forage trace): the same target id at a new position now re-points the objective's position; the project and objective stay the same, and nothing is dropped or recreated
+    assert upd is not None and [p.id for p in upd.projects_add_or_update] == [project.id]
+    moved = upd.projects_add_or_update[0]
+    assert moved.active_objective_id == project.active_objective_id and moved.objectives[0].target == SEARCH_TARGET_ID and tuple(moved.objectives[0].target_position) == (60.0, 50.0)
 
 
 # --- the joint ruling: SEARCH opens only when there is truly NO known way; RULE 0 walks to a known settlement place first ---
