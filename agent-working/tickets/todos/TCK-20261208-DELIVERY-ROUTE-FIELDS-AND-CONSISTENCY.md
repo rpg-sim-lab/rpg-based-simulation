@@ -54,6 +54,8 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
    - `cmd <command>`;
    - `gap <text>`.
 
+   Other prefixes are ignored: `changed`, `note`, and r3's `full-path:` (testing-planner's coded selector 029c93423). The `# route rN` line carries the pass rule after `;`, so the route is the first token after `# route`. Set letters include D (r2 domain dirs).
+
    A missing or failing selector prints `scope: unknown (<reason>)` and never raises. If testing-planner changes the line format in review, this item follows.
 8. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
 
