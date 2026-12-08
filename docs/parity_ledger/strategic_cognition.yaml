@@ -4868,11 +4868,11 @@
   support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close.'
 - id: STRAT-364
   text: 'TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT (ch04 Project Capacity): a rewarded quest ends its project record COMPLETED and frees its live-project slot; every quest builder writes ProjectKind.QUEST. Pursuit of a held quest is not part of this claim (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD).'
-  status: missing
+  status: verified
   priority: P2
   legacy_evidence: null
   v2_evidence: 'src/quests/service.py (QuestService.close_rewarded), src/engine/patches.py (QuestPatch.apply), src/quests/generator.py, src/certification/scenarios.py, src/systems/world_systems/quests.py, docs/mechanics/04_strategic_cognition.md.'
   proof_type: regression
   test_path: tests/unit/quest/test_guild_quest_record.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.264.
-  support_boundary: 'Tests not yet run; status and executed evidence are set at close.'
+  support_boundary: 'Executed on a8f9dc68a (#1045 7513189676): tests/unit/quest/test_guild_quest_record.py 12 passed. Unit-level proof; no gate-world run.'

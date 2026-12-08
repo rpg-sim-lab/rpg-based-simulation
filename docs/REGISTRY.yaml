@@ -8094,6 +8094,23 @@
   - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT.md
+  ticket_id: TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT
+  title: Guild quests are stored with a kind no goal can match, and never become the
+    current project
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/quests/generator.py; src/quests/service.py; src/engine/patches.py (QuestPatch);
+    src/certification/scenarios.py; src/systems/world_systems/quests.py; src/ai/goals/live_record_route.py
+    (read only)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT/plan.md
+  - agent-working/stored_artifacts/TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED.md
   ticket_id: TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED
   title: When a detour ends, the first SUSPENDED project resumes, not the project

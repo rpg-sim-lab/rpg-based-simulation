@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Guild quests are stored with a kind no goal can match, and never become the current project
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -62,7 +62,7 @@ TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELI
 docs/mechanics/04_strategic_cognition.md; docs/mechanics/07_social_political_dynamics.md §7; docs/parity_ledger/strategic_cognition.yaml
 
 ## Related Stored Artifacts
-/mnt/data2/rpg-measure/three-view-kit/a2_quest4/probe4.out; #1045 7481096183, 7481131344
+agent-working/stored_artifacts/TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT/ (plan, investigation, test plan, written at close); /mnt/data2/rpg-measure/three-view-kit/a2_quest4/probe4.out; #1045 7481096183, 7481131344
 
 ## Related Code Areas
 src/quests/generator.py; src/quests/service.py; src/engine/patches.py (QuestPatch); src/certification/scenarios.py; src/systems/world_systems/quests.py; src/ai/goals/live_record_route.py (read only)
@@ -87,7 +87,20 @@ Revert the commit: the str kind returns and rewarded quests keep their slot agai
 On Python 3.13 an f-string of a typed kind prints `ProjectKind.QUEST`: the replay fingerprint text and the cognition graph label of a quest record change, as for every other `ProjectKind` record. Canonical state and replay chunks store `quest` as before.
 
 ## Test Summary
+All runs deselect `slow` and `extra_slow`.
+- Dev check on f6d9be9f9 (S9 #1045 7510347234): new test file 12 passed; tests/unit/quest 93; tests/unit/engine 1864 passed, 3 skipped; tests/unit/systems 18; tests/unit/certification 8; tests/certification 78 passed, 1 skipped; naming files outside those dirs 564 passed, 1 skipped, 1 xfailed; tests/architecture 267; fixture and golden set 1102 passed, 67 skipped, 1 failed; import contracts 17 kept. It did not pass: code health had one blocking new row from this change (QuestPatch.apply, cognitive complexity 18), and the mypy step printed nothing, so it counted as a fail.
+- Re-check on a8f9dc68a (S9 #1045 7513189676): new test file 12; tests/unit/quest 93; tests/unit/engine 1864 passed, 3 skipped; naming files outside those dirs 449; tests/architecture 267; mypy gate 0 new errors; code health OK (3 new and 2 worse rows, all report-only duplicate blocks in files this change does not touch); import contracts 17 kept.
+- Known red, not caused by this change: tests/codebase/test_codebase_health_snapshot.py::test_make_target_runs_successfully_end_to_end. The make target uses the repo `.venv`, which has no ruff (platform: that venv is behind the lock).
+- integration_certification is all slow-marked: not covered locally or by PR CI. The scheduled slow run after merge covers it (detection, per the adopted routes). Files: tests/integration/certification/test_catalog_arena_smoke.py and tests/integration/certification/test_catalog_vs_legacy_scenario_semantics.py. They exercise certification/scenarios.py, which this change touches.
+- tests/regression/test_behavioral_5k.py not run (extra_slow, slow schedule). No gate-world run: no movement expected.
 
 ## Files Changed
+- src/quests/generator.py, src/certification/scenarios.py, src/systems/world_systems/quests.py: the quest kind is `ProjectKind.QUEST`.
+- src/quests/service.py: `close_rewarded` and `updated_record`. src/engine/patches.py: QuestPatch.apply calls them and clears a closed current record.
+- tests/unit/quest/test_guild_quest_record.py (new).
+- docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md §2.264, docs/parity_ledger/strategic_cognition.yaml (STRAT-364), docs/simulation/quest_contract.md.
 
 ## Completion Summary
+Done as the two defects only. All three quest builders write `ProjectKind.QUEST`, and a rewarded quest's project record ends `COMPLETED` and frees its slot. Held quests are still never made current and no body pursues them: TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD. `quest_to_project` has no caller in `src/`.
+
+Deviation from the plan: the code-health fix was approved as a helper on QuestPatch and went to `QuestService.updated_record` instead, because a helper in patches.py needed two more function-local imports against that file's PLC0415 ceiling. rpg-planner accepted it.
