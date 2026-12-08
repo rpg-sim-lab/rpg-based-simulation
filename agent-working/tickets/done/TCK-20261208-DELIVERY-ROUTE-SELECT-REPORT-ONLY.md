@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY
-phase: inprogress
+phase: done
 date: 2026-12-08
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 A script picks each PR's delivery route (R0-R3) from its diff and reports it on the PR, report-only
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -104,7 +104,7 @@ Design: `/mnt/data2/tmp-u24/delivery_routes/route_design_v2.md`, sha256 5dec0661
 - docs/ai/ticket-lifecycle.md ("Tier Routing")
 
 ## Related Stored Artifacts
-agent-working/staging_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/ (plan stage). Design and evidence are on /mnt/data2, cited by sha above.
+agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/. Design and evidence are on /mnt/data2, cited by sha above.
 
 ## Related Code Areas
 - tools/delivery/ (new route_select.py and delivery_routes.yaml; pr_render.py)
@@ -138,9 +138,11 @@ Revert the PR. The Route line and the close-check route line disappear; nothing 
 - This replaces Scope item 3's mechanisms and test-weakening entries under R3 until the owner decides on the measured shares.
 
 ## Test Summary
-Result: not final; AC6 v5 at a9a193470 had one failing test (test_delivery_pr_render T7, 137 of 138 passed), every other step and all mutants M1-M13 passed.
+Result: passed; AC6 v5 at a9a193470 passed except one known path-length failure, and that file passed 138 of 138 on a short temp path at ebd7df600. Ruff (not a gate on tools/ or tests/) reports findings.
 - AC6 v5 (S9 #1045 7510414835, amended 7516340183, 2026-12-08T13:24Z): registry in sync; ticket frontmatter and fields OK; 10 test files, 9 passed (route_select 72, post_close_check 95); mypy 0 new errors; health OK (3 new, 2 worse, report-only); packages 0; import contracts 17 kept; M0 72 passed, M1-M13 killed.
-- The T7 failure is the long-temp-path one filed as TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH: the output path was cut from the body line; the v5 basetemp is 3 characters longer than the v4 one, where the file passed 138. Not rerun yet.
+- The T7 failure is the long-temp-path one filed as TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH: the output path was cut from the body line; the v5 basetemp is 3 characters longer than the v4 one, where the file passed 138. Rerun alone on a short basetemp at ebd7df600 (S9 #1045 7521688023, amended 7521711139): 138 passed, rc 0.
+- Ruff on the four router files at ebd7df600 (S9 note #1045 7521776215): rc 1, 170 findings. route_select.py and post_close_check.py have none; pr_render.py has 37, none on new code (two too-many-arguments on existing signatures that gain one parameter); the new test file has 133 annotation and docstring findings. Lead ruling #1045 7521801857: no annotation pass, because blocking ruff covers src/ only.
+- With the weakening switch off, R3 among the 245 src PRs is 134 (54.7%) and 157 of 923 (17.0%) overall: derived by grep from the ca4be3f84 per-PR rows, not a new run.
 The bullets below are the earlier run at ca4be3f84, when test weakening still escalated.
 - AC6 (S9 #1045 7506762886, 2026-12-08T05:18Z): 10 test files passed (pr_render 138, route_select 69, post_close_check 95, and 7 others); registry in sync; packages 0 problems; import contracts 17 kept. `mypy_gate` returned 0 with an empty output, so it did not meet the pass rule.
 - Mutants M0-M12: all killed except M7 (bare-stem pattern), which SURVIVED: the grep first narrows candidates by module, path and from-package strings, so the AC3 test's bare-word file was never searched. Fixed by putting the bare word in a candidate file. The mutant script's `new=` count undercounts parametrized ids with spaces; KILLED is unaffected.
@@ -148,5 +150,16 @@ The bullets below are the earlier run at ca4be3f84, when test weakening still es
 - AC2 per-PR read (923 PRs, rc 0), R3 share of the 245 src PRs: baseline 54.7%; with mechanisms 65.3%, with `::` pairs 66.9%, with src constants 58.4%, all three 80.4%. The router as shipped gives 61.6% (23.3% of all PRs): the test-weakening trigger, which the replay did not have, moves 17 src PRs to R3. 166 PRs predate mechanisms.yaml, so its share covers later PRs only.
 
 ## Files Changed
+- `tools/delivery/route_select.py` (new): the router.
+- `tools/delivery/delivery_routes.yaml` (new): triggers, caps, the two switches and the route phases.
+- `tools/delivery/pr_render.py`: the Route line in the PR body.
+- `tools/gate_checks/post_close_check.py`: the report-only route line.
+- `tests/tools/test_delivery_route_select.py` (new) and `tests/tools/fixtures/delivery_route_replay.jsonl` (new, 923 rows).
+- `docs/REGISTRY.yaml` (regenerated), this ticket, its stored artifacts and the monitoring shard.
 
 ## Completion Summary
+Router v1 computes R0-R3 from the diff and reports it on the PR body and in the close check; nothing blocks. The mechanisms and test-weakening triggers ship switched off and print as info reasons (lead rulings, #1045 7506585716 and 7510371112); the owner decides on the measured shares.
+
+Docs search: NOT effective. `docs_search.py --base-ref origin/main --head-ref HEAD` returned rc 0 with no changed files, because the tool takes the changed paths from `--changed-file` or `--start-sha`; the two refs only choose which source is read. Its empty result says nothing about which docs need updating, and the Verify event summary that says it named no docs is wrong in the same way. No doc text was edited; delivery_process.md and CLAUDE.md text for the routes stays a separate owner ask. Mechanism changed-code advisory: 0 drift findings.
+
+Records on #1045: AC6 v5 7510414835 and 7516340183; T7 confirm 7521688023 and 7521711139 (138 passed); ruff and its ruling 7521776215 and 7521801857; ruff baseline (549 findings of the same family in two tests/tools files identical to main) and the close-round note 7521818859. The known gaps are listed under Implementation Notes.

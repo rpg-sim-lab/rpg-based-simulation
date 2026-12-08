@@ -8037,7 +8037,7 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY.md
+  path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY.md
   ticket_id: TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY
   title: A script picks each PR's delivery route (R0-R3) from its diff and reports
     it on the PR, report-only
@@ -8048,7 +8048,10 @@
   - tools/delivery/ (new route_select.py and delivery_routes.yaml; pr_render.py)
   - tools/gate_checks/post_close_check.py, tools/gate_checks/changed_files.py
   - tests/tools/
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/test_plan.md
   tags:
   - delivery
   - process-improvement
