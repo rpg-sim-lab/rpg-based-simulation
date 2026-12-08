@@ -149,6 +149,16 @@ def test_a_threshold_at_or_below_the_still_body_ceiling_is_refused_naming_the_va
     PerceptionGate(_catalog_with(perception_threshold=still_body_ceiling() + 0.001))
 
 
+def test_a_search_cell_plus_its_mark_distance_beyond_the_place_perception_bound_is_refused_naming_the_values():
+    """Honest mark (designer ruling c8261970; owner #1045 7526201432): side + mark must not exceed the place-perception bound (10 tiles), so a mark means the body perceived the cell."""
+    with pytest.raises(PerceptionSettingsError, match="search_cell_tiles 10 \\+ search_mark_tiles 3.0 must not exceed the place-perception bound 10"):
+        PerceptionGate(_catalog_with(search_cell_tiles=10, search_mark_tiles=3.0))
+    with pytest.raises(PerceptionSettingsError, match="place-perception bound"):
+        PerceptionGate(_catalog_with(search_cell_tiles=9, search_mark_tiles=2.0))
+    PerceptionGate(_catalog_with(search_cell_tiles=8, search_mark_tiles=2.0))    # the shipped values: exactly the bound
+    PerceptionGate(_catalog_with(search_cell_tiles=7, search_mark_tiles=3.0))
+
+
 def test_a_distance_factor_floor_that_alone_admits_a_channel_is_refused():
     with pytest.raises(PerceptionSettingsError, match="floor alone would admit"):
         PerceptionGate(_catalog_with(distance_factor_min=0.15))
