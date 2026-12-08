@@ -640,9 +640,7 @@ class QuestPatch(ComponentPatch):
                 q_id = qu.quest_id
                 project = np.get(q_id)
                 if project and isinstance(project, QuestState):
-                    updated_quest = QuestService.add_progress(project, qu.progress_delta)
-                    if qu.status_set is not None:
-                        updated_quest = replace(updated_quest, quest_status=qu.status_set)
+                    updated_quest = QuestService.updated_record(project, qu.progress_delta, qu.status_set)
                     np[q_id] = QuestService.close_rewarded(updated_quest)
                     if np[q_id] is not updated_quest and q_id == new_strat.current_project_id:
                         new_strat = replace(new_strat, current_project_id=None, current_objective_id=None)
