@@ -63,3 +63,7 @@ v0 report stays recommendation only. The route format may narrow what a seat run
 - Path-naming rule: a test whose text names a changed path (or that path without its suffix, or an ancestor directory two or more levels deep) is R when the path is outside `src/`, S inside it. A bare top-level directory never counts; a sibling file's path is not a mention of its directory. "Parent directory" is read as every such ancestor, so `agent-working/tickets` counts for a file under `tickets/inprogress/`.
 - Both losses are printed as `gap` lines.
 - Selector venv default `/mnt/data/venv-ci-lock/bin/python` (`ROUTE_SCOPE_PYTHON` overrides). It keeps the lint group, unlike CI's test jobs (`--no-group lint`). `tests/codebase` imports the repo through pytest `pythonpath = ["."]` (inspected).
+
+## Cut v2 (after the cdfcd3ebc proof: 238 files, 19.2 min, one red)
+
+Planner ruling, lead OK: `agent-working/agent-monitoring/data/**` and `docs/REGISTRY.yaml` name nothing; paths under `agent-working/tickets/` and `agent-working/staging_artifacts/` name by the exact file only. Printed as a `gap` line.

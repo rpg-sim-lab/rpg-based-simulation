@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
-from tools.agent_working_paths import STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix
+from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix
 from tools.gate_checks.ci_workflow_test_coverage import file_is_fully_slow_marked
 from tools.test_architecture import impact_report as impact
 
@@ -45,6 +45,11 @@ KERNEL_REACHED_TREES = (SCENARIO_DIR, "tests/integration")
 # Owner #1045 7506642565: r3 adds these only when a value changes.
 VALUE_CHANGE_PREFIXES = ("data/", "config/")
 VALUE_CHANGE_TREES = ("tests/unit", "tests/integration", SCENARIO_DIR, "tests/tools")
+
+# Bookkeeping that almost every PR changes; naming it would pick the same tests every time. The monitoring shards and
+# the registry name nothing (the r0 generator check and validators cover them); a ticket or staging artifact names only itself.
+NAMES_NOTHING = (posix(AGENT_MONITORING) + "/data/", "docs/REGISTRY.yaml")
+NAMES_ONLY_ITSELF = (posix(TICKETS) + "/", posix(STAGING_ARTIFACTS) + "/")
 
 NOT_SLOW = '-m "not slow and not extra_slow"'
 SLOW_CORPUS_FILE = "tests/unit/worldassembly/test_corpus_diversity.py"
@@ -84,6 +89,7 @@ KNOWN_GAPS = (
     "import selection covers src/ and tools/ modules only (not codebase/)",
     "a repo-artifact test whose name does not say so, and that names no changed path, is not picked",
     "a source-reading test that neither walks, imports nor names the path is not picked",
+    "bookkeeping paths do not trigger naming: monitoring data and docs/REGISTRY.yaml name nothing, tickets and staging artifacts only their own file",
 )
 
 
@@ -120,17 +126,23 @@ def path_name_patterns(changed: Sequence[str]) -> Dict[str, "re.Pattern[str]"]:
 
     A path is named by itself, by itself without its suffix, or by an ancestor directory two or more levels deep
     (`docs/mechanics`, also `docs/mechanics/*.md`). A bare top-level directory never counts, and a directory name
-    followed by another file's name is not a mention of the directory.
+    followed by another file's name is not a mention of the directory. Bookkeeping paths are the exceptions
+    (`NAMES_NOTHING`, `NAMES_ONLY_ITSELF`).
     """
     files: Dict[str, Set[str]] = {}
     directories: Dict[str, Set[str]] = {}
     for path in changed:
+        if path.startswith(NAMES_NOTHING):
+            continue
         letter = "S" if path.startswith("src/") else "R"
         parts = path.split("/")
         files.setdefault(letter, set()).add(path)
+        directories.setdefault(letter, set())
+        if path.startswith(NAMES_ONLY_ITSELF):
+            continue
         if len(parts) > 1 and Path(path).suffix:
             files[letter].add(path[: -len(Path(path).suffix)])
-        directories.setdefault(letter, set()).update("/".join(parts[:i]) for i in range(2, len(parts)))
+        directories[letter].update("/".join(parts[:i]) for i in range(2, len(parts)))
     out: Dict[str, "re.Pattern[str]"] = {}
     for letter, names in files.items():
         alternatives = [rf"{re.escape(n)}(?![\w-])" for n in sorted(names)]

@@ -79,8 +79,9 @@ def test_r1_picks_each_set_and_drops_fully_slow_files(tmp_path):
     ("docs/mechanics/02_combat_laws.md", "docs/mechanics/02_combat_laws.md", "R"),
     ("docs/mechanics/02_combat_laws.md", "docs/mechanics", "R"),
     ("docs/mechanics/02_combat_laws.md", "docs/mechanics/*.md", "R"),
-    ("agent-working/tickets/inprogress/TCK-1.md", "agent-working/tickets/", "R"),
-    ("docs/REGISTRY.yaml", "docs/REGISTRY", "R"),
+    ("agent-working/tickets/inprogress/TCK-1.md", "agent-working/tickets/inprogress/TCK-1.md", "R"),
+    ("docs/mechanics/index.yaml", "docs/mechanics/index", "R"),
+    ("tools/delivery/pr_render.py", "tools/delivery", "R"),  # the control for the bookkeeping exclusions below
     ("src/ai/goals/base.py", "src/ai/goals", "S"),
 ])
 def test_naming_a_changed_path_or_a_deep_parent_picks_the_test(tmp_path, changed, mention, letter):
@@ -99,6 +100,21 @@ def test_naming_a_changed_path_or_a_deep_parent_picks_the_test(tmp_path, changed
     ("docs/mechanics/02_combat_laws.md", "docs/engine"),
 ])
 def test_a_bare_top_level_directory_or_a_sibling_is_not_a_mention(tmp_path, changed, mention):
+    root = _repo(tmp_path, {"tests/unit/test_doc.py": f'P = "{mention}"\n' + PLAIN})
+    assert _tests_in(route_scope.render_paths(root, [changed], "r1")) == {}
+
+
+@pytest.mark.parametrize("changed,mention", [
+    ("agent-working/agent-monitoring/data/2026-W50/x.tools.jsonl", "agent-working/agent-monitoring"),
+    ("agent-working/agent-monitoring/data/2026-W50/x.tools.jsonl", "agent-working/agent-monitoring/data/2026-W50/x.tools.jsonl"),
+    ("docs/REGISTRY.yaml", "docs/REGISTRY.yaml"),
+    ("docs/REGISTRY.yaml", "docs/REGISTRY"),
+    ("agent-working/tickets/inprogress/TCK-1.md", "agent-working/tickets"),
+    ("agent-working/tickets/inprogress/TCK-1.md", "agent-working/tickets/inprogress/"),
+    ("agent-working/staging_artifacts/TCK-1/plan.md", "agent-working/staging_artifacts"),
+    ("agent-working/staging_artifacts/TCK-1/plan.md", "agent-working/staging_artifacts/TCK-1"),
+])
+def test_bookkeeping_paths_do_not_trigger_naming(tmp_path, changed, mention):
     root = _repo(tmp_path, {"tests/unit/test_doc.py": f'P = "{mention}"\n' + PLAIN})
     assert _tests_in(route_scope.render_paths(root, [changed], "r1")) == {}
 
