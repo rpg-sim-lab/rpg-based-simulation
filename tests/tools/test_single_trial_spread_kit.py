@@ -196,7 +196,11 @@ def test_the_corpus_tests_use_the_shared_tolerance_and_the_fixture_anchors():
     ]
     assert floors and set(floors) <= {'target["abs_floor"]', 'anchor["abs_floor"]'}, floors  # no call passes its own floor
     regression = ast.parse((REPO / "tests" / "simulation_quality" / "test_grade_regression.py").read_text(encoding="utf-8"))
-    constants = {t.targets[0].id: ast.literal_eval(t.value) for t in regression.body if isinstance(t, ast.Assign) and isinstance(t.targets[0], ast.Name) and t.targets[0].id.startswith("SCORE_TOLERANCE")}
+    constants = {}
+    for node in regression.body:  # SCORE_TOLERANCE_OVERRIDES is an annotated assignment, the two numbers are plain ones
+        target = node.target if isinstance(node, ast.AnnAssign) else node.targets[0] if isinstance(node, ast.Assign) else None
+        if isinstance(target, ast.Name) and target.id.startswith("SCORE_TOLERANCE"):
+            constants[target.id] = ast.literal_eval(node.value)
     assert constants["SCORE_TOLERANCE_ABS_FLOOR"] == summary.SCORE_ABS_FLOOR == 0.05 and constants["SCORE_TOLERANCE_REL_PCT"] == summary.SCORE_REL_PCT == 0.20
     assert constants["SCORE_TOLERANCE_OVERRIDES"] == {}
 
