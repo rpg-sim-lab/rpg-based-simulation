@@ -13,11 +13,12 @@ from src.core.builder import V2EntityBuilder
 from src.core.cognition import SpatialMemory
 from src.core.navigation_experience import NavCause, NavExperienceStatus, NavigationExperience, NavigationExperienceMemory, RingEvidence
 from src.core.navigation_purpose import TargetPurpose
-from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.core.state import AuthoritativeState, BuildingState, RegionState, ResourceNodeState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
 from src.core.updates import StateUpdate
 from src.engine import search_cells as sc
-from src.engine.known_places import KnownPlacesPhase
+from src.engine.known_places import KnownPlacesPhase, missed_in_swept_cell, perceive_places
+from tests.helpers.clock import DAY_WORLD_TIME
 
 S = perception_settings()
 SIDE = S.search_cell_tiles
@@ -54,7 +55,7 @@ def _exp(target, tick, cause=NavCause.OSCILLATION, kind="hunger", status=NavExpe
 
 def _marks(state, e, places=()):
     sp = e.cognition.memory.spatial
-    return sc.marks_for(state, e, sp, e.cognition.memory.navigation.records, S, places)
+    return sc.marks_for(state, e, sp, e.cognition.memory.navigation.records, S, places, perceived_now=True)
 
 
 def test_cells_are_world_anchored_and_the_centre_is_the_middle():
@@ -236,7 +237,6 @@ def test_a_proximity_mark_is_written_only_on_a_tick_the_body_perceived_places():
     recs = body.cognition.memory.navigation.records
     assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=False) == {}                    # passing through between perception ticks marks nothing
     assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=True) == {(3, 3): state.tick}   # the perception tick marks the cell it stands in
-    assert sc.marks_for(state, body, sp, recs, S, ()) == {(3, 3): state.tick}                       # the default is "perceived" (the pure rule's own tests)
 
 
 def test_a_give_up_and_an_arrival_still_mark_on_a_tick_with_no_perception():
@@ -249,3 +249,63 @@ def test_a_give_up_and_an_arrival_still_mark_on_a_tick_with_no_perception():
 def test_a_cell_whose_snap_lies_beyond_the_mark_distance_of_its_centre_is_partial():
     state = _state(regions={"r": _region("r", (0, 0, 100, 100))})
     assert sc.is_partial_mark(state, _body((25.0, 25.0)), S, (2, 2)) is False   # open ground: the snap is the centre
+
+
+def _food_node(nid, pos):
+    return ResourceNodeState(id=nid, kind="berry_thicket", position=pos, yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8)
+
+
+def _day_state(nodes, **kw):
+    return replace(_state(**kw), world_time=DAY_WORLD_TIME, resource_nodes={n.id: n for n in nodes})
+
+
+def test_a_daylight_body_marking_from_the_mark_distance_perceives_a_food_node_on_the_cells_far_corner():
+    """The honest mark (ruling c8261970, section 3): cell (3,3) spans tiles 24..31 (side 8, centre (28,28)); the body stands the mark distance (2) off the centre; the far corner is the farthest tile of the cell from it."""
+    assert SIDE + S.search_mark_tiles <= 10.0   # the load check's invariant, restated where the geometry is
+    node = _food_node(1, (24.0, 24.0))
+    state = _day_state([node])
+    body = _body((28.0 + S.search_mark_tiles, 28.0))
+    assert (3, 3) in sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=True)   # it marks the cell from here
+    assert "node:1" in [p.place_id for p in perceive_places(state, body, S).places]                          # and, on that perception tick, it sees the far corner
+    knowing = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=replace(body.cognition.memory.spatial, known_places={"node:1": perceive_places(state, body, S).places[0]}))))
+    assert missed_in_swept_cell(state, knowing, S, (3, 3)) == ()
+
+
+def test_a_food_node_in_a_marked_cell_the_body_does_not_know_is_reported_with_its_reason():
+    node = _food_node(1, (24.0, 24.0))
+    day = _day_state([node])
+    body = _body((28.0, 28.0))
+    assert missed_in_swept_cell(day, body, S, (3, 3)) == (("node:1", "unexplained"),)            # daylight, open ground, a sense it has: a defect (hard bar 0)
+    night = replace(day, world_time=0)
+    assert missed_in_swept_cell(night, body, S, (3, 3)) == (("node:1", "night"),)                # information
+    assert missed_in_swept_cell(day, body, S, (3, 4)) == ()                                      # a node outside the cell is not this cell's
+    empty = _day_state([replace(node, remaining_charges=0)])
+    assert missed_in_swept_cell(empty, body, S, (3, 3)) == ()                                    # a node that shows no food is not food to miss
+
+
+@pytest.mark.parametrize("seed", (1, 2, 3, 4, 5, 6))
+def test_every_cell_the_walk_marks_shows_its_food_nodes_unexplained_misses_are_zero(seed):
+    """Liveness property (ruling c8261970): on seeded maps with food nodes, for every non-partial daylight mark the body knows each food node of the cell after the perception at the mark position."""
+    import random
+    rng = random.Random(seed)
+    w, h = 48, 48
+    nodes = [_food_node(i + 1, (float(rng.randint(1, w - 1)), float(rng.randint(1, h - 1)))) for i in range(12)]
+    regions = {"a": _region("a", (0, 0, w, h))}
+    state = replace(AuthoritativeState(tick=1000, seed=seed, world_time=DAY_WORLD_TIME, entities={}, regions=regions, town_center=(w // 2, h // 2)), resource_nodes={n.id: n for n in nodes})
+    body = _body((float(rng.randint(1, 10)), float(rng.randint(1, 10))))
+    misses = []
+    for _ in range(400):
+        state = replace(state, tick=state.tick + 40)
+        found = sc.next_search_target(state, body, S)
+        if found is None or found[1]:
+            break
+        target = found[0]
+        body = replace(body, navigation=replace(body.navigation, position=(float(target[0]), float(target[1]))))
+        seen = {p.place_id: p for p in perceive_places(state, body, S).places}
+        spatial = replace(body.cognition.memory.spatial, known_places={**body.cognition.memory.spatial.known_places, **seen})
+        marks = sc.marks_for(state, replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial))), spatial, (), S, (), perceived_now=True)
+        spatial = sc.with_marks(spatial, marks, state.tick, S)
+        body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))
+        for cell in marks:
+            misses += [m for m in missed_in_swept_cell(state, body, S, cell) if m[1] == "unexplained"]
+    assert misses == []

@@ -268,9 +268,9 @@ def _arrival_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: Pe
     return {cell: tick for cell, tick in out.items() if not is_swept(spatial, cell, now, forget)}
 
 
-def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], perceived_now: bool = True) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and whether the body perceived this tick; one caller
+def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], *, perceived_now: bool) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and whether the body perceived this tick; one caller
     """The cells this body marks swept this tick: give-up marks (gated on the RECORD's need purpose), and, for a body on an active hunger project only, the proximity mark (within ``search_mark_tiles`` of
-    the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``; a mark must mean "I perceived this cell") and the arrival marks (the town
+    the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``, required: the caller says whether the body perceived places this tick; a mark must mean "I perceived this cell") and the arrival marks (the town
     centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks nothing but give-ups."""
     marks = _giveup_marks(records, spatial, int(state.tick), settings)
     if not hunger_project_active(entity):

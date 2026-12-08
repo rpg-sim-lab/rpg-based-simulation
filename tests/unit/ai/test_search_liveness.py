@@ -56,7 +56,7 @@ def _walk(state, body, homed=False):
         cell = sc.cell_of(target, S.search_cell_tiles)
         assert cell not in swept_order or not sc.is_swept(body.cognition.memory.spatial, cell, state.tick, S.search_cell_forget_ticks)   # never back to a cell inside its forget window
         body = replace(body, navigation=replace(body.navigation, position=(float(target[0]), float(target[1]))))
-        marks = sc.marks_for(state, body, body.cognition.memory.spatial, (), S, ())
+        marks = sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=True)
         assert cell in marks, f"seed step {step}: walking to the target of {cell} did not mark it"
         spatial = sc.with_marks(body.cognition.memory.spatial, marks, state.tick, S)
         body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))
@@ -114,7 +114,7 @@ def test_an_unhomed_body_crossing_a_three_region_chain_keeps_searching_through_t
         if out:
             break
         body = replace(body, navigation=replace(body.navigation, position=(float(target[0]), float(target[1]))))
-        marks = sc.marks_for(state, body, body.cognition.memory.spatial, (), S, ())
+        marks = sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=True)
         body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=sc.with_marks(body.cognition.memory.spatial, marks, state.tick, S))))
         seen_regions.add("a" if target[0] <= 30 else "b" if target[0] <= 60 else "c")
     assert seen_regions == {"a", "b", "c"}   # the area follows the region it stands in: the window moves, and the chain is crossed
@@ -128,7 +128,7 @@ def test_a_walled_in_pocket_is_marked_by_the_give_up_and_the_body_moves_on():
     rec = NavigationExperience(experience_id="nx", anchor=(int(first[0]), int(first[1])), purpose=TargetPurpose("hunger", "walk"), cause=NavCause.OSCILLATION, ring_evidence=(RingEvidence.STATIC,), from_position=(12, 12),
                                target_tile=(int(first[0]), int(first[1])), need_services=frozenset(), project_id="proj_1", observed_tick=state.tick - 1, cycle=1, next_review_tick=None, status=NavExperienceStatus.ACTIVE,
                                reviewed_tick=None, review_reason=None, project_giveups=1)
-    marks = sc.marks_for(state, body, body.cognition.memory.spatial, (rec,), S, ())
+    marks = sc.marks_for(state, body, body.cognition.memory.spatial, (rec,), S, (), perceived_now=True)
     assert marks[cell] == state.tick - 1   # marked from the record, though the body never arrived
     body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=sc.with_marks(body.cognition.memory.spatial, marks, state.tick, S))))
     again = sc.next_search_target(state, body, S)[0]

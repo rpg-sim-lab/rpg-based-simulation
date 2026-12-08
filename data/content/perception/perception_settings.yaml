@@ -47,16 +47,16 @@
   #   "<= half of S2's recheck window" lands in S2, when the recheck window exists.
   known_place_refresh_ticks: 50
   # The SEARCH step's cell rule (M1 item 4 S2a; owner-approved #1045 7509610684 / 7510347234; replaces the cardinal sweep's search_leg_tiles / search_leg_ticks). All required.
-  #   search_cell_tiles: side of a world-anchored search cell (the place-perception radius, so a body at a cell centre perceives the whole cell).
-  #   search_mark_tiles: a cell is swept when the body is within this many tiles of its centre.
+  #   search_cell_tiles: side of a world-anchored search cell. A mark must mean "this body perceived the cell", so search_cell_tiles + search_mark_tiles must not exceed the place-perception bound (10 tiles, DEFAULT_RADIUS): from a point within search_mark_tiles of the centre the far corner is at most side + mark tiles away. The load check refuses a catalog that breaks it (owner #1045 7526201432; designer ruling c8261970).
+  #   search_mark_tiles: a cell is swept when the body is within this many tiles of its centre (or of its snapped target), on a tick it perceived places.
   #   search_cell_forget_ticks: a mark expires after this many ticks (one day); the cell is unswept again.
   #   search_cells_max: bound on marks per body (oldest evicted first, ties by smaller cell).
   #   search_region_rings_max: an unhomed body (or a homed one in famine) widens its search by this many rings of regions.
   #   search_ring_gap_tiles: a ring takes every region within this many tiles of the previous ring (gap = max(dx, dy) between the regions' bounds, 0 when they touch); owner #1045 7518315598.
   #   search_stall_ticks: SLOW_SEARCH (information only): no new mark for this many ticks while SEARCH is current.
   #   search_stuck_ticks: STUCK (the hard bar, 0 allowed): no new mark for this many ticks while reachable unswept cells remain.
-  search_cell_tiles: 10
-  search_mark_tiles: 3.0
+  search_cell_tiles: 8
+  search_mark_tiles: 2.0
   search_cell_forget_ticks: 2400
   search_cells_max: 64
   search_region_rings_max: 1

@@ -44,7 +44,13 @@ from src.engine.appraisal import can_eat_item, can_use_inn_meal, get_kind_proper
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
-from src.engine.search_cells import hunger_project_active, marks_for, with_marks
+from src.engine.search_cells import (
+    cell_of,
+    hunger_project_active,
+    is_partial_mark,
+    marks_for,
+    with_marks,
+)
 from src.engine.serves import keeps_coin
 from src.engine.spatial_query import SpatialQueryService
 
@@ -149,6 +155,37 @@ def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSetti
         if ok:
             seen.append(place)
     return PerceivedPlaces(tuple(seen))
+
+
+def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int], gate: Any) -> str:
+    """Why a food node inside a cell the subject marked is not in its known places: ``no_sense`` (the kind's senses do not take the node's signals even point-blank), ``night``, ``partial`` (the cell
+    was marked at a snap far from its centre) or ``unexplained`` (a defect: the mark claimed a cell the body did not perceive)."""
+    try:
+        close = bool(gate.can_perceive(subject, _signals(settings, CLASS_NODE), {"distance": 0.0, "reach": 0.0, "night": False}).perceived)
+    except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); counted as a missing sense, never swallowed silently
+        logger.error("place perception gate error: entity %s (miss reason)", subject.id, exc_info=True)
+        close = False
+    if not close:
+        return "no_sense"
+    if is_night(state.world_time):
+        return "night"
+    return "partial" if is_partial_mark(state, subject, settings, cell) else "unexplained"
+
+
+def missed_in_swept_cell(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> Tuple[Tuple[str, str], ...]:
+    """MISSED_IN_SWEPT_CELL (the observer's detector; designer ruling c8261970, owner #1045 7526201432): every food node whose tile lies in ``cell`` that ``subject`` does not know, as
+    (``node:<id>``, reason), by node id. The observer calls it for a cell the subject marked, one perception cadence after the mark tick. ``unexplained`` is a defect (hard bar 0); ``no_sense``, ``night``
+    and ``partial`` are information. Read-only, no RNG; scans the state's nodes (observer use, not the tick path)."""
+    gate = get_perception_gate()
+    out: List[Tuple[str, str]] = []
+    for nid in sorted(state.resource_nodes):
+        node = state.resource_nodes[nid]
+        if cell_of((float(node.position[0]), float(node.position[1])), settings.search_cell_tiles) != cell or not node_sign(node, settings).food_visible:
+            continue
+        place_id = f"node:{nid}"
+        if known_place(subject, place_id) is None:
+            out.append((place_id, _miss_reason(state, subject, settings, cell, gate)))
+    return tuple(out)
 
 
 def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
