@@ -8037,6 +8037,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
+  ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
+  title: The goal-choice trace guards also catch plain `import` statements and attribute
+    names
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-08'
+  related_code_areas:
+  - tests/architecture/test_goal_choice_trace_guards.py
+  artifact_files: []
+  tags:
+  - testing
+  - observability
+- type: ticket
   path: agent-working/tickets/inprogress/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE.md
   ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
   title: The impact report prints the exact local test scope for each delivery route,
@@ -8102,20 +8116,6 @@
   tags:
   - testing
   - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
-  ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
-  title: The goal-choice trace guards also catch plain `import` statements and attribute
-    names
-  tier: hotfix
-  ticket_type: repair
-  date: '2026-12-08'
-  related_code_areas:
-  - tests/architecture/test_goal_choice_trace_guards.py
-  artifact_files: []
-  tags:
-  - testing
-  - observability
 - type: ticket
   path: agent-working/tickets/done/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY.md
   ticket_id: TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY

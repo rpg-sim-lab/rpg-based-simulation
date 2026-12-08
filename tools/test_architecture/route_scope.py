@@ -46,7 +46,7 @@ GENERATOR_CHECKS = (
     "python3 tools/mechanism_registry/mechanism_capabilities_regenerate.py --check",
     "python3 tools/mechanism_registry/mechanism_wiring_map_classdef.py --check",
     "python3 tools/mechanism_registry/generate_mechanism_priority_view.py --check",
-    "python3 tools/sessions/generate_agents.py --check",
+    "python3 -m tools.sessions.generate_agents --check",  # imports `tools.*`: does not run as a script
 )
 # CI's commands without its reporting flags (`--summary-out`, `--annotate`).
 CHANGED_FILE_COMMAND = "git diff --name-only origin/main...HEAD > <changed-file>"

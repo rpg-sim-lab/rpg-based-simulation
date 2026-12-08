@@ -147,8 +147,13 @@ def test_gate_commands_and_marker_are_the_ones_ci_runs():
 
 def test_every_generator_check_script_declares_check():
     for command in route_scope.GENERATOR_CHECKS:
-        script = REPO_ROOT / command.split()[1]
-        assert '"--check"' in script.read_text(encoding="utf-8"), command
+        parts = command.split()
+        script = REPO_ROOT / (parts[2].replace(".", "/") + ".py" if parts[1] == "-m" else parts[1])
+        source = script.read_text(encoding="utf-8")
+        assert '"--check"' in source, command
+        # A script that imports `tools.*` without putting the repo root on sys.path runs only with `-m`.
+        if re.search(r"^from tools\.|^import tools\.", source, re.M) and "sys.path" not in source:
+            assert parts[1] == "-m", command
 
 
 @pytest.mark.parametrize("argv", [["--route", "r1"], ["--format", "paths"]])
