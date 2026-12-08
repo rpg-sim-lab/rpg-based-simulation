@@ -170,7 +170,7 @@ def test_search_does_not_open_when_a_known_way_to_earn_is_blocked_only_by_a_pres
     from src.engine import work_shift
     from tests.unit.engine.test_earn_shift import _hall, _state as _earn_state, _worker
 
-    worker = _worker(hunger=70.0)   # a broke, hungry human beside a hiring workplace it can reach
+    worker = _worker(hunger=70.0, pos=(0.0, 0.0))   # a broke, hungry human standing on the town centre (so SEEK_WORK is closed) beside a hiring workplace it can reach
     state = _earn_state(worker, _hall())
     monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)   # the shift is not takeable now: only the threat blocks it
     blocked = _search(worker, state)

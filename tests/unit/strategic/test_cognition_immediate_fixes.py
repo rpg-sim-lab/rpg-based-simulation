@@ -1,6 +1,7 @@
+from dataclasses import replace
 import pytest
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, RegionState, PersonalityComponent
+from src.core.state import ItemStack, AuthoritativeState, RegionState, PersonalityComponent
 from src.engine.cognition import AppraisalSystem
 from src.ai.goals.scorers import TownScorer
 from src.systems.strategic import StrategicIntelligenceSystem
@@ -75,13 +76,15 @@ def test_bravery_dampens_panic_and_raises_flee_threshold():
 def test_town_scorer_bridge():
     """Verify that TownScorer returns a valid target_id and successfully creates a strategic project."""
     
-    # 1. Setup low HP with no fatigue or hunger to guarantee town_return project choice (2026-12-08, owner yes #1045 7502872778 (S2a batch 5)): a hungry body that knows no food now SEARCHES instead of walking to the town centre, so the bridge is checked with a non-hunger reason. TownScorer = (sleep+hunger)/2 + 40 x pack fill + (1 - hp/max_hp) x 60 under half HP = 0 + 0 + 0.9 x 60 = 54 > 50.
+    # 1. Setup a full pack with low needs to guarantee town_return project choice (2026-12-08, owner yes #1045 7503237191, replacing the 7502872778 low-HP scene: Recover (80 per HP fraction) always beats Town (60) at low HP): a hungry body that knows no food now SEARCHES
+    # instead of walking to the town centre, so the bridge is checked with a non-hunger reason. A full pack and low needs: Town 59 > 19. TownScorer = (sleep+hunger)/2 + 40 x pack fill + low-HP term = (19+19)/2 + 40 + 0 = 59 > 50; hunger and fatigue score their raw 19.
     ent = (V2EntityBuilder(1)
         .kind("HERO")
         .location(5.0, 5.0)
-        .biological(sleep_debt=0.0, hunger=0.0)
-        .combat(hp=10, max_hp=100, alive=True, readiness=100.0)
+        .biological(sleep_debt=19.0, hunger=19.0)
+        .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
         .build())
+    ent = replace(ent, inventory=replace(ent.inventory, max_slots=2, items=[ItemStack("wood", 1), ItemStack("stone", 1)]))
         
     region = RegionState(id="forest", name="Deep Forest", bounds=(0, 0, 10, 10))
     state = AuthoritativeState(
