@@ -46,10 +46,21 @@
   #   A new place, an eviction, or a changed sign, position or kind writes at once, on perception and on arrival. Keeps the writer from dirtying every body near a place on every due tick. The check
   #   "<= half of S2's recheck window" lands in S2, when the recheck window exists.
   known_place_refresh_ticks: 50
-  # search_leg_tiles / search_leg_ticks (required): the SEARCH step (M1 item 4 S2a, rpg-designer Q5): one search leg reaches this many tiles from the body and lasts this many ticks before the next cardinal direction. First values: the place-perception radius (10 tiles) and
-  #   10 tiles x 1 tick per tile x 1.5 = 15 ticks. NEW data values: owner ask #1045 7487757754.
-  search_leg_tiles: 10.0
-  search_leg_ticks: 15
+  # The SEARCH step's cell rule (M1 item 4 S2a; owner-approved #1045 7509610684 / 7510347234; replaces the cardinal sweep's search_leg_tiles / search_leg_ticks). All required.
+  #   search_cell_tiles: side of a world-anchored search cell (the place-perception radius, so a body at a cell centre perceives the whole cell).
+  #   search_mark_tiles: a cell is swept when the body is within this many tiles of its centre.
+  #   search_cell_forget_ticks: a mark expires after this many ticks (one day); the cell is unswept again.
+  #   search_cells_max: bound on marks per body (oldest evicted first, ties by smaller cell).
+  #   search_region_rings_max: an unhomed body (or a homed one in famine) widens its search by this many rings of adjacent regions.
+  #   search_stall_ticks: SLOW_SEARCH (information only): no new mark for this many ticks while SEARCH is current.
+  #   search_stuck_ticks: STUCK (the hard bar, 0 allowed): no new mark for this many ticks while reachable unswept cells remain.
+  search_cell_tiles: 10
+  search_mark_tiles: 3.0
+  search_cell_forget_ticks: 2400
+  search_cells_max: 64
+  search_region_rings_max: 1
+  search_stall_ticks: 150
+  search_stuck_ticks: 1200
   place_perception_every_ticks: 5
   known_places_per_kind: 8
   place_signals:

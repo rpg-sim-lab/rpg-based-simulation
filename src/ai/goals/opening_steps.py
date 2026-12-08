@@ -33,6 +33,7 @@ from src.core.strategic import SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID
 from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
 from src.engine import work_shift
+from src.engine.search_cells import cell_is_swept_at_read, cell_of, is_swept, next_search_target
 from src.engine.known_places import CLASS_CARCASS, CLASS_NODE, _is_settlement, known_place_of
 from src.engine.tactical_destinations import containing_region
 from src.engine.spatial_query import SpatialQueryService
@@ -82,7 +83,7 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
 # Fiction reasons: a scavenger smells carrion from farther than a hunter can track living prey; a hunt is held to the radius an entity-targeted
 # objective is held to (a target beyond it ends the objective), so the two cannot disagree.
 SCAVENGE_RADIUS = 20.0
-_SEARCH_DIRECTIONS = ((0, -1), (1, 0), (0, 1), (-1, 0))  # N, E, S, W (y grows southward on the map)
+SEARCHED_OUT = "searched out: every cell of its area is swept"  # the typed close reason of SEARCH when the cell rule has nothing left (NeedAccess.NO_WAY_FOUND)
 HUNT_RADIUS = 10.0
 
 
@@ -175,6 +176,8 @@ def _seek_work_step(entity: EntityState, state: AuthoritativeState, earlier: Lis
     px, py = entity.navigation.position
     if abs(centre[0] - px) + abs(centre[1] - py) <= RETREAT_ARRIVAL_RADIUS:
         return OpeningStep(OpeningStepKind.SEEK_WORK, False, "already at the town centre: earn_then_buy is the step that can open here")
+    if cell_is_swept_at_read(entity.cognition.memory.spatial, centre, int(state.tick), perception_settings()):
+        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "already looked here: the cell holding the town centre is swept")   # owner #1045 7510347234 (FA): a look step stays closed while its cell is swept
     return OpeningStep(OpeningStepKind.SEEK_WORK, True, target_id=SEEK_WORK_TARGET_ID, target_pos=centre)
 
 
@@ -189,8 +192,8 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
         if region is None or not _is_settlement(region, settings):
             continue
         dist = abs(place.position[0] - here[0]) + abs(place.position[1] - here[1])
-        if dist < 1.0:
-            continue
+        if dist < 1.0 or is_swept(entity.cognition.memory.spatial, cell_of(place.position, settings.search_cell_tiles), int(state.tick), settings.search_cell_forget_ticks):
+            continue   # rule 0 is a look step: closed while the cell of that place is swept (FA)
         key = (dist, place.place_id)
         if best_key is None or key < best_key:
             best, best_key = (float(place.position[0]), float(place.position[1])), key
@@ -199,9 +202,10 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
 
 def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
     """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
-    home; otherwise it sweeps one cardinal direction (N, E, S, W by ``(entity.id + tick // search_leg_ticks) % 4``) for ``search_leg_tiles``, clamped into its home range (homed) or the region that contains it. No random number,
-    no new durable state. Closed when an earlier step is open, when the subject is lodged, when it has no region to stay in, or when the clamped point is no farther than a tile (then the goal says ``no_open_step``: F8's only candidates).
-    A food place perceived on the way ends the search because the next decision's earlier step wins. The two lengths are data (``perception_settings``: search_leg_tiles, search_leg_ticks). Kind-neutral: no kind list."""
+    home; otherwise it walks to the nearest UNSWEPT world-anchored cell of its area (``src.engine.search_cells``: side ``search_cell_tiles``, marks written by the known-places phase, forgotten after
+    ``search_cell_forget_ticks``). No random number, no new durable state here (the marks are ``SpatialMemory.swept_cells``). Closed when an earlier step is open, when lodged, when it has no region to search in,
+    and, with the typed reason ``SEARCHED_OUT``, when every cell of its area is swept (the goal then says ``NO_WAY_FOUND``). Rule 0 (a known settlement place) is a look step and skips a place whose cell is swept.
+    Kind-neutral: no kind list."""
     if any(step.available for step in earlier):
         return OpeningStep(OpeningStepKind.SEARCH, False, "an earlier step is open")
     if entity.navigation.lodged_in is not None:
@@ -228,23 +232,13 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     if home is not None and leash > 0:
         if not LeashService.way_in_range(entity, (px, py)):
             return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])))
-    settings = perception_settings()
-    dx, dy = _SEARCH_DIRECTIONS[(int(entity.id) + int(state.tick) // settings.search_leg_ticks) % 4]
-    point = (px + dx * settings.search_leg_tiles, py + dy * settings.search_leg_tiles)
-    if home is not None and leash > 0:
-        hx, hy = float(home[0]), float(home[1])
-        reach = abs(point[0] - hx) + abs(point[1] - hy)
-        if reach > leash:   # the same Manhattan range as LeashService.way_in_range: pull the point back toward home along the line until it is on the range's edge
-            point = (hx + (point[0] - hx) * leash / reach, hy + (point[1] - hy) * leash / reach)
-    else:
-        region = SpatialQueryService.get_region_at(state, (px, py))
-        if region is None:
-            return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
-        xmin, ymin, xmax, ymax = region.bounds
-        point = (min(max(point[0], float(xmin)), float(xmax)), min(max(point[1], float(ymin)), float(ymax)))
-    if abs(point[0] - px) + abs(point[1] - py) < 1.0:
-        return OpeningStep(OpeningStepKind.SEARCH, False, "no room to search in this direction")
-    return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=point)
+    found = next_search_target(state, entity, perception_settings())
+    if found is None:
+        return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
+    target, searched_out = found
+    if searched_out:
+        return OpeningStep(OpeningStepKind.SEARCH, False, SEARCHED_OUT)
+    return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=target)
 
 
 def opening_steps(entity: EntityState, state: AuthoritativeState) -> List[OpeningStep]:

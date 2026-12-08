@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import Tuple
 from src.core.calendar import is_night
 from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import first_open_step
+from src.ai.goals.opening_steps import SEARCHED_OUT, opening_steps
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
 from src.core.items import food_hunger_recovery
 from src.engine.appraisal import can_eat_item
@@ -113,8 +113,11 @@ class SleepScorer(GoalScorer):
 def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, utility: float, access: NeedAccess) -> GoalScore:
     """Decision 27: no way is open now (`access` says why), so the pull goes to the step that opens one (forage); with no step the
     subject can take it stays hungry and the goal says `no_open_step` (SURV-06's poverty outcome), keeping the raw hunger value and no target."""
-    step = first_open_step(entity, state)
+    steps = opening_steps(entity, state)
+    step = next((x for x in steps if x.available), None)
     if step is None or step.target_pos is None:
+        if steps and steps[-1].kind is OpeningStepKind.SEARCH and steps[-1].reason == SEARCHED_OUT:
+            access = NeedAccess.NO_WAY_FOUND   # the cell rule searched its whole area: a world fact, information (owner #1045 7509610684)
         return GoalScore(kind=GoalKind.HUNGER, utility=utility, need_access=access, no_open_step=True)
     # Standing Needs Escalate over the whole step: the walk to it, what is spent at it (a shift) and the walk on to the meal it is for (one sum, need_pull).
     travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)

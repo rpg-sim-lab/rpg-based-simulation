@@ -30,8 +30,7 @@ def _consumers():
     reset_behavior_consumers()
 
 
-LEG = perception_settings().search_leg_tiles
-LEG_TICKS = perception_settings().search_leg_ticks
+SIDE = perception_settings().search_cell_tiles
 
 
 def _wolf(pos=(50.0, 50.0), home=None, leash=0.0, hunger=0.75 * HUNGER_LINE, eid=1):
@@ -49,20 +48,35 @@ def _search(entity, state):
     return next(s for s in opening_steps(entity, state) if s.kind is OpeningStepKind.SEARCH)
 
 
-def test_search_is_the_last_step_and_a_body_that_knows_no_way_sweeps_a_cardinal_leg_inside_its_region():
-    wolf = _wolf()
+def test_search_is_the_last_step_and_a_body_that_knows_no_way_walks_to_the_nearest_unswept_cell_inside_its_region():
+    wolf = _wolf(pos=(52.0, 52.0))
     state = _state(wolf)
     assert opening_steps(wolf, state)[-1].kind is OpeningStepKind.SEARCH
     step = _search(wolf, state)
-    d = (wolf.id + state.tick // LEG_TICKS) % 4
-    expected = [(50.0, 50.0 - LEG), (50.0 + LEG, 50.0), (50.0, 50.0 + LEG), (50.0 - LEG, 50.0)][d]
-    assert step.available and step.target_pos == expected
+    assert step.available and step.target_pos == (55.0, 55.0)   # the body stands in cell (5, 5); its centre tile is the nearest unswept target (ties by (cy, cx) put it first)
 
 
-def test_the_leg_turns_by_leg_ticks_and_is_the_same_for_the_same_inputs():
-    wolf = _wolf()
-    a, b, again = _search(wolf, _state(wolf, tick=500)), _search(wolf, _state(wolf, tick=500 + LEG_TICKS)), _search(wolf, _state(wolf, tick=500))
-    assert a.target_pos == again.target_pos and a.target_pos != b.target_pos
+def test_the_target_is_a_pure_function_of_the_inputs_and_moves_on_once_the_cell_is_swept():
+    wolf = _wolf(pos=(52.0, 52.0))
+    a, again = _search(wolf, _state(wolf)), _search(wolf, _state(wolf))
+    assert a.target_pos == again.target_pos
+    swept = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells={(5, 5): 490}))))
+    b = _search(swept, _state(swept))
+    assert b.available and b.target_pos != a.target_pos
+    expired = _search(swept, _state(swept, tick=490 + perception_settings().search_cell_forget_ticks))
+    assert expired.target_pos == a.target_pos   # a mark older than the forget window is unswept again
+
+
+def test_a_body_that_has_swept_its_whole_region_is_searched_out_with_the_typed_reason_and_no_way_found():
+    from src.ai.goals.opening_steps import SEARCHED_OUT
+
+    wolf = _wolf(pos=(52.0, 52.0))
+    every = {(cx, cy): 490 for cx in range(0, 11) for cy in range(0, 11)}
+    wolf = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells=every))))
+    step = _search(wolf, _state(wolf))
+    assert not step.available and step.reason == SEARCHED_OUT
+    score = EatScorer().score(wolf, _state(wolf))
+    assert score.need_access is NeedAccess.NO_WAY_FOUND and score.no_open_step and score.utility == pytest.approx(wolf.biological.hunger)
 
 
 def test_outside_its_range_a_homed_body_heads_home():
@@ -71,11 +85,10 @@ def test_outside_its_range_a_homed_body_heads_home():
     assert step.available and step.target_pos == (50.0, 50.0)
 
 
-def test_inside_its_range_the_sweep_point_is_clamped_into_the_range():
+def test_inside_its_range_the_target_is_a_tile_inside_the_range():
     wolf = _wolf(pos=(50.0, 50.0), home=(50.0, 50.0), leash=4.0)
-    for tick in range(500, 500 + 4 * LEG_TICKS, LEG_TICKS):
-        step = _search(wolf, _state(wolf, tick=tick))
-        assert step.available and abs(step.target_pos[0] - 50.0) + abs(step.target_pos[1] - 50.0) <= 4.0 + 1e-9
+    step = _search(wolf, _state(wolf))
+    assert step.available and abs(step.target_pos[0] - 50.0) + abs(step.target_pos[1] - 50.0) <= 4.0 + 1e-9
 
 
 def test_a_food_place_it_knows_wins_over_the_search_and_a_threat_outranks_the_pull(monkeypatch):

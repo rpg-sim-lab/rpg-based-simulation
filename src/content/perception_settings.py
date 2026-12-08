@@ -35,8 +35,13 @@ class PerceptionSettings:
     place_signals: Mapping[str, Mapping[str, Any]]  # place kind -> {visibility, scent?, food_visible}
     home_food_radius_tiles: float  # starting knowledge only
     known_place_refresh_ticks: int  # a re-sight that changes only last_seen_tick refreshes it once the stored one is this old
-    search_leg_tiles: float  # the SEARCH step: the reach of one search leg from the body
-    search_leg_ticks: int  # the SEARCH step: the ticks one search leg lasts
+    search_cell_tiles: int  # the SEARCH step: side of a world-anchored search cell
+    search_mark_tiles: float  # a cell is swept when the body is this close to its centre
+    search_cell_forget_ticks: int  # a swept mark expires after this many ticks
+    search_cells_max: int  # bound on swept marks per body
+    search_region_rings_max: int  # rings of adjacent regions the search widens by
+    search_stall_ticks: int  # SLOW_SEARCH (info): ticks without a new mark
+    search_stuck_ticks: int  # STUCK (hard bar): ticks without a new mark while unswept cells remain
 
     @property
     def undeclared_visibility(self) -> str:
@@ -56,5 +61,6 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         MappingProxyType(dict(record.settlement_region_types)),
         int(record.place_perception_every_ticks), int(record.known_places_per_kind),
         MappingProxyType({kind: MappingProxyType(dict(sig)) for kind, sig in record.place_signals.items()}),
-        float(record.home_food_radius_tiles), int(record.known_place_refresh_ticks), float(record.search_leg_tiles), int(record.search_leg_ticks),
+        float(record.home_food_radius_tiles), int(record.known_place_refresh_ticks), int(record.search_cell_tiles), float(record.search_mark_tiles), int(record.search_cell_forget_ticks), int(record.search_cells_max),
+        int(record.search_region_rings_max), int(record.search_stall_ticks), int(record.search_stuck_ticks),
     )

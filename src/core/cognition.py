@@ -328,6 +328,9 @@ class SpatialMemory:
     # M1 item 4 (S1): the typed places this subject has perceived, keyed by place_id, bounded per place_kind (``known_places_per_kind``). Written only by the known-places phase
     # (``src.engine.known_places``); no decision reads it in S1. LAST field: an appended field (the checkpoint schema check accepts only an append, and only where a row names this class).
     known_places: Mapping[str, KnownPlace] = field(default_factory=dict)
+    # M1 item 4 S2a (the SEARCH cell rule, owner #1045 7509610684): the world-anchored search cells this subject has swept, cell (cx, cy) -> the tick last swept. Written only by the known-places phase;
+    # read by the SEARCH and look steps (a mark older than ``search_cell_forget_ticks`` counts as unswept). Bounded by ``search_cells_max``. Appended LAST (an append the checkpoint schema check accepts only with a row).
+    swept_cells: Mapping[Tuple[int, int], int] = field(default_factory=dict)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The memory as plain data. ``known_places`` joins only once the subject remembers a place (sorted by place_id), so a body with none keeps the digest it had before the field existed (the
@@ -336,6 +339,8 @@ class SpatialMemory:
         data: Dict[str, Any] = {"visited_regions_count": len(self.visited_regions), "home_base": self.home_base}
         if self.known_places:
             data["known_places"] = [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)]
+        if self.swept_cells:   # same precedent: a body with no marks keeps its old digest
+            data["swept_cells"] = [{"cell": [int(c[0]), int(c[1])], "tick": int(self.swept_cells[c])} for c in sorted(self.swept_cells)]
         return data
 
 

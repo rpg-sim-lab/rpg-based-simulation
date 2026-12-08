@@ -34,6 +34,7 @@ from src.engine.appraisal import can_eat_item, can_use_inn_meal, get_kind_proper
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
+from src.engine.search_cells import hunger_project_active, marks_for, with_marks
 from src.engine.serves import keeps_coin
 from src.engine.spatial_query import SpatialQueryService
 
@@ -457,6 +458,13 @@ def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:
     return view
 
 
+def _settlement_place(state: Any, place: KnownPlace, settings: PerceptionSettings) -> bool:
+    """True when ``place`` stands in a settlement-type region (the places S1's ``settlement_region_types`` declares)."""
+    from src.engine.tactical_destinations import containing_region
+    region = containing_region(state, place.position)
+    return region is not None and _is_settlement(region, settings)
+
+
 class KnownPlacesPhase:
     """The engine phase that writes each subject's known places, staged as a typed cognition write (the ``MemoryUpdatePhase.apply`` shape: read through any cognition an earlier phase staged
     this tick, then replace). Always on."""
@@ -477,11 +485,13 @@ class KnownPlacesPhase:
             if due:
                 perceived.extend(perceive_places(state, e, settings).places)
             gone = gone_places(state, e, settings, due)
-            if not perceived and not gone:
-                continue
             existing = new_updates.get(e.id)
             base = read_through_cognition(e.cognition, existing)
-            new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone)
+            new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
+            # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
+            places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
+            marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places)
+            new_spatial = with_marks(new_spatial, marks, tick, settings)
             if new_spatial is base.memory.spatial:
                 continue
             new_cognition = replace(base, memory=replace(base.memory, spatial=new_spatial))

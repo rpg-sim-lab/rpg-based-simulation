@@ -14,6 +14,7 @@ class NeedAccess(str, Enum):
     WAY_WITHIN_REACH = "way_within_reach"
     NO_WAY_WITHIN_REACH = "no_way_within_reach"  # nothing in the world to meet the need with (e.g. no inn)
     NO_KNOWN_WAY = "no_known_way"  # S2a (designer Q5): the subject knows no place that meets the need, so it is searching (the SEARCH step); R1 reports these ticks and the longest chain
+    NO_WAY_FOUND = "no_way_found"  # S2a (owner #1045 7509610684): the subject searched every cell of its area and found no way (SEARCHED_OUT: a world fact, information; the body holds with its hunger value kept)
     NO_AFFORDABLE_WAY = "no_affordable_way"  # a way exists but the subject cannot pay for it (AGENCY-03: not an actionable affordance)
 
 
