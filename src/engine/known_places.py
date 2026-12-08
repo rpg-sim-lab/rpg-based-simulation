@@ -425,6 +425,21 @@ def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[
     return best
 
 
+def known_place(subject: Any, place_id: str) -> Optional[KnownPlace]:
+    """The place the SUBJECT remembers under ``place_id`` (``building:<id>``, ``node:<id>``, ``carcass:<kind>``), or None: a lookup by id in its own ``SpatialMemory.known_places``, no usability filter and no
+    distance (the caller's own test, e.g. the open sign, applies). One of the two readers that keep the one-reader guard's allow-list closed (designer ruling 12-08, M1 item 4 S2a): a food site that
+    already holds the id (the inn lookup, the harvest continuation) reads through this, never the dict. Read-only, no RNG."""
+    return subject.cognition.memory.spatial.known_places.get(place_id)
+
+
+def known_places_of(subject: Any, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Tuple[KnownPlace, ...]:
+    """Every place of ``place_class`` the SUBJECT remembers that ``accept`` takes (all when None), in the one order ``(len(place_id), place_id)``: the order the intake concern list has always had, defined
+    here once. No usability filter (that is ``known_place_of``'s); the caller's ``accept`` carries its own test (e.g. a node last seen showing food). Read-only, no RNG."""
+    prefix = _PLACE_ID_PREFIX[place_class]
+    places = [p for p in subject.cognition.memory.spatial.known_places.values() if p.place_id.startswith(prefix) and (accept is None or accept(p))]
+    return tuple(sorted(places, key=lambda p: (len(p.place_id), p.place_id)))
+
+
 def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:
     """The nodes THIS subject knows, as the node records a scorer reads (the adventure decision, ``adventure_scorer``): keyed by node id, only the remembered ones, never the world's map. The static
     properties (kind, item, position) are the node's own; the live count is NOT passed: a node whose last-seen sign shows no food reads as empty (0 charges), every other as full (``max_charges``), because

@@ -24,6 +24,7 @@ from src.core.updates import (
 )
 from src.engine.biological_needs import need_rates
 from src.engine.building_services import maintenance_open, offers_work, service_building
+from src.engine.known_places import known_place
 from src.engine.need_pull import TICKS_PER_TILE, step_travel_tiles
 from src.engine.place_tax import building_holder, tax_on
 from src.engine.serves import serves
@@ -54,12 +55,11 @@ def nearest_inn(state: Any, pos: Any, subject: Any) -> Optional[Any]:
     (S2a measure plan). Whether the subject MAY use the inn (coin, diet) stays the callers' admission (`admits`)."""
     # Read from a tactical ENTITY_BRAIN worker (`building_arrival` -> `shift_takeable`) on a WorkerPacket, which carries ``buildings`` and the subject's own known places but not the `world_indexes` the spatial query reads
     # (an undeclared state read stops the run: docs/engine/contracts/bounded_concurrency_contract.md section 4).
-    known = subject.cognition.memory.spatial.known_places
     inn, best = None, float("inf")
     for building in state.buildings.values():   # in ``state.buildings`` order: the first strictly smaller wins, the tie rule the world index has always had
         if building.kind != "inn":
             continue
-        place = known.get(f"building:{building.id}")
+        place = known_place(subject, f"building:{building.id}")
         if place is None or place.place_kind != "inn" or not place.seen_state.open:
             continue
         dist = abs(place.position[0] - pos[0]) + abs(place.position[1] - pos[1])

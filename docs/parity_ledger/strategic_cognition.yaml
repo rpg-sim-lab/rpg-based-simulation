@@ -4866,7 +4866,7 @@
   test_path: tests/unit/engine/test_known_places_writer.py
   divergence_note: null
   support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close.'
-- id: STRAT-364
+- id: STRAT-365
   text: 'TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES (ch04 §5 Known places, food readers; KNOW-05; M1 item 4 S2a): the food decisions choose among the places the subject remembers and can use (known_place_of: node, carcass, building; usability at the reader), never the world map; a place the subject perceives gone is forgotten; with no known way and no earlier step the body searches (SEARCH, NO_KNOWN_WAY) instead of walking to an unknown place or holding.'
   status: missing
   priority: P1

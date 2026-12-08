@@ -109,3 +109,40 @@ def test_a_carcass_last_seen_with_no_food_left_is_skipped():
     from src.engine.known_places import CLASS_CARCASS
     wolf = _knows(_body(10, "wolf", 5, 5), _carcass_place(1, "goblin", food=False))
     assert known_place_of(_state([wolf]), wolf, CLASS_CARCASS) is None
+
+
+# -- the two id/class readers that keep every direct read of the record in one module (designer ruling 12-08, S2a one-reader guard) --
+
+def test_known_place_looks_a_place_up_by_id_and_a_body_that_does_not_know_it_gets_none():
+    from src.engine.known_places import known_place
+    near = _node(1, "grass_cover", 7)
+    body = _knows(_body(10, "small_plant_eater", 5, 5), _node_place(near))
+    assert known_place(body, "node:1").place_id == "node:1"
+    assert known_place(body, "node:2") is None
+    assert known_place(body, "building:1") is None  # the id's class is part of the key
+
+
+def test_known_place_applies_no_usability_filter_and_does_not_mutate_the_record():
+    from src.engine.known_places import known_place
+    empty = _node(1, "grass_cover", 7)
+    body = _knows(_body(10, "small_plant_eater", 5, 5), _node_place(empty, food=False))
+    before = body.cognition.memory.spatial.known_places
+    assert known_place(body, "node:1") is not None  # a place showing no food is still the subject's record; the caller's own test decides
+    assert body.cognition.memory.spatial.known_places is before
+
+
+def test_known_places_of_returns_only_the_class_in_len_then_id_order_and_applies_accept():
+    from src.engine.known_places import known_places_of
+    nodes = [_node(i, "grass_cover", 6 + i) for i in (10, 2, 3)]
+    inn = _building(1, "inn", 7, 5)
+    body = _knows(_body(10, "human", 5, 5), *[_node_place(n) for n in nodes], _node_place(_node(4, "grass_cover", 6), food=False), _inn_place(inn))
+    assert [p.place_id for p in known_places_of(body, CLASS_NODE)] == ["node:2", "node:3", "node:4", "node:10"]  # (len, id): node:10 after the single-digit ids
+    assert [p.place_id for p in known_places_of(body, CLASS_NODE, accept=lambda p: p.seen_state.food_visible)] == ["node:2", "node:3", "node:10"]
+    assert [p.place_id for p in known_places_of(body, CLASS_BUILDING)] == ["building:1"]
+
+
+def test_known_places_of_for_a_body_that_knows_nothing_is_an_empty_tuple_and_draws_no_random_number(monkeypatch):
+    import random
+    from src.engine.known_places import known_places_of
+    monkeypatch.setattr(random, "random", lambda: (_ for _ in ()).throw(AssertionError("RNG drawn")))
+    assert known_places_of(_body(10, "human", 5, 5), CLASS_NODE) == ()
