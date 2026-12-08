@@ -172,9 +172,14 @@ reason). A read that fails is always unknown, never a pass.
 by branch protection: the SDLC merge rule that would make checks branch-protection-required is deferred with the
 machine account (owner, #715 6889318166 item 1). Read its summary before asking for a merge.
 Its code and path list come from the PR itself, so a PR can change what checks it (the §28a residual).
-Measured noise from the 50-PR replay: about 7 of 17 PR-level "changed docs are declared" flags are false positives
-of a named shape (generated views, ride-along ticket files, a folded Files Changed line); the replay report lists
-them (`agent-working/stored_artifacts/TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB/replay_report.md`).
+"Changed docs are declared" accepts a doc that a `tools/**` generator names as its output, a doc declared by any
+ticket file the PR changes, and a folded line in `## Files Changed` or `## Related Docs`
+(`docs/<dir>/: a.md, b.md`, or `docs: <dir>/a.md, b.md`). A name with no file extension, a shorthand or a count
+declares nothing: write paths. On the 50-PR replay the flagged PRs went from 17 to 12
+(`agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md`).
+Limits: the generator list is read from the PR head; `docs/mechanics/content_usage_matrix.md` is written by a test, so
+it still flags (`TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN`); a flag line
+lists only five paths (`TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS`).
 
 **Adding a job to test.yml.** `close-check` needs every other job, so a new job is either added to its `needs`
 list or put on the exclusion list in `tests/tools/test_post_close_check.py` (empty today). The needs-drift test
