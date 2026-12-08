@@ -75,11 +75,12 @@ def test_bravery_dampens_panic_and_raises_flee_threshold():
 def test_town_scorer_bridge():
     """Verify that TownScorer returns a valid target_id and successfully creates a strategic project."""
     
-    # 1. Setup extremely high fatigue & hunger to guarantee town_return project choice
+    # 1. Setup low HP with no fatigue or hunger to guarantee town_return project choice (2026-12-08, owner yes #1045 7502872778 (S2a batch 5)): a hungry body that knows no food now SEARCHES instead of walking to the town centre, so the bridge is checked with a non-hunger reason. TownScorer = (sleep+hunger)/2 + 40 x pack fill + (1 - hp/max_hp) x 60 under half HP = 0 + 0 + 0.9 x 60 = 54 > 50.
     ent = (V2EntityBuilder(1)
         .kind("HERO")
         .location(5.0, 5.0)
-        .biological(sleep_debt=95.0, hunger=95.0)
+        .biological(sleep_debt=0.0, hunger=0.0)
+        .combat(hp=10, max_hp=100, alive=True, readiness=100.0)
         .build())
         
     region = RegionState(id="forest", name="Deep Forest", bounds=(0, 0, 10, 10))

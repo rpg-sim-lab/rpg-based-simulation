@@ -73,7 +73,8 @@ def test_a_subject_with_no_range_bound_home_has_every_way_in_range():
 
 def test_a_range_bound_subject_does_not_target_an_inn_outside_its_range():
     score = EatScorer().score(_subject(), _state(inn=(90.0, 50.0)))
-    assert score.target_pos is None and score.no_open_step and score.need_access is NeedAccess.NO_WAY_WITHIN_REACH
+    # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the inn outside the range is still not the target; the body knows no way, so it searches inside its range.
+    assert score.opening_step is OpeningStepKind.SEARCH and score.need_access is NeedAccess.NO_KNOWN_WAY and not score.no_open_step and score.target_pos == (50.0, 60.0) and score.target_pos != (90.0, 50.0)
 
 
 def test_a_person_targets_the_same_inn():
@@ -103,4 +104,6 @@ def test_a_range_bound_subject_forages_a_node_inside_its_range_and_not_a_nearer_
     both, only_outside = _state(nodes=[outside, inside]), _state(nodes=[outside])
     step = first_open_step(_knowing(_subject(), both), both)
     assert step.kind is OpeningStepKind.FORAGE and step.target_id == "10"
-    assert first_open_step(_knowing(_subject(), only_outside), only_outside) is None
+    # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the node outside the range is still not foraged; the only open step is SEARCH.
+    step = first_open_step(_knowing(_subject(), only_outside), only_outside)
+    assert step.kind is OpeningStepKind.SEARCH and step.target_pos == (50.0, 60.0)

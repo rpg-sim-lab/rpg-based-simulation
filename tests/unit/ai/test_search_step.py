@@ -167,22 +167,17 @@ def test_search_does_not_open_while_a_need_project_that_serves_the_need_is_curre
 
 
 def test_search_does_not_open_when_a_known_way_to_earn_is_blocked_only_by_a_present_threat(monkeypatch):
-    from src.core.state import BuildingState
     from src.engine import work_shift
+    from tests.unit.engine.test_earn_shift import _hall, _state as _earn_state, _worker
 
-    human = V2EntityBuilder(3).kind("human").location(50.0, 50.0).build()
-    human = replace(human, biological=replace(human.biological, hunger=0.75 * HUNGER_LINE))
-    hall = BuildingState(id=10, kind="guild_hall", position=(55.0, 50.0), functional=True)
-    state = replace(_state(human), buildings={10: hall})
-    monkeypatch.setattr(work_shift, "nearest_work", lambda s, e: hall, raising=False)
-    import src.ai.goals.opening_steps as steps
-    monkeypatch.setattr(steps, "nearest_work", lambda s, e: hall)
-    monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)
-    blocked = _search(human, state)
+    worker = _worker(hunger=70.0)   # a broke, hungry human beside a hiring workplace it can reach
+    state = _earn_state(worker, _hall())
+    monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)   # the shift is not takeable now: only the threat blocks it
+    blocked = _search(worker, state)
     assert not blocked.available and "threat" in blocked.reason
     monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: False)
-    monkeypatch.setattr(steps, "work_in_reach", lambda e, s: None)   # no threat and the earn step still closed: nothing known, the search opens
-    assert _search(human, state).available
+    free = _search(worker, state)
+    assert not free.available and "earlier step" in free.reason   # no threat: the earn step itself is open, so SEARCH is closed by order
 
 
 def test_rule_zero_a_known_settlement_place_with_no_food_building_is_the_first_search_target():

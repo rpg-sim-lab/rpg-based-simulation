@@ -83,7 +83,7 @@ def _knowing(entity, state):
 def test_seek_work_is_the_last_step_and_open_for_a_coin_keeper_with_every_earlier_step_closed():
     ent = _subject()
     steps = opening_steps(ent, _state(ent))
-    assert [s.kind for s in steps] == [OpeningStepKind.FORAGE, OpeningStepKind.SCAVENGE, OpeningStepKind.HUNT, OpeningStepKind.EARN_THEN_BUY, OpeningStepKind.ASK, OpeningStepKind.SEEK_WORK]
+    assert [s.kind for s in steps] == [OpeningStepKind.FORAGE, OpeningStepKind.SCAVENGE, OpeningStepKind.HUNT, OpeningStepKind.EARN_THEN_BUY, OpeningStepKind.ASK, OpeningStepKind.SEEK_WORK, OpeningStepKind.SEARCH]  # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): SEARCH is appended LAST and is closed here (an earlier step is open)
     step = first_open_step(ent, _state(ent))
     assert step.kind is OpeningStepKind.SEEK_WORK and step.available and step.target_id == "town_center" and step.target_pos == CENTRE
 
@@ -136,7 +136,7 @@ def test_C1_with_room_it_is_a_hunger_seek_work_project_not_a_generic_town_return
 
 def test_C2_a_subject_that_can_pay_still_gets_a_hunger_project_toward_the_inn():
     ent = _subject(hunger=80.0, gold=10, projects=_full_cap())
-    state = _state(ent)
+    state = replace(_state(ent), world_time=1000)   # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the scene's default world_time 0 is night, which refuses the 10-tile inn (0.1215 < 0.15); by day it scores 0.243 and is perceived
     ent = _knowing_inn(ent, state)
     score = EatScorer().score(ent, state)
     assert score.need_access is NeedAccess.WAY_WITHIN_REACH and score.opening_step is None and score.target_pos == INN_AT
@@ -185,7 +185,12 @@ def test_a_leashed_coin_keeper_whose_leash_excludes_the_centre_has_no_seek_work(
     ent = replace(ent, navigation=replace(ent.navigation, home_position=(0.0, 0.0), leash_radius=5.0))
     steps = {s.kind: s for s in opening_steps(ent, _state(ent))}
     assert not steps[OpeningStepKind.SEEK_WORK].available and "outside its range" in steps[OpeningStepKind.SEEK_WORK].reason
-    _assert_no_hunger_project_and_only_town_return_fallback(_created(ent, _state(ent)))
+    # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): a leashed coin keeper whose range excludes the centre and who knows no food now SEARCHES inside its range (no seek-work project, no hold): a hunger project on the search leg.
+    created = _created(ent, _state(ent))
+    kinds = {getattr(p.kind, "value", p.kind) for p in created}
+    assert "hunger" in kinds
+    hunger = next(p for p in created if getattr(p.kind, "value", p.kind) == "hunger")
+    assert next(o for o in hunger.objectives if o.id == hunger.active_objective_id).target == "search"
 
 
 def _arrival(ent_far, state):

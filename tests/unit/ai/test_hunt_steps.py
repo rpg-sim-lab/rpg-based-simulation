@@ -132,7 +132,8 @@ def test_a_leashed_animal_hunts_and_scavenges_only_within_its_own_range():
     outside = _carcass(pos=(10.0, 19.0))  # nine tiles from home: beyond the leash, though within scavenge reach
     inside = _carcass(pos=(10.0, 17.0), dead=4)
     only_outside = _state(wolf, _dead_goblin(3, outside.position), corpses=[outside])
-    assert not [s for s in opening_steps(_sighted(wolf, only_outside), only_outside) if s.available]
+    # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the carcass outside the range is still not scavenged; with every known-way step closed the only open step is SEARCH (the last step), inside the wolf's range.
+    assert [s.kind for s in opening_steps(_sighted(wolf, only_outside), only_outside) if s.available] == [OpeningStepKind.SEARCH]
     both = _state(wolf, _dead_goblin(3, outside.position), _dead_goblin(4, inside.position), corpses=[outside, inside])
     step = first_open_step(_sighted(wolf, both), both)
     assert step.kind is OpeningStepKind.SCAVENGE and step.target_id == str(inside.id)
