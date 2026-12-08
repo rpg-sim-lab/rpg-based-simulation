@@ -75,7 +75,7 @@ src/quests/generator.py; src/quests/service.py; src/engine/patches.py (QuestPatc
 `QuestState` records in strategic state. `quest_status` REWARDED now moves `ProjectState.status` to COMPLETED; death still ends a live record ABANDONED. No clock added.
 
 ## Problem
-A guild quest's record carries a str kind, and a finished, rewarded quest stays ACTIVE and holds one of the live-project slots for the body's life.
+A guild quest's record carries a str kind, and a finished, rewarded quest stays ACTIVE and holds one of the live-project slots for the body's life. Where: src/quests/generator.py:193 (the kind) and src/engine/patches.py:631 (QuestPatch.apply, which moved only `quest_status`).
 
 ## Approach
 Type the kind in the builders; close the record in the quest apply path when the quest is rewarded.
