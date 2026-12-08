@@ -4885,4 +4885,4 @@
   proof_type: regression
   test_path: tests/unit/engine/test_known_place_of.py
   divergence_note: null
-  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close.'
+  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close. The SEARCH and SEEK_WORK objective follows the open step's target position (live_record_route.retarget_search_objective; same project and objective id).'

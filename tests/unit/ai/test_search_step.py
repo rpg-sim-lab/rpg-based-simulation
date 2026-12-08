@@ -233,3 +233,68 @@ def test_a_held_harvest_continues_on_the_record_not_on_the_live_node():
     assert HarvestScorer().score(e, state).target_id != "10"   # last seen not harvestable: the continuation ends
     e, state = _harvest_hold(open_flag=True, known=False)
     assert HarvestScorer().score(e, state).target_id != "10"   # a node it does not know ends the continuation
+
+
+# --- the SEARCH objective follows the open step's target (designer ruling on the forage trace, S2a Q1): same project id, same objective id, typed re-point ---
+def _hunger_candidate(wolf, state):
+    return EatScorer().score(wolf, state)
+
+
+def _with_search_project(wolf, target_pos):
+    project = _search_project()
+    obj = replace(project.objectives[0], target_position=target_pos)
+    project = replace(project, objectives=[obj])
+    return replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}, current_project_id=project.id)), project
+
+
+def _swept(wolf, cells, tick=500):
+    spatial = replace(wolf.cognition.memory.spatial, swept_cells={c: tick for c in cells})
+    return replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=spatial)))
+
+
+def test_after_a_mark_the_search_objective_takes_the_new_step_target_by_the_next_decision():
+    from src.core.strategic import SEARCH_TARGET_ID, ObjectiveStatus
+    from src.engine.search_cells import cell_of
+
+    wolf = _wolf(pos=(52.0, 52.0))
+    first = _search(wolf, _state(wolf)).target_pos
+    wolf, project = _with_search_project(wolf, first)
+    marked = _swept(wolf, [cell_of(first, SIDE)])
+    state = _state(marked)
+    second = _search(marked, state).target_pos
+    assert second != first                                            # the step moved on once its cell was swept
+    upd = _route(marked, state, _hunger_candidate(marked, state)).update
+    assert upd is not None and [p.id for p in upd.projects_add_or_update] == [project.id]   # the SAME project
+    moved = upd.projects_add_or_update[0]
+    active = next(o for o in moved.objectives if o.id == moved.active_objective_id)
+    assert active.id == project.active_objective_id and active.target == SEARCH_TARGET_ID and active.status == ObjectiveStatus.ACTIVE   # the same objective, the same status
+    assert tuple(active.target_position) == tuple(second) and len(moved.objectives) == len(project.objectives)
+    assert upd.current_project_id_set in (None, "") and upd.current_objective_id_set in (None, "")
+
+
+def test_a_search_objective_already_at_the_step_target_is_left_alone():
+    wolf = _wolf(pos=(52.0, 52.0))
+    here = _search(wolf, _state(wolf)).target_pos
+    wolf, _ = _with_search_project(wolf, here)
+    upd = _route(wolf, _state(wolf), _hunger_candidate(wolf, _state(wolf))).update
+    assert upd is not None and upd.projects_add_or_update == []
+
+
+def test_the_objective_never_drifts_from_the_open_step_for_longer_than_one_decision():
+    from src.engine.search_cells import cell_of
+
+    wolf = _wolf(pos=(52.0, 52.0))
+    wolf, project = _with_search_project(wolf, _search(wolf, _state(wolf)).target_pos)
+    swept: list = []
+    for _ in range(6):                                                # a property over a sequence of marks: after each decision the objective equals the step
+        state = _state(wolf)
+        step = _search(wolf, state)
+        upd = _route(wolf, state, _hunger_candidate(wolf, state)).update
+        active_pos = project.objectives[0].target_position
+        if upd is not None and upd.projects_add_or_update:
+            project = upd.projects_add_or_update[0]
+            active_pos = project.objectives[0].target_position
+            wolf = replace(wolf, strategic=replace(wolf.strategic, projects={project.id: project}))
+        assert tuple(active_pos) == tuple(step.target_pos)
+        swept.append(cell_of(step.target_pos, SIDE))
+        wolf = _swept(wolf, swept)

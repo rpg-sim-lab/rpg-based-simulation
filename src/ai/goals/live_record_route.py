@@ -100,6 +100,23 @@ def repoint_search_to_known_way(entity: EntityState, existing: ProjectState, bes
     return repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
 
 
+def retarget_search_objective(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
+    """The SEARCH and SEEK_WORK steps keep one constant ``target_id`` while their target POSITION moves (the next unswept cell, a known settlement place), so a need project on that objective matched the candidate and
+    kept the position it was made with: the body reached it and stood there (designer ruling on the forage trace, S2a Q1). When the existing record is the CURRENT need project and its active objective is on
+    ``SEARCH_TARGET_ID`` or ``SEEK_WORK_TARGET_ID`` and the candidate names that same target at a different position, return an update that re-points the SAME objective (same project id, same objective id,
+    status unchanged) to the candidate's current ``target_pos``: a typed ``projects_add_or_update`` record, nothing free-form. Otherwise None (behaviour unchanged)."""
+    if existing.id != entity.strategic.current_project_id or str(getattr(existing.kind, "value", existing.kind)) not in NEED_PROJECT_KINDS:
+        return None
+    active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
+    if active is None or getattr(active, "target", None) not in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID) or best_candidate.target_id != active.target:
+        return None
+    new_pos = best_candidate.target_pos
+    if new_pos is None or (getattr(active, "target_position", None) is not None and tuple(active.target_position) == tuple(new_pos)):
+        return None
+    objectives = [replace(o, target_position=new_pos) if o.id == active.id else o for o in existing.objectives]
+    return StrategicUpdate(projects_add_or_update=[replace(existing, objectives=objectives)])
+
+
 def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable[[EntityState, str], Optional[StrategicUpdate]], state: Any) -> LiveRecordRoute:
     """The live record a goal of `best_candidate.kind` continues, resumes, makes current or contests the current project with (see the module docstring).
 
@@ -116,7 +133,7 @@ def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable
     if existing is None or not matches:
         return LiveRecordRoute(existing, matches)
     if existing.id == strat.current_project_id:
-        return LiveRecordRoute(existing, matches, StrategicUpdate())
+        return LiveRecordRoute(existing, matches, retarget_search_objective(entity, existing, best_candidate) or StrategicUpdate())
     if existing.status == ProjectStatus.SUSPENDED:
         return LiveRecordRoute(existing, matches, resume(entity, existing.id) or StrategicUpdate())
     if strat.current_project_id and strat.current_project_id in live_projects(strat.projects):
