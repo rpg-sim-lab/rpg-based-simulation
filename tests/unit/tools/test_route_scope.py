@@ -24,18 +24,15 @@ def _tests_in(out: str) -> dict:
 
 
 @pytest.mark.parametrize("name,text,letter,expected", [
-    ("test_a.py", 'P = "docs/x.md"\n' + PLAIN, "R", True),
-    ("test_a.py", 'P = "documents/x.md"\n' + PLAIN, "R", False),
+    ("test_a.py", 'P = "docs/x.md"\n' + PLAIN, "R", False),  # a mention alone: see the path-naming tests
     ("test_a.py", "def test_view_is_up_to_date():\n    pass\n", "R", True),
     ("test_a.py", "def test_view_is_current():\n    pass\n", "R", False),
     ("test_mechanism_registry_completeness_check.py", PLAIN, "R", True),
-    ("test_a.py", 'P = ROOT / "src"\n' + PLAIN, "S", True),
-    ("test_a.py", 'P = ROOT / "source"\n' + PLAIN, "S", False),
-    ("test_a.py", 'P = here.parent / "src"\n' + PLAIN, "S", True),  # AST join; the regex needs ROOT or REPO*
+    ("test_a.py", 'P = ROOT / "src"\n' + PLAIN, "S", False),
     ("test_a.py", 'F = list(d.rglob(\n    "*.py"))\n' + PLAIN, "S", True),
     ("test_a.py", 'F = list(d.rglob("*.md"))\n' + PLAIN, "S", False),
-    ("test_a.py", "import inspect\nS = inspect.getsource(len)\n" + PLAIN, "S", True),
-    ("test_a.py", 'P = "src/engine/kernel.py"\n' + PLAIN, "S", True),
+    ("test_a.py", "import inspect\nS = inspect.getsource(len)\n" + PLAIN, "S", False),
+    ("test_a.py", 'P = "src/engine/kernel.py"\n' + PLAIN, "S", False),
     ("test_a.py", "from src.engine import kernel\n" + PLAIN, "S", False),
     ("test_kernel_golden.py", PLAIN, "G", True),
     ("test_kernel.py", PLAIN, "G", False),
@@ -46,6 +43,9 @@ def test_content_class_positive_and_negative(name, text, letter, expected):
     assert (letter in route_scope.content_classes(f"tests/unit/{name}", text)) is expected
 
 
+ARTIFACT = "def test_view_is_up_to_date():\n    pass\n"
+
+
 def _sample(tmp_path: Path) -> Path:
     return _repo(tmp_path, {
         "src/engine/movement.py": "X = 1\n",
@@ -53,10 +53,10 @@ def _sample(tmp_path: Path) -> Path:
         "tests/unit/a/test_imports_movement.py": "from src.engine import movement\n" + PLAIN,
         "tests/unit/a/test_imports_tool.py": "import tools.thing\n" + PLAIN,
         "tests/unit/a/test_unrelated.py": PLAIN,
-        "tests/unit/a/test_scan.py": 'P = "src/x"\n' + PLAIN,
+        "tests/unit/a/test_scan.py": 'F = list(d.rglob("*.py"))\n' + PLAIN,
         "tests/unit/a/test_golden.py": PLAIN,
-        "tests/unit/a/test_artifact.py": 'P = "docs/x"\n' + PLAIN,
-        "tests/unit/a/test_slow_artifact.py": 'import pytest\npytestmark = pytest.mark.slow\nP = "docs/x"\n' + PLAIN,
+        "tests/unit/a/test_artifact.py": ARTIFACT,
+        "tests/unit/a/test_slow_artifact.py": "import pytest\npytestmark = pytest.mark.slow\n" + ARTIFACT,
         "tests/unit/movement/test_domain.py": PLAIN,
     })
 
@@ -73,6 +73,34 @@ def test_r1_picks_each_set_and_drops_fully_slow_files(tmp_path):
     assert f"cmd pytest -n 1 {route_scope.NOT_SLOW} {' '.join(sorted(_tests_in(out)))}\n" in out
     for command in (*route_scope.GENERATOR_CHECKS, route_scope.CHANGED_FILE_COMMAND):
         assert f"cmd {command}\n" in out
+
+
+@pytest.mark.parametrize("changed,mention,letter", [
+    ("docs/mechanics/02_combat_laws.md", "docs/mechanics/02_combat_laws.md", "R"),
+    ("docs/mechanics/02_combat_laws.md", "docs/mechanics", "R"),
+    ("docs/mechanics/02_combat_laws.md", "docs/mechanics/*.md", "R"),
+    ("agent-working/tickets/inprogress/TCK-1.md", "agent-working/tickets/", "R"),
+    ("docs/REGISTRY.yaml", "docs/REGISTRY", "R"),
+    ("src/ai/goals/base.py", "src/ai/goals", "S"),
+])
+def test_naming_a_changed_path_or_a_deep_parent_picks_the_test(tmp_path, changed, mention, letter):
+    root = _repo(tmp_path, {"tests/unit/test_doc.py": f'P = "{mention}"\n' + PLAIN, "tests/unit/test_other.py": PLAIN})
+    out = route_scope.render_paths(root, [changed], "r1")
+    assert _tests_in(out) == {"tests/unit/test_doc.py": letter}
+    assert re.search(rf"^# set {letter}: 1 line\(s\); .*; 1 of them by naming a changed path$", out, re.M)
+
+
+@pytest.mark.parametrize("changed,mention", [
+    ("docs/mechanics/02_combat_laws.md", "docs/"),
+    ("docs/mechanics/02_combat_laws.md", "docs"),
+    ("src/ai/goals/base.py", "src/"),
+    ("docs/mechanics/02_combat_laws.md", "docs/mechanics_old"),
+    ("docs/mechanics/02_combat_laws.md", "docs/mechanics/03_economic_laws.md"),
+    ("docs/mechanics/02_combat_laws.md", "docs/engine"),
+])
+def test_a_bare_top_level_directory_or_a_sibling_is_not_a_mention(tmp_path, changed, mention):
+    root = _repo(tmp_path, {"tests/unit/test_doc.py": f'P = "{mention}"\n' + PLAIN})
+    assert _tests_in(route_scope.render_paths(root, [changed], "r1")) == {}
 
 
 def test_set_conditions_follow_the_changed_paths(tmp_path):
@@ -170,7 +198,7 @@ def test_slow_corpus_command_names_the_changed_world():
 def test_without_a_selector_venv_nothing_that_needs_it_is_printed_as_a_command(tmp_path, monkeypatch):
     monkeypatch.delenv(route_scope.SELECTOR_PYTHON_ENV, raising=False)
     monkeypatch.setattr(route_scope, "SELECTOR_PYTHON_DEFAULT", "")
-    root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": 'P = "docs/x"\n' + PLAIN})
+    root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": ARTIFACT})
     out = route_scope.render_paths(root, ["src/engine/movement.py"], "r1")
     commands = [line for line in out.splitlines() if line.startswith("cmd ")]
     assert not [c for c in commands if "codebase" in c]
@@ -179,7 +207,7 @@ def test_without_a_selector_venv_nothing_that_needs_it_is_printed_as_a_command(t
 
 
 def test_with_a_selector_venv_gates_and_codebase_tests_run_in_it(tmp_path, monkeypatch):
-    root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": 'P = "docs/x"\n' + PLAIN, "venv/bin/python": ""})
+    root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": ARTIFACT, "venv/bin/python": ""})
     python = str(root / "venv/bin/python")
     monkeypatch.setenv(route_scope.SELECTOR_PYTHON_ENV, python)
     out = route_scope.render_paths(root, ["src/engine/movement.py"], "r1")
@@ -203,7 +231,7 @@ def test_pytest_commands_follow_ci_lanes_and_cover_each_target_once():
 
 def test_output_is_deterministic_sorted_untruncated_and_states_the_gaps(tmp_path):
     count = impact_report.MAX_TESTS_LISTED + 5
-    root = _repo(tmp_path, {f"tests/unit/test_{i:03}.py": 'P = "docs/x"\n' + PLAIN for i in range(count)})
+    root = _repo(tmp_path, {f"tests/unit/test_{i:03}.py": ARTIFACT for i in range(count)})
     out = route_scope.render_paths(root, ["docs/b.md", "tools/a.py"], "r1")
     assert out == route_scope.render_paths(root, ["tools/a.py", "docs/b.md", "tools/a.py"], "r1")
     listed = list(_tests_in(out))

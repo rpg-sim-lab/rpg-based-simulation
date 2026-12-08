@@ -56,3 +56,10 @@ v0 report stays recommendation only. The route format may narrow what a seat run
 7. Merge current origin/main last.
 
 7 (replaces 6). One pytest `cmd` per group, groups = test.yml's lanes (`parse_lanes`, first lane that covers the file); a selected file no lane covers goes to a group by its top-level `tests/` directory. Each `cmd` names its own files (or its K/F directory), so it runs as printed, without a list file. Router contract: it runs `cmd` lines only, each to its own output, pass = every one rc 0 with a summary; `test` lines stay as the record of what was picked and why (set letters), and are not to be run a second time.
+
+## R/S cuts (measured at e179daead; testing-planner review: OK with one change)
+
+- R = census pin and artifact-like names; S = `rglob("*.py")` walkers. Content mentions, `getsource`, `src/` strings and `src` joins no longer pick a test.
+- Path-naming rule: a test whose text names a changed path (or that path without its suffix, or an ancestor directory two or more levels deep) is R when the path is outside `src/`, S inside it. A bare top-level directory never counts; a sibling file's path is not a mention of its directory. "Parent directory" is read as every such ancestor, so `agent-working/tickets` counts for a file under `tickets/inprogress/`.
+- Both losses are printed as `gap` lines.
+- Selector venv default `/mnt/data/venv-ci-lock/bin/python` (`ROUTE_SCOPE_PYTHON` overrides). It keeps the lint group, unlike CI's test jobs (`--no-group lint`). `tests/codebase` imports the repo through pytest `pythonpath = ["."]` (inspected).

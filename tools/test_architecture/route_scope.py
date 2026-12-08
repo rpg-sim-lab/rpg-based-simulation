@@ -6,8 +6,10 @@ CI never narrows. The route itself is an input: this module does not choose it.
 Test sets, over `tests/**/test_*.py` with fully slow-marked files dropped:
 R repo-artifact, S source-scan, G golden/pinned, I importers and changed tests, D domain directories (r2, r3),
 K whole scenario and integration trees for kernel-reached src (r2, r3), F whole trees for a value change (r3).
+R is also picked for a test that names a changed path outside src/, S for one that names a changed path under src/.
 Run the `cmd` lines; `test` lines record what was picked and why, and are not run a second time.
-The SCAN, GOLD_NAME, REPO and GOLD_TXT regexes are copied from the 2026-12-08 delivery-route history study.
+The GOLD_NAME and GOLD_TXT regexes are copied from the 2026-12-08 delivery-route history study; R and S were
+narrowed after measuring what each of its patterns picked (the R/S measurement in this selector's ticket).
 """
 
 import ast
@@ -22,9 +24,7 @@ from tools.test_architecture import impact_report as impact
 
 ROUTES = ("r0", "r1", "r2", "r3")
 
-SCAN = re.compile(r'''["'](?:\./)?src/|rglob\(\s*["']\*\.py|inspect\.getsource|ROOT\s*/\s*["']src|REPO\w*\s*/\s*["']src|Path\(["']src''')
 GOLD_NAME = re.compile(r'golden|characteri|pinned|snapshot|fingerprint|hash', re.I)
-REPO = re.compile(r'''["'](?:docs|registries|agent-working|\.github|\.claude|codebase/baselines)/''')
 GOLD_TXT = re.compile(r'''tests/fixtures|["']fixtures["']|FIXTURES?_DIR|fixtures_dir''')
 REPO_ARTIFACT_NAME = re.compile(r"real_corpus|no_drift|up_to_date|in_sync|_pinned")
 CENSUS_PINS = ("test_mechanism_registry_completeness_check",)
@@ -58,10 +58,11 @@ GENERATOR_CHECKS = (
     "python3 tools/mechanism_registry/generate_mechanism_priority_view.py --check",
     "python3 -m tools.sessions.generate_agents --check",  # imports `tools.*`: does not run as a script
 )
-# Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. The default stays empty
-# until platform reports where it built it.
+# Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. Rebuild it after a
+# uv.lock change: `UV_PROJECT_ENVIRONMENT=/mnt/data/venv-ci-lock uv sync --locked --no-install-project`.
+# It keeps the lint group (the health checks need ast-grep and the like); CI's test jobs add `--no-group lint`.
 SELECTOR_PYTHON_ENV = "ROUTE_SCOPE_PYTHON"
-SELECTOR_PYTHON_DEFAULT = ""
+SELECTOR_PYTHON_DEFAULT = "/mnt/data/venv-ci-lock/bin/python"
 NO_SELECTOR_VENV = "selector venv not built: T commands and tests/codebase not runnable"
 # mypy_gate prints nothing on a pass; its summary file is what proves it ran. The others print their summary.
 EXTRA_GATE_FLAGS = {"codebase.gates.mypy_gate": " --summary-out <out-dir>/mypy_gate.summary.md"}
@@ -81,24 +82,18 @@ KNOWN_GAPS = (
     "a module reached only through tests/helpers or a fixture is not followed",
     "dynamically built paths are not seen",
     "import selection covers src/ and tools/ modules only (not codebase/)",
+    "a repo-artifact test whose name does not say so, and that names no changed path, is not picked",
+    "a source-reading test that neither walks, imports nor names the path is not picked",
 )
 
 
-def _strings_and_calls(tree: ast.AST) -> bool:
-    """AST half of the source-scan class: `src/` strings, `/ "src"` joins, `rglob("*.py")`, `inspect.getsource`."""
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("src/"):
-            return True
-        if (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div)
-                and isinstance(node.right, ast.Constant) and node.right.value == "src"):
-            return True
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "rglob"
-                and any(isinstance(a, ast.Constant) and a.value == "*.py" for a in node.args)):
-            return True
-        if (isinstance(node, ast.Attribute) and node.attr == "getsource"
-                and isinstance(node.value, ast.Name) and node.value.id == "inspect"):
-            return True
-    return False
+def _walks_python_files(tree: ast.AST) -> bool:
+    """True for an `rglob("*.py")` call: a test that reads whatever source files exist."""
+    return any(
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "rglob"
+        and any(isinstance(a, ast.Constant) and a.value == "*.py" for a in node.args)
+        for node in ast.walk(tree)
+    )
 
 
 def content_classes(rel_path: str, text: str) -> Set[str]:
@@ -111,14 +106,37 @@ def content_classes(rel_path: str, text: str) -> Set[str]:
     functions = [n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
                  and n.name.startswith("test_")] if tree is not None else []
     found: Set[str] = set()
-    if (Path(rel_path).stem in CENSUS_PINS or REPO.search(text)
-            or any(REPO_ARTIFACT_NAME.search(n) for n in [name, *functions])):
+    if Path(rel_path).stem in CENSUS_PINS or any(REPO_ARTIFACT_NAME.search(n) for n in [name, *functions]):
         found.add("R")
-    if SCAN.search(text) or (tree is not None and _strings_and_calls(tree)):
+    if tree is not None and _walks_python_files(tree):
         found.add("S")
     if GOLD_NAME.search(name) or GOLD_TXT.search(text):
         found.add("G")
     return found
+
+
+def path_name_patterns(changed: Sequence[str]) -> Dict[str, "re.Pattern[str]"]:
+    """Set letter -> a regex for text that names a changed path: R for paths outside src/, S for paths under it.
+
+    A path is named by itself, by itself without its suffix, or by an ancestor directory two or more levels deep
+    (`docs/mechanics`, also `docs/mechanics/*.md`). A bare top-level directory never counts, and a directory name
+    followed by another file's name is not a mention of the directory.
+    """
+    files: Dict[str, Set[str]] = {}
+    directories: Dict[str, Set[str]] = {}
+    for path in changed:
+        letter = "S" if path.startswith("src/") else "R"
+        parts = path.split("/")
+        files.setdefault(letter, set()).add(path)
+        if len(parts) > 1 and Path(path).suffix:
+            files[letter].add(path[: -len(Path(path).suffix)])
+        directories.setdefault(letter, set()).update("/".join(parts[:i]) for i in range(2, len(parts)))
+    out: Dict[str, "re.Pattern[str]"] = {}
+    for letter, names in files.items():
+        alternatives = [rf"{re.escape(n)}(?![\w-])" for n in sorted(names)]
+        alternatives += [rf"{re.escape(d)}(?![\w.-]|/[\w.])" for d in sorted(directories[letter])]
+        out[letter] = re.compile(rf"(?<![\w-])(?:{'|'.join(alternatives)})")
+    return out
 
 
 def _tool_or_src_module(path: str) -> Optional[str]:
@@ -205,7 +223,7 @@ def _conditions(route: str, changed: Sequence[str]) -> Dict[str, str]:
     tools = any(p.startswith("tools/") for p in changed)
     out = {"R": "always from r1"}
     if src or tests:
-        out["S"] = "src/ or tests/ changed"
+        out["S"] = "src/ or tests/ changed"  # a path under src/ is named only when src/ changed
     if src:
         out["G"] = "src/ changed"
     if src or tools or any(_is_test_file(p) for p in changed):
@@ -215,19 +233,27 @@ def _conditions(route: str, changed: Sequence[str]) -> Dict[str, str]:
     return out
 
 
-def select_tests(root: Path, changed: Sequence[str], route: str) -> Tuple[Dict[str, Set[str]], List[str]]:
-    """(test file -> set letters, notes) for r1 to r3."""
+def select_tests(
+    root: Path, changed: Sequence[str], route: str
+) -> Tuple[Dict[str, Set[str]], List[str], Dict[str, Set[str]]]:
+    """(test file -> set letters, notes, test file -> letters it has only by naming a changed path) for r1 to r3."""
     conditions = _conditions(route, changed)
     index = impact._Index(root)
     picked: Dict[str, Set[str]] = {}
+    named: Dict[str, Set[str]] = {}
+    patterns = path_name_patterns(changed)
     notes: List[str] = []
     for rel in index.test_imports:
         try:
             text = (root / rel).read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        for letter in content_classes(rel, text) & set(conditions):
-            picked.setdefault(rel, set()).add(letter)
+        letters = content_classes(rel, text) & set(conditions)
+        mentioned = {letter for letter, pattern in patterns.items() if pattern.search(text)} - letters
+        if mentioned:
+            named[rel] = mentioned
+        if letters | mentioned:
+            picked.setdefault(rel, set()).update(letters | mentioned)
     if "I" in conditions:
         for path in changed:
             if _is_test_file(path) and path in index.test_imports:
@@ -243,7 +269,7 @@ def select_tests(root: Path, changed: Sequence[str], route: str) -> Tuple[Dict[s
                 picked.setdefault(rel, set()).add("D")
     slow = sorted(p for p in picked if file_is_fully_slow_marked(root / p))
     notes += [f"fully slow-marked, not in this scope: {p}" for p in slow if p in changed]
-    return {p: s for p, s in picked.items() if p not in slow}, notes
+    return {p: s for p, s in picked.items() if p not in slow}, notes, named
 
 
 def check_commands(root: Path, changed: Sequence[str]) -> List[str]:
@@ -276,7 +302,7 @@ def render_paths(root: Path, changed: Sequence[str], route: str, value_change: b
     if route == "r0":
         notes += [f"r0 was given but a Python file changed: {p}" for p in changed if p.endswith(".py")]
     else:
-        files, notes = select_tests(root, changed, route)
+        files, notes, named = select_tests(root, changed, route)
         trees = tree_lines(root, changed, route, value_change)
         files = {p: s for p, s in files.items() if not any(p.startswith(d + "/") for d in trees)}
         conditions = _conditions(route, changed)
@@ -288,8 +314,11 @@ def render_paths(root: Path, changed: Sequence[str], route: str, value_change: b
         if route == "r3":
             lines.append("# full-path: r3 is the r2 list; a value change adds whole trees and the slow corpus file")
         lines.append(f"# {len(files)} test file(s), {len(trees)} whole tree(s)")
-        lines += [f"# set {letter}: {sum(letter in s for s in targets.values())} line(s); {why}"
-                  for letter, why in conditions.items()]
+        for letter, why in conditions.items():
+            line = f"# set {letter}: {sum(letter in s for s in targets.values())} line(s); {why}"
+            if letter in ("R", "S"):
+                line += f"; {sum(letter in named.get(p, ()) for p in files)} of them by naming a changed path"
+            lines.append(line)
         lines += [f"test {p}  [{','.join(sorted(targets[p]))}]" for p in sorted(targets)]
         python = selector_python()
         needs_python = any(p.endswith(".py") for p in changed)
