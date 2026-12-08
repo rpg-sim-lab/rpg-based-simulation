@@ -52,6 +52,8 @@ tags: [quests, lifecycle, rewards, contract, progression]
 
 **Reward terminal rule:** `REWARDED` is terminal — no further status transitions are permitted. `mark_rewarded()` is a no-op if the quest is already `REWARDED`.
 
+**Project record:** a quest is a `ProjectState`. At `REWARDED` its record ends `COMPLETED` and frees its live-project slot (`QuestService.close_rewarded`, ch04, divergence 2.264). No goal pursues a held quest yet (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD).
+
 **No expiry:** The quest system does not implement time-based expiry. Quests remain `ACTIVE` until completed, rewarded, or explicitly removed from the entity's quest list.
 
 ---

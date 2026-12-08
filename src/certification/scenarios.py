@@ -283,7 +283,7 @@ class ArenaInjector:
             InventoryComponent, LifecycleComponent
         )
         from src.core.quests import QuestState, QuestStatus, QuestKind, RewardState
-        from src.core.strategic import StrategicComponent
+        from src.core.strategic import ProjectKind, StrategicComponent
         from src.core.enums import Faction, EntityRole
         from dataclasses import replace
         
@@ -300,7 +300,7 @@ class ArenaInjector:
             .strategic(projects={
                 "test_hunt": QuestState(
                     id="test_hunt",
-                    kind="quest",
+                    kind=ProjectKind.QUEST,
                     quest_kind=QuestKind.HUNT,
                     quest_status=QuestStatus.ACTIVE,
                     goal_value=1.0,
