@@ -39,7 +39,8 @@ class PerceptionSettings:
     search_mark_tiles: float  # a cell is swept when the body is this close to its centre
     search_cell_forget_ticks: int  # a swept mark expires after this many ticks
     search_cells_max: int  # bound on swept marks per body
-    search_region_rings_max: int  # rings of adjacent regions the search widens by
+    search_region_rings_max: int  # rings of regions the search widens by
+    search_ring_gap_tiles: int  # a ring takes the regions within this gap (tiles, max(dx, dy) between bounds) of the previous ring
     search_stall_ticks: int  # SLOW_SEARCH (info): ticks without a new mark
     search_stuck_ticks: int  # STUCK (hard bar): ticks without a new mark while unswept cells remain
 
@@ -62,5 +63,5 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         int(record.place_perception_every_ticks), int(record.known_places_per_kind),
         MappingProxyType({kind: MappingProxyType(dict(sig)) for kind, sig in record.place_signals.items()}),
         float(record.home_food_radius_tiles), int(record.known_place_refresh_ticks), int(record.search_cell_tiles), float(record.search_mark_tiles), int(record.search_cell_forget_ticks), int(record.search_cells_max),
-        int(record.search_region_rings_max), int(record.search_stall_ticks), int(record.search_stuck_ticks),
+        int(record.search_region_rings_max), int(record.search_ring_gap_tiles), int(record.search_stall_ticks), int(record.search_stuck_ticks),
     )

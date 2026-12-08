@@ -6,8 +6,9 @@ by ``KnownPlacesPhase`` only). Kind-neutral: no kind, role or name is read.
 
 * A cell's target is its centre snapped to the nearest standable tile INSIDE the search area (``static_obstruction`` is None); a cell with no such tile counts as swept at read time, with no mark written.
 * The area: a homed body (a leash and a home) searches the cells whose target is inside its range; with the range searched out and pressing hunger (``entity_hunger_is_pressing``, the escalation onset; owner Q-S1) it widens by
-  ``search_region_rings_max`` rings of adjacent regions. An unhomed body searches the region that holds it, then widens the same way. Rings are searched in order: ring N+1 only once ring N is swept.
-* Two regions are ADJACENT when their inclusive bounds touch (a gap of at most one tile) along a shared edge of at least one tile (an overlap also counts); a corner contact does not. Candidates sort by region id.
+  ``search_region_rings_max`` rings of regions. An unhomed body searches the region that holds it (a body in no region starts from the nearest region by the same gap), then widens the same way. Rings are searched in order: ring N+1 only once ring N is swept.
+* A ring is GAP-BASED (owner #1045 7518315598 / 7521688023; designer ruling a47ed5b3): the next ring is every region not yet in the area whose GAP to a region of the current ring is at most ``search_ring_gap_tiles``. The gap between two rectangles
+  is ``max(dx, dy)`` of the distances between their inclusive bounds, 0 when they touch or overlap. Candidates sort by region id. (``adjacent`` is kept as a pure helper; the ring no longer reads it.)
 * A mark older than ``search_cell_forget_ticks`` counts as unswept again.
 """
 from __future__ import annotations
@@ -18,6 +19,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from src.content.perception_settings import PerceptionSettings
 from src.core.cognition import SpatialMemory
+from src.core.combat_constants import RETREAT_ARRIVAL_RADIUS
 from src.core.navigation_experience import NavCause, NavigationExperience, RingEvidence
 from src.core.standable_tile import static_obstruction
 from src.engine.need_pull import entity_hunger_is_pressing
@@ -57,16 +59,38 @@ def adjacent(a: Any, b: Any) -> bool:
     return (ox >= 0 and oy >= -1) or (oy >= 0 and ox >= -1)
 
 
-def _ring_regions(state: Any, start: Iterable[Any], rings: int) -> List[Any]:
-    """``start`` widened by ``rings`` rings of adjacent regions, sorted by id."""
+def region_gap(a: Any, b: Any) -> int:
+    """The gap between two regions' inclusive bounds: ``max(dx, dy)`` of the empty distance on each axis, 0 when they touch or overlap."""
+    ax0, ay0, ax1, ay1 = _bounds(a)
+    bx0, by0, bx1, by1 = _bounds(b)
+    return max(0, bx0 - ax1, ax0 - bx1, by0 - ay1, ay0 - by1)
+
+
+def _point_gap(pos: Tuple[float, float], region: Any) -> float:
+    """The gap from a point to a region's bounds (0 inside)."""
+    x0, y0, x1, y1 = _bounds(region)
+    return max(0.0, x0 - pos[0], pos[0] - x1, y0 - pos[1], pos[1] - y1)
+
+
+def _start_region(state: Any, *points: Tuple[float, float]) -> Optional[Any]:
+    """The region holding the first point that lies in one; else the region nearest the last point by the same gap (ties by id); None when the world has no region."""
+    for point in points:
+        region = SpatialQueryService.get_region_at(state, point)
+        if region is not None:
+            return region
+    if not state.regions:
+        return None
+    return min(state.regions.values(), key=lambda r: (_point_gap(points[-1], r), r.id))
+
+
+def _ring_regions(state: Any, start: Iterable[Any], rings: int, gap: int) -> List[Any]:
+    """``start`` widened by ``rings`` rings: each ring adds the regions within ``gap`` tiles of the previous ring. Sorted by id."""
     found: Dict[str, Any] = {r.id: r for r in start}
     frontier = list(found.values())
     for _ in range(rings):
         nxt: Dict[str, Any] = {}
         for region in sorted(state.regions.values(), key=lambda r: r.id):
-            if region.id in found or region.id in nxt:
-                continue
-            if any(adjacent(region, f) for f in frontier):
+            if region.id not in found and any(region_gap(region, f) <= gap for f in frontier):
                 nxt[region.id] = region
         found.update(nxt)
         frontier = list(nxt.values())
@@ -106,37 +130,40 @@ def _homed(entity: Any) -> bool:
     return nav.home_position is not None and float(nav.leash_radius or 0.0) > 0
 
 
-def _area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
-    """The search tiers, nearest first: each is (candidate cells, allowed(tile) predicate). Empty when the body has no region to search in."""
-    side, rings = settings.search_cell_tiles, settings.search_region_rings_max
+def _region_tier(state: Any, region: Any, rings: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
+    wide = _ring_regions(state, [region], rings, settings.search_ring_gap_tiles)
+    return (_cells_over([_bounds(r) for r in wide], settings.search_cell_tiles), lambda t, w=wide: _in_regions(w, t))
+
+
+def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
     nav = entity.navigation
-    pos = (float(nav.position[0]), float(nav.position[1]))
-    tiers: List[Tuple[Set[Cell], Any]] = []
-    if _homed(entity):
-        hx, hy, leash = float(nav.home_position[0]), float(nav.home_position[1]), float(nav.leash_radius)
+    hx, hy, leash = float(nav.home_position[0]), float(nav.home_position[1]), float(nav.leash_radius)
 
-        def in_range(tile: Cell) -> bool:
-            return abs(tile[0] - hx) + abs(tile[1] - hy) <= leash
+    def in_range(tile: Cell) -> bool:
+        return abs(tile[0] - hx) + abs(tile[1] - hy) <= leash
 
-        box = (int(math.floor(hx - leash)), int(math.floor(hy - leash)), int(math.ceil(hx + leash)), int(math.ceil(hy + leash)))
-        tiers.append((_cells_over([box], side), in_range))
-        if entity_hunger_is_pressing(entity) and rings > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out
-            home_region = SpatialQueryService.get_region_at(state, (hx, hy)) or SpatialQueryService.get_region_at(state, pos)
-            if home_region is not None:
-                wide = _ring_regions(state, [home_region], rings)
-                tiers.append((_cells_over([_bounds(r) for r in wide], side), lambda t, w=wide: _in_regions(w, t)))
-        return tiers
-    region = SpatialQueryService.get_region_at(state, pos)
-    if region is None:
-        return []
-    for ring in range(rings + 1):
-        wide = _ring_regions(state, [region], ring)
-        tiers.append((_cells_over([_bounds(r) for r in wide], side), lambda t, w=wide: _in_regions(w, t)))
+    box = (int(math.floor(hx - leash)), int(math.floor(hy - leash)), int(math.ceil(hx + leash)), int(math.ceil(hy + leash)))
+    tiers: List[Tuple[Set[Cell], Any]] = [(_cells_over([box], settings.search_cell_tiles), in_range)]
+    rings = settings.search_region_rings_max
+    if entity_hunger_is_pressing(entity) and rings > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out
+        home_region = _start_region(state, (hx, hy), (float(nav.position[0]), float(nav.position[1])))
+        if home_region is not None:
+            tiers.append(_region_tier(state, home_region, rings, settings))
     return tiers
 
 
+def _area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
+    """The search tiers, nearest first: each is (candidate cells, allowed(tile) predicate). Empty when the world has no region to search in."""
+    if _homed(entity):
+        return _homed_tiers(state, entity, settings)
+    region = _start_region(state, (float(entity.navigation.position[0]), float(entity.navigation.position[1])))
+    if region is None:
+        return []
+    return [_region_tier(state, region, ring, settings) for ring in range(settings.search_region_rings_max + 1)]
+
+
 def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) -> Optional[Tuple[Optional[Tuple[float, float]], bool]]:
-    """The nearest unswept cell's target. Returns (target, False) when one is found, (None, True) when every cell of every tier is swept (SEARCHED_OUT), None when the body has no region to search in.
+    """The nearest unswept cell's target. Returns (target, False) when one is found, (None, True) when every cell of every tier is swept (SEARCHED_OUT), None when the world has no region to search in.
     Nearest = Manhattan from the body to the cell's centre, ties by (cy, cx); a cell with no standable tile in the area counts as swept."""
     tiers = _area_tiers(state, entity, settings)
     if not tiers:
@@ -170,6 +197,7 @@ def cell_is_swept_at_read(spatial: SpatialMemory, pos: Tuple[float, float], now:
 
 
 def hunger_project_active(entity: Any) -> bool:
+    """True when the body's current project is an ACTIVE hunger project."""
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
     return (current is not None and str(getattr(current.kind, "value", current.kind)) == "hunger"
@@ -194,36 +222,45 @@ def _giveup_marks(records: Iterable[NavigationExperience], spatial: SpatialMemor
     return out
 
 
-def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]]) -> Dict[Cell, int]:
+def _proximity_mark(state: Any, entity: Any, spatial: SpatialMemory, settings: PerceptionSettings) -> Dict[Cell, int]:
+    """The cell the body stands in, marked when it is within ``search_mark_tiles`` of the cell centre or of its snapped target."""
+    now, side = int(state.tick), settings.search_cell_tiles
+    px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
+    here = cell_of((px, py), side)
+    if is_swept(spatial, here, now, settings.search_cell_forget_ticks):
+        return {}
+    cx, cy = cell_centre(here, side)
+    if abs(px - cx) + abs(py - cy) <= settings.search_mark_tiles:
+        return {here: now}
+    snap = cell_target(state, entity, settings, here)
+    if snap is not None and abs(px - snap[0]) + abs(py - snap[1]) <= settings.search_mark_tiles:
+        return {here: now}
+    return {}
+
+
+def _arrival_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]]) -> Dict[Cell, int]:
+    """The arrival marks: the town centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile."""
+    now, side, forget = int(state.tick), settings.search_cell_tiles, settings.search_cell_forget_ticks
+    px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
+    out: Dict[Cell, int] = {}
+    tc = (float(state.town_center[0]), float(state.town_center[1]))
+    if abs(px - tc[0]) + abs(py - tc[1]) <= RETREAT_ARRIVAL_RADIUS:
+        out[cell_of(tc, side)] = now
+    for pos in settlement_positions:
+        if abs(px - pos[0]) + abs(py - pos[1]) <= 1.0:
+            out[cell_of(pos, side)] = now
+    return {cell: tick for cell, tick in out.items() if not is_swept(spatial, cell, now, forget)}
+
+
+def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]]) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings and the known settlement places; one caller
     """The cells this body marks swept this tick: give-up marks (gated on the RECORD's need purpose), and, for a body on an active hunger project only, the proximity mark (within ``search_mark_tiles`` of
     the cell centre or of its snapped target) and the arrival marks (the town centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks
     nothing but give-ups."""
-    now, side = int(state.tick), settings.search_cell_tiles
-    marks = _giveup_marks(records, spatial, now, settings)
+    marks = _giveup_marks(records, spatial, int(state.tick), settings)
     if not hunger_project_active(entity):
         return marks
-    from src.core.combat_constants import RETREAT_ARRIVAL_RADIUS
-    px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
-    forget = settings.search_cell_forget_ticks
-    here = cell_of((px, py), side)
-    if not is_swept(spatial, here, now, forget):
-        cx, cy = cell_centre(here, side)
-        close = abs(px - cx) + abs(py - cy) <= settings.search_mark_tiles
-        if not close:
-            snap = cell_target(state, entity, settings, here)
-            close = snap is not None and abs(px - snap[0]) + abs(py - snap[1]) <= settings.search_mark_tiles
-        if close:
-            marks[here] = now
-    tc = (float(state.town_center[0]), float(state.town_center[1]))
-    if abs(px - tc[0]) + abs(py - tc[1]) <= RETREAT_ARRIVAL_RADIUS:
-        cell = cell_of(tc, side)
-        if not is_swept(spatial, cell, now, forget):
-            marks[cell] = now
-    for pos in settlement_positions:
-        if abs(px - pos[0]) + abs(py - pos[1]) <= 1.0:
-            cell = cell_of(pos, side)
-            if not is_swept(spatial, cell, now, forget):
-                marks[cell] = now
+    marks.update(_proximity_mark(state, entity, spatial, settings))
+    marks.update(_arrival_marks(state, entity, spatial, settings, settlement_positions))
     return marks
 
 

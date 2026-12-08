@@ -158,3 +158,44 @@ def test_the_checkpoint_row_restores_an_old_state_with_no_marks():
     from src.engine.checkpoint_fields import FIELD_RULES
     rule = next(r for r in FIELD_RULES if r.field == "swept_cells")
     assert rule.record == "SpatialMemory" and rule.fill(None, None) == {}
+
+
+# ---- Q3: gap-based rings (owner #1045 7518315598 / 7521688023; designer ruling a47ed5b3) ----
+
+def test_the_gap_between_regions_is_the_larger_axis_distance_and_zero_when_they_touch_or_overlap():
+    a = _region("a", (0, 0, 40, 40))
+    assert sc.region_gap(a, _region("touch", (40, 0, 80, 40))) == 0 and sc.region_gap(a, _region("over", (30, 30, 60, 60))) == 0
+    assert sc.region_gap(a, _region("x", (50, 0, 80, 40))) == 10                      # 10 empty tiles on x only
+    assert sc.region_gap(a, _region("diag", (55, 52, 90, 90))) == 15                  # dx 15, dy 12: the larger
+    assert sc.region_gap(a, _region("x", (50, 0, 80, 40))) == sc.region_gap(_region("x", (50, 0, 80, 40)), a)
+
+
+def test_a_ring_takes_regions_within_the_gap_of_the_previous_ring_not_only_edge_neighbours():
+    near, far, z = _region("near", (0, 0, 40, 40)), _region("far", (50, 0, 90, 40)), _region("z", (100, 0, 140, 40))
+    state = _state(regions={r.id: r for r in (near, far, z)})
+    gap = S.search_ring_gap_tiles
+    assert [r.id for r in sc._ring_regions(state, [near], 0, gap)] == ["near"]
+    assert [r.id for r in sc._ring_regions(state, [near], 1, gap)] == ["far", "near"]       # gap 10 is in, with no shared edge (adjacent() says no); z is 60 away
+    assert [r.id for r in sc._ring_regions(state, [near], 2, gap)] == ["far", "near", "z"]  # ring 2 is measured from ring 1 (far to z: 10)
+    assert [r.id for r in sc._ring_regions(state, [near], 1, 9)] == ["near"]                # the data value rules: gap 9 leaves far out
+
+
+def test_food_beyond_the_ring_limit_is_searched_out_not_reached():
+    home, mid, away = _region("a_home", (0, 0, 40, 40)), _region("b_mid", (45, 0, 90, 40)), _region("c_away", (200, 0, 240, 40))
+    state = _state(regions={r.id: r for r in (home, mid, away)})
+    body = _body((20.0, 20.0), swept={})
+    every = {c: 999 for c in sc._cells_over([sc._bounds(r) for r in (home, mid)], SIDE)}
+    done = _body((20.0, 20.0), swept=every)
+    assert sc.next_search_target(state, body, S)[1] is False
+    assert sc.next_search_target(state, done, S) == (None, True)   # SEARCHED_OUT: the region c_away is far past the gap
+
+
+def test_a_body_in_no_region_starts_from_the_nearest_region_by_the_gap_and_a_strip_body_searches_its_strip():
+    a, b = _region("a", (0, 0, 40, 40)), _region("b", (100, 0, 140, 40))
+    state = _state(regions={"a": a, "b": b})
+    assert sc._start_region(state, (60.0, 20.0)).id == "a" and sc._start_region(state, (90.0, 20.0)).id == "b"   # gap 20 to a, 10 to b
+    assert sc._start_region(state, (70.0, 20.0)).id == "a"                                                      # tie 30 / 30: the smaller id
+    body = _body((60.0, 20.0))
+    target, out = sc.next_search_target(state, body, S)
+    assert out is False and 0 <= target[0] <= 40                                                                # it walks into the nearest region
+    assert sc._start_region(_state(regions={}), (1.0, 1.0)) is None and sc.next_search_target(_state(regions={}), body, S) is None

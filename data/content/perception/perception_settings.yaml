@@ -51,7 +51,8 @@
   #   search_mark_tiles: a cell is swept when the body is within this many tiles of its centre.
   #   search_cell_forget_ticks: a mark expires after this many ticks (one day); the cell is unswept again.
   #   search_cells_max: bound on marks per body (oldest evicted first, ties by smaller cell).
-  #   search_region_rings_max: an unhomed body (or a homed one in famine) widens its search by this many rings of adjacent regions.
+  #   search_region_rings_max: an unhomed body (or a homed one in famine) widens its search by this many rings of regions.
+  #   search_ring_gap_tiles: a ring takes every region within this many tiles of the previous ring (gap = max(dx, dy) between the regions' bounds, 0 when they touch); owner #1045 7518315598.
   #   search_stall_ticks: SLOW_SEARCH (information only): no new mark for this many ticks while SEARCH is current.
   #   search_stuck_ticks: STUCK (the hard bar, 0 allowed): no new mark for this many ticks while reachable unswept cells remain.
   search_cell_tiles: 10
@@ -59,6 +60,7 @@
   search_cell_forget_ticks: 2400
   search_cells_max: 64
   search_region_rings_max: 1
+  search_ring_gap_tiles: 10
   search_stall_ticks: 150
   search_stuck_ticks: 1200
   place_perception_every_ticks: 5

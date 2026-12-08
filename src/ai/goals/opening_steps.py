@@ -22,25 +22,34 @@ from src.content.perception_settings import perception_settings
 from src.core.calendar import is_night
 from src.core.combat_constants import RETREAT_ARRIVAL_RADIUS
 from src.core.items import food_hunger_recovery
-from src.core.species import species_of
 from src.core.state import (
     AuthoritativeState,
     BuildingState,
     EntityState,
-    ResourceNodeState,
 )
 from src.core.strategic import SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID
+from src.engine import work_shift
 from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
-from src.engine import work_shift
-from src.engine.search_cells import cell_is_swept_at_read, cell_of, is_swept, next_search_target
-from src.engine.known_places import CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, _is_settlement, known_place_of, known_places_of
-from src.engine.tactical_destinations import containing_region
-from src.engine.spatial_query import SpatialQueryService
+from src.engine.known_places import (
+    CLASS_BUILDING,
+    CLASS_CARCASS,
+    CLASS_NODE,
+    _is_settlement,
+    known_place_of,
+    known_places_of,
+)
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
+from src.engine.search_cells import (
+    cell_is_swept_at_read,
+    cell_of,
+    is_swept,
+    next_search_target,
+)
 from src.engine.serves import keeps_coin
 from src.engine.shop_sale import nearest_sale
+from src.engine.tactical_destinations import containing_region
 from src.engine.work_shift import (
     SHIFT_TICKS,
     meal_position_after,
@@ -198,6 +207,26 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
     return best
 
 
+def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[str]:
+    """Why SEARCH stays closed although no earlier step is open, or None. Joint designer ruling (S2a): SEARCH opens only when there is truly NO known way. Closed when lodged, while the body carries food,
+    while an earn or hire step is blocked ONLY by a present threat (a known way blocked for now: the threat handling outranks it and the step reopens after), and while a need project that serves the need
+    (a work or shift project) is current."""
+    if entity.navigation.lodged_in is not None:
+        return "it is lodged"
+    if any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items):
+        return "it carries food"
+    work = nearest_work(state, entity)
+    if work is not None and LeashService.way_in_range(entity, tuple(work.position)) and work_shift.held_work_is_threatened(entity, state):
+        return "a way to earn is known and only a present threat blocks it"
+    strat = entity.strategic
+    current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
+    if current is not None and str(getattr(current.kind, "value", current.kind)) == "hunger" and getattr(current.status, "value", current.status) in ("active", "ACTIVE"):
+        active = next((o for o in current.objectives if o.id == current.active_objective_id), None)
+        if active is not None and getattr(active, "target", None) not in (None, SEARCH_TARGET_ID):
+            return "a need project that serves the need is current"
+    return None
+
+
 def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
     """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
     home; otherwise it walks to the nearest UNSWEPT world-anchored cell of its area (``src.engine.search_cells``: side ``search_cell_tiles``, marks written by the known-places phase, forgotten after
@@ -206,30 +235,17 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     Kind-neutral: no kind list."""
     if any(step.available for step in earlier):
         return OpeningStep(OpeningStepKind.SEARCH, False, "an earlier step is open")
-    if entity.navigation.lodged_in is not None:
-        return OpeningStep(OpeningStepKind.SEARCH, False, "it is lodged")
-    # Joint designer ruling (S2a): SEARCH opens only when there is truly NO known way. Closed while the body carries food, while an earn or hire step is blocked ONLY by a present threat (a known way
-    # blocked for now: the threat handling outranks it and the step reopens after), and while a need project that serves the need (a work or shift project) is current.
-    if any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items):
-        return OpeningStep(OpeningStepKind.SEARCH, False, "it carries food")
-    work = nearest_work(state, entity)
-    if work is not None and LeashService.way_in_range(entity, tuple(work.position)) and work_shift.held_work_is_threatened(entity, state):
-        return OpeningStep(OpeningStepKind.SEARCH, False, "a way to earn is known and only a present threat blocks it")
-    strat = entity.strategic
-    current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
-    if current is not None and str(getattr(current.kind, "value", current.kind)) == "hunger" and getattr(current.status, "value", current.status) in ("active", "ACTIVE"):
-        active = next((o for o in current.objectives if o.id == current.active_objective_id), None)
-        if active is not None and getattr(active, "target", None) not in (None, SEARCH_TARGET_ID):
-            return OpeningStep(OpeningStepKind.SEARCH, False, "a need project that serves the need is current")
+    blocked = _search_blocker(entity, state)
+    if blocked is not None:
+        return OpeningStep(OpeningStepKind.SEARCH, False, blocked)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))
     if settlement is not None:
         return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=settlement)
     home, leash = entity.navigation.home_position, float(entity.navigation.leash_radius or 0.0)
-    if home is not None and leash > 0:
-        if not LeashService.way_in_range(entity, (px, py)):
-            return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])))
+    if home is not None and leash > 0 and not LeashService.way_in_range(entity, (px, py)):
+        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])))
     found = next_search_target(state, entity, perception_settings())
     if found is None:
         return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
