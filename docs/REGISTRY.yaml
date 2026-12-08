@@ -8757,48 +8757,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE.md
-  ticket_id: TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE
-  title: A slow-lane red's annotation carries every drifted pillar, not pytest's truncated
-    message, and the report's UNOWNED annotation names every test
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-05'
-  related_code_areas:
-  - tools/ci_junit_summary.py
-  - tools/test_architecture/slow_regression_report.py
-  artifact_files: []
-  tags:
-  - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN.md
-  ticket_id: TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN
-  title: Re-own the four corpus grade reds filed as flaky as broken, under their real
-    owning tickets
-  tier: hotfix
-  ticket_type: repair
-  date: '2026-12-05'
-  related_code_areas:
-  - tools/test_architecture/slow_known_reds.yaml
-  - tests/unit/tools/test_slow_regression_report.py
-  artifact_files: []
-  tags:
-  - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES.md
-  ticket_id: TCK-20261205-THE-OWNER-ANSWERED-SLOW-REDS-GET-THEIR-KNOWN-ENTRIES-AND-PIN-CHANGES
-  title: Add known entries, re-date expiries and change pins for the slow reds the
-    owner answered on 2026-12-05
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-05'
-  related_code_areas:
-  - tools/test_architecture/slow_known_reds.yaml
-  - tests/unit/tools/test_slow_regression_report.py
-  artifact_files: []
-  tags:
-  - testing
-- type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
   title: 'A milestone gate baseline accepts an owner ruling recorded on the current
@@ -9044,35 +9002,6 @@
   - agent-working/stored_artifacts/TCK-20261204-WEBSITE-LOCKFILE-PINS-WEBSOCKET-DRIVER-AND-WS-WITH-OPEN-SECURITY-ALERTS/test_plan.md
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
-  ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
-  title: 'A milestone gate baseline accepts an owner ruling recorded on the current
-    approvals issue (#1045), not only on #715'
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-04'
-  related_code_areas:
-  - tools/test_architecture/rpg_gate_baseline.py
-  - tests/unit/tools/test_rpg_gate_baseline.py
-  artifact_files: []
-  tags:
-  - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING.md
-  ticket_id: TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING
-  title: A slow-lane red shows its failing value in the check annotation, and a run
-    whose suite was skipped says it tested nothing
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-04'
-  related_code_areas:
-  - .github/workflows/slow-regression.yml
-  - tools/ci_junit_summary.py
-  - tests/static/
-  artifact_files: []
-  tags:
-  - testing
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS.md
   ticket_id: TCK-20261204-BANDITS-RETURN-THROUGH-THEIR-OWN-ORIGINS
   title: Bandits return to the world through their own origins (turning to banditry,
@@ -9152,44 +9081,6 @@
     data/worlds/*
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES.md
-  ticket_id: TCK-20261204-THE-CORPUS-REDS-THE-CARAVAN-ROAD-FIX-MOVES-GET-SCOPED-KNOWN-ENTRIES
-  title: The corpus grade reds that the caravan road fix moves get owner-approved
-    scoped known entries
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-04'
-  related_code_areas:
-  - tools/test_architecture/slow_known_reds.yaml
-  artifact_files: []
-  tags:
-  - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY.md
-  ticket_id: TCK-20261204-THE-URBAN-POLITICAL-SEED42-SOCIAL-GRADE-RED-GETS-A-SCOPED-KNOWN-ENTRY
-  title: The urban_political seed42 social grade red that the fight-XP landing causes
-    gets an owner-approved scoped known entry
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-04'
-  related_code_areas:
-  - tools/test_architecture/slow_known_reds.yaml
-  artifact_files: []
-  tags:
-  - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261204-THREE-TESTING-STORED-ARTIFACT-SETS-STATE-THEIR-ARTIFACT-TYPE.md
-  ticket_id: TCK-20261204-THREE-TESTING-STORED-ARTIFACT-SETS-STATE-THEIR-ARTIFACT-TYPE
-  title: Three testing stored-artifact sets state their artifact_type, so their frontmatter
-    validates
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-04'
-  related_code_areas: []
-  artifact_files: []
-  tags:
-  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES.md
   ticket_id: TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES
@@ -13400,22 +13291,6 @@
   artifact_files: []
   tags:
   - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261115-M1-THE-NAME-SWITCH-PROBE-GATES-WORLD-AND-CORE-TOO.md
-  ticket_id: TCK-20261115-M1-THE-NAME-SWITCH-PROBE-GATES-WORLD-AND-CORE-TOO
-  title: The name-switch probe gates `src/world` and `src/core` as well, so the 15
-    world switches it only reported now count against the ratchet
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-11-15'
-  related_code_areas:
-  - tools/test_architecture/name_switch_scan.py
-  - tests/architecture/name_switch_allowlist.yaml
-  - tests/architecture/test_no_name_switches_in_decision_paths.py
-  artifact_files: []
-  tags:
-  - testing
-  - architecture
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE.md
   ticket_id: TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE
