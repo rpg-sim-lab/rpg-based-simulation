@@ -199,3 +199,17 @@ def test_a_body_in_no_region_starts_from_the_nearest_region_by_the_gap_and_the_b
     target, out = sc.next_search_target(state, body, S)
     assert out is False and 0 <= target[0] <= 40                                                                # it walks into the nearest region
     assert sc._start_region(_state(regions={}), (1.0, 1.0)) is None and sc.next_search_target(_state(regions={}), body, S) is None
+
+
+def test_a_homed_body_in_a_gap_strip_with_its_range_swept_and_hunger_pressing_widens_from_the_nearest_region():
+    a, b = _region("a", (0, 0, 40, 40)), _region("b", (90, 0, 130, 40))   # home and body at (70, 20): outside every region, gap 30 to a and 20 to b
+    state = _state(regions={"a": a, "b": b})
+    home = (70.0, 20.0)
+    body = _body(home)
+    body = replace(body, navigation=replace(body.navigation, home_position=home, leash_radius=6.0), biological=replace(body.biological, hunger=57.0))
+    box = {(cx, cy): 999 for cx in range(6, 8) for cy in range(1, 3)}   # every cell over the leash box (64..76, 14..26)
+    body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=replace(body.cognition.memory.spatial, swept_cells=box))))
+    target, out = sc.next_search_target(state, body, S)
+    assert out is False and 90 <= target[0] <= 130 and 0 <= target[1] <= 40   # a ring cell inside the nearest region b, not SEARCHED_OUT
+    fed = replace(body, biological=replace(body.biological, hunger=10.0))
+    assert sc.next_search_target(state, fed, S) == (None, True)   # not pressing: the range is all it searches
