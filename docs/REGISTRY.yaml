@@ -8094,6 +8094,21 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS.md
+  ticket_id: TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS
+  title: The close check's docs lines say how many paths they flag, not only the first
+    five
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py
+  - tests/tools/test_post_close_check.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY.md
   ticket_id: TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY
   title: 'Cognition C0: fix the dead cognition paths and add one RNG sub-id registry,
@@ -8231,6 +8246,21 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK.md
+  ticket_id: TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK
+  title: done_checker's git status stops leaving a stale index.lock when it times
+    out
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/gate_checks/done_checker_static.py
+  - tests/tools/test_done_checker_static.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON.md
   ticket_id: TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON
   title: 'Each of the 17 off feature flags gets a recorded verdict: switch on, rework
@@ -8279,6 +8309,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE.md
+  ticket_id: TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE
+  title: births.py and the world compiler import src.engine.known_places lazily, because
+    a module-level import would close an engine import cycle
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-07'
+  related_code_areas:
+  - src/engine/known_places.py, src/world/births.py, src/worldbuilding/compiler.py,
+    src/engine/world_dynamics.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-ONE-FULL-FEATURED-REVIEW-WORLD-PROFILE.md
   ticket_id: TCK-20261207-ONE-FULL-FEATURED-REVIEW-WORLD-PROFILE
   title: One full-featured review world profile, with everything that works switched
@@ -8303,6 +8346,20 @@
   - src/systems/strategic_systems/learning.py, src/systems/learning.py
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH.md
+  ticket_id: TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH
+  title: pr_render's T7 test fails when pytest's tmp path is long
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/delivery/pr_render.py
+  - tests/tools/test_delivery_pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE.md
   ticket_id: TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE
@@ -8427,6 +8484,41 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
+  ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
+  title: The session route gives agent-working the registry loader and its two tool
+    readers
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-06'
+  related_code_areas:
+  - registries/session_roles.yaml
+  - tools/sessions/route.py
+  - tools/sessions/card.py
+  - .claude/agents/
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES.md
+  ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
+  title: 'Subjects remember the places they perceive as typed known places (M1 item
+    4, slice S1: the writer only)'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-06'
+  related_code_areas:
+  - src/core/cognition.py; src/engine/known_places.py; src/engine/pipeline.py; src/engine/access_audit/declarations.py;
+    src/engine/checkpoint_fields.py; src/entities/archetype_factory.py; src/content/home_range.py;
+  - src/world/births.py; src/worldbuilding/compiler.py; src/content/perception_settings.py;
+    src/content/schema.py; data/content/perception/perception_settings.yaml.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES/plan.md
+  - agent-working/stored_artifacts/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2.md
   ticket_id: TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2
   title: Stop committing docs/REGISTRY.yaml so queued PRs stop conflicting on it (option
@@ -8464,23 +8556,6 @@
   - delivery
   - process-improvement
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
-  ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
-  title: The session route gives agent-working the registry loader and its two tool
-    readers
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-06'
-  related_code_areas:
-  - registries/session_roles.yaml
-  - tools/sessions/route.py
-  - tools/sessions/card.py
-  - .claude/agents/
-  artifact_files: []
-  tags:
-  - ai
-  - governance
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
   ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
   title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
@@ -8512,6 +8587,25 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES.md
+  ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
+  title: The close check's docs lines stop flagging generated, folded and ride-along
+    docs, and disposition closes
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py
+  - tests/tools/test_post_close_check.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/plan.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/test_plan.md
+  tags:
+  - ai
+  - governance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN.md
   ticket_id: TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN
@@ -8568,21 +8662,6 @@
     building_services.service_delta / service_terms("EAT")
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES.md
-  ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
-  title: The close check's docs lines stop flagging generated, folded and ride-along
-    docs, and disposition closes
-  tier: standard
-  ticket_type: repair
-  date: '2026-12-05'
-  related_code_areas:
-  - tools/gate_checks/post_close_check.py
-  - tests/tools/test_post_close_check.py
-  artifact_files: []
-  tags:
-  - ai
-  - governance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE

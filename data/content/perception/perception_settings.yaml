@@ -21,3 +21,41 @@
     small: "medium_high"
     medium: "high"
     large: "very_high"
+  # Known places (M1 item 4, S1; TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES; designer ruling 5c5f5476): the places a subject perceives and remembers.
+  # place_perception_every_ticks: a subject perceives places on ticks where (tick + entity id) % N == 0, deterministic, no RNG. There was no perception cadence field before this one.
+  # known_places_per_kind: the K most recent known places kept per place kind (F4: never over K).
+  # place_signals: what each place kind gives off, on the same signal ladder as size_visibility. visibility is read by vision; scent (optional) by smell; food_visible is the kind's own
+  #   declaration that food shows (carcass: yes); null means it is derived from the place itself (a building from the actions it serves, a node from the item it yields).
+  # settlement_region_types: which region types are settlements (rpg-designer ruling (c) on M1 item 4 S1, the designer's reading of owner Q3(a), not a new owner ruling): a body that keeps
+  #   coin and trades, placed in a region of a type declared true, starts knowing every building of that region (at t0, or at its birth tick); anywhere else it starts knowing no building and its
+  #   first perception tick fills in what it sees. Keys are the compiled region kind (the spec's type upper-cased). A region type missing from this table is a loud error when a trading body is
+  #   placed in it, never a silent default. There was no earlier declaration of region types: the spec's `type` is a free string.
+  settlement_region_types:
+    TOWN: true
+    SETTLEMENT: true
+    WILDERNESS: false
+    ROAD: false
+    # 2026-12-07 (owner #1045 7477259547): GRASSLAND, FOREST and SWAMP are declared not settlements, because the compile check is hard and the lab CLI test world has a grassland region. ZONE is not declared.
+    GRASSLAND: false
+    FOREST: false
+    SWAMP: false
+  # home_food_radius_tiles (required): how far from its home a homed creature's STARTING knowledge of food places reaches (rpg-designer Q1(i), M1 item 4 S1). The same value as the
+  #   perception outer bound (perceived_neighbours DEFAULT_RADIUS, 10 tiles, which has other readers and is not moved); read only by starting knowledge. Interim until M1 item 6's home-range tiles.
+  home_food_radius_tiles: 10.0
+  # known_place_refresh_ticks (required): a re-sight that changes NOTHING but last_seen_tick refreshes it only when the stored one is at least this many ticks old (rpg-designer, M1 item 4 S1).
+  #   A new place, an eviction, or a changed sign, position or kind writes at once, on perception and on arrival. Keeps the writer from dirtying every body near a place on every due tick. The check
+  #   "<= half of S2's recheck window" lands in S2, when the recheck window exists.
+  known_place_refresh_ticks: 50
+  place_perception_every_ticks: 5
+  known_places_per_kind: 8
+  place_signals:
+    building:
+      visibility: "high"
+      food_visible: null
+    resource_node:
+      visibility: "medium"
+      food_visible: null
+    carcass:
+      visibility: "low"
+      scent: "medium"
+      food_visible: true

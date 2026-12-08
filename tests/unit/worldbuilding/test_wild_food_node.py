@@ -151,8 +151,9 @@ def test_every_recipe_node_lands_on_a_tile_its_declared_region_owns_and_only_a_m
         owned_off = LegalityServiceV2.get_region_for_position(node_off.position, off).id == region_id
         if owned_off:
             assert node_on.position == node_off.position
-    strip = lambda st: repr(replace(st, resource_nodes={}))  # noqa: E731
-    assert strip(on) == strip(off)  # nothing but node positions differs
+    # nothing but node positions, and what a homed creature remembers of them (M1 item 4 S1 starting knowledge; owner #1045 7460797613), differs
+    strip = lambda st: repr(replace(st, resource_nodes={}, entities={i: replace(e, cognition=replace(e.cognition, memory=replace(e.cognition.memory, spatial=replace(e.cognition.memory.spatial, known_places={})))) for i, e in st.entities.items()}))  # noqa: E731
+    assert strip(on) == strip(off)
 
 
 def test_the_compiled_positions_are_the_same_on_a_second_compile():

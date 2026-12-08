@@ -1,0 +1,334 @@
+"""The known-places writer (M1 item 4, slice S1; TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES; KNOW-05; designer ruling 5c5f5476).
+
+A subject perceives the buildings, resource nodes and carcasses around it, and remembers them as typed ``KnownPlace`` records in ``SpatialMemory.known_places``. This module is the ONLY writer
+and, in S1, nothing reads the memory but tests and inspection: no decision site moves (the readers are S2).
+
+HARD (designer BLOCKER, the proof condition of S1): perceived places go to their OWN typed output, ``PerceivedPlaces``, read only by ``remember`` below. They never enter
+``PerceptionModel.perceived_*``, ``perceived_neighbours`` or any set another reader walks, and nothing on this path draws a random number (places are static, so a deterministic gate is enough:
+``PerceptionGate.can_perceive`` has no RNG). A static allowlist test (tests/architecture/test_perceived_places_have_one_reader.py) pins the reading side.
+
+What it does, per tick, for every active, alive, not-lodged subject:
+  * PERCEPTION, on the subject's place-perception cadence (``(tick + entity id) % place_perception_every_ticks == 0``, data): every building, node and carcass within ``DEFAULT_RADIUS`` tiles that
+    the sense gate admits against the kind's signals (``place_signals`` in data: visibility, scent).
+  * ARRIVAL, every tick: the building at (or orthogonally beside) the subject's tile, and the node and carcass on it, are perceived whatever the cadence (spec 2: "written on arrival").
+A re-sight replaces the record. The memory keeps the ``known_places_per_kind`` (K, data) most recent per ``place_kind``, ties broken by ``place_id``. It is always on: it does not depend on
+``ENABLE_MEMORY_UPDATE``.
+
+``seen_state`` is observable only (spec 6): open, the actions the kind serves, whether work is declared, whether food shows. Never a purse, a price, a pay or a remaining yield.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, replace
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from src.content.home_range import keeps_a_home
+from src.content.perception_settings import PerceptionSettings, perception_settings
+from src.core.calendar import is_night
+from src.core.cognition import KnownPlace, PlaceSign, SpatialMemory
+from src.core.cognition_write import read_through_cognition
+from src.core.items import food_class
+from src.core.species import species_of
+from src.core.updates import EntityUpdate
+from src.engine.appraisal import can_eat_item, can_use_inn_meal
+from src.engine.behavior_consumers import get_perception_gate
+from src.engine.building_services import SERVICE_KINDS, offers_work
+from src.engine.perceived_neighbours import DEFAULT_RADIUS
+from src.engine.serves import keeps_coin
+from src.engine.spatial_query import SpatialQueryService
+
+logger = logging.getLogger(__name__)
+
+CLASS_BUILDING = "building"
+CLASS_NODE = "resource_node"
+CLASS_CARCASS = "carcass"
+# Import cycles (checked on the module-level import graph): this module imports the engine modules above at module level, and NOTHING imports it at module level except pipeline.py (no cycle: the
+# engine modules do not reach pipeline). births.py and worldbuilding/compiler.py import it INSIDE their functions, each a real cycle:
+#   births:   known_places -> core.updates -> engine.intent.action_intent -> engine.domain.action_router -> engine.work_shift -> engine.work_wake -> engine.perceived_neighbours
+#             -> engine.cognition -> engine.world_dynamics -> world.births -> known_places
+#   compiler: ... -> engine.world_dynamics -> domains.world_emergence -> domains.world_emergence.phase -> domains.world_emergence.quest_grammar -> worldbuilding -> worldbuilding.compiler
+#             -> known_places
+KIND_CARCASS = "carcass"  # the prefix of a carcass's place_kind: `carcass:<kind of the dead body>` (rpg-designer, M1 item 4 S1: a carcass keys on the dead body's kind, like a node on its kind; K applies per key)
+UNKNOWN_BODY_KIND = "unknown"  # a corpse whose dead entity is no longer in the state
+
+
+@dataclass(frozen=True, slots=True)
+class PerceivedPlaces:
+    """The places one subject perceived on one tick: the writer's own typed output, read only by ``remember``. Nothing else reads it."""
+    places: Tuple[KnownPlace, ...] = ()
+
+
+def place_due(entity_id: int, tick: int, every: int) -> bool:
+    """True when this subject perceives places on this tick: deterministic, offset by the entity id so the load spreads, no RNG."""
+    return (tick + entity_id) % every == 0
+
+
+def carcass_kind(state: Any, corpse: Any) -> str:
+    """A carcass's place_kind: ``carcass:<kind of the dead body>``, the species the dead entity had (read from the entity the corpse names; ``carcass:unknown`` if it is gone). Not whether the subject can eat it:
+    usability is a reader's filter (S2a)."""
+    dead = state.entities.get(corpse.original_entity_id)
+    return f"{KIND_CARCASS}:{species_of(dead) if dead is not None else UNKNOWN_BODY_KIND}"
+
+
+def building_sign(building: Any, settings: PerceptionSettings) -> PlaceSign:
+    """The sign at a building's door from declared state only: functional, the actions its kind serves, a declared shift, and whether food shows."""
+    serves = tuple(sorted(action for action, kinds in SERVICE_KINDS.items() if building.kind in kinds))
+    declared = settings.place_signals[CLASS_BUILDING]["food_visible"]
+    food = bool(declared) if declared is not None else "EAT" in serves
+    return PlaceSign(open=bool(building.functional), serves=serves, work_offered=bool(offers_work(building)), food_visible=food)
+
+
+def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
+    """A node shows whether the item it yields is food, from the item's content. Its remaining yield is NOT part of the sign (read on arrival, S2)."""
+    declared = settings.place_signals[CLASS_NODE]["food_visible"]
+    food = bool(declared) if declared is not None else food_class(node.yields_item) is not None
+    return PlaceSign(open=True, food_visible=food)
+
+
+def carcass_sign(settings: PerceptionSettings) -> PlaceSign:
+    """A carcass shows whether food shows (the kind's own declaration); it is open to any body. Its remaining meat is not part of the sign."""
+    declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
+    return PlaceSign(open=True, food_visible=bool(declared))
+
+
+def _signals(settings: PerceptionSettings, place_class: str) -> Dict[str, str]:
+    sig = settings.place_signals[place_class]
+    out = {"visibility": sig["visibility"]}
+    if "scent" in sig:
+        out["scent"] = sig["scent"]
+    return out
+
+
+def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Iterable[Tuple[str, KnownPlace]]:
+    """Every place within the radius, as (place_class, record) in a fixed order: buildings by id, nodes by id, carcasses by id."""
+    px, py = subject.navigation.position
+    tick = int(state.tick)
+    for bid in sorted(state.buildings):
+        b = state.buildings[bid]
+        if abs(b.position[0] - px) <= DEFAULT_RADIUS and abs(b.position[1] - py) <= DEFAULT_RADIUS:
+            yield CLASS_BUILDING, KnownPlace(f"building:{b.id}", b.kind, (float(b.position[0]), float(b.position[1])), tick, building_sign(b, settings))
+    for nid in sorted(SpatialQueryService.get_nodes_near(state, (px, py), DEFAULT_RADIUS)):
+        n = state.resource_nodes[nid]
+        yield CLASS_NODE, KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings))
+    for cid in sorted(state.corpses):
+        c = state.corpses[cid]
+        if abs(c.position[0] - px) <= DEFAULT_RADIUS and abs(c.position[1] - py) <= DEFAULT_RADIUS:
+            yield CLASS_CARCASS, KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings))
+
+
+def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
+    """The places ``subject`` perceives now through the sense gate: within the radius, against the kind's signals, by the subject's own senses. A lodger perceives none (the same rule as bodies).
+    Deterministic and RNG-free. Read-only."""
+    settings = settings or perception_settings()
+    if subject.navigation.lodged_in is not None:
+        return PerceivedPlaces()
+    gate = get_perception_gate()
+    night = is_night(state.world_time)
+    px, py = subject.navigation.position
+    seen: List[KnownPlace] = []
+    for place_class, place in _candidates(state, subject, settings):
+        dist = abs(place.position[0] - px) + abs(place.position[1] - py)
+        reach = max(abs(place.position[0] - px), abs(place.position[1] - py))
+        try:
+            ok = bool(gate.can_perceive(subject, _signals(settings, place_class), {"distance": float(dist), "reach": float(reach), "night": night}).perceived)
+        except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); it is not swallowed silently
+            logger.error("place perception gate error: entity %s toward %s", subject.id, place.place_id, exc_info=True)
+            ok = False
+        if ok:
+            seen.append(place)
+    return PerceivedPlaces(tuple(seen))
+
+
+def arrival_places(state: Any, subject: Any, settings: Optional[PerceptionSettings] = None) -> PerceivedPlaces:
+    """The places the subject has arrived at, whatever the cadence: the building at its tile or orthogonally beside it, and the node and carcass on its tile. Indexed lookups, no scan."""
+    settings = settings or perception_settings()
+    if subject.navigation.lodged_in is not None:
+        return PerceivedPlaces()
+    x, y = float(subject.navigation.position[0]), float(subject.navigation.position[1])
+    tick = int(state.tick)
+    found: List[KnownPlace] = []
+    ix, iy = int(x), int(y)
+    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+        b = SpatialQueryService.get_building_at(state, (ix + dx, iy + dy))
+        if b is not None:
+            found.append(KnownPlace(f"building:{b.id}", b.kind, (float(b.position[0]), float(b.position[1])), tick, building_sign(b, settings)))
+    n = SpatialQueryService.get_node_at(state, (x, y))
+    if n is not None:
+        found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)))
+    c = SpatialQueryService.get_corpse_at(state, (x, y))
+    if c is not None:
+        found.append(KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings)))
+    return PerceivedPlaces(tuple(found))
+
+
+def remember(spatial: SpatialMemory, perceived: PerceivedPlaces, per_kind: int, refresh_ticks: int = 0) -> SpatialMemory:
+    """``spatial`` with ``perceived`` written in: a re-sight replaces the record; each ``place_kind`` keeps its ``per_kind`` most recent (the oldest ``last_seen_tick`` goes first, ties by
+    ``place_id``, never by insertion order). A re-sight that differs from the stored record in NOTHING but ``last_seen_tick`` is written only when the stored one is at least ``refresh_ticks`` old
+    (``known_place_refresh_ticks``, data; 0 = always); a new place, an eviction, or a changed sign, position or kind is written at once. Pure: returns ``spatial`` itself when nothing changes."""
+    if not perceived.places:
+        return spatial
+    merged = dict(spatial.known_places)
+    changed = False
+    for place in perceived.places:
+        changed |= _write_if_due(merged, place, refresh_ticks)
+    if not changed:
+        return spatial
+    return replace(spatial, known_places=_bounded(merged, per_kind))
+
+
+def _write_if_due(merged: Dict[str, KnownPlace], place: KnownPlace, refresh_ticks: int) -> bool:
+    """Write ``place`` into ``merged`` unless it adds nothing; True when it wrote. One entry per place_id whatever key it was filed under (a re-sight under another key REPLACES the entry). A carcass
+    re-read as `unknown` (its dead entity was removed since) keeps the first known kind, so the same body is never moved to the `unknown` bucket. A re-sight that moved only ``last_seen_tick``, with
+    the stored one younger than ``refresh_ticks``, is not written."""
+    unknown_carcass = f"{KIND_CARCASS}:{UNKNOWN_BODY_KIND}"
+    old = merged.get(place.place_id)
+    if old is not None and place.place_kind == unknown_carcass and old.place_kind != unknown_carcass:
+        place = replace(place, place_kind=old.place_kind)
+    if old == place:
+        return False
+    if old is not None and replace(place, last_seen_tick=old.last_seen_tick) == old and place.last_seen_tick - old.last_seen_tick < refresh_ticks:
+        return False
+    merged[place.place_id] = place
+    return True
+
+
+def _bounded(merged: Dict[str, KnownPlace], per_kind: int) -> Dict[str, KnownPlace]:
+    """``merged`` with each place_kind cut to its ``per_kind`` most recent (oldest ``last_seen_tick`` first, ties by place_id, never by insertion order)."""
+    by_kind: Dict[str, List[KnownPlace]] = {}
+    for place in merged.values():
+        by_kind.setdefault(place.place_kind, []).append(place)
+    for kind_places in by_kind.values():
+        if len(kind_places) > per_kind:
+            kind_places.sort(key=lambda p: (p.last_seen_tick, p.place_id))
+            for dropped in kind_places[: len(kind_places) - per_kind]:
+                del merged[dropped.place_id]
+    return merged
+
+
+def remember_all(spatial: SpatialMemory, places: Iterable[KnownPlace], per_kind: int, refresh_ticks: int = 0) -> SpatialMemory:
+    """``remember`` for a list of places already built (starting knowledge, a newborn's birth settlement, the phase)."""
+    return remember(spatial, PerceivedPlaces(tuple(places)), per_kind, refresh_ticks)
+
+
+def _building_place(b: Any, tick: int, settings: PerceptionSettings) -> KnownPlace:
+    return KnownPlace(f"building:{b.id}", b.kind, (float(b.position[0]), float(b.position[1])), tick, building_sign(b, settings))
+
+
+class UndeclaredRegionTypeError(ValueError):
+    """A world declares a region whose type ``settlement_region_types`` does not declare (data/content/perception/perception_settings.yaml): the file must say whether it is a settlement."""
+
+
+def check_region_types(regions: Any, settings: Optional[PerceptionSettings] = None) -> None:
+    """Fail loudly, naming the region and its type, when a compiled world holds a region type the settlement table does not declare. Called by ``WorldCompiler.compile`` (not by WorldSpec
+    validation: the world-budget guardrail test builds specs with type ``forest`` and never compiles them). A hand-built state never goes through this: at runtime an undeclared type is simply not a
+    settlement (``_is_settlement``); a region kind the table does not declare (for example MOUNTAIN) is the case in point."""
+    declared = (settings or perception_settings()).settlement_region_types
+    for rid in sorted(regions):
+        kind = str(regions[rid].kind).upper()
+        if kind not in declared:
+            raise UndeclaredRegionTypeError(
+                f"region {rid!r} has type {kind!r}, which settlement_region_types in data/content/perception/perception_settings.yaml does not declare (declared: {sorted(declared)}); declare it true or false")
+
+
+def _is_settlement(region: Any, settings: PerceptionSettings) -> bool:
+    """True when the region's type is declared a settlement; an undeclared type (a hand-built state) is not one: no raise at runtime (the compile check is the loud place)."""
+    return bool(settings.settlement_region_types.get(str(region.kind).upper(), False))
+
+
+def _person_places(state: Any, entity: Any, settings: PerceptionSettings, tick: int) -> List[KnownPlace]:
+    """A subject that keeps coin and trades, placed in a settlement-type region, knows every building of that region, however far."""
+    if not keeps_coin(entity):
+        return []
+    region = SpatialQueryService.get_region_at(state, entity.navigation.position)
+    if region is None or not _is_settlement(region, settings):
+        return []
+    found: List[KnownPlace] = []
+    for bid in sorted(state.buildings):
+        building_region = SpatialQueryService.get_building_region(state, bid)
+        if building_region is not None and building_region.id == region.id:
+            found.append(_building_place(state.buildings[bid], tick, settings))
+    return found
+
+
+def _homed_places(state: Any, entity: Any, settings: PerceptionSettings, tick: int) -> List[KnownPlace]:
+    """A subject whose kind keeps a home knows the food places within ``home_food_radius_tiles`` of it that THIS subject can use (rpg-designer Q1(i)): a node whose yield is in its diet; a paid
+    food building only when it keeps coin and its diet takes a prepared meal (the purse amount stays an arrival read)."""
+    home = entity.navigation.home_position
+    if home is None or not keeps_a_home(species_of(entity)):
+        return []
+    hx, hy = home
+    reach = float(settings.home_food_radius_tiles)
+    found: List[KnownPlace] = []
+    if keeps_coin(entity) and can_use_inn_meal(entity):
+        for bid in sorted(state.buildings):
+            b = state.buildings[bid]
+            if abs(b.position[0] - hx) <= reach and abs(b.position[1] - hy) <= reach and building_sign(b, settings).food_visible:
+                found.append(_building_place(b, tick, settings))
+    for nid in sorted(SpatialQueryService.get_nodes_near(state, (hx, hy), reach)):
+        n = state.resource_nodes[nid]
+        sign = node_sign(n, settings)
+        if sign.food_visible and can_eat_item(entity, n.yields_item):
+            found.append(KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, sign))
+    return found
+
+
+def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
+    """What a subject knows at the start (spec 5, owner Q3(a)), and nothing else: as seen at ``state.tick``. Two rules, each its own function: ``_person_places`` (a trading body in a region whose
+    type is declared a settlement, ``settlement_region_types``: rpg-designer ruling (c), the designer's reading of Q3(a)) and ``_homed_places`` (a homed creature's usable food within
+    ``home_food_radius_tiles`` of its home, data, default 10: S1 has no home-range radius, the tiles table is item 6 R1). The same function serves t0 bodies (the compiler) and newborns (births, at
+    the birth tick). Read-only, no RNG."""
+    settings = settings or perception_settings()
+    tick = int(state.tick)
+    return tuple(_person_places(state, entity, settings, tick) + _homed_places(state, entity, settings, tick))
+
+
+def with_known_places(entity: Any, places: Iterable[KnownPlace], per_kind: int) -> Any:
+    """``entity`` with ``places`` written into its spatial memory (bounded per kind)."""
+    spatial = remember_all(entity.cognition.memory.spatial, places, per_kind)
+    if spatial is entity.cognition.memory.spatial:
+        return entity
+    memory = replace(entity.cognition.memory, spatial=spatial)
+    return replace(entity, cognition=replace(entity.cognition, memory=memory))
+
+
+def with_starting_knowledge(state: Any, entity_ids: Optional[Iterable[int]] = None) -> Any:
+    """``state`` with each listed entity (default: every active, alive one) holding its starting known places. Used once, at the end of a world compile, before the fingerprint."""
+    settings = perception_settings()
+    ids = sorted(state.entities) if entity_ids is None else sorted(entity_ids)
+    entities = dict(state.entities)
+    for eid in ids:
+        e = entities[eid]
+        if not (e.lifecycle.active and e.combat.alive):
+            continue
+        entities[eid] = with_known_places(e, starting_places(state, e, settings), settings.known_places_per_kind)
+    return replace(state, entities=entities)
+
+
+class KnownPlacesPhase:
+    """The engine phase that writes each subject's known places, staged as a typed cognition write (the ``MemoryUpdatePhase.apply`` shape: read through any cognition an earlier phase staged
+    this tick, then replace). Always on."""
+
+    @staticmethod
+    def apply(state: Any, update: Any) -> Any:
+        """Stage, for each active alive subject, the cognition write that records what it perceived or arrived at this tick, and only when that changes what it remembers (a substantive change, or a
+        refresh of ``last_seen_tick`` past ``known_place_refresh_ticks``): a body whose memory would not change stages nothing and stays out of the dirty set."""
+        settings = perception_settings()
+        every, per_kind, refresh = settings.place_perception_every_ticks, settings.known_places_per_kind, settings.known_place_refresh_ticks
+        tick = int(state.tick)
+        new_updates = dict(update.entity_updates)
+        for e in state.entities.values():
+            if not (e.lifecycle.active and e.combat.alive):
+                continue
+            perceived: List[KnownPlace] = list(arrival_places(state, e, settings).places)
+            if place_due(e.id, tick, every):
+                perceived.extend(perceive_places(state, e, settings).places)
+            if not perceived:
+                continue
+            existing = new_updates.get(e.id)
+            base = read_through_cognition(e.cognition, existing)
+            new_spatial = remember_all(base.memory.spatial, perceived, per_kind, refresh)
+            if new_spatial is base.memory.spatial:
+                continue
+            new_cognition = replace(base, memory=replace(base.memory, spatial=new_spatial))
+            new_updates[e.id] = replace(existing or EntityUpdate(entity_id=e.id), cognition_bundle_set=new_cognition)
+        return replace(update, entity_updates=new_updates)
