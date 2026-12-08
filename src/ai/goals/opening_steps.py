@@ -35,7 +35,7 @@ from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
     CLASS_NODE,
-    _is_settlement,
+    is_settlement,
     known_place_of,
     known_places_of,
 )
@@ -196,7 +196,7 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
     best, best_key = None, None
     for place in known_places_of(entity, CLASS_BUILDING):
         region = containing_region(state, place.position)
-        if region is None or not _is_settlement(region, settings) or not LeashService.way_in_range(entity, place.position):
+        if region is None or not is_settlement(region, settings) or not LeashService.way_in_range(entity, place.position):
             continue   # a homed body keeps to its range (D57; designer ruling Q2): a place outside it is no rule-0 target
         dist = abs(place.position[0] - here[0]) + abs(place.position[1] - here[1])
         if dist < 1.0 or is_swept(entity.cognition.memory.spatial, cell_of(place.position, settings.search_cell_tiles), int(state.tick), settings.search_cell_forget_ticks):

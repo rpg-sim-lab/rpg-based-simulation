@@ -1,24 +1,32 @@
 from __future__ import annotations
+
 from typing import Optional, Tuple
-from src.core.calendar import is_night
-from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess, OpeningStepKind
+
+from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import SEARCHED_OUT, opening_steps
-from src.engine.known_places import CLASS_NODE, known_place, known_place_of
-from src.core.items import food_hunger_recovery
-from src.engine.appraisal import can_eat_item
-from src.engine.service_admission import admits, admits_at
+from src.ai.goals.present_threat import acting_threat_to, present_threat_to
 from src.ai.goals.ways import inn_in_reach
-from src.engine.need_pull import hunger_pull, retreat_pull, sleep_pull, step_travel_tiles
+from src.content_semantics.faction import are_entities_hostile
+from src.content_semantics.relation import RelationContext
+from src.core.calendar import is_night
+from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
+from src.core.items import food_hunger_recovery
+from src.core.state import AuthoritativeState, EntityState
+from src.core.strategic import GoalKind, ObjectiveKind, has_project_capacity
+from src.engine.appraisal import can_eat_item
+from src.engine.biological_needs import need_rates
+from src.engine.known_places import CLASS_NODE, known_place, known_place_of
+from src.engine.need_pull import (
+    hunger_pull,
+    retreat_pull,
+    sleep_pull,
+    step_travel_tiles,
+)
+from src.engine.service_admission import admits, admits_at
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVING_LINE
 from src.engine.way_in_range import way_in_range
-from src.ai.goals.present_threat import acting_threat_to, present_threat_to
-from src.content_semantics.faction import are_entities_hostile
-from src.content_semantics.relation import RelationContext
-from src.core.state import EntityState, AuthoritativeState
-from src.core.strategic import GoalKind, ObjectiveKind, has_project_capacity
-from src.engine.biological_needs import need_rates
-from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
+
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
     """The score of the harvest project the subject already holds (a continuation: still worth it by its OWN record of the node), or None when there is no such project or the node is no longer worth it."""
@@ -27,17 +35,17 @@ def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
     if curr_proj_id:
         proj = entity.strategic.projects.get(curr_proj_id)
         if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
-            try:
-                nid = int(proj.active_objective_id.split("_")[-1])
-                # M1 item 4 S2a (designer: scorers.py:35 continuation): "still worth it" is the subject's own record of the node, never the world's live charges and cooldown. The node's id and position are kept
-                # (nodes do not move); `seen_state.open` (harvestable when last seen; the writer refreshes it on perception and on arrival) is the test. A node the subject no longer knows ends the continuation.
-                known_node = known_place(entity, f"node:{nid}")
-                if known_node is not None and known_node.seen_state.open:
-                    px, py = entity.navigation.position
-                    dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
-                    return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
-            except Exception:
-                pass
+            tail = proj.active_objective_id.split("_")[-1]
+            if not tail.isdigit():   # an objective id that carries no node id is no harvest continuation (no exception swallowed)
+                return None
+            nid = int(tail)
+            # M1 item 4 S2a (designer: scorers.py:35 continuation): "still worth it" is the subject's own record of the node, never the world's live charges and cooldown. The node's id and position are kept
+            # (nodes do not move); `seen_state.open` (harvestable when last seen; the writer refreshes it on perception and on arrival) is the test. A node the subject no longer knows ends the continuation.
+            known_node = known_place(entity, f"node:{nid}")
+            if known_node is not None and known_node.seen_state.open:
+                px, py = entity.navigation.position
+                dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
+                return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
     return None
 
 
@@ -230,8 +238,8 @@ class CombatEngageScorer(GoalScorer):
 
 class CombatRetreatScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        from src.engine.domain_logic import SimulationDomainLogic
         from src.engine.cognition import AppraisalSystem
+        from src.engine.domain_logic import SimulationDomainLogic
         from src.engine.perceived_neighbours import perceived_neighbours
 
         neighbors = perceived_neighbours(entity, state, 10.0)

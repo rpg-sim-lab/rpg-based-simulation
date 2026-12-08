@@ -25,8 +25,17 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from src.content.home_range import keeps_a_home
 from src.content.perception_settings import PerceptionSettings, perception_settings
 from src.core.calendar import is_night
-from src.core.cognition import (CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, PLACE_ID_PREFIX, KnownPlace, PlaceSign, SpatialMemory,  # noqa: F401  (the readers moved to src.core.cognition; re-exported here)
-                                known_place, known_places_of)
+from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.cognition; re-exported here)
+    CLASS_BUILDING,
+    CLASS_CARCASS,
+    CLASS_NODE,
+    PLACE_ID_PREFIX,
+    KnownPlace,
+    PlaceSign,
+    SpatialMemory,
+    known_place,
+    known_places_of,
+)
 from src.core.cognition_write import read_through_cognition
 from src.core.items import food_class
 from src.core.species import species_of
@@ -289,7 +298,7 @@ class UndeclaredRegionTypeError(ValueError):
 def check_region_types(regions: Any, settings: Optional[PerceptionSettings] = None) -> None:
     """Fail loudly, naming the region and its type, when a compiled world holds a region type the settlement table does not declare. Called by ``WorldCompiler.compile`` (not by WorldSpec
     validation: the world-budget guardrail test builds specs with type ``forest`` and never compiles them). A hand-built state never goes through this: at runtime an undeclared type is simply not a
-    settlement (``_is_settlement``); a region kind the table does not declare (for example MOUNTAIN) is the case in point."""
+    settlement (``is_settlement``); a region kind the table does not declare (for example MOUNTAIN) is the case in point."""
     declared = (settings or perception_settings()).settlement_region_types
     for rid in sorted(regions):
         kind = str(regions[rid].kind).upper()
@@ -298,7 +307,7 @@ def check_region_types(regions: Any, settings: Optional[PerceptionSettings] = No
                 f"region {rid!r} has type {kind!r}, which settlement_region_types in data/content/perception/perception_settings.yaml does not declare (declared: {sorted(declared)}); declare it true or false")
 
 
-def _is_settlement(region: Any, settings: PerceptionSettings) -> bool:
+def is_settlement(region: Any, settings: PerceptionSettings) -> bool:
     """True when the region's type is declared a settlement; an undeclared type (a hand-built state) is not one: no raise at runtime (the compile check is the loud place)."""
     return bool(settings.settlement_region_types.get(str(region.kind).upper(), False))
 
@@ -308,7 +317,7 @@ def _person_places(state: Any, entity: Any, settings: PerceptionSettings, tick: 
     if not keeps_coin(entity):
         return []
     region = SpatialQueryService.get_region_at(state, entity.navigation.position)
-    if region is None or not _is_settlement(region, settings):
+    if region is None or not is_settlement(region, settings):
         return []
     found: List[KnownPlace] = []
     for bid in sorted(state.buildings):
@@ -455,7 +464,7 @@ def _settlement_place(state: Any, place: KnownPlace, settings: PerceptionSetting
     """True when ``place`` stands in a settlement-type region (the places S1's ``settlement_region_types`` declares)."""
     from src.engine.tactical_destinations import containing_region  # noqa: PLC0415  # lazy on purpose: kept as it was; a module-level import was not checked against the engine import cycles
     region = containing_region(state, place.position)
-    return region is not None and _is_settlement(region, settings)
+    return region is not None and is_settlement(region, settings)
 
 
 def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionSettings, tick: int) -> Any:
