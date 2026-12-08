@@ -109,10 +109,9 @@ class AdventureGoalScorer(GoalScorer):
         from src.systems.strategic_systems.intelligence import _GOAL_UTILITY_SCORE_MAX
         from src.domains.adventure.generator import AdventureRouteGenerator
         from src.domains.adventure.service import AdventureDecisionService
-        from src.engine.known_places import known_nodes_view
+        from src.engine.known_places import known_nodes_view  # noqa: PLC0415  # lazy like its neighbours: a module-level import was not checked against the goals/engine import cycle
         from src.world.providers.resources import ResourceOpportunityProvider
         from src.world.providers.services import ServiceOpportunityProvider
-
         # Replicates the deleted AdventureDecisionPhase.apply()'s opportunities -> generate ->
         # decide sequence exactly, for this single entity (generator.py, service.py unchanged).
         # This IS the live, sole adventure-decision path today (TCK-20260811-DELETE-ADVENTURE-
