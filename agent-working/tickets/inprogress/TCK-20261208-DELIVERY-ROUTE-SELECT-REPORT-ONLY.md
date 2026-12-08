@@ -134,11 +134,14 @@ Revert the PR. The Route line and the close-check route line disappear; nothing 
 - Known gap: the mechanisms `implemented_by` trigger is switched off in v1 (info only), so v1 matches the owner-approved shares (#1045 7506585716).
 - Known gap: the close check runs the PR's own route_select code.
 - Known gap: a test that builds a module path from parts is not found by the grep patterns.
-- Known gap: the test-weakening trigger is switched off in v1 (`switches.r3_test_weakening`, info only; lead ruling 2026-12-08), because the approved replay did not have it.
+- Known gap: the test-weakening trigger is switched off in v1 (`switches.r3_test_weakening`, info only; lead ruling #1045 7510371112), because the approved replay did not have it.
 - This replaces Scope item 3's mechanisms and test-weakening entries under R3 until the owner decides on the measured shares.
 
 ## Test Summary
-Result: not final; AC6 v5 (weakening switch and M7 fix) is pending. The figures below are from ca4be3f84, when test weakening still escalated.
+Result: not final; AC6 v5 at a9a193470 had one failing test (test_delivery_pr_render T7, 137 of 138 passed), every other step and all mutants M1-M13 passed.
+- AC6 v5 (S9 #1045 7510414835, amended 7516340183, 2026-12-08T13:24Z): registry in sync; ticket frontmatter and fields OK; 10 test files, 9 passed (route_select 72, post_close_check 95); mypy 0 new errors; health OK (3 new, 2 worse, report-only); packages 0; import contracts 17 kept; M0 72 passed, M1-M13 killed.
+- The T7 failure is the long-temp-path one filed as TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH: the output path was cut from the body line; the v5 basetemp is 3 characters longer than the v4 one, where the file passed 138. Not rerun yet.
+The bullets below are the earlier run at ca4be3f84, when test weakening still escalated.
 - AC6 (S9 #1045 7506762886, 2026-12-08T05:18Z): 10 test files passed (pr_render 138, route_select 69, post_close_check 95, and 7 others); registry in sync; packages 0 problems; import contracts 17 kept. `mypy_gate` returned 0 with an empty output, so it did not meet the pass rule.
 - Mutants M0-M12: all killed except M7 (bare-stem pattern), which SURVIVED: the grep first narrows candidates by module, path and from-package strings, so the AC3 test's bare-word file was never searched. Fixed by putting the bare word in a candidate file. The mutant script's `new=` count undercounts parametrized ids with spaces; KILLED is unaffected.
 - Code health: OK; 3 new and 2 worse, all jscpd report-only, all in src/ files this branch does not touch.
