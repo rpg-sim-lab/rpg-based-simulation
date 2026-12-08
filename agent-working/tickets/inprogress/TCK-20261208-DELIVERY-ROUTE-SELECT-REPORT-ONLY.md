@@ -129,7 +129,7 @@ A data-driven script computes the route from the pushed diff (variant B triggers
 Revert the PR. The Route line and the close-check route line disappear; nothing else reads them in v1.
 
 ## Implementation Notes
-- AC2 difference, explained: the router gives R0 16.5 / R1 53.6 / R2 12.9 / R3 17.0 on the 923 rows (replay B: 17.0 / 52.3 / 11.9 / 18.7). The replay counted docs files named *migration* as R3 (16 PRs), and top-level `*.md` as R0 (5 PRs; this ticket's R0 list leaves them out). R3 among the 245 src PRs is 134 (55%).
+- AC2 difference, explained: the router gives R0 16.5 / R1 53.6 / R2 12.9 / R3 17.0 on the 923 rows (replay B: 17.0 / 52.3 / 11.9 / 18.7). The replay counted docs files named *migration* as R3 (16 PRs: 9 now R2, 7 R1), and top-level `*.md` as R0 (5 README.md PRs, R0 -> R1; this ticket's R0 list leaves them out). R3 among the 245 src PRs is 134 (55%, against the replay's 56%).
 - Known gap: `path::symbol` parity citations do not change the route in v1 (info only).
 - Known gap: the mechanisms `implemented_by` trigger is switched off in v1 (info only), so v1 matches the owner-approved shares (#1045 7506585716).
 - Known gap: the close check runs the PR's own route_select code.
