@@ -816,10 +816,11 @@ def _with_route(text: str, route_line: Optional[str]) -> str:
     return f"{text}\n\n{route_line}" if route_line else text
 
 
-def delivery_route_line(run_command: Callable = default_run_command, base_ref: str = "origin/main") -> str:
+def delivery_route_line(run_command: Callable = default_run_command, base_ref: str = "origin/main",
+                        root: Path = Path(_REPO_ROOT_STR)) -> str:
     """The report-only `Route:` line of this branch; a failure is stated on the line, never raised."""
     try:
-        result = route_select.compute(Path("."), base_ref, "HEAD", run_command, with_details=False)
+        result = route_select.compute(root, base_ref, "HEAD", route_select.Options(run_command, with_details=False))
         return route_select.route_line(result)
     except Exception as exc:  # noqa: BLE001 - a report line must never stop a render
         return f"Route: unknown ({type(exc).__name__})"

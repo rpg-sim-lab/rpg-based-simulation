@@ -49,6 +49,15 @@ _DEF_NODES = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 Spans = list  # of (first_line, last_line)
 
 
+@dataclass(frozen=True)
+class Options:
+    """How a computation reads and what it adds; the defaults are the CLI's."""
+
+    run_command: Callable = default_run_command
+    config: Optional[dict] = None  # None: the shipped data file
+    with_details: bool = True  # False: skip the checks and the test grep (the one-line hooks do not print them)
+
+
 class RouteError(RuntimeError):
     """The diff itself could not be read, so no route can be computed."""
 
@@ -591,13 +600,10 @@ def quick_fix_checks(repo: Repo, changes: list, route: str) -> dict:
 
 
 def compute(root: Path = _REPO_ROOT, base: Optional[str] = None, head: str = "HEAD",
-            run_command: Callable = default_run_command, config: Optional[dict] = None,
-            with_details: bool = True) -> RouteResult:
-    """The route of `base...head`. Raises RouteError when the diff itself cannot be read.
-
-    `with_details=False` skips the checks and the test grep (the one-line hooks do not print them)."""
-    config = config or load_config()
-    repo = Repo(root, base, head, run_command)
+            options: Options = Options()) -> RouteResult:
+    """The route of `base...head`. Raises RouteError when the diff itself cannot be read."""
+    config = options.config or load_config()
+    repo = Repo(root, base, head, options.run_command)
     changes = repo.changes()
     paths = [c.path for c in changes]
     reasons = path_and_size_reasons(paths, sum(c.lines for c in changes if c.path.startswith("src/")), config)
@@ -613,7 +619,7 @@ def compute(root: Path = _REPO_ROOT, base: Optional[str] = None, head: str = "HE
             unknown.append(f"{name}: {type(exc).__name__}: {exc}")
     route = heaviest(reasons)
     result = RouteResult(route, reasons, unknown, selector=config["routes"][route]["selector"])
-    if with_details:
+    if options.with_details:
         try:
             result.checks = quick_fix_checks(repo, changes, route)
             result.grep = grep_report(repo, changes)

@@ -68,9 +68,9 @@ def repo(tmp_path):
     return root
 
 
-def _route(repo: Path, files: dict, **kwargs) -> route_select.RouteResult:
+def _route(repo: Path, files: dict, config: dict | None = None) -> route_select.RouteResult:
     _commit(repo, files, "change")
-    return route_select.compute(repo, "main", "HEAD", **kwargs)
+    return route_select.compute(repo, "main", "HEAD", route_select.Options(config=config))
 
 
 def _triggers(result, level=None) -> set:
@@ -302,10 +302,22 @@ def test_a_data_file_missing_a_key_raises(tmp_path):
 # --------------------------------------------------------------------------- AC5: the two hooks
 
 
-def test_pr_render_route_line(repo, monkeypatch):
+def test_pr_render_route_line(repo):
     _commit(repo, {"data/a.yaml": "a: 1\n"}, "change")
-    monkeypatch.chdir(repo)
-    assert pr_render.delivery_route_line(base_ref="main") == "Route: R3 (script: path data/a.yaml; non-doc change data/a.yaml)"
+    line = pr_render.delivery_route_line(base_ref="main", root=repo)
+    assert line == "Route: R3 (script: path data/a.yaml; non-doc change data/a.yaml)"
+
+
+def test_pr_render_route_line_reads_the_tools_own_repo_from_any_cwd(tmp_path, monkeypatch):
+    seen = []
+
+    def recording(cmd, timeout=30):
+        seen.append(cmd)
+        raise AssertionError("stop at the first git call")
+
+    monkeypatch.chdir(tmp_path)
+    pr_render.delivery_route_line(recording)
+    assert seen[0][:3] == ["git", "-C", str(Path(pr_render.__file__).resolve().parents[2])]
 
 
 def test_pr_render_route_line_never_raises():

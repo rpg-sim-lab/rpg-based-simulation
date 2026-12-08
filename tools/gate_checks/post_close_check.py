@@ -811,7 +811,7 @@ def route_report_line(ctx: Context) -> Line:
     if not (ctx.base_sha and ctx.head_sha):
         return Line("PR", "route", "unknown (merge base not readable)")
     try:
-        result = route_select.compute(ctx.root, ctx.base_sha, ctx.head_sha, with_details=False)
+        result = route_select.compute(ctx.root, ctx.base_sha, ctx.head_sha, route_select.Options(with_details=False))
     except Exception as exc:  # noqa: BLE001 -- a report line must never fail the check
         return Line("PR", "route", f"unknown (read failed: {type(exc).__name__})", _safe(exc))
     return Line("PR", "route", "info", _safe(route_select.route_line(result), 200))
