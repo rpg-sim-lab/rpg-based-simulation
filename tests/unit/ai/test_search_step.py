@@ -53,14 +53,14 @@ def test_search_is_the_last_step_and_a_body_that_knows_no_way_walks_to_the_neare
     state = _state(wolf)
     assert opening_steps(wolf, state)[-1].kind is OpeningStepKind.SEARCH
     step = _search(wolf, state)
-    assert step.available and step.target_pos == (55.0, 55.0)   # the body stands in cell (5, 5); its centre tile is the nearest unswept target (ties by (cy, cx) put it first)
+    assert step.available and step.target_pos == (52.0, 52.0)   # the body stands in cell (6, 6) (tiles 48..55); its centre tile is the nearest unswept target (ties by (cy, cx) put it first)
 
 
 def test_the_target_is_a_pure_function_of_the_inputs_and_moves_on_once_the_cell_is_swept():
     wolf = _wolf(pos=(52.0, 52.0))
     a, again = _search(wolf, _state(wolf)), _search(wolf, _state(wolf))
     assert a.target_pos == again.target_pos
-    swept = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells={(5, 5): 490}))))
+    swept = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells={(6, 6): 490}))))
     b = _search(swept, _state(swept))
     assert b.available and b.target_pos != a.target_pos
     expired = _search(swept, _state(swept, tick=490 + perception_settings().search_cell_forget_ticks))
@@ -71,7 +71,7 @@ def test_a_body_that_has_swept_its_whole_region_is_searched_out_with_the_typed_r
     from src.ai.goals.opening_steps import SEARCHED_OUT
 
     wolf = _wolf(pos=(52.0, 52.0))
-    every = {(cx, cy): 490 for cx in range(0, 11) for cy in range(0, 11)}
+    every = {(cx, cy): 490 for cx in range(0, 13) for cy in range(0, 13)}
     wolf = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells=every))))
     step = _search(wolf, _state(wolf))
     assert not step.available and step.reason == SEARCHED_OUT

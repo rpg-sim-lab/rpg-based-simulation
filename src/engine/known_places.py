@@ -159,7 +159,7 @@ def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSetti
 
 def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int], gate: Any) -> str:
     """Why a food node inside a cell the subject marked is not in its known places: ``no_sense`` (the kind's senses do not take the node's signals even point-blank), ``night``, ``partial`` (the cell
-    was marked at a snap far from its centre) or ``unexplained`` (a defect: the mark claimed a cell the body did not perceive)."""
+    was marked at a snap far from its centre) or ``unexplained`` (a defect: the mark claimed a cell the body did not perceive). ``night`` reads the state AT CALL TIME (the mark tick plus one perception cadence), not the mark tick itself: at a cadence of 5 ticks the two differ only across a dusk or dawn boundary."""
     try:
         close = bool(gate.can_perceive(subject, _signals(settings, CLASS_NODE), {"distance": 0.0, "reach": 0.0, "night": False}).perceived)
     except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); counted as a missing sense, never swallowed silently

@@ -59,8 +59,8 @@ def _marks(state, e, places=()):
 
 
 def test_cells_are_world_anchored_and_the_centre_is_the_middle():
-    assert sc.cell_of((0.0, 0.0), SIDE) == (0, 0) and sc.cell_of((9.9, 10.0), SIDE) == (0, 1) and sc.cell_of((-0.5, 25.0), SIDE) == (-1, 2)
-    assert sc.cell_centre((2, 3), SIDE) == (25.0, 35.0)
+    assert sc.cell_of((0.0, 0.0), SIDE) == (0, 0) and sc.cell_of((7.9, 8.0), SIDE) == (0, 1) and sc.cell_of((-0.5, 25.0), SIDE) == (-1, 3)
+    assert sc.cell_centre((2, 3), SIDE) == (20.0, 28.0)
 
 
 def test_adjacency_needs_an_edge_of_positive_length_an_overlap_counts_and_a_corner_does_not():
@@ -74,11 +74,11 @@ def test_adjacency_needs_an_edge_of_positive_length_an_overlap_counts_and_a_corn
 
 def test_the_target_snaps_off_a_blocked_centre_and_a_cell_with_no_standable_tile_has_none():
     state = _state()
-    assert sc.snapped_target(state, (5, 5), SIDE) == (55, 55)
-    state.blocked_tiles.add((55, 55))
-    assert sc.snapped_target(state, (5, 5), SIDE) == (55, 54)   # the nearest standable tiles are one step away; ties go to the smaller (y, x)
-    for y in range(50, 60):
-        for x in range(50, 60):
+    assert sc.snapped_target(state, (5, 5), SIDE) == (44, 44)
+    state.blocked_tiles.add((44, 44))
+    assert sc.snapped_target(state, (5, 5), SIDE) == (44, 43)   # the nearest standable tiles are one step away; ties go to the smaller (y, x)
+    for y in range(40, 48):
+        for x in range(40, 48):
             state.blocked_tiles.add((x, y))
     assert sc.snapped_target(state, (5, 5), SIDE) is None
     assert sc.snapped_target(_state(), (30, 30), SIDE) is None   # outside every region: no standable tile
@@ -98,31 +98,31 @@ def test_marks_expire_at_the_forget_window_and_are_bounded_oldest_first_ties_by_
 
 def test_a_wanderer_marks_nothing_by_position_and_a_hunger_body_marks_the_cell_it_stands_in():
     state = _state()
-    assert _marks(state, _body((55.0, 55.0), hunting=False)) == {}
-    assert _marks(state, _body((55.0, 55.0))) == {(5, 5): 500}
-    assert _marks(state, _body((58.0, 55.0))) == {(5, 5): 500} and _marks(state, _body((58.1, 55.0))) == {}   # within search_mark_tiles (3) of the centre, not beyond
-    assert _marks(state, _body((55.0, 55.0), swept={(5, 5): 499})) == {}   # already swept: no new mark
+    assert _marks(state, _body((52.0, 52.0), hunting=False)) == {}                      # cell (6,6): tiles 48..55, centre (52, 52)
+    assert _marks(state, _body((52.0, 52.0))) == {(6, 6): 500}
+    assert _marks(state, _body((54.0, 52.0))) == {(6, 6): 500} and _marks(state, _body((54.1, 52.0))) == {}   # within search_mark_tiles (2) of the centre, not beyond
+    assert _marks(state, _body((52.0, 52.0), swept={(6, 6): 499})) == {}   # already swept: no new mark
 
 
 def test_arrival_marks_the_town_centre_cell_and_a_known_settlement_place_cell_outside_the_mark_radius():
     state = _state()
-    assert sc.cell_of((25, 25), SIDE) == (2, 2)
-    at_centre = _body((20.0, 20.0))   # the centre cell's middle is (25, 25); 10 tiles away: only the arrival rule can mark it, and only within RETREAT_ARRIVAL_RADIUS
+    assert sc.cell_of((25, 25), SIDE) == (3, 3)
+    at_centre = _body((14.0, 14.0))   # 11 tiles from the town centre (25, 25) and 4 from the middle of its own cell (12, 12): neither the arrival rule nor the proximity rule marks it
     assert _marks(state, at_centre) == {}
     near = _body((25.0, 26.0))
-    assert (2, 2) in _marks(state, near)
-    place = _body((50.0, 50.0))
-    assert _marks(state, place, places=[(50.0, 51.0)]).get((5, 5)) == 500
+    assert (3, 3) in _marks(state, near)
+    place = _body((50.0, 50.0))   # 4 tiles from the middle (52, 52) of cell (6,6): only the arrival at the settlement place marks it
+    assert _marks(state, place, places=[(50.0, 51.0)]).get((6, 6)) == 500
 
 
 def test_a_give_up_marks_the_cell_of_its_target_whatever_its_status_and_never_twice():
     state = _state(tick=600)
     rec = _exp((83, 12), 598, status=NavExperienceStatus.REVIEWED)
-    assert _marks(state, _body((50.0, 50.0), hunting=False, records=[rec])) == {(8, 1): 598}   # a wanderer with no project still marks a need give-up; REVIEWED does not matter
-    done = _body((50.0, 50.0), hunting=False, records=[rec], swept={(8, 1): 598})
+    assert _marks(state, _body((50.0, 50.0), hunting=False, records=[rec])) == {(10, 1): 598}   # a wanderer with no project still marks a need give-up; REVIEWED does not matter
+    done = _body((50.0, 50.0), hunting=False, records=[rec], swept={(10, 1): 598})
     assert _marks(state, done) == {}   # idempotent: the same record read twice writes nothing the second time
     newer = _exp((83, 12), 599)
-    assert _marks(state, replace(done, cognition=replace(done.cognition, memory=replace(done.cognition.memory, navigation=NavigationExperienceMemory(records=(newer,)))))) == {(8, 1): 599}
+    assert _marks(state, replace(done, cognition=replace(done.cognition, memory=replace(done.cognition.memory, navigation=NavigationExperienceMemory(records=(newer,)))))) == {(10, 1): 599}
 
 
 def test_a_give_up_is_gated_on_the_records_need_purpose_its_cause_its_evidence_and_the_forget_window():
@@ -137,7 +137,7 @@ def test_the_phase_writes_the_mark_a_give_up_whose_project_ended_still_marks_and
     gone = _body((50.0, 50.0), hunting=False, records=[rec])   # the project ended in the pass that filed the record
     state = _state([gone], tick=600)
     out = KnownPlacesPhase.apply(state, StateUpdate())
-    assert out.entity_updates[1].cognition_bundle_set.memory.spatial.swept_cells == {(8, 1): 598}
+    assert out.entity_updates[1].cognition_bundle_set.memory.spatial.swept_cells == {(10, 1): 598}
     marked = dataclasses.replace(gone, cognition=out.entity_updates[1].cognition_bundle_set)
     assert 1 not in KnownPlacesPhase.apply(_state([marked], tick=601), StateUpdate()).entity_updates
 
@@ -146,7 +146,7 @@ def test_a_give_up_survives_the_experience_cap_and_the_record_at_cap_still_marks
     cap = 8
     records = [_exp((10 * i + 3, 3), 590 + i) for i in range(cap)]
     marks = _marks(_state(tick=600), _body((50.0, 50.0), hunting=False, records=records))
-    assert len(marks) == cap and marks[(cap - 1, 0)] == 590 + cap - 1
+    assert len(marks) == cap and marks[(73 // SIDE, 0)] == 590 + cap - 1
 
 
 def test_a_body_with_no_marks_keeps_its_digest_and_a_marked_one_lists_cells_in_order():
@@ -208,7 +208,7 @@ def test_a_homed_body_in_a_gap_strip_with_its_range_swept_and_hunger_pressing_wi
     home = (70.0, 20.0)
     body = _body(home)
     body = replace(body, navigation=replace(body.navigation, home_position=home, leash_radius=6.0), biological=replace(body.biological, hunger=57.0))
-    box = {(cx, cy): 999 for cx in range(6, 8) for cy in range(1, 3)}   # every cell over the leash box (64..76, 14..26)
+    box = {(cx, cy): 999 for cx in range(8, 10) for cy in range(1, 4)}   # every cell over the leash box (64..76, 14..26)
     body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=replace(body.cognition.memory.spatial, swept_cells=box))))
     target, out = sc.next_search_target(state, body, S)
     assert out is False and 90 <= target[0] <= 130 and 0 <= target[1] <= 40   # a ring cell inside the nearest region b, not SEARCHED_OUT
@@ -219,31 +219,31 @@ def test_a_homed_body_in_a_gap_strip_with_its_range_swept_and_hunger_pressing_wi
 # ---- honest mark (designer ruling, .claude/handover/drafts/rpg-designer-s2a-honest-mark-ruling.md, sha c8261970) ----
 
 def test_a_cell_straddling_a_tier_edge_belongs_to_the_tier_that_holds_its_centre_and_its_snap_stays_in_the_cell():
-    a, b = _region("a", (0, 0, 44, 40)), _region("b", (40, 0, 90, 40))   # cell (4,1) spans x 40..49: its centre (45,15) is in b only
+    a, b = _region("a", (0, 0, 41, 40)), _region("b", (40, 0, 90, 40))   # cell (5,2) spans x 40..47, y 16..23: its centre (44,20) is in b only
     state = _state(regions={"a": a, "b": b})
     body = _body((20.0, 20.0))
     tiers = sc._area_tiers(state, body, S)
-    assert (4, 1) not in tiers[0][0] and (3, 1) in tiers[0][0]   # tier 0 (region a): the straddling cell is not a candidate there
-    assert (4, 1) in tiers[1][0]                                  # tier 1 (a plus b): it is, because its centre is in b
-    target = sc.snapped_target(state, (4, 1), SIDE, tiers[1][1])
-    assert sc.cell_of(target, SIDE) == (4, 1) and abs(target[0] - 45.0) + abs(target[1] - 15.0) <= S.search_mark_tiles   # the snap is inside the cell and near its centre
-    assert sc.cell_target(state, body, S, (4, 1)) == target
+    assert (5, 2) not in tiers[0][0] and (4, 2) in tiers[0][0]   # tier 0 (region a): the straddling cell is not a candidate there
+    assert (5, 2) in tiers[1][0]                                  # tier 1 (a plus b): it is, because its centre is in b
+    target = sc.snapped_target(state, (5, 2), SIDE, tiers[1][1])
+    assert sc.cell_of(target, SIDE) == (5, 2) and abs(target[0] - 44.0) + abs(target[1] - 20.0) <= S.search_mark_tiles   # the snap is inside the cell and near its centre
+    assert sc.cell_target(state, body, S, (5, 2)) == target
 
 
 def test_a_proximity_mark_is_written_only_on_a_tick_the_body_perceived_places():
     state = _state()
-    body = _body((35.0, 35.0))   # on the centre of cell (3,3), away from the town centre, on a hunger project
+    body = _body((36.0, 36.0))   # on the centre of cell (4,4), away from the town centre, on a hunger project
     sp = body.cognition.memory.spatial
     recs = body.cognition.memory.navigation.records
     assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=False) == {}                    # passing through between perception ticks marks nothing
-    assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=True) == {(3, 3): state.tick}   # the perception tick marks the cell it stands in
+    assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=True) == {(4, 4): state.tick}   # the perception tick marks the cell it stands in
 
 
 def test_a_give_up_and_an_arrival_still_mark_on_a_tick_with_no_perception():
     state = _state()
     body = _body((25.0, 25.0), records=(_exp((55, 55), 499),))
     sp, recs = body.cognition.memory.spatial, body.cognition.memory.navigation.records
-    assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=False) == {(5, 5): 499, (2, 2): state.tick}   # the give-up (its target's cell) and the town-centre arrival; no proximity mark
+    assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=False) == {(6, 6): 499, (3, 3): state.tick}   # the give-up (its target's cell) and the town-centre arrival; no proximity mark
 
 
 def test_a_cell_whose_snap_lies_beyond_the_mark_distance_of_its_centre_is_partial():
