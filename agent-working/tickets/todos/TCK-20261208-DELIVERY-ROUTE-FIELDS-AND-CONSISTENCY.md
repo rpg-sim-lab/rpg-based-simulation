@@ -1,0 +1,103 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
+phase: open
+date: 2026-12-08
+tags: [delivery, process-improvement]
+---
+
+# TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
+
+## Title
+Tickets declare their route, estimate and escape source, and the close checks the declared route against the computed one
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Request Summary
+This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452892). It waits for TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY to merge. Design: `/mnt/data2/tmp-u24/delivery_routes/route_design_v2.md` sha256 5dec0661…85d5, §1 and §4. Filed by agent-working-planner-u24 on 2026-12-08.
+
+## Scope
+1. **Ticket body fields**, validated by `tools/ticket_field_values.py`:
+   - `## Route`: R0, R1, R2 or R3.
+   - `## Estimate`: files, a src line band and layers.
+   - `## Escape Of`: optional; `TCK-… / #PR` of the change a defect escaped from.
+
+   Fields are optional on tickets dated before this lands. `## Tier` stays and is checked as derived: R0/R1 → hotfix, R2/R3 → standard.
+2. **`route_consistent`** in `done_checker_static.py`. The declared `## Route` must be ≥ `route_select.py`'s computed route for the ticket's commits. A lighter declaration fails. Report-only or blocking is decided at plan time, with the lead, from v1's data.
+3. **Re-route signal.** The computed route is heavier than declared, or the diff exceeds 2x the estimate's src lines or files. It shows as:
+   - a `route_select --expect` result;
+   - a line in `pre_push_advisory_hook.py` (advisory).
+4. **Staging artifacts become route-dependent** in done_checker: required from R2 up. For R2, plan.md and test_plan.md, with the investigation folded into the plan.
+5. **path_report.py** reads per route (keyed by `## Route` via the closure record's path_reason or a new field), and counts `## Escape Of` per route.
+6. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
+
+## Out of Scope
+- Blocking escalation (v3, an owner call after 2-4 weeks of data).
+- CLAUDE.md and delivery_process.md text (each its own owner ask with exact text).
+
+## Acceptance Criteria
+1. ticket_field_values accepts the three fields with valid values and rejects invalid ones. Tickets dated before the cut-off are not required to carry them.
+2. route_consistent fails a declared route lighter than the computed one and passes an equal or heavier one, with tests.
+3. The re-route advisory fires on a fixture diff over 2x its estimate.
+4. done_checker requires staging artifacts by route, not tier, with tests for R1 (none) and R2 (plan + test_plan).
+5. path_report prints per-route rows and an escape count.
+6. The implement-ticket.js edit text has gone to the lead as an owner ask (comment id recorded) before any workflow change.
+7. Before the S10: the tests/tools files for each changed module, plus the git grep hits, ruff and mypy.
+
+## Related Tickets
+- TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY (blocker)
+- TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
+- TCK-20261006-PATH-AND-PHASE-REPORT-AND-RETRO
+- TCK-20260718-TIER-PRIORITY-CANONICAL-ENUM (ticket_field_values)
+
+## Related Docs
+- docs/guides/delivery_process.md ("Tier Routing")
+- docs/ai/ticket-lifecycle.md
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- tools/ticket_field_values.py
+- tools/gate_checks/done_checker_static.py
+- tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
+- tools/agent-monitoring/path_report.py
+- .claude/workflows/implement-ticket.js (owner ask first)
+
+## Assumptions / Open Questions
+- Whether route_consistent blocks or reports in v2 is decided at plan time from v1's report-only data, with the lead.
+- The cut-off date for required fields is set at plan time.
+- `tools/ticket_field_values.py` routes as unowned (`python -m tools.sessions.route`, 2026-12-08). Before implement, ask lead-planner-u24 who edits it.
+
+## Durable state, lifecycle and clocks
+N/A: delivery tooling only.
+
+## Problem
+Once v1 names a route, nothing yet ties a ticket to a declared route, checks a seat didn't declare lighter, or records which change a defect escaped from. Without that, the routes can't be held or measured.
+
+## Approach
+Add three validated ticket fields, a route_consistent close check, route-dependent staging artifacts and per-route reporting, reusing route_select.py.
+
+## Revert Path
+Revert the PR; the fields become ignored text, and done_checker goes back to tier-based artifacts.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
