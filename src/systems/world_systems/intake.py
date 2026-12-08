@@ -2,7 +2,7 @@ from __future__ import annotations
 from typing import List, Tuple, TYPE_CHECKING
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
-from src.engine.known_places import CLASS_NODE, known_places_of
+from src.core.cognition import CLASS_NODE, known_places_of
 from src.content_semantics.faction import are_entities_allied, are_entities_hostile
 from src.content_semantics.relation import RelationContext
 

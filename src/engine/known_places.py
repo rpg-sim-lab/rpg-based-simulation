@@ -25,7 +25,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 from src.content.home_range import keeps_a_home
 from src.content.perception_settings import PerceptionSettings, perception_settings
 from src.core.calendar import is_night
-from src.core.cognition import KnownPlace, PlaceSign, SpatialMemory
+from src.core.cognition import (CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, PLACE_ID_PREFIX, KnownPlace, PlaceSign, SpatialMemory,  # noqa: F401  (the readers moved to src.core.cognition; re-exported here)
+                                known_place, known_places_of)
 from src.core.cognition_write import read_through_cognition
 from src.core.items import food_class
 from src.core.species import species_of
@@ -40,9 +41,6 @@ from src.engine.spatial_query import SpatialQueryService
 
 logger = logging.getLogger(__name__)
 
-CLASS_BUILDING = "building"
-CLASS_NODE = "resource_node"
-CLASS_CARCASS = "carcass"
 # Import cycles (checked on the module-level import graph): this module imports the engine modules above at module level, and NOTHING imports it at module level except pipeline.py (no cycle: the
 # engine modules do not reach pipeline). births.py and worldbuilding/compiler.py import it INSIDE their functions, each a real cycle:
 #   births:   known_places -> core.updates -> engine.intent.action_intent -> engine.domain.action_router -> engine.work_shift -> engine.work_wake -> engine.perceived_neighbours
@@ -394,16 +392,13 @@ def _usable_building(subject: Any, place: KnownPlace) -> bool:
     return bool(sign.open and sign.food_visible and "EAT" in sign.serves and keeps_coin(subject) and can_use_inn_meal(subject))
 
 
-_PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:", CLASS_CARCASS: "carcass:"}
-
-
 def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[Tuple[float, float]] = None, accept: Optional[Callable[[KnownPlace], bool]] = None, food_only: bool = True) -> Optional[KnownPlace]:
     """The nearest place of ``place_class`` (``CLASS_BUILDING``, ``CLASS_NODE`` or ``CLASS_CARCASS``) the SUBJECT remembers AND can use (M1 item 4 S2a, KNOW-05): the reader every food site moves to. Reads only the subject's own
     ``SpatialMemory.known_places``; the one thing it reads from the world is a node's static ``yields_item`` (its diet test). Usability is a filter here, never a key. Nearest by Manhattan distance
     from ``origin`` (default the subject's position), ties by ``place_id``. ``food_only=False`` is the gatherer's reading (a node of any item, food or not: the caller's ``accept`` carries its own gate, e.g. the diet test on a food yield); depletion is learnable only for food (``food_visible``), so a non-food node is
     checked live on arrival. ``accept`` is the caller's own extra test on a candidate (for example its leash range); a place it refuses is skipped, never the nearest-then-fail. Read-only, no RNG;
     ``None`` when the subject knows no such place."""
-    prefix = _PLACE_ID_PREFIX[place_class]
+    prefix = PLACE_ID_PREFIX[place_class]
     ox, oy = origin if origin is not None else subject.navigation.position
     best: Optional[KnownPlace] = None
     best_key: Optional[Tuple[float, str]] = None
@@ -424,21 +419,6 @@ def known_place_of(state: Any, subject: Any, place_class: str, origin: Optional[
         if best_key is None or key < best_key:
             best, best_key = place, key
     return best
-
-
-def known_place(subject: Any, place_id: str) -> Optional[KnownPlace]:
-    """The place the SUBJECT remembers under ``place_id`` (``building:<id>``, ``node:<id>``, ``carcass:<kind>``), or None: a lookup by id in its own ``SpatialMemory.known_places``, no usability filter and no
-    distance (the caller's own test, e.g. the open sign, applies). One of the two readers that keep the one-reader guard's allow-list closed (designer ruling 12-08, M1 item 4 S2a): a food site that
-    already holds the id (the inn lookup, the harvest continuation) reads through this, never the dict. Read-only, no RNG."""
-    return subject.cognition.memory.spatial.known_places.get(place_id)
-
-
-def known_places_of(subject: Any, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Tuple[KnownPlace, ...]:
-    """Every place of ``place_class`` the SUBJECT remembers that ``accept`` takes (all when None), in the one order ``(len(place_id), place_id)``: the order the intake concern list has always had, defined
-    here once. No usability filter (that is ``known_place_of``'s); the caller's ``accept`` carries its own test (e.g. a node last seen showing food). Read-only, no RNG."""
-    prefix = _PLACE_ID_PREFIX[place_class]
-    places = [p for p in subject.cognition.memory.spatial.known_places.values() if p.place_id.startswith(prefix) and (accept is None or accept(p))]
-    return tuple(sorted(places, key=lambda p: (len(p.place_id), p.place_id)))
 
 
 def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:

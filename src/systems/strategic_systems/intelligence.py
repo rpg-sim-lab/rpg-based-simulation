@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Any, TYPE_CHECKING, cast
 import ast
 import logging
-from src.engine.known_places import known_place
+from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
 
