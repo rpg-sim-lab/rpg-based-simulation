@@ -8037,6 +8037,23 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE.md
+  ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
+  title: The impact report prints the exact local test scope for each delivery route,
+    as a script rule
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/test_architecture/impact_report.py
+  - tools/test_architecture/core_rpg_report.py
+  - tools/gate_checks/ci_workflow_test_coverage.py
+  - .github/workflows/test.yml
+  artifact_files: []
+  tags:
+  - testing
+  - delivery
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
   ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
   title: A new unowned slow red becomes a ticket draft routed to its domain owner,
@@ -8099,23 +8116,6 @@
   tags:
   - testing
   - observability
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE.md
-  ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
-  title: The impact report prints the exact local test scope for each delivery route,
-    as a script rule
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/test_architecture/impact_report.py
-  - tools/test_architecture/core_rpg_report.py
-  - tools/gate_checks/ci_workflow_test_coverage.py
-  - .github/workflows/test.yml
-  artifact_files: []
-  tags:
-  - testing
-  - delivery
 - type: ticket
   path: agent-working/tickets/done/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY.md
   ticket_id: TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY
