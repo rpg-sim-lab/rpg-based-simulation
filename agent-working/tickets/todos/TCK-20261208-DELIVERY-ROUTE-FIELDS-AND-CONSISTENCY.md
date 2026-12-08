@@ -44,9 +44,10 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
 5. **path_report.py** reads per route (keyed by `## Route` via the closure record's path_reason or a new field), and counts `## Escape Of` per route.
 6. **Roster ownership (lead ruling 2026-12-08).** In `registries/session_roles.yaml`, add owns globs to agent-working's entry, then regenerate the role cards:
    - `tools/ticket_field_values.py` and `tools/validate_frontmatter.py`;
-   - the sibling top-level ticket validators `tools/tag_registry.py`, `tools/layer_registry.py` and `tools/working_log_writer.py`.
+   - the sibling top-level ticket validators `tools/tag_registry.py`, `tools/layer_registry.py` and `tools/working_log_writer.py`;
+   - `tools/generate_registry.py`, the same tool family as the REGISTRY loader, cache and merge driver this track owns; the R0 route runs its `--check` (lead ruling 2026-12-08).
 
-   All five route as unowned today (`python -m tools.sessions.route`, executed 2026-12-08). `tools/generate_registry.py` is also unowned; whether it joins the list is settled at plan time with the lead. Review sees the roster diff in this PR.
+   All six route as unowned today (`python -m tools.sessions.route`, executed 2026-12-08). Review sees the roster diff in this PR.
 7. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
 
 ## Out of Scope
@@ -59,7 +60,7 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
 3. The re-route advisory fires on a fixture diff over 2x its estimate.
 4. done_checker requires staging artifacts by route, not tier, with tests for R1 (none) and R2 (plan + test_plan).
 5. path_report prints per-route rows and an escape count.
-6. `python -m tools.sessions.route` names agent-working for each of the five validator paths, and the role-card regeneration and route tests pass.
+6. `python -m tools.sessions.route` names agent-working for each of the six paths, and the role-card regeneration and route tests pass.
 7. The implement-ticket.js edit text has gone to the lead as an owner ask (comment id recorded) before any workflow change.
 8. Before the S10: the tests/tools files for each changed module, plus the git grep hits, ruff and mypy.
 
