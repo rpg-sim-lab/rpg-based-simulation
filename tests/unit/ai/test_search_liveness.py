@@ -122,10 +122,10 @@ def test_an_unhomed_body_crossing_a_three_region_chain_keeps_searching_through_t
 
 def test_a_walled_in_pocket_is_marked_by_the_give_up_and_the_body_moves_on():
     state, _ = _map(1)
-    body = _body((12.0, 12.0))
+    body = _body((14.0, 14.0))   # 4 tiles off the centre (12, 12) of its first cell: outside the mark distance, so only the give-up marks it
     first = sc.next_search_target(state, body, S)[0]
     cell = sc.cell_of(first, S.search_cell_tiles)
-    rec = NavigationExperience(experience_id="nx", anchor=(int(first[0]), int(first[1])), purpose=TargetPurpose("hunger", "walk"), cause=NavCause.OSCILLATION, ring_evidence=(RingEvidence.STATIC,), from_position=(12, 12),
+    rec = NavigationExperience(experience_id="nx", anchor=(int(first[0]), int(first[1])), purpose=TargetPurpose("hunger", "walk"), cause=NavCause.OSCILLATION, ring_evidence=(RingEvidence.STATIC,), from_position=(14, 14),
                                target_tile=(int(first[0]), int(first[1])), need_services=frozenset(), project_id="proj_1", observed_tick=state.tick - 1, cycle=1, next_review_tick=None, status=NavExperienceStatus.ACTIVE,
                                reviewed_tick=None, review_reason=None, project_giveups=1)
     marks = sc.marks_for(state, body, body.cognition.memory.spatial, (rec,), S, (), perceived_now=True)

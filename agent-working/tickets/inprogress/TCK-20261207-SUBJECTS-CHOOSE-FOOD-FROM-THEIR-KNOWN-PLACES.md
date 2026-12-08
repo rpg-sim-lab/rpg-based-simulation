@@ -68,6 +68,8 @@ Written at open; updated as work lands.
 - 2026-12-07 measure additions: the R2 carcass report counts `carcass:unknown` keys per gate world (settles the stale event_shapers.py:1349 comment); the known-inn "building no longer stands" filter is counted per gate world (follow-up if > 0); the GATHER_RESOURCE reach count at adventure_scorer.py:169 (follow-up charge-fraction ticket if > 0). Details: staging plan.md.
 - Designer rulings on gone / depleted / diet (node open = harvestable now, carcass sign, gone removal, usability from the key) and on nearest_inn (subject required, no whole-map selection) are in plan.md.
 
+- **Defect found and fixed in this ticket (honest mark, designer ruling c8261970, lead ask 7526380663):** before commit f02484602 a proximity mark was written on EVERY tick, with no perception condition, so a body passing within the mark distance of a cell between its place-perception ticks marked a cell it never looked at. `marks_for` now takes `perceived_now` (keyword-required) and `KnownPlacesPhase` passes the body's own place-perception tick. With cells 8 and marks 2 (owner #1045 7526201432) and the load check side + mark <= 10, a mark means the body perceived the cell; MISSED_IN_SWEPT_CELL "unexplained" is the hard bar at 0.
+
 ## Test Summary
 Pending.
 
