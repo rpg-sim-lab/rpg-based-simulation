@@ -479,7 +479,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
-    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places)
+    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=due)
     new_spatial = with_marks(new_spatial, marks, tick, settings)
     if new_spatial is base.memory.spatial:
         return None

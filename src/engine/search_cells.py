@@ -130,9 +130,18 @@ def _homed(entity: Any) -> bool:
     return nav.home_position is not None and float(nav.leash_radius or 0.0) > 0
 
 
+def _centred(cells: Set[Cell], allowed: Any, side: int) -> Set[Cell]:
+    """The cells of a tier: only those whose CENTRE the tier's area holds (designer ruling, honest mark: a cell that crosses an edge belongs to the tier that holds its centre; its snap is taken within the cell)."""
+    return {c for c in cells if allowed(cell_centre(c, side))}
+
+
 def _region_tier(state: Any, region: Any, rings: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
     wide = _ring_regions(state, [region], rings, settings.search_ring_gap_tiles)
-    return (_cells_over([_bounds(r) for r in wide], settings.search_cell_tiles), lambda t, w=wide: _in_regions(w, t))
+
+    def in_area(tile: Any) -> bool:
+        return _in_regions(wide, tile)
+
+    return (_centred(_cells_over([_bounds(r) for r in wide], settings.search_cell_tiles), in_area, settings.search_cell_tiles), in_area)
 
 
 def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
@@ -143,7 +152,7 @@ def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[
         return abs(tile[0] - hx) + abs(tile[1] - hy) <= leash
 
     box = (int(math.floor(hx - leash)), int(math.floor(hy - leash)), int(math.ceil(hx + leash)), int(math.ceil(hy + leash)))
-    tiers: List[Tuple[Set[Cell], Any]] = [(_cells_over([box], settings.search_cell_tiles), in_range)]
+    tiers: List[Tuple[Set[Cell], Any]] = [(_centred(_cells_over([box], settings.search_cell_tiles), in_range, settings.search_cell_tiles), in_range)]
     rings = settings.search_region_rings_max
     if entity_hunger_is_pressing(entity) and rings > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out
         home_region = _start_region(state, (hx, hy), (float(nav.position[0]), float(nav.position[1])))
@@ -222,6 +231,13 @@ def _giveup_marks(records: Iterable[NavigationExperience], spatial: SpatialMemor
     return out
 
 
+def is_partial_mark(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> bool:
+    """True when ``cell`` can only be marked at its snap, because the snap lies farther than ``search_mark_tiles`` from the cell's centre (walls): an approximate sweep, counted by the observer as PARTIAL (info)."""
+    snap = cell_target(state, entity, settings, cell)
+    cx, cy = cell_centre(cell, settings.search_cell_tiles)
+    return snap is not None and abs(snap[0] - cx) + abs(snap[1] - cy) > settings.search_mark_tiles
+
+
 def _proximity_mark(state: Any, entity: Any, spatial: SpatialMemory, settings: PerceptionSettings) -> Dict[Cell, int]:
     """The cell the body stands in, marked when it is within ``search_mark_tiles`` of the cell centre or of its snapped target."""
     now, side = int(state.tick), settings.search_cell_tiles
@@ -252,14 +268,15 @@ def _arrival_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: Pe
     return {cell: tick for cell, tick in out.items() if not is_swept(spatial, cell, now, forget)}
 
 
-def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]]) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings and the known settlement places; one caller
+def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], perceived_now: bool = True) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and whether the body perceived this tick; one caller
     """The cells this body marks swept this tick: give-up marks (gated on the RECORD's need purpose), and, for a body on an active hunger project only, the proximity mark (within ``search_mark_tiles`` of
-    the cell centre or of its snapped target) and the arrival marks (the town centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks
-    nothing but give-ups."""
+    the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``; a mark must mean "I perceived this cell") and the arrival marks (the town
+    centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks nothing but give-ups."""
     marks = _giveup_marks(records, spatial, int(state.tick), settings)
     if not hunger_project_active(entity):
         return marks
-    marks.update(_proximity_mark(state, entity, spatial, settings))
+    if perceived_now:
+        marks.update(_proximity_mark(state, entity, spatial, settings))
     marks.update(_arrival_marks(state, entity, spatial, settings, settlement_positions))
     return marks
 

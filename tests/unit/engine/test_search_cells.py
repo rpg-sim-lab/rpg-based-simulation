@@ -213,3 +213,39 @@ def test_a_homed_body_in_a_gap_strip_with_its_range_swept_and_hunger_pressing_wi
     assert out is False and 90 <= target[0] <= 130 and 0 <= target[1] <= 40   # a ring cell inside the nearest region b, not SEARCHED_OUT
     fed = replace(body, biological=replace(body.biological, hunger=10.0))
     assert sc.next_search_target(state, fed, S) == (None, True)   # not pressing: the range is all it searches
+
+
+# ---- honest mark (designer ruling, .claude/handover/drafts/rpg-designer-s2a-honest-mark-ruling.md, sha c8261970) ----
+
+def test_a_cell_straddling_a_tier_edge_belongs_to_the_tier_that_holds_its_centre_and_its_snap_stays_in_the_cell():
+    a, b = _region("a", (0, 0, 44, 40)), _region("b", (40, 0, 90, 40))   # cell (4,1) spans x 40..49: its centre (45,15) is in b only
+    state = _state(regions={"a": a, "b": b})
+    body = _body((20.0, 20.0))
+    tiers = sc._area_tiers(state, body, S)
+    assert (4, 1) not in tiers[0][0] and (3, 1) in tiers[0][0]   # tier 0 (region a): the straddling cell is not a candidate there
+    assert (4, 1) in tiers[1][0]                                  # tier 1 (a plus b): it is, because its centre is in b
+    target = sc.snapped_target(state, (4, 1), SIDE, tiers[1][1])
+    assert sc.cell_of(target, SIDE) == (4, 1) and abs(target[0] - 45.0) + abs(target[1] - 15.0) <= S.search_mark_tiles   # the snap is inside the cell and near its centre
+    assert sc.cell_target(state, body, S, (4, 1)) == target
+
+
+def test_a_proximity_mark_is_written_only_on_a_tick_the_body_perceived_places():
+    state = _state()
+    body = _body((35.0, 35.0))   # on the centre of cell (3,3), away from the town centre, on a hunger project
+    sp = body.cognition.memory.spatial
+    recs = body.cognition.memory.navigation.records
+    assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=False) == {}                    # passing through between perception ticks marks nothing
+    assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=True) == {(3, 3): state.tick}   # the perception tick marks the cell it stands in
+    assert sc.marks_for(state, body, sp, recs, S, ()) == {(3, 3): state.tick}                       # the default is "perceived" (the pure rule's own tests)
+
+
+def test_a_give_up_and_an_arrival_still_mark_on_a_tick_with_no_perception():
+    state = _state()
+    body = _body((25.0, 25.0), records=(_exp((55, 55), 499),))
+    sp, recs = body.cognition.memory.spatial, body.cognition.memory.navigation.records
+    assert sc.marks_for(state, body, sp, recs, S, (), perceived_now=False) == {(5, 5): 499, (2, 2): state.tick}   # the give-up (its target's cell) and the town-centre arrival; no proximity mark
+
+
+def test_a_cell_whose_snap_lies_beyond_the_mark_distance_of_its_centre_is_partial():
+    state = _state(regions={"r": _region("r", (0, 0, 100, 100))})
+    assert sc.is_partial_mark(state, _body((25.0, 25.0)), S, (2, 2)) is False   # open ground: the snap is the centre
