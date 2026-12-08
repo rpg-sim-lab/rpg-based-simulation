@@ -643,7 +643,9 @@ class QuestPatch(ComponentPatch):
                     updated_quest = QuestService.add_progress(project, qu.progress_delta)
                     if qu.status_set is not None:
                         updated_quest = replace(updated_quest, quest_status=qu.status_set)
-                    np[q_id] = updated_quest
+                    np[q_id] = QuestService.close_rewarded(updated_quest)
+                    if np[q_id] is not updated_quest and q_id == new_strat.current_project_id:
+                        new_strat = replace(new_strat, current_project_id=None, current_objective_id=None)
             changes["strategic"] = replace(new_strat, projects=shallow_freeze(np))
 
 

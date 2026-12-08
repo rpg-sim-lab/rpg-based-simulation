@@ -1,6 +1,7 @@
 from __future__ import annotations
 from dataclasses import replace
 from src.core.quests import QuestState, QuestStatus
+from src.core.strategic import ProjectStatus, is_live_project
 
 class QuestService:
     """
@@ -45,3 +46,13 @@ class QuestService:
             quest,
             quest_status=QuestStatus.REWARDED
         )
+
+    @staticmethod
+    def close_rewarded(quest: QuestState) -> QuestState:
+        """A rewarded quest's project record ends COMPLETED, so it no longer holds a live-project slot.
+
+        Only a live record is closed: one already ended (ABANDONED at its owner's death) is left as it was.
+        """
+        if quest.quest_status != QuestStatus.REWARDED or not is_live_project(quest):
+            return quest
+        return replace(quest, status=ProjectStatus.COMPLETED, suspended_since=None)
