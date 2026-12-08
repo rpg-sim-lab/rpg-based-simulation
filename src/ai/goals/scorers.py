@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Tuple
+from typing import Optional, Tuple
 from src.core.calendar import is_night
 from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import SEARCHED_OUT, opening_steps
@@ -20,28 +20,36 @@ from src.core.strategic import GoalKind, ObjectiveKind, has_project_capacity
 from src.engine.biological_needs import need_rates
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 
+def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
+    """The score of the harvest project the subject already holds (a continuation: still worth it by its OWN record of the node), or None when there is no such project or the node is no longer worth it."""
+    from src.core.strategic import ProjectStatus
+    curr_proj_id = entity.strategic.current_project_id
+    if curr_proj_id:
+        proj = entity.strategic.projects.get(curr_proj_id)
+        if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
+            try:
+                nid = int(proj.active_objective_id.split("_")[-1])
+                # M1 item 4 S2a (designer: scorers.py:35 continuation): "still worth it" is the subject's own record of the node, never the world's live charges and cooldown. The node's id and position are kept
+                # (nodes do not move); `seen_state.open` (harvestable when last seen; the writer refreshes it on perception and on arrival) is the test. A node the subject no longer knows ends the continuation.
+                known_node = known_place(entity, f"node:{nid}")
+                if known_node is not None and known_node.seen_state.open:
+                    px, py = entity.navigation.position
+                    dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
+                    return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
+            except Exception:
+                pass
+    return None
+
+
 class HarvestScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         # Optimized v2: Early exit if entity is at capacity
         if len(entity.inventory.items) >= entity.inventory.max_slots:
             return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)
 
-        from src.core.strategic import ProjectStatus
-        curr_proj_id = entity.strategic.current_project_id
-        if curr_proj_id:
-            proj = entity.strategic.projects.get(curr_proj_id)
-            if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
-                try:
-                    nid = int(proj.active_objective_id.split("_")[-1])
-                    # M1 item 4 S2a (designer: scorers.py:35 continuation): "still worth it" is the subject's own record of the node, never the world's live charges and cooldown. The node's id and position are kept
-                    # (nodes do not move); `seen_state.open` (harvestable when last seen; the writer refreshes it on perception and on arrival) is the test. A node the subject no longer knows ends the continuation.
-                    known_node = known_place(entity, f"node:{nid}")
-                    if known_node is not None and known_node.seen_state.open:
-                        px, py = entity.navigation.position
-                        dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
-                        return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
-                except Exception:
-                    pass
+        held = _held_harvest_score(entity)
+        if held is not None:
+            return held
 
         # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate the diet (decision 44, below).
         known = known_place_of(state, entity, CLASS_NODE, food_only=False)
