@@ -194,3 +194,29 @@ def test_rule_zero_a_known_settlement_place_with_no_food_building_is_the_first_s
     step = _search(wolf, state)
     assert step.available and step.target_pos == (62.0, 61.0)   # before home or the sweep
     assert EatScorer().score(wolf, state).need_access is NeedAccess.NO_KNOWN_WAY
+
+
+# --- scorers.py:35 continuation (S2a): a held harvest project's "still worth it" reads the subject's own record, never the world's live node state ---
+def _harvest_hold(open_flag, known=True):
+    from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+
+    node = ResourceNodeState(id=10, kind="berry_thicket", position=(53.0, 50.0), yields_item="wild_berries", remaining_charges=0, max_charges=8, required_ticks=8)   # live truth: EMPTY
+    obj = ObjectiveState(id="harvesting_10", kind=ObjectiveKind.REACH_LOCATION, target="10", target_position=(53.0, 50.0), status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj_h", kind="harvesting", status=ProjectStatus.ACTIVE, score=50.0, objectives=[obj], active_objective_id=obj.id)
+    e = V2EntityBuilder(2).kind("human").location(50.0, 50.0).build()
+    e = replace(e, strategic=replace(e.strategic, projects={project.id: project}, current_project_id=project.id))
+    if known:
+        e = with_known_places(e, [KnownPlace("node:10", "berry_thicket", (53.0, 50.0), 400, PlaceSign(open=open_flag, food_visible=open_flag))], 8)
+    return e, _state(e, nodes=[node])
+
+
+def test_a_held_harvest_continues_on_the_record_not_on_the_live_node():
+    from src.ai.goals.scorers import HarvestScorer
+
+    e, state = _harvest_hold(open_flag=True)
+    score = HarvestScorer().score(e, state)
+    assert score.target_id == "10" and score.utility == pytest.approx(50.0 / 3.0)   # last seen harvestable: it continues, though the live node is empty (the subject has not seen it empty)
+    e, state = _harvest_hold(open_flag=False)
+    assert HarvestScorer().score(e, state).target_id != "10"   # last seen not harvestable: the continuation ends
+    e, state = _harvest_hold(open_flag=True, known=False)
+    assert HarvestScorer().score(e, state).target_id != "10"   # a node it does not know ends the continuation

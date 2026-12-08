@@ -33,11 +33,13 @@ class HarvestScorer(GoalScorer):
             if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
                 try:
                     nid = int(proj.active_objective_id.split("_")[-1])
-                    node = state.resource_nodes.get(nid)
-                    if node and node.remaining_charges > 0 and node.cooldown_remaining <= 0:
+                    # M1 item 4 S2a (designer: scorers.py:35 continuation): "still worth it" is the subject's own record of the node, never the world's live charges and cooldown. The node's id and position are kept
+                    # (nodes do not move); `seen_state.open` (harvestable when last seen; the writer refreshes it on perception and on arrival) is the test. A node the subject no longer knows ends the continuation.
+                    known_node = entity.cognition.memory.spatial.known_places.get(f"node:{nid}")
+                    if known_node is not None and known_node.seen_state.open:
                         px, py = entity.navigation.position
-                        dist = max(1.0, abs(node.position[0] - px) + abs(node.position[1] - py))
-                        return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=node.position)
+                        dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
+                        return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
                 except Exception:
                     pass
 
