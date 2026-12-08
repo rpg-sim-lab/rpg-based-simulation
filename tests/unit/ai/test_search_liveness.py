@@ -95,9 +95,29 @@ def test_a_homed_body_in_famine_widens_by_one_ring_once_its_range_is_searched_ou
     every = {(cx, cy): 999 for cx in range(-2, 12) for cy in range(-2, 12) if sc.cell_target(state, body, S, (cx, cy)) is not None}
     body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=SpatialMemory(swept_cells=every))))
     assert sc.next_search_target(state, body, S) == (None, True)   # fed: the range is searched out and it holds
-    starving = replace(body, biological=replace(body.biological, hunger=99.0))
+    starving = replace(body, biological=replace(body.biological, hunger=57.0))
     target, out = sc.next_search_target(state, starving, S)
-    assert not out and target is not None
+    assert not out and target is not None   # pressing hunger (57 = 0.6 x 95, the escalation onset): a ring cell
+    peckish = replace(body, biological=replace(body.biological, hunger=56.0))
+    assert sc.next_search_target(state, peckish, S) == (None, True)   # 56 holds
+
+
+def test_an_unhomed_body_crossing_a_three_region_chain_keeps_searching_through_the_moving_window():
+    regions = {k: RegionState(id=k, name=k, bounds=b, kind="WILDERNESS") for k, b in (("a", (0, 0, 30, 30)), ("b", (31, 0, 60, 30)), ("c", (61, 0, 90, 30)))}
+    state = AuthoritativeState(tick=1000, seed=1, world_time=1000, entities={}, regions=regions, town_center=(15, 15))
+    body = _body((15.0, 15.0))
+    seen_regions = set()
+    for _ in range(60):
+        found = sc.next_search_target(state, body, S)
+        assert found is not None
+        target, out = found
+        if out:
+            break
+        body = replace(body, navigation=replace(body.navigation, position=(float(target[0]), float(target[1]))))
+        marks = sc.marks_for(state, body, body.cognition.memory.spatial, (), S, ())
+        body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=sc.with_marks(body.cognition.memory.spatial, marks, state.tick, S))))
+        seen_regions.add("a" if target[0] <= 30 else "b" if target[0] <= 60 else "c")
+    assert seen_regions == {"a", "b", "c"}   # the area follows the region it stands in: the window moves, and the chain is crossed
 
 
 def test_a_walled_in_pocket_is_marked_by_the_give_up_and_the_body_moves_on():

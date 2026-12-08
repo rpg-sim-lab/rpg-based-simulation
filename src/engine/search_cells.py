@@ -5,9 +5,9 @@ known-places phase marks it (``SpatialMemory.swept_cells``: cell -> tick). Every
 by ``KnownPlacesPhase`` only). Kind-neutral: no kind, role or name is read.
 
 * A cell's target is its centre snapped to the nearest standable tile INSIDE the search area (``static_obstruction`` is None); a cell with no such tile counts as swept at read time, with no mark written.
-* The area: a homed body (a leash and a home) searches the cells whose target is inside its range; with the range searched out and hunger at the starving line (owner Q-S1) it widens by
+* The area: a homed body (a leash and a home) searches the cells whose target is inside its range; with the range searched out and pressing hunger (``entity_hunger_is_pressing``, the escalation onset; owner Q-S1) it widens by
   ``search_region_rings_max`` rings of adjacent regions. An unhomed body searches the region that holds it, then widens the same way. Rings are searched in order: ring N+1 only once ring N is swept.
-* Two regions are ADJACENT when their inclusive bounds touch (a gap of at most one tile) along an edge of POSITIVE length (an overlap also counts); a corner contact does not. Candidates sort by region id.
+* Two regions are ADJACENT when their inclusive bounds touch (a gap of at most one tile) along a shared edge of at least one tile (an overlap also counts); a corner contact does not. Candidates sort by region id.
 * A mark older than ``search_cell_forget_ticks`` counts as unswept again.
 """
 from __future__ import annotations
@@ -19,8 +19,8 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from src.content.perception_settings import PerceptionSettings
 from src.core.cognition import SpatialMemory
 from src.core.navigation_experience import NavCause, NavigationExperience, RingEvidence
-from src.core.need_lines import STARVING_LINE
 from src.core.standable_tile import static_obstruction
+from src.engine.need_pull import entity_hunger_is_pressing
 from src.engine.spatial_query import SpatialQueryService
 
 Cell = Tuple[int, int]
@@ -50,11 +50,11 @@ def _bounds(region: Any) -> Tuple[int, int, int, int]:
 
 
 def adjacent(a: Any, b: Any) -> bool:
-    """Two distinct regions are adjacent when their inclusive bounds touch (gap of at most one tile) along an edge of positive length, or overlap; a corner contact is not adjacency."""
+    """Two distinct regions are adjacent when their inclusive bounds touch (gap of at most one tile) along an edge of at least one tile (a one-tile shared edge counts), or overlap; a corner contact is not adjacency."""
     ax0, ay0, ax1, ay1 = _bounds(a)
     bx0, by0, bx1, by1 = _bounds(b)
     ox, oy = min(ax1, bx1) - max(ax0, bx0), min(ay1, by1) - max(ay0, by0)
-    return (ox > 0 and oy >= -1) or (oy > 0 and ox >= -1)
+    return (ox >= 0 and oy >= -1) or (oy >= 0 and ox >= -1)
 
 
 def _ring_regions(state: Any, start: Iterable[Any], rings: int) -> List[Any]:
@@ -120,7 +120,7 @@ def _area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[T
 
         box = (int(math.floor(hx - leash)), int(math.floor(hy - leash)), int(math.ceil(hx + leash)), int(math.ceil(hy + leash)))
         tiers.append((_cells_over([box], side), in_range))
-        if entity.biological.hunger >= STARVING_LINE and rings > 0:   # owner Q-S1: famine widens a homed body once its range is searched out
+        if entity_hunger_is_pressing(entity) and rings > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out
             home_region = SpatialQueryService.get_region_at(state, (hx, hy)) or SpatialQueryService.get_region_at(state, pos)
             if home_region is not None:
                 wide = _ring_regions(state, [home_region], rings)

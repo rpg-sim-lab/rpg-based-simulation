@@ -66,6 +66,8 @@ def test_adjacency_needs_an_edge_of_positive_length_an_overlap_counts_and_a_corn
     a, b, c = _region("a", (0, 0, 40, 40)), _region("b", (41, 0, 80, 40)), _region("c", (0, 41, 40, 80))
     d = _region("d", (41, 41, 80, 80))   # touches a only at a corner
     e = _region("e", (30, 30, 60, 60))   # overlaps a
+    one = _region("one", (41, 40, 80, 80))   # shares a ONE-tile edge with a (y = 40): adjacent; d only meets it at a corner
+    assert sc.adjacent(a, one) and not sc.adjacent(a, d)
     assert sc.adjacent(a, b) and sc.adjacent(a, c) and not sc.adjacent(a, d) and sc.adjacent(a, e) and sc.adjacent(b, d)
 
 
