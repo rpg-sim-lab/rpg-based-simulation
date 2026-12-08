@@ -182,13 +182,13 @@ def _seek_work_step(entity: EntityState, state: AuthoritativeState, earlier: Lis
 
 
 def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntityState, here: Tuple[float, float]) -> Optional[Tuple[float, float]]:
-    """The position of the nearest known building (ties by place id) that stands in a settlement-type region and is more than one tile away, or None."""
+    """The position of the nearest known building (ties by place id) that stands in a settlement-type region, is more than one tile away and, for a homed body, inside its range (``LeashService.way_in_range``), or None."""
     settings = perception_settings()
     best, best_key = None, None
     for place in known_places_of(entity, CLASS_BUILDING):
         region = containing_region(state, place.position)
-        if region is None or not _is_settlement(region, settings):
-            continue
+        if region is None or not _is_settlement(region, settings) or not LeashService.way_in_range(entity, place.position):
+            continue   # a homed body keeps to its range (D57; designer ruling Q2): a place outside it is no rule-0 target
         dist = abs(place.position[0] - here[0]) + abs(place.position[1] - here[1])
         if dist < 1.0 or is_swept(entity.cognition.memory.spatial, cell_of(place.position, settings.search_cell_tiles), int(state.tick), settings.search_cell_forget_ticks):
             continue   # rule 0 is a look step: closed while the cell of that place is swept (FA)

@@ -298,3 +298,21 @@ def test_the_objective_never_drifts_from_the_open_step_for_longer_than_one_decis
         assert tuple(active_pos) == tuple(step.target_pos)
         swept.append(cell_of(step.target_pos, SIDE))
         wolf = _swept(wolf, swept)
+
+
+# --- rule 0 keeps a homed body in its range (designer ruling on the forage trace, S2a Q2; D57) ---
+def test_rule_zero_skips_a_known_settlement_place_outside_a_homed_bodys_range_and_an_unhomed_body_still_takes_it():
+    from src.core.cognition import KnownPlace, PlaceSign
+
+    town = RegionState(id="town", name="town", bounds=(60, 60, 90, 90), kind="TOWN")
+    wild = RegionState(id="wild", name="wild", bounds=(0, 0, 59, 59), kind="WILDERNESS")
+    outside = KnownPlace("building:3", "smithy", (62.0, 61.0), 400, PlaceSign(open=True))        # a settlement place, far outside a leash of 10 around (20, 20)
+    homed = _wolf(pos=(20.0, 20.0), home=(20.0, 20.0), leash=10.0)
+    homed = with_known_places(homed, [outside], 8)
+    state = replace(_state(homed), regions={"town": town, "wild": wild})
+    step = _search(homed, state)
+    assert step.available and step.target_pos != (62.0, 61.0)                                     # not rule 0's place: the sweep inside the range
+    from src.engine.rpg_depth import LeashService
+    assert LeashService.way_in_range(homed, step.target_pos)
+    free = with_known_places(_wolf(pos=(20.0, 20.0)), [outside], 8)
+    assert _search(free, replace(_state(free), regions={"town": town, "wild": wild})).target_pos == (62.0, 61.0)   # no range-bound home: every place is in range
