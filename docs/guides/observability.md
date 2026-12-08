@@ -117,6 +117,11 @@ python3 -m src cognition patterns --run-id <run_id>
 Trace data lands in `data/runs/<run_id>/cognition_graph_snapshots.jsonl`. The trace contract:
 [`docs/observability/decision_trace_contract.md`](../observability/decision_trace_contract.md).
 
+The goal competition (which goal kind won at tier 5 and which came next, with the scores before and after the routine, leadership and
+modifier passes) is a separate, opt-in record: set `OBS_GOAL_CHOICE_TRACE=1` and read `data/runs/<run_id>/goal_choice_trace.jsonl`; it is
+off in every observability mode by default. Contract:
+[`docs/observability/goal_choice_trace_contract.md`](../observability/goal_choice_trace_contract.md).
+
 ---
 
 ## Hard-law monitor

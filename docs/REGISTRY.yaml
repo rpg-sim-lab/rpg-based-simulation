@@ -2181,6 +2181,17 @@
   - adventure-routing
   - phase-2
 - type: doc
+  path: docs/observability/goal_choice_trace_contract.md
+  title: Goal Choice Trace Contract — `goal_choice_trace.jsonl`
+  status: active
+  layer: observability
+  authority: P1
+  audience: agent
+  tags:
+  - observability
+  - schema
+  - cognition
+- type: doc
   path: docs/observability/hard_law_monitor.md
   title: Hard Law Monitor (HardLawMonitor)
   status: active
@@ -8042,6 +8053,49 @@
   - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.md
+  ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
+  title: 'Every goal choice is traced with the winner, its runners-up and their scores:
+    check what the existing decision trace covers and build only the gap'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/observability/cognition/decision_trace_writer.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/investigation.md
+  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/plan.md
+  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE.md
+  ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
+  title: Goal-variety and cognition metrics are computed per run and recorded as a
+    gate-world baseline
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/rpg_measure/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/plan.md
+  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES.md
+  ticket_id: TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES
+  title: Subjects choose food (nodes, carcasses, paid food buildings) from their own
+    known places (M1 item 4, slice S2a)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/engine/known_places.py, src/engine/work_shift.py, src/ai/goals/{opening_steps,scorers,ways,adventure_scorer}.py,
+    src/systems/world_systems/intake.py, src/engine/building_arrival.py.
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED.md
   ticket_id: TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED
   title: When a detour ends, the first SUSPENDED project resumes, not the project
@@ -8078,6 +8132,21 @@
   - src/domains/combat_engagement/
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS.md
+  ticket_id: TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS
+  title: The close check's docs lines say how many paths they flag, not only the first
+    five
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py
+  - tests/tools/test_post_close_check.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY.md
   ticket_id: TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY
@@ -8216,6 +8285,21 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK.md
+  ticket_id: TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK
+  title: done_checker's git status stops leaving a stale index.lock when it times
+    out
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/gate_checks/done_checker_static.py
+  - tests/tools/test_done_checker_static.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON.md
   ticket_id: TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON
   title: 'Each of the 17 off feature flags gets a recorded verdict: switch on, rework
@@ -8225,18 +8309,6 @@
   date: '2026-12-07'
   related_code_areas:
   - src/domains/optimization/feature_flags.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.md
-  ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
-  title: 'Every goal choice is traced with the winner, its runners-up and their scores:
-    check what the existing decision trace covers and build only the gap'
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-07'
-  related_code_areas:
-  - src/observability/cognition/decision_trace_writer.py
   artifact_files: []
   tags: []
 - type: ticket
@@ -8261,18 +8333,6 @@
   date: '2026-12-07'
   related_code_areas:
   - src/systems/lifecycle_systems/genetics.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE.md
-  ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
-  title: Goal-variety and cognition metrics are computed per run and recorded as a
-    gate-world baseline
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-07'
-  related_code_areas:
-  - tools/rpg_measure/
   artifact_files: []
   tags: []
 - type: ticket
@@ -8313,6 +8373,20 @@
   - src/systems/strategic_systems/learning.py, src/systems/learning.py
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH.md
+  ticket_id: TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH
+  title: pr_render's T7 test fails when pytest's tmp path is long
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/delivery/pr_render.py
+  - tests/tools/test_delivery_pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE.md
   ticket_id: TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE
@@ -8437,6 +8511,23 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
+  ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
+  title: The session route gives agent-working the registry loader and its two tool
+    readers
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-06'
+  related_code_areas:
+  - registries/session_roles.yaml
+  - tools/sessions/route.py
+  - tools/sessions/card.py
+  - .claude/agents/
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+- type: ticket
   path: agent-working/tickets/done/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES.md
   ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
   title: 'Subjects remember the places they perceive as typed known places (M1 item
@@ -8492,23 +8583,6 @@
   - delivery
   - process-improvement
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
-  ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
-  title: The session route gives agent-working the registry loader and its two tool
-    readers
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-06'
-  related_code_areas:
-  - registries/session_roles.yaml
-  - tools/sessions/route.py
-  - tools/sessions/card.py
-  - .claude/agents/
-  artifact_files: []
-  tags:
-  - ai
-  - governance
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
   ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
   title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
@@ -8540,6 +8614,25 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES.md
+  ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
+  title: The close check's docs lines stop flagging generated, folded and ride-along
+    docs, and disposition closes
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-05'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py
+  - tests/tools/test_post_close_check.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/plan.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md
+  - agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/test_plan.md
+  tags:
+  - ai
+  - governance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN.md
   ticket_id: TCK-20261205-SIMQ-CONFIG-HAS-NO-OWNING-DOMAIN
@@ -8596,21 +8689,6 @@
     building_services.service_delta / service_terms("EAT")
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES.md
-  ticket_id: TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES
-  title: The close check's docs lines stop flagging generated, folded and ride-along
-    docs, and disposition closes
-  tier: standard
-  ticket_type: repair
-  date: '2026-12-05'
-  related_code_areas:
-  - tools/gate_checks/post_close_check.py
-  - tests/tools/test_post_close_check.py
-  artifact_files: []
-  tags:
-  - ai
-  - governance
 - type: ticket
   path: agent-working/tickets/done/TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE.md
   ticket_id: TCK-20261204-A-MILESTONE-BASELINE-ACCEPTS-AN-OWNER-RULING-ON-THE-CURRENT-APPROVALS-ISSUE
