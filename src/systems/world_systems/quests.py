@@ -14,7 +14,7 @@ from typing import List, Optional
 from src.core.state import EntityState, RegionState
 from src.core.strategic import (
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    BlockerState
+    BlockerState, ProjectKind
 )
 from src.core.updates import StrategicUpdate
 
@@ -149,7 +149,7 @@ class QuestGenerationSystem:
 
         return ProjectState(
             id=quest.id,
-            kind="quest",
+            kind=ProjectKind.QUEST,
             status=ProjectStatus.ACTIVE,
             score=quest.difficulty * 60,
             objectives=objectives,
