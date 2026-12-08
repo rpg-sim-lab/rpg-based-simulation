@@ -4,11 +4,14 @@ Prints what a seat runs locally. It runs nothing and imports no `src` module. Lo
 CI never narrows. The route itself is an input: this module does not choose it.
 
 Test sets, over `tests/**/test_*.py` with fully slow-marked files dropped:
-R repo-artifact, S source-scan, G golden/pinned, I importers and changed tests, D domain directories (r2).
+R repo-artifact, S source-scan, G golden/pinned, I importers and changed tests, D domain directories (r2, r3),
+K whole scenario and integration trees for kernel-reached src (r2, r3), F whole trees for a value change (r3).
+Run the `cmd` lines; `test` lines record what was picked and why, and are not run a second time.
 The SCAN, GOLD_NAME, REPO and GOLD_TXT regexes are copied from the 2026-12-08 delivery-route history study.
 """
 
 import ast
+import os
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
@@ -36,6 +39,13 @@ DOMAIN_TEST_DIRS: Dict[str, Tuple[str, ...]] = {
 }
 SCENARIO_DIR = "tests/mechanic_scenarios"
 
+# Owner #1045 7518204695 Q1: these reach behaviour through the kernel, which no import or name rule sees.
+KERNEL_REACHED_SRC = ("src/engine/", "src/domains/", "src/kernel/", "src/observability/")
+KERNEL_REACHED_TREES = (SCENARIO_DIR, "tests/integration")
+# Owner #1045 7506642565: r3 adds these only when a value changes.
+VALUE_CHANGE_PREFIXES = ("data/", "config/")
+VALUE_CHANGE_TREES = ("tests/unit", "tests/integration", SCENARIO_DIR, "tests/tools")
+
 NOT_SLOW = '-m "not slow and not extra_slow"'
 SLOW_CORPUS_FILE = "tests/unit/worldassembly/test_corpus_diversity.py"
 
@@ -48,6 +58,14 @@ GENERATOR_CHECKS = (
     "python3 tools/mechanism_registry/generate_mechanism_priority_view.py --check",
     "python3 -m tools.sessions.generate_agents --check",  # imports `tools.*`: does not run as a script
 )
+# Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. The default stays empty
+# until platform reports where it built it.
+SELECTOR_PYTHON_ENV = "ROUTE_SCOPE_PYTHON"
+SELECTOR_PYTHON_DEFAULT = ""
+NO_SELECTOR_VENV = "selector venv not built: T commands and tests/codebase not runnable"
+# mypy_gate prints nothing on a pass; its summary file is what proves it ran. The others print their summary.
+EXTRA_GATE_FLAGS = {"codebase.gates.mypy_gate": " --summary-out <out-dir>/mypy_gate.summary.md"}
+
 # CI's commands without its reporting flags (`--summary-out`, `--annotate`).
 CHANGED_FILE_COMMAND = "git diff --name-only origin/main...HEAD > <changed-file>"
 CI_GATE_COMMANDS = (
@@ -56,7 +74,7 @@ CI_GATE_COMMANDS = (
     "python3 -m codebase.structure.packages validate",
     "python3 -m codebase.structure.import_contracts ci",
 )
-PASS_RULE = "a pass needs rc 0 AND non-empty output ending in its summary line"
+PASS_RULE = "a pass needs rc 0 AND non-empty output ending in its summary line (mypy_gate: its --summary-out file, new each run)"
 
 KNOWN_GAPS = (
     "imports through importlib, `python -c` or a subprocess are not followed",
@@ -139,6 +157,47 @@ def domain_dirs(root: Path, changed: Sequence[str]) -> Tuple[List[str], List[str
     return sorted(dirs), uncovered
 
 
+def selector_python() -> Optional[str]:
+    """The selector venv's interpreter, or None when no such file exists."""
+    path = os.environ.get(SELECTOR_PYTHON_ENV, SELECTOR_PYTHON_DEFAULT)
+    return path if path and Path(path).is_file() else None
+
+
+def is_value_change(changed: Sequence[str], flag: bool = False) -> bool:
+    return flag or any(p.startswith(VALUE_CHANGE_PREFIXES) for p in changed)
+
+
+def tree_lines(root: Path, changed: Sequence[str], route: str, value_change: bool) -> Dict[str, Set[str]]:
+    """Whole test directories (path -> set letters) that r2/r3 run in addition to files."""
+    out: Dict[str, Set[str]] = {}
+    if route in ("r2", "r3") and any(p.startswith(KERNEL_REACHED_SRC) for p in changed):
+        for tree in KERNEL_REACHED_TREES:
+            out.setdefault(tree, set()).add("K")
+    if route == "r3" and is_value_change(changed, value_change):
+        for tree in VALUE_CHANGE_TREES:
+            out.setdefault(tree, set()).add("F")
+    return {d: s for d, s in out.items() if (root / d).is_dir()}
+
+
+def pytest_groups(root: Path, targets: Sequence[str]) -> List[Tuple[str, List[str]]]:
+    """(group name, targets): CI's fast lanes from test.yml, else the top-level tests/ directory, so one command
+    does not run the whole list in a single process."""
+    lanes = [ln for ln in impact.report.parse_lanes(root / ".github" / "workflows" / "test.yml") if ln["fast"]]
+    groups: Dict[str, List[str]] = {}
+    for target in targets:
+        top = "/".join(target.split("/")[:2])
+        if top == "tests/codebase":
+            name = top
+        else:
+            name = next((ln["lane"] for ln in lanes if impact.report._lane_covers(ln, target)), top)
+        groups.setdefault(name, []).append(target)
+    return sorted(groups.items())
+
+
+def _in_selector_venv(python: str, arguments: str) -> str:
+    return f"PATH={Path(python).parent}:$PATH {python} {arguments}"
+
+
 def _conditions(route: str, changed: Sequence[str]) -> Dict[str, str]:
     """Set letter -> why it applies to this change; a set that does not apply is absent."""
     src = any(p.startswith("src/") for p in changed)
@@ -151,13 +210,13 @@ def _conditions(route: str, changed: Sequence[str]) -> Dict[str, str]:
         out["G"] = "src/ changed"
     if src or tools or any(_is_test_file(p) for p in changed):
         out["I"] = "src/, tools/ or a test file changed"
-    if route == "r2" and src:
-        out["D"] = "r2 and src/ changed"
+    if route in ("r2", "r3") and src:
+        out["D"] = "r2/r3 and src/ changed"
     return out
 
 
 def select_tests(root: Path, changed: Sequence[str], route: str) -> Tuple[Dict[str, Set[str]], List[str]]:
-    """(test path -> set letters, notes) for r1/r2."""
+    """(test file -> set letters, notes) for r1 to r3."""
     conditions = _conditions(route, changed)
     index = impact._Index(root)
     picked: Dict[str, Set[str]] = {}
@@ -207,31 +266,52 @@ def slow_corpus_command(changed: Sequence[str]) -> str:
     return f'pytest -n 1 -m "slow or extra_slow" {SLOW_CORPUS_FILE}{selector}'
 
 
-def render_paths(root: Path, changed: Sequence[str], route: str) -> str:
+def render_paths(root: Path, changed: Sequence[str], route: str, value_change: bool = False) -> str:
     changed = sorted(set(changed))
     lines = ["# step 0: merge current origin/main first", f"# route {route}; {PASS_RULE}"]
     lines += [f"changed {p}" for p in changed]
     commands = check_commands(root, changed)
     notes: List[str] = []
+    gaps: List[str] = []
     if route == "r0":
         notes += [f"r0 was given but a Python file changed: {p}" for p in changed if p.endswith(".py")]
-    elif route == "r3":
-        lines.append("full-path: r3 keeps today's full path; this tool does not narrow it")
-        lines.append("# if this change moves a value, also run the slow corpus file (needs an S9 + host slot)")
-        commands.append(slow_corpus_command(changed))
     else:
-        tests, notes = select_tests(root, changed, route)
+        files, notes = select_tests(root, changed, route)
+        trees = tree_lines(root, changed, route, value_change)
+        files = {p: s for p, s in files.items() if not any(p.startswith(d + "/") for d in trees)}
         conditions = _conditions(route, changed)
-        lines.append(f"# {len(tests)} test file(s)")
-        lines += [f"# set {letter}: {sum(letter in s for s in tests.values())} file(s); {why}"
+        if any("K" in s for s in trees.values()):
+            conditions["K"] = "kernel-reached src changed"
+        if any("F" in s for s in trees.values()):
+            conditions["F"] = "value change"
+        targets = {**files, **trees}
+        if route == "r3":
+            lines.append("# full-path: r3 is the r2 list; a value change adds whole trees and the slow corpus file")
+        lines.append(f"# {len(files)} test file(s), {len(trees)} whole tree(s)")
+        lines += [f"# set {letter}: {sum(letter in s for s in targets.values())} line(s); {why}"
                   for letter, why in conditions.items()]
-        lines += [f"test {p}  [{','.join(sorted(tests[p]))}]" for p in sorted(tests)]
-        if tests:
-            lines.append("# test list: sed -n 's/^test \\([^ ]*\\).*/\\1/p' <this output> > <test-list-file>")
-            commands.append(f"pytest -n 1 {NOT_SLOW} $(cat <test-list-file>)")
+        lines += [f"test {p}  [{','.join(sorted(targets[p]))}]" for p in sorted(targets)]
+        python = selector_python()
+        needs_python = any(p.endswith(".py") for p in changed)
+        for name, members in pytest_groups(root, sorted(targets)):
+            run = f"-n 1 {NOT_SLOW} {' '.join(members)}"
+            if name != "tests/codebase":
+                commands.append(f"pytest {run}")
+            elif python:
+                commands.append(_in_selector_venv(python, f"-m pytest {run}"))
+            needs_python = needs_python or name == "tests/codebase"
         if any(p.endswith(".py") for p in changed):
-            commands += [CHANGED_FILE_COMMAND, *CI_GATE_COMMANDS]
+            commands.append(CHANGED_FILE_COMMAND)
+            if python:
+                for command in CI_GATE_COMMANDS:
+                    arguments = command[len("python3 "):] + EXTRA_GATE_FLAGS.get(command.split()[2], "")
+                    commands.append(_in_selector_venv(python, arguments))
+        if needs_python and not python:
+            gaps.append(NO_SELECTOR_VENV)
+        if route == "r3" and is_value_change(changed, value_change):
+            lines.append("# value change: the slow corpus file needs an S9 + host slot")
+            commands.append(slow_corpus_command(changed))
     lines += [f"cmd {c}" for c in commands]
     lines += [f"note {n}" for n in notes]
-    lines += [f"gap {g}" for g in KNOWN_GAPS]
+    lines += [f"gap {g}" for g in (*gaps, *KNOWN_GAPS)]
     return "\n".join(lines) + "\n"

@@ -29,7 +29,7 @@ fallback is every parsed lane whose pytest step excludes slow tests; jobs outsid
 nightly/main-only evidence, never PR evidence. Transitive `src/` dependents are not followed.
 
 Run: `python3 -m tools.test_architecture.impact_report [--base origin/main] [--paths a b ...] [--junit x.xml]`
-     or: `python3 -m tools.test_architecture.impact_report --route r0|r1|r2|r3 --format paths [--base ...] [--paths ...]`
+     or: `python3 -m tools.test_architecture.impact_report --route r0|r1|r2|r3 --format paths [--value-change] [--base ...] [--paths ...]`
 Exit status is always 0 (argument errors aside).
 """
 
@@ -368,6 +368,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--junit", type=Path, action="append", default=[])
     ap.add_argument("--format", choices=("markdown", "json", "paths"), default="markdown")
     ap.add_argument("--route", choices=("r0", "r1", "r2", "r3"), help="print the local test scope (with --format paths)")
+    ap.add_argument("--value-change", action="store_true", help="r3: a tuned value changed in src (the router's call)")
     args = ap.parse_args(argv)
     if bool(args.route) != (args.format == "paths"):
         ap.error("--route and --format paths go together")
@@ -376,7 +377,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.route:
         from tools.test_architecture import route_scope  # imports this module, so not at the top
 
-        sys.stdout.write(route_scope.render_paths(root, changed, args.route))
+        sys.stdout.write(route_scope.render_paths(root, changed, args.route, args.value_change))
         return 0
     rep = build_impact_report(root, changed, args.junit)
     sys.stdout.write(json.dumps(rep, indent=2, sort_keys=True) + "\n" if args.format == "json" else render_markdown(rep))

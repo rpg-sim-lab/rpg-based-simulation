@@ -44,3 +44,15 @@ v0 report stays recommendation only. The route format may narrow what a seat run
 - Q1 (D): a fixed table in the tool, domain -> `tests/unit/` and `tests/integration/` directories (movement; combat incl. `unit/domains/combat_engagement`; progression incl. `unit/domains/progression`, `unit/entity`, `unit/entities`; economy incl. `unit/resource`; quests_guild = `unit/quest`), plus `tests/mechanic_scenarios`; an unowned or substrate module takes the directory mirroring its `src/` package; no match is printed as a gap.
 - Q2 (r3): the corpus file is `tests/unit/worldassembly/test_corpus_diversity.py`, printed as "if this change moves a value" (the tool cannot tell).
 - Q3 (AC5): is `m1-known-places-carcass-usability` the S2a change set?
+
+## Follow-up plan (after the 029c93423 / 3c3b5f23a runs; for review, not coded)
+
+1. K (owner #1045 7518204695 Q1): r2/r3, any changed path under `src/engine`, `src/domains`, `src/kernel` or `src/observability` adds `test tests/mechanic_scenarios  [K]` and `test tests/integration  [K]` (directory lines; per-file lines under them are dropped). `# set K` header line with the trigger. `src/kernel` does not exist today; kept as ruled.
+2. r3 (7506642565): the r2 list; value change (`data/` or `config/` path, or `--value-change`) adds F directory lines (unit, integration, mechanic_scenarios, tools) and the corpus cmd; `full-path` only as a `#` comment. A directory under F replaces its own file lines and K lines.
+3. Selector venv (Q2): `SELECTOR_PYTHON = os.environ.get("ROUTE_SCOPE_PYTHON", "<selector-venv>/bin/python")`; T commands and tests/codebase files run with it, other tests with the printed default `python3`. The placeholder is printed literally until platform reports the path.
+4. T: `mypy_gate --summary-out <out-dir>/mypy_gate.summary.md`; source-read the other three modules and add `--summary-out` where stdout is empty on a pass; pass rule points at the file.
+5. Narrowing R/S: measure first (parse-only script on this branch and the S2a archive: files per pattern, files only that pattern adds, which of the 8 IN reds each reaches), then propose cuts that keep all 8.
+6. Run line: one pytest command per CI-like group (the lanes `core_rpg_report.parse_lanes` reads from test.yml) instead of one process over the whole list.
+7. Merge current origin/main last.
+
+7 (replaces 6). One pytest `cmd` per group, groups = test.yml's lanes (`parse_lanes`, first lane that covers the file); a selected file no lane covers goes to a group by its top-level `tests/` directory. Each `cmd` names its own files (or its K/F directory), so it runs as printed, without a list file. Router contract: it runs `cmd` lines only, each to its own output, pass = every one rc 0 with a summary; `test` lines stay as the record of what was picked and why (set letters), and are not to be run a second time.

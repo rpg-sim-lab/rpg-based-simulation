@@ -69,9 +69,9 @@ def test_r1_picks_each_set_and_drops_fully_slow_files(tmp_path):
         "tests/unit/a/test_imports_movement.py": "I",
         "tests/unit/a/test_scan.py": "S",
     }
-    assert "# set S: 1 file(s); src/ or tests/ changed" in out
-    assert f"cmd pytest -n 1 {route_scope.NOT_SLOW} $(cat <test-list-file>)" in out
-    for command in (*route_scope.GENERATOR_CHECKS, route_scope.CHANGED_FILE_COMMAND, *route_scope.CI_GATE_COMMANDS):
+    assert "# set S: 1 line(s); src/ or tests/ changed" in out
+    assert f"cmd pytest -n 1 {route_scope.NOT_SLOW} {' '.join(sorted(_tests_in(out)))}\n" in out
+    for command in (*route_scope.GENERATOR_CHECKS, route_scope.CHANGED_FILE_COMMAND):
         assert f"cmd {command}\n" in out
 
 
@@ -113,11 +113,92 @@ def test_r0_prints_only_checks_and_validators(tmp_path):
     assert not _tests_in(out)
 
 
-def test_r3_prints_full_path_and_the_slow_corpus_command(tmp_path):
-    out = route_scope.render_paths(tmp_path, ["data/worlds/frontier_marches/world.yaml"], "r3")
-    assert "full-path:" in out and "needs an S9 + host slot" in out
-    assert f'cmd pytest -n 1 -m "slow or extra_slow" {route_scope.SLOW_CORPUS_FILE} -k "frontier_marches"\n' in out
+def _kernel_sample(tmp_path: Path) -> Path:
+    root = _sample(tmp_path)
+    return _repo(root, {
+        "tests/mechanic_scenarios/test_scene.py": PLAIN,
+        "tests/integration/x/test_flow.py": 'P = "docs/x"\n' + PLAIN,
+        "tests/tools/test_t.py": PLAIN,
+    })
+
+
+def test_kernel_reached_src_adds_the_scenario_and_integration_trees_in_r2_and_r3(tmp_path):
+    root = _kernel_sample(tmp_path)
+    for route in ("r2", "r3"):
+        out = route_scope.render_paths(root, ["src/engine/movement.py"], route)
+        picked = _tests_in(out)
+        assert picked["tests/mechanic_scenarios"] == "K" and picked["tests/integration"] == "K"
+        assert "tests/integration/x/test_flow.py" not in picked
+        for tree in route_scope.KERNEL_REACHED_TREES:
+            assert f"cmd pytest -n 1 {route_scope.NOT_SLOW} {tree}\n" in out
+    assert "tests/integration" not in _tests_in(route_scope.render_paths(root, ["src/engine/movement.py"], "r1"))
+    assert "tests/integration" not in _tests_in(route_scope.render_paths(root, ["src/core/x.py"], "r2"))
+
+
+def test_every_trigger_path_exists_on_the_tree():
+    # `src/kernel` is in the owner's wording (#1045 7518204695) although no such directory exists today.
+    missing = [p for p in route_scope.KERNEL_REACHED_SRC if not (REPO_ROOT / p).is_dir()]
+    assert set(missing) <= {"src/kernel/"}
+
+
+def test_r3_without_a_value_change_has_no_f_lines(tmp_path):
+    out = route_scope.render_paths(_kernel_sample(tmp_path), ["src/engine/movement.py"], "r3")
+    assert not any("F" in letters for letters in _tests_in(out).values())
+    assert "slow or extra_slow" not in out and not re.search(r"^full-path:", out, re.M)
+
+
+@pytest.mark.parametrize("changed,flag", [(["data/worlds/frontier_marches/world.yaml"], False),
+                                          (["src/core/x.py"], True)])
+def test_r3_value_change_adds_the_four_trees_and_the_corpus_command(tmp_path, changed, flag):
+    out = route_scope.render_paths(_kernel_sample(tmp_path), changed, "r3", value_change=flag)
+    picked = _tests_in(out)
+    assert {p for p, letters in picked.items() if "F" in letters} == {
+        d for d in route_scope.VALUE_CHANGE_TREES if (tmp_path / d).is_dir()}
+    assert len(route_scope.VALUE_CHANGE_TREES) == 4
+    for tree in ("tests/unit", "tests/integration", "tests/mechanic_scenarios", "tests/tools"):
+        assert f"cmd pytest -n 1 {route_scope.NOT_SLOW} {tree}\n" in out
+    assert f"cmd {route_scope.slow_corpus_command(changed)}\n" in out
+    assert "needs an S9 + host slot" in out
+
+
+def test_slow_corpus_command_names_the_changed_world():
+    command = route_scope.slow_corpus_command(["data/worlds/frontier_marches/world.yaml"])
+    assert command == f'pytest -n 1 -m "slow or extra_slow" {route_scope.SLOW_CORPUS_FILE} -k "frontier_marches"'
     assert route_scope.slow_corpus_command(["src/a.py"]).endswith(route_scope.SLOW_CORPUS_FILE)
+
+
+def test_without_a_selector_venv_nothing_that_needs_it_is_printed_as_a_command(tmp_path, monkeypatch):
+    monkeypatch.delenv(route_scope.SELECTOR_PYTHON_ENV, raising=False)
+    monkeypatch.setattr(route_scope, "SELECTOR_PYTHON_DEFAULT", "")
+    root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": 'P = "docs/x"\n' + PLAIN})
+    out = route_scope.render_paths(root, ["src/engine/movement.py"], "r1")
+    commands = [line for line in out.splitlines() if line.startswith("cmd ")]
+    assert not [c for c in commands if "codebase" in c]
+    assert f"gap {route_scope.NO_SELECTOR_VENV}\n" in out
+    assert "tests/codebase/test_gate.py" in _tests_in(out)
+
+
+def test_with_a_selector_venv_gates_and_codebase_tests_run_in_it(tmp_path, monkeypatch):
+    root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": 'P = "docs/x"\n' + PLAIN, "venv/bin/python": ""})
+    python = str(root / "venv/bin/python")
+    monkeypatch.setenv(route_scope.SELECTOR_PYTHON_ENV, python)
+    out = route_scope.render_paths(root, ["src/engine/movement.py"], "r1")
+    prefix = f"cmd PATH={root / 'venv/bin'}:$PATH {python} "
+    assert f"{prefix}-m pytest -n 1 {route_scope.NOT_SLOW} tests/codebase/test_gate.py\n" in out
+    assert f"{prefix}-m codebase.gates.mypy_gate --summary-out <out-dir>/mypy_gate.summary.md\n" in out
+    assert f"{prefix}-m codebase.structure.import_contracts ci\n" in out
+    assert route_scope.NO_SELECTOR_VENV not in out
+
+
+def test_pytest_commands_follow_ci_lanes_and_cover_each_target_once():
+    targets = ["tests/codebase/test_a.py", "tests/unit/tools/test_route_scope.py", "tests/integration",
+               "tests/nowhere/test_b.py"]
+    groups = route_scope.pytest_groups(REPO_ROOT, targets)
+    assert sorted(t for _, members in groups for t in members) == sorted(targets)
+    names = {members[0]: name for name, members in groups}
+    assert names["tests/codebase/test_a.py"] == "tests/codebase"
+    assert names["tests/nowhere/test_b.py"] == "tests/nowhere"
+    assert "/" in names["tests/unit/tools/test_route_scope.py"] and len(groups) > 1
 
 
 def test_output_is_deterministic_sorted_untruncated_and_states_the_gaps(tmp_path):
