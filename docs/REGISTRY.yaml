@@ -2181,6 +2181,17 @@
   - adventure-routing
   - phase-2
 - type: doc
+  path: docs/observability/goal_choice_trace_contract.md
+  title: Goal Choice Trace Contract — `goal_choice_trace.jsonl`
+  status: active
+  layer: observability
+  authority: P1
+  audience: agent
+  tags:
+  - observability
+  - schema
+  - cognition
+- type: doc
   path: docs/observability/hard_law_monitor.md
   title: Hard Law Monitor (HardLawMonitor)
   status: active
@@ -8042,6 +8053,21 @@
   - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.md
+  ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
+  title: 'Every goal choice is traced with the winner, its runners-up and their scores:
+    check what the existing decision trace covers and build only the gap'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - src/observability/cognition/decision_trace_writer.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/investigation.md
+  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/plan.md
+  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE.md
   ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
   title: Goal-variety and cognition metrics are computed per run and recorded as a
@@ -8270,18 +8296,6 @@
   date: '2026-12-07'
   related_code_areas:
   - src/domains/optimization/feature_flags.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.md
-  ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
-  title: 'Every goal choice is traced with the winner, its runners-up and their scores:
-    check what the existing decision trace covers and build only the gap'
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-07'
-  related_code_areas:
-  - src/observability/cognition/decision_trace_writer.py
   artifact_files: []
   tags: []
 - type: ticket
