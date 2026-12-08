@@ -72,6 +72,7 @@ _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
 from tools.agent_working_paths import STORED_ARTIFACTS, TICKETS, posix  # noqa: E402
+from tools.delivery import route_select  # noqa: E402
 from tools.sessions.classify import is_governing_path  # noqa: E402
 
 LIFECYCLE_SECTION = "Durable state, lifecycle and clocks"  # the ticket body heading; same string as tools/ticket_field_values.py
@@ -807,7 +808,21 @@ def _tickets_table_filler(ctx: dict) -> str:
         f"| {_render_table_cell(t['ticket_id'])} | {_render_table_cell(t['tier'])} | {_render_table_cell(t['title'])} |"
         for t in ctx["tickets"]
     )
-    return "| ticket | tier | title |\n|---|---|---|\n" + rows
+    table = "| ticket | tier | title |\n|---|---|---|\n" + rows
+    return _with_route(table, ctx.get("route_line"))
+
+
+def _with_route(text: str, route_line: Optional[str]) -> str:
+    return f"{text}\n\n{route_line}" if route_line else text
+
+
+def delivery_route_line(run_command: Callable = default_run_command, base_ref: str = "origin/main") -> str:
+    """The report-only `Route:` line of this branch; a failure is stated on the line, never raised."""
+    try:
+        result = route_select.compute(Path("."), base_ref, "HEAD", run_command, with_details=False)
+        return route_select.route_line(result)
+    except Exception as exc:  # noqa: BLE001 - a report line must never stop a render
+        return f"Route: unknown ({type(exc).__name__})"
 
 
 def _governing_filler(ctx: dict) -> str:
@@ -937,10 +952,12 @@ def render_template(sections: List[Section], resolve: Callable, exclusions: Opti
 
 
 def render_body(tickets: list, sections: List[Section], warnings: list, exclusions: Optional[Dict[str, str]] = None,
-                changed_files: Optional[list] = None, diff_ok: bool = True, tickets_root: Path = _DEFAULT_TICKETS_ROOT) -> str:
+                changed_files: Optional[list] = None, diff_ok: bool = True, tickets_root: Path = _DEFAULT_TICKETS_ROOT,
+                route_line: Optional[str] = None) -> str:
     ctx = {
         "tickets": tickets, "warnings": warnings, "changed_files": changed_files, "diff_ok": diff_ok,
         "src_changed": touches_src(changed_files) if diff_ok else None, "tickets_root": tickets_root,
+        "route_line": route_line,
     }
     return render_template(sections, lambda s: _render_filler(s, ctx), exclusions)
 
@@ -989,6 +1006,7 @@ def render(
             "body": render_ticketless_body(
                 _collapse_whitespace(theme), why.strip(), files, sections, warnings, exclusions=exclusions,
                 governing_files=governing_files, diff_ok=diff_ok,
+                route_line=delivery_route_line(run_command, base_ref),
             ),
             "warnings": warnings,
             "hints": [],
@@ -1002,7 +1020,8 @@ def render(
     sections = load_template(template_path)
     title = render_title(tickets, scope, theme)
     body = render_body(tickets, sections, warnings, exclusions=exclusions,
-                       changed_files=governing_files, diff_ok=diff_ok, tickets_root=tickets_root)
+                       changed_files=governing_files, diff_ok=diff_ok, tickets_root=tickets_root,
+                       route_line=delivery_route_line(run_command, base_ref))
     hints = []
     if theme is None and len(tickets) > 1:
         hints.append(
@@ -1014,7 +1033,7 @@ def render(
 
 def render_ticketless_body(
     theme: str, why: str, files: list, sections: List[Section], warnings: list, exclusions: Optional[Dict[str, str]] = None,
-    governing_files: Optional[list] = None, diff_ok: bool = True,
+    governing_files: Optional[list] = None, diff_ok: bool = True, route_line: Optional[str] = None,
 ) -> str:
     """Body for a branch that closes no ticket (docs-only or record-only), rendered through the same template. Nothing here
     is invented: the theme is the Summary, the why is the Problem, every ticket-sourced section says there is no ticket, and
@@ -1026,7 +1045,7 @@ def render_ticketless_body(
         "problem": why,
         "behaviour_change": f"{LIFECYCLE_LINE} {NO_TICKET_NA}",
         "verification": NO_TICKET_NA + (f"\n- Discovery warnings: {'; '.join(warnings)}" if warnings else ""),
-        "tickets_table": "(none: this PR closes no ticket)",
+        "tickets_table": _with_route("(none: this PR closes no ticket)", route_line),
         "closes": "(none)",
         "hand_filled": _REVIEW_NOTES_PLACEHOLDER,
     }

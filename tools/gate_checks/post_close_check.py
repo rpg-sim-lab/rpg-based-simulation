@@ -53,6 +53,7 @@ from tools.agent_working_paths import (  # noqa: E402
     TICKETS,
     posix,
 )
+from tools.delivery import route_select  # noqa: E402
 from tools.gate_checks import done_checker_static as dcs  # noqa: E402
 from tools.gate_checks.ci_workflow_test_coverage import parse_job_pytest_paths  # noqa: E402
 from tools.gate_checks.test_scope_coverage_static import (  # noqa: E402
@@ -112,6 +113,7 @@ class Context:
     api: Api | None = None
     notes: list[str] = field(default_factory=list)
     closing: list[str] = field(default_factory=list)  # set by build()
+    base_sha: str = ""  # the merge base; empty: not readable
 
 
 # --------------------------------------------------------------------------- text safety
@@ -804,6 +806,17 @@ def _closer_floor_lines(bodies: dict[str, str], dirs: list[str]) -> list[Line]:
     return lines
 
 
+def route_report_line(ctx: Context) -> Line:
+    """The report-only delivery route of the PR. Always `info` or `unknown`, never a flag (the PR's own router, §28a)."""
+    if not (ctx.base_sha and ctx.head_sha):
+        return Line("PR", "route", "unknown (merge base not readable)")
+    try:
+        result = route_select.compute(ctx.root, ctx.base_sha, ctx.head_sha, with_details=False)
+    except Exception as exc:  # noqa: BLE001 -- a report line must never fail the check
+        return Line("PR", "route", f"unknown (read failed: {type(exc).__name__})", _safe(exc))
+    return Line("PR", "route", "info", _safe(route_select.route_line(result), 200))
+
+
 def build(ctx: Context) -> list[Line]:
     """Every line of the report. Pure apart from the reads `ctx` names; never raises on a failed read."""
     if ctx.event != "pull_request":
@@ -816,6 +829,7 @@ def build(ctx: Context) -> list[Line]:
     changed = ctx.changed
     gov = sorted(p for p in changed if is_governing_path(p))
     lines.append(Line("PR", "governing paths", "info", ", ".join(gov) if gov else "none"))
+    lines.append(route_report_line(ctx))
     closing_lines, bodies = _closing_lines(ctx, changed)
     lines += closing_lines
     ids = list(bodies)
@@ -889,6 +903,7 @@ def context_from_env(root: Path, env: "dict[str, str]") -> Context:
         workflow_text = None
     changed: list[str] | None = None
     base_done: set[str] | None = None
+    merge_base = ""
     if event == "pull_request" and base and head:
         merge_base = (_git(root, "merge-base", base, head) or "").strip()
         if merge_base:
@@ -901,6 +916,7 @@ def context_from_env(root: Path, env: "dict[str, str]") -> Context:
     return Context(root=root, event=event, changed=changed, base_done=base_done, needs=needs,
                    workflow_text=workflow_text, head_sha=head, head_ref=env.get("HEAD_REF", ""),
                    pr_number=int(pr) if pr.isdigit() else None, repo=env.get("GITHUB_REPOSITORY", ""),
+                   base_sha=merge_base,
                    api=github_api(token) if token else None)
 
 

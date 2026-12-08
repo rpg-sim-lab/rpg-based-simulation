@@ -67,3 +67,11 @@ No edit to impact_report, done_checker, implement-ticket.js, CLAUDE.md, delivery
 - **B. Test weakening** as a net count per file rather than any removed `assert` line (a line rule flags every edited assert).
 - **C. Old-side hunk check** for parity symbols, stricter than the replay.
 - **D. Top-level `*.md`** (CLAUDE.md, README): the ticket's R0 list leaves them out, so they route R1. Recommend as written.
+
+## Rulings after review (planner and lead, 2026-12-08; #1045 7506585716)
+- A: backticks only. `path::symbol` hits are an `info` reason that never changes the route.
+- Mechanisms: built behind `switches.r3_mechanisms`, **default false** in v1; off = `info` reason, on = R3.
+- B: net count per test file, plus deleted test file and added skip/xfail; an assert moved to a helper in the same file is no hit.
+- C: old-side hunks too. D: top-level `*.md` routes R1.
+- E: the fixture test uses the stored parity flag (said in its docstring). F: the close check runs the PR's own router (§28a), a known gap. G: the router only names the selector route (`r0`..`r3`). H: the fixture generator lives on an evidence branch.
+- Measured while building: the migration rule skips R0 paths (a docs file named *migration* is not a migration), which with D moves the replayed shares to R0 16.5 / R1 53.6 / R2 12.9 / R3 17.0.
