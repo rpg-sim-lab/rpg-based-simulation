@@ -4,7 +4,7 @@
 
 * ``tools.calibrate_simq._load_world_state(name, seed)`` compiles at ``anchor`` whatever ``seed`` it is asked for, then returns ``dataclasses.replace(state, seed=seed)``.
   ``calibrate_simq._run_engine`` builds ``DeterministicRNG(seed)`` from the same ``seed`` (the CLI ``--seed anchor+k``), before the Kernel is built.
-* ``Kernel.shutdown`` first writes ``{end_state_hash, masked_end_state_hash, fingerprint_hash, coverage, tick, entities}`` to ``end_state_path``, once: ``end_state_hash`` is ``canon.state_hash`` (seed excluded), ``fingerprint_hash``
+* ``Kernel.shutdown`` first writes ``{end_state_hash, fingerprint_hash, coverage, tick, entities}`` to ``end_state_path``, once: ``end_state_hash`` is ``canon.state_hash`` (seed excluded), ``fingerprint_hash``
   the engine's own hash with the seed normalised to the anchor, ``coverage`` the leaf/opaque counts of the dump. ``calibrate_simq._run_engine`` calls ``kernel.shutdown()`` unconditionally.
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ from __future__ import annotations
 import dataclasses
 import json
 from pathlib import Path
-from typing import Any, Callable, Sequence, Tuple
+from typing import Any, Callable, Tuple
 
 import canon
 
@@ -32,7 +32,7 @@ def make_load_world_state(original: Callable[[str, int], Tuple[Any, Any]], ancho
     return _load_world_state
 
 
-def install(anchor: int, end_state_path: Path, mask: Sequence[str] = ()) -> None:
+def install(anchor: int, end_state_path: Path) -> None:
     import tools.calibrate_simq as calibrate  # noqa: PLC0415
     from src.engine.kernel import Kernel  # noqa: PLC0415
 
@@ -45,7 +45,6 @@ def install(anchor: int, end_state_path: Path, mask: Sequence[str] = ()) -> None
             state = getattr(self, "_state", None)
             record = {
                 "end_state_hash": canon.state_hash(state), "fingerprint_hash": canon.engine_hash(state, anchor), "coverage": canon.coverage(state),
-                "masked_end_state_hash": canon.state_hash(state, mask=mask),
                 "tick": getattr(state, "tick", None), "entities": len(getattr(state, "entities", {}) or {}),
             }
             Path(end_state_path).write_text(json.dumps(record), encoding="utf-8")

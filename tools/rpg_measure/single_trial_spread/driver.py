@@ -3,7 +3,7 @@
 Run from anywhere with ``--tree`` set to the scratch tree (the db574c48b archive). The runs' ``data/runs/<id>`` folders stay in ``<tree>/data/runs`` (never deleted here; the ids
 are listed in ``run_ids.txt``). Stages: ``controls`` (compile only, no simulation), ``positive`` (the two-run positive control), ``runs`` (everything else), ``all``.
 
-Output in ``--out``: ``controls.json``, ``rows.jsonl`` (one row per (key, k): the ``simq_audit_rows`` row + ``k`` + ``end_state_hash`` + ``masked_end_state_hash``), ``run_ids.txt``, ``<key>__k<k>/`` per run.
+Output in ``--out``: ``controls.json``, ``rows.jsonl`` (one row per (key, k): the ``simq_audit_rows`` row + ``k`` + ``end_state_hash``), ``run_ids.txt``, ``<key>__k<k>/`` per run.
 A (key, k) already in rows.jsonl with exit 0 is skipped, so an interrupted run resumes.
 """
 from __future__ import annotations
@@ -89,21 +89,13 @@ def load_controls(out: Path) -> Dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
-def mask_for(out: Path, key: str) -> List[str]:
-    """The seed-copy paths the negative control recorded for ``key``. No record means no run: an empty mask is only ever the record's own."""
-    record = load_controls(out).get(key)
-    if record is None:
-        raise ControlFailed(f"{key}: no negative control record in controls.json; run the controls stage first")
-    return list(record["seed_copy_paths"])
-
-
 def signals(row: Dict[str, Any]) -> Dict[str, Any]:
     """The three things two runs are compared on; None for one a row does not have."""
     pillars = row.get("pillars")
     vector = None
     if pillars and row.get("overall") is not None:
         vector = ({name: (cell.get("raw"), cell.get("events")) for name, cell in pillars.items()}, list(row["overall"]))
-    return {"engine_fingerprint": row.get("fingerprint_hash"), "pillar_vector": vector, "masked_end_state": row.get("masked_end_state_hash")}
+    return {"engine_fingerprint": row.get("fingerprint_hash"), "pillar_vector": vector, "canon_dump": row.get("end_state_hash")}
 
 
 def compare_signals(first: Dict[str, Any], second: Dict[str, Any]) -> Tuple[List[str], List[str]]:
@@ -120,10 +112,8 @@ def run_cell(tree: Path, out: Path, key: str, k: int, tag: str = "") -> Dict[str
 
     run_out = out / f"{key}__k{k}{tag}"
     run_out.mkdir(parents=True, exist_ok=True)
-    mask_path = run_out / "mask.json"
-    mask_path.write_text(json.dumps(mask_for(out, key)), encoding="utf-8")
     started = time.time()
-    proc = subprocess.run([sys.executable, "-B", str(KIT / "run_one.py"), "--key", key, "--k", str(k), "--out", str(run_out), "--mask", str(mask_path.resolve())], cwd=tree, capture_output=True, text=True)
+    proc = subprocess.run([sys.executable, "-B", str(KIT / "run_one.py"), "--key", key, "--k", str(k), "--out", str(run_out)], cwd=tree, capture_output=True, text=True)
     (run_out / "stdout.txt").write_text(proc.stdout + proc.stderr, encoding="utf-8")
     run_id = run_id_of(proc.stdout)
     determinism = read_run_determinism(tree / "data" / "runs" / run_id) if run_id else {"audit_mode": None, "signals_zeroed": None}
@@ -134,7 +124,6 @@ def run_cell(tree: Path, out: Path, key: str, k: int, tag: str = "") -> Dict[str
     end_record = json.loads(end.read_text(encoding="utf-8")) if end.exists() else {}
     row["k"] = k
     row["end_state_hash"] = end_record.get("end_state_hash")
-    row["masked_end_state_hash"] = end_record.get("masked_end_state_hash")
     row["fingerprint_hash"] = end_record.get("fingerprint_hash")
     row["coverage"] = end_record.get("coverage")
     return row
@@ -158,9 +147,10 @@ def done_cells(rows: Sequence[Dict[str, Any]]) -> set:
 def positive_control(tree: Path, out: Path) -> bool:
     """The first run step, three processes of FLW s42 200t: k=1, k=2, and k=1 again (the repeat; its row goes to ``repeat_rows.jsonl``, never rows.jsonl, so K stays 8).
 
-    Compared on three signals (``signals``): the engine fingerprint, the pillar vector (raw and events per pillar, and overall) and the end-state dump with the recorded seed-copy
-    paths masked. STOP (False) unless all three are present, (1) the repeat equals k=1 on ALL of them (else "not reproducible"), then (2) k=1 and k=2 differ on AT LEAST ONE (else
-    "runtime seed not reaching the trajectory"). ``controls.json`` gets a ``positive_control`` entry naming what differed. A finished cell is not run again."""
+    Compared on three signals (``signals``): the engine fingerprint, the pillar vector (raw and events per pillar, and overall) and the canon end-state dump (seed excluded).
+    STOP (False) unless all three are present, (1) the repeat equals k=1 on ALL of them (else "not reproducible"), then (2) k=1 and k=2 differ on the fingerprint OR the pillar
+    vector (else "runtime seed not reaching the trajectory"; a difference in the dump alone is recorded as ``dump-only`` and stops too). ``controls.json`` gets a
+    ``positive_control`` entry naming what differed. A finished cell is not run again."""
     key = keyset.POSITIVE_CONTROL_KEY
     rows = load_rows(out / "rows.jsonl")
     cells: Dict[int, Dict[str, Any]] = {}
@@ -184,15 +174,16 @@ def positive_control(tree: Path, out: Path) -> bool:
     first, second = cells[keyset.POSITIVE_CONTROL_KS[0]], cells[keyset.POSITIVE_CONTROL_KS[1]]
     repeat_differed, repeat_missing = compare_signals(first, repeat)
     seed_differed, seed_missing = compare_signals(first, second)
-    record = {"key": key, "repeat_differed": repeat_differed, "k1_vs_k2_differed": seed_differed, "missing": sorted(set(repeat_missing + seed_missing))}
+    record = {"key": key, "repeat_differed": repeat_differed, "k1_vs_k2_differed": seed_differed, "dump_only": seed_differed == ["canon_dump"], "missing": sorted(set(repeat_missing + seed_missing))}
     controls = load_controls(out)
     controls["positive_control"] = record
     (out / "controls.json").write_text(json.dumps(controls, indent=1), encoding="utf-8")
     if repeat_differed or record["missing"]:
         print(f"[positive] STOP: not reproducible (k=1 vs its repeat differ on {repeat_differed}; missing signals {record['missing']}); nothing more runs", flush=True)
         return False
-    if not seed_differed:
-        print("[positive] STOP: runtime seed not reaching the trajectory (k=1 and k=2 are identical on all three signals); nothing more runs", flush=True)
+    if not set(seed_differed) & {"engine_fingerprint", "pillar_vector"}:
+        seen = "dump-only difference" if record["dump_only"] else "identical on all three signals"
+        print(f"[positive] STOP: runtime seed not reaching the trajectory (k=1 vs k=2: {seen}); nothing more runs", flush=True)
         return False
     print(f"[positive] ok: the repeat reproduces k=1 on all three signals, and k=1 and k=2 differ on {seed_differed}", flush=True)
     return True

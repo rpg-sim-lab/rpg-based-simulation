@@ -107,7 +107,7 @@ REAL_K2 = {"raw": 15303.0, "events": 4094, "overall": ["S", 12.021713964947327]}
 
 def _cell(values, fingerprint=REAL_FINGERPRINT, dump="d1"):
     return {"pillars": {"SOCIAL": {"raw": values["raw"], "events": values["events"]}}, "overall": values["overall"],
-            "fingerprint_hash": fingerprint, "masked_end_state_hash": dump, "end_state_hash": "unused"}
+            "fingerprint_hash": fingerprint, "end_state_hash": dump}
 
 
 def _fake_cell(cells):
@@ -142,7 +142,7 @@ def test_positive_control_passes_on_the_real_pair_whose_fingerprint_is_identical
 @pytest.mark.parametrize("bad_repeat,signal", [
     (_cell(REAL_K1, fingerprint="fX"), "engine_fingerprint"),
     (_cell(REAL_K2), "pillar_vector"),
-    (_cell(REAL_K1, dump="dX"), "masked_end_state"),
+    (_cell(REAL_K1, dump="dX"), "canon_dump"),
 ])
 def test_positive_control_stops_when_the_repeat_differs_on_any_signal(tmp_path, monkeypatch, capsys, bad_repeat, signal):
     monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (1, 2): bad_repeat}))
@@ -156,32 +156,21 @@ def test_positive_control_stops_when_k1_and_k2_are_identical_on_all_three(tmp_pa
     assert "runtime seed not reaching the trajectory" in capsys.readouterr().out
 
 
+def test_positive_control_stops_on_a_dump_only_difference(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (2, 1): _cell(REAL_K1, dump="d2")}))
+    assert driver.positive_control(tmp_path, tmp_path) is False
+    assert "dump-only difference" in capsys.readouterr().out and _positive_record(tmp_path)["dump_only"] is True
+
+
+def test_positive_control_passes_on_a_fingerprint_difference_alone(tmp_path, monkeypatch):
+    monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (2, 1): _cell(REAL_K1, fingerprint="f2")}))
+    assert driver.positive_control(tmp_path, tmp_path) is True
+
+
 def test_positive_control_stops_when_a_signal_is_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (2, 1): _cell(REAL_K2, dump=None)}))
     assert driver.positive_control(tmp_path, tmp_path) is False
-    assert _positive_record(tmp_path)["missing"] == ["masked_end_state"]
-
-
-def test_a_difference_on_a_masked_path_is_not_seen_and_one_beside_it_is():
-    @dataclasses.dataclass
-    class Mini:
-        seed: int
-        bounds: tuple
-        count: int
-
-    base = Mini(1, (42, 7), 3)
-    mask = ["bounds[0]"]
-    assert canon.state_hash(dataclasses.replace(base, bounds=(99, 7)), mask=mask) == canon.state_hash(base, mask=mask)
-    assert canon.state_hash(dataclasses.replace(base, bounds=(99, 8)), mask=mask) != canon.state_hash(base, mask=mask)  # the neighbour
-    assert canon.state_hash(dataclasses.replace(base, bounds=(99, 7)), mask=[]) != canon.state_hash(base, mask=[])
-    assert canon.state_hash(dataclasses.replace(base, bounds=()), mask=mask) != canon.state_hash(base, mask=mask)  # a masked leaf that disappears
-
-
-def test_the_mask_is_the_negative_control_record_and_no_record_stops(tmp_path):
-    with pytest.raises(driver.ControlFailed, match="no negative control record"):
-        driver.mask_for(tmp_path, FLW)
-    (tmp_path / "controls.json").write_text(json.dumps({FLW: {"seed_copy_paths": ["a[0]"]}}), encoding="utf-8")
-    assert driver.mask_for(tmp_path, FLW) == ["a[0]"]
+    assert _positive_record(tmp_path)["missing"] == ["canon_dump"]
 
 
 def test_install_writes_the_end_state_once_and_calls_the_original_shutdown(tmp_path, monkeypatch, flw_compiled):
@@ -196,13 +185,13 @@ def test_install_writes_the_end_state_once_and_calls_the_original_shutdown(tmp_p
     calls = []
     monkeypatch.setattr(Kernel, "shutdown", lambda self, *a, **k: calls.append("original"))
     monkeypatch.setattr(calibrate, "_load_world_state", calibrate._load_world_state)  # restored at teardown
-    perturb.install(anchor, tmp_path / "end.json", ["tick"])
+    perturb.install(anchor, tmp_path / "end.json")
     fake = types.SimpleNamespace(_state=state)
     Kernel.shutdown(fake)
     Kernel.shutdown(fake)
     record = json.loads((tmp_path / "end.json").read_text(encoding="utf-8"))
     assert calls == ["original", "original"]
-    assert record["fingerprint_hash"] == canon.engine_hash(state, anchor) and record["end_state_hash"] == canon.state_hash(state) and record["masked_end_state_hash"] == canon.state_hash(state, mask=["tick"]) and record["coverage"]["leaves"] > 0
+    assert record["fingerprint_hash"] == canon.engine_hash(state, anchor) and record["end_state_hash"] == canon.state_hash(state) and record["coverage"]["leaves"] > 0
 
 
 def test_coverage_reports_the_dump_size_and_its_opaque_types(flw_compiled):
