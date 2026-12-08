@@ -54,7 +54,7 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
    - `cmd <command>`;
    - `gap <text>`.
 
-   Other prefixes are ignored: `changed`, `note`, and r3's `full-path:` (testing-planner's coded selector 029c93423). The `# route rN` line carries the pass rule after `;`, so the route is the first token after `# route`. Set letters include D (r2 domain dirs).
+   Other prefixes are ignored: `changed`, `note`, and r3's `full-path:` (testing-planner's coded selector 029c93423). The `# route rN` line carries the pass rule after `;`, so the route is the first token after `# route`. Set letters are read as an open list, never a fixed enum. They include D (r2 domain dirs) and K: since owner #1045 7518204695, r2/r3 print K lines for tests/mechanic_scenarios and tests/integration when the change touches src/engine, src/domains, src/kernel or src/observability. The selector's T commands run in its own venv (path from platform-planner-u24); route_select only prints the `cmd` lines and never picks the interpreter itself.
 
    **Value change (lead clarification #1045 7506642565).** route_select passes `--value-change` to the selector when the change is a value or tuning change:
    - a data/, config/ or content/ path (the selector also fires on these itself);
@@ -77,7 +77,7 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
 4. done_checker requires staging artifacts by route, not tier, with tests for R1 (none) and R2 (plan + test_plan).
 5. path_report prints per-route rows and an escape count.
 6. `python -m tools.sessions.route` names agent-working for each of the six paths, and the role-card regeneration and route tests pass.
-7. route_select's scope output comes from a fake selector in the prefix format: test, cmd and gap lines are parsed; unknown prefixes are ignored; a missing selector gives `scope: unknown`.
+7. route_select's scope output comes from a fake selector in the prefix format: test, cmd and gap lines are parsed, including an unseen set letter (e.g. K); unknown prefixes are ignored; a missing selector gives `scope: unknown`.
 8. The implement-ticket.js edit text has gone to the lead as an owner ask (comment id recorded) before any workflow change.
 9. Before the S10: the tests/tools files for each changed module, plus the git grep hits, ruff and mypy.
 
