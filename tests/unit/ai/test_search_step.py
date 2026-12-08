@@ -144,7 +144,7 @@ def test_a_search_project_is_repointed_to_a_forage_step_that_opens_with_the_same
     assert next(o for o in moved.objectives if o.id != active.id).status == ObjectiveStatus.RESOLVED
 
 
-def test_a_search_candidate_does_not_repoint_a_search_project_and_a_non_search_project_is_untouched():
+def test_a_search_candidate_repoints_the_search_objective_same_ids():
     from src.ai.goals.base import GoalScore
     from src.core.strategic import GoalKind, SEARCH_TARGET_ID
 
