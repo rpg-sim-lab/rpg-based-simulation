@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
-phase: open
+phase: inprogress
 date: 2026-12-08
 tags: [testing, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [testing, delivery]
 The impact report prints the exact local test scope for each delivery route, as a script rule
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

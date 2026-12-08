@@ -5,6 +5,9 @@ adds reasons and flags, it takes none away. It carries no field designed for ski
 runtime-impact rule (documentation only) is stated as such, informationally, and CI's own rules still decide
 what runs. Unknown impact is stated as `impact-unknown` and falls back to the PR-eligible lane set.
 
+The one exception is `--route rN --format paths` (owner #1045 7506452892; `route_scope.py`): that list may narrow what a
+seat runs LOCALLY. CI never narrows, and the markdown/json report above keeps its rule.
+
 Inputs (v0):
 * the ownership map -- the per-domain import roots in `core_rpg_report` (architecture_design_notes.md
   section 3.1), applied to changed `src/` modules;
@@ -26,7 +29,8 @@ fallback is every parsed lane whose pytest step excludes slow tests; jobs outsid
 nightly/main-only evidence, never PR evidence. Transitive `src/` dependents are not followed.
 
 Run: `python3 -m tools.test_architecture.impact_report [--base origin/main] [--paths a b ...] [--junit x.xml]`
-Exit status is always 0.
+     or: `python3 -m tools.test_architecture.impact_report --route r0|r1|r2|r3 --format paths [--base ...] [--paths ...]`
+Exit status is always 0 (argument errors aside).
 """
 
 import argparse
@@ -362,10 +366,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--base", default="origin/main")
     ap.add_argument("--paths", nargs="*", help="changed paths (default: git diff against --base)")
     ap.add_argument("--junit", type=Path, action="append", default=[])
-    ap.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    ap.add_argument("--format", choices=("markdown", "json", "paths"), default="markdown")
+    ap.add_argument("--route", choices=("r0", "r1", "r2", "r3"), help="print the local test scope (with --format paths)")
     args = ap.parse_args(argv)
+    if bool(args.route) != (args.format == "paths"):
+        ap.error("--route and --format paths go together")
     root = args.repo_root.resolve()
-    rep = build_impact_report(root, args.paths if args.paths is not None else changed_paths(root, args.base), args.junit)
+    changed = args.paths if args.paths is not None else changed_paths(root, args.base)
+    if args.route:
+        from tools.test_architecture import route_scope  # imports this module, so not at the top
+
+        sys.stdout.write(route_scope.render_paths(root, changed, args.route))
+        return 0
+    rep = build_impact_report(root, changed, args.junit)
     sys.stdout.write(json.dumps(rep, indent=2, sort_keys=True) + "\n" if args.format == "json" else render_markdown(rep))
     return 0
 
