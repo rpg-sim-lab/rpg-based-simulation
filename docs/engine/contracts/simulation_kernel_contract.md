@@ -79,7 +79,7 @@ packet as that `state` argument has not been traced. The seed-derivation rule it
 | Consumer | Constructs `DeterministicRNG` at | Invoked from | Runs during |
 |---|---|---|---|
 | `EntityGenerator` | `src/systems/world_systems/generator.py:27` (`self.rng = DeterministicRNG(seed)`) | `src/engine/pipeline.py:281` (`world_dynamics` phase) / `src/engine/world_dynamics.py:23` | `AuthoritativeApplyPipeline.refine()`, called from `Kernel._phase_resolution()` (`src/engine/kernel.py:648`) |
-| `QuestGenerator` | `src/quests/generator.py:135` (`rng = DeterministicRNG(seed)`, inside `generate()`) | `GuildAction.visit()` (`src/town/guild.py:43,78`) | `GuildVisitPhase.resolve()` (`src/engine/pipeline_phases/guild_visit.py`), wired in at `src/engine/pipeline.py:303-304` — same serial `refine()` call |
+| `QuestGenerator` | `src/quests/generator.py:136` (`rng = DeterministicRNG(seed)`, inside `generate()`) | `GuildAction.visit()` (`src/town/guild.py:43,78`) | `GuildVisitPhase.resolve()` (`src/engine/pipeline_phases/guild_visit.py`), wired in at `src/engine/pipeline.py:303-304` — same serial `refine()` call |
 | `GuildAction` (the ticket's "GuildSystem" — the actual class is `GuildAction`) | `src/town/guild.py:43` (`rng = DeterministicRNG(state.seed)`) | `GuildVisitPhase.resolve()` | same as above |
 
 All three are reached exclusively through `AuthoritativeApplyPipeline.refine()`, invoked from
