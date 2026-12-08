@@ -179,7 +179,19 @@ def test_v1_ships_with_the_mechanisms_switch_off():
 ])
 def test_test_weakening(repo, text, weakened):
     result = _route(repo, {"tests/unit/test_plain.py": text})
-    assert ("test weakening" in _triggers(result, "R3")) is weakened and result.unknown == []
+    assert ("test weakening" in _triggers(result, route_select.INFO)) is weakened and result.unknown == []
+
+
+@pytest.mark.parametrize("switch, route, level", [(False, "R1", route_select.INFO), (True, "R3", "R3")])
+def test_the_weakening_trigger_follows_the_data_switch(repo, switch, route, level):
+    config = copy.deepcopy(CONFIG)
+    config["switches"]["r3_test_weakening"] = switch
+    result = _route(repo, {"tests/unit/test_plain.py": None}, config=config)
+    assert result.route == route and _triggers(result, level) >= {"test weakening"}
+
+
+def test_v1_ships_with_the_weakening_switch_off():
+    assert CONFIG["switches"]["r3_test_weakening"] is False
 
 
 @pytest.mark.parametrize("added, route", [("def public():\n    pass\n", "R2"), ("def _private():\n    pass\n", "R1")])

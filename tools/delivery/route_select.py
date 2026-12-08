@@ -104,7 +104,8 @@ class RouteResult:
 def load_config(path: Path = CONFIG_PATH) -> dict:
     """Read the route data file; a missing key raises ValueError instead of taking a default."""
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    required = {"caps": ("r1_src", "r1_files", "r3_src"), "switches": ("r3_mechanisms",), "routes": ROUTES}
+    required = {"caps": ("r1_src", "r1_files", "r3_src"), "switches": ("r3_mechanisms", "r3_test_weakening"),
+                "routes": ROUTES}
     for key in ("r0_prefixes", "r3_prefixes", "r3_files", "r2_prefixes", *required):
         if not isinstance(data, dict) or key not in data:
             raise ValueError(f"{path}: missing key {key!r}")
@@ -411,10 +412,11 @@ def _weakening_in(repo: Repo, change: Change) -> list:
     return found
 
 
-def weakening_reasons(repo: Repo, changes: list) -> list:
-    """R3 for a test file that ends with fewer asserts or tests, is deleted, or gains skip/xfail."""
+def weakening_reasons(repo: Repo, changes: list, config: dict) -> list:
+    """Test files with fewer asserts or tests, deleted, or gaining skip/xfail; R3 only when the switch is on."""
+    level = "R3" if config["switches"]["r3_test_weakening"] else INFO
     tests = [c for c in changes if c.path.startswith("tests/") and c.path.endswith(".py")]
-    return [Reason("R3", "test weakening", detail) for c in tests for detail in _weakening_in(repo, c)]
+    return [Reason(level, "test weakening", detail) for c in tests for detail in _weakening_in(repo, c)]
 
 
 def _public_names(tree: ast.Module) -> set:
@@ -610,7 +612,7 @@ def compute(root: Path = _REPO_ROOT, base: Optional[str] = None, head: str = "HE
     unknown = []
     triggers = {"parity": lambda: parity_reasons(repo, changes),
                 "mechanisms": lambda: mechanism_reasons(repo, changes, config),
-                "test weakening": lambda: weakening_reasons(repo, changes),
+                "test weakening": lambda: weakening_reasons(repo, changes, config),
                 "new public symbol": lambda: new_symbol_reasons(repo, changes)}
     for name, trigger in triggers.items():
         try:

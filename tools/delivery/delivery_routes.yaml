@@ -10,6 +10,8 @@ switches:
   # Off in v1 so the report stays the configuration the owner approved (#1045 7506585716): a hit is printed as an
   # info reason and never changes the route.
   r3_mechanisms: false
+  # Off in v1 (lead ruling 2026-12-08): the replay the owner approved did not have this trigger. Same info-only rule.
+  r3_test_weakening: false
 r0_prefixes: [docs/, agent-working/, agent-monitoring/, .claude/handover/]
 r3_prefixes: [data/, config/, content/, codebase/baselines/, tests/fixtures/]
 r3_files: [src/core/state.py]

@@ -72,6 +72,7 @@ No edit to impact_report, done_checker, implement-ticket.js, CLAUDE.md, delivery
 - A: backticks only. `path::symbol` hits are an `info` reason that never changes the route.
 - Mechanisms: built behind `switches.r3_mechanisms`, **default false** in v1; off = `info` reason, on = R3.
 - B: net count per test file, plus deleted test file and added skip/xfail; an assert moved to a helper in the same file is no hit.
+- Test weakening (lead ruling after the AC2 read): behind `switches.r3_test_weakening`, **default false** in v1; off = `info` reason, on = R3.
 - C: old-side hunks too. D: top-level `*.md` routes R1.
 - E: the fixture test uses the stored parity flag (said in its docstring). F: the close check runs the PR's own router (§28a), a known gap. G: the router only names the selector route (`r0`..`r3`). H: the fixture generator lives on an evidence branch.
 - Measured while building: the migration rule skips R0 paths (a docs file named *migration* is not a migration), which with D moves the replayed shares to R0 16.5 / R1 53.6 / R2 12.9 / R3 17.0.
