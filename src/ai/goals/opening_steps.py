@@ -34,7 +34,7 @@ from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
 from src.engine import work_shift
 from src.engine.search_cells import cell_is_swept_at_read, cell_of, is_swept, next_search_target
-from src.engine.known_places import CLASS_CARCASS, CLASS_NODE, _is_settlement, known_place_of
+from src.engine.known_places import CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, _is_settlement, known_place_of, known_places_of
 from src.engine.tactical_destinations import containing_region
 from src.engine.spatial_query import SpatialQueryService
 from src.engine.perceived_neighbours import perceived_neighbours
@@ -185,9 +185,7 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
     """The position of the nearest known building (ties by place id) that stands in a settlement-type region and is more than one tile away, or None."""
     settings = perception_settings()
     best, best_key = None, None
-    for place in entity.cognition.memory.spatial.known_places.values():
-        if not place.place_id.startswith("building:"):
-            continue
+    for place in known_places_of(entity, CLASS_BUILDING):
         region = containing_region(state, place.position)
         if region is None or not _is_settlement(region, settings):
             continue

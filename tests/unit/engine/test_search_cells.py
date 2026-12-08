@@ -1,0 +1,158 @@
+"""The SEARCH cell rule's pure functions and mark pass (M1 item 4 S2a; owner #1045 7509610684 and 7510347234; plan v12): world-anchored cells, adjacency by an edge of positive length, a snap to a
+standable tile, marks with a forget window and a bound, the three kinds of mark (proximity, arrival, give-up) and the durable field's digest and checkpoint behaviour."""
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import replace
+
+import pytest
+
+import src.core.registries  # noqa: F401
+from src.content.perception_settings import perception_settings
+from src.core.builder import V2EntityBuilder
+from src.core.cognition import SpatialMemory
+from src.core.navigation_experience import NavCause, NavExperienceStatus, NavigationExperience, NavigationExperienceMemory, RingEvidence
+from src.core.navigation_purpose import TargetPurpose
+from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
+from src.core.updates import StateUpdate
+from src.engine import search_cells as sc
+from src.engine.known_places import KnownPlacesPhase
+
+S = perception_settings()
+SIDE = S.search_cell_tiles
+
+
+def _region(rid, bounds, kind="WILDERNESS"):
+    return RegionState(id=rid, name=rid, bounds=bounds, kind=kind)
+
+
+def _state(entities=(), regions=None, tick=500, buildings=()):
+    regs = regions if regions is not None else {"r": _region("r", (0, 0, 100, 100))}
+    return AuthoritativeState(tick=tick, seed=1, world_time=1000, entities={e.id: e for e in entities}, regions=regs, buildings={b.id: b for b in buildings}, town_center=(25, 25))
+
+
+def _hunger_project(target=SEARCH_TARGET_ID):
+    obj = ObjectiveState(id="hunger_search", kind=ObjectiveKind.REACH_LOCATION, target=target, target_position=(50.0, 40.0), status=ObjectiveStatus.ACTIVE)
+    return ProjectState(id="proj_1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=90.0, objectives=[obj], active_objective_id=obj.id)
+
+
+def _body(pos, hunting=True, records=(), swept=None, eid=1, kind="wolf"):
+    e = V2EntityBuilder(eid).kind(kind).location(*pos).build()
+    if hunting:
+        p = _hunger_project()
+        e = replace(e, strategic=replace(e.strategic, projects={p.id: p}, current_project_id=p.id))
+    mem = e.cognition.memory
+    mem = replace(mem, spatial=replace(mem.spatial, swept_cells=dict(swept or {})), navigation=NavigationExperienceMemory(records=tuple(records)))
+    return replace(e, cognition=replace(e.cognition, memory=mem))
+
+
+def _exp(target, tick, cause=NavCause.OSCILLATION, kind="hunger", status=NavExperienceStatus.ACTIVE, ev=(RingEvidence.STATIC,)):
+    return NavigationExperience(experience_id=f"nx_{target[0]}_{target[1]}_{kind}", anchor=target, purpose=TargetPurpose(kind, "walk"), cause=cause, ring_evidence=ev, from_position=(0, 0), target_tile=target,
+                                need_services=frozenset(), project_id="proj_1", observed_tick=tick, cycle=1, next_review_tick=None, status=status, reviewed_tick=None, review_reason=None, project_giveups=1)
+
+
+def _marks(state, e, places=()):
+    sp = e.cognition.memory.spatial
+    return sc.marks_for(state, e, sp, e.cognition.memory.navigation.records, S, places)
+
+
+def test_cells_are_world_anchored_and_the_centre_is_the_middle():
+    assert sc.cell_of((0.0, 0.0), SIDE) == (0, 0) and sc.cell_of((9.9, 10.0), SIDE) == (0, 1) and sc.cell_of((-0.5, 25.0), SIDE) == (-1, 2)
+    assert sc.cell_centre((2, 3), SIDE) == (25.0, 35.0)
+
+
+def test_adjacency_needs_an_edge_of_positive_length_an_overlap_counts_and_a_corner_does_not():
+    a, b, c = _region("a", (0, 0, 40, 40)), _region("b", (41, 0, 80, 40)), _region("c", (0, 41, 40, 80))
+    d = _region("d", (41, 41, 80, 80))   # touches a only at a corner
+    e = _region("e", (30, 30, 60, 60))   # overlaps a
+    assert sc.adjacent(a, b) and sc.adjacent(a, c) and not sc.adjacent(a, d) and sc.adjacent(a, e) and sc.adjacent(b, d)
+
+
+def test_the_target_snaps_off_a_blocked_centre_and_a_cell_with_no_standable_tile_has_none():
+    state = _state()
+    assert sc.snapped_target(state, (5, 5), SIDE) == (55, 55)
+    state.blocked_tiles.add((55, 55))
+    assert sc.snapped_target(state, (5, 5), SIDE) == (55, 54)   # the nearest standable tiles are one step away; ties go to the smaller (y, x)
+    for y in range(50, 60):
+        for x in range(50, 60):
+            state.blocked_tiles.add((x, y))
+    assert sc.snapped_target(state, (5, 5), SIDE) is None
+    assert sc.snapped_target(_state(), (30, 30), SIDE) is None   # outside every region: no standable tile
+
+
+def test_marks_expire_at_the_forget_window_and_are_bounded_oldest_first_ties_by_the_smaller_cell():
+    sp = SpatialMemory(swept_cells={(1, 1): 100})
+    assert sc.is_swept(sp, (1, 1), 100 + S.search_cell_forget_ticks - 1, S.search_cell_forget_ticks)
+    assert not sc.is_swept(sp, (1, 1), 100 + S.search_cell_forget_ticks, S.search_cell_forget_ticks)
+    full = SpatialMemory(swept_cells={(i, 0): 10 for i in range(S.search_cells_max)})
+    out = sc.with_marks(full, {(99, 99): 20}, 20, S)
+    assert len(out.swept_cells) == S.search_cells_max and (0, 0) not in out.swept_cells and (99, 99) in out.swept_cells and (1, 0) in out.swept_cells   # oldest tie: the smaller cell goes
+    assert sc.with_marks(out, {(99, 99): 20}, 21, S) is out   # nothing changes: the same object, so the body stays out of the dirty set
+    pruned = sc.with_marks(SpatialMemory(swept_cells={(1, 1): 5}), {(2, 2): 5 + S.search_cell_forget_ticks}, 5 + S.search_cell_forget_ticks, S)
+    assert (1, 1) not in pruned.swept_cells   # an expired mark is pruned on the next write
+
+
+def test_a_wanderer_marks_nothing_by_position_and_a_hunger_body_marks_the_cell_it_stands_in():
+    state = _state()
+    assert _marks(state, _body((55.0, 55.0), hunting=False)) == {}
+    assert _marks(state, _body((55.0, 55.0))) == {(5, 5): 500}
+    assert _marks(state, _body((58.0, 55.0))) == {(5, 5): 500} and _marks(state, _body((58.1, 55.0))) == {}   # within search_mark_tiles (3) of the centre, not beyond
+    assert _marks(state, _body((55.0, 55.0), swept={(5, 5): 499})) == {}   # already swept: no new mark
+
+
+def test_arrival_marks_the_town_centre_cell_and_a_known_settlement_place_cell_outside_the_mark_radius():
+    state = _state()
+    assert sc.cell_of((25, 25), SIDE) == (2, 2)
+    at_centre = _body((20.0, 20.0))   # the centre cell's middle is (25, 25); 10 tiles away: only the arrival rule can mark it, and only within RETREAT_ARRIVAL_RADIUS
+    assert _marks(state, at_centre) == {}
+    near = _body((25.0, 26.0))
+    assert (2, 2) in _marks(state, near)
+    place = _body((50.0, 50.0))
+    assert _marks(state, place, places=[(50.0, 51.0)]).get((5, 5)) == 500
+
+
+def test_a_give_up_marks_the_cell_of_its_target_whatever_its_status_and_never_twice():
+    state = _state(tick=600)
+    rec = _exp((83, 12), 598, status=NavExperienceStatus.REVIEWED)
+    assert _marks(state, _body((50.0, 50.0), hunting=False, records=[rec])) == {(8, 1): 598}   # a wanderer with no project still marks a need give-up; REVIEWED does not matter
+    done = _body((50.0, 50.0), hunting=False, records=[rec], swept={(8, 1): 598})
+    assert _marks(state, done) == {}   # idempotent: the same record read twice writes nothing the second time
+    newer = _exp((83, 12), 599)
+    assert _marks(state, replace(done, cognition=replace(done.cognition, memory=replace(done.cognition.memory, navigation=NavigationExperienceMemory(records=(newer,)))))) == {(8, 1): 599}
+
+
+def test_a_give_up_is_gated_on_the_records_need_purpose_its_cause_its_evidence_and_the_forget_window():
+    state = _state(tick=600)
+    for rec in (_exp((83, 12), 598, cause=NavCause.OCCUPIED), _exp((83, 12), 598, kind="none"), _exp((83, 12), 598, ev=(RingEvidence.BODIES,)), _exp((83, 12), 600 - S.search_cell_forget_ticks - 1)):
+        assert _marks(state, _body((50.0, 50.0), hunting=False, records=[rec])) == {}
+    assert _marks(state, _body((50.0, 50.0), hunting=False, records=[_exp((83, 12), 598, cause=NavCause.RING_BLOCKED, ev=())]))
+
+
+def test_the_phase_writes_the_mark_a_give_up_whose_project_ended_still_marks_and_an_unchanged_body_stages_nothing():
+    rec = _exp((83, 12), 598)
+    gone = _body((50.0, 50.0), hunting=False, records=[rec])   # the project ended in the pass that filed the record
+    state = _state([gone], tick=600)
+    out = KnownPlacesPhase.apply(state, StateUpdate())
+    assert out.entity_updates[1].cognition_bundle_set.memory.spatial.swept_cells == {(8, 1): 598}
+    marked = dataclasses.replace(gone, cognition=out.entity_updates[1].cognition_bundle_set)
+    assert 1 not in KnownPlacesPhase.apply(_state([marked], tick=601), StateUpdate()).entity_updates
+
+
+def test_a_give_up_survives_the_experience_cap_and_the_record_at_cap_still_marks():
+    cap = 8
+    records = [_exp((10 * i + 3, 3), 590 + i) for i in range(cap)]
+    marks = _marks(_state(tick=600), _body((50.0, 50.0), hunting=False, records=records))
+    assert len(marks) == cap and marks[(cap - 1, 0)] == 590 + cap - 1
+
+
+def test_a_body_with_no_marks_keeps_its_digest_and_a_marked_one_lists_cells_in_order():
+    assert "swept_cells" not in SpatialMemory().to_canonical_dict()
+    d = SpatialMemory(swept_cells={(3, 1): 7, (1, 2): 5}).to_canonical_dict()
+    assert d["swept_cells"] == [{"cell": [1, 2], "tick": 5}, {"cell": [3, 1], "tick": 7}]
+
+
+def test_the_checkpoint_row_restores_an_old_state_with_no_marks():
+    from src.engine.checkpoint_fields import FIELD_RULES
+    rule = next(r for r in FIELD_RULES if r.field == "swept_cells")
+    assert rule.record == "SpatialMemory" and rule.fill(None, None) == {}

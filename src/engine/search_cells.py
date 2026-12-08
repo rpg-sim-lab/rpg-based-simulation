@@ -154,6 +154,16 @@ def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) ->
     return (None, True)
 
 
+def cell_target(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> Optional[Cell]:
+    """The tile the body would walk to for ``cell`` (the snap inside the first tier that holds the cell), or None when no tier has a standable tile there. The mark pass measures arrival against THIS tile."""
+    for cells, allowed in _area_tiers(state, entity, settings):
+        if cell in cells:
+            target = snapped_target(state, cell, settings.search_cell_tiles, allowed)
+            if target is not None:
+                return target
+    return None
+
+
 def cell_is_swept_at_read(spatial: SpatialMemory, pos: Tuple[float, float], now: int, settings: PerceptionSettings) -> bool:
     """True when the cell holding ``pos`` is swept and unexpired (a look step stays closed while its cell is)."""
     return is_swept(spatial, cell_of(pos, settings.search_cell_tiles), now, settings.search_cell_forget_ticks)
@@ -200,7 +210,7 @@ def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable
         cx, cy = cell_centre(here, side)
         close = abs(px - cx) + abs(py - cy) <= settings.search_mark_tiles
         if not close:
-            snap = snapped_target(state, here, side)
+            snap = cell_target(state, entity, settings, here)
             close = snap is not None and abs(px - snap[0]) + abs(py - snap[1]) <= settings.search_mark_tiles
         if close:
             marks[here] = now
