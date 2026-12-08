@@ -356,7 +356,8 @@ def known_place(subject: Any, place_id: str) -> Optional[KnownPlace]:
     """The place the SUBJECT remembers under ``place_id`` (``building:<id>``, ``node:<id>``, ``carcass:<kind>``), or None: a lookup by id in its own ``SpatialMemory.known_places``, no usability filter and no
     distance (the caller's own test, e.g. the open sign, applies). One of the two readers that keep the one-reader guard's allow-list closed (designer ruling 12-08, M1 item 4 S2a): a food site that
     already holds the id (the inn lookup, the harvest continuation) reads through this, never the dict. Read-only, no RNG."""
-    return subject.cognition.memory.spatial.known_places.get(place_id)
+    place: Optional[KnownPlace] = subject.cognition.memory.spatial.known_places.get(place_id)
+    return place
 
 
 def known_places_of(subject: Any, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Tuple[KnownPlace, ...]:

@@ -198,7 +198,7 @@ def gone_places(state: Any, subject: Any, settings: Optional[PerceptionSettings]
         tx, ty = int(place.position[0]), int(place.position[1])
         on_arrival = (tx, ty) == (ix, iy) or (place_class == "building" and abs(tx - ix) + abs(ty - iy) == 1)
         seen = on_arrival
-        if not seen and perception_due and abs(place.position[0] - px) <= DEFAULT_RADIUS and abs(place.position[1] - py) <= DEFAULT_RADIUS:
+        if not seen and perception_due and gate is not None and abs(place.position[0] - px) <= DEFAULT_RADIUS and abs(place.position[1] - py) <= DEFAULT_RADIUS:
             dist = abs(place.position[0] - px) + abs(place.position[1] - py)
             reach = max(abs(place.position[0] - px), abs(place.position[1] - py))
             sight = {"visibility": _signals(settings, _SIGHT_CLASS[place_class])["visibility"]}
