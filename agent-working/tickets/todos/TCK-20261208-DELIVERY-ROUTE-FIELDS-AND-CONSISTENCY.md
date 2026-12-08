@@ -54,14 +54,18 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
    - `cmd <command>`;
    - `gap <text>`.
 
-   Other prefixes are ignored: `changed`, `note`, and r3's `full-path:` (testing-planner's coded selector 029c93423). The `# route rN` line carries the pass rule after `;`, so the route is the first token after `# route`. Set letters are read as an open list, never a fixed enum. They include D (r2 domain dirs) and K: since owner #1045 7518204695, r2/r3 print K lines for tests/mechanic_scenarios and tests/integration when the change touches src/engine, src/domains, src/kernel or src/observability. The selector's T commands run in its own venv (path from platform-planner-u24); route_select only prints the `cmd` lines and never picks the interpreter itself.
+   Other prefixes are ignored: `changed`, `note`, and any other `#` comment, including r3's `# full-path: …` comment (selector e179daead; earlier 029c93423 printed a bare `full-path:` line). The `# route rN` line carries the pass rule after `;`, so the route is the first token after `# route`. Set letters are read as an open list, never a fixed enum. They include D (r2 domain dirs) and K: since owner #1045 7518204695, r2/r3 print K lines for tests/mechanic_scenarios and tests/integration when the change touches src/engine, src/domains, src/kernel or src/observability. The selector's T commands run in its own venv (path from platform-planner-u24); route_select only prints the `cmd` lines and never picks the interpreter itself.
 
    **Value change (lead clarification #1045 7506642565).** route_select passes `--value-change` to the selector when the change is a value or tuning change:
    - a data/, config/ or content/ path (the selector also fires on these itself);
    - or a changed module-level literal constant in src/ (AST, base vs head: a module- or class-level `NAME = <number|str|tuple/list/dict of literals>` whose value differs). This is a new detector.
 
    Whether a src constant change ALSO escalates the route to R3 is not decided. In this ticket it prints as an info reason and only sets `--value-change` when the route is already R3. Escalating would be a trigger change that moves the owner's shares, so the AC2 per-PR read of the router ticket measures it and the owner decides.
-   The r3 output gains `test <dir>  [F]` lines, and the bare `full-path:` line goes. The prefix parser covers this; testing-planner sends the sha.
+   **Line shape and run contract (testing-planner, coded e179daead, final sha after its main merge).**
+   - Whole trees print as `test tests/mechanic_scenarios  [K]`, with no trailing slash and letters K or F. The path field is a file or a directory.
+   - Only `cmd` lines are run, each to its own output. Pass means every cmd has rc 0 and a summary line. `test` lines record what was picked and why; route_select prints them and never runs them.
+   - pytest cmds come one per CI lane group. T and tests/codebase cmds carry `PATH=<venv>/bin:$PATH <python> -m …` from ROUTE_SCOPE_PYTHON. When that variable is unset, they are absent and a `gap selector venv not built: …` line is printed; route_select prints that gap as-is.
+   - `--value-change` is accepted on any route but only used for r3.
 
    A missing or failing selector prints `scope: unknown (<reason>)` and never raises. If testing-planner changes the line format in review, this item follows.
 8. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
