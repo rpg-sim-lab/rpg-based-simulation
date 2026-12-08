@@ -8042,6 +8042,21 @@
   - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE.md
+  ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
+  title: Goal-variety and cognition metrics are computed per run and recorded as a
+    gate-world baseline
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/rpg_measure/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/plan.md
+  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED.md
   ticket_id: TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED
   title: When a detour ends, the first SUSPENDED project resumes, not the project
@@ -8291,18 +8306,6 @@
   date: '2026-12-07'
   related_code_areas:
   - src/systems/lifecycle_systems/genetics.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE.md
-  ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
-  title: Goal-variety and cognition metrics are computed per run and recorded as a
-    gate-world baseline
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-07'
-  related_code_areas:
-  - tools/rpg_measure/
   artifact_files: []
   tags: []
 - type: ticket

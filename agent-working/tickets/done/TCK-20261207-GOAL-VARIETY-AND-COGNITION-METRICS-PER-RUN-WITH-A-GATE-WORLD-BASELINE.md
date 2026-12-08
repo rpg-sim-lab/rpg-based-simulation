@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Goal-variety and cognition metrics are computed per run and recorded as a gate-world baseline
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -40,7 +40,7 @@ Authority: owner answers #1045 7471392508 to the cognition brief 7471390157 (bri
    - beliefs per body, and known facts per body;
    - within-kind divergence (attributes, aptitudes, personality, goal mix).
 2. A JSON summary plus a short md report per run.
-3. The baseline: the 3 gate worlds, s42, 5000 t, on a pinned main sha. It runs under its own S9, in a frozen archive tree.
+3. (Moved to TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS, filed at 5d1cab3b5 on rpg-planner-tickets-11; rpg-planner ruling 2026-12-07.) The baseline on the 3 gate worlds is not part of this ticket.
 4. testing-planner gets an fyi about a CI-reported form later. Not built here.
 
 ## Out of Scope
@@ -50,7 +50,7 @@ Authority: owner answers #1045 7471392508 to the cognition brief 7471390157 (bri
 
 ## Acceptance Criteria
 - Metrics reproduce brief §2's FLW s42 numbers on the same replay: stabilize 39%, no goal 14%, 15 of 63 single-goal bodies, and directives "group objective" 16,351 and avenge 2. Differences are explained.
-- The baseline is recorded for 3 worlds, with run ids, the main sha and the S9 id, and posted on #1045.
+- (Moved to TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS, filed at 5d1cab3b5.) The 3-world baseline is not claimed here.
 - Tests on a real-chunk fixture.
 
 ## Related Tickets
@@ -89,9 +89,23 @@ Compute from A1's reader, then baseline the gate worlds.
 Revert the commit; baseline files are evidence only.
 
 ## Implementation Notes
+- `tools/rpg_measure/cognition_metrics.py` (standard library only, nothing from `src`) plus the class data file `goal_classes.json`, a draft for rpg-designer review.
+- Goal time is the project a body holds. In the replay a `null` field means unchanged and `""` clears the current project. Movement purpose is a separate, labelled table; brief section 2 measured that, not goal time.
+- Found on the held FLW s42 replay: 17 `quest` projects were created and none was ever current. Filed by rpg-planner as TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT.
+- Also found: a party follower holds its leader's objective kind as its project kind. Filed as TCK-20261207-A-PARTY-FOLLOWER-HOLDS-ITS-LEADERS-OBJECTIVE-FOR-ALMOST-THE-WHOLE-RUN.
+- After the first static run, four over-complex functions were split and two mypy faults fixed. The report files are byte-identical before and after on the held replay.
 
 ## Test Summary
+- On head 0b6e6fb77: tests/tools/test_cognition_metrics.py and test_three_view_review.py, 32 passed. Import contracts 17 kept (src only, on d54cc49db). mypy gate and code-health ratchet OK; both scan src only.
+- Tool file: ruff check clean, mypy clean. Acceptance: cognition_metrics.json and .md byte-identical (cmp) to the pre-split run on the FLW s42 5000-tick replay.
+- Known gap: complexipy gives `compute` 19 against the limit of 15; splitting stopped there.
+- Known gap: the test file has 49 ruff annotation/docstring findings, the same classes as the merged test_three_view_review.py; it is not clean.
+- Known gap: `ruff format --check` would reformat both files (information only; the repo adopts no formatter).
 
 ## Files Changed
+- tools/rpg_measure/cognition_metrics.py, tools/rpg_measure/goal_classes.json, tools/rpg_measure/README.md
+- tests/tools/test_cognition_metrics.py
+- this ticket and its stored artifacts
 
 ## Completion Summary
+Done 2026-12-07, as the tool only. A read-only tool gives per-run goal and cognition metrics from a saved replay. The 3-world baseline moved to its own ticket. The numbers describe one replay (one world, seed and length); party-follow ticks are identified by kind string only, not checked against a recruitment contract or group.
