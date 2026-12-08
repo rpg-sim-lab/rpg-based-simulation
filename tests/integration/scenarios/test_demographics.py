@@ -302,8 +302,11 @@ def test_population_pressure_region_responds_to_real_births(monkeypatch):
     path (WorldDynamicsSystem.resolve_dynamics() + ApplyPath.apply_generation()), never a
     hand-constructed WorldUpdate.
 
-    Uses a 1x1-unit region (mirroring test_repeated_births_increase_population_density_signal's
-    fixture-scale rationale): a single +1 nudge is only assertable at a small enough area.
+    Uses a small region (mirroring test_repeated_births_increase_population_density_signal's
+    fixture-scale rationale): a single +1 nudge is only assertable at a small enough area. It is 2x2, not 1x1: a
+    newborn is placed on a tile inside the world and outside every live body's one-tile reach (#1032, LAW-POSITION-IN-WORLD),
+    and in a 1x1 region both parents' reach covers every in-world tile, so the child was never placed
+    (TCK-20261202-SLOW-POPULATION-PRESSURE-REGION-TEST-FAILS-AFTER-THE-SPAWN-PLACEMENT-CHANGE; owner #1045 7436251301).
     """
     from src.core.builder import V2EntityBuilder
     from src.core.enums import EntityRole
@@ -326,7 +329,7 @@ def test_population_pressure_region_responds_to_real_births(monkeypatch):
 
     monkeypatch.setattr(births, "get_catalog", lambda: _CertainCatalog())
 
-    region = _make_region("tiny_town", cohorts={}, bounds_=(0, 0, 1, 1))
+    region = _make_region("tiny_town", cohorts={}, bounds_=(0, 0, 2, 2))
     # Under the births rules the pair first conceives (the mate gate `bond` needs reciprocal sentiment at the FRIEND line) and the child is born at the
     # pregnancy's due tick: two real steps through resolve_dynamics + apply_generation (stale since TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
     # febf43bb9 retargeted this test, before the gestation split and the mate gate landed).

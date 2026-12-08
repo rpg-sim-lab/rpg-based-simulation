@@ -181,6 +181,7 @@ ignore_imports = [
     "src.worldbuilding.compiler -> src.domains.demographics.cohort",
     "src.worldbuilding.compiler -> src.domains.information.schema",
     "src.worldbuilding.compiler -> src.engine.checkpoint",
+    "src.worldbuilding.compiler -> src.engine.known_places",
     "src.worldbuilding.compiler -> src.replay.fingerprint",
     "src.worldbuilding.compiler -> src.world.providers.information",
 ]

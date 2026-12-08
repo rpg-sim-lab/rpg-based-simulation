@@ -69,6 +69,19 @@ src/strategy/, knowledge and memory
 - COST BAR (rpg-planner, 2026-11-18, from perf-planner's engine profile on main 99a83adc9, docs/performance/tick_cost_growth.md §10 at perf-planner-next 09e2faa38). Today's true-map read `nearest_town_tile` (intelligence.py:397/:674, redirection.py:138; a min() with a lambda over every town tile, per entity) is 39-62% of fused_strategic_pass, which is 21-28% of the tick. This item retires that read, so it is NOT optimised separately. The replacement read (perception and memory) must not cost more than that share; measure it in this item's own-job. It touches intelligence.py, so it lands after or inside TCK-20261117-SPLIT-INTELLIGENCE-PY-BELOW-ITS-LINE-CEILINGS.
 
 ## Implementation Notes
+- 2026-12-06, SLICE PLAN (rpg-planner; owner R3 #1045 7451903965 puts this first in the rpg queue after #1068-#1071). rpg-designer's slicing and newborn ruling are in .claude/handover/drafts/rpg-designer-item4-slicing-and-newborn-home-ruling.md, sha256 5c5f5476 (inspected). Lane A takes it; each slice is its own branch with its own S9. Nothing here is a dispatch yes.
+  - S1, writer only:
+    - Perceivable places, with visibility declared as place-kind properties in data/.
+    - Typed KnownPlace in SpatialMemory.known_places, K=8 per kind (data/), written on perception and on arrival.
+    - seen_state carries the door sign (spec 6).
+    - Starting knowledge.
+    - Newborn home: the MOTHER's home_position, else the birth tile if she has none. The leash is inherited, or the kind default from data, never a fixed 0. A newborn person knows its birth settlement's buildings as of its birth tick.
+    - HARD (designer BLOCKER): perceived places go to their own typed output, read only by the known_places writer, with no RNG draw.
+    - Proof: twin hash with known_places masked, equal to main on the 3 gate worlds × s42. If it differs, STOP and find the reader; never widen the mask.
+    - Also F4 = 0, the starting-knowledge counts, and the always-on perception's tick cost reported as S2's perf baseline.
+  - S2a, food readers: these move to known_place_of; the 11-19 hunger rows apply. Starvation from unknown food is reported, not failed (pre-registered).
+  - S2b, money and town readers: arrival rechecks with the recheck window from data/, service at the door, town-centre gating. F1's allowlist shrinks per slice and reaches 0 at S2b's close. F2 = 0. The perf profile is taken against nearest_town_tile.
+  - S3: VAGUE and APPROXIMATE leads carry no coordinates (F3 = 0), and GuildAction.visit stops reading the true map. Starvation record column a = known plus perceived. Replacing the a == b pin with a ⊆ known is an owner ask.
 - 2026-12-02, slice 0 (PR #1048): G1-G3 PASS (#1045 7335972271; rpg-designer's recount fca32366). Finding for slice 1, not a blocker: newborns of a homed kind get no home position (build_newborn by design; 7 late spiders in frontier_living_world s42). Slice 1 must decide birth tile vs the mother's home before any home-range reader lands.
 - 2026-11-19 FOLDED IN (rpg-designer's follow-up from #781 SEEK_WORK; folded here rather than filed separately, because this item already moves place-finding to known places). The designer's wording:
   "A subject knows where hiring places and shops are: a typed place-knowledge fact (building id, kind, position, learned_tick, source), learned by sight or by being told, and decaying like other facts. SEEK_WORK then targets the nearest KNOWN hiring or shop building outside reach, else town_center. The existing in-leash steps (forage, work_in_reach, shop_sale) keep reading the true map inside the leash, out of scope here. Acceptance: SEEK_WORK picks a known building over town_center when it has one; with no fact it targets town_center as today; place facts are typed records on the knowledge component and visible in inspection."

@@ -2495,8 +2495,11 @@
     \ scored route breakdown to decision_trace.jsonl after each strategic decision,\
     \ capturing all 8 score-term fields (urgency, benefit, personality_bias, confidence_bonus,\
     \ risk_penalty, blocker_penalty, score, selected) plus runner_up_scores (ranks\
-    \ 2\u20133) and source_goal_score (winner). Routes are sorted descending by score\
-    \ before serialization. A per-entity goal-score cache (top-3) is maintained and\
+    \ 2\u20133, valid options only) and source_goal_score (winner = the best VALID\
+    \ option, the one AdventureDecisionService.decide() picks). Valid routes are sorted\
+    \ by (score, confidence, expected benefit) descending; blocked options follow,\
+    \ flagged blocked, and are never the winner or a runner-up, and with every option\
+    \ blocked no route is selected; the writer's copy of decide()'s winner rule is held equal to decide() by test (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP). A per-entity goal-score cache (top-3) is maintained and\
     \ exposed to EntityInspectionSnapshot via get_latest_goal_scores(). execute_brain()\
     \ is not modified. (TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE: the writer call\
     \ was ported byte-equivalent from the deleted AdventureDecisionPhase.apply() into\
@@ -2513,7 +2516,8 @@
     \ + src/observability/config.py::OBS_DECISION_TRACE"
   proof_type: feature
   test_path: tests/unit/observability/test_decision_trace.py::test_decision_trace_runner_up_scores_present;
-    tests/unit/observability/test_decision_trace.py::test_adventure_goal_scorer_wires_writer
+    tests/unit/observability/test_decision_trace.py::test_adventure_goal_scorer_wires_writer;
+    tests/unit/observability/test_decision_trace_winner_is_a_valid_option.py::test_a_blocked_option_that_outscores_every_valid_one_is_not_the_winner
   divergence_note: null
   support_boundary: null
 - id: INFRA-212
@@ -3318,7 +3322,9 @@
   text: "CognitionScorer covers all contract \xA75 COGNITION rules: belief_active,\
     \ subjective_divergence, knowledge_sharpening, cognition_replan, self_model_active,\
     \ zero_knowledge_decision, knowledge_rot, goal_lock_no_cognition, belief_system_dormant,\
-    \ omniscience_collapse."
+    \ omniscience_collapse, acted_against_top_danger. decision_divergence_detected\
+    \ is scored as the warning acted_against_top_danger, not subjective_divergence,\
+    \ which is reserved (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)."
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4743,7 +4749,9 @@
     \ an explicit documented width caveat -- the floor is wide relative to the anchor\
     \ because COGNITION's decision_divergence_detected event has no dedup gate and\
     \ can refire every tick, so the floor bounds this session's observed spikes but\
-    \ is not a hard ceiling on the mechanism's worst case). AGENCY, COMBAT, FACTION,\
+    \ is not a hard ceiling on the mechanism's worst case; follow-up 2026-12-05: the\
+    \ event is now gated once per episode and scored as a warning by TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK,\
+    \ so this floor is re-read with that ticket's re-run). AGENCY, COMBAT, FACTION,\
     \ INFORMATION, PROGRESSION, and WORLD were checked against real fresh-draw evidence\
     \ and confirmed to need no override (small, well-bounded deviation in every case).\
     \ ECONOMY and NARRATIVE's existing overrides were re-confirmed adequate against\
@@ -13158,3 +13166,34 @@
     writes a manifest. A run on a lane scratch script outside the repo is classified
     only if its manifest is offered to the helper; the close-time advisory sees only
     evidence scripts stored in the repo.
+- id: INFRA-441
+  text: 'Goal-choice trace (report-only, OFF by default in every observability mode):
+    with OBS_GOAL_CHOICE_TRACE on, StrategicIntelligenceSystem.evaluate_strategic_intent
+    writes one goal_choice_trace.jsonl line per tier-5 competition across goal kinds
+    (entity, tick, winner kind, the winner and runners-up with their base_utility and
+    utility, and the counts of kinds scored at or below zero), and a goal_choice_trace_summary.json
+    at shutdown. The winner is the top of the competition, not necessarily the adopted
+    project (lock and switch margin come after); join with the replay project change
+    at the same (tick, entity_id). The writer enqueues to its own bounded queue drained
+    off the tick path, reads no clock and draws no random number, and a run with the
+    trace on has the same state hash as the run with it off (twin test, plus the
+    A4 twin runs on frontier_living_world, urban_political and crowded_frontier at
+    300 ticks and frontier_living_world at 2000 ticks: equal final and sampled hashes).
+    TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.'
+  status: verified
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: src/observability/cognition/goal_choice_trace.py (GoalChoiceRecord, build_record);
+    src/observability/cognition/goal_choice_trace_writer.py::GoalChoiceTraceWriter.write_competition;
+    src/observability/cognition/decision_trace_writer.py (start_goal_choice_trace, stop_goal_choice_trace);
+    src/core/active_goal_choice_trace.py (the run-scoped slot, TIER5_WINNER_UTILITY_FLOOR);
+    src/systems/strategic_systems/intelligence.py (_trace_goal_choice, _rank_tier5_candidates);
+    src/engine/kernel.py (starts and stops the writer); src/observability/config.py::OBS_GOAL_CHOICE_TRACE
+  proof_type: contract
+  test_path: tests/unit/observability/test_goal_choice_trace.py; tests/integration/observability/test_goal_choice_trace_kernel.py;
+    tests/architecture/test_goal_choice_trace_guards.py
+  divergence_note: null
+  support_boundary: Report-only and off by default; it changes no score, sort or winner.
+    It records the sort winner, not the adopted project. About 1.6 KB per record
+    (5.2 MB for 3175 records over 2000 ticks on frontier_living_world). Only
+    the tier-5 competition is traced; the adventure route options stay in decision_trace.jsonl.

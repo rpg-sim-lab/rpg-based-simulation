@@ -1,0 +1,5 @@
+== 2026-12-04T16:55:55Z df after pull and build
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   31G   16G  67% /
+/dev/sdb1        99G   65G   29G  70% /data
+/dev/sdb1        99G   65G   29G  70% /data

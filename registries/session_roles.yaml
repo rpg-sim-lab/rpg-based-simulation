@@ -32,6 +32,8 @@ domains:
       - tools/rpg_measure/**  # the paired-run measurement tool the v1 runs depend on
       - docs/simulation_quality/**  # SimQ scoring contracts and observations (owner #1045 7405768534)
       - docs/event_ledger/**  # the entity event ledger (owner #1045 7405768534)
+      - config/simulation_quality/**  # SimQ weights and profiles (owner #1045 7438352062); a weight, band or profile VALUE change
+                                      # goes to the owner via the lead, never a planner ruling; no-value edits are rpg-planner's call
     owns_not: []
     routes:
       "agent-working/**": agent-working-designer
@@ -66,6 +68,9 @@ domains:
       - tools/handover_transit.py   # session/handover tooling (session-lead epic scope)
       - tools/project_stats.py   # the project facts tool and its generated page docs/architecture/project_facts.md (lead-planner OK 2026-11-14)
       - tools/world_glossary_registry.py   # the tool only; the rows in registries/world_glossary.jsonl are rpg content (routes below)
+      - tools/registry_cache.py   # the registry loader and its two tool readers (lead ruling #1045 7460363092); exact paths, not tools/**
+      - tools/registry_query.py
+      - tools/hybrid_retrieval.py
       - requirements-knowledge.txt
       - tests/tools/**
       - tests/docs/**

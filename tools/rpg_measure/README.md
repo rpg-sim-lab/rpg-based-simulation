@@ -78,3 +78,32 @@ The measurement kits and their tests were renamed so a file name says what it me
 
 Kit directories on the host (unchanged, old names): `k2k3_kit_v5`/`v6`, `k2fix_ownjob_kit_v1`-`v3`, `k3_phase0_kit_v1`/`v2`, `k3_switch_kit_v1`-`v3`, and their output directories (`k3_phase0_out`, `k3_ownjob_*_out`, `k3_k6_neg_out`, `k2fix_*`). Closed tickets, stored artifacts, monitoring shards and archive docs keep the old names as history. `tests/tools/test_file_names_carry_meaning.py` fails on a new file whose name carries a bare internal code.
 
+
+## Three-view review of a saved replay (TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY)
+
+Read-only, standard library only (nothing from `src`, so a run needs no S9 for importing the engine). Renders, per chosen body, the travel map, the action timelines, the decision ledger and the goal-switch diagram, plus the run survey.
+
+```
+python -m tools.rpg_measure.three_view_review --replay <dir of chunk_NNNN.json> --out <dir> (--bodies 12,20,30 | --auto N)
+    [--state <name>.canonical.json.gz] [--decision-trace decision_trace.jsonl] [--label <name>]
+```
+
+Writes `three_lives.html`, `ledger_<id>.html` per body and `survey.html`. `--auto N` takes the N busiest bodies (ties: lower id first). The replay holds no regions, buildings, body kinds or end-state needs: pass `--state` for them, otherwise each page lists what it dropped and shows an unknown kind as unknown. Rejected alternatives appear only when a `decision_trace.jsonl` (adventure routes only) is given or sits in the replay dir. Output has no timestamps or absolute paths, so equal input gives equal bytes. `replay_reader.py` (`iter_updates`, `collect_lives`, `body_activity`, `busiest`) is the reusable reader for later metrics tools. Tests: `tests/tools/test_three_view_review.py` on a fixture cut from a real chunk.
+
+## Goal-variety and cognition metrics of a saved replay (TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE)
+
+Read-only, standard library only (nothing from `src`). Gives per-run numbers on what bodies are doing. It sets no target or pass line.
+
+```
+python -m tools.rpg_measure.cognition_metrics --replay <dir of chunk_NNNN.json> --out <dir> [--state <name>.canonical.json.gz] [--label <name>]
+```
+
+Writes two files into `--out`: `cognition_metrics.json` (every number) and `cognition_metrics.md` (the same as tables: goal time, class share, projects created by kind vs ever held as current, movement purpose, variety, directives, per body kind, end state). Without `--state`, beliefs, known facts and the within-kind spread show "not available". Exit 2 on an unreadable replay. Equal input gives equal bytes. Tests: `tests/tools/test_cognition_metrics.py`.
+
+**Goal time is the held project.** A body's goal at a tick is the project it holds, with the kind from `projects_add_or_update`. The replay writes every optional update field, so reader rules matter: `current_project_id_set` of `None` (JSON `null`) means **unchanged**, never cleared; `""` means **no project**; any other string takes that project. Ticks before a body's first such write are "(not yet seen)".
+
+**Movement purpose is a different measure** and is shown in its own table: the project kind recorded with a body's movement target (`target_purpose_set`). Clearing a target does not clear the project. Do not read this table as goal time.
+
+**Classes** come from `goal_classes.json`, a **draft for rpg-designer review**, not a settled taxonomy. A kind the file does not know is reported as unclassified, never guessed. A follower in a party holds its leader's objective kind as its project kind; those ticks are classed social and also shown on a "party follow" line.
+
+**Scope of a claim.** A report describes only the replay it was made from (one world, seed and length). Party-follow ticks are identified by the kind string alone; they are not checked against an active recruitment contract or group.

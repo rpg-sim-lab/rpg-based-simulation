@@ -1,0 +1,91 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH
+phase: open
+date: 2026-12-07
+tags: [delivery, testing]
+---
+
+# TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH
+
+## Title
+pr_render's T7 test fails when pytest's tmp path is long
+
+## Status
+OPEN
+
+## Tier
+hotfix
+
+## Type
+bug
+
+## Priority
+P3
+
+## Request Summary
+Found by the pre-S10 run of the close-check REVERSE branch (agent-working-implementer-u24, 2026-12-07; reviewed by agent-working-planner-u24; lead ruling: file a ticket, with no change in that PR). `tests/tools/test_delivery_pr_render.py::test_t7_verification_has_one_result_one_record_and_gaps_only_when_present` passes or fails depending on the length of pytest's basetemp. The test and its code are the same on main.
+
+Evidence (`/mnt/data2/tmp-u24/close_check_docs/`, script `pr_render_confirm.sh` sha256 32e4e399…, HOST GO, 12:01:49Z-12:02:07Z):
+- main 40f51a393 (archive), basetemp `/mnt/data2/tmp-u24/close_check_docs/pre_s10m/pt_test_delivery_pr_render`: `1 failed, 137 passed`, with `AssertionError: assert '… (full text...Test Summary)' == '- Known gap: net untested'`.
+- main 40f51a393, basetemp `/mnt/data2/tmp-u24/cc/pm`: `138 passed`.
+- The REVERSE branch head 9365a8ad6 behaves the same: it fails under `…/pre_s10/pt_test_delivery_pr_render` and gets 138 passed under `/mnt/data2/tmp-u24/cc/pt`.
+
+## Scope
+Make T7's outcome independent of the tmp path length. The likely mechanism, found by inspection and not yet traced by a run, is in `tools/delivery/pr_render.py` on main:
+- `_verification_filler` (l.698-705) writes `- Record: <ticket path>, …`, and the ticket path is `posix(Path(ticket["path"]))` (l.599-600). That path is absolute under tmp_path in the test.
+- `cap_lines` (l.571-594) costs each line by its wrapped width (`WRAP_WIDTH = 160`, l.526). A long tmp path makes the Record line cost 2, the Verification cap cuts, and the cut adds the `… (full text: …)` pointer where the gap line was expected.
+
+First trace it with one run that prints the rendered Verification lines under both basetemps. Then pick the smaller fix, with its cost stated:
+- (a) the test: use a short root, or assert the gap line wherever it sits; or
+- (b) the renderer: show the ticket path relative to the repo root when it lies under it. Check first what real PR bodies show today. If real ticket paths are already relative, the bug is test-only and (a) is the fix.
+
+## Out of Scope
+- Changing the Verification cap or WRAP_WIDTH.
+- Other tests in the file, unless the trace shows the same dependency.
+
+## Acceptance Criteria
+1. T7 passes under both a short basetemp and one at least as long as `/mnt/data2/tmp-u24/close_check_docs/pre_s10m/pt_test_delivery_pr_render`. Both runs are recorded.
+2. If the fix is (b), a test pins that a ticket under the repo root renders a repo-relative Record path.
+3. The other tests in `tests/tools/test_delivery_pr_render.py` still pass (138 today).
+
+## Related Tickets
+- TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES: its pre-S10 run found this, and its S10 names it as a known red.
+- TCK-20261029-PR-RENDER-KNOWN-GAPS-MISSES-GAPS-STATED-WITHOUT-FAIL, TCK-20261116-PR-RENDER-REVERT-EVIDENCE-READ-AS-KNOWN-GAP: earlier Verification gap-line work.
+
+## Related Docs
+- docs/guides/delivery_process.md ("PR Lifecycle")
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- tools/delivery/pr_render.py
+- tests/tools/test_delivery_pr_render.py
+
+## Assumptions / Open Questions
+- GitHub CI uses its own basetemp. Whether CI hits this depends on that path's length; the REVERSE PR's S10 reports what CI shows.
+- Needs a host GO for its runs (RPG first).
+
+## Durable state, lifecycle and clocks
+N/A: delivery tooling and tests only; no src change.
+
+## Problem
+A pr_render test's result depends on how long pytest's tmp path is, so a valid run can go red for reasons that have nothing to do with the change under test.
+
+## Approach
+Trace the rendered lines under a short and a long basetemp, then make the smaller fix: the test, or relative Record paths.
+
+## Revert Path
+Revert the PR; the test goes back to depending on the path length.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

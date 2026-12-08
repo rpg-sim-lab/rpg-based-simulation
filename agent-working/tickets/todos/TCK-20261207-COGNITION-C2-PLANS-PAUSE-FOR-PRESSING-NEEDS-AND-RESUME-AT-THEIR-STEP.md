@@ -1,0 +1,92 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP
+phase: open
+date: 2026-12-07
+tags: []
+---
+
+# TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP
+
+## Title
+Cognition C2: one Plan model with two tiers, where pressing needs pause a plan and it resumes at its step
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Request Summary
+Slice C2 (design §3, §15.3-15.6). Owner Q2.1 (guaranteed resume, a ch04 law change), Q2.2 (plan_max_steps 8) and Q2.3 (an opportunity pauses a plan by margin) were answered yes. It retires the CommittedIntention reader and the goal_queue.
+
+Authority: owner placement and design answers on #1045: 7471392508 (cognition after M1, the designer drafts), 7471998475, 7472032053 and 7472081222. Design: docs/plans/systemic_world/cognition_milestone_design.md (v7, sha256 f850b94b...cca6b). Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202. Filed by rpg-planner on 2026-12-07. **Not dispatched until M1 ends**, except where rpg-planner pulls a C0 defect forward.
+
+## Scope
+1. The Plan model, with a typed PauseCause and TargetSpec (design §15.4).
+2. One plan_transition function, with a rule per ProjectEnd.
+3. A step enters as an ordinary candidate.
+4. Stub A = the drive vector; stub resolvers read known_places and leads.
+5. The flag ENABLE_COG_PLANS, default OFF.
+
+## Out of Scope
+- Ambitions (C3), body beliefs (C4), can-beat (C5).
+
+## Acceptance Criteria
+- Measures M2 (resume rate) and M3 (chain depth) are read against the baseline under an S9.
+- Starvation and exhaustion guard rails hold, with hunger rows per the 11-19 rule.
+- The ch04 change and divergences 2.212, 2.143 and 2.228 are updated.
+
+## Related Tickets
+- TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
+- TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY
+- M1 item 4 (known_places, the stub resolver source)
+
+## Related Docs
+- docs/plans/systemic_world/cognition_milestone_design.md
+- docs/plans/systemic_world/roadmap.md §12.3
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- /mnt/data2/rpg-measure/cognition_part_a/spec_review_cognition_design_v4.md
+- /mnt/data2/rpg-measure/cognition_part_a/architecture_review_cognition_design_v5.md
+
+## Related Code Areas
+- src/systems/strategic_systems/intelligence.py, project_switch_rules.py, src/core/strategic.py
+
+## Assumptions / Open Questions
+- Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
+- Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
+- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
+- Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
+- Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
+
+## Durable state, lifecycle and clocks
+Plan records on StrategicComponent, plus plan_ref in ProjectState.canonical_extra (design §12, §15.2).
+
+## Problem
+Survival out-scores every plan, and suspended work dies.
+
+## Approach
+Plans pause and resume behind a flag.
+
+## Revert Path
+Flag off.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

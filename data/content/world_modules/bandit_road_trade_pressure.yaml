@@ -10,7 +10,16 @@ regions:
     type: "road"
     grid_bounds: [40, 40, 100, 60]
     terrain: "road"
-    hazard_level: 2.0
+    hazard_level: 0.0
+    hazard_kind: "NATURAL_TERRAIN"
+    tags: [wilderness]
+  # A small hazard-free caravan stop on the trade road, where caravans form up and rest. Not a safe zone: bandits may attack here.
+  # It sits wholly inside bandit_road (so it wins its tiles by containment) and overlaps no other region in any composing world.
+  - id: "trade_road_waystation"
+    type: "road"
+    grid_bounds: [40, 58, 69, 59]
+    terrain: "road"
+    hazard_level: 0.0
     hazard_kind: "NATURAL_TERRAIN"
     tags: [wilderness]
 factions: ["bandit_company", "merchant_league"]

@@ -37,6 +37,7 @@ Filed by rpg-planner as the retiring ticket for code-health ceiling raises taken
 Rows this ticket retires (as measured in step 2):
 - src/core/state.py module-length.
 - src/engine/pipeline.py AuthoritativeApplyPipeline class-length and refine function-length.
+  - M1 item 4 S1 (TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES) raised both again by +5 for the known_places phase block (a repeat raise on this same ceiling); its lines go back out with the declared phase list.
 - src/engine/pipeline_phases/trust.py TrustBoundaryPhase.strip function-length.
 
 ## Out of Scope

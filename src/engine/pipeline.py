@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
 from src.engine.interaction import InteractionSystem
+from src.engine.known_places import KnownPlacesPhase
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
@@ -161,6 +162,11 @@ class AuthoritativeApplyPipeline:
             "ENABLE_MEMORY_UPDATE",
         )
         costs["memory_update"] = (time.perf_counter_ns() - t_start) / 1e6
+
+        # Known places (M1 item 4 S1): always on (no flag), right after memory_update so later cognition writers read through it.
+        t_start = time.perf_counter_ns()
+        update = run_phase("known_places", update, lambda u: KnownPlacesPhase.apply(state, u))
+        costs["known_places"] = (time.perf_counter_ns() - t_start) / 1e6
 
         # --- Habit Bias Update (TCK-20260831-HABIT-BIAS-WIRING) ---
         # Runs strictly after memory_update (not nested inside it) so it is independently

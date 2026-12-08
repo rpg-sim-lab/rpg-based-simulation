@@ -23,13 +23,13 @@ from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, decode_owner_faction_id_set
 from src.observability.config import ObservabilityMode
-from src.observability.divergence_episode import DivergenceEpisodes
+from src.observability.divergence_episode import DivergenceEpisodes, against_top_danger
 from src.core.species import occupation_of, species_of
 from src.observability.entity_kind_constants import BOSS_ENTITY_OCCUPATIONS, SPAWN_CADENCE_EXCLUDED_OCCUPATIONS
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.observability.event_extractor import (
     _real_combat_update, _NEAR_DEATH_THRESHOLD,
-    _CERTAINTY_FLOAT, _BELIEF_STALE_TICKS, _NON_SURVIVAL_PROJECT_KINDS,
+    _CERTAINTY_FLOAT, _BELIEF_STALE_TICKS,
     _XP_PLATEAU_TICKS,
 )
 from src.observability.events import SimulationEvent, QuestEvent
@@ -906,31 +906,23 @@ class StrategyShaper:
                     payload={"project_kind": proj_kind},
                 ))
 
-            # Cognition: decision_divergence_detected — active project kind inconsistent with
-            # top-urgency DANGER concern.
+            # Cognition: decision_divergence_detected — the entity keeps a non-survival project while
+            # its top-urgency concern is a DANGER above 0.7; once per episode (DivergenceEpisodes).
             current_concerns = dict(getattr(prior_strategic, "concerns", None) or {})
             for concern in (getattr(strategic_upd, "concerns_add_or_update", None) or []):
                 current_concerns[concern.id] = concern
             for cid in (getattr(strategic_upd, "concerns_remove", None) or ()):
                 current_concerns.pop(cid, None)
 
-            if curr_proj_id and current_concerns:
-                top_concern = max(current_concerns.values(), key=lambda c: getattr(c, "urgency", 0.0), default=None)
-                top_urgency = getattr(top_concern, "urgency", 0.0)
-                top_kind = getattr(getattr(top_concern, "kind", None), "value",
-                                    str(getattr(top_concern, "kind", ""))) if top_concern else ""
-                if top_urgency > 0.7 and top_kind == "danger":
-                    curr_proj2 = current_projects.get(curr_proj_id)
-                    pk2 = getattr(getattr(curr_proj2, "kind", None), "value",
-                                  str(getattr(curr_proj2, "kind", ""))) if curr_proj2 else ""
-                    if pk2 in _NON_SURVIVAL_PROJECT_KINDS:
-                        events.append(SimulationEvent(
-                            event_type="decision_divergence_detected", event_category="strategy",
-                            tick=tick, entity_id=eid, severity="INFO",
-                            source_system="event_shapers", message="",
-                            payload={"project_kind": pk2, "concern_kind": top_kind,
-                                     "concern_urgency": round(top_urgency, 4)},
-                        ))
+            against = against_top_danger(curr_proj_id, current_projects, current_concerns)
+            started = DivergenceEpisodes.against_danger_started(eid, against is not None)  # runs on every tick: a None ends the episode
+            if started and against is not None:  # started implies against is not None; the None test narrows the type
+                events.append(SimulationEvent(
+                    event_type="decision_divergence_detected", event_category="strategy",
+                    tick=tick, entity_id=eid, severity="INFO",
+                    source_system="event_shapers", message="",
+                    payload=against,
+                ))
 
         return events
 

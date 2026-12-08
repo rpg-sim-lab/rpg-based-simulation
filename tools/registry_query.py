@@ -15,6 +15,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from registry_cache import RegistryUnavailable, registry_entries
 from tag_registry import load_registry
 
 
@@ -61,11 +62,11 @@ def main(argv=None) -> int:
 
     --text: runs candidate_tags_from_text, printing the live subsystem-topic tags found in the
     given free text.
-    --layers/--tags: runs filter_registry against the real docs/REGISTRY.yaml, printing each
+    --layers/--tags: runs filter_registry against a fresh generated registry (or --registry), printing each
     matching entry's own path.
 
     Exit 0 = query ran (regardless of how many results); exit 1 = no mode selected, or a real
-    runtime error (e.g. docs/REGISTRY.yaml missing) -- there is no PASS/FAIL "check" outcome
+    runtime error (e.g. the registry cannot be generated, or an explicit --registry file is missing) -- there is no PASS/FAIL "check" outcome
     here, so those are the only two meaningful exit states for a pure query tool.
     """
     parser = argparse.ArgumentParser(
@@ -80,8 +81,9 @@ def main(argv=None) -> int:
     parser.add_argument("--layers", nargs="+", default=None, help="Layer values to filter on.")
     parser.add_argument("--tags", nargs="+", default=None, help="Tag values to filter on.")
     parser.add_argument(
-        "--registry", default="docs/REGISTRY.yaml",
-        help="Path to the registry YAML (default: docs/REGISTRY.yaml) — used by --layers/--tags.",
+        "--registry", default=None,
+        help="Path to a registry YAML, read as it is — used by --layers/--tags. Default: a fresh generated copy "
+        "(tools/registry_cache.py), never a stale committed file.",
     )
     args = parser.parse_args(argv)
 
@@ -93,11 +95,18 @@ def main(argv=None) -> int:
     if args.layers is not None or args.tags is not None:
         import yaml
 
-        registry_path = Path(args.registry)
-        if not registry_path.exists():
-            print(f"ERROR: {registry_path} does not exist", file=sys.stderr)
-            return 1
-        entries = yaml.safe_load(registry_path.read_text(encoding="utf-8")) or []
+        if args.registry is None:
+            try:
+                entries = registry_entries()
+            except RegistryUnavailable as exc:
+                print(f"ERROR: registry unavailable: {exc}", file=sys.stderr)
+                return 1
+        else:
+            registry_path = Path(args.registry)
+            if not registry_path.exists():
+                print(f"ERROR: {registry_path} does not exist", file=sys.stderr)
+                return 1
+            entries = yaml.safe_load(registry_path.read_text(encoding="utf-8")) or []
         matches = filter_registry(entries, layers=args.layers, candidate_tags=args.tags)
         print(f"Matched {len(matches)} entr{'y' if len(matches) == 1 else 'ies'}:")
         for e in matches:

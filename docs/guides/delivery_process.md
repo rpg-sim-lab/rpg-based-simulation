@@ -151,6 +151,42 @@ It re-runs `done_checker_static.py`, `validate_frontmatter.py` and `ticket_field
 `PASS`/`FAIL` per check, and exits non-zero on any failure. Read-only. CI re-runs the same gates on the
 PR as the second backstop. The legacy path does not need it: its gates run in the orchestrator itself.
 
+### The post-close check on every PR (report-only)
+
+`TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB` (owner, #1045 7439011294): the `close-check` job in
+`.github/workflows/test.yml` runs after every other job of the Tests workflow and writes one report to the run's
+step summary (`python3 -m tools.gate_checks.post_close_check ci`). For each ticket the PR closes (a file name that is
+under `done/` at the head and was not under `done/` at the merge base) it reports:
+
+- the post-close conditions: finalized and frontmatter, artifacts migrated, one working_log row, tier and priority,
+  docs declared and updated (both ways), and resolved gate verdicts (condition 6 is off until
+  `TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS`);
+- the test-scope floor twice: from the CI lanes that ran, and from the closer's own Test Summary (self-reported);
+- whether an architecture verdict is recorded for each closing ticket that changes `src/`;
+- whether another open PR closes the same ticket (OD-12).
+
+Each line reads pass, flag, missing, recorded, skipped (with a reason), NA (with a reason) or unknown (with a
+reason). A read that fails is always unknown, never a pass.
+
+**Report-only.** Findings never fail the job; it goes red only when the check itself crashes. It is not required
+by branch protection: the SDLC merge rule that would make checks branch-protection-required is deferred with the
+machine account (owner, #715 6889318166 item 1). Read its summary before asking for a merge.
+Its code and path list come from the PR itself, so a PR can change what checks it (the §28a residual).
+"Changed docs are declared" accepts a doc that a `tools/**` generator names as its output, a doc declared by any
+ticket file the PR changes, and a folded line in `## Files Changed` or `## Related Docs`
+(`docs/<dir>/: a.md, b.md`, or `docs: <dir>/a.md, b.md`). A name with no file extension, a shorthand or a count
+declares nothing: write paths. On the 50-PR replay the flagged PRs went from 17 to 12
+(`agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md`).
+Limits: the generator list is read from the PR head; `docs/mechanics/content_usage_matrix.md` is written by a test, so
+it still flags (`TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN`); a flag line
+lists only five paths (`TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS`).
+
+**Adding a job to test.yml.** `close-check` needs every other job, so a new job is either added to its `needs`
+list or put on the exclusion list in `tests/tools/test_post_close_check.py` (empty today). The needs-drift test
+there fails until one of the two is done. A new job also raises the job count, which
+`tests/static/test_ci_xdist_in_critical_path_jobs.py` caps: 21 -> 22 for `close-check` (owner, #715 7300604743 item 1; back to 21 if the job is dropped). Any further
+raise is an owner ask.
+
 ### Recording what you did about a gate verdict (the gate override ledger)
 
 The gate CLIs write one `gate_verdicts` row per verdict (`docs/agent-monitoring/schema.md`). When you

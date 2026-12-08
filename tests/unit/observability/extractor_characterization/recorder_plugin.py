@@ -42,7 +42,8 @@ _STATE_NAMES = (
 
 
 def snapshot() -> tuple[Any, ...]:
-    return tuple(copy.deepcopy(getattr(EventExtractor, name)) for name in _STATE_NAMES) + (copy.deepcopy(DivergenceEpisodes._diverged),)
+    return tuple(copy.deepcopy(getattr(EventExtractor, name)) for name in _STATE_NAMES) + (
+        copy.deepcopy(DivergenceEpisodes._diverged), copy.deepcopy(DivergenceEpisodes._against_danger))
 
 
 def restore(snap: tuple[Any, ...]) -> None:
@@ -54,7 +55,9 @@ def restore(snap: tuple[Any, ...]) -> None:
         else:
             current.update(saved)
     DivergenceEpisodes._diverged.clear()
-    DivergenceEpisodes._diverged.update(snap[-1])
+    DivergenceEpisodes._diverged.update(snap[-2])
+    DivergenceEpisodes._against_danger.clear()
+    DivergenceEpisodes._against_danger.update(snap[-1])
 
 
 _ADDRESS = re.compile(r"(id='\d+'|0x[0-9a-fA-F]+)")

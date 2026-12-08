@@ -1,0 +1,32 @@
+16:56:19 avail=6038 swap=1581 mode=real thresholds=1500/7500
+16:56:19 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+16:57:19 avail=5405 swap=1865 mode=real thresholds=1500/7500
+16:57:19 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+16:58:20 avail=4814 swap=1941 mode=real thresholds=1500/7500
+16:58:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+16:59:20 avail=4827 swap=1936 mode=real thresholds=1500/7500
+16:59:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:00:20 avail=4833 swap=1951 mode=real thresholds=1500/7500
+17:00:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:01:20 avail=5027 swap=1974 mode=real thresholds=1500/7500
+17:01:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:02:20 avail=5039 swap=1974 mode=real thresholds=1500/7500
+17:02:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:03:20 avail=5034 swap=1974 mode=real thresholds=1500/7500
+17:03:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:04:20 avail=4923 swap=1972 mode=real thresholds=1500/7500
+17:04:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:05:20 avail=4952 swap=2050 mode=real thresholds=1500/7500
+17:05:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:06:20 avail=5022 swap=2049 mode=real thresholds=1500/7500
+17:06:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:07:20 avail=5076 swap=2046 mode=real thresholds=1500/7500
+17:07:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:08:20 avail=5065 swap=2046 mode=real thresholds=1500/7500
+17:08:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:09:20 avail=4998 swap=2054 mode=real thresholds=1500/7500
+17:09:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:10:20 avail=5006 swap=2053 mode=real thresholds=1500/7500
+17:10:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%
+17:11:20 avail=5074 swap=2042 mode=real thresholds=1500/7500
+17:11:20 disk: /=67% /data/docker=70% /data/containerd=70% threshold=85%

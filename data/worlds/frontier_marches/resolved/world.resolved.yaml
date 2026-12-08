@@ -30,6 +30,19 @@ regions:
     position:
     - 25
     - 25
+- id: trade_road_waystation
+  type: road
+  bounds:
+  - 40
+  - 58
+  - 69
+  - 59
+  terrain: road
+  hazard_level: 0.0
+  hazard_kind: NATURAL_TERRAIN
+  tags:
+  - wilderness
+  places: []
 - id: goblin_camp_edge
   type: wilderness
   bounds:
@@ -127,7 +140,7 @@ regions:
   - 100
   - 60
   terrain: road
-  hazard_level: 2.0
+  hazard_level: 0.0
   hazard_kind: NATURAL_TERRAIN
   tags:
   - wilderness
@@ -284,13 +297,13 @@ entities:
   count: 2
   role: merchant
   faction: merchant_league
-  spawn_region: bandit_road
+  spawn_region: trade_road_waystation
   archetype_id: traveling_merchant
 - id: merchant_caravan_frontier_guard
   count: 2
   role: guard
   faction: town_council
-  spawn_region: bandit_road
+  spawn_region: trade_road_waystation
   archetype_id: frontier_guard
 - id: goblin_raiding_party_goblin_scout
   count: 2

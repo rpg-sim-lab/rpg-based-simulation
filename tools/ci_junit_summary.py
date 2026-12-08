@@ -131,17 +131,46 @@ def _testcase_status(testcase: ET.Element) -> str:
     return "passed"
 
 
+# The first assertion block of a failure's text, as an annotation: at most this many lines and characters (well under GitHub's
+# annotation size). TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE.
+FIRST_BLOCK_MAX_LINES = 20
+FIRST_BLOCK_MAX_CHARS = 4000
+
+
+def _first_assertion_block(text: str) -> str:
+    """The exception lines of a pytest traceback text: the first run of ``E`` lines (``E   <line>``), with that prefix removed.
+
+    pytest writes the whole exception message there, while the ``message`` attribute can be cut short (CI's pytest ended a
+    3-pillar grade failure with "[+2 more lines; full report in element text]", run 47387037946). Bounded to
+    ``FIRST_BLOCK_MAX_LINES`` lines and ``FIRST_BLOCK_MAX_CHARS`` characters; "" when the text has no ``E`` line."""
+    block: list[str] = []
+    for line in text.splitlines():
+        if line == "E" or line.startswith("E "):
+            block.append(line[4:] if line.startswith("E   ") else line[2:])
+        elif block:
+            break
+    if len(block) > FIRST_BLOCK_MAX_LINES:
+        block = block[:FIRST_BLOCK_MAX_LINES] + [f"[+{len(block) - FIRST_BLOCK_MAX_LINES} more lines in the junit text]"]
+    joined = "\n".join(block)
+    if len(joined) > FIRST_BLOCK_MAX_CHARS:
+        joined = joined[:FIRST_BLOCK_MAX_CHARS] + " [cut at " + str(FIRST_BLOCK_MAX_CHARS) + " characters; the rest is in the junit text]"
+    return joined
+
+
 def _testcase_message(testcase: ET.Element) -> str:
-    """Extract the concise one-line `message` attribute off a `<failure>`/`<error>` child,
-    if present -- deliberately not the full `text` body (a multi-line traceback), which is
-    too long for a single GitHub annotation line. Passed/skipped testcases have no
-    failure/error child and resolve to ""."""
+    """The failure/error message for a testcase's annotation; "" for passed/skipped testcases.
+
+    The `message` attribute by default. When the element's text (the traceback) holds a longer first assertion block than the
+    attribute, that block is used instead, bounded (see `_first_assertion_block`), so a multi-pillar grade failure names every
+    drifted pillar rather than the attribute's truncated head. The full traceback itself is never used."""
     outcome = testcase.find("failure")
     if outcome is None:
         outcome = testcase.find("error")
     if outcome is None:
         return ""
-    return outcome.get("message", "")
+    message = outcome.get("message", "")
+    block = _first_assertion_block(outcome.text or "")
+    return block if len(block) > len(message) else message
 
 
 def parse_testcase_records(path: Path) -> list[TestCaseRecord]:
