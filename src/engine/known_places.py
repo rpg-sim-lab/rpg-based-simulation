@@ -45,6 +45,7 @@ from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.search_cells import (
+    area_tiers,
     cell_of,
     hunger_project_active,
     is_partial_mark,
@@ -185,6 +186,23 @@ def missed_in_swept_cell(state: Any, subject: Any, settings: PerceptionSettings,
         place_id = f"node:{nid}"
         if known_place(subject, place_id) is None:
             out.append((place_id, _miss_reason(state, subject, settings, cell, gate)))
+    return tuple(out)
+
+
+def uncovered_food_in_area(state: Any, subject: Any, settings: PerceptionSettings) -> Tuple[Tuple[str, int], ...]:
+    """UNCOVERED (the observer's detector; designer ruling ade33dda, a hard bar at 0): every food node that stands inside the search area of some tier but in a cell NO tier holds, as (``node:<id>``, the first tier
+    whose area holds the node). By construction it is empty: a cell is a candidate where its centre is in the area, or its centre is in no region and it overlaps the area. Read-only, no RNG; scans the state's nodes (observer use)."""
+    tiers = area_tiers(state, subject, settings)
+    held = set().union(*(cells for cells, _ in tiers)) if tiers else set()
+    out: List[Tuple[str, int]] = []
+    for nid in sorted(state.resource_nodes):
+        node = state.resource_nodes[nid]
+        pos = (float(node.position[0]), float(node.position[1]))
+        if not node_sign(node, settings).food_visible or cell_of(pos, settings.search_cell_tiles) in held:
+            continue
+        inside = next((i for i, (_, allowed) in enumerate(tiers) if allowed(pos)), None)
+        if inside is not None:
+            out.append((f"node:{nid}", inside))
     return tuple(out)
 
 

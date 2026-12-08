@@ -130,9 +130,19 @@ def _homed(entity: Any) -> bool:
     return nav.home_position is not None and float(nav.leash_radius or 0.0) > 0
 
 
-def _centred(cells: Set[Cell], allowed: Any, side: int) -> Set[Cell]:
-    """The cells of a tier: only those whose CENTRE the tier's area holds (designer ruling, honest mark: a cell that crosses an edge belongs to the tier that holds its centre; its snap is taken within the cell)."""
-    return {c for c in cells if allowed(cell_centre(c, side))}
+def _in_any_region(state: Any, point: Any) -> bool:
+    return _in_regions(list(state.regions.values()), point)
+
+
+def _overlaps(cell: Cell, side: int, allowed: Any) -> bool:
+    return any(allowed((x, y)) for y in range(cell[1] * side, cell[1] * side + side) for x in range(cell[0] * side, cell[0] * side + side))
+
+
+def _centred(state: Any, cells: Set[Cell], allowed: Any, side: int) -> Set[Cell]:
+    """The cells of a tier. A cell whose CENTRE the tier's area holds (designer ruling, honest mark: a cell that crosses an edge belongs to the tier that holds its centre; its snap is taken within the cell), and
+    a cell whose centre lies in NO region at all, when it overlaps the area (designer ruling a-gap, ade33dda: it is a candidate in the lowest tier whose area overlaps it, and its target is the standable tile of
+    cell and area nearest the centre; every tile of that part is within side/2 + side/2 + the mark distance of it, so the honest-mark bound holds). A cell centred in SOME region belongs only to that region's tiers."""
+    return {c for c in cells if allowed(cell_centre(c, side)) or (not _in_any_region(state, cell_centre(c, side)) and _overlaps(c, side, allowed))}
 
 
 def _region_tier(state: Any, region: Any, rings: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
@@ -141,7 +151,7 @@ def _region_tier(state: Any, region: Any, rings: int, settings: PerceptionSettin
     def in_area(tile: Any) -> bool:
         return _in_regions(wide, tile)
 
-    return (_centred(_cells_over([_bounds(r) for r in wide], settings.search_cell_tiles), in_area, settings.search_cell_tiles), in_area)
+    return (_centred(state, _cells_over([_bounds(r) for r in wide], settings.search_cell_tiles), in_area, settings.search_cell_tiles), in_area)
 
 
 def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
@@ -152,7 +162,7 @@ def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[
         return abs(tile[0] - hx) + abs(tile[1] - hy) <= leash
 
     box = (int(math.floor(hx - leash)), int(math.floor(hy - leash)), int(math.ceil(hx + leash)), int(math.ceil(hy + leash)))
-    tiers: List[Tuple[Set[Cell], Any]] = [(_centred(_cells_over([box], settings.search_cell_tiles), in_range, settings.search_cell_tiles), in_range)]
+    tiers: List[Tuple[Set[Cell], Any]] = [(_centred(state, _cells_over([box], settings.search_cell_tiles), in_range, settings.search_cell_tiles), in_range)]
     rings = settings.search_region_rings_max
     if entity_hunger_is_pressing(entity) and rings > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out
         home_region = _start_region(state, (hx, hy), (float(nav.position[0]), float(nav.position[1])))
@@ -161,7 +171,7 @@ def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[
     return tiers
 
 
-def _area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
+def area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
     """The search tiers, nearest first: each is (candidate cells, allowed(tile) predicate). Empty when the world has no region to search in."""
     if _homed(entity):
         return _homed_tiers(state, entity, settings)
@@ -174,7 +184,7 @@ def _area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[T
 def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) -> Optional[Tuple[Optional[Tuple[float, float]], bool]]:
     """The nearest unswept cell's target. Returns (target, False) when one is found, (None, True) when every cell of every tier is swept (SEARCHED_OUT), None when the world has no region to search in.
     Nearest = Manhattan from the body to the cell's centre, ties by (cy, cx); a cell with no standable tile in the area counts as swept."""
-    tiers = _area_tiers(state, entity, settings)
+    tiers = area_tiers(state, entity, settings)
     if not tiers:
         return None
     side, now, forget = settings.search_cell_tiles, int(state.tick), settings.search_cell_forget_ticks
@@ -192,7 +202,7 @@ def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) ->
 
 def cell_target(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> Optional[Cell]:
     """The tile the body would walk to for ``cell`` (the snap inside the first tier that holds the cell), or None when no tier has a standable tile there. The mark pass measures arrival against THIS tile."""
-    for cells, allowed in _area_tiers(state, entity, settings):
+    for cells, allowed in area_tiers(state, entity, settings):
         if cell in cells:
             target = snapped_target(state, cell, settings.search_cell_tiles, allowed)
             if target is not None:
@@ -233,8 +243,10 @@ def _giveup_marks(records: Iterable[NavigationExperience], spatial: SpatialMemor
 
 def is_partial_mark(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> bool:
     """True when ``cell`` can only be marked at its snap, because the snap lies farther than ``search_mark_tiles`` from the cell's centre (walls): an approximate sweep, counted by the observer as PARTIAL (info)."""
-    snap = cell_target(state, entity, settings, cell)
     cx, cy = cell_centre(cell, settings.search_cell_tiles)
+    if not _in_any_region(state, (cx, cy)):
+        return False   # a cell centred in no region is marked at its nearest in-area tile by design (ruling ade33dda): not PARTIAL
+    snap = cell_target(state, entity, settings, cell)
     return snap is not None and abs(snap[0] - cx) + abs(snap[1] - cy) > settings.search_mark_tiles
 
 

@@ -17,7 +17,7 @@ from src.core.state import AuthoritativeState, BuildingState, RegionState, Resou
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
 from src.core.updates import StateUpdate
 from src.engine import search_cells as sc
-from src.engine.known_places import KnownPlacesPhase, missed_in_swept_cell, perceive_places
+from src.engine.known_places import KnownPlacesPhase, missed_in_swept_cell, perceive_places, uncovered_food_in_area
 from tests.helpers.clock import DAY_WORLD_TIME
 
 S = perception_settings()
@@ -222,7 +222,7 @@ def test_a_cell_straddling_a_tier_edge_belongs_to_the_tier_that_holds_its_centre
     a, b = _region("a", (0, 0, 41, 40)), _region("b", (40, 0, 90, 40))   # cell (5,2) spans x 40..47, y 16..23: its centre (44,20) is in b only
     state = _state(regions={"a": a, "b": b})
     body = _body((20.0, 20.0))
-    tiers = sc._area_tiers(state, body, S)
+    tiers = sc.area_tiers(state, body, S)
     assert (5, 2) not in tiers[0][0] and (4, 2) in tiers[0][0]   # tier 0 (region a): the straddling cell is not a candidate there
     assert (5, 2) in tiers[1][0]                                  # tier 1 (a plus b): it is, because its centre is in b
     target = sc.snapped_target(state, (5, 2), SIDE, tiers[1][1])
@@ -309,3 +309,56 @@ def test_every_cell_the_walk_marks_shows_its_food_nodes_unexplained_misses_are_z
         for cell in marks:
             misses += [m for m in missed_in_swept_cell(state, body, S, cell) if m[1] == "unexplained"]
     assert misses == []
+
+
+# ---- a cell centred in NO region (designer ruling ade33dda) ----
+
+def test_a_cell_centred_in_no_region_is_a_candidate_in_the_lowest_tier_that_overlaps_it_and_is_targeted_in_area():
+    a, b = _region("a", (0, 0, 40, 40)), _region("b", (50, 0, 90, 40))   # the strip x 41..49 lies in no region; cell (5,2) spans x 40..47, y 16..23: centre (44,20) in the strip, it overlaps a at x = 40
+    state = _state(regions={"a": a, "b": b})
+    body = _body((20.0, 20.0))
+    tiers = sc.area_tiers(state, body, S)
+    assert (5, 2) in tiers[0][0] and (5, 2) in tiers[1][0]                         # a candidate in tier 0 (it overlaps a), and so in the nested tier 1
+    assert (6, 2) not in tiers[0][0] and (6, 2) in tiers[1][0]                     # cell (6,2) is centred in b: tier 1 only (the centred rule is unchanged)
+    assert sc.cell_target(state, body, S, (5, 2)) == (40, 20)                     # the in-area tile of the cell nearest its centre
+    assert sc.is_partial_mark(state, body, S, (5, 2)) is False                    # by design, not PARTIAL
+
+
+def test_a_food_node_on_the_far_in_area_corner_of_a_gap_centred_cell_is_known_at_the_mark():
+    a, b = _region("a", (0, 0, 40, 40)), _region("b", (50, 0, 90, 40))
+    node = _food_node(1, (40.0, 23.0))   # in a, in cell (5,2), the far in-area corner from the target (40,20)
+    state = _day_state([node], regions={"a": a, "b": b})
+    body = _body((40.0, 20.0))
+    assert (5, 2) in sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=True)
+    assert "node:1" in [p.place_id for p in perceive_places(state, body, S).places]
+    assert uncovered_food_in_area(state, body, S) == ()
+
+
+def test_a_food_node_in_a_cell_no_tier_holds_is_reported_uncovered(monkeypatch):
+    import src.engine.known_places as kp
+    a = _region("a", (0, 0, 40, 40))
+    state = _day_state([_food_node(1, (30.0, 30.0))], regions={"a": a})
+    body = _body((20.0, 20.0))
+    assert uncovered_food_in_area(state, body, S) == ()
+    holes = sc.area_tiers(state, body, S)
+    for cells, _ in holes:
+        cells.discard(sc.cell_of((30.0, 30.0), SIDE))   # a hole made by hand in the cells the detector reads
+    monkeypatch.setattr(kp, "area_tiers", lambda *args, **kw: holes)
+    assert uncovered_food_in_area(state, body, S) == (("node:1", 0),)
+
+
+@pytest.mark.parametrize("seed", (1, 2, 3, 4, 5, 6, 7, 8))
+def test_no_food_node_inside_a_search_area_lies_in_a_cell_no_tier_holds_on_non_tiling_maps(seed):
+    """Liveness property (ruling ade33dda): regions with gaps between them (the kind a catalog world has); food nodes inside them; a body in each region: UNCOVERED = 0."""
+    import random
+    rng = random.Random(seed)
+    regions, x = {}, 0
+    for i in range(4):
+        w = rng.randint(12, 40)
+        regions[f"r{i}"] = _region(f"r{i}", (x, 0, x + w, rng.randint(20, 60)))
+        x += w + rng.randint(1, 9)   # a gap of 1..9 tiles: within search_ring_gap_tiles, centred in no region for some cells
+    nodes = [_food_node(i + 1, (float(rng.randint(0, x)), float(rng.randint(0, 20)))) for i in range(30)]
+    state = _day_state(nodes, regions=regions)
+    for r in regions.values():
+        body = _body((float(r.bounds[0] + 1), float(r.bounds[1] + 1)))
+        assert uncovered_food_in_area(state, body, S) == ()
