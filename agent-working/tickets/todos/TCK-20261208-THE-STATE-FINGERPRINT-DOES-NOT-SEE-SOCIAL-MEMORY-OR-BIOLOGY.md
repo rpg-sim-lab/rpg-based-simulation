@@ -67,6 +67,7 @@ What depends on it: `Kernel._guard_stability` (src/engine/kernel.py:1086-1093) c
 src/replay/fingerprint.py, src/engine/kernel.py (_guard_stability), src/core/state.py (fingerprint)
 
 ## Assumptions / Open Questions
+- Second data point (testing, AC2 v2 on kit 23ead9a60, 2026-12-09): k1 vs k2 again had the SAME state_hash while the pillar vector and the canon dump differed. Run ids: /mnt/data2/rpg-measure/single-trial-determinism/ac2_v2_out/run_ids.txt.
 - Inspected only; no run of mine. Frozen dataclasses make a read-phase write unlikely, so the guard is a backstop, hence P3.
 
 ## Durable state, lifecycle and clocks
