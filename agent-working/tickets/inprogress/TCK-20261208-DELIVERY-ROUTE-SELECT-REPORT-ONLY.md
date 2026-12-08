@@ -137,6 +137,11 @@ Revert the PR. The Route line and the close-check route line disappear; nothing 
 - This replaces Scope item 3's mechanisms entry under R3 until the owner decides on the measured shares.
 
 ## Test Summary
+Result: not final; AC6 ran at ca4be3f84 and its rerun for the M7 fix is pending.
+- AC6 (S9 #1045 7506762886, 2026-12-08T05:18Z): 10 test files passed (pr_render 138, route_select 69, post_close_check 95, and 7 others); registry in sync; packages 0 problems; import contracts 17 kept. `mypy_gate` returned 0 with an empty output, so it did not meet the pass rule.
+- Mutants M0-M12: all killed except M7 (bare-stem pattern), which SURVIVED: the grep first narrows candidates by module, path and from-package strings, so the AC3 test's bare-word file was never searched. Fixed by putting the bare word in a candidate file. The mutant script's `new=` count undercounts parametrized ids with spaces; KILLED is unaffected.
+- Code health: OK; 3 new and 2 worse, all jscpd report-only, all in src/ files this branch does not touch.
+- AC2 per-PR read (923 PRs, rc 0), R3 share of the 245 src PRs: baseline 54.7%; with mechanisms 65.3%, with `::` pairs 66.9%, with src constants 58.4%, all three 80.4%. The router as shipped gives 61.6% (23.3% of all PRs): the test-weakening trigger, which the replay did not have, moves 17 src PRs to R3. 166 PRs predate mechanisms.yaml, so its share covers later PRs only.
 
 ## Files Changed
 

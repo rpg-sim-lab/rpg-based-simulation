@@ -222,7 +222,7 @@ def test_a_bare_stem_mention_is_not_a_hit_and_the_three_forms_are(repo):
         "tests/unit/test_from.py": "from src.engine import legality\n",
         "tests/unit/test_paren.py": "from src.engine import (\n    other,\n    legality,\n)\n",
         "tests/unit/test_path.py": "P = 'src/engine/legality.py'\n",
-        "tests/unit/test_neighbour.py": "from src.engine import other\nimport src.engine.legality_extra\n",
+        "tests/unit/test_neighbour.py": "from src.engine import other\nimport src.engine.legality_extra\nlegality = 1\n",
     }, "tests")
     _git(repo, "branch", "-f", "main", "HEAD")
     result = _route(repo, {"src/engine/legality.py": "x = 1\n"})
