@@ -3,7 +3,7 @@
 Run from anywhere with ``--tree`` set to the scratch tree (the db574c48b archive). The runs' ``data/runs/<id>`` folders stay in ``<tree>/data/runs`` (never deleted here; the ids
 are listed in ``run_ids.txt``). Stages: ``controls`` (compile only, no simulation), ``positive`` (the two-run positive control), ``runs`` (everything else), ``all``.
 
-Output in ``--out``: ``controls.json``, ``rows.jsonl`` (one row per (key, k): the ``simq_audit_rows`` row + ``k`` + ``end_state_hash``), ``run_ids.txt``, ``<key>__k<k>/`` per run.
+Output in ``--out``: ``controls.json``, ``rows.jsonl`` (one row per (key, k): the ``simq_audit_rows`` row + ``k`` + ``end_state_hash`` + ``masked_end_state_hash``), ``run_ids.txt``, ``<key>__k<k>/`` per run.
 A (key, k) already in rows.jsonl with exit 0 is skipped, so an interrupted run resumes.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 KIT = Path(__file__).resolve().parent
 sys.path.insert(0, str(KIT))
@@ -84,6 +84,35 @@ def run_id_of(stdout: str) -> Optional[str]:
     return run_id_from_stdout(stdout)
 
 
+def load_controls(out: Path) -> Dict[str, Any]:
+    path = out / "controls.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def mask_for(out: Path, key: str) -> List[str]:
+    """The seed-copy paths the negative control recorded for ``key``. No record means no run: an empty mask is only ever the record's own."""
+    record = load_controls(out).get(key)
+    if record is None:
+        raise ControlFailed(f"{key}: no negative control record in controls.json; run the controls stage first")
+    return list(record["seed_copy_paths"])
+
+
+def signals(row: Dict[str, Any]) -> Dict[str, Any]:
+    """The three things two runs are compared on; None for one a row does not have."""
+    pillars = row.get("pillars")
+    vector = None
+    if pillars and row.get("overall") is not None:
+        vector = ({name: (cell.get("raw"), cell.get("events")) for name, cell in pillars.items()}, list(row["overall"]))
+    return {"engine_fingerprint": row.get("fingerprint_hash"), "pillar_vector": vector, "masked_end_state": row.get("masked_end_state_hash")}
+
+
+def compare_signals(first: Dict[str, Any], second: Dict[str, Any]) -> Tuple[List[str], List[str]]:
+    """(signals that differ, signals missing from either row)."""
+    a, b = signals(first), signals(second)
+    missing = [name for name in a if a[name] is None or b[name] is None]
+    return [name for name in a if name not in missing and a[name] != b[name]], missing
+
+
 def run_cell(tree: Path, out: Path, key: str, k: int, tag: str = "") -> Dict[str, Any]:
     """One (key, k) in its own process; returns its row. ``tag`` (e.g. ``_repeat``) names a separate output folder."""
     from tools.test_architecture.simq_audit_rows import build_row  # noqa: PLC0415
@@ -91,8 +120,10 @@ def run_cell(tree: Path, out: Path, key: str, k: int, tag: str = "") -> Dict[str
 
     run_out = out / f"{key}__k{k}{tag}"
     run_out.mkdir(parents=True, exist_ok=True)
+    mask_path = run_out / "mask.json"
+    mask_path.write_text(json.dumps(mask_for(out, key)), encoding="utf-8")
     started = time.time()
-    proc = subprocess.run([sys.executable, "-B", str(KIT / "run_one.py"), "--key", key, "--k", str(k), "--out", str(run_out)], cwd=tree, capture_output=True, text=True)
+    proc = subprocess.run([sys.executable, "-B", str(KIT / "run_one.py"), "--key", key, "--k", str(k), "--out", str(run_out), "--mask", str(mask_path.resolve())], cwd=tree, capture_output=True, text=True)
     (run_out / "stdout.txt").write_text(proc.stdout + proc.stderr, encoding="utf-8")
     run_id = run_id_of(proc.stdout)
     determinism = read_run_determinism(tree / "data" / "runs" / run_id) if run_id else {"audit_mode": None, "signals_zeroed": None}
@@ -103,6 +134,7 @@ def run_cell(tree: Path, out: Path, key: str, k: int, tag: str = "") -> Dict[str
     end_record = json.loads(end.read_text(encoding="utf-8")) if end.exists() else {}
     row["k"] = k
     row["end_state_hash"] = end_record.get("end_state_hash")
+    row["masked_end_state_hash"] = end_record.get("masked_end_state_hash")
     row["fingerprint_hash"] = end_record.get("fingerprint_hash")
     row["coverage"] = end_record.get("coverage")
     return row
@@ -126,8 +158,9 @@ def done_cells(rows: Sequence[Dict[str, Any]]) -> set:
 def positive_control(tree: Path, out: Path) -> bool:
     """The first run step, three processes of FLW s42 200t: k=1, k=2, and k=1 again (the repeat; its row goes to ``repeat_rows.jsonl``, never rows.jsonl, so K stays 8).
 
-    STOP (False) unless (1) the repeat equals k=1 on both hashes (else "hash not reproducible"), then (2) k=1 and k=2 differ on the fingerprint hash (else "runtime seed not reaching
-    the trajectory"). A finished cell is not run again."""
+    Compared on three signals (``signals``): the engine fingerprint, the pillar vector (raw and events per pillar, and overall) and the end-state dump with the recorded seed-copy
+    paths masked. STOP (False) unless all three are present, (1) the repeat equals k=1 on ALL of them (else "not reproducible"), then (2) k=1 and k=2 differ on AT LEAST ONE (else
+    "runtime seed not reaching the trajectory"). ``controls.json`` gets a ``positive_control`` entry naming what differed. A finished cell is not run again."""
     key = keyset.POSITIVE_CONTROL_KEY
     rows = load_rows(out / "rows.jsonl")
     cells: Dict[int, Dict[str, Any]] = {}
@@ -149,14 +182,19 @@ def positive_control(tree: Path, out: Path) -> bool:
             handle.write(f"{key}\tk={repeat['k']} (repeat)\t{repeat['run_id']}\n")
         print(f"[positive] {key} k={repeat['k']} REPEAT exit={repeat['exit']} run_id={repeat['run_id']}", flush=True)
     first, second = cells[keyset.POSITIVE_CONTROL_KS[0]], cells[keyset.POSITIVE_CONTROL_KS[1]]
-    hashes = (first.get("fingerprint_hash"), first.get("end_state_hash"), repeat.get("fingerprint_hash"), repeat.get("end_state_hash"), second.get("fingerprint_hash"))
-    if None in hashes or hashes[0] != hashes[2] or hashes[1] != hashes[3]:
-        print(f"[positive] STOP: hash not reproducible (k=1 vs its repeat, or a hash missing): {hashes}; nothing more runs", flush=True)
+    repeat_differed, repeat_missing = compare_signals(first, repeat)
+    seed_differed, seed_missing = compare_signals(first, second)
+    record = {"key": key, "repeat_differed": repeat_differed, "k1_vs_k2_differed": seed_differed, "missing": sorted(set(repeat_missing + seed_missing))}
+    controls = load_controls(out)
+    controls["positive_control"] = record
+    (out / "controls.json").write_text(json.dumps(controls, indent=1), encoding="utf-8")
+    if repeat_differed or record["missing"]:
+        print(f"[positive] STOP: not reproducible (k=1 vs its repeat differ on {repeat_differed}; missing signals {record['missing']}); nothing more runs", flush=True)
         return False
-    if hashes[0] == hashes[4]:
-        print(f"[positive] STOP: runtime seed not reaching the trajectory (k=1 and k=2 have the same fingerprint {hashes[0]}); nothing more runs", flush=True)
+    if not seed_differed:
+        print("[positive] STOP: runtime seed not reaching the trajectory (k=1 and k=2 are identical on all three signals); nothing more runs", flush=True)
         return False
-    print("[positive] ok: the repeat reproduces k=1 on both hashes, and k=1 and k=2 differ", flush=True)
+    print(f"[positive] ok: the repeat reproduces k=1 on all three signals, and k=1 and k=2 differ on {seed_differed}", flush=True)
     return True
 
 

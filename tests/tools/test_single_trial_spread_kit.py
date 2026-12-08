@@ -99,40 +99,89 @@ def test_the_patched_loader_refuses_the_generic_fallback():
         loader("w", 43)
 
 
-def _fake_cell(hashes):
-    """``hashes[(k, call)]`` -> (fingerprint, dump); a repeat call is the second call for k=1."""
+# The real k=1 / k=2 pair of the stopped AC2 run (FLW s42 200t, ac2_out/rows.jsonl): same engine fingerprint, SOCIAL moved. Only the values the tests need.
+REAL_FINGERPRINT = "c41f8df84a7a6ac771adbdc01a4cce8c"
+REAL_K1 = {"raw": 15299.0, "events": 4093, "overall": ["S", 12.018856822090186]}
+REAL_K2 = {"raw": 15303.0, "events": 4094, "overall": ["S", 12.021713964947327]}
+
+
+def _cell(values, fingerprint=REAL_FINGERPRINT, dump="d1"):
+    return {"pillars": {"SOCIAL": {"raw": values["raw"], "events": values["events"]}}, "overall": values["overall"],
+            "fingerprint_hash": fingerprint, "masked_end_state_hash": dump, "end_state_hash": "unused"}
+
+
+def _fake_cell(cells):
+    """``cells[(k, call)]`` -> row fields; a repeat call is the second call for k=1."""
     calls = {}
 
     def fake(tree, out, key, k, tag=""):
         calls[k] = calls.get(k, 0) + 1
-        fingerprint, dump = hashes[(k, calls[k])]
-        return {"key": key, "k": k, "rep": k, "exit": 0, "wall_s": 1.0, "run_id": f"id{k}{tag}", "pillars": {}, "overall": None, "end_state_hash": dump, "fingerprint_hash": fingerprint}
+        return {"key": key, "k": k, "rep": k, "exit": 0, "wall_s": 1.0, "run_id": f"id{k}{tag}", **cells[(k, calls[k])]}
 
     return fake
 
 
-GOOD = {(1, 1): ("f1", "d1"), (2, 1): ("f2", "d2"), (1, 2): ("f1", "d1")}
+GOOD = {(1, 1): _cell(REAL_K1), (2, 1): _cell(REAL_K2), (1, 2): _cell(REAL_K1)}
 
 
-def test_positive_control_passes_when_the_repeat_reproduces_and_k1_differs_from_k2(tmp_path, monkeypatch):
+def _positive_record(out):
+    return json.loads((out / "controls.json").read_text(encoding="utf-8"))["positive_control"]
+
+
+def test_positive_control_passes_on_the_real_pair_whose_fingerprint_is_identical(tmp_path, monkeypatch):
+    (tmp_path / "controls.json").write_text(json.dumps({FLW: {"seed_copy_paths": []}}), encoding="utf-8")
     monkeypatch.setattr(driver, "run_cell", _fake_cell(GOOD))
     assert driver.positive_control(tmp_path, tmp_path) is True
+    assert _positive_record(tmp_path)["k1_vs_k2_differed"] == ["pillar_vector"] and _positive_record(tmp_path)["repeat_differed"] == []
+    assert FLW in driver.load_controls(tmp_path)  # the negative control records are kept
     assert len(driver.load_rows(tmp_path / "rows.jsonl")) == 2 and len(driver.load_rows(tmp_path / "repeat_rows.jsonl")) == 1  # the repeat never reaches rows.jsonl
     monkeypatch.setattr(driver, "run_cell", lambda *a, **k: pytest.fail("a finished cell must not run again"))
     assert driver.positive_control(tmp_path, tmp_path) is True
 
 
-@pytest.mark.parametrize("bad_repeat", [("f1", "dX"), ("fX", "d1")])
-def test_positive_control_stops_when_the_hash_is_not_reproducible(tmp_path, monkeypatch, capsys, bad_repeat):
+@pytest.mark.parametrize("bad_repeat,signal", [
+    (_cell(REAL_K1, fingerprint="fX"), "engine_fingerprint"),
+    (_cell(REAL_K2), "pillar_vector"),
+    (_cell(REAL_K1, dump="dX"), "masked_end_state"),
+])
+def test_positive_control_stops_when_the_repeat_differs_on_any_signal(tmp_path, monkeypatch, capsys, bad_repeat, signal):
     monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (1, 2): bad_repeat}))
     assert driver.positive_control(tmp_path, tmp_path) is False
-    assert "hash not reproducible" in capsys.readouterr().out
+    assert "not reproducible" in capsys.readouterr().out and _positive_record(tmp_path)["repeat_differed"] == [signal]
 
 
-def test_positive_control_stops_when_the_runtime_seed_does_not_reach_the_trajectory(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(driver, "run_cell", _fake_cell({(1, 1): ("f1", "d1"), (2, 1): ("f1", "d2"), (1, 2): ("f1", "d1")}))
+def test_positive_control_stops_when_k1_and_k2_are_identical_on_all_three(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (2, 1): _cell(REAL_K1)}))
     assert driver.positive_control(tmp_path, tmp_path) is False
     assert "runtime seed not reaching the trajectory" in capsys.readouterr().out
+
+
+def test_positive_control_stops_when_a_signal_is_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(driver, "run_cell", _fake_cell({**GOOD, (2, 1): _cell(REAL_K2, dump=None)}))
+    assert driver.positive_control(tmp_path, tmp_path) is False
+    assert _positive_record(tmp_path)["missing"] == ["masked_end_state"]
+
+
+def test_a_difference_on_a_masked_path_is_not_seen_and_one_beside_it_is():
+    @dataclasses.dataclass
+    class Mini:
+        seed: int
+        bounds: tuple
+        count: int
+
+    base = Mini(1, (42, 7), 3)
+    mask = ["bounds[0]"]
+    assert canon.state_hash(dataclasses.replace(base, bounds=(99, 7)), mask=mask) == canon.state_hash(base, mask=mask)
+    assert canon.state_hash(dataclasses.replace(base, bounds=(99, 8)), mask=mask) != canon.state_hash(base, mask=mask)  # the neighbour
+    assert canon.state_hash(dataclasses.replace(base, bounds=(99, 7)), mask=[]) != canon.state_hash(base, mask=[])
+    assert canon.state_hash(dataclasses.replace(base, bounds=()), mask=mask) != canon.state_hash(base, mask=mask)  # a masked leaf that disappears
+
+
+def test_the_mask_is_the_negative_control_record_and_no_record_stops(tmp_path):
+    with pytest.raises(driver.ControlFailed, match="no negative control record"):
+        driver.mask_for(tmp_path, FLW)
+    (tmp_path / "controls.json").write_text(json.dumps({FLW: {"seed_copy_paths": ["a[0]"]}}), encoding="utf-8")
+    assert driver.mask_for(tmp_path, FLW) == ["a[0]"]
 
 
 def test_install_writes_the_end_state_once_and_calls_the_original_shutdown(tmp_path, monkeypatch, flw_compiled):
@@ -147,13 +196,13 @@ def test_install_writes_the_end_state_once_and_calls_the_original_shutdown(tmp_p
     calls = []
     monkeypatch.setattr(Kernel, "shutdown", lambda self, *a, **k: calls.append("original"))
     monkeypatch.setattr(calibrate, "_load_world_state", calibrate._load_world_state)  # restored at teardown
-    perturb.install(anchor, tmp_path / "end.json")
+    perturb.install(anchor, tmp_path / "end.json", ["tick"])
     fake = types.SimpleNamespace(_state=state)
     Kernel.shutdown(fake)
     Kernel.shutdown(fake)
     record = json.loads((tmp_path / "end.json").read_text(encoding="utf-8"))
     assert calls == ["original", "original"]
-    assert record["fingerprint_hash"] == canon.engine_hash(state, anchor) and record["end_state_hash"] == canon.state_hash(state) and record["coverage"]["leaves"] > 0
+    assert record["fingerprint_hash"] == canon.engine_hash(state, anchor) and record["end_state_hash"] == canon.state_hash(state) and record["masked_end_state_hash"] == canon.state_hash(state, mask=["tick"]) and record["coverage"]["leaves"] > 0
 
 
 def test_coverage_reports_the_dump_size_and_its_opaque_types(flw_compiled):

@@ -9,9 +9,10 @@ from __future__ import annotations
 import dataclasses
 import enum
 import hashlib
-from typing import Any, Iterator, Tuple
+from typing import Any, Iterable, Iterator, Tuple
 
 EXCLUDE_TOP = ("seed",)
+MASKED = "<masked>"
 _PRIMITIVES = (type(None), bool, int, float, str, bytes)
 
 
@@ -71,11 +72,14 @@ def state_leaves(state: Any, exclude_top: Tuple[str, ...] = EXCLUDE_TOP) -> Iter
         yield path, value
 
 
-def state_hash(state: Any, exclude_top: Tuple[str, ...] = EXCLUDE_TOP) -> str:
-    """sha256 of the leaf dump with the top-level ``exclude_top`` fields left out (default: ``seed``)."""
+def state_hash(state: Any, exclude_top: Tuple[str, ...] = EXCLUDE_TOP, mask: Iterable[str] = ()) -> str:
+    """sha256 of the leaf dump with the top-level ``exclude_top`` fields left out (default: ``seed``).
+
+    The value at each exact path in ``mask`` is replaced by one marker. The path line stays, so a leaf that appears or disappears is still seen."""
+    masked = frozenset(mask)
     digest = hashlib.sha256()
     for path, value in state_leaves(state, exclude_top):
-        digest.update(f"{path}={_leaf(value)}\n".encode("utf-8"))
+        digest.update(f"{path}={MASKED if path in masked else _leaf(value)}\n".encode("utf-8"))
     return digest.hexdigest()
 
 
