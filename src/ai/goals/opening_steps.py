@@ -243,7 +243,7 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
     home; otherwise it walks to the nearest UNSWEPT world-anchored cell of its area (``src.engine.search_cells``: side ``search_cell_tiles``, marks written by the known-places phase, forgotten after
     ``search_cell_forget_ticks``). No random number, no new durable state here (the marks are ``SpatialMemory.swept_cells``). Closed when an earlier step is open, when lodged, when it has no region to search in,
-    with the typed reason ``TOO_DARK`` for the cell sweep only, while the perception probe fails (sweeping needs sight; rule 0 and the home leg stay open), and, with the typed reason ``SEARCHED_OUT``, when every cell of its area is swept (the goal then says ``NO_WAY_FOUND``). Rule 0 (a known settlement place) is a look step and skips a place whose cell is swept.
+    with the typed reason ``TOO_DARK`` while the perception probe fails (searching needs sight), and, with the typed reason ``SEARCHED_OUT``, when every cell of its area is swept (the goal then says ``NO_WAY_FOUND``). Rule 0 (a known settlement place) is a look step and skips a place whose cell is swept.
     Kind-neutral: no kind list."""
     if any(step.available for step in earlier):
         return OpeningStep(OpeningStepKind.SEARCH, False, "an earlier step is open")
@@ -251,6 +251,8 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     if blocked is not None:
         return OpeningStep(OpeningStepKind.SEARCH, False, blocked)
     probe = search_probe(state, entity, perception_settings())
+    if probe == PROBE_TOO_DARK:
+        return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # searching needs sight: the body holds, other goals take the time, and SEARCH reopens when the probe passes
     if probe == PROBE_NONE_SEARCHABLE:
         return OpeningStep(OpeningStepKind.SEARCH, False, NO_SEARCHABLE_FOOD)   # nothing in its diet can be searched for: the body holds (a named observer row for a body with no kind or sense profile)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
@@ -261,8 +263,6 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     home, leash = entity.navigation.home_position, float(entity.navigation.leash_radius or 0.0)
     if home is not None and leash > 0 and not LeashService.way_in_range(entity, (px, py)):
         return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])))
-    if probe == PROBE_TOO_DARK:
-        return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # TOO_DARK closes only the CELL SWEEP (designer ruling 2026-12-09, scope): rule 0 and rule 1 above need no sight of food and stay open at night; the body holds here and the sweep reopens when the probe passes
     found = next_search_target(state, entity, perception_settings())
     if found is None:
         return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
