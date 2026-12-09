@@ -371,3 +371,43 @@ def test_at_dawn_the_probe_passes_and_search_reopens_on_the_same_project_from_wh
     reopened = _search(grazer, dawn)
     expected = sc.next_search_target(dawn, grazer, perception_settings())
     assert reopened.available and expected is not None and reopened.target_pos == expected[0]
+
+
+def _two_region_state(*entities):
+    """r_a (0..40, wilderness) and r_b (45..100, wilderness) 4 tiles apart (inside search_ring_gap_tiles): the town centre (50, 20) lies in r_b, so it is in tier 1 for a body in r_a and in tier 0 for a body in r_b."""
+    regions = {"a": RegionState(id="a", name="a", bounds=(0, 0, 40, 40), kind="WILDERNESS"), "b": RegionState(id="b", name="b", bounds=(45, 0, 100, 40), kind="WILDERNESS")}
+    return replace(AuthoritativeState(tick=500, seed=1, world_time=1000, entities={e.id: e for e in entities}, regions=regions), town_center=(50, 20))
+
+
+def _coin_keeper(pos):
+    e = V2EntityBuilder(2).kind("human").location(*pos).build()
+    return replace(e, biological=replace(e.biological, hunger=0.75 * HUNGER_LINE))
+
+
+def _seek_work(entity, state):
+    return next(s for s in opening_steps(entity, state) if s.kind is OpeningStepKind.SEEK_WORK)
+
+
+def test_look_near_before_far_a_coin_keeper_in_a_non_town_region_searches_its_own_tier_before_the_town_centre_in_tier_1():
+    """Designer ruling 7ed44ebc (owner #1045 7540188284): a look target in tier k opens only once the cells of tiers < k are swept. The centre (50, 20) is in tier 1 for a body in r_a: tier 0's cells come first, and SEEK_WORK opens once they are swept."""
+    from src.engine import search_cells as sc
+
+    keeper = _coin_keeper((20.0, 20.0))
+    state = _two_region_state(keeper)
+    settings = perception_settings()
+    tiers = sc.area_tiers(state, keeper, settings)
+    assert tiers[0][1]((50.0, 20.0)) is False and tiers[1][1]((50.0, 20.0)) is True    # the centre is in tier 1
+    work, search = _seek_work(keeper, state), _search(keeper, state)
+    assert not work.available and "look near before far" in work.reason
+    assert search.available and sc.cell_of(search.target_pos, settings.search_cell_tiles) in tiers[0][0]   # a tier-0 cell first
+    swept = {cell: 500 for cell in tiers[0][0]}
+    done = replace(keeper, cognition=replace(keeper.cognition, memory=replace(keeper.cognition.memory, spatial=replace(keeper.cognition.memory.spatial, swept_cells=swept))))
+    opened = _seek_work(done, state)
+    assert opened.available and opened.target_pos == (50.0, 20.0)                         # tier 0 is swept: the look step opens
+
+
+def test_look_near_before_far_a_town_start_is_unchanged_the_centre_in_tier_0_opens_seek_work_at_once():
+    keeper = _coin_keeper((70.0, 30.0))
+    state = _two_region_state(keeper)
+    step = _seek_work(keeper, state)
+    assert step.available and step.target_pos == (50.0, 20.0)

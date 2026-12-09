@@ -45,9 +45,11 @@ from src.engine.known_places import (
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.search_cells import (
+    area_tiers,
     cell_is_swept_at_read,
     cell_of,
     is_swept,
+    look_open,
     next_search_target,
 )
 from src.engine.serves import keeps_coin
@@ -192,6 +194,8 @@ def _seek_work_step(entity: EntityState, state: AuthoritativeState, earlier: Lis
         return OpeningStep(OpeningStepKind.SEEK_WORK, False, "already at the town centre: earn_then_buy is the step that can open here")
     if cell_is_swept_at_read(entity.cognition.memory.spatial, centre, int(state.tick), perception_settings()):
         return OpeningStep(OpeningStepKind.SEEK_WORK, False, "already looked here: the cell holding the town centre is swept")   # owner #1045 7510347234 (FA): a look step stays closed while its cell is swept
+    if not look_open(state, entity, perception_settings(), centre):
+        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "look near before far: the town centre is in a farther search tier whose nearer cells are not all swept (or is in no tier)")   # designer 7ed44ebc, owner #1045 7540188284
     return OpeningStep(OpeningStepKind.SEEK_WORK, True, target_id=SEEK_WORK_TARGET_ID, target_pos=centre)
 
 
@@ -199,10 +203,13 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
     """The position of the nearest known building (ties by place id) that stands in a settlement-type region, is more than one tile away and, for a homed body, inside its range (``LeashService.way_in_range``), or None."""
     settings = perception_settings()
     best, best_key = None, None
+    tiers = area_tiers(state, entity, settings)
     for place in known_places_of(entity, CLASS_BUILDING):
         region = containing_region(state, place.position)
         if region is None or not is_settlement(region, settings) or not LeashService.way_in_range(entity, place.position):
             continue   # a homed body keeps to its range (D57; designer ruling Q2): a place outside it is no rule-0 target
+        if not look_open(state, entity, settings, place.position, tiers):
+            continue   # look near before far (designer 7ed44ebc): the place is in a farther tier whose nearer cells are not all swept, or in no tier
         dist = abs(place.position[0] - here[0]) + abs(place.position[1] - here[1])
         if dist < 1.0 or is_swept(entity.cognition.memory.spatial, cell_of(place.position, settings.search_cell_tiles), int(state.tick), settings.search_cell_forget_ticks):
             continue   # rule 0 is a look step: closed while the cell of that place is swept (FA)

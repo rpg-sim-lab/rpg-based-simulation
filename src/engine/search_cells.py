@@ -207,6 +207,26 @@ def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) ->
     return (None, True)
 
 
+def _tier_swept(state: Any, cells: Set[Cell], allowed: Any, spatial: SpatialMemory, settings: PerceptionSettings) -> bool:
+    """True when every cell of a tier is swept (unexpired) or has no standable tile in the area (the same 'counts as swept' rule ``next_search_target`` uses)."""
+    side, now, forget = settings.search_cell_tiles, int(state.tick), settings.search_cell_forget_ticks
+    return all(is_swept(spatial, cell, now, forget) or snapped_target(state, cell, side, allowed) is None for cell in cells)
+
+
+def look_open(state: Any, entity: Any, settings: PerceptionSettings, point: Tuple[float, float], tiers: Optional[List[Tuple[Set[Cell], Any]]] = None) -> bool:
+    """Look near before far (designer ruling 7ed44ebc, owner #1045 7540188284). A LOOK step's target (SEEK_WORK's town centre, rule 0's settlement place) is placed in the body's search tiers like a cell: its tier k is the
+    lowest tier whose area holds ``point``. It is open only once every cell of the tiers below k is swept; a point in no tier waits (False). Within a tier the look steps still come first (the step order). A world with no
+    region to search in has no tiers, so there is nothing nearer to search and the look step is open (the legacy behaviour). ``tiers`` may be passed when the caller has them. Read-only, no RNG, no state."""
+    tiers = area_tiers(state, entity, settings) if tiers is None else tiers
+    if not tiers:
+        return True
+    k = next((i for i, (_, allowed) in enumerate(tiers) if allowed(point)), None)
+    if k is None:
+        return False
+    spatial = entity.cognition.memory.spatial
+    return all(_tier_swept(state, cells, allowed, spatial, settings) for cells, allowed in tiers[:k])
+
+
 def cell_target(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> Optional[Cell]:
     """The tile the body would walk to for ``cell`` (the snap inside the first tier that holds the cell), or None when no tier has a standable tile there. The mark pass measures arrival against THIS tile."""
     for cells, allowed in area_tiers(state, entity, settings):
