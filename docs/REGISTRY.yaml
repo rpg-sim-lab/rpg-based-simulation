@@ -8037,6 +8037,122 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN.md
+  ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
+  title: Six corpus grade anchors whose verdict depends on the seed alone move to
+    their 8-seed mean; urban s123 1000t SOCIAL becomes a grade-only check
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-09'
+  related_code_areas:
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tests/unit/worldassembly/test_corpus_diversity.py
+  - tools/test_architecture/simq_reanchor.py
+  - tools/test_architecture/slow_known_reds.yaml
+  artifact_files: []
+  tags:
+  - testing
+  - corpus
+  - calibration
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
+  ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
+  title: The goal-choice trace guards also catch plain `import` statements and attribute
+    names
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-08'
+  related_code_areas:
+  - tests/architecture/test_goal_choice_trace_guards.py
+  artifact_files: []
+  tags:
+  - testing
+  - observability
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE.md
+  ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
+  title: The impact report prints the exact local test scope for each delivery route,
+    as a script rule
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/test_architecture/impact_report.py
+  - tools/test_architecture/core_rpg_report.py
+  - tools/gate_checks/ci_workflow_test_coverage.py
+  - .github/workflows/test.yml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/test_plan.md
+  tags:
+  - testing
+  - delivery
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
+  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
+  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
+    and the triage planner may file a 14-day known-red entry
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/test_architecture/slow_regression_report.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/known_reds.py
+  - .github/workflows/slow-regression.yml
+  artifact_files: []
+  tags:
+  - testing
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD.md
+  ticket_id: TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD
+  title: Golden and pinned behaviour tests carry a `pinned_behaviour` marker, and
+    a guard keeps new ones marked
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-08'
+  related_code_areas:
+  - pyproject.toml
+  - tests/architecture/
+  - tests/fixtures/**
+  - tools/test_architecture/impact_report.py
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
+  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
+  title: The daily RPG gate reports goal variety and cognition metrics per world,
+    and posts only when they change
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - .github/workflows/rpg-gate-report.yml
+  - tools/test_architecture/rpg_gate_harness.py
+  - tools/rpg_measure/cognition_metrics.py
+  artifact_files: []
+  tags:
+  - testing
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
+  ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
+  title: The event-extractor characterization tests and one agent_orchestration test
+    fail only in a long `-n 1` process and pass alone; find the cause
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-08'
+  related_code_areas:
+  - tests/unit/observability/test_event_extractor_characterization.py
+  - tests/agent_orchestration/
+  - src/observability/ (event extractor mode)
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS.md
   ticket_id: TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS
   title: A goal-variety baseline on the three gate worlds
