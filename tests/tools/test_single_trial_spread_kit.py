@@ -301,7 +301,7 @@ def test_the_runs_stage_runs_only_the_named_keys_eight_offsets_and_skips_finishe
         return {"key": key, "k": k, "rep": k, "exit": 0, "wall_s": 1.0, "run_id": f"{key}-{k}"}
 
     monkeypatch.setattr(driver, "run_cell", fake)
-    driver.append_row(tmp_path, {"key": SIX[1], "k": 3, "exit": 0})  # finished before: not run again
+    driver.append_row(tmp_path, {"key": SIX[1], "k": 3, "exit": 0, "run_id": f"{SIX[1]}-3"})  # finished before: not run again
     assert driver.run_all_cells(tmp_path, tmp_path, driver.select_keys(SIX)) == 0
     assert sorted(set(key for key, _ in ran)) == sorted(SIX) and len(ran) == 6 * 8 - 1 and (SIX[1], 3) not in ran
 
