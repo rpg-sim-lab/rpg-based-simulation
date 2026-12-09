@@ -4876,3 +4876,13 @@
   test_path: tests/unit/quest/test_guild_quest_record.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.264.
   support_boundary: 'Executed on a8f9dc68a (#1045 7513189676): tests/unit/quest/test_guild_quest_record.py 12 passed. Unit-level proof; no gate-world run.'
+- id: STRAT-365
+  text: 'TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (ch04 Reflex paths (limits); owner direction 2026-12-09: every action should come from the brain): the tactical pass runs a fixed order of rules before the goal path (collapse, goal hold, panic flight, leash return, safety retreat, avoid, rest/eat in place, need-first step, objective step, guard, regroup, then the target ladder from stalemate break to pursuit); the first that fires sets the action, with code constants and the same order for every kind unless a property gates it. This is a documented limit, not a verdict: no behaviour changed. Every firing is traced as a typed ReflexId under OBS_REFLEX_TRACE; the rework into scored behaviour is the cognition milestone.'
+  status: missing
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/engine/tactical.py (TacticalDecisionSystem.evaluate_entity_intent), src/engine/tactical_rest.py, src/engine/tactical_avoid.py, src/engine/tactical_hold.py, src/engine/tactical_flight_guard.py, src/core/reflex_id.py, docs/mechanics/04_strategic_cognition.md (Reflex paths (limits)), agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/reflex_paths_inventory.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_reflex_trace_sites.py
+  divergence_note: null
+  support_boundary: 'Status stays missing until the tests have executed (flipped to verified at close with the executed evidence). The claim is that every reflex path is listed and traced, not that the order is right: the order, the constants and which kinds they apply to are the cognition rework.'
