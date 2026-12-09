@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
-phase: inprogress
+phase: done
 date: 2026-12-08
 tags: [testing, observability]
 ---
@@ -15,7 +15,7 @@ tags: [testing, observability]
 The goal-choice trace guards also catch plain `import` statements and attribute names
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -37,8 +37,8 @@ P3
 Any src change. The other three tests in the file.
 
 ## Acceptance Criteria
-- [ ] AC1: each widened check has an in-file negative case (a source snippet that the old check passes and the new one fails), proved by a parametrized test on a string.
-- [ ] AC2: the file passes on main at `-n 1`, run under the route scope.
+- [x] AC1: each widened check has an in-file negative case (a source snippet that the old check passes and the new one fails), proved by a parametrized test on a string.
+- [x] AC2: the file passes on main at `-n 1`, run under the route scope.
 
 ## Related Tickets
 - TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
@@ -68,9 +68,13 @@ Widen the two AST walks.
 Revert the test change.
 
 ## Implementation Notes
+- Both AST walks widened; each has a parametrized string case the old check passed.
 
 ## Test Summary
+- AC2: the file passed at `-n 1` inside the route-scope run at b02cde900 (S9 #1045 7539044439; main merged into the branch).
 
 ## Files Changed
+- `tests/architecture/test_goal_choice_trace_guards.py`
 
 ## Completion Summary
+The two goal-choice trace guards now catch plain `import` statements and attribute names.

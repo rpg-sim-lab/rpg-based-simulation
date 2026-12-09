@@ -10,7 +10,7 @@ tags: [testing, delivery]
 
 # Test plan
 
-New `tests/tools/test_route_scope.py`, on a small fixture repo under `tmp_path`:
+New `tests/unit/tools/test_route_scope.py`, on a small fixture repo under `tmp_path`:
 - determinism: two runs byte-identical; sorted; more than 60 selected files all printed (AC1)
 - one positive and one negative per class: SCAN, GOLD_NAME, REPO, GOLD_TXT, each AST rule, R name rule, I (AC2)
 - fully-slow file dropped; r0 prints only checks and validators; r3 prints `full-path`

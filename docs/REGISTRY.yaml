@@ -8055,7 +8055,7 @@
   - corpus
   - calibration
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
+  path: agent-working/tickets/done/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
   ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
   title: The goal-choice trace guards also catch plain `import` statements and attribute
     names
@@ -8069,7 +8069,7 @@
   - testing
   - observability
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE.md
+  path: agent-working/tickets/done/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE.md
   ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
   title: The impact report prints the exact local test scope for each delivery route,
     as a script rule
@@ -8081,7 +8081,10 @@
   - tools/test_architecture/core_rpg_report.py
   - tools/gate_checks/ci_workflow_test_coverage.py
   - .github/workflows/test.yml
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/test_plan.md
   tags:
   - testing
   - delivery

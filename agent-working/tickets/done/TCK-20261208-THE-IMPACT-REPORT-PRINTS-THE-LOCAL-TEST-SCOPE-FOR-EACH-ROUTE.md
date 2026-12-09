@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
-phase: inprogress
+phase: done
 date: 2026-12-08
 tags: [testing, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [testing, delivery]
 The impact report prints the exact local test scope for each delivery route, as a script rule
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -61,12 +61,12 @@ Extend `tools/test_architecture/impact_report.py`:
 - Running the scope. Timing comes in a separate short S9.
 
 ## Acceptance Criteria
-- [ ] AC1: `--route` and `--format paths` print a deterministic, sorted, untruncated list. The same tree and changed paths give byte-identical output (tested).
-- [ ] AC2: each of R, S, G and I has fixture tests with positive and negative cases. R0 prints only the generator checks and the two validators.
-- [ ] AC3: T prints CI's exact commands. A test parses `test.yml`, so a CI command change turns the test red.
-- [ ] AC4: the docstring contract is amended (local narrows, CI never does) and the known gaps appear in the output.
-- [ ] AC5: on the S2a change set, the R1 output includes `test_perceived_places_have_one_reader` (S), `test_live_signal_golden` and `test_event_extractor_characterization` (G). Inspected against the branch's file list.
-- [ ] AC6: a timing S9 (short) is asked through the lead once the tool exists. The measured R1 wall time on this host at `-n 1` is recorded here, in place of the 15–25 min estimate.
+- [x] AC1: `--route` and `--format paths` print a deterministic, sorted, untruncated list. The same tree and changed paths give byte-identical output (tested).
+- [x] AC2: each of R, S, G and I has fixture tests with positive and negative cases. R0 prints only the generator checks and the two validators.
+- [x] AC3: T prints CI's exact commands. A test parses `test.yml`, so a CI command change turns the test red.
+- [x] AC4: the docstring contract is amended (local narrows, CI never does) and the known gaps appear in the output.
+- [x] AC5: on the S2a change set, the R1 output includes `test_perceived_places_have_one_reader` (S), `test_live_signal_golden` and `test_event_extractor_characterization` (G). Inspected against the branch's file list.
+- [x] AC6: a timing S9 (short) is asked through the lead once the tool exists. The measured R1 wall time on this host at `-n 1` is recorded here, in place of the 15–25 min estimate.
 
 ## Related Tickets
 - TCK-20260930-TEST-IMPACT-REPORT-V0 (the tool this extends)
@@ -104,9 +104,18 @@ One script turns a route and a changed-path list into an exact test list and a c
 Revert the tool change. Seats return to applying the scope by hand.
 
 ## Implementation Notes
+- New `tools/test_architecture/route_scope.py`; `impact_report.py` gains `--route` / `--format paths` and the amended docstring contract.
+- Deviation from Scope 3 and 4 (measured, planner review OK): the `SCAN` and `REPO` content regexes and the `getsource`, `src/` string and `src` join rules were removed because they selected too much. R is the census pin and artifact-like names; S is `rglob("*.py")` walkers; a test naming a changed path is picked. Monitoring data and `docs/REGISTRY.yaml` name nothing; tickets and staging artifacts name their own file only. Each loss is printed as a `gap` line.
+- `tests/codebase` and the T commands run in `/mnt/data/venv-ci-lock` (`ROUTE_SCOPE_PYTHON` overrides).
 
 ## Test Summary
+- AC5 (inspected on the S2a output at b02cde900): `test_perceived_places_have_one_reader` [S], `test_live_signal_golden` [G], `test_event_extractor_characterization` [G,R]. All 8 S2a reds in scope are in r1, the 9 kernel reds in r2; the live anomaly worker flake is outside.
+- AC6 (S9 #1045 7539044439, this host, `-n 1`, b02cde900): 41 commands, 0 red, 757 s (12.6 min) plus 12 s to print the scope; r1 = 163 files. mypy 0 new; code health OK (report-only duplicates); packages 0 problems; import contracts 17 kept. The ~10 min target is missed by ~2.6 min, reported as is (owner 12-08). The earlier proof at cdfcd3ebc was 238 files / 19.2 min.
 
 ## Files Changed
+- `tools/test_architecture/route_scope.py`, `tools/test_architecture/impact_report.py`
+- `tests/unit/tools/test_route_scope.py`
+- `docs/plans/test_architecture/reference/architecture_design_notes.md`
 
 ## Completion Summary
+The impact report prints the local test scope for each delivery route. r1 on the branch itself takes 12.6 min, above the ~10 min target.
