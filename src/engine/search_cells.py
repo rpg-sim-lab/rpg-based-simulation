@@ -23,6 +23,7 @@ from src.core.combat_constants import RETREAT_ARRIVAL_RADIUS
 from src.core.navigation_experience import NavCause, NavigationExperience, RingEvidence
 from src.core.standable_tile import static_obstruction
 from src.engine.need_pull import entity_hunger_is_pressing
+from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.spatial_query import SpatialQueryService
 
 Cell = Tuple[int, int]
@@ -130,28 +131,34 @@ def _homed(entity: Any) -> bool:
     return nav.home_position is not None and float(nav.leash_radius or 0.0) > 0
 
 
-def _in_any_region(state: Any, point: Any) -> bool:
-    return _in_regions(list(state.regions.values()), point)
-
-
 def _overlaps(cell: Cell, side: int, allowed: Any) -> bool:
     return any(allowed((x, y)) for y in range(cell[1] * side, cell[1] * side + side) for x in range(cell[0] * side, cell[0] * side + side))
 
 
-def _centred(state: Any, cells: Set[Cell], allowed: Any, side: int) -> Set[Cell]:
+def _centred(union: List[Any], cells: Set[Cell], allowed: Any, side: int) -> Set[Cell]:
     """The cells of a tier. A cell whose CENTRE the tier's area holds (designer ruling, honest mark: a cell that crosses an edge belongs to the tier that holds its centre; its snap is taken within the cell), and
-    a cell whose centre lies in NO region at all, when it overlaps the area (designer ruling a-gap, ade33dda: it is a candidate in the lowest tier whose area overlaps it, and its target is the standable tile of
-    cell and area nearest the centre; every tile of that part is within side/2 + side/2 + the mark distance of it, so the honest-mark bound holds). A cell centred in SOME region belongs only to that region's tiers."""
-    return {c for c in cells if allowed(cell_centre(c, side)) or (not _in_any_region(state, cell_centre(c, side)) and _overlaps(c, side, allowed))}
+    a cell whose centre lies in NO region of the body's search area (``union``: the regions of every tier, so a centre in a gap AND a centre in a region this body can never search both count; designer rulings a-gap
+    ade33dda and the UNCOVERED seeds 4 and 6, 2026-12-09) when it overlaps the area: it is a candidate in the lowest tier whose area overlaps it, and its target is the standable tile of cell and area nearest the centre.
+    A cell centred in a region of the search area belongs only to that region's tiers."""
+    return {c for c in cells if allowed(cell_centre(c, side)) or (not _in_regions(union, cell_centre(c, side)) and _overlaps(c, side, allowed))}
+
+
+def _area_regions(state: Any, entity: Any, settings: PerceptionSettings) -> List[Any]:
+    """The regions of the body's whole search area: the start region (a homed body: the home region) widened by ``search_region_rings_max`` rings. Empty when the world has no region."""
+    nav = entity.navigation
+    here = (float(nav.position[0]), float(nav.position[1]))
+    region = _start_region(state, (float(nav.home_position[0]), float(nav.home_position[1])), here) if _homed(entity) else _start_region(state, here)
+    return [] if region is None else _ring_regions(state, [region], settings.search_region_rings_max, settings.search_ring_gap_tiles)
 
 
 def _region_tier(state: Any, region: Any, rings: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
     wide = _ring_regions(state, [region], rings, settings.search_ring_gap_tiles)
+    union = _ring_regions(state, [region], settings.search_region_rings_max, settings.search_ring_gap_tiles)
 
     def in_area(tile: Any) -> bool:
         return _in_regions(wide, tile)
 
-    return (_centred(state, _cells_over([_bounds(r) for r in wide], settings.search_cell_tiles), in_area, settings.search_cell_tiles), in_area)
+    return (_centred(union, _cells_over([_bounds(r) for r in wide], settings.search_cell_tiles), in_area, settings.search_cell_tiles), in_area)
 
 
 def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tuple[Set[Cell], Any]]:
@@ -162,7 +169,7 @@ def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[
         return abs(tile[0] - hx) + abs(tile[1] - hy) <= leash
 
     box = (int(math.floor(hx - leash)), int(math.floor(hy - leash)), int(math.ceil(hx + leash)), int(math.ceil(hy + leash)))
-    tiers: List[Tuple[Set[Cell], Any]] = [(_centred(state, _cells_over([box], settings.search_cell_tiles), in_range, settings.search_cell_tiles), in_range)]
+    tiers: List[Tuple[Set[Cell], Any]] = [(_centred(_area_regions(state, entity, settings), _cells_over([box], settings.search_cell_tiles), in_range, settings.search_cell_tiles), in_range)]
     rings = settings.search_region_rings_max
     if entity_hunger_is_pressing(entity) and rings > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out
         home_region = _start_region(state, (hx, hy), (float(nav.position[0]), float(nav.position[1])))
@@ -241,13 +248,30 @@ def _giveup_marks(records: Iterable[NavigationExperience], spatial: SpatialMemor
     return out
 
 
+def _piece_corner_within(cell: Cell, side: int, regions: List[Any], target: Cell, bound: float) -> bool:
+    """True when, for every piece of the cell (the cell's tiles inside one region's rectangle), the piece's far corner is within ``bound`` (Manhattan) of ``target``."""
+    cx0, cy0 = cell[0] * side, cell[1] * side
+    for x0, y0, x1, y1 in (_bounds(r) for r in regions):
+        px0, py0, px1, py1 = max(cx0, x0), max(cy0, y0), min(cx0 + side - 1, x1), min(cy0 + side - 1, y1)
+        if px0 > px1 or py0 > py1:
+            continue
+        if max(abs(x - target[0]) + abs(y - target[1]) for x in (px0, px1) for y in (py0, py1)) > bound:
+            return False
+    return True
+
+
 def is_partial_mark(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> bool:
-    """True when ``cell`` can only be marked at its snap, because the snap lies farther than ``search_mark_tiles`` from the cell's centre (walls): an approximate sweep, counted by the observer as PARTIAL (info)."""
+    """True when ``cell`` can only be marked approximately (an observer info count, PARTIAL). A cell centred in the search area: its snap lies farther than ``search_mark_tiles`` from the centre (walls). A cell targeted
+    off-centre (its centre is in no region of the search area, designer ruling 2026-12-09): some piece of it (the cell inside one area region's rectangle) has a far corner farther than DEFAULT_RADIUS - ``search_mark_tiles``
+    from the target, so the mark cannot promise the whole piece. The mark is still written (liveness); a food miss in such a cell is PARTIAL_MISS, information."""
     cx, cy = cell_centre(cell, settings.search_cell_tiles)
-    if not _in_any_region(state, (cx, cy)):
-        return False   # a cell centred in no region is marked at its nearest in-area tile by design (ruling ade33dda): not PARTIAL
     snap = cell_target(state, entity, settings, cell)
-    return snap is not None and abs(snap[0] - cx) + abs(snap[1] - cy) > settings.search_mark_tiles
+    if snap is None:
+        return False
+    union = _area_regions(state, entity, settings)
+    if _in_regions(union, (cx, cy)):
+        return abs(snap[0] - cx) + abs(snap[1] - cy) > settings.search_mark_tiles
+    return not _piece_corner_within(cell, settings.search_cell_tiles, union, snap, DEFAULT_RADIUS - settings.search_mark_tiles)
 
 
 def _proximity_mark(state: Any, entity: Any, spatial: SpatialMemory, settings: PerceptionSettings) -> Dict[Cell, int]:

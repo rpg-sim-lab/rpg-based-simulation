@@ -482,3 +482,40 @@ def test_an_ore_node_gives_off_no_scent_so_the_same_body_does_not_perceive_it_at
 def test_a_smell_low_kind_gets_nothing_from_a_low_medium_food_scent_at_night():
     """human: smell low (0.3) x 0.45 x 0.75 x 0.8 = 0.081 < 0.15."""
     assert "node:1" not in _seen_at_night("human", _food_node(1, (33.0, 28.0)))
+
+
+# ---- a cell centred in a region OUTSIDE the body's search area (designer ruling 2026-12-09; UNCOVERED seeds 4 and 6) ----
+
+def test_uncovered_seed_4_a_node_on_the_edge_of_a_ring_region_whose_cell_is_centred_in_an_unreachable_region_is_covered():
+    """Seed 4 of the non-tiling property (reproduced as fixed regions): body in r1, tier 1 = r0 r1 r2 (r3 is 26 tiles off). Node (80,11) is in r2; its cell (10,1) is centred (84,12) in r3, outside the whole search area."""
+    regs = {"r0": _region("r0", (0, 0, 19, 39)), "r1": _region("r1", (21, 0, 56, 45)), "r2": _region("r2", (64, 0, 80, 25)), "r3": _region("r3", (82, 0, 94, 45))}
+    state = _day_state([_food_node(1, (80.0, 11.0))], regions=regs)
+    body = _body((22.0, 1.0), kind="small_plant_eater")
+    assert (10, 1) in sc.area_tiers(state, body, S)[1][0]
+    assert uncovered_food_in_area(state, body, S) == ()
+    assert sc.cell_target(state, body, S, (10, 1)) == (80, 12) and sc.is_partial_mark(state, body, S, (10, 1)) is False   # a single strip piece: a full mark
+    at_target = replace(body, navigation=replace(body.navigation, position=(80.0, 12.0)))
+    assert "node:1" in [p.place_id for p in perceive_places(state, at_target, S).places]
+
+
+def test_uncovered_seed_6_a_node_on_the_edge_of_tier_1_whose_cell_is_centred_in_an_unreachable_region_is_covered():
+    """Seed 6: body in r0, tier 1 = r0 r1 (r2 is 30 tiles off). Node (64,14) is in r1; its cell (8,1) is centred (68,12) in r2."""
+    regs = {"r0": _region("r0", (0, 0, 37, 56)), "r1": _region("r1", (39, 0, 66, 36)), "r2": _region("r2", (67, 0, 79, 29)), "r3": _region("r3", (87, 0, 123, 43))}
+    state = _day_state([_food_node(1, (64.0, 14.0))], regions=regs)
+    body = _body((1.0, 1.0), kind="small_plant_eater")
+    assert (8, 1) in sc.area_tiers(state, body, S)[1][0]
+    assert uncovered_food_in_area(state, body, S) == ()
+    assert sc.cell_target(state, body, S, (8, 1)) == (66, 12) and sc.is_partial_mark(state, body, S, (8, 1)) is False
+
+
+def test_an_l_shaped_piece_of_a_gap_centred_cell_gives_a_partial_mark_that_is_still_written_and_a_miss_there_is_partial_miss():
+    """Designer ruling 2026-12-09: A is x 0..41, B is x 0..47 / y 0..17; cell (5,2) (x 40..47, y 16..23, centre (44,20)) is centred in neither, and its pieces are the strip x 40..41 and the strip y 16..17: a target at (41,20) leaves B's
+    far corner (47,16) 6 + 4 = 10 > DEFAULT_RADIUS - mark = 8 away. PARTIAL, written for liveness; a food miss there is PARTIAL_MISS (information)."""
+    a, b = _region("a", (0, 0, 41, 60)), _region("b", (0, 0, 47, 17))
+    node = _food_node(1, (47.0, 16.0))
+    state = _day_state([node], regions={"a": a, "b": b})
+    body = _body((41.0, 20.0), kind="small_plant_eater")
+    assert sc.cell_target(state, body, S, (5, 2)) == (41, 20)
+    assert sc.is_partial_mark(state, body, S, (5, 2)) is True
+    assert (5, 2) in sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=True)   # still written
+    assert missed_in_swept_cell(state, body, S, (5, 2)) == (("node:1", "partial_miss"),)

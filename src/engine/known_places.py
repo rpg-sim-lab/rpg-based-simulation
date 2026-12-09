@@ -230,14 +230,14 @@ def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> 
 
 
 def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> str:
-    """Why a food node inside a cell the subject marked is not in its known places: ``partial`` (the cell was marked at a snap far from its centre) or ``unexplained`` (a defect, the hard bar 0). With the perception probe a mark is
+    """Why a food node inside a cell the subject marked is not in its known places: ``partial_miss`` (PARTIAL_MISS, information: the cell's mark is PARTIAL, a snap far from its centre or a piece of an off-centre cell beyond DEFAULT_RADIUS - mark of the target) or ``unexplained`` (a defect, the hard bar 0). With the perception probe a mark is
     written only when the body would perceive each food class of its diet at the far corner, so ``night`` and a missing sense are no longer reasons: a miss in a non-PARTIAL marked cell is unexplained."""
-    return "partial" if is_partial_mark(state, subject, settings, cell) else "unexplained"
+    return "partial_miss" if is_partial_mark(state, subject, settings, cell) else "unexplained"
 
 
 def missed_in_swept_cell(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> Tuple[Tuple[str, str], ...]:
     """MISSED_IN_SWEPT_CELL (the observer's detector; designer ruling c8261970, owner #1045 7526201432): every food node whose tile lies in ``cell`` that ``subject`` does not know, as
-    (``node:<id>``, reason), by node id. The observer calls it for a cell the subject marked, one perception cadence after the mark tick. ``unexplained`` is a defect (hard bar 0) and counts misses of SEARCHABLE classes only; ``partial`` and ``not_searchable`` (the node class is not searchable for this body: the info table of ``non_searchable_pairs``) are information. Read-only, no RNG; scans the state's nodes (observer use, not the tick path)."""
+    (``node:<id>``, reason), by node id. The observer calls it for a cell the subject marked, one perception cadence after the mark tick. ``unexplained`` is a defect (hard bar 0) and counts misses of SEARCHABLE classes only; ``partial_miss`` and ``not_searchable`` (the node class is not searchable for this body: the info table of ``non_searchable_pairs``) are information. Read-only, no RNG; scans the state's nodes (observer use, not the tick path)."""
     out: List[Tuple[str, str]] = []
     node_searchable = CLASS_NODE in searchable_classes(subject, settings)
     for nid in sorted(state.resource_nodes):
