@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Subjects choose food (nodes, carcasses, paid food buildings) from their own known places (M1 item 4, slice S2a)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -74,10 +74,24 @@ Written at open; updated as work lands.
 - **Defect found and fixed in this ticket (honest mark, designer ruling c8261970, lead ask 7526380663):** before commit f02484602 a proximity mark was written on EVERY tick, with no perception condition, so a body passing within the mark distance of a cell between its place-perception ticks marked a cell it never looked at. `marks_for` now takes `perceived_now` (keyword-required) and `KnownPlacesPhase` passes the body's own place-perception tick. With cells 8 and marks 2 (owner #1045 7526201432) and the load check side + mark <= 10, a mark means the body perceived the cell; MISSED_IN_SWEPT_CELL "unexplained" is the hard bar at 0.
 
 ## Test Summary
-Pending.
+Written at close 2026-12-09 (labels: executed = run on the host under the cited S9; inspected = read only).
+- Final targeted run, S9 #1045 7551635837 (executed, on a fresh archive of the head): U6 and U7 re-records rc 0; T1 touched tests 119 passed, 1 failed (my own new twin test, a verdict-is-a-method slip, fixed in 42d59a443); T2 readers 200 passed, 1 failed (the four-guard row of the removed known red, owner 3b); T3 extractor file 12 passed (both second-hash-seed tests); T4 corpus 6 failed, 26 passed (the 6 also fail on main, corpus baseline: 8 failed on main, executed).
+- Rerun, S9 #1045 7554460042 (executed, head a1b996e95, kit s2a_rerun_t1t2_v1.sh sha 7b861720): T1 rc 0, 120 passed, 2 skipped; T2 rc 0, 201 passed, 64 skipped, 18 deselected; both junit 0 failures and 0 errors (planner-verified).
+- Earlier sweeps (v8, v9.1) and owner trials (v2, v3) are recorded on #1045 under their own S9 ids; their reds are the items T1-T6 and U1-U7 below.
+- Test edits and pins (each owner-approved on #1045, ids in the commit subjects): T1-T6 and U1-U5 fixture or pin edits, U6 event-extractor fixture re-record, U7 anchors re-anchor of 17 pillar rows (all kept, 7554390201) and removal of three known reds, 3b four-guard row.
+- Not run: the full tests tree (value-change scope) is the S10 / CI lane's.
 
 ## Files Changed
-Pending.
+69 files, +3454/-501 against main dbc85699c (82 commits): 19 src files (new src/engine/search_cells.py; known_places, intelligence, scorers, opening_steps, perception gate and settings among them), perception_settings.yaml, mechanics ch.04, parity ledger strategic_cognition.yaml, intentional_divergences.md, tools/test_architecture/slow_known_reds.yaml, 42 test and fixture files, and the ticket and staging artifacts.
 
 ## Completion Summary
-Pending.
+Subjects choose food from their own known places, with the SEARCH cell sweep (cell 8, mark 2.0, look-wait 3). Landed head a1b996e95 with every test edit and pin owner-approved on #1045; TOO_DARK ruling (a) was reverted. Known limits: the harvesting project of an unknown or not-open node ends COMPLETED (defect filed separately); the PROGRESSION rise (C/B to A) under S2a is for the cognition milestone to trace (owner 3a, 7554390201). Not pushed; the S10 goes to the lead.
+
+## Problem
+Subjects chose food (nodes, carcasses, paid food buildings) by reading the true map, not what they know, so they walked straight to food they had never perceived.
+
+## Approach
+The food readers read `known_place_of` (the subject's own known places) with a usability filter. A body that knows no food place runs the SEARCH cell sweep (cell 8 tiles, mark 2.0, look-wait 3). Test fixtures and pins were adjusted on owner asks recorded on #1045.
+
+## Revert Path
+Revert the PR as a squash: the src change is self-contained (the new `src/engine/search_cells.py` plus the reader edits), and the fixture, anchor and known-red edits revert with it. The signal that it works is the per-day hunger rows and the S9 runs 7551635837 and 7554460042.
