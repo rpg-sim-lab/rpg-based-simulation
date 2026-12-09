@@ -48,7 +48,7 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
    - `tools/generate_registry.py`, the same tool family as the REGISTRY loader, cache and merge driver this track owns; the R0 route runs its `--check` (lead ruling 2026-12-08).
 
    All six route as unowned today (`python -m tools.sessions.route`, executed 2026-12-08). Review sees the roster diff in this PR.
-7. **Test scope from testing-planner's selector** (TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE; interface from testing-planner, 2026-12-08). route_select prints the local test scope by calling `python -m tools.test_architecture.impact_report --route r<n> --format paths`, with the route lower-cased (r0-r3, no other names; the two flags require each other). It parses by line prefix, never by position:
+7. **Test scope from testing-planner's selector** (TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE; interface from testing-planner, 2026-12-08). route_select prints the local test scope by calling `python -m tools.test_architecture.impact_report --route r<n> --format paths --paths <changed…> [--value-change]` (PR #1086, head 7e721969e), with the route lower-cased (r0-r3, no other names; the two flags require each other) and route_select's own changed-file list passed as `--paths`. `cmd` lines carry `<changed-file>`/`<out-dir>` placeholders, which route_select prints unfilled. `#` lines also carry counts per set, which are informational. Since cut v2, bookkeeping paths (agent-monitoring data/**, docs/REGISTRY.yaml) name no tests, and ticket/staging paths name only their own file. It parses by line prefix, never by position:
    - `# step 0` and `# route`;
    - `test <path>  [sets]`;
    - `cmd <command>`;
