@@ -169,24 +169,53 @@ def _diet_place_classes(subject: Any) -> Tuple[str, ...]:
     return tuple(cls for food, cls in by_food_class if diet is None or food in diet)
 
 
-def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
-    """The perception probe (designer ruling, S2a night ruling): True when, at this tick and position, the body would perceive each food place class in its own diet at distance ``search_cell_tiles +
-    search_mark_tiles`` (the worst case of a mark: the far corner of a cell marked from the mark distance). One live-gate call per class with that class's signals and the current night flag: it reads nothing new and is kind-neutral (the senses
-    come from the body's own profile). A body with no kind, no diet class or no sense profile fails: it never marks. A gate error is not perception. Read-only, no RNG."""
-    classes = _diet_place_classes(subject)
-    species = species_of(subject)
-    if not classes:
+PROBE_OK = "ok"
+PROBE_TOO_DARK = "too_dark"
+PROBE_NONE_SEARCHABLE = "none_searchable"
+
+
+def _class_perceived(gate: Any, subject: Any, settings: PerceptionSettings, place_class: str, night: bool) -> bool:
+    """One live-gate call: does the body perceive a place of ``place_class`` at distance ``search_cell_tiles + search_mark_tiles`` (the worst case of a mark: the far corner of a cell marked from the mark distance)?
+    A gate error is not perception (PERC-02): logged, never swallowed silently, and counted as not perceived."""
+    reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles)
+    try:
+        return bool(gate.can_perceive(subject, _signals(settings, place_class), {"distance": reach, "reach": reach, "night": night}).perceived)
+    except Exception:  # noqa: BLE001 - see the docstring
+        logger.error("place perception probe gate error: entity %s toward class %s", subject.id, place_class, exc_info=True)
         return False
+
+
+def searchable_classes(subject: Any, settings: PerceptionSettings) -> Tuple[str, ...]:
+    """The food place classes of the body's own diet that it can SEARCH for (designer ruling iv): the gate perceives the class at ``search_cell_tiles + search_mark_tiles`` with ``night=False``. A class the body's senses never
+    reach at that distance by day (a smell-low kind and a carcass) is not searchable: the search is not asked to find it, and a miss of it is not a defect. A body with no kind has none. Read-only, no RNG."""
+    gate = get_perception_gate()
+    return tuple(cls for cls in _diet_place_classes(subject) if _class_perceived(gate, subject, settings, cls, False))
+
+
+def non_searchable_pairs(subject: Any, settings: PerceptionSettings) -> Tuple[Tuple[str, str], ...]:
+    """The (kind, class) pairs of the body's diet that are not searchable, for the observer's info table (``normal_humanoid``-style: ``human: carcass not searchable``). Read-only."""
+    found = set(searchable_classes(subject, settings))
+    return tuple((species_of(subject), cls) for cls in _diet_place_classes(subject) if cls not in found)
+
+
+def search_probe(state: Any, subject: Any, settings: PerceptionSettings) -> str:
+    """The perception probe (designer rulings, S2a night ruling and iv): ``PROBE_OK`` when every SEARCHABLE class of the body's diet is perceived at side + mark under the live conditions (the current night flag), ``PROBE_TOO_DARK``
+    when a searchable class passes by day but fails now (the typed SEARCH close TOO_DARK; it reopens at dawn or for a body with night vision or smell), and ``PROBE_NONE_SEARCHABLE`` when no class is searchable or the body has no
+    kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG."""
+    species = species_of(subject)
     gate = get_perception_gate()
     unprofiled_before = gate.unprofiled_counts.get(species, 0)
-    reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles)
-    night = is_night(state.world_time)
-    try:
-        passed = all(bool(gate.can_perceive(subject, _signals(settings, cls), {"distance": reach, "reach": reach, "night": night}).perceived) for cls in classes)
-    except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); the probe fails and the error is logged, never swallowed silently
-        logger.error("place perception probe gate error: entity %s", subject.id, exc_info=True)
-        return False
-    return passed and gate.unprofiled_counts.get(species, 0) == unprofiled_before
+    searchable = searchable_classes(subject, settings)
+    if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
+        return PROBE_NONE_SEARCHABLE
+    if is_night(state.world_time) and not all(_class_perceived(gate, subject, settings, cls, True) for cls in searchable):
+        return PROBE_TOO_DARK
+    return PROBE_OK
+
+
+def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
+    """True when a proximity mark may be written now: ``search_probe`` says ``PROBE_OK``."""
+    return search_probe(state, subject, settings) == PROBE_OK
 
 
 def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> str:
@@ -197,15 +226,16 @@ def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: T
 
 def missed_in_swept_cell(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> Tuple[Tuple[str, str], ...]:
     """MISSED_IN_SWEPT_CELL (the observer's detector; designer ruling c8261970, owner #1045 7526201432): every food node whose tile lies in ``cell`` that ``subject`` does not know, as
-    (``node:<id>``, reason), by node id. The observer calls it for a cell the subject marked, one perception cadence after the mark tick. ``unexplained`` is a defect (hard bar 0); ``partial`` is information. Read-only, no RNG; scans the state's nodes (observer use, not the tick path)."""
+    (``node:<id>``, reason), by node id. The observer calls it for a cell the subject marked, one perception cadence after the mark tick. ``unexplained`` is a defect (hard bar 0) and counts misses of SEARCHABLE classes only; ``partial`` and ``not_searchable`` (the node class is not searchable for this body: the info table of ``non_searchable_pairs``) are information. Read-only, no RNG; scans the state's nodes (observer use, not the tick path)."""
     out: List[Tuple[str, str]] = []
+    node_searchable = CLASS_NODE in searchable_classes(subject, settings)
     for nid in sorted(state.resource_nodes):
         node = state.resource_nodes[nid]
         if cell_of((float(node.position[0]), float(node.position[1])), settings.search_cell_tiles) != cell or not node_sign(node, settings).food_visible:
             continue
         place_id = f"node:{nid}"
         if known_place(subject, place_id) is None:
-            out.append((place_id, _miss_reason(state, subject, settings, cell)))
+            out.append((place_id, _miss_reason(state, subject, settings, cell) if node_searchable else "not_searchable"))
     return tuple(out)
 
 
@@ -572,7 +602,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
-    probe = due and hunger_project_active(e) and perception_probe(state, e, settings)   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
+    probe = due and hunger_project_active(e) and search_probe(state, e, settings) == PROBE_OK   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
     marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=probe)
     new_spatial = with_marks(new_spatial, marks, tick, settings)
     if new_spatial is base.memory.spatial:

@@ -18,7 +18,23 @@ from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, Objectiv
 from src.core.updates import StateUpdate
 from src.engine import search_cells as sc
 from src.engine import known_places as kp
-from src.engine.known_places import KnownPlacesPhase, late_cover_in_area, missed_in_swept_cell, perceive_places, perception_probe, place_due, uncovered_food_in_area
+from src.engine.known_places import (
+    CLASS_CARCASS,
+    CLASS_NODE,
+    PROBE_NONE_SEARCHABLE,
+    PROBE_OK,
+    PROBE_TOO_DARK,
+    KnownPlacesPhase,
+    late_cover_in_area,
+    missed_in_swept_cell,
+    non_searchable_pairs,
+    perceive_places,
+    perception_probe,
+    place_due,
+    search_probe,
+    searchable_classes,
+    uncovered_food_in_area,
+)
 from tests.helpers.clock import DAY_WORLD_TIME
 
 S = perception_settings()
@@ -275,8 +291,9 @@ def test_a_daylight_body_marking_from_the_mark_distance_perceives_a_food_node_on
 def test_a_food_node_in_a_marked_cell_the_body_does_not_know_is_reported_with_its_reason():
     node = _food_node(1, (24.0, 24.0))
     day = _day_state([node])
-    body = _body((28.0, 28.0))
-    assert missed_in_swept_cell(day, body, S, (3, 3)) == (("node:1", "unexplained"),)            # daylight, open ground, a sense it has: a defect (hard bar 0)
+    body = _body((28.0, 28.0), kind="small_plant_eater")   # a plant eater: the node class is in its diet and searchable
+    assert missed_in_swept_cell(day, body, S, (3, 3)) == (("node:1", "unexplained"),)            # daylight, open ground, a searchable class: a defect (hard bar 0)
+    assert missed_in_swept_cell(day, _body((28.0, 28.0)), S, (3, 3)) == (("node:1", "not_searchable"),)   # a wolf's diet is meat: a node is not a class it searches, information not a defect
     night = replace(day, world_time=0)
     assert missed_in_swept_cell(night, body, S, (3, 3)) == (("node:1", "unexplained"),)          # night is no longer a reason: the probe stops a night mark, so a marked cell's miss is a defect
     assert missed_in_swept_cell(day, body, S, (3, 4)) == ()                                      # a node outside the cell is not this cell's
@@ -328,6 +345,29 @@ def test_a_body_with_no_kind_or_no_sense_profile_fails_the_probe_so_it_never_mar
     day = _day_state([])
     for kind in ("no_such_kind_in_content", ""):
         assert perception_probe(day, _body((28.0, 28.0), kind=kind), S) is False
+
+
+def test_a_human_marks_by_day_and_its_carcass_row_is_listed_as_not_searchable():
+    """Designer ruling (iv): a class is SEARCHABLE when the gate perceives it at side + mark with night=False. A smell-low kind never perceives a carcass at 10 tiles (0.081 < 0.15, hand arithmetic from the gate formula), so the carcass class is listed
+    in the info table and does not stop a mark; the node class is searchable."""
+    human = _body((28.0, 28.0), kind="human")
+    assert CLASS_NODE in searchable_classes(human, S) and CLASS_CARCASS not in searchable_classes(human, S)
+    assert ("human", CLASS_CARCASS) in non_searchable_pairs(human, S)
+    assert search_probe(_day_state([]), human, S) == PROBE_OK
+
+
+def test_a_plant_eater_at_night_gets_too_dark_and_by_day_the_probe_passes():
+    """The graze cause (trace v3, #1045 7539459255): small_plant_eater, vision medium without night vision; a node at 10 tiles is seen by day (0.162) and never at night (0.135)."""
+    grazer = _body((28.0, 28.0), kind="small_plant_eater")
+    day = _day_state([])
+    assert searchable_classes(grazer, S) == (CLASS_NODE,)
+    assert search_probe(day, grazer, S) == PROBE_OK
+    assert search_probe(replace(day, world_time=0), grazer, S) == PROBE_TOO_DARK
+
+
+def test_a_body_with_no_searchable_class_reports_none_searchable_and_marks_nothing():
+    assert search_probe(_day_state([]), _body((28.0, 28.0), kind="no_such_kind_in_content"), S) == PROBE_NONE_SEARCHABLE
+    assert search_probe(_day_state([]), _body((28.0, 28.0), kind=""), S) == PROBE_NONE_SEARCHABLE
 
 
 @pytest.mark.parametrize("seed", (1, 2, 3, 4, 5, 6))
