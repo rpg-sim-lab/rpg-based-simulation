@@ -532,6 +532,20 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
             raise ValueError(f"settlement_region_types keys must be upper-case region types and values true or false; got {bad}")
         return value
 
+    @staticmethod
+    def _check_place_signal(kind: str, sig: Dict[str, Any]) -> None:
+        """One place kind's signals: a visibility above none, an optional scent level, food_visible (bool or null), and, for resource_node only, an optional food_scent level."""
+        if set(sig) - {"visibility", "scent", "food_visible", "food_scent"} or "visibility" not in sig or "food_visible" not in sig:
+            raise ValueError(f"place_signals[{kind!r}] must declare visibility and food_visible and may declare scent (and, for resource_node only, food_scent); got {sorted(sig)}")
+        if "food_scent" in sig and (kind != "resource_node" or sig["food_scent"] not in SIGNAL_LEVELS):
+            raise ValueError(f"place_signals[{kind!r}].food_scent is allowed on resource_node only and must be a signal level; got {sig['food_scent']!r}")
+        if sig["visibility"] not in SIGNAL_LEVELS or sig["visibility"] == "none":
+            raise ValueError(f"place_signals[{kind!r}].visibility must be a signal level above none; got {sig['visibility']!r}")
+        if "scent" in sig and sig["scent"] not in SIGNAL_LEVELS:
+            raise ValueError(f"place_signals[{kind!r}].scent must be a signal level; got {sig['scent']!r}")
+        if sig["food_visible"] is not None and not isinstance(sig["food_visible"], bool):
+            raise ValueError(f"place_signals[{kind!r}].food_visible must be true, false or null; got {sig['food_visible']!r}")
+
     @field_validator("place_signals")
     @classmethod
     def validate_place_signals(cls, value: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
@@ -539,16 +553,7 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
         if set(value) != {"building", "resource_node", "carcass"}:
             raise ValueError(f"place_signals keys must be exactly building, resource_node, carcass; got {sorted(value)}")
         for kind, sig in value.items():
-            if set(sig) - {"visibility", "scent", "food_visible", "food_scent"} or "visibility" not in sig or "food_visible" not in sig:
-                raise ValueError(f"place_signals[{kind!r}] must declare visibility and food_visible and may declare scent (and, for resource_node only, food_scent); got {sorted(sig)}")
-            if "food_scent" in sig and (kind != "resource_node" or sig["food_scent"] not in SIGNAL_LEVELS):
-                raise ValueError(f"place_signals[{kind!r}].food_scent is allowed on resource_node only and must be a signal level; got {sig['food_scent']!r}")
-            if sig["visibility"] not in SIGNAL_LEVELS or sig["visibility"] == "none":
-                raise ValueError(f"place_signals[{kind!r}].visibility must be a signal level above none; got {sig['visibility']!r}")
-            if "scent" in sig and sig["scent"] not in SIGNAL_LEVELS:
-                raise ValueError(f"place_signals[{kind!r}].scent must be a signal level; got {sig['scent']!r}")
-            if sig["food_visible"] is not None and not isinstance(sig["food_visible"], bool):
-                raise ValueError(f"place_signals[{kind!r}].food_visible must be true, false or null; got {sig['food_visible']!r}")
+            cls._check_place_signal(kind, sig)
         return value
 
     @field_validator("size_visibility")
