@@ -159,7 +159,7 @@ def test_v3_is_zero_and_the_verdict_is_poverty_for_a_worker_who_knows_only_an_in
     row = run_gate_row_set("gate_pos_v3_poverty", 6, prepare=lambda kernel: forced.append(_stage_hungry_worker_beside_an_inn(kernel, know_food_node=False)))["V3"]
     assert row["violations"] == 0, row
     mine = [record for entity_id, record in records if entity_id == forced[0] and record is not None]
-    assert mine and mine[0].verdict is StarvationVerdict.POVERTY, mine
+    assert mine and mine[0].verdict() is StarvationVerdict.POVERTY, mine
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ V5
