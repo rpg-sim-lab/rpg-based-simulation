@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -293,17 +294,28 @@ def test_select_keys_keeps_the_kit_order_defaults_to_all_and_refuses_an_unknown_
         driver.select_keys([FLW, "no_such_key"])
 
 
-def test_the_runs_stage_runs_only_the_named_keys_eight_offsets_and_skips_finished_cells(tmp_path, monkeypatch):
+def _real_shape_row(key, k, exit_code):
+    """A row with the top-level keys of a real AC2 v2 row (/mnt/data2/rpg-measure/single-trial-determinism/ac2_v2_out/rows.jsonl line 1; pillars and coverage left out, they do not matter for skipping).
+
+    The run id has the real form <world>_<seed>_<ticks>_<pid>_<hash8>, the seed being the key's seed plus k (the real row of FLW s42 k=1 has seed 43)."""
+    world, seed, ticks = re.fullmatch(r"(.+)_seed(\d+)_(\d+)t", key).groups()
+    return {"key": key, "k": k, "rep": 1, "exit": exit_code, "wall_s": 15.6, "run_id": f"{world}_{int(seed) + k}_{ticks}_333944_3376e804",
+            "audit_mode": True, "signals_zeroed": True, "overall": ["S", 12.018856822090186], "end_state_hash": "a" * 64, "fingerprint_hash": "c41f8df84a7a6ac771adbdc01a4cce8c"}
+
+
+def test_the_runs_stage_runs_only_the_named_keys_eight_offsets_skips_finished_cells_and_reruns_failed_ones(tmp_path, monkeypatch):
     ran = []
 
     def fake(tree, out, key, k, tag=""):
         ran.append((key, k))
-        return {"key": key, "k": k, "rep": k, "exit": 0, "wall_s": 1.0, "run_id": f"{key}-{k}"}
+        return _real_shape_row(key, k, 0)
 
     monkeypatch.setattr(driver, "run_cell", fake)
-    driver.append_row(tmp_path, {"key": SIX[1], "k": 3, "exit": 0, "run_id": f"{SIX[1]}-3"})  # finished before: not run again
+    driver.append_row(tmp_path, _real_shape_row(SIX[1], 3, 0))  # finished before: not run again
+    driver.append_row(tmp_path, _real_shape_row(SIX[2], 5, 1))  # failed before (exit 1): run again
     assert driver.run_all_cells(tmp_path, tmp_path, driver.select_keys(SIX)) == 0
-    assert sorted(set(key for key, _ in ran)) == sorted(SIX) and len(ran) == 6 * 8 - 1 and (SIX[1], 3) not in ran
+    assert sorted(set(key for key, _ in ran)) == sorted(SIX) and len(ran) == 6 * 8 - 1
+    assert (SIX[1], 3) not in ran and (SIX[2], 5) in ran
 
 
 def test_keys_leave_the_controls_to_the_named_keys_and_the_positive_control_still_runs_on_flw(tmp_path, monkeypatch):
