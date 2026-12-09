@@ -535,12 +535,14 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     @field_validator("place_signals")
     @classmethod
     def validate_place_signals(cls, value: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-        """Exactly building, resource_node and carcass; each declares a visibility (a signal level other than none), an optional scent level, and food_visible (bool or null)."""
+        """Exactly building, resource_node and carcass; each declares a visibility (a signal level other than none), an optional scent level, and food_visible (bool or null); resource_node may also declare food_scent, the scent a node gives off only while its yield is food."""
         if set(value) != {"building", "resource_node", "carcass"}:
             raise ValueError(f"place_signals keys must be exactly building, resource_node, carcass; got {sorted(value)}")
         for kind, sig in value.items():
-            if set(sig) - {"visibility", "scent", "food_visible"} or "visibility" not in sig or "food_visible" not in sig:
-                raise ValueError(f"place_signals[{kind!r}] must declare visibility and food_visible and may declare scent; got {sorted(sig)}")
+            if set(sig) - {"visibility", "scent", "food_visible", "food_scent"} or "visibility" not in sig or "food_visible" not in sig:
+                raise ValueError(f"place_signals[{kind!r}] must declare visibility and food_visible and may declare scent (and, for resource_node only, food_scent); got {sorted(sig)}")
+            if "food_scent" in sig and (kind != "resource_node" or sig["food_scent"] not in SIGNAL_LEVELS):
+                raise ValueError(f"place_signals[{kind!r}].food_scent is allowed on resource_node only and must be a signal level; got {sig['food_scent']!r}")
             if sig["visibility"] not in SIGNAL_LEVELS or sig["visibility"] == "none":
                 raise ValueError(f"place_signals[{kind!r}].visibility must be a signal level above none; got {sig['visibility']!r}")
             if "scent" in sig and sig["scent"] not in SIGNAL_LEVELS:

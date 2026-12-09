@@ -460,3 +460,25 @@ def test_a_food_node_on_the_rim_of_tier_0_whose_cell_is_centred_in_the_next_ring
     assert (5, 2) not in tiers[0][0] and (5, 2) in tiers[1][0]
     assert late_cover_in_area(state, body, S) == (("node:1", 0, 1),)          # node 2 (cell (2,2), tier 0) is not late
     assert uncovered_food_in_area(state, body, S) == ()                        # a later tier holds it: UNCOVERED stays 0
+
+
+# ---- food_scent (owner #1045 7539452891): a food node gives off a low_medium scent; an ore node stays scentless ----
+
+def _seen_at_night(kind, node):
+    state = replace(_day_state([node]), world_time=0)
+    return {p.place_id for p in perceive_places(state, _body((28.0, 28.0), kind=kind), S).places}
+
+
+def test_a_smell_medium_kind_perceives_a_food_node_5_tiles_off_by_scent_at_night():
+    """small_plant_eater: smell medium (0.6) x food_scent low_medium (0.45) x 0.75 x (1 - 0.04 x 5) = 0.162 >= 0.15; its vision is lowered to low at night, so the node is seen by scent alone."""
+    assert "node:1" in _seen_at_night("small_plant_eater", _food_node(1, (33.0, 28.0)))
+
+
+def test_an_ore_node_gives_off_no_scent_so_the_same_body_does_not_perceive_it_at_night():
+    ore = ResourceNodeState(id=2, kind="iron_vein", position=(33.0, 28.0), yields_item="iron_ore", remaining_charges=4, max_charges=8, required_ticks=8)
+    assert "node:2" not in _seen_at_night("small_plant_eater", ore)
+
+
+def test_a_smell_low_kind_gets_nothing_from_a_low_medium_food_scent_at_night():
+    """human: smell low (0.3) x 0.45 x 0.75 x 0.8 = 0.081 < 0.15."""
+    assert "node:1" not in _seen_at_night("human", _food_node(1, (33.0, 28.0)))

@@ -37,7 +37,7 @@ from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.c
     known_places_of,
 )
 from src.core.cognition_write import read_through_cognition
-from src.core.items import food_class
+from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
 from src.core.updates import EntityUpdate
 from src.engine.appraisal import can_eat_item, can_use_inn_meal, get_kind_properties
@@ -110,12 +110,23 @@ def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
     return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 for stack in corpse.items))
 
 
-def _signals(settings: PerceptionSettings, place_class: str) -> Dict[str, str]:
+def _signals(settings: PerceptionSettings, place_class: str, food: bool = False) -> Dict[str, str]:
+    """What a place of ``place_class`` gives off. ``food`` is True for a node whose yield is food (``food_hunger_recovery > 0``): then the declared ``food_scent`` is its scent (an ore node stays scentless)."""
     sig = settings.place_signals[place_class]
     out = {"visibility": sig["visibility"]}
     if "scent" in sig:
         out["scent"] = sig["scent"]
+    if food and "food_scent" in sig:
+        out["scent"] = sig["food_scent"]
     return out
+
+
+def _gives_food_scent(state: Any, place_class: str, place: KnownPlace) -> bool:
+    """True for a node place whose yield is food (read from the live node by id: a node never changes its item)."""
+    if place_class != CLASS_NODE:
+        return False
+    node = state.resource_nodes.get(int(place.place_id.split(":", 1)[1]))
+    return node is not None and food_hunger_recovery(node.yields_item) > 0.0
 
 
 def _candidates(state: Any, subject: Any, settings: PerceptionSettings) -> Iterable[Tuple[str, KnownPlace]]:
@@ -149,7 +160,7 @@ def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSetti
         dist = abs(place.position[0] - px) + abs(place.position[1] - py)
         reach = max(abs(place.position[0] - px), abs(place.position[1] - py))
         try:
-            ok = bool(gate.can_perceive(subject, _signals(settings, place_class), {"distance": float(dist), "reach": float(reach), "night": night}).perceived)
+            ok = bool(gate.can_perceive(subject, _signals(settings, place_class, _gives_food_scent(state, place_class, place)), {"distance": float(dist), "reach": float(reach), "night": night}).perceived)
         except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); it is not swallowed silently
             logger.error("place perception gate error: entity %s toward %s", subject.id, place.place_id, exc_info=True)
             ok = False
@@ -179,7 +190,7 @@ def _class_perceived(gate: Any, subject: Any, settings: PerceptionSettings, plac
     A gate error is not perception (PERC-02): logged, never swallowed silently, and counted as not perceived."""
     reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles)
     try:
-        return bool(gate.can_perceive(subject, _signals(settings, place_class), {"distance": reach, "reach": reach, "night": night}).perceived)
+        return bool(gate.can_perceive(subject, _signals(settings, place_class, place_class == CLASS_NODE), {"distance": reach, "reach": reach, "night": night}).perceived)
     except Exception:  # noqa: BLE001 - see the docstring
         logger.error("place perception probe gate error: entity %s toward class %s", subject.id, place_class, exc_info=True)
         return False

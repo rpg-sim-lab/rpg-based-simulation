@@ -24,7 +24,7 @@
   # Known places (M1 item 4, S1; TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES; designer ruling 5c5f5476): the places a subject perceives and remembers.
   # place_perception_every_ticks: a subject perceives places on ticks where (tick + entity id) % N == 0, deterministic, no RNG. There was no perception cadence field before this one.
   # known_places_per_kind: the K most recent known places kept per place kind (F4: never over K).
-  # place_signals: what each place kind gives off, on the same signal ladder as size_visibility. visibility is read by vision; scent (optional) by smell; food_visible is the kind's own
+  # place_signals: what each place kind gives off, on the same signal ladder as size_visibility. visibility is read by vision; scent (optional) by smell; food_scent (resource_node only, optional) is the scent a node gives off while its yield is food; food_visible is the kind's own
   #   declaration that food shows (carcass: yes); null means it is derived from the place itself (a building from the actions it serves, a node from the item it yields).
   # settlement_region_types: which region types are settlements (rpg-designer ruling (c) on M1 item 4 S1, the designer's reading of owner Q3(a), not a new owner ruling): a body that keeps
   #   coin and trades, placed in a region of a type declared true, starts knowing every building of that region (at t0, or at its birth tick); anywhere else it starts knowing no building and its
@@ -71,6 +71,7 @@
       food_visible: null
     resource_node:
       visibility: "medium"
+      food_scent: "low_medium"   # S2a (owner #1045 7539452891): a node whose yield is food (food_hunger_recovery > 0) gives off this scent, so a kind with smell finds it close by at night; an ore node stays scentless
       food_visible: null
     carcass:
       visibility: "low"
