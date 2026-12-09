@@ -421,3 +421,32 @@ def test_look_near_before_far_a_town_start_is_unchanged_the_centre_in_tier_0_ope
     state = _two_region_state(keeper)
     step = _seek_work(keeper, state)
     assert step.available and step.target_pos == (50.0, 20.0)
+
+
+def test_at_night_a_body_that_knows_an_inn_still_walks_to_it_the_dark_closes_only_the_sweep():
+    """Designer ruling 2026-12-09 (scope of TOO_DARK, (a)): the use steps to a known way stay open at night. A human that knows an inn (sighted by day) has the inn as its way at midnight."""
+    from tests.unit.ai.test_seek_work_step import INN_AT, _knowing_inn, _state as _inn_state, _subject
+
+    ent = _subject(hunger=80.0, gold=10)
+    day = replace(_inn_state(ent), world_time=1000)
+    ent = _knowing_inn(ent, day)
+    score = EatScorer().score(ent, replace(day, world_time=0))
+    assert score.need_access is NeedAccess.WAY_WITHIN_REACH and score.target_pos == INN_AT
+
+
+def test_at_night_a_body_with_a_known_settlement_place_in_range_goes_by_rule_0_and_the_sweep_is_too_dark_after_arrival():
+    """(a): rule 0 needs no sight of food, so it stays open at midnight for a body with no night vision; once it stands on the place the rule is spent and the cell sweep, which needs sight, is closed TOO_DARK. The same body at dawn sweeps."""
+    from src.core.cognition import KnownPlace, PlaceSign
+    from tests.helpers.clock import DAWN_WORLD_TIME
+
+    grazer = _grazer((50.0, 50.0))
+    town = RegionState(id="town", name="town", bounds=(0, 0, 100, 100), kind="TOWN")
+    place = KnownPlace("building:3", "smithy", (62.0, 61.0), 400, PlaceSign(open=True))   # a settlement place in the body's own tier 0, no food building
+    grazer = with_known_places(grazer, [place], 8)
+    midnight = replace(_state(grazer), regions={"town": town}, world_time=0)
+    walking = _search(grazer, midnight)
+    assert walking.available and walking.target_pos == (62.0, 61.0)                       # rule 0, by night
+    arrived = replace(grazer, navigation=replace(grazer.navigation, position=(62.0, 61.0)))
+    after = _search(arrived, midnight)
+    assert not after.available and after.reason == TOO_DARK                              # the sweep stays closed after arrival
+    assert _search(arrived, replace(midnight, world_time=DAWN_WORLD_TIME)).available     # at dawn it sweeps
