@@ -213,18 +213,34 @@ def _tier_swept(state: Any, cells: Set[Cell], allowed: Any, spatial: SpatialMemo
     return all(is_swept(spatial, cell, now, forget) or snapped_target(state, cell, side, allowed) is None for cell in cells)
 
 
-def look_open(state: Any, entity: Any, settings: PerceptionSettings, point: Tuple[float, float], tiers: Optional[List[Tuple[Set[Cell], Any]]] = None) -> bool:
-    """Look near before far (designer ruling 7ed44ebc, owner #1045 7540188284). A LOOK step's target (SEEK_WORK's town centre, rule 0's settlement place) is placed in the body's search tiers like a cell: its tier k is the
-    lowest tier whose area holds ``point``. It is open only once every cell of the tiers below k is swept; a point in no tier waits (False). Within a tier the look steps still come first (the step order). A world with no
-    region to search in has no tiers, so there is nothing nearer to search and the look step is open (the legacy behaviour). ``tiers`` may be passed when the caller has them. Read-only, no RNG, no state."""
+LOOK_LOWER_TIERS_SWEPT = "lower_tiers_swept"
+LOOK_WAIT_SPENT = "wait_spent"
+
+
+def look_open_reason(state: Any, entity: Any, settings: PerceptionSettings, point: Tuple[float, float], tiers: Optional[List[Tuple[Set[Cell], Any]]] = None) -> Optional[str]:
+    """Look near before far, bounded (designer rulings 7ed44ebc and the look-wait bound, 2026-12-09; owner #1045 7540188284). A LOOK step's target (SEEK_WORK's town centre, rule 0's settlement place) is placed in the body's
+    search tiers like a cell: its tier k is the lowest tier whose area holds ``point``. It opens (the reason string, for the observer's info row) when every cell of the tiers below k is swept (``lower_tiers_swept``), OR the body
+    holds at least ``search_look_wait_cells`` unexpired marks in the tiers below k (``wait_spent``); a point in no tier waits (None). Tier 0 is always open. Within a tier the look steps still come first (the step order). A world with no
+    region to search in has no tiers, so there is nothing nearer to search: open as ``lower_tiers_swept``. Only probe-passing marks exist (a TOO_DARK body writes none), so a dark body's wait does not shrink. ``tiers`` may be passed when
+    the caller has them. Read-only, no RNG, no state."""
     tiers = area_tiers(state, entity, settings) if tiers is None else tiers
     if not tiers:
-        return True
+        return LOOK_LOWER_TIERS_SWEPT
     k = next((i for i, (_, allowed) in enumerate(tiers) if allowed(point)), None)
     if k is None:
-        return False
+        return None
     spatial = entity.cognition.memory.spatial
-    return all(_tier_swept(state, cells, allowed, spatial, settings) for cells, allowed in tiers[:k])
+    if all(_tier_swept(state, cells, allowed, spatial, settings) for cells, allowed in tiers[:k]):
+        return LOOK_LOWER_TIERS_SWEPT
+    lower = set().union(*(cells for cells, _ in tiers[:k]))
+    now, forget = int(state.tick), settings.search_cell_forget_ticks
+    held = sum(1 for cell in lower if is_swept(spatial, cell, now, forget))
+    return LOOK_WAIT_SPENT if held >= settings.search_look_wait_cells else None
+
+
+def look_open(state: Any, entity: Any, settings: PerceptionSettings, point: Tuple[float, float], tiers: Optional[List[Tuple[Set[Cell], Any]]] = None) -> bool:
+    """True when a look target opens (``look_open_reason`` is not None)."""
+    return look_open_reason(state, entity, settings, point, tiers) is not None
 
 
 def cell_target(state: Any, entity: Any, settings: PerceptionSettings, cell: Cell) -> Optional[Cell]:
