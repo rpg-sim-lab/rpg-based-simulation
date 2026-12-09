@@ -72,6 +72,10 @@ Filed by rpg-planner on 2026-12-09 at the owner's direction, relayed by lead-pla
 
 ## Related Stored Artifacts
 - none yet (A3 trial outputs are cited by their S9 records)
+- Seed rows from the reflex-path inventory (lane B, /mnt/data2/rpg-measure/reflex-inventory/reflex_paths_v2.md, sha256 bf53b238591cf225c889d2108245d7611ae695b17bbd1b3b979b0dde8ac9b190, inspected on origin/main dbc85699c):
+  - D1: StrategicRedirectionSystem.enforce is called by no phase, only by tests; its live copy is intelligence.py:514-566.
+  - D2: the progression task writers are dormant behind ENABLE_PROGRESSION_EVOLUTION OFF (feature_flags.py:58, pipeline.py:113-115).
+  - D3: ActionIntentAdapter._traces has no reader in src.
 
 ## Related Code Areas
 - src/domains/optimization/feature_flags.py, src/core/cognition.py, src/core/strategic.py, src/ai/goals/, src/systems/strategic_systems/, src/systems/world_systems/quests.py
