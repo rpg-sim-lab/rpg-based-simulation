@@ -247,7 +247,8 @@ shortcomings [RR].
 - **CI lanes** as in OV §3, plus R2's relevant-PR scenario lane (milestone_plans R2).
 - **Local commands:** each level contract names its scoped command (e.g.
   `pytest tests/mechanic_scenarios -m "not slow"`). The impact report emits the local command set
-  for a change.
+  for a change. `impact_report --route r0|r1|r2|r3 --format paths` prints the exact local scope per delivery route
+  (owner #1045 7506452892): it narrows what a seat runs locally, never what CI runs.
 
 ### 6.2 Report layers and states
 
