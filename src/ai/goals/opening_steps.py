@@ -35,9 +35,12 @@ from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
     CLASS_NODE,
+    PROBE_NONE_SEARCHABLE,
+    PROBE_TOO_DARK,
     is_settlement,
     known_place_of,
     known_places_of,
+    search_probe,
 )
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
@@ -92,6 +95,8 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
 # Fiction reasons: a scavenger smells carrion from farther than a hunter can track living prey; a hunt is held to the radius an entity-targeted
 # objective is held to (a target beyond it ends the objective), so the two cannot disagree.
 SCAVENGE_RADIUS = 20.0
+TOO_DARK = "too dark: the body cannot see far enough to search"  # the typed close reason of SEARCH when the perception probe fails now (NeedAccess.TOO_DARK); it reopens when the probe passes
+NO_SEARCHABLE_FOOD = "no searchable food: no class of its diet is perceived at the search distance by day"  # the typed close reason of SEARCH for a body with no searchable class (NeedAccess.NO_SEARCHABLE_FOOD)
 SEARCHED_OUT = "searched out: every cell of its area is swept"  # the typed close reason of SEARCH when the cell rule has nothing left (NeedAccess.NO_WAY_FOUND)
 HUNT_RADIUS = 10.0
 
@@ -231,13 +236,18 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
     home; otherwise it walks to the nearest UNSWEPT world-anchored cell of its area (``src.engine.search_cells``: side ``search_cell_tiles``, marks written by the known-places phase, forgotten after
     ``search_cell_forget_ticks``). No random number, no new durable state here (the marks are ``SpatialMemory.swept_cells``). Closed when an earlier step is open, when lodged, when it has no region to search in,
-    and, with the typed reason ``SEARCHED_OUT``, when every cell of its area is swept (the goal then says ``NO_WAY_FOUND``). Rule 0 (a known settlement place) is a look step and skips a place whose cell is swept.
+    with the typed reason ``TOO_DARK`` while the perception probe fails (searching needs sight), and, with the typed reason ``SEARCHED_OUT``, when every cell of its area is swept (the goal then says ``NO_WAY_FOUND``). Rule 0 (a known settlement place) is a look step and skips a place whose cell is swept.
     Kind-neutral: no kind list."""
     if any(step.available for step in earlier):
         return OpeningStep(OpeningStepKind.SEARCH, False, "an earlier step is open")
     blocked = _search_blocker(entity, state)
     if blocked is not None:
         return OpeningStep(OpeningStepKind.SEARCH, False, blocked)
+    probe = search_probe(state, entity, perception_settings())
+    if probe == PROBE_TOO_DARK:
+        return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # searching needs sight: the body holds, other goals take the time, and SEARCH reopens when the probe passes
+    if probe == PROBE_NONE_SEARCHABLE:
+        return OpeningStep(OpeningStepKind.SEARCH, False, NO_SEARCHABLE_FOOD)   # nothing in its diet can be searched for: the body holds (a named observer row for a body with no kind or sense profile)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))

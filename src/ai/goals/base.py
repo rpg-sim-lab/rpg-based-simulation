@@ -15,6 +15,8 @@ class NeedAccess(str, Enum):
     NO_WAY_WITHIN_REACH = "no_way_within_reach"  # nothing in the world to meet the need with (e.g. no inn)
     NO_KNOWN_WAY = "no_known_way"  # S2a (designer Q5): the subject knows no place that meets the need, so it is searching (the SEARCH step); R1 reports these ticks and the longest chain
     NO_WAY_FOUND = "no_way_found"  # S2a (owner #1045 7509610684): the subject searched every cell of its area and found no way (SEARCHED_OUT: a world fact, information; the body holds with its hunger value kept)
+    TOO_DARK = "too_dark"  # S2a (owner #1045 7539283229): the subject would search but cannot see far enough now (the perception probe fails at night for a searchable food class); SEARCH is closed, the body holds, and it reopens when the probe passes. An info count, per world and kind
+    NO_SEARCHABLE_FOOD = "no_searchable_food"  # S2a (owner #1045 7539420806): no food class of the subject's diet is searchable (the gate does not perceive it at side + mark by day), or the subject has no kind or no sense profile; SEARCH is closed and the body holds. An info count, per world and kind
     NO_AFFORDABLE_WAY = "no_affordable_way"  # a way exists but the subject cannot pay for it (AGENCY-03: not an actionable affordance)
 
 

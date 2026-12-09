@@ -8,7 +8,7 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import first_open_step, opening_steps
+from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, TOO_DARK, first_open_step, opening_steps
 from src.ai.goals.scorers import EatScorer
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
@@ -320,3 +320,33 @@ def test_rule_zero_skips_a_known_settlement_place_outside_a_homed_bodys_range_an
     assert LeashService.way_in_range(homed, step.target_pos)
     free = with_known_places(_wolf(pos=(20.0, 20.0)), [outside], 8)
     assert _search(free, replace(_state(free), regions={"town": town, "wild": wild})).target_pos == (62.0, 61.0)   # no range-bound home: every place is in range
+
+
+def _grazer(pos=(50.0, 50.0), kind="small_plant_eater", eid=1):
+    e = V2EntityBuilder(eid).kind(kind).location(*pos).build()
+    return replace(e, biological=replace(e.biological, hunger=0.75 * HUNGER_LINE))
+
+
+def test_search_closes_too_dark_at_night_for_a_body_without_night_vision_and_reopens_by_day():
+    """Owner #1045 7539283229: searching needs sight. A plant eater (vision medium, no night vision) cannot see a node at the search distance at night: SEARCH is closed with the typed reason TOO_DARK, the goal says TOO_DARK and holds; the same body by day searches."""
+    grazer = _grazer()
+    night = replace(_state(grazer), world_time=0)
+    step = _search(grazer, night)
+    assert not step.available and step.reason == TOO_DARK
+    score = EatScorer().score(grazer, night)
+    assert score.need_access is NeedAccess.TOO_DARK and score.no_open_step and score.utility == pytest.approx(grazer.biological.hunger)
+    day = _state(grazer)
+    assert _search(grazer, day).available                                # the probe passes at dawn and the step reopens
+
+
+def test_a_body_with_night_vision_keeps_searching_at_night():
+    wolf = _wolf()
+    assert _search(wolf, replace(_state(wolf), world_time=0)).available   # the wolf has night vision and smell: its probe passes at night
+
+
+def test_a_body_with_no_searchable_food_class_has_search_closed_with_the_named_reason():
+    """Owner #1045 7539420806: a body with no kind or no sense profile (no searchable class) holds with the typed reason NO_SEARCHABLE_FOOD."""
+    stray = _grazer(kind="no_such_kind_in_content")
+    step = _search(stray, _state(stray))
+    assert not step.available and step.reason == NO_SEARCHABLE_FOOD
+    assert EatScorer().score(stray, _state(stray)).need_access is NeedAccess.NO_SEARCHABLE_FOOD

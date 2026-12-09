@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import SEARCHED_OUT, opening_steps
+from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
 from src.ai.goals.present_threat import acting_threat_to, present_threat_to
 from src.ai.goals.ways import inn_in_reach
 from src.content_semantics.faction import are_entities_hostile
@@ -134,6 +134,10 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
     if step is None or step.target_pos is None:
         if steps and steps[-1].kind is OpeningStepKind.SEARCH and steps[-1].reason == SEARCHED_OUT:
             access = NeedAccess.NO_WAY_FOUND   # the cell rule searched its whole area: a world fact, information (owner #1045 7509610684)
+        elif steps and steps[-1].kind is OpeningStepKind.SEARCH and steps[-1].reason == TOO_DARK:
+            access = NeedAccess.TOO_DARK   # the body cannot see far enough now: it holds; the typed info count (owner #1045 7539283229)
+        elif steps and steps[-1].kind is OpeningStepKind.SEARCH and steps[-1].reason == NO_SEARCHABLE_FOOD:
+            access = NeedAccess.NO_SEARCHABLE_FOOD   # nothing in its diet is searchable: it holds; the typed info count (owner #1045 7539420806)
         return GoalScore(kind=GoalKind.HUNGER, utility=utility, need_access=access, no_open_step=True)
     # Standing Needs Escalate over the whole step: the walk to it, what is spent at it (a shift) and the walk on to the meal it is for (one sum, need_pull).
     travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
