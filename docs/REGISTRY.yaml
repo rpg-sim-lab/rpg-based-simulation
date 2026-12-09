@@ -8168,40 +8168,6 @@
   tags:
   - testing
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
-  ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
-  title: The goal-choice trace guards also catch plain `import` statements and attribute
-    names
-  tier: hotfix
-  ticket_type: repair
-  date: '2026-12-08'
-  related_code_areas:
-  - tests/architecture/test_goal_choice_trace_guards.py
-  artifact_files: []
-  tags:
-  - testing
-  - observability
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE.md
-  ticket_id: TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE
-  title: The impact report prints the exact local test scope for each delivery route,
-    as a script rule
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/test_architecture/impact_report.py
-  - tools/test_architecture/core_rpg_report.py
-  - tools/gate_checks/ci_workflow_test_coverage.py
-  - .github/workflows/test.yml
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/investigation.md
-  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/plan.md
-  - agent-working/stored_artifacts/TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE/test_plan.md
-  tags:
-  - testing
-  - delivery
-- type: ticket
   path: agent-working/tickets/done/TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS.md
   ticket_id: TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS
   title: A goal-variety baseline on the three gate worlds
