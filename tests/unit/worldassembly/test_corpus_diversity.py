@@ -996,7 +996,7 @@ def test_urban_political_seed42_1000t_social_grade_stability() -> None:
     )
 
 
-GRADE_ONLY_PILLARS = frozenset({"SOCIAL"})  # TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN: urban s123 1000t SOCIAL asserts the grade band only
+URBAN_POLITICAL_SEED123_1000T_GRADE_ONLY_PILLARS = frozenset({"SOCIAL"})  # TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN: urban s123 1000t SOCIAL asserts the grade band only
 
 
 @pytest.mark.slow
@@ -1108,7 +1108,7 @@ def test_urban_political_seed123_1000t_social_economy_grade_stability() -> None:
 
     score_failures: list[str] = []
     for pillar, target in anchors.items():
-        if pillar in GRADE_ONLY_PILLARS:
+        if pillar in URBAN_POLITICAL_SEED123_1000T_GRADE_ONLY_PILLARS:
             continue  # SOCIAL: the grade band above is its whole check (see the docstring)
         mean_score = _mean_score(target, trial_scores[pillar], n_trials)
         if mean_score is not None and not _within_score_tolerance(mean_score, target["score"], abs_floor=target["abs_floor"]):
