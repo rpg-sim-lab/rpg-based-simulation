@@ -16,6 +16,7 @@ from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from src.worldassembly.cover import patch_count
+from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
@@ -56,7 +57,7 @@ def _stage(species, *, hunger, charges=2, wait=None, regen=None):
         patch = replace(patch, respawn_cooldown=wait)
     if regen is not None:
         patch = replace(patch, regen_rate_per_tick=regen)  # staged so a held gatherer's patch empties (LB-S17: a gatherer on a regrowing node is not released)
-    return replace(state, entities={subject.id: subject}, buildings={}, building_tiles={}, resource_nodes={patch.id: patch}), subject.id, patch.id
+    return replace(state, world_time=DAWN_WORLD_TIME, entities={subject.id: subject}, buildings={}, building_tiles={}, resource_nodes={patch.id: patch}), subject.id, patch.id   # staged at dawn (S2a): the scene tests the grazing loop by day, not darkness
 
 
 def _run(stage, ticks):
