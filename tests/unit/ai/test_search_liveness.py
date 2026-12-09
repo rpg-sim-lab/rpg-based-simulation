@@ -14,9 +14,11 @@ from src.core.builder import V2EntityBuilder
 from src.core.cognition import SpatialMemory
 from src.core.navigation_experience import NavCause, NavExperienceStatus, NavigationExperience, NavigationExperienceMemory, RingEvidence
 from src.core.navigation_purpose import TargetPurpose
-from src.core.state import AuthoritativeState, RegionState
+from src.core.state import AuthoritativeState, RegionState, ResourceNodeState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
 from src.engine import search_cells as sc
+from src.engine.known_places import PROBE_OK, missed_in_swept_cell, perceive_places, search_probe, uncovered_food_in_area
+from tests.helpers.search_observer import OPEN, TOO_DARK, SearchTick, search_counts
 
 S = perception_settings()
 SEEDS = (1, 2, 3, 4, 5, 6, 7, 8)
@@ -35,9 +37,9 @@ def _map(seed):
     return state, rng
 
 
-def _body(pos, home=None, leash=0.0):
+def _body(pos, home=None, leash=0.0, kind="wolf"):
     nav = {"home_position": home, "leash_radius": leash} if home is not None else {}
-    e = V2EntityBuilder(1).kind("wolf").location(*pos).navigation(**nav).build()
+    e = V2EntityBuilder(1).kind(kind).location(*pos).navigation(**nav).build()
     obj = ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=SEARCH_TARGET_ID, target_position=pos, status=ObjectiveStatus.ACTIVE)
     p = ProjectState(id="proj_1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=90.0, objectives=[obj], active_objective_id="o")
     return replace(e, biological=replace(e.biological, hunger=50.0), strategic=replace(e.strategic, projects={p.id: p}, current_project_id=p.id))
@@ -133,3 +135,80 @@ def test_a_walled_in_pocket_is_marked_by_the_give_up_and_the_body_moves_on():
     body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=sc.with_marks(body.cognition.memory.spatial, marks, state.tick, S))))
     again = sc.next_search_target(state, body, S)[0]
     assert sc.cell_of(again, S.search_cell_tiles) != cell   # the body heads for a different cell: the same project id continues, its target is the constant SEARCH_TARGET_ID
+
+
+MEASURED_MAX_GAP_TICKS = 40   # the largest gap between two marks in the forage trace on 5dd3d8d33 (s2a_diag_v8: marks at t35..t650, largest gap 39 ticks); a window is counted in daylight SEARCH ticks, not wall ticks
+
+
+def _food(pos, nid=1):
+    return ResourceNodeState(id=nid, kind="berry_thicket", position=pos, yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8)
+
+
+def _hop(state, body):
+    """One search hop as the phase does it: stand on the next target, perceive, mark. Returns (body, marked cells, searched_out)."""
+    found = sc.next_search_target(state, body, S)
+    assert found is not None
+    target, out = found
+    if out:
+        return body, {}, True
+    body = replace(body, navigation=replace(body.navigation, position=(float(target[0]), float(target[1]))))
+    seen = {p.place_id: p for p in perceive_places(state, body, S).places}
+    spatial = replace(body.cognition.memory.spatial, known_places={**body.cognition.memory.spatial.known_places, **seen})
+    probe_body = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))
+    marks = sc.marks_for(state, probe_body, spatial, (), S, (), perceived_now=search_probe(state, body, S) == PROBE_OK)
+    spatial = sc.with_marks(spatial, marks, state.tick, S)
+    return replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial))), marks, False
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_far_food_is_found_or_the_area_is_searched_out_within_the_window_counted_in_daylight_search_ticks(seed):
+    """The far-food liveness check (designer ruling ade33dda section 1, owner #1045 7539283229): food in the far corner of the area, outside the first cells. STUCK 0, UNEXPLAINED 0, UNCOVERED 0, and the food is known or the search ends
+    SEARCHED_OUT within cells x the measured largest mark gap, counted in daylight SEARCH ticks."""
+    state, rng = _map(seed)
+    w, h = state.regions["a"].bounds[2], state.regions["a"].bounds[3]
+    node = _food((float(w - 2), float(h - 2)))
+    state = replace(state, resource_nodes={node.id: node})
+    body = _body((float(rng.randint(1, 10)), float(rng.randint(1, 10))), kind="small_plant_eater")
+    cells = len(set().union(*(c for c, _ in sc.area_tiers(state, body, S))))
+    ticks, unexplained, out = [], [], False
+    for _ in range(cells + 2):
+        state = replace(state, tick=state.tick + MEASURED_MAX_GAP_TICKS)
+        body, marks, out = _hop(state, body)
+        if out:
+            break
+        ticks += [SearchTick(OPEN)] * (MEASURED_MAX_GAP_TICKS - 1) + [SearchTick(OPEN, marked=bool(marks))]
+        unexplained += [m for cell in marks for m in missed_in_swept_cell(state, body, S, cell) if m[1] == "unexplained"]
+        if "node:1" in body.cognition.memory.spatial.known_places:
+            break
+    counts = search_counts(ticks, stall=S.search_stall_ticks, stuck=S.search_stuck_ticks)
+    assert "node:1" in body.cognition.memory.spatial.known_places or out
+    assert counts.stuck == 0 and unexplained == [] and uncovered_food_in_area(state, body, S) == ()
+    assert counts.open_ticks <= cells * MEASURED_MAX_GAP_TICKS
+
+
+def test_a_search_that_crosses_one_night_holds_too_dark_then_resumes_with_stuck_zero_and_unexplained_zero():
+    """The night-crossing check (night ruling): from dusk (world_time 1700) through one night to the morning after (3100). The plant eater has no night vision, so from tick 1800 to 2999 (1200 ticks) SEARCH is closed TOO_DARK and no mark is
+    written; at dawn it resumes. STUCK 0 (closed ticks are skipped), SLOW 0, UNEXPLAINED 0."""
+    state, rng = _map(1)
+    w, h = state.regions["a"].bounds[2], state.regions["a"].bounds[3]
+    node = _food((float(w - 2), float(h - 2)))
+    state = replace(state, resource_nodes={node.id: node})
+    body = _body((float(rng.randint(1, 10)), float(rng.randint(1, 10))), kind="small_plant_eater")
+    ticks, unexplained, marked_after_dawn, open_n = [], [], 0, 0
+    for wt in range(1700, 3100):
+        now = replace(state, world_time=wt, tick=state.tick + (wt - 1700))
+        if search_probe(now, body, S) != PROBE_OK:
+            ticks.append(SearchTick(TOO_DARK))
+            continue
+        open_n += 1
+        if open_n % MEASURED_MAX_GAP_TICKS:
+            ticks.append(SearchTick(OPEN))
+            continue
+        body, marks, out = _hop(now, body)
+        assert not out
+        ticks.append(SearchTick(OPEN, marked=bool(marks)))
+        marked_after_dawn += 1 if (marks and wt >= 3000) else 0
+        unexplained += [m for cell in marks for m in missed_in_swept_cell(now, body, S, cell) if m[1] == "unexplained"]
+    counts = search_counts(ticks, stall=S.search_stall_ticks, stuck=S.search_stuck_ticks)
+    assert counts.too_dark_ticks == 1200 and counts.stuck == 0 and counts.slow == 0 and unexplained == []
+    assert marked_after_dawn > 0, "the search resumed after dawn"

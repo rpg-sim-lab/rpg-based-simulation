@@ -45,19 +45,19 @@ def test_compile_every_cover_region_has_its_patches_with_the_declared_charges_an
     assert len(patches) == patch_count(forest.bounds, 4), "one patch count per region, from the cover kind's density over the region's bounds"
 
 
-def _stage(species, *, hunger, charges=2, wait=None, regen=None):
+def _stage(species, *, hunger, charges=2, wait=None, regen=None, world_time=DAWN_WORLD_TIME, gap=2.0):
     state = compile_world(WORLD, SEED)
     subject = next(e for e in state.entities.values() if _species(e) == species)
     x, y = subject.navigation.position
     subject = replace(subject, biological=replace(subject.biological, hunger=hunger),
                       navigation=replace(subject.navigation, home_position=None, leash_radius=0.0))
     template = _patches(state)[0]
-    patch = replace(template, position=(x + 2.0, y), remaining_charges=charges, max_charges=max(charges, template.max_charges))
+    patch = replace(template, position=(x + gap, y), remaining_charges=charges, max_charges=max(charges, template.max_charges))
     if wait is not None:
         patch = replace(patch, respawn_cooldown=wait)
     if regen is not None:
         patch = replace(patch, regen_rate_per_tick=regen)  # staged so a held gatherer's patch empties (LB-S17: a gatherer on a regrowing node is not released)
-    return replace(state, world_time=DAWN_WORLD_TIME, entities={subject.id: subject}, buildings={}, building_tiles={}, resource_nodes={patch.id: patch}), subject.id, patch.id   # staged at dawn (S2a): the scene tests the grazing loop by day, not darkness
+    return replace(state, world_time=world_time, entities={subject.id: subject}, buildings={}, building_tiles={}, resource_nodes={patch.id: patch}), subject.id, patch.id   # staged at dawn (S2a): the scene tests the grazing loop by day, not darkness
 
 
 def _run(stage, ticks):
@@ -72,7 +72,7 @@ def _run(stage, ticks):
             who, patch = now.entities[subject_id], now.resource_nodes[patch_id]
             rows.append({"tick": now.tick, "hunger": who.biological.hunger,
                          "carried_grass": sum(s.quantity for s in who.inventory.items if s.item_id == GRASS),
-                         "charges": patch.remaining_charges, "cooldown": patch.cooldown_remaining})
+                         "charges": patch.remaining_charges, "cooldown": patch.cooldown_remaining, "pos": tuple(who.navigation.position)})
     finally:
         kernel.shutdown()
     return rows
@@ -96,3 +96,19 @@ def test_bare_a_patch_eaten_to_zero_waits_bare_then_regrows_from_zero_never_refi
     assert rows[ended]["charges"] == 0, "the wait ends with nothing added: regrowth resumes from zero, it does not refill"
     regrown = [r["charges"] for r in rows[ended:]]
     assert max(regrown) > 0 and max(regrown) < 20, "and the ecology regrowth then adds charges a step at a time"
+
+
+def test_night_graze_a_grazer_two_tiles_from_cover_perceives_it_by_scent_and_eats():
+    """Owner #1045 7539452891: food nodes give off a low_medium scent and the plant eater (smell medium, no night vision) finds cover close by in the dark: 0.6 x 0.45 x 0.75 x (1 - 0.04 x 2) = 0.186 >= 0.15. Staged at midnight (world_time 0)."""
+    rows = _run(_stage("small_plant_eater", hunger=70.0, regen=0, world_time=0), ticks=260)
+    assert min(r["charges"] for r in rows) < 2, "a night grazer must take cover it can smell"
+    assert min(r["hunger"] for r in rows) < 70.0 - 15.0
+
+
+def test_night_graze_a_grazer_with_cover_fifteen_tiles_off_holds_too_dark_until_dawn_and_then_finds_it():
+    """At midnight the probe fails for the plant eater (no night vision; the scent at the search distance is below the threshold), so SEARCH is closed TOO_DARK and the cover 15 tiles away stays untouched until dawn (tick 600); by day the
+    search resumes and finds it."""
+    rows = _run(_stage("small_plant_eater", hunger=70.0, regen=0, world_time=0, gap=15.0), ticks=900)
+    night, day = [r for r in rows if r["tick"] < 600], [r for r in rows if r["tick"] >= 600]
+    assert all(r["charges"] == 2 for r in night), "the cover 15 tiles off was not taken in the dark"
+    assert min(r["charges"] for r in day) < 2, "after dawn the search finds and grazes it"
