@@ -49,7 +49,7 @@ Filed by rpg-planner on 2026-12-09 at the owner's direction, relayed by lead-pla
    - its gate conditions and every constant it reads, with whether that constant is a code constant or data;
    - whether it is the same for every kind or differs per kind;
    - whether the decision trace records it today.
-   Built from search_docs, graphify and grep. Each row is labelled inspected. At least: everything in evaluate_entity_intent before the goal path, tactical_rest, tactical_avoid, flight_weighs_free_swing sites, the leash return, the combat engage and retreat reflexes, and any system that writes a task directly (pipeline phases).
+   Built from search_docs, graphify and grep. Each row is labelled inspected. At least: everything in evaluate_entity_intent before the goal path, tactical_rest, tactical_avoid, flight_weighs_free_swing sites, the leash return, the combat engage and retreat reflexes, and any system that writes a task directly (pipeline phases). It also covers the tactical paths for need arrival (what a body does on reaching a need's target) and for objective pursuit, wherever they choose an action outside scoring (lead addition 2026-12-09). The aim is the full list, not only the survival hook.
 2. **Trace.** Each reflex firing writes a decision-trace record: the reflex id (a typed enum, not a free string), the inputs that gated it (for example hunger 62 ≥ 40), and the goal it pre-empted if known. It uses the existing trace path (src/observability/cognition/decision_trace_writer.py and/or the #1084 goal-choice trace; plan.md picks one and says why). The trace is observability only. It must not change any decision or the proof digest.
 3. Tests:
    - one per reflex id: the scene fires it, and the trace records it with its reason;
