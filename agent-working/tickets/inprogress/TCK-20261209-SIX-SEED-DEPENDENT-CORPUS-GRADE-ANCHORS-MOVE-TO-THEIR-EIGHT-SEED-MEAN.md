@@ -103,6 +103,13 @@ Re-measure the 8-seed mean on the landing head, move the 5 anchors to it under t
 Revert the fixture values, the one test change and the entry retirement. The rows go back to single-trial anchors and known-red entries.
 
 ## Implementation Notes
+Plan review OK (testing-planner, 12-09). Findings that change the Scope text as filed (the Scope stays as filed):
+- **Re-measure cost:** about 21 min of host time (48 cells; 1277 s of run time for these 6 keys in the AC2 run), not about 6 min. Disk: /mnt/data2 had 7.4G free; lane A's sweep needs 5G, so the re-measure runs only if df after it stays at or above 5G, and the run's data/runs ids are cleaned by id (S12) right after the rows are written. The archive tree stays until the owner's delete ask.
+- **Kit option A:** `--keys` on evidence/single-trial-spread-kit (db79bdf67): the controls and runs limited to named keys; the positive control always runs on FLW s42.
+- **Re-anchor tool:** `simq_reanchor.py` cannot take a supplied value (it needs two identical reps of one key). A new spread mode sets named (key, pillar) anchors to the 8-offset mean, with the grade read off the mean under the hub's thresholds, every other pillar byte-identical, and a provenance table. Rows whose grade changes (for example FE s42 NARRATIVE S to A) are listed for rpg-planner's AC6 review.
+- **Two more fixture readers than Scope 4 lists:** tests/tools/test_corpus_registry.py and tests/integration/test_world_profile_feature_flag_guardrail.py (both fast). Slow: the 6 corpus tests, test_grade_regression (1 slow plus engine-running fast tests), test_throttled_kernel_smoke (1 slow).
+- **Urban s123 1000t** guards SOCIAL and ECONOMY: only SOCIAL is grade-only; ECONOMY keeps its score check and its known entry (rpg-planner's).
+- Re-measure timing: held until S2a is on main (planner decision), so it is not repeated.
 
 ## Test Summary
 
