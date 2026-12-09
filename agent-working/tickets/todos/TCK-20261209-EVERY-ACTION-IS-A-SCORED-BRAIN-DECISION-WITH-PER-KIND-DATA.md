@@ -1,0 +1,96 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
+phase: open
+date: 2026-12-09
+tags: [cognition]
+---
+
+# TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
+
+## Title
+Cognition design item: every action is a scored, traceable brain decision with per-kind data, so flee vs hunger and similar trade-offs are reasoned and can be balanced
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Request Summary
+Owner direction, 2026-12-09 (#1045 7548260204): "every action from any entity must come from a reasonable thinking center (basically their brain), so that we can balancing out things in the future, imagine a scenario where an entity have extreme dangerous place, they must flee first although they are very hungry".
+
+Owner timing (#1045 7548291017): "Inventory now, rework in cognition". This is the rework, a design item of the cognition milestone after M1, beside design topics B1-B7 (docs/plans/systemic_world/cognition_milestone_design.md). The inventory comes first: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED.
+
+Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
+
+## Scope
+1. **Design first (rpg-designer, design-only)**, as a new topic in the cognition design doc. It covers:
+   - how each inventoried reflex becomes a scored candidate in the brain (one arbitration, not a fixed pre-list);
+   - the trade-off rule between danger and needs: extreme danger can outweigh extreme hunger, and the reverse; reasoned, not ordered;
+   - per-kind data for the weights and thresholds (no kind list in code; kinds by properties, owner 11-22);
+   - what stays a hard law (for example a body that cannot move), if anything, and why;
+   - the cost bound (owner 12-08: about 90% at 1x beats 99% at 3-5x);
+   - the trace (every decision with its runners-up, building on #1084);
+   - the works/doesn't signal and the measures against the A2 baseline.
+   The owner approves the design before code.
+2. Build in slices behind a default-OFF flag (design §15.6). Each slice has Bible 04, parity, divergence and mechanisms.yaml rows in the same change.
+3. Constants such as EAT_CARRIED_MIN_HUNGER and REST_MIN_SLEEP_DEBT move to data where the design keeps them.
+
+## Out of Scope
+- The inventory and trace (the M1 ticket).
+- Balance tuning beyond the design's defaults.
+
+## Acceptance Criteria
+- An owner-approved design topic exists in the cognition design doc.
+- With the flag ON, no action path bypasses the brain's arbitration, except the design's named hard laws: the inventory check is re-run and shows 0.
+- Kernel scenes show the trade-off both ways: a very hungry body in extreme danger flees, and a starving body at low danger eats. These are tests.
+- The hunger and starvation guard rows (11-19 rule) and the B7 measures are reported against the A2 baseline.
+
+## Related Tickets
+- TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (the inventory, first)
+- TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1 (parent)
+- TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP (related: needs pre-empting plans)
+
+## Related Docs
+- docs/plans/systemic_world/cognition_milestone_design.md
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- none yet
+
+## Related Code Areas
+- src/engine/tactical.py, src/engine/tactical_rest.py, src/engine/tactical_avoid.py, src/ai/goals/
+
+## Assumptions / Open Questions
+- The order inside the cognition build (before or after C2) is set when the design is approved.
+- Runs need an S9 and pushes an S10. Test-expectation and value changes are owner asks.
+
+## Durable state, lifecycle and clocks
+Per the design; none is expected beyond the existing project and trace records.
+
+## Problem
+A fixed reflex list decides some actions before the brain, the same for every kind, so trade-offs cannot be reasoned or balanced.
+
+## Approach
+Design topic, then owner approval, then slices behind a flag.
+
+## Revert Path
+The flag OFF, or revert the slice commits.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

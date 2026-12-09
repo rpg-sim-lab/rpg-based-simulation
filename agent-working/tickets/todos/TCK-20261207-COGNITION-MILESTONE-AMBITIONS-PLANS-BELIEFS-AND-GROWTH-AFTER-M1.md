@@ -43,6 +43,7 @@ Children in build order (design §9), each with its own plan:
 - C5b: TCK-20261207-COGNITION-C5B-STRENGTH-IS-JUDGED-FROM-PRIORS-VISIBLE-CUES-AND-FIGHT-HISTORY
 - Quest pursuit (ambition layer, placed here by owner 7505422615): TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD. Design: rpg-designer draft sha a374c283; its Q1-Q3 are held until this milestone.
 - C6: TCK-20261207-ONE-FULL-FEATURED-REVIEW-WORLD-PROFILE. The W1 verdicts (TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON) moved to the FIRST item (owner 2026-12-09).
+- Design item beside B1-B7 (owner direction 2026-12-09, #1045 7548260204, timing 7548291017): TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA. Every action comes from the brain as a scored, traceable decision with per-kind data. Its M1 inventory, TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED, comes first. Its place in the build order is set when the design is approved.
 - Related, same owner direction: TCK-20261209-NO-STRING-LITERAL-KIND-REACHES-A-PROJECT-GOAL-OR-DIRECTIVE-CONSTRUCTOR (typed kind boundaries; placed by rpg-planner).
 
 ## Out of Scope
