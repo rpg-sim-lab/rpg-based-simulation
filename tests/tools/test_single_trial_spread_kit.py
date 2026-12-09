@@ -277,3 +277,49 @@ def test_summary_tolerances_agree_with_simq_pillar_compare():
         assert summary.within_band(actual, anchor) == compare.within_band(actual, anchor)
     for actual, anchor in ((0.40, 0.36), (0.45, 0.36), (1.2, 1.0), (1.3, 1.0)):
         assert summary.within_score(actual, anchor) == compare.within_score(actual, anchor)
+
+
+# --- --keys: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN ---
+
+SIX = ("frontier_living_world_seed42_200t", "frontier_marches_seed42_200t", "frontier_living_world_seed123_200t", "frontier_extended_seed42_200t",
+       "urban_political_seed42_1000t", "urban_political_seed123_1000t")
+
+
+def test_select_keys_keeps_the_kit_order_defaults_to_all_and_refuses_an_unknown_name():
+    assert driver.select_keys(None) == driver.select_keys([]) == tuple(keyset.KEYS)
+    picked = driver.select_keys(list(reversed(SIX)))
+    assert list(picked) == [k for k in keyset.KEYS if k in SIX] and len(picked) == 6
+    with pytest.raises(ValueError, match="not in the kit"):
+        driver.select_keys([FLW, "no_such_key"])
+
+
+def test_the_runs_stage_runs_only_the_named_keys_eight_offsets_and_skips_finished_cells(tmp_path, monkeypatch):
+    ran = []
+
+    def fake(tree, out, key, k, tag=""):
+        ran.append((key, k))
+        return {"key": key, "k": k, "rep": k, "exit": 0, "wall_s": 1.0, "run_id": f"{key}-{k}"}
+
+    monkeypatch.setattr(driver, "run_cell", fake)
+    driver.append_row(tmp_path, {"key": SIX[1], "k": 3, "exit": 0})  # finished before: not run again
+    assert driver.run_all_cells(tmp_path, tmp_path, driver.select_keys(SIX)) == 0
+    assert sorted(set(key for key, _ in ran)) == sorted(SIX) and len(ran) == 6 * 8 - 1 and (SIX[1], 3) not in ran
+
+
+def test_keys_leave_the_controls_to_the_named_keys_and_the_positive_control_still_runs_on_flw(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(driver, "controls_for_key", lambda key: seen.append(key) or {
+        "neg_control_fingerprint_hash": "f" * 12, "neg_control_hash": "h" * 12, "coverage": {"leaves": 1, "opaque": 0, "opaque_types": []}, "seed_copy_paths": []})
+    other = [k for k in keyset.KEYS if k != FLW][:2]
+    driver.run_controls(tmp_path, driver.select_keys(other))
+    assert seen == other and set(json.loads((tmp_path / "controls.json").read_text(encoding="utf-8"))) == set(other)
+    monkeypatch.setattr(driver, "run_cell", _fake_cell(GOOD))
+    assert driver.positive_control(tmp_path, tmp_path) is True  # FLW s42 is not among the named keys, and the control does not need it to be
+    assert {r["key"] for r in driver.load_rows(tmp_path / "rows.jsonl")} == {FLW}
+    assert set(driver.load_controls(tmp_path)) == set(other) | {"positive_control"}
+
+
+def test_main_refuses_an_unknown_key_before_anything_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(driver, "run_cell", lambda *a, **k: pytest.fail("nothing may run"))
+    with pytest.raises(SystemExit):
+        driver.main(["--tree", str(tmp_path), "--out", str(tmp_path / "o"), "--keys", "no_such_key"])

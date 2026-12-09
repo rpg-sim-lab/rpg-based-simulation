@@ -5,6 +5,10 @@ are listed in ``run_ids.txt``). Stages: ``controls`` (compile only, no simulatio
 
 Output in ``--out``: ``controls.json``, ``rows.jsonl`` (one row per (key, k): the ``simq_audit_rows`` row + ``k`` + ``end_state_hash``), ``run_ids.txt``, ``<key>__k<k>/`` per run.
 A (key, k) already in rows.jsonl with exit 0 is skipped, so an interrupted run resumes.
+
+``--keys KEY`` (repeatable; TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN) limits the negative controls and the (key, k) runs to the named keys, in
+the kit's own key order; an unknown name is refused. The positive control is not a selected key: it always runs on FLW s42 (``keyset.POSITIVE_CONTROL_KEY``), and its k = 1, 2 rows
+land in rows.jsonl whether or not that key is named (a named FLW s42 then skips those two cells).
 """
 from __future__ import annotations
 
@@ -69,9 +73,19 @@ def controls_for_key(key: str) -> Dict[str, Any]:
     return {"key": key, "world": world, "profile": profile, "anchor": anchor, "ticks": ticks, "neg_control_fingerprint_hash": result["fingerprint_hash"], "neg_control_hash": result["hash"], "coverage": result["coverage"], "seed_copy_paths": copies}
 
 
-def run_controls(out: Path) -> Dict[str, Any]:
+def select_keys(names: Optional[Sequence[str]]) -> Tuple[str, ...]:
+    """The kit's keys named in ``names`` (all of them when ``names`` is None or empty), in the kit's own order; a name that is not a kit key is refused."""
+    if not names:
+        return tuple(keyset.KEYS)
+    unknown = sorted(set(names) - set(keyset.KEYS))
+    if unknown:
+        raise ValueError(f"--keys names key(s) that are not in the kit: {unknown}")
+    return tuple(k for k in keyset.KEYS if k in set(names))
+
+
+def run_controls(out: Path, keys: Sequence[str] = keyset.KEYS) -> Dict[str, Any]:
     results: Dict[str, Any] = {}
-    for key in keyset.KEYS:
+    for key in keys:
         results[key] = controls_for_key(key)
         print(f"[controls] {key}: neg-control ok fingerprint={results[key]['neg_control_fingerprint_hash'][:12]} dump={results[key]['neg_control_hash'][:12]} leaves={results[key]['coverage']['leaves']} opaque={results[key]['coverage']['opaque']} {results[key]['coverage']['opaque_types']} seed-copy paths={len(results[key]['seed_copy_paths'])}", flush=True)
     (out / "controls.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
@@ -189,9 +203,9 @@ def positive_control(tree: Path, out: Path) -> bool:
     return True
 
 
-def run_all_cells(tree: Path, out: Path) -> int:
+def run_all_cells(tree: Path, out: Path, keys: Sequence[str] = keyset.KEYS) -> int:
     failures = 0
-    for key in keyset.KEYS:
+    for key in keys:
         for k in keyset.KS:
             if (key, k) in done_cells(load_rows(out / "rows.jsonl")):
                 continue
@@ -207,19 +221,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--tree", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--stage", choices=("controls", "positive", "runs", "all"), default="all")
+    parser.add_argument("--keys", action="append", metavar="KEY", help="run only this anchor key (repeatable); the positive control always runs on FLW s42")
     args = parser.parse_args(argv)
+    try:
+        keys = select_keys(args.keys)
+    except ValueError as exc:
+        parser.error(str(exc))
     tree = args.tree.resolve()
     os.chdir(tree)
     sys.path.insert(0, str(tree))
     args.out.mkdir(parents=True, exist_ok=True)
     if args.stage in ("controls", "all"):
-        run_controls(args.out)
+        run_controls(args.out, keys)
     if args.stage in ("positive", "all") and not positive_control(tree, args.out):
         return 3
     if args.stage in ("runs", "all"):
         if not positive_control(tree, args.out):  # idempotent: skips the cells already done
             return 3
-        return 1 if run_all_cells(tree, args.out) else 0
+        return 1 if run_all_cells(tree, args.out, keys) else 0
     return 0
 
 
