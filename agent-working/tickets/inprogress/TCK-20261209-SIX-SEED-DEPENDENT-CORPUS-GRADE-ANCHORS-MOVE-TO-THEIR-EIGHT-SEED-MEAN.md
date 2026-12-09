@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
-phase: open
+phase: inprogress
 date: 2026-12-09
 tags: [testing, corpus, calibration]
 ---
@@ -15,7 +15,7 @@ tags: [testing, corpus, calibration]
 Six corpus grade anchors whose verdict depends on the seed alone move to their 8-seed mean; urban s123 1000t SOCIAL becomes a grade-only check
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
