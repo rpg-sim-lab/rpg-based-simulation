@@ -17,7 +17,7 @@ from src.core.state import AuthoritativeState, BuildingState, RegionState, Resou
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
 from src.core.updates import StateUpdate
 from src.engine import search_cells as sc
-from src.engine.known_places import KnownPlacesPhase, missed_in_swept_cell, perceive_places, uncovered_food_in_area
+from src.engine.known_places import KnownPlacesPhase, late_cover_in_area, missed_in_swept_cell, perceive_places, uncovered_food_in_area
 from tests.helpers.clock import DAY_WORLD_TIME
 
 S = perception_settings()
@@ -283,6 +283,17 @@ def test_a_food_node_in_a_marked_cell_the_body_does_not_know_is_reported_with_it
     assert missed_in_swept_cell(empty, body, S, (3, 3)) == ()                                    # a node that shows no food is not food to miss
 
 
+def test_a_body_with_no_kind_or_no_sense_profile_is_never_explained_it_is_unexplained():
+    """Designer ruling (S2a, #1045 7539185815 ff.): "a sense its kind lacks" must not hide a mis-staged body. A body whose kind has no sense profile (it reads baseline senses) or has no kind at all is UNEXPLAINED, in daylight and at night."""
+    node = _food_node(1, (24.0, 24.0))
+    day = _day_state([node])
+    night = replace(day, world_time=0)
+    for kind in ("no_such_kind_in_content", ""):
+        body = _body((28.0, 28.0), kind=kind)
+        assert missed_in_swept_cell(day, body, S, (3, 3)) == (("node:1", "unexplained"),)
+        assert missed_in_swept_cell(night, body, S, (3, 3)) == (("node:1", "unexplained"),)
+
+
 @pytest.mark.parametrize("seed", (1, 2, 3, 4, 5, 6))
 def test_every_cell_the_walk_marks_shows_its_food_nodes_unexplained_misses_are_zero(seed):
     """Liveness property (ruling c8261970): on seeded maps with food nodes, for every non-partial daylight mark the body knows each food node of the cell after the perception at the mark position."""
@@ -362,3 +373,14 @@ def test_no_food_node_inside_a_search_area_lies_in_a_cell_no_tier_holds_on_non_t
     for r in regions.values():
         body = _body((float(r.bounds[0] + 1), float(r.bounds[1] + 1)))
         assert uncovered_food_in_area(state, body, S) == ()
+
+
+def test_a_food_node_on_the_rim_of_tier_0_whose_cell_is_centred_in_the_next_ring_is_late_cover_and_not_uncovered():
+    """LATE_COVER (info, designer ruling ade33dda): a (0..43) and b (44..90) touch; cell (5,2) spans x 40..47 with its centre (44,20) in b, so only tier 1 holds it. A node at (42,20) lies in a (tier 0's area) but is searched with tier 1."""
+    a, b = _region("a", (0, 0, 43, 40)), _region("b", (44, 0, 90, 40))
+    state = _day_state([_food_node(1, (42.0, 20.0)), _food_node(2, (20.0, 20.0))], regions={"a": a, "b": b})
+    body = _body((20.0, 20.0))
+    tiers = sc.area_tiers(state, body, S)
+    assert (5, 2) not in tiers[0][0] and (5, 2) in tiers[1][0]
+    assert late_cover_in_area(state, body, S) == (("node:1", 0, 1),)          # node 2 (cell (2,2), tier 0) is not late
+    assert uncovered_food_in_area(state, body, S) == ()                        # a later tier holds it: UNCOVERED stays 0

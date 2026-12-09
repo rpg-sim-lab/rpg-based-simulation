@@ -160,12 +160,16 @@ def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSetti
 
 def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int], gate: Any) -> str:
     """Why a food node inside a cell the subject marked is not in its known places: ``no_sense`` (the kind's senses do not take the node's signals even point-blank), ``night``, ``partial`` (the cell
-    was marked at a snap far from its centre) or ``unexplained`` (a defect: the mark claimed a cell the body did not perceive). ``night`` reads the state AT CALL TIME (the mark tick plus one perception cadence), not the mark tick itself: at a cadence of 5 ticks the two differ only across a dusk or dawn boundary."""
+    was marked at a snap far from its centre) or ``unexplained`` (a defect: the mark claimed a cell the body did not perceive, or the body has no kind or no sense profile). ``night`` reads the state AT CALL TIME (the mark tick plus one perception cadence), not the mark tick itself: at a cadence of 5 ticks the two differ only across a dusk or dawn boundary."""
+    species = species_of(subject)
+    unprofiled_before = gate.unprofiled_counts.get(species, 0)
     try:
         close = bool(gate.can_perceive(subject, _signals(settings, CLASS_NODE), {"distance": 0.0, "reach": 0.0, "night": False}).perceived)
     except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); counted as a missing sense, never swallowed silently
         logger.error("place perception gate error: entity %s (miss reason)", subject.id, exc_info=True)
         close = False
+    if not species or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
+        return "unexplained"  # a body with no kind or no sense profile reads baseline senses: "its kind lacks the sense" is not an explanation, so a mis-staged body is never hidden
     if not close:
         return "no_sense"
     if is_night(state.world_time):
@@ -203,6 +207,24 @@ def uncovered_food_in_area(state: Any, subject: Any, settings: PerceptionSetting
         inside = next((i for i, (_, allowed) in enumerate(tiers) if allowed(pos)), None)
         if inside is not None:
             out.append((f"node:{nid}", inside))
+    return tuple(out)
+
+
+def late_cover_in_area(state: Any, subject: Any, settings: PerceptionSettings) -> Tuple[Tuple[str, int, int], ...]:
+    """LATE_COVER (the observer's detector; INFO only, no bar; designer ruling ade33dda, union reading): every food node that stands inside the search area of tier N whose cell is held by no tier up to N, only by a later
+    tier K > N (the cell's centre is in a region of a later ring), as (``node:<id>``, N, K). UNCOVERED stays 0 for such a node (a later tier holds it); LATE_COVER counts how often the rim of an area is searched late. Read-only, no RNG;
+    scans the state's nodes (observer use)."""
+    tiers = area_tiers(state, subject, settings)
+    out: List[Tuple[str, int, int]] = []
+    for nid in sorted(state.resource_nodes):
+        node = state.resource_nodes[nid]
+        pos = (float(node.position[0]), float(node.position[1]))
+        if not node_sign(node, settings).food_visible:
+            continue
+        inside = next((i for i, (_, allowed) in enumerate(tiers) if allowed(pos)), None)
+        holding = next((i for i, (cells, _) in enumerate(tiers) if cell_of(pos, settings.search_cell_tiles) in cells), None)
+        if inside is not None and holding is not None and holding > inside:
+            out.append((f"node:{nid}", inside, holding))
     return tuple(out)
 
 
