@@ -350,3 +350,24 @@ def test_a_body_with_no_searchable_food_class_has_search_closed_with_the_named_r
     step = _search(stray, _state(stray))
     assert not step.available and step.reason == NO_SEARCHABLE_FOOD
     assert EatScorer().score(stray, _state(stray)).need_access is NeedAccess.NO_SEARCHABLE_FOOD
+
+
+def test_at_dawn_the_probe_passes_and_search_reopens_on_the_same_project_from_where_it_held():
+    """Designer ruling 2026-12-09 (b): a plant eater with an ACTIVE hunger project (objective SEARCH) holds at midnight (SEARCH closed TOO_DARK, nothing about the project or its position changes: the step is a read), and at dawn the same body, on the same
+    project and the same tile, has SEARCH open with the cell target its position gives."""
+    from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
+    from src.engine import search_cells as sc
+    from tests.helpers.clock import DAWN_WORLD_TIME
+
+    obj = ObjectiveState(id="hunger_search", kind=ObjectiveKind.REACH_LOCATION, target=SEARCH_TARGET_ID, target_position=(50.0, 40.0), status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj_1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=90.0, objectives=[obj], active_objective_id=obj.id)
+    grazer = _grazer()
+    grazer = replace(grazer, strategic=replace(grazer.strategic, projects={project.id: project}, current_project_id=project.id))
+    midnight = replace(_state(grazer), world_time=0)
+    held = _search(grazer, midnight)
+    assert not held.available and held.reason == TOO_DARK
+    assert grazer.strategic.current_project_id == "proj_1" and grazer.navigation.position == (50.0, 50.0)   # held where it stood, on its project
+    dawn = replace(midnight, world_time=DAWN_WORLD_TIME)
+    reopened = _search(grazer, dawn)
+    expected = sc.next_search_target(dawn, grazer, perception_settings())
+    assert reopened.available and expected is not None and reopened.target_pos == expected[0]
