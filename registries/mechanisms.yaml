@@ -3656,7 +3656,7 @@ mechanisms:
       date: "2026-09-30"
       note: >-
         TCK-20260920-MECHANISM-COMPLETENESS-CHECK-SCOPE-GAP: registered from the wider-scope completeness sweep (identity call: rpg-feature-planning 2026-09-30). Runtime probe: a positive-controlled per-method call counter wrapped around every method of the class, Kernel.tick_once() over crowded_frontier, quest_dense_frontier and frontier_living_world, seed 42, 1000 ticks each. 0 calls in the probe window, so the runtime verdict is inconclusive: the code has a real caller, but the probe horizon did not exercise it and no absence is claimed. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/. Reachability at runtime only; effect size was not measured.
-        Quest progress and completion state transitions (`add_progress`, `mark_rewarded`) driven by `QuestResolutionSystem`, which emits reward transfers. `quest_generation_sourcing` generates quests; `quest_reward_distribution` binds only the group split.
+        Quest progress and completion state transitions (`add_progress`, `mark_rewarded`) driven by `QuestResolutionSystem`, which emits reward transfers. `quest_generation_sourcing` generates quests; `quest_reward_distribution` binds only the group split. A rewarded quest's project record now also ends: QuestService.close_rewarded sets ProjectStatus.COMPLETED on REWARDED in the QuestPatch apply path (TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT, STRAT-364).
 
   - id: intent_requirement_gating
     layer: entity

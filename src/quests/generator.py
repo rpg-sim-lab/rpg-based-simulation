@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import List, Dict, Any, Optional, Set
 
 from src.core.quests import QuestState, QuestKind, QuestStatus, RewardState
+from src.core.strategic import ProjectKind
 from src.core.state import EntityState
 from src.core.enums import Domain
 from src.platform.rng import DeterministicRNG
@@ -189,7 +190,7 @@ class QuestGenerator:
 
         return QuestState(
             id=quest_id,
-            kind="quest",
+            kind=ProjectKind.QUEST,
             quest_kind=template.kind,
             quest_status=QuestStatus.ACTIVE,
             goal_value=scaled_goal,

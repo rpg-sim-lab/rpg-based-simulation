@@ -16,6 +16,8 @@ import inspect
 import subprocess
 import sys
 
+import pytest
+
 from src.observability.cognition import goal_choice_trace, goal_choice_trace_writer
 from src.observability.cognition.goal_choice_trace_writer import GoalChoiceTraceWriter
 from src.systems.strategic_systems import intelligence
@@ -69,12 +71,39 @@ def _imported_roots(source: str) -> set[str]:
     return roots
 
 
+def _random_source_names(source: str) -> set[str]:
+    """Names and attribute names in ``source`` that reach a random source (``rng``, ``random``, ``self.rng``)."""
+    nodes = list(ast.walk(ast.parse(source)))
+    used = {n.id for n in nodes if isinstance(n, ast.Name)} | {n.attr for n in nodes if isinstance(n, ast.Attribute)}
+    return used & {"rng", "random"}
+
+
+def _observability_imports(source: str) -> list[str]:
+    """Modules under ``src.observability`` that ``source`` imports, by ``import`` or ``from ... import``."""
+    modules: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            modules.extend(a.name for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            modules.append(node.module)
+    return sorted(m for m in modules if m.startswith("src.observability"))
+
+
+@pytest.mark.parametrize("snippet", ["x = self.rng.next()", "x = ctx.random", "x = rng", "random()"])
+def test_the_random_source_check_catches_names_and_attributes(snippet):
+    assert _random_source_names(snippet)
+
+
+@pytest.mark.parametrize("snippet", ["import src.observability.queue", "from src.observability import queue"])
+def test_the_observability_import_check_catches_both_import_forms(snippet):
+    assert _observability_imports(snippet)
+
+
 def test_record_builder_and_writer_use_no_clock_random_or_uuid():
     for module in (goal_choice_trace, goal_choice_trace_writer):
         source = inspect.getsource(module)
         assert not (_imported_roots(source) & FORBIDDEN_MODULES), f"{module.__name__} imports a clock/random/uuid module"
-        names = {n.id for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Name)}
-        assert "rng" not in names and "random" not in names
+        assert not _random_source_names(source), f"{module.__name__} reaches a random source"
 
 
 def test_hook_helper_only_reads_the_slot_and_calls_the_writer():
@@ -84,9 +113,4 @@ def test_hook_helper_only_reads_the_slot_and_calls_the_writer():
 
 
 def test_intelligence_imports_nothing_from_the_observability_package():
-    tree = ast.parse(inspect.getsource(intelligence))
-    imported = sorted(
-        node.module for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module and node.module.startswith("src.observability")
-    )
-    assert imported == []
+    assert _observability_imports(inspect.getsource(intelligence)) == []
