@@ -38,7 +38,7 @@ Filed by rpg-planner on 2026-11-30. EXECUTED by lane A (same order and flags): t
 - Any RPG logic.
 
 ## Acceptance Criteria
-- The 2100-test chunk is green on main with those two tests, and both still fail on a broken navigation read.
+- The 2100-test chunk is green on main with those two tests, and both still fail when the ENTITY_MOVE dispatch's live re-resolution of a tracked target is broken (candidate_selector.py `resolve_live_tracking_target`, the `return tracked_entity.navigation.position` line: mutant M1 turns both red, S9 7556975098). A freeze of the decision-time pursuit target (tactical.py, the `# Pursuit` target_pos line) alone is not visible to this file (S9 7556689203).
 
 ## Related Tickets
 - TCK-20261116-A-TEST-KERNEL-DOES-NOT-DEGRADE-BECAUSE-AN-EARLIER-TEST-USED-MEMORY (done)
