@@ -186,11 +186,22 @@ def test_a_leashed_coin_keeper_whose_leash_excludes_the_centre_has_no_seek_work(
     steps = {s.kind: s for s in opening_steps(ent, _state(ent))}
     assert not steps[OpeningStepKind.SEEK_WORK].available and "outside its range" in steps[OpeningStepKind.SEEK_WORK].reason
     # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): a leashed coin keeper whose range excludes the centre and who knows no food now SEARCHES inside its range (no seek-work project, no hold): a hunger project on the search leg.
-    created = _created(ent, _state(ent))
+    # 2026-12-09, owner yes #1045 7547680688 (S2a T1): the scene's default world_time 0 is night, which closes the cell sweep (TOO_DARK); this day scene sets world_time 1000 so the batch-5 assert below holds. The night twin follows.
+    day = replace(_state(ent), world_time=1000)
+    created = _created(ent, day)
     kinds = {getattr(p.kind, "value", p.kind) for p in created}
     assert "hunger" in kinds
     hunger = next(p for p in created if getattr(p.kind, "value", p.kind) == "hunger")
     assert next(o for o in hunger.objectives if o.id == hunger.active_objective_id).target == "search"
+
+
+def test_a_leashed_coin_keeper_whose_leash_excludes_the_centre_has_no_seek_work_and_no_search_by_night():
+    """The night twin (owner yes #1045 7547680688, S2a T1): on the default clock (world_time 0, night) the SEARCH cell sweep is closed TOO_DARK, so the body keeps main's outcome: no hunger project, only the town_return fallback."""
+    ent = _subject(hunger=80.0)
+    ent = replace(ent, navigation=replace(ent.navigation, home_position=(0.0, 0.0), leash_radius=5.0))
+    steps = {s.kind: s for s in opening_steps(ent, _state(ent))}
+    assert not steps[OpeningStepKind.SEEK_WORK].available and "outside its range" in steps[OpeningStepKind.SEEK_WORK].reason
+    _assert_no_hunger_project_and_only_town_return_fallback(_created(ent, _state(ent)))
 
 
 def _arrival(ent_far, state):
