@@ -1,7 +1,7 @@
 ---
 status: active
 layer: testing
-authority: P2
+authority: P1
 audience: agent
 ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
 phase: open
@@ -24,7 +24,7 @@ hotfix
 bug
 
 ## Priority
-P2
+P1
 
 ## Request Summary
 Found by the route test-scope selector check (S9 #1045 7506624331 + 7506631968, head 029c93423, 2026-12-08). One `-n 1` process ran 447 files (/mnt/data2/rpg-measure/route-test-scope-selector/tests_029c93423.out). The branch changes no src. Two failures from that run:
@@ -86,6 +86,7 @@ Reproduce from the recorded order, bisect, fix the cause, add a guard.
 Revert the fixture or code fix. The tests go back to order-dependent.
 
 ## Implementation Notes
+2026-12-09 (testing-planner): priority raised from P2 to P1. This is point 4 of the owner's test-trust direction (#1045 7539452891): a golden test that is red only because of run order teaches agents to ignore reds. It is the next testing dispatch after the selector PR and the AC5 re-anchor, and it shares one investigation slot with TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.
 
 ## Test Summary
 
