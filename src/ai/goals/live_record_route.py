@@ -111,7 +111,8 @@ def retarget_search_objective(entity: EntityState, existing: ProjectState, best_
     if active is None or getattr(active, "target", None) not in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID) or best_candidate.target_id != active.target:
         return None
     new_pos = best_candidate.target_pos
-    if new_pos is None or (getattr(active, "target_position", None) is not None and tuple(active.target_position) == tuple(new_pos)):
+    tp = getattr(active, "target_position", None)
+    if new_pos is None or (tp is not None and tuple(tp) == tuple(new_pos)):
         return None
     objectives = [replace(o, target_position=new_pos) if o.id == active.id else o for o in existing.objectives]
     return StrategicUpdate(projects_add_or_update=[replace(existing, objectives=objectives)])
