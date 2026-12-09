@@ -64,6 +64,7 @@ None.
 ## Revert Path
 ## Implementation Notes
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Not re-checked, because it needs the engine+architecture+mechanic_scenarios chunk in one process (heavy, needs GO). Disposition: keep OPEN, and pair it with TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN. Both point at kernel degradation after a long process (a WatchdogTrip probe).
+- 2026-12-09 (rpg-implementer, owner #1045 7556612724): the governor pin landed for tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py in #1087 (`governor=PinnedNormalGovernor()` in `_run()`, all asserts unchanged). Diag evidence #1045 7556586015: 0 of 440 pairs diverged in isolation (main and head, default and pinned governors, load arm), so the CI divergence was not reproduced; the RSS trigger is inferred. This ticket's AC (the long chunk green on main, and its other test) stays open.
 
 ## Test Summary
 ## Files Changed
