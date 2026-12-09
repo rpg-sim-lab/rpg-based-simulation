@@ -17,7 +17,8 @@ from src.core.state import AuthoritativeState, BuildingState, RegionState, Resou
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
 from src.core.updates import StateUpdate
 from src.engine import search_cells as sc
-from src.engine.known_places import KnownPlacesPhase, late_cover_in_area, missed_in_swept_cell, perceive_places, uncovered_food_in_area
+from src.engine import known_places as kp
+from src.engine.known_places import KnownPlacesPhase, late_cover_in_area, missed_in_swept_cell, perceive_places, perception_probe, place_due, uncovered_food_in_area
 from tests.helpers.clock import DAY_WORLD_TIME
 
 S = perception_settings()
@@ -277,21 +278,56 @@ def test_a_food_node_in_a_marked_cell_the_body_does_not_know_is_reported_with_it
     body = _body((28.0, 28.0))
     assert missed_in_swept_cell(day, body, S, (3, 3)) == (("node:1", "unexplained"),)            # daylight, open ground, a sense it has: a defect (hard bar 0)
     night = replace(day, world_time=0)
-    assert missed_in_swept_cell(night, body, S, (3, 3)) == (("node:1", "night"),)                # information
+    assert missed_in_swept_cell(night, body, S, (3, 3)) == (("node:1", "unexplained"),)          # night is no longer a reason: the probe stops a night mark, so a marked cell's miss is a defect
     assert missed_in_swept_cell(day, body, S, (3, 4)) == ()                                      # a node outside the cell is not this cell's
     empty = _day_state([replace(node, remaining_charges=0)])
     assert missed_in_swept_cell(empty, body, S, (3, 3)) == ()                                    # a node that shows no food is not food to miss
 
 
-def test_a_body_with_no_kind_or_no_sense_profile_is_never_explained_it_is_unexplained():
-    """Designer ruling (S2a, #1045 7539185815 ff.): "a sense its kind lacks" must not hide a mis-staged body. A body whose kind has no sense profile (it reads baseline senses) or has no kind at all is UNEXPLAINED, in daylight and at night."""
-    node = _food_node(1, (24.0, 24.0))
-    day = _day_state([node])
+class _DarkGate:
+    """A stand-in gate for the probe: perceives every class unless it is night (a body with no night vision). Reads the same context keys the live gate reads."""
+    unprofiled_counts: dict = {}
+
+    def __init__(self):
+        self.calls = []
+
+    def can_perceive(self, subject, signals, ctx):
+        self.calls.append((dict(signals), dict(ctx)))
+        return type("R", (), {"perceived": not ctx.get("night", False), "confidence": 1.0, "signals_used": ["visibility"]})()
+
+
+def _marking_tick():
+    return next(t for t in range(500, 520) if place_due(1, t, S.place_perception_every_ticks))
+
+
+def test_the_probe_passes_by_day_and_fails_at_night_for_a_body_with_no_night_vision(monkeypatch):
+    """Designer night ruling: one live-gate call per food place class of the diet, at distance search_cell_tiles + search_mark_tiles, with the live night flag."""
+    gate = _DarkGate()
+    monkeypatch.setattr(kp, "get_perception_gate", lambda: gate)
+    body = _body((28.0, 28.0))
+    day = _day_state([])
+    assert kp.perception_probe(day, body, S) is True
+    assert kp.perception_probe(replace(day, world_time=0), body, S) is False
+    assert gate.calls and all(ctx["distance"] == SIDE + S.search_mark_tiles and ctx["reach"] == SIDE + S.search_mark_tiles for _, ctx in gate.calls)
+    assert {ctx["night"] for _, ctx in gate.calls} == {False, True}
+
+
+def test_the_phase_writes_a_proximity_mark_by_day_and_none_at_night_for_a_body_with_no_night_vision(monkeypatch):
+    monkeypatch.setattr(kp, "get_perception_gate", lambda: _DarkGate())
+    tick = _marking_tick()
+    body = _body((28.0, 28.0))    # the centre of cell (3,3)
+    day = replace(_state([body], tick=tick), world_time=DAY_WORLD_TIME)
+    written = KnownPlacesPhase.apply(day, StateUpdate()).entity_updates[1].cognition_bundle_set.memory.spatial.swept_cells
+    assert written == {(3, 3): tick}                                                     # a day mark is written
     night = replace(day, world_time=0)
+    assert 1 not in KnownPlacesPhase.apply(night, StateUpdate()).entity_updates         # the probe fails: nothing is marked, nothing else changes
+
+
+def test_a_body_with_no_kind_or_no_sense_profile_fails_the_probe_so_it_never_marks():
+    """Designer: such a body reads baseline senses, so "its kind lacks the sense" would hide a mis-staged body. It fails the probe and writes no mark."""
+    day = _day_state([])
     for kind in ("no_such_kind_in_content", ""):
-        body = _body((28.0, 28.0), kind=kind)
-        assert missed_in_swept_cell(day, body, S, (3, 3)) == (("node:1", "unexplained"),)
-        assert missed_in_swept_cell(night, body, S, (3, 3)) == (("node:1", "unexplained"),)
+        assert perception_probe(day, _body((28.0, 28.0), kind=kind), S) is False
 
 
 @pytest.mark.parametrize("seed", (1, 2, 3, 4, 5, 6))

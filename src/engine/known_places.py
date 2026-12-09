@@ -158,30 +158,46 @@ def perceive_places(state: Any, subject: Any, settings: Optional[PerceptionSetti
     return PerceivedPlaces(tuple(seen))
 
 
-def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int], gate: Any) -> str:
-    """Why a food node inside a cell the subject marked is not in its known places: ``no_sense`` (the kind's senses do not take the node's signals even point-blank), ``night``, ``partial`` (the cell
-    was marked at a snap far from its centre) or ``unexplained`` (a defect: the mark claimed a cell the body did not perceive, or the body has no kind or no sense profile). ``night`` reads the state AT CALL TIME (the mark tick plus one perception cadence), not the mark tick itself: at a cadence of 5 ticks the two differ only across a dusk or dawn boundary."""
+def _diet_place_classes(subject: Any) -> Tuple[str, ...]:
+    """The food place classes in the subject's own diet: ``plant`` -> nodes, ``meat`` -> carcasses, ``prepared`` -> buildings; a declared-nothing diet (undeclared) takes all three. A body with no kind has none."""
     species = species_of(subject)
+    if not species:
+        return ()
+    _, body = get_kind_properties(species)
+    diet = None if body is None else body.diet
+    by_food_class = (("plant", CLASS_NODE), ("meat", CLASS_CARCASS), ("prepared", CLASS_BUILDING))
+    return tuple(cls for food, cls in by_food_class if diet is None or food in diet)
+
+
+def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
+    """The perception probe (designer ruling, S2a night ruling): True when, at this tick and position, the body would perceive each food place class in its own diet at distance ``search_cell_tiles +
+    search_mark_tiles`` (the worst case of a mark: the far corner of a cell marked from the mark distance). One live-gate call per class with that class's signals and the current night flag: it reads nothing new and is kind-neutral (the senses
+    come from the body's own profile). A body with no kind, no diet class or no sense profile fails: it never marks. A gate error is not perception. Read-only, no RNG."""
+    classes = _diet_place_classes(subject)
+    species = species_of(subject)
+    if not classes:
+        return False
+    gate = get_perception_gate()
     unprofiled_before = gate.unprofiled_counts.get(species, 0)
+    reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles)
+    night = is_night(state.world_time)
     try:
-        close = bool(gate.can_perceive(subject, _signals(settings, CLASS_NODE), {"distance": 0.0, "reach": 0.0, "night": False}).perceived)
-    except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); counted as a missing sense, never swallowed silently
-        logger.error("place perception gate error: entity %s (miss reason)", subject.id, exc_info=True)
-        close = False
-    if not species or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
-        return "unexplained"  # a body with no kind or no sense profile reads baseline senses: "its kind lacks the sense" is not an explanation, so a mis-staged body is never hidden
-    if not close:
-        return "no_sense"
-    if is_night(state.world_time):
-        return "night"
+        passed = all(bool(gate.can_perceive(subject, _signals(settings, cls), {"distance": reach, "reach": reach, "night": night}).perceived) for cls in classes)
+    except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); the probe fails and the error is logged, never swallowed silently
+        logger.error("place perception probe gate error: entity %s", subject.id, exc_info=True)
+        return False
+    return passed and gate.unprofiled_counts.get(species, 0) == unprofiled_before
+
+
+def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> str:
+    """Why a food node inside a cell the subject marked is not in its known places: ``partial`` (the cell was marked at a snap far from its centre) or ``unexplained`` (a defect, the hard bar 0). With the perception probe a mark is
+    written only when the body would perceive each food class of its diet at the far corner, so ``night`` and a missing sense are no longer reasons: a miss in a non-PARTIAL marked cell is unexplained."""
     return "partial" if is_partial_mark(state, subject, settings, cell) else "unexplained"
 
 
 def missed_in_swept_cell(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> Tuple[Tuple[str, str], ...]:
     """MISSED_IN_SWEPT_CELL (the observer's detector; designer ruling c8261970, owner #1045 7526201432): every food node whose tile lies in ``cell`` that ``subject`` does not know, as
-    (``node:<id>``, reason), by node id. The observer calls it for a cell the subject marked, one perception cadence after the mark tick. ``unexplained`` is a defect (hard bar 0); ``no_sense``, ``night``
-    and ``partial`` are information. Read-only, no RNG; scans the state's nodes (observer use, not the tick path)."""
-    gate = get_perception_gate()
+    (``node:<id>``, reason), by node id. The observer calls it for a cell the subject marked, one perception cadence after the mark tick. ``unexplained`` is a defect (hard bar 0); ``partial`` is information. Read-only, no RNG; scans the state's nodes (observer use, not the tick path)."""
     out: List[Tuple[str, str]] = []
     for nid in sorted(state.resource_nodes):
         node = state.resource_nodes[nid]
@@ -189,7 +205,7 @@ def missed_in_swept_cell(state: Any, subject: Any, settings: PerceptionSettings,
             continue
         place_id = f"node:{nid}"
         if known_place(subject, place_id) is None:
-            out.append((place_id, _miss_reason(state, subject, settings, cell, gate)))
+            out.append((place_id, _miss_reason(state, subject, settings, cell)))
     return tuple(out)
 
 
@@ -556,7 +572,8 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
-    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=due)
+    probe = due and hunger_project_active(e) and perception_probe(state, e, settings)   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
+    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=probe)
     new_spatial = with_marks(new_spatial, marks, tick, settings)
     if new_spatial is base.memory.spatial:
         return None
