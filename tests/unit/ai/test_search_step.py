@@ -209,8 +209,13 @@ def test_rule_zero_a_known_settlement_place_with_no_food_building_is_the_first_s
     nearer_town = KnownPlace("building:3", "smithy", (62.0, 61.0), 400, PlaceSign(open=True))   # the nearest settlement place
     wolf = with_known_places(wolf, [near_wild, far_town, nearer_town], 8)
     step = _search(wolf, state)
-    assert step.available and step.target_pos == (62.0, 61.0)   # before home or the sweep
+    assert step.available and step.target_pos == (20.0, 20.0)   # look near before far (designer 7ed44ebc, owner #1045 7540188284): the place is in tier 1 (the town is 1 tile off the wild), so the wild tier-0 cell under the body comes first
     assert EatScorer().score(wolf, state).need_access is NeedAccess.NO_KNOWN_WAY
+    from src.engine import search_cells as sc
+    swept = {cell: 500 for cell in sc.area_tiers(state, wolf, perception_settings())[0][0]}   # every tier-0 cell swept
+    done = replace(wolf, cognition=replace(wolf.cognition, memory=replace(wolf.cognition.memory, spatial=replace(wolf.cognition.memory.spatial, swept_cells=swept))))
+    after = _search(done, state)
+    assert after.available and after.target_pos == (62.0, 61.0)   # tier 0 swept: rule 0's nearest settlement place, before the tier-1 sweep
 
 
 # --- scorers.py:35 continuation (S2a): a held harvest project's "still worth it" reads the subject's own record, never the world's live node state ---
@@ -319,7 +324,12 @@ def test_rule_zero_skips_a_known_settlement_place_outside_a_homed_bodys_range_an
     from src.engine.rpg_depth import LeashService
     assert LeashService.way_in_range(homed, step.target_pos)
     free = with_known_places(_wolf(pos=(20.0, 20.0)), [outside], 8)
-    assert _search(free, replace(_state(free), regions={"town": town, "wild": wild})).target_pos == (62.0, 61.0)   # no range-bound home: every place is in range
+    free_state = replace(_state(free), regions={"town": town, "wild": wild})
+    assert _search(free, free_state).target_pos == (20.0, 20.0)   # no range-bound home: the place is in range, but it is in tier 1, so the wild tier-0 cell under the body comes first (look near before far)
+    from src.engine import search_cells as sc
+    swept = {cell: 500 for cell in sc.area_tiers(free_state, free, perception_settings())[0][0]}
+    done = replace(free, cognition=replace(free.cognition, memory=replace(free.cognition.memory, spatial=replace(free.cognition.memory.spatial, swept_cells=swept))))
+    assert _search(done, free_state).target_pos == (62.0, 61.0)   # tier 0 swept: the unhomed body takes the place
 
 
 def _grazer(pos=(50.0, 50.0), kind="small_plant_eater", eid=1):
