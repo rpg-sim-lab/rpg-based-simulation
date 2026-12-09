@@ -98,7 +98,7 @@ def _ring_regions(state: Any, start: Iterable[Any], rings: int, gap: int) -> Lis
     return [found[k] for k in sorted(found)]
 
 
-def _in_regions(regions: List[Any], tile: Cell) -> bool:
+def _in_regions(regions: List[Any], tile: Tuple[float, float]) -> bool:
     return any(x0 <= tile[0] <= x1 and y0 <= tile[1] <= y1 for x0, y0, x1, y1 in (_bounds(r) for r in regions))
 
 
