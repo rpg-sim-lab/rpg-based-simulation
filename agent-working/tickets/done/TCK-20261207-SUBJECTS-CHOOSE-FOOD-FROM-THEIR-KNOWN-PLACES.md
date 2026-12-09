@@ -85,7 +85,7 @@ Written at close 2026-12-09 (labels: executed = run on the host under the cited 
 69 files, +3454/-501 against main dbc85699c (82 commits): 19 src files (new src/engine/search_cells.py; known_places, intelligence, scorers, opening_steps, perception gate and settings among them), perception_settings.yaml, mechanics ch.04, parity ledger strategic_cognition.yaml, intentional_divergences.md, tools/test_architecture/slow_known_reds.yaml, 42 test and fixture files, and the ticket and staging artifacts.
 
 ## Completion Summary
-Subjects choose food from their own known places, with the SEARCH cell sweep (cell 8, mark 2.0, look-wait 3). Landed head a1b996e95 with every test edit and pin owner-approved on #1045; TOO_DARK ruling (a) was reverted. Known limits: the harvesting project of an unknown or not-open node ends COMPLETED (defect filed separately); the PROGRESSION rise (C/B to A) under S2a is for the cognition milestone to trace (owner 3a, 7554390201). Not pushed; the S10 goes to the lead.
+Subjects choose food from their own known places, with the SEARCH cell sweep (cell 8, mark 2.0, look-wait 3). Tested at head a1b996e95 (T1+T2 rerun, S9 #1045 7554460042); the registry text followed in eeff01cad with every test edit and pin owner-approved on #1045; TOO_DARK ruling (a) was reverted. Known limits: the harvesting project of an unknown or not-open node ends COMPLETED (defect filed separately); the PROGRESSION rise (C/B to A) under S2a is for the cognition milestone to trace (owner 3a, 7554390201). Not pushed; the S10 goes to the lead.
 
 ## Problem
 Subjects chose food (nodes, carcasses, paid food buildings) by reading the true map, not what they know, so they walked straight to food they had never perceived.
