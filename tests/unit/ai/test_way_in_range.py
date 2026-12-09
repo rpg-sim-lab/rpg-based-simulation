@@ -74,7 +74,8 @@ def test_a_subject_with_no_range_bound_home_has_every_way_in_range():
 def test_a_range_bound_subject_does_not_target_an_inn_outside_its_range():
     score = EatScorer().score(_subject(), _state(inn=(90.0, 50.0)))
     # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the inn outside the range is still not the target; the body knows no way, so it searches inside its range.
-    assert score.opening_step is OpeningStepKind.SEARCH and score.need_access is NeedAccess.NO_KNOWN_WAY and not score.no_open_step and score.target_pos == (50.0, 60.0) and score.target_pos != (90.0, 50.0)
+    # 2026-12-09, owner yes #1045 7547680688 (S2a T2): the first in-range cell target is (52, 52) under cell side 8 and mark 2 (was (50, 60) under the batch-5 geometry); the inn at (90, 50) is still never the target.
+    assert score.opening_step is OpeningStepKind.SEARCH and score.need_access is NeedAccess.NO_KNOWN_WAY and not score.no_open_step and score.target_pos == (52.0, 52.0) and score.target_pos != (90.0, 50.0)
 
 
 def test_a_person_targets_the_same_inn():
@@ -105,5 +106,6 @@ def test_a_range_bound_subject_forages_a_node_inside_its_range_and_not_a_nearer_
     step = first_open_step(_knowing(_subject(), both), both)
     assert step.kind is OpeningStepKind.FORAGE and step.target_id == "10"
     # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the node outside the range is still not foraged; the only open step is SEARCH.
+    # 2026-12-09, owner yes #1045 7547680688 (S2a T3): the first in-range cell target is (52, 52), as in the inn test above.
     step = first_open_step(_knowing(_subject(), only_outside), only_outside)
-    assert step.kind is OpeningStepKind.SEARCH and step.target_pos == (50.0, 60.0)
+    assert step.kind is OpeningStepKind.SEARCH and step.target_pos == (52.0, 52.0)
