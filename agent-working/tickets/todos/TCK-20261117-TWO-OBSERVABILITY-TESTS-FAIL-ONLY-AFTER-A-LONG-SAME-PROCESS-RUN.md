@@ -71,6 +71,8 @@ Caution: TCK-20261023-FOUR-TESTS-FAIL-ONLY-IN-A-WIDE-SCOPED-RUN-ORDER-DEPENDENT 
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Not re-checked, because reproducing it needs a long single-process run (heavy, and needs the ubuntu lead's GO). Same family as TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK (a long process, and a test kernel that degrades). Disposition: keep OPEN, and pair it with that ticket for one investigation slot.
 
+12-08 (testing-planner): `test_live_anomaly_worker.py` was red again, in lane A's S2a sweep (one of the 18 reds in the selector's AC5 check, #1045 7506631968). Same family: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.
+
 ## Test Summary
 
 ## Files Changed
