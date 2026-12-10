@@ -1,6 +1,6 @@
 """Tests for the route fields, route_consistent and staging by route (TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY, PR A).
 
-Fixture tickets are small files under tmp_path. The done checker reads `agent-working/tickets/` relative to the working
+Fixture tickets are small files under tmp_path. The done checker reads the tickets folder relative to the working
 directory, so the route-reading tests chdir into tmp_path. The router is replaced by a function that returns a route.
 """
 import inspect
@@ -15,6 +15,7 @@ if str(_TOOLS_DIR) not in sys.path:
 
 from gate_checks import done_checker_static as dc  # noqa: E402
 import ticket_field_values as tfv  # noqa: E402
+from tools.agent_working_paths import TICKETS  # noqa: E402
 
 
 def _body(tier="standard", route=None, estimate=None, escape=None):
@@ -26,7 +27,7 @@ def _body(tier="standard", route=None, estimate=None, escape=None):
 
 
 def _ticket(root: Path, ticket_id="TCK-ROUTE", subdir="inprogress", date="2026-12-20", **fields) -> Path:
-    directory = root / "agent-working" / "tickets" / subdir
+    directory = root / TICKETS / subdir
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{ticket_id}.md"
     path.write_text(f"---\nstatus: active\nticket_id: {ticket_id}\ndate: {date}\n---\n\n# {ticket_id}\n\n" + _body(**fields),
@@ -183,18 +184,18 @@ def test_the_two_route_advisories_are_wired_into_the_advisory_list():
 def test_the_staging_files_a_ticket_needs_follow_its_route_then_its_tier(tmp_path, tier, route, expected):
     if route:
         _ticket(tmp_path, route=route)
-    assert dc.staging_files_required("TCK-ROUTE", tier, tmp_path / "agent-working" / "tickets") == expected
+    assert dc.staging_files_required("TCK-ROUTE", tier, tmp_path / TICKETS) == expected
 
 
 def test_a_done_ticket_is_read_for_its_route(tmp_path):
     _ticket(tmp_path, subdir="done", route="R1")
-    assert dc.declared_route("TCK-ROUTE", tmp_path / "agent-working" / "tickets") == "R1"
-    assert dc.declared_route("TCK-OTHER", tmp_path / "agent-working" / "tickets") == ""
+    assert dc.declared_route("TCK-ROUTE", tmp_path / TICKETS) == "R1"
+    assert dc.declared_route("TCK-OTHER", tmp_path / TICKETS) == ""
 
 
 def test_a_route_that_is_not_a_route_is_ignored(tmp_path):
     _ticket(tmp_path, route="R9")
-    assert dc.declared_route("TCK-ROUTE", tmp_path / "agent-working" / "tickets") == ""
+    assert dc.declared_route("TCK-ROUTE", tmp_path / TICKETS) == ""
 
 
 def _staging(tmp_path, names):
