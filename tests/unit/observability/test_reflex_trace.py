@@ -62,7 +62,7 @@ def test_preempted_goal_is_null_without_a_project():
 
 @pytest.mark.parametrize("mode", list(ObservabilityMode))
 def test_flag_is_off_in_every_mode(mode):
-    ObservabilityConfig.set_mode_override(mode)
+    ObservabilityConfig.set_override_mode(mode)  # src/observability/config.py:187
     assert ObservabilityConfig.is_reflex_trace_enabled() is False
 
 

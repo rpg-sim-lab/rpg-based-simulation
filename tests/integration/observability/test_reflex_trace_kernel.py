@@ -1,7 +1,7 @@
 """
 tests/integration/observability/test_reflex_trace_kernel.py
 ───────────────────────────────────────────────────────────────────────────────
-TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED: real Kernel runs of the seeded scenario the goal-choice trace twin uses.
+TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED: real Kernel runs of the flight-guard scene (a hurt fighter engaged with a hostile whose felt blow is lethal).
 
 The twin is the acceptance test of "report-only": with OBS_REFLEX_TRACE on, every tick's canonical state hash equals the same run with it off.
 """
@@ -12,14 +12,24 @@ import os
 
 import pytest
 
+from src.config.profiles import PROD_SMALL
 from src.core.active_goal_choice_trace import get_active_goal_choice_writer
 from src.core.reflex_id import REFLEX_CLASS, ReflexId
 from src.engine.checkpoint import CanonicalStateHasher
+from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.platform.rng import DeterministicRNG
-from tests.integration.observability.test_decision_trace_determinism import SEED, TICKS, _build_profile, _build_state
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED
+from tests.mechanic_scenarios.test_flight_weighs_free_swing_through_kernel import _state as _guard_scene
 from tests.named_run_dirs import remove_run_dir
+
+# The scene is the flight-guard kernel scenario of test_flight_weighs_free_swing_through_kernel.py (divergence 2.202): a hurt cautious fighter engaged with a hostile whose
+# felt blow exceeds its hp. Its flight is proposed and withheld, so FLIGHT_WITHHELD_FELT_LETHAL fires. The one-hero scenario of the goal-choice twin reaches no tactical pass
+# (it wrote 0 records on the 2ccc4f02 run).
+TICKS = 12
+NAMED_REFLEX = ReflexId.FLIGHT_WITHHELD_FELT_LETHAL
 
 REFLEX_FLAG = "OBS_REFLEX_TRACE"
 GOAL_FLAG = "OBS_GOAL_CHOICE_TRACE"
@@ -50,8 +60,8 @@ def _run(run_id: str, trace: bool):
     """Run TICKS ticks; return (per-tick state hashes, reflex lines, reflex summary, facts)."""
     ObservabilityConfig.set_flag_override(REFLEX_FLAG, True if trace else None)
     kernel = Kernel(
-        profile=_build_profile(), state=_build_state(), rng=DeterministicRNG(SEED), run_id=run_id,
-        flags={"no_frame_pacing": True, "audit_mode": True},
+        profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=_guard_scene(), rng=DeterministicRNG(DEFAULT_SEED), run_id=run_id,
+        flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor(),
     )
     hashes = []
     writer = kernel._goal_choice_trace_writer
@@ -88,6 +98,7 @@ def test_flag_on_writes_valid_typed_records_a_summary_and_clears_the_slot(run_id
     assert get_active_goal_choice_writer() is None
     assert not os.path.exists(os.path.join(facts["run_dir"], "goal_choice_trace.jsonl"))  # the goal flag is off: no goal records ride along
     assert lines, "the scenario must fire at least one reflex to prove anything"
+    assert NAMED_REFLEX.value in {json.loads(line)["reflex"] for line in lines}, "the felt-lethal flight was not recorded as withheld"
     known = {r.value for r in ReflexId}
     for record in map(json.loads, lines):
         assert record["schema_version"] == 1
