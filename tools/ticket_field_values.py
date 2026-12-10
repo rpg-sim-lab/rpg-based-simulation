@@ -81,6 +81,18 @@ _NA_PREFIX_RE = re.compile(r"^N/A\s*:\s*(.*)$", re.IGNORECASE | re.DOTALL)
 PR_FIELDS = ("Problem", "Approach", "Revert Path")
 PR_FIELDS_REQUIRED_FROM = "2026-12-07"
 
+# TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY: a ticket declares its delivery route (`## Route`), what it expects to
+# touch (`## Estimate`) and, optionally, the change a defect escaped from (`## Escape Of`). A value that is present must be
+# valid (checked with the Tier and Priority values); the fields must be present only on tickets dated on or after
+# ROUTE_FIELDS_REQUIRED_FROM (the day PR A of the ticket merges), and that presence check is advisory in the done checker.
+# `## Tier` stays: it is reported when it differs from the tier the route derives (R0/R1 hotfix, R2/R3 standard).
+ROUTE_VALUES: FrozenSet[str] = frozenset({"R0", "R1", "R2", "R3"})
+ROUTE_FIELDS = ("Route", "Estimate")
+ROUTE_FIELDS_REQUIRED_FROM = "2026-12-14"
+ROUTE_DERIVED_TIER = {"R0": "hotfix", "R1": "hotfix", "R2": "standard", "R3": "standard"}
+_ESTIMATE_RE = re.compile(r"files\s+\d+\s*;\s*src\s+(?:0|\d+-\d+|\d+\+)\s*;\s*layers\s+\d+", re.IGNORECASE)
+_ESCAPE_OF_RE = re.compile(r"none|TCK-[0-9A-Z-]+\s*/\s*#\d+", re.IGNORECASE)
+
 
 def has_body_section(body: str, section: str) -> bool:
     """True if a `## <section>` heading line exists (even with an empty body)."""
@@ -219,6 +231,49 @@ def check_pr_fields(ticket_path: Path) -> Tuple[str, str]:
     return ("PASS", "## Problem, ## Approach and ## Revert Path present")
 
 
+def _field_text(body: str, field: str) -> str:
+    return strip_block_comments(parse_body_section(body, field)).strip()
+
+
+def check_route_field_values(body: str) -> Tuple[str, str]:
+    """Check the value of each route field that is present. ("FAIL", why) for a value that is not valid; ("NA", ...) when none of
+    the three is present; else ("PASS", evidence), which also notes (advisory, still PASS) a `## Tier` that differs from the tier
+    the route derives. Presence is not checked here: see `check_route_fields_present`."""
+    route, estimate, escape = (_field_text(body, name) for name in ("Route", "Estimate", "Escape Of"))
+    problems = []
+    if route and route not in ROUTE_VALUES:
+        problems.append(f"## Route = {route!r} is not canonical (valid: {sorted(ROUTE_VALUES)})")
+    if estimate and not _ESTIMATE_RE.fullmatch(estimate):
+        problems.append(f"## Estimate = {estimate!r} must read 'files <n>; src <band>; layers <n>', e.g. 'files 3; src 1-150; layers 1'")
+    if escape and not _ESCAPE_OF_RE.fullmatch(escape):
+        problems.append(f"## Escape Of = {escape!r} must be 'none' or 'TCK-<id> / #<PR>'")
+    if problems:
+        return ("FAIL", "; ".join(problems))
+    if not (route or estimate or escape):
+        return ("NA", "no route fields present")
+    tier = parse_body_section(body, "Tier").strip().lower()
+    note = ""
+    if route in ROUTE_VALUES and tier in ("hotfix", "standard") and ROUTE_DERIVED_TIER[route] != tier:
+        note = f"; advisory: ## Tier = {tier!r} but {route} derives {ROUTE_DERIVED_TIER[route]!r}"
+    return ("PASS", f"route fields valid{note}")
+
+
+def check_route_fields_present(ticket_path: Path) -> Tuple[str, str]:
+    """Presence of `## Route` and `## Estimate`. NA: the ticket is dated before `ROUTE_FIELDS_REQUIRED_FROM` (or has no parseable
+    date), or is an epic. FAIL: one of them is missing or empty. `## Escape Of` is optional and never required."""
+    text = ticket_path.read_text(encoding="utf-8")
+    date = str((extract_frontmatter(text) or {}).get("date") or "")[:10]
+    body = _strip_frontmatter(text)
+    if not _ISO_DATE_RE.fullmatch(date) or date < ROUTE_FIELDS_REQUIRED_FROM:
+        return ("NA", f"ticket dated {date or 'unknown'} predates {ROUTE_FIELDS_REQUIRED_FROM}: route fields not required (grandfathered)")
+    if parse_body_section(body, "Tier").strip().lower() == "epic":
+        return ("NA", "epic tickets do not carry route fields")
+    missing = [name for name in ROUTE_FIELDS if not _field_text(body, name)]
+    if missing:
+        return ("FAIL", f"{', '.join('## ' + name for name in missing)} missing or empty (required for tickets dated {ROUTE_FIELDS_REQUIRED_FROM} or later)")
+    return ("PASS", "## Route and ## Estimate present")
+
+
 def check_body_field_enum(body: str, field: str, valid: FrozenSet[str]) -> Tuple[str, str]:
     """Extract `## <field>` from `body` via `parse_body_section` and check it against `valid`.
 
@@ -247,8 +302,9 @@ def check_ticket_field_values(ticket_path: Path) -> List[dict]:
     priority_status, priority_evidence = check_body_field_enum(body, "Priority", PRIORITY_VALUES)
 
     disposition_status, disposition_evidence = check_disposition_fields(body)
+    route_status, route_evidence = check_route_field_values(body)
 
-    if "FAIL" in (tier_status, priority_status, disposition_status):
+    if "FAIL" in (tier_status, priority_status, disposition_status, route_status):
         combined_status = "FAIL"
     else:
         combined_status = "PASS"
@@ -256,6 +312,8 @@ def check_ticket_field_values(ticket_path: Path) -> List[dict]:
     evidence = f"{tier_evidence}; {priority_evidence}"
     if disposition_status != "NA":
         evidence += f"; {disposition_evidence}"
+    if route_status != "NA":
+        evidence += f"; {route_evidence}"
     return [{
         "status": combined_status,
         "evidence": evidence,
@@ -278,6 +336,8 @@ def main(argv=None) -> int:
     # Report-only (owner #715 6972698325): a lifecycle FAIL is printed, labelled advisory, and never sets the exit code.
     label = " [advisory]" if lifecycle_status == "FAIL" else ""
     print(f"[{args.ticket_path}] {lifecycle_status}{label} — {lifecycle_evidence}")
+    route_status, route_evidence = check_route_fields_present(args.ticket_path)  # advisory too: a missing route field is only reported
+    print(f"[{args.ticket_path}] {route_status}{' [advisory]' if route_status == 'FAIL' else ''} — {route_evidence}")
 
     results = check_ticket_field_values(args.ticket_path)
     any_fail = False

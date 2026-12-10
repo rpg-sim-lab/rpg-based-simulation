@@ -143,9 +143,17 @@ def test_a_file_only_citation_is_not_a_trigger(repo):
     assert _route(repo, {"src/engine/fileonly.py": "def f():\n    return 2\n"}).route == "R1"
 
 
-def test_a_double_colon_citation_is_info_only(repo):
-    result = _route(repo, {"src/engine/colon.py": "class Trade:\n    def settle(self):\n        return 2\n"})
-    assert result.route == "R1" and "parity path::symbol pair" in _triggers(result, route_select.INFO)
+def _with_level(name: str, level: str) -> dict:
+    config = copy.deepcopy(CONFIG)
+    config["triggers"][name] = level
+    return config
+
+
+@pytest.mark.parametrize("level, route, shown", [("r3", "R3", "R3"), ("r2", "R2", "R2"), ("info", "R1", route_select.INFO)])
+def test_a_double_colon_citation_follows_its_data_level(repo, level, route, shown):
+    result = _route(repo, {"src/engine/colon.py": "class Trade:\n    def settle(self):\n        return 2\n"},
+                    config=_with_level("parity_symbol_pair", level))
+    assert result.route == route and "parity path::symbol pair" in _triggers(result, shown)
 
 
 def test_the_parser_reads_a_real_ledger_shape():
@@ -156,16 +164,16 @@ def test_the_parser_reads_a_real_ledger_shape():
     assert colon == {"src/worldassembly/context.py": {"register_perspective"}}
 
 
-@pytest.mark.parametrize("switch, route, level", [(False, "R1", route_select.INFO), (True, "R3", "R3")])
-def test_the_mechanisms_trigger_follows_the_data_switch(repo, switch, route, level):
-    config = copy.deepcopy(CONFIG)
-    config["switches"]["r3_mechanisms"] = switch
-    result = _route(repo, {"src/engine/bound.py": "class Bound:\n    x = 2\n"}, config=config)
-    assert result.route == route and _triggers(result, level) >= {"mechanism implemented_by"}
+@pytest.mark.parametrize("level, route, shown", [("r3", "R3", "R3"), ("r2", "R2", "R2"), ("info", "R1", route_select.INFO)])
+def test_the_mechanisms_trigger_follows_its_data_level(repo, level, route, shown):
+    result = _route(repo, {"src/engine/bound.py": "class Bound:\n    x = 2\n"}, config=_with_level("mechanisms", level))
+    assert result.route == route and _triggers(result, shown) >= {"mechanism implemented_by"}
 
 
-def test_v1_ships_with_the_mechanisms_switch_off():
-    assert CONFIG["switches"]["r3_mechanisms"] is False
+def test_v2_ships_the_decided_trigger_levels():
+    """Owner #1045 7575476399 and 7575481038: a `::` pair is R3, mechanisms and test weakening are R2. Changing one is a
+    reviewed data edit that moves the replay shares recorded in TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY."""
+    assert CONFIG["triggers"] == {"parity_symbol_pair": "r3", "mechanisms": "r2", "test_weakening": "r2"}
 
 
 @pytest.mark.parametrize("text, weakened", [
@@ -179,19 +187,13 @@ def test_v1_ships_with_the_mechanisms_switch_off():
 ])
 def test_test_weakening(repo, text, weakened):
     result = _route(repo, {"tests/unit/test_plain.py": text})
-    assert ("test weakening" in _triggers(result, route_select.INFO)) is weakened and result.unknown == []
+    assert ("test weakening" in _triggers(result, "R2")) is weakened and result.unknown == []
 
 
-@pytest.mark.parametrize("switch, route, level", [(False, "R1", route_select.INFO), (True, "R3", "R3")])
-def test_the_weakening_trigger_follows_the_data_switch(repo, switch, route, level):
-    config = copy.deepcopy(CONFIG)
-    config["switches"]["r3_test_weakening"] = switch
-    result = _route(repo, {"tests/unit/test_plain.py": None}, config=config)
-    assert result.route == route and _triggers(result, level) >= {"test weakening"}
-
-
-def test_v1_ships_with_the_weakening_switch_off():
-    assert CONFIG["switches"]["r3_test_weakening"] is False
+@pytest.mark.parametrize("level, route, shown", [("r3", "R3", "R3"), ("r2", "R2", "R2"), ("info", "R1", route_select.INFO)])
+def test_the_weakening_trigger_follows_its_data_level(repo, level, route, shown):
+    result = _route(repo, {"tests/unit/test_plain.py": None}, config=_with_level("test_weakening", level))
+    assert result.route == route and _triggers(result, shown) >= {"test weakening"}
 
 
 @pytest.mark.parametrize("added, route", [("def public():\n    pass\n", "R2"), ("def _private():\n    pass\n", "R1")])
@@ -304,10 +306,17 @@ def test_cli_unreadable_base_is_unknown_and_exit_0(repo, capsys):
 
 def test_a_data_file_missing_a_key_raises(tmp_path):
     data = copy.deepcopy(CONFIG)
-    del data["switches"]["r3_mechanisms"]
+    del data["triggers"]["mechanisms"]
     path = tmp_path / "r.yaml"
     path.write_text(yaml.safe_dump(data), encoding="utf-8")
-    with pytest.raises(ValueError, match="r3_mechanisms"):
+    with pytest.raises(ValueError, match="mechanisms"):
+        route_select.load_config(path)
+
+
+def test_a_trigger_level_outside_r3_r2_info_raises(tmp_path):
+    path = tmp_path / "r.yaml"
+    path.write_text(yaml.safe_dump(_with_level("test_weakening", "r4")), encoding="utf-8")
+    with pytest.raises(ValueError, match="test_weakening"):
         route_select.load_config(path)
 
 
