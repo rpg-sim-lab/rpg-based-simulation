@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
-phase: inprogress
+phase: done
 date: 2026-12-08
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 Tickets declare their route, estimate and escape source, and the close checks the declared route against the computed one
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -142,7 +142,20 @@ Revert the PR; the fields become ignored text, and done_checker goes back to tie
 - Test change decided by the planner under the 2026-12-10 owner rules: the two v1 tests `test_v1_ships_with_the_mechanisms_switch_off` and `test_v1_ships_with_the_weakening_switch_off` become "the shipped levels are r3 for the parity pair and r2 for mechanisms and test weakening". Reason: the owner decided the v2 trigger set (#1045 7575476399, 7575481038), and those two tests pinned the v1 switches that this change removes.
 
 ## Test Summary
+Result: GREEN at head a8ef0e382 (kit ac_run.sh sha256 dcff4f22…70a7, run 2, 10:15:06Z-10:18:31Z, evidence /mnt/data2/tmp-u24/route_fields/run2/ and ac_console_run2.txt). Run 1 (head eca04863f) was red for four defects of mine, all fixed in a8ef0e382 and kept as evidence: my new test file hard-coded the tickets root (paths guard), REGISTRY.yaml was not regenerated after the ticket moved to inprogress, CLAUDE.md was missing from the mutants archive (M0), and test_delivery_route_select.py was missing from the grep list.
+- 30 test files, every one rc 0 with non-empty output (every test file naming a changed module by `git grep` plus the new file, test_delivery_pr_render, test_post_close_check, the paths guard and generate_registry): e.g. delivery_route_select 76 passed, delivery_pr_render 139, post_close_check 95, done_checker_static 189, ticket_field_values 33, route_fields_and_consistency 60, validate_frontmatter 106, generate_registry 71, route_scope 55.
+- mypy_gate rc 0, 0 new errors (baseline 1332). Ruff counts, head vs origin/main: done_checker_static 20 vs 17, test_delivery_route_select 136 vs 133 (+3 each), ticket_field_values 2 vs 2, route_select 0 vs 0, the new test file 112; left as is by planner decision (ruff is not a gate on tools/ or tests/, ruling 7521801857; a fix would cost a rerun).
+- Mutants M1-M14 (levels, route_consistent comparison and floor, staging by route/tier, R2 file set, cut-off, tier note, bad route value, estimate shape, migration by tier, advisory wiring): all killed over the M0 baseline (169 passed, 0 failing).
+- generate_registry --check: in sync (4427 entries). git status before/after unchanged.
+- Not done: no push; the replay fixture test is unchanged and still asserts the path and size triggers; follow-up ticket (items 3, 5, 6, 7, 8) is the planner's.
 
 ## Files Changed
+- tools/delivery/route_select.py, tools/delivery/delivery_routes.yaml: per-trigger levels r3|r2|info replace the two switches.
+- tools/ticket_field_values.py: `## Route`, `## Estimate`, `## Escape Of` value and presence checks.
+- tools/gate_checks/done_checker_static.py: staging, frontmatter and migration checks follow the route; route_consistent and ticket_route_fields advisories.
+- tests/tools/test_delivery_route_select.py (levels), tests/tools/test_route_fields_and_consistency.py (new).
+- docs/guides/delivery_process.md (Delivery routes), docs/REGISTRY.yaml (regenerated).
+- Ticket, staging artifacts (moved to stored_artifacts), monitoring shards.
 
 ## Completion Summary
+PR A of router v2 is built and tested: tickets can declare route, estimate and escape source; route_consistent reports a declared route lighter than the computed one (advisory); staging artifacts follow the route; trigger levels are data. Fields become required from the PR's merge date (placeholder 2026-12-14 in ROUTE_FIELDS_REQUIRED_FROM: set it when the PR merges). Docs-search: the one required doc hit (docs/engine/contracts/context_packet_contract.md l.388) cites done_checker_static line numbers for an unrelated comment and states nothing this change alters; delivery_process.md is updated. Mechanism advisory: 0 findings. Limits: route_consistent blocks nothing (v3); mechanisms level is a floor in the replay shares; CLAUDE.md ticket-format text for the new fields is a separate ask; PR B (follow-up ticket) carries items 3, 5, 6, 7, 8.
