@@ -8085,6 +8085,24 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
+  ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
+  title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
+    S9/S10/S7 record block
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-09'
+  related_code_areas:
+  - default_run_command
+  - tools/delivery/route_select.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/investigation.md
+  - agent-working/stored_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/plan.md
+  - agent-working/stored_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN.md
   ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
   title: Six corpus grade anchors whose verdict depends on the seed alone move to
@@ -8105,21 +8123,6 @@
   - testing
   - corpus
   - calibration
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
-  ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
-  title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
-    S9/S10/S7 record block
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-09'
-  related_code_areas:
-  - default_run_command
-  - tools/delivery/route_select.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
   ticket_id: TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API
