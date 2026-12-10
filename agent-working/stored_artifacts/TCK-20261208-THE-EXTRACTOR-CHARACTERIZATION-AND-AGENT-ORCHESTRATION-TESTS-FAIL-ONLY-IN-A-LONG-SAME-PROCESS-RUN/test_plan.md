@@ -16,3 +16,6 @@ tags: [testing, determinism]
 - oracle source: the pinned fixtures and assertions as they are. They are never re-pinned or weakened.
 - expected effect: the cause of each failure named with bisect evidence; after the fix the 447-order passes both failures' tests, and each passes alone.
 - selected commands: run_stage1_probe.sh (5 probes) then run_stage2_bisect.sh (halving, only if stage 1 does not name the cause).
+
+## Outcome (written at close, 2026-12-10)
+Proof job 1 (12 steps) all green; AC2 job: 0 reds in the extractor file and tests/agent_orchestration in the 447 order, 46 of the 47 reds of 12-08 gone, 1 red left that is this branch's REGISTRY (fixed by the close regeneration). Detail: the parent ticket's run record.

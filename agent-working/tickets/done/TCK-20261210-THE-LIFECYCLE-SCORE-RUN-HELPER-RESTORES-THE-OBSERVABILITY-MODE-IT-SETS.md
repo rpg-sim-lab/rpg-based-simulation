@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS
-phase: inprogress
+phase: done
 date: 2026-12-10
 tags: [determinism, observability]
 ---
@@ -15,7 +15,7 @@ tags: [determinism, observability]
 The lifecycle-score run helper restores the observability mode it sets, so a test that drives it no longer turns later tests' child processes from LIGHT to NORMAL
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -43,9 +43,9 @@ Child of TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TES
 
 ## Acceptance Criteria
 - [x] AC1: rpg-planner approves the diff before any edit; the approval id is cited here. (Met 2026-12-10: rpg-planner OK on patch sha256 3e08cd485592b2dc3b13fd942c01ae7c4f7c5461b2f62c67b3295e0b2528444b, #1045 7580519255, relayed by testing-planner.)
-- [ ] AC2: the unit tests in Scope 2 exist and pass, and each fails on the unfixed code (mutant read or executed, labelled).
-- [ ] AC3: the stage 1 pairs p3 and p4 (test_simq_long_run_observation.py, then the unit-corpus test or the kernel[lifecycle_full_coverage_world] test), red on caea7c340, run green on the fixed head under their own S9.
-- [ ] AC4: the grep list from Scope 3 is recorded, report-only.
+- [x] AC2: the unit tests in Scope 2 exist and pass, and each fails on the unfixed code (mutant read or executed, labelled). (Met 2026-12-10: 4 tests, test_entity_lifecycle_score.py 29 passed; the mutant is a READ, inspected, not executed: on the unfixed code the tests error at monkeypatch.setattr because `_run_kernel_for_analysis` does not exist, and a variant that keeps the helper but drops the restore fails the absent, set and raise tests on their os.environ asserts.)
+- [x] AC3: the stage 1 pairs p3 and p4 (test_simq_long_run_observation.py, then the unit-corpus test or the kernel[lifecycle_full_coverage_world] test), red on caea7c340, run green on the fixed head under their own S9. (Met 2026-12-10: proof job 1 at 6e474f1b3, p3 pair 9 passed and p4 pair 9 passed, run_proof_short.sh 2d71cda8, rpg GO 16:53.)
+- [x] AC4: the grep list from Scope 3 is recorded, report-only.
 
 ## Related Tickets
 - TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN (parent)
@@ -90,7 +90,11 @@ Scope 3, the grep list (report-only; `grep -rn "os.environ\[[^]]*\] *=" --includ
 - Other forms: os.environ.setdefault at tools/knowledge_search.py:38-39 and tools/search_mcp.py:24-25 (HF_HUB_OFFLINE, TRANSFORMERS_OFFLINE). rpg-planner's note: these are module-level process config, not the same pattern. No os.environ.update or os.putenv in tools/ or src/.
 
 ## Test Summary
+test_entity_lifecycle_score.py 29 passed (4 new); the p3 and p4 pairs green on the fixed head; the 447-file order has 0 reds in the extractor characterization file. See the parent ticket's run record.
 
 ## Files Changed
+- tools/entity_lifecycle_score.py
+- tests/tools/test_entity_lifecycle_score.py
 
 ## Completion Summary
+`_run_for_analysis` no longer leaves SIM_OBS_MODE set: the previous state (absent counts too) is restored in a `finally`. The extractor characterization tests, which started children that inherited NORMAL, pass again after any test that runs a world. Limits: the mutant check is a read, not executed; other `os.environ` writers found by the grep (tools/perf, module-level HF setdefaults) are report-only and unchanged.

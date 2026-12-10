@@ -8052,7 +8052,7 @@
   - agent-working/stored_artifacts/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT/test_plan.md
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS.md
+  path: agent-working/tickets/done/TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS.md
   ticket_id: TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS
   title: The lifecycle-score run helper restores the observability mode it sets, so
     a test that drives it no longer turns later tests' child processes from LIGHT
@@ -8155,6 +8155,24 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
+  ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
+  title: The event-extractor characterization tests and one agent_orchestration test
+    fail only in a long `-n 1` process and pass alone; find the cause
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-08'
+  related_code_areas:
+  - tests/unit/observability/test_event_extractor_characterization.py
+  - tests/agent_orchestration/
+  - src/observability/ (event extractor mode)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/test_plan.md
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
   ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
   title: The goal-choice trace guards also catch plain `import` statements and attribute
@@ -8188,21 +8206,6 @@
   tags:
   - testing
   - delivery
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
-  ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
-  title: The event-extractor characterization tests and one agent_orchestration test
-    fail only in a long `-n 1` process and pass alone; find the cause
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-08'
-  related_code_areas:
-  - tests/unit/observability/test_event_extractor_characterization.py
-  - tests/agent_orchestration/
-  - src/observability/ (event extractor mode)
-  artifact_files: []
-  tags:
-  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
   ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
