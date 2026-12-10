@@ -180,8 +180,9 @@ def test_a_present_threat_at_a_hiring_inn_never_makes_a_shift_that_ends_after_on
     assert paid_at is not None and paid_at > window_end, "once the threat is gone the shift starts, finishes and pays"
     # Owner-approved claim (#715 answer 7080142180 to ask 7079540676, item i): "A broke hungry worker meets its hunger through at most TWO hunger projects in this order: the seek-work step
     # (which ends when it reaches the centre), then the earn step (a shift, its wage, then the meal). No third hunger project opens before the meal."
-    centre = tuple(float(c) for c in kernel._state.town_center)
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (it no longer walks to the true town centre), so the claim keeps its earn half: AT MOST TWO hunger
+    # projects, none of them to the centre, and the earn project (the inn) is among them, the meal after the wage. The threat, no-wage and shift-runs-after asserts above are unchanged.
     inn_pos = tuple(float(c) for c in kernel._state.buildings[INN_ID].position)
     assert len(hunger_order) <= 2, f"a third hunger project opened (saw {hunger_order})"
-    assert [t for _, t in hunger_order][:1] == [centre] and (len(hunger_order) == 1 or hunger_order[1][1] == inn_pos), f"order: the seek-work project (the centre {centre}) then the earn project (the inn {inn_pos}); saw {hunger_order}"
+    assert hunger_order and inn_pos in [t for _, t in hunger_order] and all(t != tuple(float(c) for c in kernel._state.town_center) for _, t in hunger_order), f"the earn project (the inn {inn_pos}) and no project to the centre; saw {hunger_order}"
     assert meal_at is not None and paid_at is not None and meal_at > paid_at, f"the meal was reached after the wage (wage at {paid_at}, meal at {meal_at})"
