@@ -143,6 +143,9 @@ def test_eat_scorer_targets_the_inn():
     ent = replace(ent, inventory=replace(ent.inventory, gold=EAT_PRICE_GOLD))  # the inn is a way to eat only for a subject that can pay (SURV-06)
     inn = BuildingState(id=7, kind="inn", position=(10, 10))
     state = AuthoritativeState(tick=1, seed=1, entities={1: ent}, buildings={7: inn})
+    # 2026-12-09, owner yes #1045 7547680688 (S2a T4): the eater chooses among the places it KNOWS, so the body knows the inn it stands 1 tile from, through the real writer path (the same device as test_seek_work_step._knowing_inn); the assert is unchanged.
+    from src.engine.known_places import arrival_places, perceive_places, with_known_places
+    ent = with_known_places(ent, list(perceive_places(state, ent).places) + list(arrival_places(state, ent).places), 8)
     assert EatScorer().score(ent, state).target_id == "7"
 
 

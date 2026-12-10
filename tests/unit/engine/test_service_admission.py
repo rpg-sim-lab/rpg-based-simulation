@@ -42,6 +42,13 @@ def _world(species_id="human", gold=20, kind="inn", at=(5.0, 5.0), **bio):
     state = AuthoritativeState(tick=1, seed=1, world_time=1000, entities={1: ent}, town_tiles={(5, 5)}, building_tiles={(5, 5): kind}, buildings=buildings)
     return state, ent
 
+# 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the body at (2, 5) stands 3 tiles from the inn at (5, 5) and has SIGHTED it: the REAL writer path (perceive_places + arrival_places) on the scene's
+# own state, for every kind (sighting needs no coin; usability stays the callers' admission). Nothing else about a scene or any assertion changes.
+def _sighted_inn(ent, state):
+    from src.engine.known_places import arrival_places, perceive_places, with_known_places
+    return with_known_places(ent, list(perceive_places(state, ent).places) + list(arrival_places(state, ent).places), 8)
+
+
 
 def _law(monkeypatch, law):
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", law)
@@ -139,6 +146,7 @@ def test_the_action_side_gives_no_core_relief_to_any_diet_and_admission_keeps_th
 def test_ways_in_reach_and_the_eat_scorer_agree_with_the_service_on_the_inn_meal(monkeypatch, law, gold):
     _law(monkeypatch, law)
     state, ent = _world(gold=gold, at=(2.0, 5.0), hunger=60.0)
+    ent = _sighted_inn(ent, state)
     inn_open = WayKind.INN_MEAL in ways_in_reach(ent, state)
     on_the_inn_tile = replace(ent, navigation=replace(ent.navigation, position=(5.0, 5.0)))
     assert inn_open is admits(ent, "EAT") is (service_delta(state, on_the_inn_tile, "EAT", 1) is not None)

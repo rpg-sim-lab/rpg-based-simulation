@@ -12,7 +12,7 @@ from src.ai.goals.opening_steps import opening_steps, work_in_reach
 from src.core.state import BuildingState, InventoryComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.building_arrival import building_arrival_update
-from tests.unit.engine.test_earn_shift import _consumers, _inn, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
+from tests.unit.engine.test_earn_shift import _consumers, _inn, _knows_inns, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
 
 SHOP_ID = 12
 
@@ -40,6 +40,7 @@ def test_a_broke_subject_at_a_shop_with_nothing_to_sell_and_a_takeable_shift_is_
 def test_a_subject_that_can_pay_for_a_meal_in_reach_still_ends_the_shop_visit():
     ent = _worker(hunger=60.0, gold=5, pos=(10.0, 10.0))  # it has sold: it holds the price of a meal and an inn is in reach
     state = _state(ent, _shop(), _inn(pos=(30.0, 10.0)))
+    ent = _knows_inns(ent, state, hand=True)   # 2026-12-07, owner yes #1045 7487662155: the inn is 20 tiles away, known as S1's starting knowledge gives a settlement person [H] (human: keeps_coin_and_trades)
     update = building_arrival_update(state, ent, _project(), SHOP_ID)
     assert update.task is None and update.strategic.current_project_id_set == ""
     assert update.strategic.projects_add_or_update[0].status == ProjectStatus.COMPLETED  # this asserts today's COMPLETED for a hunger project ended at a shop that cannot serve the need; TCK-20261123-A-NEED-PROJECT-ENDED-AT-A-BUILDING-THAT-CANNOT-SERVE-IT-IS-RECORDED-AS-COMPLETED changes it
@@ -105,8 +106,9 @@ def test_a_tie_between_two_inns_picks_the_first_in_state_buildings_order_as_the_
     ent = _worker(hunger=60.0, gold=5, pos=(20.0, 10.0))
     state = _state(ent, _inn(pos=(20.0, 14.0), bid=30), _inn(pos=(20.0, 6.0), bid=20))
     assert list(state.buildings) == [30, 20]  # building order and id order differ
-    assert nearest_inn(state, ent.navigation.position).id == 30
-    assert nearest_inn(state, ent.navigation.position).id == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
+    ent = _knows_inns(ent, state)   # 2026-12-07, owner yes #1045 7487662155: both inns are 4 tiles away, sighted [W]; the seeded inns are exactly the map's inns, so the index cross-check below still holds
+    assert nearest_inn(state, ent.navigation.position, ent).id == 30
+    assert nearest_inn(state, ent.navigation.position, ent).id == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
 
 
 def test_a_nearer_inn_wins_whatever_the_building_order_and_matches_the_index():
@@ -114,4 +116,5 @@ def test_a_nearer_inn_wins_whatever_the_building_order_and_matches_the_index():
     from src.engine.work_shift import nearest_inn
     ent = _worker(hunger=60.0, gold=5, pos=(20.0, 10.0))
     state = _state(ent, _inn(pos=(20.0, 16.0), bid=30), _inn(pos=(20.0, 12.0), bid=40), _inn(pos=(20.0, 6.0), bid=20))
-    assert nearest_inn(state, ent.navigation.position).id == 40 == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id
+    ent = _knows_inns(ent, state)   # 2026-12-07, owner yes #1045 7487662155: the inns are 6, 2 and 4 tiles away, sighted [W]; the seeded inns are exactly the map's inns, so the index cross-check still holds
+    assert nearest_inn(state, ent.navigation.position, ent).id == 40 == SpatialQueryService.nearest_building(state, ent.navigation.position, "inn").id

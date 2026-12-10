@@ -190,6 +190,9 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
     "anchor",
     [
         "frontier_marches_seed42_200t_narrative",
+        "urban_political_seed123_1000t_social_economy",
+        # urban_political_seed123_1000t_social_economy: known-red entry removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES,
+        # owner #1045 7551489695 / 7554399831): no yaml entry may quietly re-own it; a new red is triaged to a ticket and any entry needs its own owner exemption.
         # frontier_extended_seed42_200t_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
         # (owner #1045 7441616188 Q1, exemption Q2 (b)).
         # urban_political_seed42_1000t_social exempt: owned broken under TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
@@ -210,7 +213,8 @@ def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanch
 
 
 CORPUS_GUARDS_RE_OWNED_AS_BROKEN = (
-    ("urban_political_seed123_1000t_social_economy", "TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED"),
+    # urban_political_seed123_1000t_social_economy removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7551489695 / 7554399831): its
+    # known-red entry was removed after the S2a re-anchor; it is guarded by the no-owner test above. The test keeps its name (history compares by test id).
     ("generated_frontier_3_42_seed123_200t_combat_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
     ("frontier_extended_seed42_200t_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
     ("frontier_extended_seed123_200t_combat_progression_narrative", "TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK"),

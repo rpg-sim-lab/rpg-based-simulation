@@ -9,7 +9,7 @@ nested hierarchy under EntityState.cognition. No services or business logic.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Any, Dict, Mapping, Optional, Tuple, TYPE_CHECKING
+from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Tuple, TYPE_CHECKING, runtime_checkable
 
 from src.core.navigation_experience import NavigationExperienceMemory
 
@@ -328,6 +328,9 @@ class SpatialMemory:
     # M1 item 4 (S1): the typed places this subject has perceived, keyed by place_id, bounded per place_kind (``known_places_per_kind``). Written only by the known-places phase
     # (``src.engine.known_places``); no decision reads it in S1. LAST field: an appended field (the checkpoint schema check accepts only an append, and only where a row names this class).
     known_places: Mapping[str, KnownPlace] = field(default_factory=dict)
+    # M1 item 4 S2a (the SEARCH cell rule, owner #1045 7509610684): the world-anchored search cells this subject has swept, cell (cx, cy) -> the tick last swept. Written only by the known-places phase;
+    # read by the SEARCH and look steps (a mark older than ``search_cell_forget_ticks`` counts as unswept). Bounded by ``search_cells_max``. Appended LAST (an append the checkpoint schema check accepts only with a row).
+    swept_cells: Mapping[Tuple[int, int], int] = field(default_factory=dict)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The memory as plain data. ``known_places`` joins only once the subject remembers a place (sorted by place_id), so a body with none keeps the digest it had before the field existed (the
@@ -336,7 +339,39 @@ class SpatialMemory:
         data: Dict[str, Any] = {"visited_regions_count": len(self.visited_regions), "home_base": self.home_base}
         if self.known_places:
             data["known_places"] = [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)]
+        if self.swept_cells:   # same precedent: a body with no marks keeps its old digest
+            data["swept_cells"] = [{"cell": [int(c[0]), int(c[1])], "tick": int(self.swept_cells[c])} for c in sorted(self.swept_cells)]
         return data
+
+
+# The place classes and the two plain readers of a subject's own known places (M1 item 4 S2a). They live here, with the record they read, so a systems module may import them
+# (``src.systems`` may not import ``src.engine``); ``src.engine.known_places`` re-exports them. The one-reader guard allows ``.known_places`` access in this file and in the writer only.
+CLASS_BUILDING = "building"
+CLASS_NODE = "resource_node"
+CLASS_CARCASS = "carcass"
+PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:", CLASS_CARCASS: "carcass:"}
+
+
+@runtime_checkable
+class HasCognition(Protocol):
+    """What the known-place readers ask of a subject: a ``cognition`` model (an ``EntityState`` has one)."""
+
+    @property
+    def cognition(self) -> CognitionModel: ...
+
+
+def known_place(subject: HasCognition, place_id: str) -> Optional[KnownPlace]:
+    """The place the subject remembers under ``place_id`` (``building:<id>``, ``node:<id>``, ``carcass:<kind>``), or None. A plain lookup in its own memory: no usability filter, no distance. Read-only, no RNG."""
+    place: Optional[KnownPlace] = subject.cognition.memory.spatial.known_places.get(place_id)
+    return place
+
+
+def known_places_of(subject: HasCognition, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Tuple[KnownPlace, ...]:
+    """Every place of ``place_class`` the subject remembers that ``accept`` takes (all when None), ordered by ``(len(place_id), place_id)``: shorter ids first, so ``node:9`` comes before ``node:10``, which a plain
+    string sort would not give. No usability filter. Read-only, no RNG."""
+    prefix = PLACE_ID_PREFIX[place_class]
+    places = [p for p in subject.cognition.memory.spatial.known_places.values() if p.place_id.startswith(prefix) and (accept is None or accept(p))]
+    return tuple(sorted(places, key=lambda p: (len(p.place_id), p.place_id)))
 
 
 @dataclass(frozen=True, slots=True)

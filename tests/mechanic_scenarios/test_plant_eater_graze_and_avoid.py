@@ -17,6 +17,7 @@ from src.core.items import food_hunger_recovery
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
+from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
@@ -46,7 +47,7 @@ def _stage(*, wolf_gap=None, wolf_hunger=85.0, eater_hunger=0.0, berries=False, 
     if berries:
         template = next(n for n in state.resource_nodes.values() if food_hunger_recovery(n.yields_item) > 0.0)
         nodes = {template.id: replace(template, position=(x + 2.0, y), remaining_charges=2)}
-    return replace(state, entities=entities, buildings={}, building_tiles={}, resource_nodes=nodes), eater.id, wolf.id
+    return replace(state, world_time=DAWN_WORLD_TIME, entities=entities, buildings={}, building_tiles={}, resource_nodes=nodes), eater.id, wolf.id   # staged at dawn (S2a): the scene tests grazing and avoidance by day
 
 
 def _run(stage, ticks=WINDOW):
