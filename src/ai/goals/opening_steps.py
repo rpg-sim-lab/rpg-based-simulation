@@ -220,7 +220,7 @@ def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[
     if any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items):
         return "it carries food"
     work = known_work_place(state, entity)
-    if work is not None and LeashService.way_in_range(entity, tuple(work.position)) and work_shift.held_work_is_threatened(entity, state):
+    if work is not None and LeashService.way_in_range(entity, tuple(work.position)) and work_shift.shift_survivable(entity, state, tuple(work.position)) and work_shift.held_work_is_threatened(entity, state):
         return "a way to earn is known and only a present threat blocks it"
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None

@@ -118,13 +118,17 @@ def shift_takeable(entity: Any, state: Any, work_pos: Any) -> bool:
     ``(STARVING_LINE - hunger) / rate`` (0 once past it); the health lost on the way is ``ticks_past_line / hp_loss_period``; the step is takeable while
     ``hp - that`` stays above 0. No new constant, no margin. One definition for the open step, the arrival action and the wake: a shift is never started that the
     next tick would interrupt."""
+    return shift_survivable(entity, state, work_pos) and not held_work_is_threatened(entity, state)
+
+
+def shift_survivable(entity: Any, state: Any, work_pos: Any) -> bool:
+    """The health half of :func:`shift_takeable`, apart from any present threat: the subject would reach the meal ALIVE after the walk, the shift and the walk on. The SEARCH blocker reads it, so a known workplace counts as "a way to earn
+    blocked only by a threat" only when the earn step would open once the threat is gone (S2b-i, rpg-planner rule)."""
     ticks_to_meal = step_travel_tiles(entity.navigation.position, work_pos, float(SHIFT_TICKS), meal_position_after(state, work_pos, entity)) * TICKS_PER_TILE
     rate = need_rates(entity)[0]
     ticks_before_line = max(0.0, (STARVING_LINE - entity.biological.hunger) / rate) if rate > 0 else float("inf")
     ticks_past_line = max(0.0, ticks_to_meal - ticks_before_line)
-    if entity.combat.hp - ticks_past_line / hp_loss_period(entity.combat.max_hp) <= 0:
-        return False
-    return not held_work_is_threatened(entity, state)
+    return entity.combat.hp - ticks_past_line / hp_loss_period(entity.combat.max_hp) > 0
 
 
 def shift_startable(state: Any, entity: Any, building: Any) -> bool:

@@ -230,3 +230,23 @@ def test_a_body_with_no_goods_at_a_hiring_shop_that_can_pay_is_not_refused_and_o
     assert arrival_refusals(_state([body], [broke], tick=700), body) == {"building:9": 700}
     no_work = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=100))
     assert arrival_refusals(_state([body], [no_work], tick=700), body) == {"building:9": 700}
+
+
+def test_a_known_workplace_blocks_search_only_when_the_earn_step_would_open_without_the_threat(monkeypatch):
+    """rpg-planner rule (S2b-i): the SEARCH blocker counts a known way to earn only if the earn step would open apart from the threat (the same can-finish test). A wounded, broke, starving body with a known hall and no known food gets SEARCH,
+    with or without a threat; a body that CAN finish the shift and is blocked only by the threat keeps the old block."""
+    from src.engine import work_shift
+    hall = BuildingState(id=7, kind="blacksmith", position=(56.0, 52.0), functional=True, hires_for_pay=True)
+    hall = replace(hall, inventory=replace(hall.inventory, gold=100))
+    def body(hp):
+        e = _human(_place(7, 56, 52, work_offered=True), x=52.0, y=52.0, hunger=99.0)
+        return replace(e, combat=replace(e.combat, hp=hp, max_hp=100))
+    wounded, healthy = body(2), body(100)
+    assert not work_shift.shift_survivable(wounded, _scene(wounded, [hall]), (56.0, 52.0)) and work_shift.shift_survivable(healthy, _scene(healthy, [hall]), (56.0, 52.0))
+    for threatened in (False, True):
+        monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s, t=threatened: t)
+        step = _step(wounded, _scene(wounded, [hall]), OpeningStepKind.SEARCH)
+        assert step.available and step.purpose == SEARCH_PURPOSE_EARN, (threatened, step.reason)   # cannot finish the shift: nothing blocks the search, threat or not
+    monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)
+    blocked = _step(healthy, _scene(healthy, [hall]), OpeningStepKind.SEARCH)
+    assert not blocked.available and "threat" in blocked.reason   # it CAN finish: only the threat blocks it (the S2a rule, unchanged)
