@@ -128,6 +128,8 @@ Contract").
 | `standard` | Full 10-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
 | `epic` | Scope only — tracks child tickets | Large multi-ticket initiative; no direct implementation |
 
+A report-only delivery route (R0-R3) is computed from each branch's diff and printed on the PR body; nothing blocks on it yet. Rules: `docs/guides/delivery_process.md` ("Delivery routes").
+
 ---
 
 ## Worktree & Branch Isolation
