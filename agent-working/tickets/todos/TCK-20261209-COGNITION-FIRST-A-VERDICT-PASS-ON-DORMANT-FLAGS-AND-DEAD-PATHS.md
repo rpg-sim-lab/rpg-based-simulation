@@ -77,6 +77,7 @@ Filed by rpg-planner on 2026-12-09 at the owner's direction, relayed by lead-pla
   - D2: the progression task writers are dormant behind ENABLE_PROGRESSION_EVOLUTION OFF (feature_flags.py:58, pipeline.py:113-115).
   - D3: ActionIntentAdapter._traces has no reader in src.
   - D4 (lane A, 2026-12-10, inspected on 771d0c525 during the S2b-i F1 trace): StrategicIntelligenceSystem.evaluate_strategic_intent's `project.kind == "shopping"` branch (intelligence.py about :1242-1252) has no creator: `grep '"shopping"'` in src hits only this check, so it likely never fires.
+  - D5 (lane A, 2026-12-10, S2b-i, inspected at 50cd8a8f8): once SEEK_WORK is closed for good (owner #1045 7580116693 Q1(a)), `search_cells.look_open_reason` has no reading step, and the seek-work arrival-end code is reached only by tests that build the old project by hand. The SEEK_WORK kind and SEEK_WORK_TARGET_ID stay for their readers (live_record_route.py, tactical_objective.py).
 
 ## Related Code Areas
 - src/domains/optimization/feature_flags.py, src/core/cognition.py, src/core/strategic.py, src/ai/goals/, src/systems/strategic_systems/, src/systems/world_systems/quests.py
