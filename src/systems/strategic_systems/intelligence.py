@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Any, TYPE_CHECKING, cast
 import ast
 import logging
+from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
 
@@ -1031,8 +1032,8 @@ class StrategicIntelligenceSystem:
                 if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
                     try:
                         nid = int(proj.active_objective_id.split("_")[-1])
-                        node = state.resource_nodes.get(nid)
-                        if node and node.remaining_charges > 0 and node.cooldown_remaining <= 0:
+                        place = known_place(entity, f"node:{nid}")   # the subject's own record (M1 item 4 S2a): last seen harvestable, never the world's live node
+                        if place is not None and place.seen_state.open:
                             return StrategicUpdate()
                     except Exception:
                         pass
@@ -1156,8 +1157,8 @@ class StrategicIntelligenceSystem:
                     target_id_str = project.active_objective_id.split("_")[-1]
                     try:
                         target_id = int(target_id_str)
-                        node = state.resource_nodes.get(target_id)
-                        if not node or node.remaining_charges <= 0:
+                        place = known_place(entity, f"node:{target_id}")   # the subject's own record: a node it does not know, or last saw not harvestable, ends the project
+                        if place is None or not place.seen_state.open:
                             return StrategicUpdate(
                                 projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
                                 current_project_id_set="",

@@ -41,6 +41,11 @@ def _state_with_tavern(hunger: float = 60.0, seed: int = 42) -> AuthoritativeSta
         .build()
     )
     tavern = BuildingState(id=100, kind="inn", position=(5.0, 5.0))
+    # 2026-12-09, owner yes #1045 7551489695 (S2a U3): the villager knows the tavern (a subject chooses among the places it knows); built from the public KnownPlace and building_sign, so the sense gate and the clock do not matter; no assert changes.
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import building_sign, with_known_places
+    entity = with_known_places(entity, [KnownPlace(f"building:{tavern.id}", tavern.kind, (float(tavern.position[0]), float(tavern.position[1])), 0, building_sign(tavern, perception_settings()))], 8)
     return AuthoritativeState(
         tick=0,
         seed=seed,

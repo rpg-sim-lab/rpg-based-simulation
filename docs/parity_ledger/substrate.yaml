@@ -2841,7 +2841,7 @@
     the only RNG draw physically inside Collection is executor.py:301 packet_seed,
     computed but never read by any worker path (genuinely dead, not a hidden determinism
     risk). Real downstream consumers -- EntityGenerator (src/systems/world_systems/generator.py:27,
-    via src/engine/pipeline.py, src/engine/world_dynamics.py), QuestGenerator (src/quests/generator.py:135,
+    via src/engine/pipeline.py, src/engine/world_dynamics.py), QuestGenerator (src/quests/generator.py:136,
     via src/town/guild.py, src/engine/pipeline_phases/guild_visit.py) -- all construct/consume
     DeterministicRNG only inside AuthoritativeApplyPipeline.refine(), called exclusively
     from Kernel._phase_resolution() (src/engine/kernel.py:648), never from the parallel

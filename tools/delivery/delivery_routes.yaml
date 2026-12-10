@@ -1,0 +1,26 @@
+# Delivery route triggers and caps (variant B), read by tools/delivery/route_select.py
+# (TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY). Report-only: nothing blocks on the result.
+# Changing a cap, a trigger path or a switch is a data edit; the replay fixture test shows the share shift.
+caps:
+  r1_src: 150        # more src lines (added + deleted) than this is at least R2
+  r1_files: 5        # more changed src/**.py files than this is at least R2
+  r3_src: 400        # more src lines than this is R3
+  reroute_factor: 2  # for v2 (re-route against an estimate); not read yet
+switches:
+  # Off in v1 so the report stays the configuration the owner approved (#1045 7506585716): a hit is printed as an
+  # info reason and never changes the route.
+  r3_mechanisms: false
+  # Off in v1 (lead ruling 2026-12-08): the replay the owner approved did not have this trigger. Same info-only rule.
+  r3_test_weakening: false
+r0_prefixes: [docs/, agent-working/, agent-monitoring/, .claude/handover/]
+r3_prefixes: [data/, config/, content/, codebase/baselines/, tests/fixtures/]
+r3_files: [src/core/state.py]
+r2_prefixes: [src/api/, .github/workflows/]
+# selector: the value testing-planner's impact report takes as --route (v1 does not call it).
+routes:
+  R0: {phases: [Ticket, Close], selector: r0}
+  R1: {phases: [Scope, Implement, Test, Close], selector: r1}
+  R2: {phases: [Scope, Plan, Review, Implement, Test, Close], selector: r2}
+  R3:
+    phases: [Investigate, Plan, Review, Implement, Test, Architecture-Verify, Parity, Close]
+    selector: r3

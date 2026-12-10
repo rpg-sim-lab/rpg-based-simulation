@@ -58,7 +58,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 35,
+    "spatial_index_hits": 32,
     "spatial_index_misses": 1
    },
    "movement_count": 0,
@@ -176,7 +176,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 71,
+    "spatial_index_hits": 65,
     "spatial_index_misses": 2
    },
    "movement_count": 0,
@@ -278,7 +278,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 35,
+    "spatial_index_hits": 32,
     "spatial_index_misses": 1
    },
    "movement_count": 0,
@@ -381,7 +381,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 107,
+    "spatial_index_hits": 98,
     "spatial_index_misses": 3
    },
    "movement_count": 0,
@@ -483,7 +483,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 71,
+    "spatial_index_hits": 65,
     "spatial_index_misses": 2
    },
    "movement_count": 0,
@@ -586,7 +586,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 143,
+    "spatial_index_hits": 131,
     "spatial_index_misses": 4
    },
    "movement_count": 0,
@@ -688,7 +688,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 107,
+    "spatial_index_hits": 98,
     "spatial_index_misses": 3
    },
    "movement_count": 0,
@@ -791,7 +791,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 179,
+    "spatial_index_hits": 164,
     "spatial_index_misses": 5
    },
    "movement_count": 0,
@@ -893,7 +893,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 143,
+    "spatial_index_hits": 131,
     "spatial_index_misses": 4
    },
    "movement_count": 0,
@@ -996,7 +996,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 215,
+    "spatial_index_hits": 197,
     "spatial_index_misses": 6
    },
    "movement_count": 0,
@@ -1098,7 +1098,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 179,
+    "spatial_index_hits": 164,
     "spatial_index_misses": 5
    },
    "movement_count": 0,
@@ -1201,7 +1201,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 251,
+    "spatial_index_hits": 230,
     "spatial_index_misses": 7
    },
    "movement_count": 0,
@@ -1303,7 +1303,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 215,
+    "spatial_index_hits": 197,
     "spatial_index_misses": 6
    },
    "movement_count": 0,
@@ -1406,7 +1406,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 287,
+    "spatial_index_hits": 263,
     "spatial_index_misses": 8
    },
    "movement_count": 0,
@@ -1508,7 +1508,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 251,
+    "spatial_index_hits": 230,
     "spatial_index_misses": 7
    },
    "movement_count": 0,
@@ -1611,7 +1611,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 323,
+    "spatial_index_hits": 296,
     "spatial_index_misses": 9
    },
    "movement_count": 0,
@@ -1713,7 +1713,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 287,
+    "spatial_index_hits": 263,
     "spatial_index_misses": 8
    },
    "movement_count": 0,
@@ -1816,7 +1816,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 359,
+    "spatial_index_hits": 329,
     "spatial_index_misses": 10
    },
    "movement_count": 0,
@@ -1918,7 +1918,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 323,
+    "spatial_index_hits": 296,
     "spatial_index_misses": 9
    },
    "movement_count": 0,
@@ -2021,7 +2021,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 395,
+    "spatial_index_hits": 362,
     "spatial_index_misses": 11
    },
    "movement_count": 0,
@@ -2123,7 +2123,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 359,
+    "spatial_index_hits": 329,
     "spatial_index_misses": 10
    },
    "movement_count": 0,
@@ -2226,7 +2226,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 431,
+    "spatial_index_hits": 395,
     "spatial_index_misses": 12
    },
    "movement_count": 0,
@@ -2328,7 +2328,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 395,
+    "spatial_index_hits": 362,
     "spatial_index_misses": 11
    },
    "movement_count": 0,
@@ -2431,7 +2431,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 467,
+    "spatial_index_hits": 428,
     "spatial_index_misses": 13
    },
    "movement_count": 0,
@@ -2533,7 +2533,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 431,
+    "spatial_index_hits": 395,
     "spatial_index_misses": 12
    },
    "movement_count": 0,
@@ -2636,7 +2636,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 503,
+    "spatial_index_hits": 461,
     "spatial_index_misses": 14
    },
    "movement_count": 0,
@@ -2738,7 +2738,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 467,
+    "spatial_index_hits": 428,
     "spatial_index_misses": 13
    },
    "movement_count": 0,
@@ -2841,7 +2841,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 539,
+    "spatial_index_hits": 494,
     "spatial_index_misses": 15
    },
    "movement_count": 0,
@@ -2943,7 +2943,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 503,
+    "spatial_index_hits": 461,
     "spatial_index_misses": 14
    },
    "movement_count": 0,
@@ -3046,7 +3046,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 575,
+    "spatial_index_hits": 527,
     "spatial_index_misses": 16
    },
    "movement_count": 0,
@@ -3148,7 +3148,7 @@
     "skip_self_model": 1,
     "skip_shop": 1,
     "skip_world_emergence": 1,
-    "spatial_index_hits": 539,
+    "spatial_index_hits": 494,
     "spatial_index_misses": 15
    },
    "movement_count": 0,

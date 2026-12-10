@@ -279,9 +279,13 @@ def test_a_meat_eater_with_prey_and_a_carcass_in_reach_lists_hunt_and_scavenge_a
     from tests.helpers.clock import DAY_WORLD_TIME
     from tests.unit.ai.test_hunt_steps import _carcass, _goblin, _wolf, _consumers  # noqa: F401 (the module-scoped consumer fixture)
 
+    from tests.unit.ai.test_hunt_steps import _dead_goblin, _sighted
+
     wolf, goblin, carcass = _wolf(), _goblin(), _carcass()
     # the fixture hunter is an unprofiled 'monster' body until step 5 gives it a real species (see the step-5 fixture ask); DAY keeps it perceiving (owner #715 6967527078)
-    state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=5, seed=1, entities={wolf.id: wolf, goblin.id: goblin}, corpses={carcass.id: carcass})
+    # 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3): the scene adds the dead goblin the corpse names (alive False, at the corpse's tile) and the wolf has sighted the carcass 5 tiles away, built by the real carcass_kind / carcass_sign.
+    state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=5, seed=1, entities={wolf.id: wolf, goblin.id: goblin, 3: _dead_goblin(3, carcass.position)}, corpses={carcass.id: carcass})
+    wolf = _sighted(wolf, state)
     ways = ways_in_reach(wolf, state)
     assert WayKind.HUNT_EAT_RAW in ways and WayKind.SCAVENGE in ways
     assert WayKind.INN_MEAL not in ways and WayKind.FORAGE not in ways

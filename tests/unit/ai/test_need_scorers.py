@@ -38,6 +38,18 @@ def _state(inn):
     buildings = {20003: BuildingState(id=20003, kind="inn", position=inn, functional=True)} if inn else {}
     return AuthoritativeState(tick=500, seed=1, world_time=1000, buildings=buildings)
 
+# 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the hunger scorer chooses among the inns the body KNOWS. [W] sighted: the REAL writer path on the scene's state (the inn is 2 to 5 tiles away); [H] hand: S1's own
+# record constructor for an inn too far to see (the far-inn test, 190 tiles), as S1's starting knowledge gives a settlement person (a human: keeps_coin_and_trades; the scene builds no region, so the helper itself cannot run).
+def _knows_inn(hero, state, hand=False):
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
+    if hand:
+        places = [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()]
+    else:
+        places = list(perceive_places(state, hero).places) + list(arrival_places(state, hero).places)
+    return with_known_places(hero, places, 8)
+
+
 
 def test_a_mild_need_scores_its_raw_value():
     assert EatScorer().score(_hero(hunger=40.0), _state((10.0, 0.0))).utility == pytest.approx(40.0)
@@ -46,7 +58,8 @@ def test_a_mild_need_scores_its_raw_value():
 
 def test_a_pressing_hunger_outranks_the_highest_ordinary_goal_before_the_line():
     hunger = 0.75 * HUNGER_LINE
-    score = EatScorer().score(_hero(hunger=hunger), _state((5.0, 0.0)))
+    state = _state((5.0, 0.0))
+    score = EatScorer().score(_knows_inn(_hero(hunger=hunger), state), state)
     assert hunger < HUNGER_LINE and score.utility > BLOCKER_CEILING
     assert score.target_pos == (5.0, 0.0)
 
@@ -57,8 +70,9 @@ def test_a_pressing_sleep_debt_outranks_the_highest_ordinary_goal_before_the_lin
 
 
 def test_a_far_inn_escalates_the_pull_earlier_than_a_near_one():
-    near = EatScorer().score(_hero(hunger=60.0), _state((2.0, 0.0))).utility
-    far = EatScorer().score(_hero(hunger=60.0), _state((190.0, 0.0))).utility
+    near_state, far_state = _state((2.0, 0.0)), _state((190.0, 0.0))
+    near = EatScorer().score(_knows_inn(_hero(hunger=60.0), near_state), near_state).utility   # 2 tiles: [W]
+    far = EatScorer().score(_knows_inn(_hero(hunger=60.0), far_state, hand=True), far_state).utility   # 190 tiles: [H]
     assert far > near
 
 
@@ -73,9 +87,10 @@ def test_an_inn_within_reach_is_a_way_to_eat_only_for_a_subject_that_can_pay(): 
     """Decision 73: nothing is free, so an inn in reach is NOT a way to eat for a subject that cannot pay (the one admission rule, `service_admission.admits`); a subject holding the price still gets it."""
     from src.engine.service_prices import EAT_PRICE_GOLD
     hunger = 0.75 * HUNGER_LINE
-    broke = EatScorer().score(_hero(gold=0, hunger=hunger), _state((5.0, 0.0)))
+    state = _state((5.0, 0.0))
+    broke = EatScorer().score(_knows_inn(_hero(gold=0, hunger=hunger), state), state)
     assert broke.target_pos is None and broke.need_access is NeedAccess.NO_WAY_WITHIN_REACH
-    paying = EatScorer().score(_hero(gold=EAT_PRICE_GOLD, hunger=hunger), _state((5.0, 0.0)))
+    paying = EatScorer().score(_knows_inn(_hero(gold=EAT_PRICE_GOLD, hunger=hunger), state), state)
     assert paying.target_pos == (5.0, 0.0) and paying.utility > BLOCKER_CEILING and paying.need_access is NeedAccess.WAY_WITHIN_REACH
 
 
@@ -89,7 +104,7 @@ def _with_hostile(hero, at, hp=100):
         tick=500, seed=1, world_time=1000, entities={1: hero, 2: monster},
         buildings={20003: BuildingState(id=20003, kind="inn", position=(5.0, 0.0), functional=True)},
     )
-    return hero, state
+    return _knows_inn(hero, state), state   # the inn is 5 tiles away: [W]
 
 
 def _acting(state, task):
@@ -168,4 +183,5 @@ def test_a_wound_alone_with_no_hostile_in_view_is_not_a_threat_to_the_need():
     hunger = 0.75 * HUNGER_LINE
     hero = _hero(hunger=hunger)
     hero = replace(hero, combat=replace(hero.combat, hp=30, max_hp=100))
-    assert EatScorer().score(hero, _state((5.0, 0.0))).utility > BLOCKER_CEILING
+    state = _state((5.0, 0.0))
+    assert EatScorer().score(_knows_inn(hero, state), state).utility > BLOCKER_CEILING
