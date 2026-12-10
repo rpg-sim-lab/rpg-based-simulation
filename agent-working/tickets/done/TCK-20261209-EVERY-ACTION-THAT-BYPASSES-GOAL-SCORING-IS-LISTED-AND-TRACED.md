@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED
-phase: open
+phase: done
 date: 2026-12-09
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 Every action that bypasses goal scoring is listed and traced
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -56,14 +56,23 @@ See plan.md.
 ## Durable state, lifecycle and clocks
 None: the trace is write-only observability; no state, no RNG, no clock.
 
+## Problem
+Several tactical paths (flight guard, rest, reflexes) pick an action without goal scoring, and no record said which fired or what goal they preempted.
+
+## Approach
+A typed ReflexId/ReflexInput/PreemptedGoal (src/core/reflex_id.py) is passed at each bypass site; a write-only trace under flag OBS_REFLEX_TRACE (default off) records each firing. No state, RNG or clock. Docs, parity rows and mechanisms.yaml list every path.
+
+## Revert Path
+Revert the PR; the flag is off by default, so turning it off already removes all trace output.
+
 ## Implementation Notes
-Pending.
+Reflex sites in src/engine/tactical*.py take a gate parameter; writer extended in goal_choice_trace_writer.py. Pins scope_files 411 -> 413 and unbound_files 279 -> 276 (owner #1045 7574512073; rpg-planner decision). Ruff I001 fixed at a8128e608; code-health rc=0 (OK: 2 new, 2 worse vs baseline, report only).
 
 ## Test Summary
-Pending.
+Equality run v4 3/3 PASS: canonical state hash equal with trace on vs off (no behaviour change AC met). New tests: test_reflex_trace.py, test_reflex_trace_sites.py, test_reflex_trace_kernel.py.
 
 ## Files Changed
-Pending.
+25 files vs main: src/core/reflex_id.py, src/engine/tactical*.py, src/observability/cognition/{reflex_trace,goal_choice_trace_writer,decision_trace_writer}.py, config.py, docs (mechanics 04, contract, observability guide), parity yaml x2, mechanisms.yaml, 3 test files + 2 edited.
 
 ## Completion Summary
-Pending.
+Done: every bypass path listed and traced, no behaviour change. Reworking reflexes into goal scoring remains for the cognition milestone.
