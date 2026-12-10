@@ -23,6 +23,7 @@ the simulation being analyzed. See investigation.md's own Item 4 for the full re
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -62,11 +63,42 @@ def _event_type_to_bucket(weights: dict) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 
 
+@contextlib.contextmanager
+def _observability_mode_env(obs_mode: str):
+    """Set SIM_OBS_MODE for the duration of a run and put the process environment back after it.
+
+    The variable's previous state is restored in a `finally`: a value is written back as it was,
+    and an absent variable is deleted again (never left as "" or "None"). Without this the mode
+    stayed in os.environ for the rest of the process and every later child process inherited it
+    (TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN).
+    """
+    previous = os.environ.get("SIM_OBS_MODE")
+    os.environ["SIM_OBS_MODE"] = obs_mode
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("SIM_OBS_MODE", None)
+        else:
+            os.environ["SIM_OBS_MODE"] = previous
+
+
 def _run_for_analysis(
     world: str, seed: int, ticks: int, obs_mode: str, entity_count: int = 10
 ) -> tuple[str, dict, dict]:
     """Drive a short-lived Kernel run at the given observability mode; return
-    (run_dir, health, final_entities).
+    (run_dir, health, final_entities). SIM_OBS_MODE is set for the run only and restored after it.
+    """
+    with _observability_mode_env(obs_mode):
+        return _run_kernel_for_analysis(world, seed, ticks, entity_count)
+
+
+def _run_kernel_for_analysis(
+    world: str, seed: int, ticks: int, entity_count: int = 10
+) -> tuple[str, dict, dict]:
+    """The Kernel run itself; the observability mode comes from the environment `_run_for_analysis` set.
+
+    Returns (run_dir, health, final_entities).
 
     health = {"dropped_count": int, "pressure_mode_final": str, "survival_triggered": bool} --
     reported, not hard-failed on, per this module's own docstring.
@@ -76,8 +108,6 @@ def _run_for_analysis(
     mid-run (see TCK-20260808-LIFECYCLE-SCORE-MIDRUN-SPAWN-METADATA-GAP), which the pre-run
     world_state snapshot alone cannot see.
     """
-    os.environ["SIM_OBS_MODE"] = obs_mode
-
     from src.engine.kernel import Kernel
     from src.core.state import AuthoritativeState
     from src.platform.rng import DeterministicRNG

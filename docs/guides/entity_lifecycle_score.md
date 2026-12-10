@@ -22,7 +22,7 @@ you haven't). This guide is the practical "how do I actually use this" counterpa
 python3 tools/entity_lifecycle_score.py --world sandbox_world --seed 42 --ticks 800
 ```
 
-This drives a real, short-lived Kernel run at `SIM_OBS_MODE=NORMAL` (the config's own
+This drives a real, short-lived Kernel run at `SIM_OBS_MODE=NORMAL` (set for the run only and restored afterwards; the config's own
 `default_obs_mode` — see the technical doc for why `NORMAL`, not the real production default
 `LIGHT`, is required to see anything meaningful), scores it, prints a JSON report, and cleans up
 its own `data/runs/` scratch directory afterward — it never leaves run data behind.

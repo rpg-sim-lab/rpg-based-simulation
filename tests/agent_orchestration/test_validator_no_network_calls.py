@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_orchestration.errors import GeneratorWriteGuardError
-from agent_orchestration.generator import generate
-from agent_orchestration.loader import load_contract
+from tools.agent_orchestration.errors import GeneratorWriteGuardError
+from tools.agent_orchestration.generator import generate
+from tools.agent_orchestration.loader import load_contract
 from tools.agent_working_paths import AGENT_ORCHESTRATION  # noqa: E402
 
 _REPO_ROOT = Path(__file__).parent.parent.parent
