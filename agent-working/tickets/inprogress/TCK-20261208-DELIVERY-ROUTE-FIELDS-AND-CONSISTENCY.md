@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
-phase: open
+phase: inprogress
 date: 2026-12-08
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 Tickets declare their route, estimate and escape source, and the close checks the declared route against the computed one
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -104,7 +104,7 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
 - docs/ai/ticket-lifecycle.md
 
 ## Related Stored Artifacts
-None.
+agent-working/staging_artifacts/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY/ (plan stage).
 
 ## Related Code Areas
 - tools/ticket_field_values.py
