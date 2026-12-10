@@ -1,0 +1,166 @@
+"""M1 item 4 S2b-i (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES; owner #1045 7580116693 Q1(a), Q2): a subject finds a place that hires or buys only from its OWN known places, by the sign at the door;
+the purse and the pay are read on ARRIVAL, a refusal is remembered with its tick (``KnownPlace.refused_tick``) and not tried again until ``place_recheck_ticks`` have passed; SEEK_WORK no longer walks to the true town centre
+(it is closed for good and the outward SEARCH step looks for a place, with a typed purpose)."""
+from dataclasses import replace
+
+import pytest
+
+import src.core.registries  # noqa: F401  (seeds the item registry from content)
+from src.ai.goals.base import OpeningStepKind
+from src.ai.goals.opening_steps import SEEK_WORK_CLOSED, SEARCH_PURPOSE_EARN, SEARCH_PURPOSE_FOOD, opening_steps, work_in_reach
+from src.content.perception_settings import perception_settings
+from src.core.builder import V2EntityBuilder
+from src.core.cognition import KnownPlace, PlaceSign
+from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.engine import known_places as kp
+from src.engine.known_places import arrival_refusals, known_sale_place, known_work_place, remember_all, with_known_places, with_refusals
+from src.engine.need_pull import HUNGER_LINE
+from tests.unit.engine.test_known_places_writer import _body, _building, _state
+
+WINDOW = perception_settings().place_recheck_ticks
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _consumers():
+    from src.content.repository import CatalogRepository
+    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+
+    repo = CatalogRepository("data/content")
+    repo.load_all()
+    configure_behavior_consumers(repo)
+    yield
+    reset_behavior_consumers()
+
+
+def _sign(**kw):
+    return PlaceSign(**{"open": True, **kw})
+
+
+def _place(i, x, y, kind="inn", refused=None, **sign):
+    return KnownPlace(f"building:{i}", kind, (float(x), float(y)), 1, _sign(**sign), refused)
+
+
+def _human(*places, x=5.0, y=5.0, hunger=0.75 * HUNGER_LINE):
+    e = V2EntityBuilder(1).kind("human").location(x, y).build()
+    e = replace(e, biological=replace(e.biological, hunger=hunger))
+    return with_known_places(e, list(places), 8) if places else e
+
+
+# --- the finders read the sign of a KNOWN place, nothing else ---------------------------------------------------------------------
+
+def test_a_subject_picks_the_nearest_known_place_that_offers_a_shift_not_a_nearer_one_it_never_saw():
+    far = _place(7, 30, 30, work_offered=True)
+    near_unknown = _building(8, "inn", 6, 5, hires_for_pay=True)
+    body = _human(far)
+    state = _state([body], [near_unknown], tick=500)
+    assert known_work_place(state, body).place_id == "building:7"
+    assert known_work_place(state, _human()) is None   # it knows nothing, though a hiring inn stands beside it
+
+
+def test_a_place_that_does_not_show_work_or_buying_is_not_one():
+    body = _human(_place(7, 6, 5, work_offered=False), _place(8, 7, 5, kind="inn", serves=("EAT",)))
+    state = _state([body], tick=500)
+    assert known_work_place(state, body) is None and known_sale_place(state, body) is None
+    shop = _human(_place(9, 7, 5, kind="shop", serves=("SELL",)))
+    assert known_sale_place(_state([shop], tick=500), shop).place_id == "building:9"
+
+
+def test_the_finders_never_read_the_purse_the_pay_or_the_faction_at_decision_time(monkeypatch):
+    import src.engine.shop_sale as shop_sale
+    import src.engine.work_shift as work_shift
+
+    def boom(*a, **k):
+        raise AssertionError("a purse or pay was read at decision time")
+    monkeypatch.setattr(work_shift, "_can_pay_shift", boom)
+    monkeypatch.setattr(shop_sale, "plan_sale", boom)
+    body = _human(_place(7, 6, 5, work_offered=True), _place(9, 7, 5, kind="shop", serves=("SELL",)))
+    state = _state([body], [_building(7, "inn", 6, 5, hires_for_pay=True), _building(9, "shop", 7, 5)], tick=500)
+    assert known_work_place(state, body) is not None and known_sale_place(state, body) is not None
+    assert work_in_reach(body, state) is not None
+
+
+# --- the recheck window -----------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("age,chosen", [(WINDOW - 1, False), (WINDOW, True), (WINDOW + 1, True), (0, False)])
+def test_a_place_that_refused_is_not_chosen_again_until_the_recheck_window_has_passed(age, chosen):
+    refused_at = 500
+    body = _human(_place(7, 6, 5, work_offered=True, refused=None))
+    body = with_known_places(body, [_place(7, 6, 5, work_offered=True, refused=refused_at)], 8)
+    state = _state([body], tick=refused_at + age)
+    assert (known_work_place(state, body) is not None) is chosen
+
+
+def test_a_refusal_survives_a_re_sight_and_only_an_arrival_clears_it():
+    refused = _place(7, 6, 5, work_offered=True, refused=500)
+    spatial = _human(refused).cognition.memory.spatial
+    resight = remember_all(spatial, [_place(7, 6, 5, work_offered=True)], 8)   # perception rewrites the place with no refusal
+    assert resight.known_places["building:7"].refused_tick == 500
+    assert with_refusals(resight, {"building:7": None}).known_places["building:7"].refused_tick is None
+    assert with_refusals(resight, {"building:9": 600}) is resight   # a verdict for a place it does not know changes nothing
+
+
+# --- the door: purse and pay are read on ARRIVAL -----------------------------------------------------------------------------------
+
+def test_arriving_at_a_shop_with_nothing_to_sell_or_an_employer_that_cannot_pay_is_a_refusal_with_the_tick():
+    body = _body(1, "human", 5, 5)
+    poor_employer = _building(7, "inn", 6, 5, hires_for_pay=True)
+    shop = _building(9, "shop", 4, 5)
+    state = _state([body], [poor_employer, shop], tick=700)
+    assert arrival_refusals(state, body) == {"building:7": 700, "building:9": 700}
+
+
+def test_an_employer_with_a_purse_that_covers_the_wage_is_not_a_refusal_and_clears_an_old_one():
+    rich = replace(_building(7, "inn", 6, 5, hires_for_pay=True), inventory=replace(_building(7, "inn", 6, 5).inventory, gold=100))
+    body = _body(1, "human", 5, 5)
+    state = _state([body], [rich], tick=900)
+    assert arrival_refusals(state, body) == {"building:7": None}
+
+
+def test_a_building_that_is_neither_an_employer_nor_a_shop_gets_no_verdict():
+    body = _body(1, "human", 5, 5)
+    state = _state([body], [_building(7, "inn", 6, 5)], tick=700)
+    assert arrival_refusals(state, body) == {}
+
+
+def test_the_refusal_joins_the_canonical_dict_only_when_present():
+    assert "refused_tick" not in _place(7, 6, 5).to_canonical_dict()
+    assert _place(7, 6, 5, refused=500).to_canonical_dict()["refused_tick"] == 500
+
+
+# --- SEEK_WORK is closed for good; SEARCH is the outward search, with its purpose ----------------------------------------------------
+
+def _scene(entity, buildings=()):
+    regions = {"r": RegionState(id="r", name="r", bounds=(0, 0, 100, 100), kind="WILDERNESS")}
+    return AuthoritativeState(tick=500, seed=1, world_time=1000, entities={entity.id: entity}, regions=regions, buildings={b.id: b for b in buildings}, town_center=(20.0, 20.0))
+
+
+def _step(entity, state, kind):
+    return next(s for s in opening_steps(entity, state) if s.kind is kind)
+
+
+def test_seek_work_is_closed_with_its_reason_and_does_not_point_at_the_true_town_centre():
+    body = _human(x=52.0, y=52.0)
+    step = _step(body, _scene(body), OpeningStepKind.SEEK_WORK)
+    assert not step.available and step.reason == SEEK_WORK_CLOSED and step.target_pos is None
+
+
+def test_a_hungry_body_that_keeps_coin_and_knows_no_place_searches_for_work_and_a_creature_searches_for_food():
+    body = _human(x=52.0, y=52.0)
+    search = _step(body, _scene(body), OpeningStepKind.SEARCH)
+    assert search.available and search.purpose == SEARCH_PURPOSE_EARN and search.target_pos != (20.0, 20.0)
+    wolf = V2EntityBuilder(2).kind("wolf").location(52.0, 52.0).build()
+    wolf = replace(wolf, biological=replace(wolf.biological, hunger=0.75 * HUNGER_LINE))
+    wolf_search = _step(wolf, _scene(wolf), OpeningStepKind.SEARCH)
+    assert wolf_search.available and wolf_search.purpose == SEARCH_PURPOSE_FOOD
+
+
+def test_a_body_that_searched_and_then_perceives_an_employer_stops_searching_and_goes_to_it():
+    body = _human(x=52.0, y=52.0)
+    inn = BuildingState(id=7, kind="inn", position=(56.0, 52.0), functional=True, hires_for_pay=True)
+    state = _scene(body, [inn])
+    assert _step(body, state, OpeningStepKind.SEARCH).available                         # knows nothing: it searches
+    knowing = _human(_place(7, 56, 52, work_offered=True, serves=("EAT", "REST")), x=52.0, y=52.0)
+    state = _scene(knowing, [inn])
+    earn = _step(knowing, state, OpeningStepKind.EARN_THEN_BUY)
+    assert earn.available and earn.target_id == "7" and earn.target_pos == (56.0, 52.0)
+    assert not _step(knowing, state, OpeningStepKind.SEARCH).available                  # an earlier step is open

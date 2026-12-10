@@ -15,19 +15,18 @@ path, when the subject has room to carry what it gathers. EARN_THEN_BUY and ASK 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
 from src.content.perception_settings import perception_settings
+from src.core.cognition import KnownPlace
 from src.core.calendar import is_night
-from src.core.combat_constants import RETREAT_ARRIVAL_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import (
     AuthoritativeState,
-    BuildingState,
     EntityState,
 )
-from src.core.strategic import SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID
+from src.core.strategic import SEARCH_TARGET_ID
 from src.engine import work_shift
 from src.engine.appraisal import Relation, can_eat_item
 from src.engine.hostility import relation
@@ -40,26 +39,25 @@ from src.engine.known_places import (
     is_settlement,
     known_place_of,
     known_places_of,
+    known_sale_place,
+    known_work_place,
     search_probe,
 )
 from src.engine.perceived_neighbours import perceived_neighbours
 from src.engine.rpg_depth import LeashService
 from src.engine.search_cells import (
     area_tiers,
-    cell_is_swept_at_read,
     cell_of,
     is_swept,
     look_open,
     next_search_target,
 )
 from src.engine.serves import keeps_coin
-from src.engine.shop_sale import nearest_sale
 from src.engine.tactical_destinations import containing_region
 from src.engine.work_shift import (
     SHIFT_TICKS,
     meal_position_after,
-    nearest_work,
-    shift_startable,
+    shift_takeable,
 )
 
 
@@ -74,6 +72,7 @@ class OpeningStep:
     target_pos: Optional[Tuple[float, float]] = None
     ticks_at_target: float = 0.0  # ticks the subject spends at the target before it can meet the need (a shift of work)
     onward_pos: Optional[Tuple[float, float]] = None  # where it goes next to meet the need (the meal after the shift), if the step is not the last leg
+    purpose: str = ""  # SEARCH only (S2b-i, rpg-planner condition 1): WHY it opened, "food" or "earn" (a body that keeps coin looks for a place to hire or buy), so the trace and a reviewer can tell them apart
 
 
 def _has_room_for(entity: EntityState, item_id: str) -> bool:
@@ -99,6 +98,9 @@ def _forage_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
 SCAVENGE_RADIUS = 20.0
 TOO_DARK = "too dark: the body cannot see far enough to search"  # the typed close reason of SEARCH when the perception probe fails now (NeedAccess.TOO_DARK); it reopens when the probe passes
 NO_SEARCHABLE_FOOD = "no searchable food: no class of its diet is perceived at the search distance by day"  # the typed close reason of SEARCH for a body with no searchable class (NeedAccess.NO_SEARCHABLE_FOOD)
+SEARCH_PURPOSE_FOOD = "food"
+SEARCH_PURPOSE_EARN = "earn"
+SEEK_WORK_CLOSED = "closed for good (M1 item 4 S2b-i): a subject finds a hiring or buying place from its known places (earn_then_buy); one that knows none runs the SEARCH step"  # the one reason SEEK_WORK carries
 SEARCHED_OUT = "searched out: every cell of its area is swept"  # the typed close reason of SEARCH when the cell rule has nothing left (NeedAccess.NO_WAY_FOUND)
 HUNT_RADIUS = 10.0
 
@@ -140,36 +142,37 @@ def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     return OpeningStep(OpeningStepKind.HUNT, True, target_id=str(best.id), target_pos=best.navigation.position, target_entity_id=best.id)
 
 
-def shop_sale_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[Tuple[BuildingState, Any]]:
-    """The nearest (shop, sale) the subject can sell spare goods to inside its range, or None. One test for the pull and for the H6 record."""
-    found = nearest_sale(state, entity)
-    if found is not None and not LeashService.way_in_range(entity, tuple(found[0].position)):
+def shop_sale_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
+    """The nearest shop the subject KNOWS (its sign says it buys), not refused within the recheck window, inside its range, or None (M1 item 4 S2b-i, KNOW-05). Read from its own known places by the sign only: whether the shop's
+    purse covers a unit of what this subject can spare is read at the door (``arrival_refusals``). One test for the pull and for the H6 record."""
+    found = known_sale_place(state, entity)
+    if found is not None and not LeashService.way_in_range(entity, tuple(found.position)):
         return None
     return found
 
 
-def work_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[BuildingState]:
-    """The nearest building that can pay the subject a wage for a shift, inside its range, that the subject can finish a shift at before the
-    starvation line (``work_shift.shift_startable``), or None. One test for the pull, the V3 record and the arrival action."""
-    inn = nearest_work(state, entity)
-    if inn is not None and not (LeashService.way_in_range(entity, tuple(inn.position)) and shift_startable(state, entity, inn)):
+def work_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
+    """The nearest building the subject KNOWS offers a shift (its sign), not refused within the recheck window, inside its range, that the subject can finish a shift at before the starvation line (``work_shift.shift_takeable``:
+    the subject's own state and no present threat), or None (S2b-i). The purse and whether the faction serves it are read at the door (``arrival_refusals``, then ``work_shift.shift_startable`` at arrival). One test for the pull,
+    the V3 record and the arrival action."""
+    place = known_work_place(state, entity)
+    if place is not None and not (LeashService.way_in_range(entity, tuple(place.position)) and shift_takeable(entity, state, tuple(place.position))):
         return None
-    return inn
+    return place
 
 
 def _earn_then_buy_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     """SELL (EXCH-02): open when the subject can spare goods a functional shop would buy (its purse covers at least one unit); its target is
     the nearest such shop. The sale happens on arrival (the SELL action), the coin comes out of the shop's own purse, and with the price of a
     meal the subject's hunger goal then points at the inn. Paid work (a wage) is not a step yet."""
-    found = shop_sale_in_reach(entity, state)
-    if found is not None:
-        shop, _sale = found
-        return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=str(shop.id), target_pos=(shop.position[0], shop.position[1]))
+    shop = shop_sale_in_reach(entity, state)
+    if shop is not None:
+        return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=shop.place_id.split(":", 1)[1], target_pos=(shop.position[0], shop.position[1]))
     inn = work_in_reach(entity, state)
     if inn is None:
-        return OpeningStep(OpeningStepKind.EARN_THEN_BUY, False, "nothing to sell that a shop with coin in its purse would buy, and no shift it can finish before the starvation line")
+        return OpeningStep(OpeningStepKind.EARN_THEN_BUY, False, "it knows no shop that buys and no place that offers a shift it can finish before the starvation line (a place that refused it is not tried again until the recheck window ends)")
     meal = meal_position_after(state, inn.position, entity)  # the meal the wage is for: the shift is followed by the walk to it
-    return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=str(inn.id), target_pos=(inn.position[0], inn.position[1]),
+    return OpeningStep(OpeningStepKind.EARN_THEN_BUY, True, target_id=inn.place_id.split(":", 1)[1], target_pos=(inn.position[0], inn.position[1]),
                        ticks_at_target=float(SHIFT_TICKS), onward_pos=meal)
 
 
@@ -178,25 +181,11 @@ def _ask_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
 
 
 def _seek_work_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
-    """SEEK_WORK (decision 73, SURV-06): the LAST step. A subject that keeps coin, with every earlier step closed (so it can neither find food, nor sell, nor take a shift where it is), goes to the
-    town centre, where paid work or a buyer may be (`earn_then_buy` opens on arrival if there is one). The target is the town centre (what `TownScorer` points at); a known-building target waits for a
-    building-knowledge fact type, none of which exists in code. Closed for a kind that does not keep coin, for a subject already at the centre (the same 'arrived' line a reach-location objective uses,
-    `RETREAT_ARRIVAL_RADIUS`) and for a range-bound subject whose range does not hold the centre."""
-    if any(step.available for step in earlier):
-        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "an earlier step is open")
-    if not keeps_coin(entity):
-        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "its kind does not keep coin, so it has no paid work to seek")
-    centre = (float(state.town_center[0]), float(state.town_center[1]))
-    if not LeashService.way_in_range(entity, centre):
-        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "the town centre is outside its range")
-    px, py = entity.navigation.position
-    if abs(centre[0] - px) + abs(centre[1] - py) <= RETREAT_ARRIVAL_RADIUS:
-        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "already at the town centre: earn_then_buy is the step that can open here")
-    if cell_is_swept_at_read(entity.cognition.memory.spatial, centre, int(state.tick), perception_settings()):
-        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "already looked here: the cell holding the town centre is swept")   # owner #1045 7510347234 (FA): a look step stays closed while its cell is swept
-    if not look_open(state, entity, perception_settings(), centre):
-        return OpeningStep(OpeningStepKind.SEEK_WORK, False, "look near before far: the town centre is in a farther search tier whose nearer cells are not all swept (or is in no tier)")   # designer 7ed44ebc, owner #1045 7540188284
-    return OpeningStep(OpeningStepKind.SEEK_WORK, True, target_id=SEEK_WORK_TARGET_ID, target_pos=centre)
+    """SEEK_WORK (decision 73, SURV-06), CLOSED for good since M1 item 4 S2b-i (owner #1045 7580116693 Q1(a), rpg-planner's ruling): it used to send a coin-keeping body with every earlier step closed to the TRUE town centre, where paid work or
+    a buyer might be. A subject finds a hiring or buying place only from its own known places now (``EARN_THEN_BUY`` points at the known one), and one that knows none looks for one with the outward SEARCH step that follows (known settlements
+    first, near cells before far, then it gives up and carries on until it perceives a place). The step stays in the list, and the kind and ``SEEK_WORK_TARGET_ID`` stay, because other readers use them; it is a candidate for the cognition
+    dead-path verdict pass (a D-row)."""
+    return OpeningStep(OpeningStepKind.SEEK_WORK, False, SEEK_WORK_CLOSED)
 
 
 def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntityState, here: Tuple[float, float]) -> Optional[Tuple[float, float]]:
@@ -227,7 +216,7 @@ def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[
         return "it is lodged"
     if any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items):
         return "it carries food"
-    work = nearest_work(state, entity)
+    work = known_work_place(state, entity)
     if work is not None and LeashService.way_in_range(entity, tuple(work.position)) and work_shift.held_work_is_threatened(entity, state):
         return "a way to earn is known and only a present threat blocks it"
     strat = entity.strategic
@@ -250,7 +239,8 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     blocked = _search_blocker(entity, state)
     if blocked is not None:
         return OpeningStep(OpeningStepKind.SEARCH, False, blocked)
-    probe = search_probe(state, entity, perception_settings())
+    purpose = SEARCH_PURPOSE_EARN if keeps_coin(entity) else SEARCH_PURPOSE_FOOD   # S2b-i: a body that keeps coin looks for a place to hire or buy (a building); any other looks for the food of its diet
+    probe = search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if purpose == SEARCH_PURPOSE_EARN else None)
     if probe == PROBE_TOO_DARK:
         return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # searching needs sight: the body holds, other goals take the time, and SEARCH reopens when the probe passes
     if probe == PROBE_NONE_SEARCHABLE:
@@ -259,17 +249,17 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))
     if settlement is not None:
-        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=settlement)
+        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=settlement, purpose=purpose)
     home, leash = entity.navigation.home_position, float(entity.navigation.leash_radius or 0.0)
     if home is not None and leash > 0 and not LeashService.way_in_range(entity, (px, py)):
-        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])))
+        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])), purpose=purpose)
     found = next_search_target(state, entity, perception_settings())
     if found is None:
         return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
     target, searched_out = found
     if searched_out:
         return OpeningStep(OpeningStepKind.SEARCH, False, SEARCHED_OUT)
-    return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=target)
+    return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=target, purpose=purpose)
 
 
 def opening_steps(entity: EntityState, state: AuthoritativeState) -> List[OpeningStep]:

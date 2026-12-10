@@ -129,19 +129,6 @@ def shift_startable(state: Any, entity: Any, building: Any) -> bool:
     return offers_work(building) and _can_pay_shift(state, building) and serves(state, entity, building) and shift_takeable(entity, state, building.position)
 
 
-def nearest_work(state: Any, entity: Any) -> Optional[Any]:
-    """The nearest functional building that offers `entity` a shift (it serves it, owner decision 43) and can pay one wage, or None. Ties keep the lower id."""
-    px, py = entity.navigation.position
-    best, best_key = None, None
-    for building in state.buildings.values():
-        if not offers_work(building) or not _can_pay_shift(state, building) or not serves(state, entity, building):
-            continue
-        key = (abs(building.position[0] - px) + abs(building.position[1] - py), building.id)
-        if best_key is None or key < best_key:
-            best, best_key = building, key
-    return best
-
-
 def shift_done(update: Optional[EntityUpdate]) -> bool:
     """True when `update` ends a shift (completed, or no inn in reach): the held WORK task then ends."""
     return update is not None and update.interaction is not None and update.interaction.reset
