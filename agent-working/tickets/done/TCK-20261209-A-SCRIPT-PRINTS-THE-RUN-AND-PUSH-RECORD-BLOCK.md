@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
-phase: inprogress
+phase: done
 date: 2026-12-09
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 A read-only script prints the verified head, tree and script facts as a ready-to-paste S9/S10/S7 record block
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -82,7 +82,7 @@ Route: R1 (small, tools only, no gate change).
 - docs/guides/delivery_process.md ("PR Lifecycle", "CI Failure Triage")
 
 ## Related Stored Artifacts
-agent-working/staging_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/ (plan stage).
+agent-working/stored_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/.
 
 ## Related Code Areas
 - tools/delivery/pr_status.py (`default_run_command`, `_git`, `ls-remote` at l.273: reuse, don't copy)
@@ -108,6 +108,7 @@ One read-only script runs the same git and sha256 checks the seats type by hand,
 Delete the module and its test; nothing else depends on it.
 
 ## Implementation Notes
+- Docs search at the close head (`docs_search.py --start-sha 771d0c525`, rc 0, `/mnt/data2/tmp-u24/verify_record/close_1_docs_search.out`): changed files `tools/delivery/verify_record.py` and `tests/tools/test_delivery_verify_record.py`; `required` none, `candidate` none, `excluded` none; one comment hit, in the new module's own docstring. No doc was edited. The usage paragraph for `docs/guides/delivery_process.md` stays a separate owner ask (Scope 5). Mechanism advisory: 0 drift findings. done_checker advisory: the stored test_plan.md has no `## Proof Plan` section; reported, not failed.
 - Rulings on the plan (agent-working-planner-u24): `_git` and `_gh_json` are imported from `pr_status` as they are, with a one-line comment (no pr_status change); the tree objects `merge-tree --write-tree` adds to `.git/objects` are accepted and disclosed in `--help` and the block header, and AC3 tests porcelain, refs and file hashes; a missing `gh` prints `NOT CHECKED: gh not found` and does not count toward exit 1, while a `gh` call that runs and fails does; no `--no-gh` flag.
 
 ## Test Summary
