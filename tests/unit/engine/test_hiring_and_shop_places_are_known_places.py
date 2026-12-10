@@ -180,3 +180,15 @@ def test_an_earn_search_adds_buildings_to_the_probe_so_the_night_rule_is_never_l
             assert with_buildings == kp.PROBE_TOO_DARK
         if food_only == kp.PROBE_OK:
             assert with_buildings in (kp.PROBE_OK, kp.PROBE_TOO_DARK)
+
+
+def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():
+    """The ``refused_tick`` checkpoint row reads the known places through ``known_places_of``, one pass per place class, so no class is dropped from the checkpoint (a building, a node and a carcass here)."""
+    from src.core.cognition import CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, PLACE_ID_PREFIX
+    from src.engine.checkpoint_fields import FIELD_RULES
+    row = next(r for r in FIELD_RULES if r.name == "refused_tick")
+    places = [_place(7, 6, 5, work_offered=True), KnownPlace("node:3", "berry_thicket", (1.0, 1.0), 1, _sign()), KnownPlace("carcass:9", "wolf", (2.0, 2.0), 1, _sign())]
+    body = _human(*places)
+    reached = {label.split(" ", 2)[2] for label, _owner in row.records(_state([body], tick=500))}
+    assert reached == {"building:7", "node:3", "carcass:9"}
+    assert {CLASS_BUILDING, CLASS_NODE, CLASS_CARCASS} == set(PLACE_ID_PREFIX), "a new place class must be reached by the checkpoint row too"
