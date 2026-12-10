@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT
-phase: inprogress
+phase: done
 date: 2026-12-10
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The two known-place readers take a typed subject, say only their contract, and the place-id prefix contract is tested
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -91,7 +91,18 @@ Revert the commit; no data or digest is involved.
 - Prefix contract: tests/unit/engine/test_place_id_prefix_contract.py (5 tests). The sight map `_SIGHT_CLASS` in the writer is a second spelling of the convention (prefix words without the colon); it is not under test here.
 
 ## Test Summary
+Written at close 2026-12-10 (labels: executed = run on the host under the cited S9; inspected = read only).
+- Kit r1_kit_v1.sh sha 55f8346bb087621de2d2cdfe49b18e40c6f95a94d709bd103abf9fe71c0ac6a0, S9 #1045 7575476399, head 6710fa071855fda8f76c8f67f3e215a623595841, one fresh git archive, mypy 2.4.1, pytest 9.2.0 (executed). Log r1_run_v1.log sha 759e13a7aaad.
+- New file tests/unit/engine/test_place_id_prefix_contract.py: 5 passed on the unmutated head (new_head.out 6649072c0257).
+- Four mutant cells in the archive, each matching its expected table: M1 building id loses its prefix: writer test red only (mut_M1.out 39fc2a5ce591); M2 carcass entry dropped from PLACE_ID_PREFIX: writer, map and roundtrip red (ceca3ead9ebf); M3 "node:" to "nodes:": writer, roundtrip and order red, map and protocol green (528caaed0f11); M4 sort key place_id only: order red only (eaf3ede06b82). The protocol test stayed green in all four.
+- tests/unit/engine whole: 1946 passed, 3 skipped (4f2c793e38ef). The grep list of 59 files naming the readers, known_places or cognition (72 files, 13 inside tests/unit/engine, list sha bab5836db433): 485 passed, 1 xfailed (8e4dc58d87f9). tests/architecture: 273 passed (a0d6a0812902).
+- mypy_gate, fresh cache: 0 new errors, baseline 1332 (mypy_summary.md c27617ea25c6). Import contracts with lint-imports 2.17: 17 kept, 0 broken (08fab10e4c27).
+- No failing id; no existing assert changed; no proof digest moved (the digest tests in tests/unit/engine and tests/architecture passed unchanged).
+- Not run: the full tests tree (the S10 / CI lane's). done_checker and the mechanism advisory at close: see the Completion Summary.
 
 ## Files Changed
+Against origin/main ce585dda0: src/core/cognition.py (+14/-8: the HasCognition Protocol and the two reader signatures and docstrings), tests/unit/engine/test_place_id_prefix_contract.py (new, 5 tests), this ticket, its three staging artifacts (now in stored_artifacts), docs/REGISTRY.yaml, and the agent-monitoring shards. No other src file; no registry, config or data file.
 
 ## Completion Summary
+The two known-place readers (known_place, known_places_of in src/core/cognition.py) take a HasCognition Protocol instead of Any, their docstrings state the contract only (the sort sentence included), and the place-id prefix convention is tested: every id the writer produces carries its class prefix, the map has one entry per class, each class's places come back for that class only, and node:9 sorts before node:10; four mutants each turn the named test red. No behaviour change and no digest moved. Landed head: see the PR. The 25 remaining subject: Any signatures in src/engine/known_places.py are listed in Implementation Notes as a possible follow-up.
+Close checks (2026-12-10): done_checker_static --ticket-id: RESULT PASS (migration, ticket, working_log row and registry entry PASS; the test_plan Proof Plan advisory was answered by adding a Proof Plan section to the stored test_plan). Mechanism advisory (report-only): it names declared_cognition_schema, role_fit_preference, committed_intentions and known_places, because src/core/cognition.py changed. The change is a Protocol, two signatures and docstrings with no behaviour change, so I judged no entry needs an edit; the known_places entry (rpg-planner's file) could mention the typed readers if wanted.
