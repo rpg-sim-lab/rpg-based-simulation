@@ -27,6 +27,10 @@ def _scene(hunger, hp=10, merchant_at=(41.0, 31.0), hunter_at=(41.0, 30.0)):
                 combat=replace(m.combat, hp=hp, max_hp=85), biological=replace(m.biological, hunger=hunger, sleep_debt=0.0),
                 inventory=replace(m.inventory, gold=0, items=[]))
     h = replace(h, navigation=replace(h.navigation, position=hunter_at))
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the merchant finds the inn it stands beside from its KNOWN places, so it knows inn 20003 (S1's record constructor, the S2a known-inn device). Nothing else about the scene or any assertion changes.
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    m = with_known_places(m, [_building_place(state.buildings[20003], int(state.tick), perception_settings())], 8)
     object.__setattr__(state, "entities", {MERCHANT: m, HUNTER: h})
     return state, m
 

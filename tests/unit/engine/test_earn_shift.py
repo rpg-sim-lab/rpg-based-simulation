@@ -69,6 +69,14 @@ def _knows_inns(entity, state, hand=False):
     return with_known_places(entity, places, 8)
 
 
+# 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the earn step finds the workplace the body KNOWS (by its sign, the purse is read at the door), so a scene's body is given the workplaces it was staged beside, with S1's own record constructor ([H] hand, as
+# `_knows_inns`). Nothing else about a scene or any assertion changes.
+def _knows_work(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    return with_known_places(entity, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind != "inn"], 8)
+
+
 def _hp(entity, hp, max_hp=100):
     return replace(entity, combat=replace(entity.combat, hp=hp, max_hp=max_hp))
 
@@ -130,12 +138,14 @@ def test_a_far_meal_costs_more_health_than_a_near_one():
 
 def test_a_shift_that_cannot_finish_is_not_an_open_step_not_a_way_and_not_in_reach():
     late = _hp(_worker(hunger=99.0), 2)  # past the line with too little health to last to the meal
+    late = _knows_work(late, _state(late, _hall()))
     state = _state(late, _hall())
     assert work_in_reach(late, state) is None
     assert WayKind.WORK_SHIFT not in ways_in_reach(late, state)
     step = next(s for s in opening_steps(late, state) if s.kind is OpeningStepKind.EARN_THEN_BUY)
     assert not step.available
     early = _worker(hunger=40.0)
+    early = _knows_work(early, _state(early, _hall()))
     assert work_in_reach(early, _state(early, _hall())) is not None
     assert WayKind.WORK_SHIFT in ways_in_reach(early, _state(early, _hall()))
 
@@ -144,7 +154,8 @@ def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", PaymentLaw.ATOMIC)
     ent = _worker(hunger=60.0, pos=(10.0, 10.0))
     state = _state(ent, _hall((20.0, 10.0)), _inn((30.0, 10.0)))
-    ent = _knows_inns(ent, state, hand=True)   # the inn is 20 tiles away: [H]
+    ent = _knows_work(_knows_inns(ent, state, hand=True), state)   # the inn is 20 tiles away: [H]; the hall is the workplace
+    state = _state(ent, _hall((20.0, 10.0)), _inn((30.0, 10.0)))
     score = EatScorer().score(ent, state)
     assert score.opening_step is OpeningStepKind.EARN_THEN_BUY and score.target_id == "10"
     rate = need_rates(ent)[0]
