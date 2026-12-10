@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH
-phase: inprogress
+phase: done
 date: 2026-12-07
 tags: [delivery, testing]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, testing]
 pr_render's T7 test fails when pytest's tmp path is long
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
