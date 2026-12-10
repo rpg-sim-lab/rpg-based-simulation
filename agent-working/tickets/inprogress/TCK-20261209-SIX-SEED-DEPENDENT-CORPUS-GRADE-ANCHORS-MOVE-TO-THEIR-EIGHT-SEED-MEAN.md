@@ -38,10 +38,10 @@ Rows (the AC2 mean is a starting point only; the values that land are re-measure
 |---|---|---|---|---|
 | frontier_living_world_seed42_200t | SOCIAL | S 57.3150 | 74.37 (4.11) | mean, today's tolerance |
 | frontier_marches_seed42_200t | NARRATIVE | S 3.1538 | 3.6925 (0.157) | mean, today's tolerance |
-| frontier_living_world_seed123_200t | COMBAT | B 0.2308 | 0.2696 (0.015) | mean, today's tolerance |
+| frontier_living_world_seed123_200t | COMBAT | B 0.3333 (S2a re-anchor; was B 0.2308) | 0.2696 (0.015) | mean, today's tolerance |
 | frontier_extended_seed42_200t | NARRATIVE | S 2.2778 | 1.8775 (0.091) | mean, today's tolerance |
 | urban_political_seed42_1000t | SOCIAL | S 51.887 | 43.10 (2.02) | mean, today's tolerance |
-| urban_political_seed123_1000t | SOCIAL | S 53.80 | 36.10 (6.65) | grade-only (S band), no score check |
+| urban_political_seed123_1000t | SOCIAL | S 30.953 (S2a re-anchor; was S 53.80) | 36.10 (6.65) | grade-only (S band), no score check |
 
 ## Scope
 1. **Re-measure on the landing head** (condition 1, rpg-planner). Run the 8 seed offsets for the 6 keys on the main head this change lands on, using the AC2 kit (evidence/single-trial-spread-kit, 23ead9a60), under its own S9 and rpg's host GO. About 6 min of host time. The other way to meet the condition is to show, by the diff, that no commit since db574c48b reaches these rows; "reaches" means any change under src/, data/ or config/ that the runs read. If either way is skipped, a shifted mean becomes the new anchor without anyone seeing it.
@@ -108,8 +108,9 @@ Plan review OK (testing-planner, 12-09). Findings that change the Scope text as 
 - **Kit option A:** `--keys` on evidence/single-trial-spread-kit (db79bdf67): the controls and runs limited to named keys; the positive control always runs on FLW s42.
 - **Re-anchor tool:** `simq_reanchor.py` cannot take a supplied value (it needs two identical reps of one key). A new spread mode sets named (key, pillar) anchors to the 8-offset mean, with the grade read off the mean under the hub's thresholds, every other pillar byte-identical, and a provenance table. Rows whose grade changes (for example FE s42 NARRATIVE S to A) are listed for rpg-planner's AC6 review.
 - **Two more fixture readers than Scope 4 lists:** tests/tools/test_corpus_registry.py and tests/integration/test_world_profile_feature_flag_guardrail.py (both fast). Slow: the 6 corpus tests, test_grade_regression (1 slow plus engine-running fast tests), test_throttled_kernel_smoke (1 slow).
-- **Urban s123 1000t** guards SOCIAL and ECONOMY: only SOCIAL is grade-only; ECONOMY keeps its score check and its known entry (rpg-planner's).
+- **Urban s123 1000t** guards SOCIAL and ECONOMY: only SOCIAL is grade-only; ECONOMY keeps its score check. Its known entry (rpg-planner's) was removed by S2a's landing (U7, #1045 7551489695 / 7554399831), so a red there is now triaged to a ticket.
 - Re-measure timing: held until S2a is on main (planner decision), so it is not repeated.
+- S2a landed first (main cbe8613c4, #1087), merged into this branch: S2a re-anchored two of our rows (FLW s123 COMBAT 0.2308 to 0.3333; urban s123 1000t SOCIAL 53.8 to 30.953; the other four untouched), and removed the known entries for urban s123 social_economy, urban s42 200t social and FLW s123 combat_narrative. The re-measure therefore runs on the merged head, and the AC2 8-seed means in the table above (measured before S2a) are replaced by it; the FLW s42 SOCIAL entry is still present. Per the S2a ordering line this change re-anchors against S2a.
 
 ## Test Summary
 
