@@ -88,6 +88,8 @@ Revert the fixture or code fix. The tests go back to order-dependent.
 ## Implementation Notes
 2026-12-09 (testing-planner): priority raised from P2 to P1. This is point 4 of the owner's test-trust direction (#1045 7539452891): a golden test that is red only because of run order teaches agents to ignore reds. It is the next testing dispatch after the selector PR and the AC5 re-anchor, and it shares one investigation slot with TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.
 
+2026-12-10 (testing-planner, relaying agent-working-planner-u24): patch B (tests/agent_orchestration imports; sha256 8dc9529ebf183ae4de081b7e90bb41310b0da6bd64ebaf6949b656ba716175f1) is approved as written, option (1). Amended acceptance, verbatim: "no sys.path insert of tools/ in tests/agent_orchestration; the tools/agent-monitoring insert in test_bootstrap_vocabulary_equality.py stays". Proof under its own S9: each of the 5 files alone, then the directory (59 passed); result lines go to agent-working-planner-u24. Approvals recorded at #1045 7580519255 (agent-working-planner-u24 OK on 8dc9529e with this amended acceptance; rpg-planner OK on 3e08cd48). Patch A (tools/entity_lifecycle_score.py, child ticket TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS, sha256 3e08cd485592b2dc3b13fd942c01ae7c4f7c5461b2f62c67b3295e0b2528444b) waits for rpg-planner. One commit per patch, and one proof script covering both.
+
 ## Test Summary
 
 ## Files Changed

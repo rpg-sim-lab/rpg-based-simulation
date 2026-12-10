@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS
-phase: open
+phase: inprogress
 date: 2026-12-10
 tags: [determinism, observability]
 ---
@@ -15,7 +15,7 @@ tags: [determinism, observability]
 The lifecycle-score run helper restores the observability mode it sets, so a test that drives it no longer turns later tests' child processes from LIGHT to NORMAL
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -42,7 +42,7 @@ Child of TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TES
 - Fixing other env writers found by the grep (each gets its own ticket if real).
 
 ## Acceptance Criteria
-- [ ] AC1: rpg-planner approves the diff before any edit; the approval id is cited here.
+- [x] AC1: rpg-planner approves the diff before any edit; the approval id is cited here. (Met 2026-12-10: rpg-planner OK on patch sha256 3e08cd485592b2dc3b13fd942c01ae7c4f7c5461b2f62c67b3295e0b2528444b, #1045 7580519255, relayed by testing-planner.)
 - [ ] AC2: the unit tests in Scope 2 exist and pass, and each fails on the unfixed code (mutant read or executed, labelled).
 - [ ] AC3: the stage 1 pairs p3 and p4 (test_simq_long_run_observation.py, then the unit-corpus test or the kernel[lifecycle_full_coverage_world] test), red on caea7c340, run green on the fixed head under their own S9.
 - [ ] AC4: the grep list from Scope 3 is recorded, report-only.
@@ -81,6 +81,13 @@ Save, set and restore the variable around the run inside the helper, with unit t
 Revert the one helper change and its tests. The order dependence comes back, and nothing else changes.
 
 ## Implementation Notes
+2026-12-10 (testing-implementer): the fix is commit 96a4ee6ef on branch testing-order-dependence-bisect: a context manager `_observability_mode_env` in tools/entity_lifecycle_score.py saves SIM_OBS_MODE (absent counts too), sets it, and restores it in a `finally` (an absent variable is deleted again, never left as "" or "None"). `_run_for_analysis` keeps its name and signature and wraps `_run_kernel_for_analysis` (the old body, minus the one env write). Four unit tests in tests/tools/test_entity_lifecycle_score.py: absent before and after, a previous value put back, the run sees obs_mode during the call (the inner step is patched and reads the env), and the value is restored when the inner step raises. Mutant (inspected, not executed): on the unfixed code the new tests error with AttributeError because `_run_kernel_for_analysis` does not exist; a variant that keeps the helper but drops the restore fails the absent, set and raise tests on their os.environ asserts and passes the "sees obs_mode" test.
+
+Scope 3, the grep list (report-only; `grep -rn "os.environ\[[^]]*\] *=" --include=*.py tools src`; the saved list has sha256 95b906d693fcf7d45569236c1801f0368fec83731e295f8212fa2a24d53cb752):
+- tools/entity_lifecycle_score.py:76 and :83: the fixed helper itself.
+- tools/perf/turbo_run.py:50-52 (LOKI_URL, DISABLE_KAFKA, REDIS_URL) and tools/perf/live_map_ws_payload_measure.py:192 (RPG_API_KEY_HASHES): perf tools, owned by perf-planner; perf-planner is to be told when it is back (testing-planner asked the lead to relay it); the grep does not show them to be run helpers called from tests (not checked further).
+- src/: none.
+- Other forms: os.environ.setdefault at tools/knowledge_search.py:38-39 and tools/search_mcp.py:24-25 (HF_HUB_OFFLINE, TRANSFORMERS_OFFLINE). rpg-planner's note: these are module-level process config, not the same pattern. No os.environ.update or os.putenv in tools/ or src/.
 
 ## Test Summary
 
