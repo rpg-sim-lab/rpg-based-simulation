@@ -204,7 +204,9 @@ def start_goal_choice_trace(run_dir: Optional[str]) -> Optional[GoalChoiceTraceW
     Always sets the run-scoped slot: to a new writer when the ``OBS_GOAL_CHOICE_TRACE`` flag is on and the run has a directory, otherwise to
     None, so a writer a Kernel that was never shut down left behind is not reused. Lives next to the decision trace writer because the Kernel
     already imports its trace sinks from this module, and only when observability is on."""
-    writer = GoalChoiceTraceWriter(run_dir=run_dir) if run_dir and ObservabilityConfig.is_goal_choice_trace_enabled() else None
+    goal_on = ObservabilityConfig.is_goal_choice_trace_enabled()
+    reflex_on = ObservabilityConfig.is_reflex_trace_enabled()  # a second record type with its own flag (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED)
+    writer = GoalChoiceTraceWriter(run_dir=run_dir, goal_enabled=goal_on, reflex_enabled=reflex_on) if run_dir and (goal_on or reflex_on) else None
     set_active_goal_choice_writer(writer)
     return writer
 

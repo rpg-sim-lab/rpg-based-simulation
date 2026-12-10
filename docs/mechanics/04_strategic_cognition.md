@@ -459,6 +459,16 @@ future imitation-driven behavior.
   behavior — this ticket does not build any actual behavior-copying/imitation-learning mechanism on
   top of it.
 
+### Reflex paths (limits) (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED)
+
+Not every action comes from the goal competition above. `TacticalDecisionSystem.evaluate_entity_intent` (`src/engine/tactical.py`) runs a **fixed order of rules before the goal path**, and the first that fires sets the action: the legality guard; collapse at sleep debt 98; goal hysteresis (the held target inside the project lock); panic flight; the leash return; the safety-pressure retreat; avoiding what can eat the subject (flee a threatening kind, keep distance from a wary one); rest or eat in place; the need-first objective step; then, with no hostile in view, the objective step, the contract guard and regrouping; then, with a target, the stalemate break, notice-and-decide, cover and low-HP retreat, bracketing, guarding an ally, intercept, the chokepoint hold, kiting, and last the attack, skill, held swing or pursuit. A flight that would turn its back on a felt lethal blow is replaced by the answer to that attacker (divergence 2.202).
+
+Limits, stated so no reader mistakes this for scored behaviour:
+*   **The order and the constants are code**, not data: the flee panic line (0.4), the cautious safety pressure (0.75), the rest line (sleep debt 20), the carried-meal line (hunger 40), the collapse line (98), the retreat step (10) and the rest (inventory section H). Two engagement windows (closing 10, hold 21) are in `data/content/strategy/engagement_settings.yaml`.
+*   **They are the same for every kind** unless a property gates them (a kind that cannot eat, a role, a personality's bravery); no rule asks which goal the subject would have chosen. What a reflex displaced is only traceable as `preempted_goal` (the current project), not as a competition result.
+*   **The rework is the cognition milestone's** (owner direction 2026-12-09: every action comes from the brain). Nothing here is a verdict that a reflex is wrong.
+*   **Every firing is traced** under `OBS_REFLEX_TRACE` (off by default) as a typed `ReflexId` with the values its gate used: `docs/observability/goal_choice_trace_contract.md`, "Reflex records". File order is not guaranteed under a worker pool; join by `(tick, entity_id, reflex)`. The full inventory (one row per path, plus the other writers that bypass scoring) is `agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/reflex_paths_inventory.md`.
+
 ---
 
 ## 5. Perception & Salience
