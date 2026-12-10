@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
-phase: inprogress
+phase: done
 date: 2026-12-09
 tags: [testing, corpus, calibration]
 ---
@@ -15,7 +15,7 @@ tags: [testing, corpus, calibration]
 Six corpus grade anchors whose verdict depends on the seed alone move to their 8-seed mean; urban s123 1000t SOCIAL becomes a grade-only check
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -61,9 +61,9 @@ Rows (the AC2 mean is a starting point only; the values that land are re-measure
 - [x] AC1: the 8-seed means are re-measured on the landing head under an S9 (ids recorded), or a diff proof shows that no commit since db574c48b reaches the 6 rows.
 - [x] AC2: the 5 mean rows carry the re-measured mean in grade_anchors.json, with the per-row ≥3 sd check recorded. Any row that fails the check is sent back to the owner and not landed.
 - [x] AC3: urban s123 1000t SOCIAL and ECONOMY assert the grade band only (owner #1045 7575053885, that row only), and the docstring names both blind spots.
-- [ ] AC4: every fixture reader listed in Scope 4, plus test_corpus_diversity.py, passes at `-n 1` on the landing head (the slow ones in a host gap), with outputs read.
+- [x] AC4: every fixture reader listed in Scope 4, plus test_corpus_diversity.py, passes at `-n 1` on the landing head (the slow ones in a host gap), with outputs read. (Met 2026-12-10 at fe4d7b947: file readers 313 passed + `generate_corpus_registry --check` rc 0; simulation_quality readers 55 passed, 82 skipped; the 6 corpus tests slow, 6 passed; S9 #1045 7577378784, result #1045 7577482107.)
 - [x] AC5: the FLW s42 SOCIAL known-red entry is retired, or this ticket says why not. Other entries change only with their owners' OK.
-- [ ] AC6: rpg-planner has reviewed the landed values before the S10.
+- [x] AC6: rpg-planner has reviewed the landed values before the S10. (Met 2026-12-10: review OK, no blockers, #1045 7577506486; packet #1045 7577488028.)
 
 ## Related Tickets
 - TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES (parent; AC2 table and AC3 answer)
@@ -94,7 +94,7 @@ Rows (the AC2 mean is a starting point only; the values that land are re-measure
 The FLW s42 known-red entry expires on 2026-12-31. This ticket retires it, or the parent's AC5 asks for a re-date.
 
 ## Problem
-Six corpus grade checks pass or fail depending only on the runtime seed, so their reds and greens carry little signal.
+Six corpus grade checks pass or fail depending only on the runtime seed, so their reds and greens carry little signal. The checks read one anchor from tests/simulation_quality/fixtures/grade_anchors.json (for example tests/unit/worldassembly/test_corpus_diversity.py:1616, FLW s42 SOCIAL) and compare one run to it.
 
 ## Approach
 Re-measure the 8-seed mean on the landing head, move the 5 anchors to it under today's tolerance, make the widest row grade-only with its blind spot named, run every fixture reader, and retire the FLW s42 entry.
@@ -140,7 +140,19 @@ AC6 note on FE s42 NARRATIVE (sd 0.0, 8 identical values): checked by testing-pl
 FLW s42 SOCIAL known-red entry (testing-planner's, expiring 12-31): retired in this change, whole entry, no tombstone; its post-change pass is checked at AC4. Other entries unchanged.
 
 ## Test Summary
+- Tooling tests (S9 #1045 7540385898 + amends 7540395447, 7541791165, 7573639591 for the kit rerun): simq_reanchor/pillar_compare/audit_gaps 87 passed; tests/unit/tools (not slow) 1536 passed; kit tests 38 passed (kit 4469e8a7e, after fixing one test of mine that seeded a row without run_id).
+- Re-measure at six-seed head 874be2f86 (S9 #1045 7573639591): half A (4 200t keys + positive control) and half B (2 1000t keys), 48 cells, all exit 0, positive control OK; plus tools pytest 158 passed and corpus non-slow 65 passed.
+- Re-anchor run (S9 #1045 7575053885): 0 grade changes on the 5 mean rows, every tolerance covers 3 sd.
+- AC4 readers at fe4d7b947 (S9 #1045 7577378784): 313 passed; 55 passed and 82 skipped (skip reasons not read, no `-rs`); 6 corpus tests 6 passed in 171 s. The first AC4 attempt (script f4efda5a) ran nothing: an unbound `$3` in my script, voided, kept as run_readers.v1.sh.
+- Outputs: /mnt/data2/rpg-measure/six-seed-anchor-means/ (outside the repo); provenance TSVs are in this ticket's staging dir.
 
 ## Files Changed
+- tests/simulation_quality/fixtures/grade_anchors.json (5 scores to their 8-offset means)
+- tests/unit/worldassembly/test_corpus_diversity.py (URBAN_POLITICAL_SEED123_1000T_GRADE_ONLY_PILLARS = {SOCIAL, ECONOMY}, blind-spot docstring, anchor notes on the 5 mean tests)
+- tools/test_architecture/simq_reanchor.py, tests/unit/tools/test_simq_reanchor.py (spread mode and tests)
+- tools/test_architecture/slow_known_reds.yaml (FLW s42 SOCIAL entry retired)
+- this ticket, its staging artifacts (stored on close), docs/REGISTRY.yaml, monitoring shards
+- evidence branch evidence/single-trial-spread-kit at 4469e8a7e (`--keys`, kit tests; not in this PR)
 
 ## Completion Summary
+The five corpus grade anchors whose verdict depended on the runtime seed alone now hold their 8-offset mean on main cbe8613c4 (S2a merged first): FLW s42 SOCIAL 72.03, marches s42 NARRATIVE 3.515, FLW s123 COMBAT 0.3473, FE s42 NARRATIVE 2.367, UP s42 1000t SOCIAL 48.99. No grade moved and every tolerance covers 3 sd. UP s123 1000t SOCIAL and ECONOMY became grade-only on that row only (owner #1045 7575053885), with the test's docstring naming what that cannot see. The FLW s42 SOCIAL known-red entry is retired and its test passes (6/6 corpus tests, AC4). Known limits: FE s42 NARRATIVE is seed-insensitive after S2a (sd 0, 8 distinct trajectories, #1045 7574073481); 82 simulation_quality tests were skipped in the reader run and their reasons were not read.

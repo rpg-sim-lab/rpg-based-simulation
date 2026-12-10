@@ -49,3 +49,6 @@ rpg-planner's rule: whichever of this and S2a lands second re-anchors against th
 
 ## Order of work
 1. Plan review. 2. Tooling commit (spread mode, tests, one S10 for tooling is not needed: PR carries it). 3. Kit `--keys` commit and S9 (if A). 4. Re-measure (host). 5. Re-anchor, test edits, entry retirement. 6. Readers (host gaps). 7. rpg-planner review of values (AC6), close, S10, PR.
+
+## What landed (written at close, 2026-12-10)
+As planned, with three changes: S2a landed first (main cbe8613c4), so the re-measure ran on the merged head 874be2f86 and replaced the AC2 means; the re-measure ran as two host jobs (200t keys, then 1000t keys) with the S12 between them to stay above lane A's 5G disk floor; and the owner ruled urban s123 1000t ECONOMY grade-only too, on that row only (#1045 7575053885). The FLW s42 SOCIAL known-red entry was retired. Results and tables: the ticket's "Result (written at close)" section and the two TSVs here.

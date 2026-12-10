@@ -61,7 +61,7 @@ Ruling for the escorts rows: rpg-planner, #1045 7453327418. testing-planner shap
 - [x] AC2: a spread table for the 11 rows: every pillar, K perturbations, min/max/mean against the anchor and the current tolerance, under a sealed run with S9 ids. (Met 2026-12-09: K=8 seed offsets, S9 7525155287; see Implementation Notes.)
 - [x] AC3: the per-row proposal and its CI cost, sent to the owner through lead-planner-u24; the answer's comment id is recorded here. (Met 2026-12-09: ask #1045 7539047563, owner answer 7539158794, "Re-anchor to 8-seed mean (Recommended)".)
 - [x] AC4: the FLW s42 entry is on main under this ticket (escorts PR), or this ticket records why it is not. (Met: #1076 merged bc84b796b; owner #1045 7457466703.)
-- [ ] AC5: before 2026-12-31, either the owner-approved test changes are dispatched as their own ticket, or the entry's re-date is asked for. (Filed 2026-12-09: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN; met when it is dispatched.)
+- [x] AC5: before 2026-12-31, either the owner-approved test changes are dispatched as their own ticket, or the entry's re-date is asked for. (Filed 2026-12-09: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN; met: dispatched 2026-12-09 and closed 2026-12-10 with the FLW s42 SOCIAL known-red entry retired, see below.)
 
 ## Related Tickets
 - TCK-20261204-CARAVAN-ESCORTS-ARE-DRAWN-ONTO-GOBLIN-CAMP-AND-MINE-TILES-INSIDE-THE-ROAD (the escorts fix whose re-run showed this)
@@ -169,6 +169,8 @@ Doc and ticket only until AC3. A later test change is reverted on its own.
 - The 6 seed-dependent rows are re-anchored to their 8-seed mean with today's tolerance. Urban s123 1000t SOCIAL becomes a grade-only check that names what it cannot see.
 - The 3 moved-value rows stay with their owners, and the 2 stable rows are unchanged.
 - rpg-planner's conditions go into the AC5 ticket: re-measure on the landing main head, or show that no commit since db574c48b reaches these rows; whichever of AC5 and lane A's S2a lands second re-anchors against the other; the grade-only row names its blind spot.
+
+**AC5 closed (2026-12-10).** TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN landed the owner-approved test changes (5 anchors to their 8-seed mean on main cbe8613c4, urban s123 1000t SOCIAL and ECONOMY grade-only). The FLW s42 SOCIAL known-red entry (owner testing-planner, expiring 12-31) is retired at fe4d7b947: its test passes in the AC4 slow run (6/6; result #1045 7577482107, rpg-planner review 7577506486). The entry was never re-dated.
 
 ## Test Summary
 
