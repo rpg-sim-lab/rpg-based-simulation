@@ -11,7 +11,10 @@ from src.engine.need_pull import HUNGER_LINE
 from src.ai.goals.opening_steps import first_open_step, opening_steps
 from src.ai.goals.scorers import EatScorer
 from src.core.builder import V2EntityBuilder
+from src.content.perception_settings import perception_settings
+from src.core.cognition import KnownPlace
 from src.core.state import AuthoritativeState, BuildingState, ItemStack, ResourceNodeState
+from src.engine.known_places import building_sign, node_sign, with_known_places
 
 BLOCKER_CEILING = 103.8
 
@@ -44,6 +47,16 @@ def _state(nodes=(), inn=(5.0, 0.0)):
     buildings = {20003: BuildingState(id=20003, kind="inn", position=inn, functional=True)} if inn else {}
     return AuthoritativeState(tick=500, seed=1, world_time=1000, buildings=buildings, resource_nodes={n.id: n for n in nodes})
 
+# 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the readers choose among the places the body KNOWS, so each scene seeds what the body could have perceived: the nodes here are 3 to 9 tiles from a hero at (0, 0),
+# the inn 5 tiles away, all inside the perception radius (10); the sign is what node_sign / building_sign produce. Nothing else about a scene or an assertion changes.
+def _knowing(entity, state, inn=False):
+    settings = perception_settings()
+    places = [KnownPlace(f"node:{n.id}", n.kind, n.position, int(state.tick), node_sign(n, settings)) for n in state.resource_nodes.values()]
+    if inn:
+        places += [KnownPlace(f"building:{b.id}", b.kind, b.position, int(state.tick), building_sign(b, settings)) for b in state.buildings.values()]
+    return with_known_places(entity, places, 8)
+
+
 
 def test_the_corpus_food_item_is_declared_edible_and_herb_is_not():
     from src.core.items import food_hunger_recovery
@@ -53,7 +66,8 @@ def test_the_corpus_food_item_is_declared_edible_and_herb_is_not():
 
 def test_forage_picks_the_nearest_food_node_with_charges():
     near, far = _node(10, (3.0, 0.0)), _node(11, (9.0, 0.0))
-    step = first_open_step(_hero(), _state([far, near]))
+    state = _state([far, near])
+    step = first_open_step(_knowing(_hero(), state), state)
     assert step.kind is OpeningStepKind.FORAGE and step.target_id == "10" and step.target_pos == (3.0, 0.0)
 
 
@@ -61,14 +75,16 @@ def test_forage_picks_the_nearest_food_node_with_charges():
     _node(10, (3.0, 0.0), charges=0), _node(10, (3.0, 0.0), cooldown=5), _node(10, (3.0, 0.0), item="herb"),
 ], ids=["depleted", "on_cooldown", "yields_inedible_item"])
 def test_forage_is_not_open_without_a_usable_food_node(node):
-    forage = opening_steps(_hero(), _state([node]))[0]
+    state = _state([node])
+    forage = opening_steps(_knowing(_hero(), state), state)[0]
     assert forage.kind is OpeningStepKind.FORAGE and not forage.available and forage.reason
 
 
 def test_forage_is_not_open_without_room_to_carry():
     hero = _hero()
     full = replace(hero, inventory=replace(hero.inventory, max_slots=1, items=[ItemStack("wood", 1)]))
-    forage = opening_steps(full, _state([_node(10, (3.0, 0.0))]))[0]
+    state = _state([_node(10, (3.0, 0.0))])
+    forage = opening_steps(_knowing(full, state), state)[0]
     assert not forage.available and "room" in forage.reason
 
 
@@ -79,28 +95,32 @@ def test_the_steps_without_content_report_unavailable_with_a_reason():
 
 
 def test_a_subject_with_no_inn_within_reach_is_pulled_to_the_food_node_above_the_ordinary_ceiling():
-    score = EatScorer().score(_hero(gold=0), _state([_node(10, (3.0, 0.0))], inn=None))
+    state = _state([_node(10, (3.0, 0.0))], inn=None)
+    score = EatScorer().score(_knowing(_hero(gold=0), state), state)
     assert score.need_access is NeedAccess.NO_WAY_WITHIN_REACH and score.opening_step is OpeningStepKind.FORAGE
     assert score.target_id == "10" and score.target_pos == (3.0, 0.0) and not score.no_open_step
     assert score.utility > BLOCKER_CEILING
 
 
 def test_a_subject_with_no_inn_and_a_food_node_forages_too():
-    score = EatScorer().score(_hero(gold=50), _state([_node(10, (3.0, 0.0))], inn=None))
+    state = _state([_node(10, (3.0, 0.0))], inn=None)
+    score = EatScorer().score(_knowing(_hero(gold=50), state), state)
     assert score.need_access is NeedAccess.NO_WAY_WITHIN_REACH and score.opening_step is OpeningStepKind.FORAGE
 
 
 def test_a_subject_that_can_pay_goes_to_the_inn_not_the_node_and_one_that_cannot_takes_the_opening_step():  # [TAG C REMOVED LAW] was: ..._whatever_it_holds (free meals stand)
     """Decision 73: an inn in reach is a way only for a subject that holds the price; without it the pull goes to the step that opens a way (forage)."""
-    paying = EatScorer().score(_hero(gold=5), _state([_node(10, (3.0, 0.0))]))
+    state = _state([_node(10, (3.0, 0.0))])
+    paying = EatScorer().score(_knowing(_hero(gold=5), state, inn=True), state)
     assert paying.need_access is NeedAccess.WAY_WITHIN_REACH and paying.target_pos == (5.0, 0.0) and paying.opening_step is None
-    broke = EatScorer().score(_hero(gold=0), _state([_node(10, (3.0, 0.0))]))
+    broke = EatScorer().score(_knowing(_hero(gold=0), state, inn=True), state)
     assert broke.need_access is NeedAccess.NO_WAY_WITHIN_REACH and broke.opening_step is OpeningStepKind.FORAGE
 
 
 def test_no_step_the_subject_can_take_is_a_typed_state_and_keeps_the_raw_hunger():
     hunger = 0.75 * HUNGER_LINE
-    score = EatScorer().score(_hero(gold=0, hunger=hunger), _state([_node(10, (3.0, 0.0), charges=0)], inn=None))
+    state = _state([_node(10, (3.0, 0.0), charges=0)], inn=None)
+    score = EatScorer().score(_knowing(_hero(gold=0, hunger=hunger), state), state)
     assert score.no_open_step and score.opening_step is None and score.target_id is None
     assert score.need_access is NeedAccess.NO_WAY_WITHIN_REACH and score.utility == pytest.approx(hunger)
 
@@ -109,5 +129,6 @@ def test_a_present_threat_outranks_the_pull_to_the_node(monkeypatch):
     import src.ai.goals.scorers as scorers
     monkeypatch.setattr(scorers, "acting_threat_to", lambda entity, state: True)
     hunger = 0.75 * HUNGER_LINE
-    score = EatScorer().score(_hero(gold=0, hunger=hunger), _state([_node(10, (3.0, 0.0))], inn=None))
+    state = _state([_node(10, (3.0, 0.0))], inn=None)
+    score = EatScorer().score(_knowing(_hero(gold=0, hunger=hunger), state), state)
     assert score.opening_step is OpeningStepKind.FORAGE and score.utility == pytest.approx(hunger)

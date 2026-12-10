@@ -26,6 +26,7 @@ from src.content.perception_settings import (
 from src.content.repository import CatalogRepository
 from src.content.species_senses import species_sense_profile
 from src.core.species import SenseProfileError, species_of  # noqa: F401  (SenseProfileError is re-exported for callers of the gate)
+from src.engine.perceived_neighbours import DEFAULT_RADIUS
 from src.engine.perception_signals import LIVING_SCENT_LEVEL, STILL_ACTIVITY_LEVEL
 
 logger = logging.getLogger(__name__)
@@ -141,6 +142,10 @@ def still_body_ceiling() -> float:
 def validate_perception_settings(settings: PerceptionSettings) -> None:
     """The load checks that need the ladder (the schema checks the shapes): the threshold must be STRICTLY above the still-body ceiling, and the distance-factor floor must not admit by itself
     (floor x the maximum sense, signal, terrain and alertness factors, all 1.0, below the threshold). Raises ``PerceptionSettingsError`` naming the values."""
+    if settings.search_cell_tiles + settings.search_mark_tiles > DEFAULT_RADIUS:
+        raise PerceptionSettingsError(
+            f"search_cell_tiles {settings.search_cell_tiles} + search_mark_tiles {settings.search_mark_tiles} must not exceed the place-perception bound {DEFAULT_RADIUS}: "
+            "a body marked within search_mark_tiles of a cell's centre could not perceive its far corner, so the mark would claim a cell it did not see")
     ceiling = still_body_ceiling()
     if settings.perception_threshold <= ceiling:
         raise PerceptionSettingsError(

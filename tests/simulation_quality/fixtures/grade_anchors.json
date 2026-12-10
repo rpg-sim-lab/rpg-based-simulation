@@ -211,11 +211,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.0903954802259887
+      "score": 0.07865168539325842
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.13440860215053763
+      "score": 0.2594594594594595
     },
     "FACTION": {
       "status": "no-data",
@@ -223,28 +223,28 @@
       "min_events": 3
     },
     "ECONOMY": {
-      "grade": "A",
-      "score": 0.7058823529411765
+      "grade": "B",
+      "score": 0.024096385542168676
     },
     "PROGRESSION": {
-      "grade": "B",
-      "score": 0.3313953488372093
+      "grade": "A",
+      "score": 1.3646408839779005
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 37.305
+      "score": 44.985
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.975
+      "score": 3.879396984924623
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.32
+      "score": 0.18
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 1.0203045685279188
+      "score": 1.9489795918367347
     }
   },
   "simq_routing_test_seed42_500t": {
@@ -899,40 +899,39 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.028
+      "score": 0.011011011011011011
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.188
+      "score": 0.2019047619047619
     },
     "FACTION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "C",
+      "score": -0.0022271714922048997
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.496551724137931
+      "score": 0.2086258776328987
     },
     "PROGRESSION": {
-      "grade": "C",
-      "score": -0.14717741935483872
+      "grade": "A",
+      "score": 0.5962145110410094
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 53.8
+      "score": 30.953
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.8413654618473894
+      "score": 3.6717948717948716
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.128
+      "score": 0.152
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 1.1346633416458853
+      "score": 1.1133004926108374
     }
   },
   "urban_political_seed456_1000t": {
@@ -1361,7 +1360,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.23076923076923078
+      "score": 0.3333333333333333
     },
     "FACTION": {
       "status": "no-data",
@@ -1369,28 +1368,28 @@
       "min_events": 3
     },
     "ECONOMY": {
-      "grade": "A",
-      "score": 0.861878453038674
+      "grade": "B",
+      "score": 0.27972027972027974
     },
     "PROGRESSION": {
-      "grade": "B",
-      "score": 0.425414364640884
+      "grade": "A",
+      "score": 1.5842696629213484
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 71.435
+      "score": 59.285
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.4321608040201004
+      "score": 3.9396984924623117
     },
     "WORLD": {
       "grade": "A",
-      "score": 0.66
+      "score": 0.51
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 1.865
+      "grade": "S",
+      "score": 2.145
     }
   },
   "frontier_living_world_seed456_200t": {

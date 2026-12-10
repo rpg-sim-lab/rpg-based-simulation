@@ -106,10 +106,16 @@ def test_an_inn_shows_its_services_and_food_and_a_shop_does_not_serve_meals(sett
     assert not building_sign(_building(3, "shop", 0, 0, functional=False), settings).open
 
 
-def test_a_node_shows_food_from_the_item_it_yields_not_from_its_yield(settings):
-    herb = ResourceNodeState(id=1, kind="herb", position=(0.0, 0.0), yields_item="herb", remaining_charges=0, max_charges=3, required_ticks=2)
-    full = dataclasses.replace(herb, remaining_charges=3)
-    assert node_sign(herb, settings) == node_sign(full, settings)   # the remaining yield is read on arrival (S2), never from a distance
+def test_a_node_shows_food_only_while_it_is_harvestable_now(settings):
+    # 2026-12-07, owner yes #1045 7487080622 (7486914370 / 7486927187): open = harvestable now (charges left, not cooling); food_visible = food AND open; the sign holds no count.
+    full = ResourceNodeState(id=1, kind="herb", position=(0.0, 0.0), yields_item="herb", remaining_charges=3, max_charges=3, required_ticks=2)
+    empty, cooling = dataclasses.replace(full, remaining_charges=0), dataclasses.replace(full, cooldown_remaining=5)
+    berries = dataclasses.replace(full, kind="berry_thicket", yields_item="wild_berries")
+    assert node_sign(berries, settings).open and node_sign(berries, settings).food_visible
+    for spent in (dataclasses.replace(berries, remaining_charges=0), dataclasses.replace(berries, cooldown_remaining=5)):
+        assert not node_sign(spent, settings).open and not node_sign(spent, settings).food_visible
+    assert node_sign(full, settings).open and not node_sign(full, settings).food_visible   # herb is not food: open, no food shows
+    assert not node_sign(empty, settings).open and not node_sign(cooling, settings).open
 
 
 # --- perception, arrival, no RNG ------------------------------------------------------------------------------------------------------

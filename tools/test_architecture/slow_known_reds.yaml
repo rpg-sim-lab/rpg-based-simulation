@@ -65,13 +65,6 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "measured on de5a223ca: WORLD 0.25 against anchor B 0.32 (past the 20 percent tolerance); first mover #769 (d914bace7), cleared by rpg-designer's ruling of 2026-10-31; re-anchor waits on the groups, churn and retention fixes. The entry cannot bound the value: the ticket re-measures at close and reports any further drift. Re-dated 2026-11-29 to 2026-12-13 (#715 7250856410): the re-anchor waits on the group, churn and retention fixes plus 3b; re-measure on a main with 3b merged. Grade drift only, not M1 HARD (#715 7186989213). Re-dated 2026-12-13 to 2026-12-31 (#1045 7436251301 item 5, 7436473131). Escorts head 4b2170703 (gate re-run seal caafc350, #1045 7453086617): WORLD 0.18 against anchor B 0.32, red on both main d9e144669 and the escorts head; owner kept by rpg-planner ruling #1045 7453327418 row 4 (owner #1045 7457466703)."
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed123_1000t_social_economy_grade_stability"
-    ticket: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
-    owner: rpg-planner
-    added_on: "2026-11-23"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); ECONOMY moves with the caravan road fix (0.478 to 0.360, anchor 0.497; S9 7416705302; #1045 7417469589 item 3); it also owns the SOCIAL red on main (35.6 vs 53.8, rpg-planner's local read); one re-measure re-anchors both pillars after caravan PR #1068"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability"
     ticket: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
     owner: rpg-planner
@@ -128,20 +121,6 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "owner answer #1045 7436251301 item 5: kept as a known entry under the anchor-reds bisect ticket (ECONOMY), dated with item 2 (7436468808 Q3); first reported unowned in TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed42_200t_social_grade_stability"
-    ticket: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
-    owner: rpg-planner
-    added_on: "2026-12-04"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "owner answer #1045 7417469589 item 3: a road-moved score from the caravan road fix, owned as a known red until re-measured; SOCIAL main 38.975, branch 29.285, anchor 37.305 (S9 #1045 7416705302); the change is caravan PR #1068 (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION)"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_living_world_seed123_200t_combat_narrative_grade_stability"
-    ticket: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
-    owner: rpg-planner
-    added_on: "2026-12-04"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "owner answer #1045 7417469589 item 3: road-moved scores from the caravan road fix, owned as a known red until re-measured; COMBAT main 0.2589, branch 0.2866, anchor 0.2308; NARRATIVE main 2.051, branch 2.250, anchor 1.865 (S9 #1045 7416705302); the change is caravan PR #1068 (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION)"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_living_world_seed42_200t_social_grade_stability"
     ticket: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
     owner: testing-planner

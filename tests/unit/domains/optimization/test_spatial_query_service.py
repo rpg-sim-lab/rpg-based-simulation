@@ -65,8 +65,14 @@ def test_spatial_query_nearby_entities_matches_naive_scan(test_world: Authoritat
     assert set(entities2) == {3}
 
 
-def test_scorers_use_spatial_query_without_attaching_hidden_caches(test_world: AuthoritativeState):
-    hero = test_world.entities[1]
+def test_scorers_attach_no_hidden_caches_to_state(test_world: AuthoritativeState):
+    # 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the harvest choice reads the places the hero KNOWS, so hero1 at (10, 10) knows node 1 (the tree at (15, 15): 5 tiles away, in sight; wood, so no food shows);
+    # nothing else about the scene or any assertion changes. The test was renamed (name only) because HarvestScorer no longer goes through SpatialQueryService.
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    node = test_world.resource_nodes[1]
+    hero = with_known_places(test_world.entities[1], [KnownPlace("node:1", node.kind, node.position, int(test_world.tick), node_sign(node, perception_settings()))], 8)
     
     harvest_score = HarvestScorer().score(hero, test_world)
     sleep_score = SleepScorer().score(hero, test_world)

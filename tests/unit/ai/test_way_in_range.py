@@ -44,6 +44,16 @@ def _node(node_id, pos):
     return ResourceNodeState(id=node_id, kind="berry_thicket", position=pos, yields_item="wild_berries", remaining_charges=4,
                              max_charges=8, required_ticks=8, cooldown_remaining=0)
 
+# 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the readers choose among the places the body KNOWS, so the body here knows the two berry thickets (10 at (58, 50), 11 at (51, 62)); the second is 12 tiles from HOME, so it was seen while patrolling inside its range (e.g. from (51, 52)), not from home, which it stands 8 tiles from (node 10) (inside the perception radius, in sight);
+# the sign is what node_sign produces. Nothing else about the scene or any assertion changes.
+def _knowing(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    settings = perception_settings()
+    return with_known_places(entity, [KnownPlace(f"node:{n.id}", n.kind, n.position, int(state.tick), node_sign(n, settings)) for n in state.resource_nodes.values()], 8)
+
+
 
 def _state(inn=None, nodes=()):
     buildings = {20003: BuildingState(id=20003, kind="inn", position=inn, functional=True)} if inn else {}
@@ -63,12 +73,20 @@ def test_a_subject_with_no_range_bound_home_has_every_way_in_range():
 
 def test_a_range_bound_subject_does_not_target_an_inn_outside_its_range():
     score = EatScorer().score(_subject(), _state(inn=(90.0, 50.0)))
-    assert score.target_pos is None and score.no_open_step and score.need_access is NeedAccess.NO_WAY_WITHIN_REACH
+    # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the inn outside the range is still not the target; the body knows no way, so it searches inside its range.
+    # 2026-12-09, owner yes #1045 7547680688 (S2a T2): the first in-range cell target is (52, 52) under cell side 8 and mark 2 (was (50, 60) under the batch-5 geometry); the inn at (90, 50) is still never the target.
+    assert score.opening_step is OpeningStepKind.SEARCH and score.need_access is NeedAccess.NO_KNOWN_WAY and not score.no_open_step and score.target_pos == (52.0, 52.0) and score.target_pos != (90.0, 50.0)
 
 
 def test_a_person_targets_the_same_inn():
     person = _subject(leash=0.0)
-    score = EatScorer().score(replace(person, inventory=replace(person.inventory, gold=5)), _state(inn=(90.0, 50.0)))  # [TAG A FUND] holds the price: the test is about range, not payment
+    state = _state(inn=(90.0, 50.0))
+    # 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the inn is 40 tiles from HOME, so it can only be known as S1's starting knowledge gives a settlement person [H]: the goblin keeps coin and trades
+    # (S1's _person_places gate property; the scene builds no region, so the helper itself cannot run): the record is built by S1's own constructor. Nothing else changes.
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    person = with_known_places(person, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
+    score = EatScorer().score(replace(person, inventory=replace(person.inventory, gold=5)), state)  # [TAG A FUND] holds the price: the test is about range, not payment
     assert score.target_pos == (90.0, 50.0) and not score.no_open_step
 
 
@@ -84,6 +102,10 @@ def test_a_person_holding_nothing_has_no_inn_to_target_under_atomic():
 
 def test_a_range_bound_subject_forages_a_node_inside_its_range_and_not_a_nearer_one_outside():
     inside, outside = _node(10, (58.0, 50.0)), _node(11, (51.0, 62.0))  # 8 away; 13 away
-    step = first_open_step(_subject(), _state(nodes=[outside, inside]))
+    both, only_outside = _state(nodes=[outside, inside]), _state(nodes=[outside])
+    step = first_open_step(_knowing(_subject(), both), both)
     assert step.kind is OpeningStepKind.FORAGE and step.target_id == "10"
-    assert first_open_step(_subject(), _state(nodes=[outside])) is None
+    # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the node outside the range is still not foraged; the only open step is SEARCH.
+    # 2026-12-09, owner yes #1045 7547680688 (S2a T3): the first in-range cell target is (52, 52), as in the inn test above.
+    step = first_open_step(_knowing(_subject(), only_outside), only_outside)
+    assert step.kind is OpeningStepKind.SEARCH and step.target_pos == (52.0, 52.0)

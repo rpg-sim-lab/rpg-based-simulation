@@ -1,23 +1,53 @@
 from __future__ import annotations
-from typing import Tuple
-from src.core.calendar import is_night
-from src.ai.goals.base import GoalScorer, GoalScore, NeedAccess
-from src.ai.goals.opening_steps import first_open_step
-from src.core.items import food_hunger_recovery
-from src.engine.appraisal import can_eat_item
-from src.engine.service_admission import admits, admits_at
+
+from typing import Optional, Tuple
+
+from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
+from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
+from src.ai.goals.present_threat import acting_threat_to, present_threat_to
 from src.ai.goals.ways import inn_in_reach
-from src.engine.need_pull import hunger_pull, retreat_pull, sleep_pull, step_travel_tiles
+from src.content_semantics.faction import are_entities_hostile
+from src.content_semantics.relation import RelationContext
+from src.core.calendar import is_night
+from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
+from src.core.items import food_hunger_recovery
+from src.core.state import AuthoritativeState, EntityState
+from src.core.strategic import GoalKind, ObjectiveKind, has_project_capacity
+from src.engine.appraisal import can_eat_item
+from src.engine.biological_needs import need_rates
+from src.engine.known_places import CLASS_NODE, known_place, known_place_of
+from src.engine.need_pull import (
+    hunger_pull,
+    retreat_pull,
+    sleep_pull,
+    step_travel_tiles,
+)
+from src.engine.service_admission import admits, admits_at
 from src.engine.sleep_debt import SLEEP_DEBT
 from src.engine.starvation import STARVING_LINE
 from src.engine.way_in_range import way_in_range
-from src.ai.goals.present_threat import acting_threat_to, present_threat_to
-from src.content_semantics.faction import are_entities_hostile
-from src.content_semantics.relation import RelationContext
-from src.core.state import EntityState, AuthoritativeState
-from src.core.strategic import GoalKind, ObjectiveKind, has_project_capacity
-from src.engine.biological_needs import need_rates
-from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
+
+
+def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
+    """The score of the harvest project the subject already holds (a continuation: still worth it by its OWN record of the node), or None when there is no such project or the node is no longer worth it."""
+    from src.core.strategic import ProjectStatus
+    curr_proj_id = entity.strategic.current_project_id
+    if curr_proj_id:
+        proj = entity.strategic.projects.get(curr_proj_id)
+        if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
+            tail = proj.active_objective_id.split("_")[-1]
+            if not tail.isdigit():   # an objective id that carries no node id is no harvest continuation (no exception swallowed)
+                return None
+            nid = int(tail)
+            # M1 item 4 S2a (designer: scorers.py:35 continuation): "still worth it" is the subject's own record of the node, never the world's live charges and cooldown. The node's id and position are kept
+            # (nodes do not move); `seen_state.open` (harvestable when last seen; the writer refreshes it on perception and on arrival) is the test. A node the subject no longer knows ends the continuation.
+            known_node = known_place(entity, f"node:{nid}")
+            if known_node is not None and known_node.seen_state.open:
+                px, py = entity.navigation.position
+                dist = max(1.0, abs(known_node.position[0] - px) + abs(known_node.position[1] - py))
+                return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=known_node.position)
+    return None
+
 
 class HarvestScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
@@ -25,23 +55,13 @@ class HarvestScorer(GoalScorer):
         if len(entity.inventory.items) >= entity.inventory.max_slots:
             return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)
 
-        from src.core.strategic import ProjectStatus
-        curr_proj_id = entity.strategic.current_project_id
-        if curr_proj_id:
-            proj = entity.strategic.projects.get(curr_proj_id)
-            if proj and proj.status == ProjectStatus.ACTIVE and proj.kind == "harvesting" and proj.active_objective_id:
-                try:
-                    nid = int(proj.active_objective_id.split("_")[-1])
-                    node = state.resource_nodes.get(nid)
-                    if node and node.remaining_charges > 0 and node.cooldown_remaining <= 0:
-                        px, py = entity.navigation.position
-                        dist = max(1.0, abs(node.position[0] - px) + abs(node.position[1] - py))
-                        return GoalScore(kind=GoalKind.HARVESTING, utility=50.0 / dist, target_id=str(nid), target_pos=node.position)
-                except Exception:
-                    pass
+        held = _held_harvest_score(entity)
+        if held is not None:
+            return held
 
-        from src.engine.spatial_query import SpatialQueryService
-        best_node = SpatialQueryService.nearest_resource_node(state, entity.navigation.position)
+        # M1 item 4 S2a: the harvest target is CHOSEN among the nodes THIS subject knows (never the whole-map scan): nearest by its own position, the one gate the diet (decision 44, below).
+        known = known_place_of(state, entity, CLASS_NODE, food_only=False)
+        best_node = state.resource_nodes.get(int(known.place_id.split(":", 1)[1])) if known is not None else None
         if best_node and not _may_gather(entity, best_node.yields_item):
             return GoalScore(kind=GoalKind.HARVESTING, utility=0.0)  # decision 44: a diet that cannot eat the food does not gather it
         if best_node:
@@ -109,15 +129,22 @@ class SleepScorer(GoalScorer):
 def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, utility: float, access: NeedAccess) -> GoalScore:
     """Decision 27: no way is open now (`access` says why), so the pull goes to the step that opens one (forage); with no step the
     subject can take it stays hungry and the goal says `no_open_step` (SURV-06's poverty outcome), keeping the raw hunger value and no target."""
-    step = first_open_step(entity, state)
+    steps = opening_steps(entity, state)
+    step = next((x for x in steps if x.available), None)
     if step is None or step.target_pos is None:
+        if steps and steps[-1].kind is OpeningStepKind.SEARCH and steps[-1].reason == SEARCHED_OUT:
+            access = NeedAccess.NO_WAY_FOUND   # the cell rule searched its whole area: a world fact, information (owner #1045 7509610684)
+        elif steps and steps[-1].kind is OpeningStepKind.SEARCH and steps[-1].reason == TOO_DARK:
+            access = NeedAccess.TOO_DARK   # the body cannot see far enough now: it holds; the typed info count (owner #1045 7539283229)
+        elif steps and steps[-1].kind is OpeningStepKind.SEARCH and steps[-1].reason == NO_SEARCHABLE_FOOD:
+            access = NeedAccess.NO_SEARCHABLE_FOOD   # nothing in its diet is searchable: it holds; the typed info count (owner #1045 7539420806)
         return GoalScore(kind=GoalKind.HUNGER, utility=utility, need_access=access, no_open_step=True)
     # Standing Needs Escalate over the whole step: the walk to it, what is spent at it (a shift) and the walk on to the meal it is for (one sum, need_pull).
     travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
     return GoalScore(
         kind=GoalKind.HUNGER, utility=_hunger_escalated_unless_threatened(entity, state, utility, pull), target_id=step.target_id,
-        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=access, opening_step=step.kind)
+        target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind)
 
 
 class EatScorer(GoalScorer):
@@ -215,8 +242,8 @@ class CombatEngageScorer(GoalScorer):
 
 class CombatRetreatScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        from src.engine.domain_logic import SimulationDomainLogic
         from src.engine.cognition import AppraisalSystem
+        from src.engine.domain_logic import SimulationDomainLogic
         from src.engine.perceived_neighbours import perceived_neighbours
 
         neighbors = perceived_neighbours(entity, state, 10.0)

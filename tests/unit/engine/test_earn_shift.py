@@ -56,6 +56,19 @@ def _state(entity, *buildings, tick=500):
     return AuthoritativeState(tick=tick, seed=1, world_time=1000, entities={entity.id: entity}, buildings={b.id: b for b in buildings})
 
 
+# 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the meal is the inn the body KNOWS, so a scene's body is given the inns it could know. [W] sighted: the REAL writer path (perceive_places +
+# arrival_places) on the scene's own state, for an inn within sight; [H] hand: S1's own record constructor (`_building_place`, building_sign) for an inn too far to see, as S1's starting knowledge would give a settlement person
+# (the worker is a human of faction town_council: keeps_coin_and_trades, S1's _person_places gate property; the scene builds no region, so the helper itself cannot run). Nothing else about a scene or any assertion changes.
+def _knows_inns(entity, state, hand=False):
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, arrival_places, perceive_places, with_known_places
+    if hand:
+        places = [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values() if b.kind == "inn"]
+    else:
+        places = list(perceive_places(state, entity).places) + list(arrival_places(state, entity).places)
+    return with_known_places(entity, places, 8)
+
+
 def _hp(entity, hp, max_hp=100):
     return replace(entity, combat=replace(entity.combat, hp=hp, max_hp=max_hp))
 
@@ -93,6 +106,7 @@ def test_boundary_projected_health_of_exactly_zero_is_not_takeable():
     ent = _worker(hunger=100.0)
     work_pos = (ent.navigation.position[0] + walk, ent.navigation.position[1])
     state = _at(ent, work_pos, onward)
+    ent = _knows_inns(ent, state, hand=True)   # the inn is 40 tiles away: [H]
     period = hp_loss_period(100)
     ticks_to_meal = walk + SHIFT_TICKS + onward
     exact = ticks_to_meal / period
@@ -109,8 +123,9 @@ def test_the_line_used_is_the_one_the_starvation_code_names():
 def test_a_far_meal_costs_more_health_than_a_near_one():
     ent = _hp(_worker(hunger=99.0), 4)
     work_pos = (ent.navigation.position[0] + 5.0, ent.navigation.position[1])
-    assert shift_takeable(ent, _at(ent, work_pos, 1.0), work_pos) is (4 - (5 + SHIFT_TICKS + 1) / hp_loss_period(100) > 0)
-    assert not shift_takeable(ent, _at(ent, work_pos, 150.0), work_pos)
+    near_state, far_state = _at(ent, work_pos, 1.0), _at(ent, work_pos, 150.0)
+    assert shift_takeable(_knows_inns(ent, near_state), near_state, work_pos) is (4 - (5 + SHIFT_TICKS + 1) / hp_loss_period(100) > 0)   # the near inn, 6 tiles from the body: [W]
+    assert not shift_takeable(_knows_inns(ent, far_state, hand=True), far_state, work_pos)   # the far inn, 155 tiles away: [H]
 
 
 def test_a_shift_that_cannot_finish_is_not_an_open_step_not_a_way_and_not_in_reach():
@@ -129,6 +144,7 @@ def test_the_pull_of_the_earn_step_escalates_over_the_whole_step(monkeypatch):
     monkeypatch.setattr(service_admission, "SERVICE_PAYMENT_LAW", PaymentLaw.ATOMIC)
     ent = _worker(hunger=60.0, pos=(10.0, 10.0))
     state = _state(ent, _hall((20.0, 10.0)), _inn((30.0, 10.0)))
+    ent = _knows_inns(ent, state, hand=True)   # the inn is 20 tiles away: [H]
     score = EatScorer().score(ent, state)
     assert score.opening_step is OpeningStepKind.EARN_THEN_BUY and score.target_id == "10"
     rate = need_rates(ent)[0]

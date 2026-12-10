@@ -3016,7 +3016,7 @@ mechanisms:
         `navigation.lodged_in` names it (`town_services`).
   - id: town_services
     layer: world
-    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there."
+    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there. A body chooses only among the inns it knows (S2a); one that knows none has no inn to go to."
     systems: [economy]
     depends_on: [buildings]
     state: done
@@ -3819,7 +3819,7 @@ mechanisms:
 
   - id: known_places
     layer: entity
-    summary: "A body remembers the buildings, resource nodes and carcasses it has seen as typed known places, bounded per kind; nothing reads them yet."
+    summary: "A body remembers the buildings, resource nodes and carcasses it has seen as typed known places, bounded per kind. Food is chosen from them only: a hungry body picks among the nodes, carcasses and paid food buildings it knows (an inn only if it knows it), and one that knows no usable food searches the cells near it before farther ones."
     systems: [cognition]
     depends_on: [perception]
     state: partial
@@ -3835,7 +3835,7 @@ mechanisms:
         KnownPlacesPhase runs always on, after memory_update, and stages one typed EntityUpdate(cognition_bundle_set) that replaces the subject's SpatialMemory.known_places: arrival places every tick (a building on or beside the subject, a node or carcass on its tile) and perceived places on the cadence (tick + id) % place_perception_every_ticks == 0 (data, 5).
         Each KnownPlace records place_id, place_kind, position, last_seen_tick and a categorical PlaceSign (open, serves, work_offered, food_visible); the map keeps the known_places_per_kind (data, 8) most recent per kind, ties by place_id. It writes on substance: a new place, an eviction or a changed sign, position or kind writes at once, and a re-sight that changes only last_seen_tick refreshes it once the stored value is known_place_refresh_ticks (data, 50) old.
         Starting knowledge is also an S1 write (starting_places, the same function at t0 and at a birth): a settled keeper of coin knows the buildings of its settlement-type region at t0, and a homed creature knows the usable food within home_food_radius_tiles (data, 10) of its home. A newborn takes its mother's home, else its birth tile (newborn_home, src/entities/archetype_factory.py), and starts with the same rules at its birth tick.
-        Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done.
+        Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done. **Reader S2a, 2026-12-09** (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the food choice (opening_steps, scorers, live_record_route), the inn choice (work_shift.nearest_inn), the gather project's node check (intelligence.py) and the food-opportunity concern (intake.py) read the subject's own known places, never the world's live nodes. The SEARCH step (src/engine/search_cells.py, still unbound and counted in the owner-approved 279 pin) sweeps world-anchored cells near before far (search_look_wait_cells 3, owner-approved). Still partial: S2b (money and town readers) and S3 (leads) are to come.
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)
