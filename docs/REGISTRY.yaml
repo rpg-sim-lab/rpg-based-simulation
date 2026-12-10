@@ -8088,7 +8088,7 @@
   - corpus
   - calibration
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
+  path: agent-working/tickets/inprogress/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
   ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
   title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
     S9/S10/S7 record block
