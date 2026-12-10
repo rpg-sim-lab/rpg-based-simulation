@@ -8052,6 +8052,21 @@
   - agent-working/stored_artifacts/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
+  ticket_id: TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT
+  title: The REGISTRY regen commit after a merge finished by `git commit` has one
+    parent, not two
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/hooks/registry_post_merge_regen.sh
+  - make install-hooks
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
   ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
   title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
@@ -8312,6 +8327,20 @@
   - agent-working/stored_artifacts/TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT/plan.md
   - agent-working/stored_artifacts/TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT/test_plan.md
   tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH.md
+  ticket_id: TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH
+  title: pr_render's T7 test fails when pytest's tmp path is long
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/delivery/pr_render.py
+  - tests/tools/test_delivery_pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES.md
   ticket_id: TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES
@@ -8606,20 +8635,6 @@
   - src/systems/strategic_systems/learning.py, src/systems/learning.py
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH.md
-  ticket_id: TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH
-  title: pr_render's T7 test fails when pytest's tmp path is long
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-07'
-  related_code_areas:
-  - tools/delivery/pr_render.py
-  - tests/tools/test_delivery_pr_render.py
-  artifact_files: []
-  tags:
-  - delivery
-  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE.md
   ticket_id: TCK-20261207-SOCIAL-MEMORY-CANONICAL-DICT-CHECKS-ITS-OWN-CLASS-NAME-AS-AN-ATTRIBUTE

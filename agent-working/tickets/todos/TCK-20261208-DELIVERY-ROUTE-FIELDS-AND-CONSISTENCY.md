@@ -60,7 +60,7 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
    - a data/, config/ or content/ path (the selector also fires on these itself);
    - or a changed module-level literal constant in src/ (AST, base vs head: a module- or class-level `NAME = <number|str|tuple/list/dict of literals>` whose value differs). This is a new detector.
 
-   Whether a src constant change ALSO escalates the route to R3 is not decided. In this ticket it prints as an info reason and only sets `--value-change` when the route is already R3. Escalating would be a trigger change that moves the owner's shares, so the AC2 per-PR read of the router ticket measures it and the owner decides.
+   **Decided (owner #1045 7575476399, 7575481038): no src-constants trigger.** Tuning values live in data/, which already routes R3. A changed src literal constant prints as an info reason only, and sets `--value-change` only when the route is already R3.
    **Line shape and run contract (testing-planner, coded e179daead, final sha after its main merge).**
    - Whole trees print as `test tests/mechanic_scenarios  [K]`, with no trailing slash and letters K or F. The path field is a file or a directory.
    - Only `cmd` lines are run, each to its own output. Pass means every cmd has rc 0 and a summary line. `test` lines record what was picked and why; route_select prints them and never runs them.
@@ -68,6 +68,13 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
    - `--value-change` is accepted on any route but only used for r3.
 
    A missing or failing selector prints `scope: unknown (<reason>)` and never raises. If testing-planner changes the line format in review, this item follows.
+9. **v2 trigger set (owner #1045 7575476399, 7575481038; measured in trigger_table.py a2b48217, out.txt):**
+   - parity `::` symbol pairs → R3, ON;
+   - mechanisms `implemented_by` → R2 (was an R3 switch, off in v1);
+   - test weakening → R2 (was an R3 switch, off in v1);
+   - no src-constants trigger.
+
+   The data file gains a per-trigger level (`r3`, `r2`, `info`) in place of the two v1 booleans, and the replay test re-pins the shares under the new set. That re-pin is listed for the owner via the lead before it lands. A non-src code size trigger is a later, optional owner ask, not in this ticket.
 8. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
 
 ## Out of Scope

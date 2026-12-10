@@ -82,6 +82,32 @@ subdirectory.
 | `standard` | Full 10-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
 | `epic` | Scope only — tracks child tickets | Large multi-ticket initiative; no direct implementation |
 
+### Delivery routes (report-only, v1)
+
+`tools/delivery/route_select.py` computes a delivery route from a branch's diff against its merge base with `origin/main`
+(owner, #1045 7506452892; design `route_design_v2`). The routes are R0 no-code, R1 small, R2 medium and R3 heavy. The
+triggers and caps live in `tools/delivery/delivery_routes.yaml`, the heaviest trigger wins, and a route only escalates:
+
+- **R0:** only docs, `agent-working/`, agent-monitoring or handover paths change.
+- **R2:** src 151-400 changed lines, more than 5 src files, more than one src layer, `src/api/`, `.github/workflows/`,
+  or a new public src symbol.
+- **R3:** `data/`, `config/`, `content/`, `src/core/state.py` or a migration, `tests/fixtures/` or `codebase/baselines/`,
+  src over 400 lines, or a hunk inside a symbol a parity ledger entry cites.
+- **R1:** anything else. Size, file and layer triggers count `src/` only, so a large `tools/` or `tests/` change is R1.
+
+Two triggers ship switched off and print as info reasons only: `r3_mechanisms` (a changed `implemented_by` file) and
+`r3_test_weakening` (a test file losing asserts or tests, deleted, or gaining skip/xfail) (#1045 7506585716,
+7510371112). The owner decides each trigger from the measured shares before v2.
+
+**Where it shows.** `pr_render.py` prints a `Route:` line under the PR body's Tickets table, and the post-close check
+prints a route line at info level. A failure prints `Route: unknown (<reason>)` and never stops a render. By hand:
+`python3 tools/delivery/route_select.py [--base origin/main] [--json] [--expect R1]` (`--expect` exits 3 when the
+computed route is heavier).
+
+**Report-only.** Nothing blocks on the route in v1, and tier still picks the pipeline. Ticket `## Route` fields, the
+`route_consistent` close check and route-dependent staging artifacts come with
+`TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY`.
+
 ### Closing a ticket with no implementation (`## Disposition`)
 
 A ticket of any tier can turn out to need nothing built (its premise was already false, it is a
