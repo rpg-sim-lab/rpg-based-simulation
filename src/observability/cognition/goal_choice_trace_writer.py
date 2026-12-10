@@ -19,9 +19,16 @@ from typing import Any, Dict, Optional, Sequence, Tuple, cast
 
 from src.core.reflex_id import PreemptedGoal, ReflexId, ReflexInput
 from src.observability.cognition.goal_choice_trace import SCHEMA_VERSION, build_record
-from src.observability.cognition.reflex_trace import REFLEX_SCHEMA_VERSION, build_reflex_record
+from src.observability.cognition.reflex_trace import (
+    REFLEX_SCHEMA_VERSION,
+    build_reflex_record,
+)
 from src.observability.config import ObservabilityConfig
-from src.observability.queue import BoundedObservabilityQueue, PushStatus, QueueDrainWorker
+from src.observability.queue import (
+    BoundedObservabilityQueue,
+    PushStatus,
+    QueueDrainWorker,
+)
 
 logger = logging.getLogger(__name__)
 
