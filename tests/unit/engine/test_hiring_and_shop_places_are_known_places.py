@@ -7,13 +7,26 @@ import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.ai.goals.base import OpeningStepKind
-from src.ai.goals.opening_steps import SEEK_WORK_CLOSED, SEARCH_PURPOSE_EARN, SEARCH_PURPOSE_FOOD, opening_steps, work_in_reach
+from src.ai.goals.opening_steps import (
+    SEARCH_PURPOSE_EARN,
+    SEARCH_PURPOSE_FOOD,
+    SEEK_WORK_CLOSED,
+    opening_steps,
+    work_in_reach,
+)
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceSign
 from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.engine import known_places as kp
-from src.engine.known_places import arrival_refusals, known_sale_place, known_work_place, remember_all, with_known_places, with_refusals
+from src.engine.known_places import (
+    arrival_refusals,
+    known_sale_place,
+    known_work_place,
+    remember_all,
+    with_known_places,
+    with_refusals,
+)
 from src.engine.need_pull import HUNGER_LINE
 from tests.unit.engine.test_known_places_writer import _body, _building, _state
 
@@ -23,7 +36,10 @@ WINDOW = perception_settings().place_recheck_ticks
 @pytest.fixture(scope="module", autouse=True)
 def _consumers():
     from src.content.repository import CatalogRepository
-    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+    from src.engine.behavior_consumers import (
+        configure_behavior_consumers,
+        reset_behavior_consumers,
+    )
 
     repo = CatalogRepository("data/content")
     repo.load_all()
@@ -184,7 +200,12 @@ def test_an_earn_search_adds_buildings_to_the_probe_so_the_night_rule_is_never_l
 
 def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():
     """The ``refused_tick`` checkpoint row reads the known places through ``known_places_of``, one pass per place class, so no class is dropped from the checkpoint (a building, a node and a carcass here)."""
-    from src.core.cognition import CLASS_BUILDING, CLASS_CARCASS, CLASS_NODE, PLACE_ID_PREFIX
+    from src.core.cognition import (
+        CLASS_BUILDING,
+        CLASS_CARCASS,
+        CLASS_NODE,
+        PLACE_ID_PREFIX,
+    )
     from src.engine.checkpoint_fields import FIELD_RULES
     row = next(r for r in FIELD_RULES if r.name == "refused_tick")
     places = [_place(7, 6, 5, work_offered=True), KnownPlace("node:3", "berry_thicket", (1.0, 1.0), 1, _sign()), KnownPlace("carcass:9", "wolf", (2.0, 2.0), 1, _sign())]
