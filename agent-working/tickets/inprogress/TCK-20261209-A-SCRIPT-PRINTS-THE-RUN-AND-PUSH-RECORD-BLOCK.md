@@ -108,6 +108,7 @@ One read-only script runs the same git and sha256 checks the seats type by hand,
 Delete the module and its test; nothing else depends on it.
 
 ## Implementation Notes
+- Rulings on the plan (agent-working-planner-u24): `_git` and `_gh_json` are imported from `pr_status` as they are, with a one-line comment (no pr_status change); the tree objects `merge-tree --write-tree` adds to `.git/objects` are accepted and disclosed in `--help` and the block header, and AC3 tests porcelain, refs and file hashes; a missing `gh` prints `NOT CHECKED: gh not found` and does not count toward exit 1, while a `gh` call that runs and fails does; no `--no-gh` flag.
 
 ## Test Summary
 

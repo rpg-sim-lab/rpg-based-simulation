@@ -35,10 +35,10 @@ One line per fact, each ends with `(executed: <exact command>)`, where the comma
 7. src diff vs base: `git -C wt diff --numstat <base>...<head>`: src/ file count and +/-; all changed files grouped by top-level directory with counts (monitoring paths via `changed_files.is_excluded` shown as their own group).
 8. Each `--script`: sha256 of the file (hashlib over the bytes; labelled `(executed: sha256 of <path>, read in-process)`), and its kept siblings, both `<name>.vN<ext>` and `<name><ext>.vN`, each with its own sha256, sorted by N.
 9. Each `--absent`: `ABSENT` or `PRESENT` by `os.path.lexists(<worktree>/<path>)`; PRESENT is a reported fact.
-10. `git -C wt ls-remote origin refs/heads/<branch>`: the remote sha, or `no remote branch`; equal-to-head or not is stated. Then `gh pr list --head <branch> --state all --json number,state,headRefOid,baseRefName` and `gh pr list --base <branch> --state all --json number,state,headRefName` (PRs stacked on it), through `_gh_json`. No `gh` on PATH or a failed call: `NOT CHECKED: <reason>`.
+10. `git -C wt ls-remote origin refs/heads/<branch>`: the remote sha, or `no remote branch`; equal-to-head or not is stated. Then `gh pr list --head <branch> --state all --json number,state,headRefOid,baseRefName` and `gh pr list --base <branch> --state all --json number,state,headRefName` (PRs stacked on it), through `_gh_json`. No `gh` on PATH: `NOT CHECKED: gh not found` (exit unaffected). A `gh` call that fails: `NOT CHECKED: <reason>` (exit 1).
 
 ## Exit codes (Scope 3)
-0 when every check ran, whatever it found (a MISMATCH, PRESENT, a dirty tree and conflicts are facts); 2 for a usage error (including a short sha); 1 when any check the caller asked for could not run (a git or gh call failed, or no `gh`); the reason is printed on its line. Lines the caller did not ask for (no `--branch`, no `--script`, no `--absent`) are absent, not failures. The block is for reading and never a gate.
+0 when every check ran, whatever it found (a MISMATCH, PRESENT, a dirty tree and conflicts are facts); 2 for a usage error (including a short sha); 1 when any check the caller asked for could not run (a git or gh call failed, a `gh` call that ran and failed); a missing `gh` prints `NOT CHECKED: gh not found` and does not count (ruling Q3). The reason is printed on its line. Lines the caller did not ask for (no `--branch`, no `--script`, no `--absent`) are absent, not failures. The block is for reading and never a gate.
 
 ## Read-only (Scope 1, AC3)
 - Allowed git subcommands only: `rev-parse`, `rev-list`, `status`, `merge-base`, `merge-tree`, `diff`, `ls-remote`; plus `gh pr list`. No `fetch`, `pull`, `checkout`, `switch`, `add`, `gc`, `update-ref`. A test pins this allowlist against every recorded command.
@@ -53,7 +53,7 @@ Small functions, one per line of the block, each returning a `Line(text, ok)` re
 ## Later, not code (plug-in note)
 Once the route v1 and the selector are merged, `--route` can append route_select's `Route:` line and the selector's `# route rN; <pass rule>` header, with the changed-file list taken once from route_select's `compute()`. Not in this ticket.
 
-## Open questions for the planner
-- Q1: `_git` and `_gh_json` are private names in `pr_status`. Import them as they are (the ticket's "reuse, don't copy"), or first rename them public in a separate tiny change? The plan imports them.
-- Q2: `merge-tree --write-tree` grows `.git/objects`. Accept with the disclosure above?
-- Q3: a missing `gh` counts as "could not run" and gives exit 1, as the ticket says. A host without `gh` then always gets exit 1. Keep, or add a `--no-gh` flag that skips those two lines without failing?
+## Rulings after review (agent-working-planner-u24)
+- Q1: `_git` and `_gh_json` are imported from `tools.delivery.pr_status` as they are, with a one-line comment naming the reuse. No change to pr_status in this ticket.
+- Q2: tree objects written by `merge-tree --write-tree` are accepted, disclosed in `--help` and in the block header. AC3 tests porcelain, refs and file hashes, not `.git/objects`.
+- Q3: a MISSING `gh` prints `NOT CHECKED: gh not found` and does NOT count toward exit 1 (an optional source). A `gh` call that runs and fails DOES count. No `--no-gh` flag.

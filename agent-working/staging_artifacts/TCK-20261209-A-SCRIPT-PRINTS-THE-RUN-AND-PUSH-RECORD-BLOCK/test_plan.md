@@ -29,7 +29,7 @@ File: `tests/tools/test_delivery_verify_record.py`. Fake `run_command` that reco
 12. Exit codes: a runner failing one command gives exit 1 with the reason on its line; all ok gives 0; a mismatch alone gives 0.
 13. `.vN` siblings: both `name.v4.sh` and `name.py.v1` forms are found with sha256, sorted by N; a file without siblings prints "none kept".
 14. sha256 of a `--script` equals `hashlib` over its bytes.
-15. `gh` degrade: `gh` call fails or no binary: `NOT CHECKED`, exit 1; `gh pr list --base` result shows stacked PRs.
+15. `gh` degrade: no `gh` on PATH prints `NOT CHECKED: gh not found` and the exit stays 0; a `gh` call that runs and fails prints `NOT CHECKED: <reason>` and exits 1; `gh pr list --base` result shows stacked PRs.
 16. Base ancestry both ways (ancestor, not ancestor), and the resolved base sha is printed.
 17. src diff counts: files and +/- from a canned `--numstat`; grouping by top-level directory.
 
