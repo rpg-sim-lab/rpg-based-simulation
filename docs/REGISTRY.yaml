@@ -8037,6 +8037,18 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED.md
+  ticket_id: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED
+  title: Every action that bypasses goal scoring is listed and traced
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-09'
+  related_code_areas:
+  - src/engine/tactical.py and its helper modules; src/observability/cognition/; src/core/active_goal_choice_trace.py
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN.md
   ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
   title: Six corpus grade anchors whose verdict depends on the seed alone move to
