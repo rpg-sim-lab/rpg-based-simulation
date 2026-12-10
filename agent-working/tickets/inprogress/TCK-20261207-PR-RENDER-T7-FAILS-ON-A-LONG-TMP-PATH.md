@@ -83,6 +83,10 @@ Trace the rendered lines under a short and a long basetemp, then make the smalle
 Revert the PR; the test goes back to depending on the path length.
 
 ## Implementation Notes
+- Trace (S9 #1045 7575225818, `/mnt/data2/tmp-u24/t7_trace/t7_trace.py` sha 2b20c374…, rc 0, output `/mnt/data2/tmp-u24/t7_trace/trace.out`): under a 22-character root the Verification lines cost 1 each (Record line 97 wide). Under a 113-character root the Record line is 188 wide and costs 3, and the cap's `… (full text: …)` pointer (184 wide, cost 3) is printed before the Known gap line, so the test's `ver[2]` is the pointer.
+- Real bodies: the 20 `- Record:` lines in the last 12 merged PRs (#1077-#1088) are all repo-relative (`agent-working/tickets/done/TCK-….md`); the default tickets root is the relative `agent-working/tickets`. Only the test's absolute `tmp_path / TICKETS` root made the path long, so the bug is test-only and the fix is (a).
+- Fix (a): T7 now renders the way production does (cwd is the root, relative tickets root) through one local helper, `_render_from_relative_root`; its assertions are unchanged, including `ver[2] == "- Known gap: net untested"`, so the gap line is still required to be shown. The shared `_render_tickets` helper is untouched. One new test pins that a ticket under a 120-character-deep tmp dir renders `- Record: agent-working/tickets/<id>.md` (no leading `/`, cap cost 1) and shows the gap line (AC2 in spirit; no renderer change, so AC2's relative-path pin is the production behaviour as it already is).
+- Left as is: under a long absolute root the pointer line sits before the gap line. That layout is existing renderer behaviour; nothing in production reaches it.
 
 ## Test Summary
 
