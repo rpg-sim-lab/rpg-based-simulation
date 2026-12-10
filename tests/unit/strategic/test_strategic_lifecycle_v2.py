@@ -59,6 +59,11 @@ def test_end_to_end_strategic_detour_lifecycle():
     node_pos = (10.0, 10.0)
     from src.core.state import ResourceNodeState
     node = ResourceNodeState(id=50, kind="iron", position=node_pos, yields_item="iron", remaining_charges=5, max_charges=5, required_ticks=5)
+    # 2026-12-09, owner yes #1045 7551489695 (S2a U2): the hero KNOWS the node its harvest project targets (the subject's own record); S2a ends a harvesting project whose node the subject does not know, or last saw not open (e.g. on cooldown), where main ended it only on a missing node or charges <= 0. The same device as test_seek_work_step._knowing; no assert changes.
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    hero = with_known_places(hero, [KnownPlace("node:50", node.kind, node.position, 1, node_sign(node, perception_settings()))], 8)
     state = AuthoritativeState(tick=1, seed=42, entities={1: hero}, resource_nodes={50: node})
     state.blocked_tiles.add((5, 5)) # Direct path
     state.blocked_tiles.add((4, 6)) # Sidestep 1
