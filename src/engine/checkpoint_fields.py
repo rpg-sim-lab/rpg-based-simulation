@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, List, Optional
 
+from src.core.cognition import PLACE_ID_PREFIX, known_places_of
 from src.core.navigation_experience import NavigationExperienceMemory
 from src.core.state import seeded_next_group_id
 
@@ -55,10 +56,7 @@ def _spatial_memories(state: Any) -> Iterable[Any]:
 
 
 def _known_places(state: Any) -> Iterable[Any]:
-    from src.core.cognition import (  # the typed reader (the store is read only through it); one pass per place class
-        PLACE_ID_PREFIX,
-        known_places_of,
-    )
+    # the typed reader (the store is read only through it); one pass per place class
     for e in (getattr(state, "entities", None) or {}).values():
         for place_class in sorted(PLACE_ID_PREFIX):
             for place in known_places_of(e, place_class):

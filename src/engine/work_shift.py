@@ -38,6 +38,11 @@ WAGE_GOLD = 6
 SHIFT_START = "shift_start"  # the tick the shift began, carried by the held WORK task's payload
 
 
+def shift_payable(state: Any, building: Any) -> bool:
+    """True when ``building`` can pay a shift now (its own purse covers the wage): the public name of the check the door and the shift start both read (M1 item 4 S2b-i)."""
+    return _can_pay_shift(state, building)
+
+
 def _can_pay_shift(state: Any, building: Any) -> bool:
     """Whether `building` can pay one wage now. Maintenance is paid first, from the purse and topped up from the holding treasury; commercial work
     from the purse alone (ruling 66)."""

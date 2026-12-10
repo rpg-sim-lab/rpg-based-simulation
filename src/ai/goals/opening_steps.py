@@ -228,6 +228,12 @@ def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[
     return None
 
 
+def _search_purpose(entity: EntityState, earlier: List[OpeningStep]) -> str:
+    """WHY the SEARCH step opened (S2b-i): the earn steps are closed and the body keeps coin, so it also looks for a place to hire or buy ("earn"); else for food only ("food")."""
+    earn_closed = all(not step.available for step in earlier if step.kind is OpeningStepKind.EARN_THEN_BUY)
+    return SEARCH_PURPOSE_EARN if (keeps_coin(entity) and earn_closed) else SEARCH_PURPOSE_FOOD
+
+
 def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[OpeningStep]) -> OpeningStep:
     """SEARCH (M1 item 4 S2a, rpg-designer Q5): the very LAST step. A subject that knows no way to meet its need, with every earlier step closed, walks a deterministic leg, never holds: homed and OUTSIDE its range, it heads
     home; otherwise it walks to the nearest UNSWEPT world-anchored cell of its area (``src.engine.search_cells``: side ``search_cell_tiles``, marks written by the known-places phase, forgotten after
@@ -239,8 +245,7 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     blocked = _search_blocker(entity, state)
     if blocked is not None:
         return OpeningStep(OpeningStepKind.SEARCH, False, blocked)
-    earn_closed = all(not step.available for step in earlier if step.kind is OpeningStepKind.EARN_THEN_BUY)
-    purpose = SEARCH_PURPOSE_EARN if (keeps_coin(entity) and earn_closed) else SEARCH_PURPOSE_FOOD   # S2b-i: WHY it opened: the earn steps are closed and the body keeps coin, so it also looks for a place to hire or buy; else for food only
+    purpose = _search_purpose(entity, earlier)
     probe = search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if purpose == SEARCH_PURPOSE_EARN else ())
     if probe == PROBE_TOO_DARK:
         return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # searching needs sight: the body holds, other goals take the time, and SEARCH reopens when the probe passes

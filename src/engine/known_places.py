@@ -587,11 +587,11 @@ def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
     is never refused here: its own admission rules run at its own arrival action."""
     from src.engine.serves import serves  # noqa: PLC0415  # lazy: work_shift (which imports this module) is imported below for the same reason
     from src.engine.shop_sale import plan_sale  # noqa: PLC0415
-    from src.engine.work_shift import _can_pay_shift  # noqa: PLC0415
+    from src.engine.work_shift import shift_payable  # noqa: PLC0415
     if building.kind == "shop":
         return not building.functional or not serves(state, subject, building) or plan_sale(state, subject, building) is None
     if offers_work(building):
-        return not _can_pay_shift(state, building) or not serves(state, subject, building)
+        return not shift_payable(state, building) or not serves(state, subject, building)
     return False
 
 
