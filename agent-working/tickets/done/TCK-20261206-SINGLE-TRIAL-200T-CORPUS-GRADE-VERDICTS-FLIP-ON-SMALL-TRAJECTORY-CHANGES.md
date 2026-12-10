@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
-phase: open
+phase: done
 date: 2026-12-06
 tags: [testing, corpus, calibration, determinism]
 ---
@@ -15,7 +15,7 @@ tags: [testing, corpus, calibration, determinism]
 Single-trial 200t corpus grade verdicts flip on small trajectory changes: measure the spread and propose a trial count, tolerance or anchor shape per row
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -79,6 +79,7 @@ Ruling for the escorts rows: rpg-planner, #1045 7453327418. testing-planner shap
 
 ## Related Stored Artifacts
 - `agent-working/stored_artifacts/TCK-20261011-SIMQ-GRADE-ANCHORS-RUN-UNDER-AUDIT-MODE/`
+- `agent-working/stored_artifacts/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES/` (written at close)
 
 ## Related Code Areas
 - `tests/unit/worldassembly/test_corpus_diversity.py`
@@ -93,7 +94,7 @@ Ruling for the escorts rows: rpg-planner, #1045 7453327418. testing-planner shap
 The FLW s42 entry expires on 2026-12-31. AC5 forces a decision before then.
 
 ## Problem
-A single 200-tick run per row flips its verdict whenever any small change moves the trajectory. So reds and greens on these rows carry little signal, and anchors pin one trajectory.
+A single 200-tick run per row flips its verdict whenever any small change moves the trajectory. So reds and greens on these rows carry little signal, and anchors pin one trajectory. (For example tests/unit/worldassembly/test_corpus_diversity.py:1616, the FLW s42 SOCIAL guard.)
 
 ## Approach
 Rule out a determinism leak, measure the spread under small perturbations, then let the owner pick each row's guard shape from the numbers.
@@ -173,7 +174,11 @@ Doc and ticket only until AC3. A later test change is reverted on its own.
 **AC5 closed (2026-12-10).** TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN landed the owner-approved test changes (5 anchors to their 8-seed mean on main cbe8613c4, urban s123 1000t SOCIAL and ECONOMY grade-only). The FLW s42 SOCIAL known-red entry (owner testing-planner, expiring 12-31) is retired at fe4d7b947: its test passes in the AC4 slow run (6/6; result #1045 7577482107, rpg-planner review 7577506486). The entry was never re-dated.
 
 ## Test Summary
+- AC1 determinism check: MATCH (S9 #1045 7468972101 / 7468983742). AC2 spread: 88 runs + 1 repeat, all exit 0, positive control OK (S9 7525155287).
+- The landing is tested under the child ticket TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN: 8-seed re-measure (48 cells), readers 313 passed, 55 passed with 82 skipped, 6/6 slow corpus tests passed (result #1045 7577482107).
 
 ## Files Changed
+- This ticket and its stored artifacts only. The test, fixture and known-red changes are in the child ticket's PR (tests/simulation_quality/fixtures/grade_anchors.json, tests/unit/worldassembly/test_corpus_diversity.py, tools/test_architecture/slow_known_reds.yaml, tools/test_architecture/simq_reanchor.py).
 
 ## Completion Summary
+The single-trial verdict flips were measured, not guessed: no determinism leak, an 8-offset spread for the 11 rows, and the owner's per-row answer ("Re-anchor to 8-seed mean"). The six seed-dependent rows now hold their 8-seed mean (urban s123 1000t SOCIAL and ECONOMY grade-only), and the FLW s42 SOCIAL known-red entry is retired before its 2026-12-31 expiry. Known limits: the 3 moved-value rows and the 2 stable rows were left with their owners, and 82 simulation_quality tests were skipped in the reader run (reasons not read).
