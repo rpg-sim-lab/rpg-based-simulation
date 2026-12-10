@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
-phase: open
+phase: inprogress
 date: 2026-12-08
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The event-extractor characterization tests and one agent_orchestration test fail only in a long `-n 1` process and pass alone; find the cause
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
