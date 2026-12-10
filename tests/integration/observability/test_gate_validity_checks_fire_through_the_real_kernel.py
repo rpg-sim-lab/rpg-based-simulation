@@ -82,17 +82,39 @@ def test_v2_sink_example_is_absent_when_the_decay_sink_writes_its_record():
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ V3
-def _seed_hungry_worker_beside_an_inn(kernel) -> int:
+FOOD_NODE_ID = 9_000_001
+
+
+def _stage_hungry_worker_beside_an_inn(kernel, know_food_node: bool) -> int:
+    """A living worker one tile from an inn, hunger 100, hp 2, no items, no gold. 2026-12-09, owner yes #1045 7551489695 (S2a U4): a subject chooses among the places it KNOWS, so the worker knows the inn beside it (the public KnownPlace and
+    building_sign), and, when ``know_food_node``, ALSO a berry thicket with charges four tiles from it (inside any worker's range), added to the world and to the worker's known places: the open way the V3 tests are about."""
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.core.species import occupation_of  # label selector moved to occupation at step 4
+    from src.core.state import ResourceNodeState
+    from src.engine.known_places import building_sign, node_sign, with_known_places
+
     state = kernel.state
     inn = next(b for b in state.buildings.values() if b.kind == "inn")
-    from src.core.species import occupation_of  # label selector moved to occupation at step 4
     worker = next(e for e in state.entities.values() if occupation_of(e) == "worker" and e.combat.alive)
     entities = dict(state.entities)
     entities[worker.id] = replace(
         worker, navigation=replace(worker.navigation, position=(inn.position[0] + 1.0, inn.position[1])),
         biological=replace(worker.biological, hunger=100.0), combat=replace(worker.combat, hp=2), inventory=replace(worker.inventory, items=[], gold=0))
+    settings = perception_settings()
+    places = [KnownPlace(f"building:{inn.id}", inn.kind, (float(inn.position[0]), float(inn.position[1])), int(state.tick), building_sign(inn, settings))]
+    if know_food_node:
+        node = ResourceNodeState(id=FOOD_NODE_ID, kind="berry_thicket", position=(float(inn.position[0]) + 4.0, float(inn.position[1])), yields_item="wild_berries",
+                                 remaining_charges=8, max_charges=8, required_ticks=8, cooldown_remaining=0)
+        object.__setattr__(state, "resource_nodes", {**state.resource_nodes, node.id: node})
+        places.append(KnownPlace(f"node:{node.id}", node.kind, node.position, int(state.tick), node_sign(node, settings)))
+    entities[worker.id] = with_known_places(entities[worker.id], places, 8)
     _set_entities(kernel, entities)
     return worker.id
+
+
+def _seed_hungry_worker_beside_an_inn(kernel) -> int:
+    return _stage_hungry_worker_beside_an_inn(kernel, know_food_node=True)
 
 
 def test_v3_fires_for_a_starvation_death_beside_an_open_way_even_when_the_dying_entity_had_no_update(monkeypatch):
@@ -115,6 +137,29 @@ def test_v3_records_one_death_once_and_does_not_rerecord_an_entity_that_starved_
     assert row["violations"] == 1, row  # one death, recorded once, though the body stays in the state for the remaining ticks
     deaths = [r for r in metrics if r["id"] == "O2.deaths" and r.get("key") == "STARVATION"]
     assert sum(r["value"] for r in deaths) == 1
+
+
+def test_v3_is_zero_and_the_verdict_is_poverty_for_a_worker_who_knows_only_an_inn_it_cannot_pay(monkeypatch):
+    """2026-12-09, owner yes #1045 7551489695 (S2a U4 (b)). Today's scene: the worker beside the inn knows ONLY that inn (it holds no gold, so the inn is not a way), no food node, and dies at once.
+    A subject now acts on what it knows, so no way is open to it: V3 records no violation and the starvation record's verdict is POVERTY (no way in reach), not an untried way. This is the other side of the two tests above, which give the worker a known food node."""
+    import src.engine.apply as apply
+    from src.observability.starvation_record import StarvationRecorder, StarvationVerdict
+
+    monkeypatch.setattr(apply, "hp_loss", lambda *a, **k: 40)
+    records = []
+    original = StarvationRecorder._death.__func__
+
+    def _death(cls, prior, prior_ent, entity, tick):
+        record = original(cls, prior, prior_ent, entity, tick)
+        records.append((entity.id, record))
+        return record
+
+    monkeypatch.setattr(StarvationRecorder, "_death", classmethod(_death))
+    forced = []
+    row = run_gate_row_set("gate_pos_v3_poverty", 6, prepare=lambda kernel: forced.append(_stage_hungry_worker_beside_an_inn(kernel, know_food_node=False)))["V3"]
+    assert row["violations"] == 0, row
+    mine = [record for entity_id, record in records if entity_id == forced[0] and record is not None]
+    assert mine and mine[0].verdict() is StarvationVerdict.POVERTY, mine
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ V5

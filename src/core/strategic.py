@@ -30,6 +30,7 @@ class ProjectStatus(str, Enum):
 
 # The target id of a hunger project the SEEK_WORK opening step makes (decision 73, divergence 2.218): the town centre. The opening step (src/ai/goals/opening_steps.py) and the arrival end (src/engine/tactical_objective.py) read this one name.
 SEEK_WORK_TARGET_ID = "town_center"
+SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, designer Q5): a need project on it is pre-empted by any step that opens a known way
 
 
 class ProjectEnd(str, Enum):

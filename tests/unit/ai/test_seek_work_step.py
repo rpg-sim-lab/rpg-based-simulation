@@ -41,6 +41,12 @@ def _state(ent, nodes=(), town_center=CENTRE):
     return AuthoritativeState(tick=500, seed=1, entities={ent.id: ent}, buildings={7: inn}, resource_nodes={n.id: n for n in nodes}, town_center=town_center)
 
 
+# 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the body knows the inn it could have perceived (here 10 tiles away, Chebyshev 5: sighted [W], the REAL writer path); nothing else changes.
+def _knowing_inn(entity, state):
+    from src.engine.known_places import arrival_places, perceive_places, with_known_places
+    return with_known_places(entity, list(perceive_places(state, entity).places) + list(arrival_places(state, entity).places), 8)
+
+
 def _created(ent, state):
     update = StrategicIntelligenceSystem.evaluate_strategic_intent(state, ent, force=True)
     return list(update.projects_add_or_update or [])
@@ -61,13 +67,23 @@ def _kinds(projects):
 def _berries():
     return ResourceNodeState(id=10, kind="berry_thicket", position=(3.0, 0.0), yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8, cooldown_remaining=0)
 
+# 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the readers choose among the places the body KNOWS, so the body here knows the berry thicket, which it stands 3 tiles from, at (3, 0) against (0, 0) (inside the perception radius, in sight);
+# the sign is what node_sign produces. Nothing else about the scene or any assertion changes.
+def _knowing(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    settings = perception_settings()
+    return with_known_places(entity, [KnownPlace(f"node:{n.id}", n.kind, n.position, int(state.tick), node_sign(n, settings)) for n in state.resource_nodes.values()], 8)
+
+
 
 # ---- the step itself ------------------------------------------------------------------------------------------------------------------------------
 
 def test_seek_work_is_the_last_step_and_open_for_a_coin_keeper_with_every_earlier_step_closed():
     ent = _subject()
     steps = opening_steps(ent, _state(ent))
-    assert [s.kind for s in steps] == [OpeningStepKind.FORAGE, OpeningStepKind.SCAVENGE, OpeningStepKind.HUNT, OpeningStepKind.EARN_THEN_BUY, OpeningStepKind.ASK, OpeningStepKind.SEEK_WORK]
+    assert [s.kind for s in steps] == [OpeningStepKind.FORAGE, OpeningStepKind.SCAVENGE, OpeningStepKind.HUNT, OpeningStepKind.EARN_THEN_BUY, OpeningStepKind.ASK, OpeningStepKind.SEEK_WORK, OpeningStepKind.SEARCH]  # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): SEARCH is appended LAST and is closed here (an earlier step is open)
     step = first_open_step(ent, _state(ent))
     assert step.kind is OpeningStepKind.SEEK_WORK and step.available and step.target_id == "town_center" and step.target_pos == CENTRE
 
@@ -75,6 +91,7 @@ def test_seek_work_is_the_last_step_and_open_for_a_coin_keeper_with_every_earlie
 def test_an_earlier_open_step_wins_over_seek_work():
     ent = _subject()
     state = _state(ent, nodes=[_berries()])
+    ent = _knowing(ent, state)
     steps = {s.kind: s for s in opening_steps(ent, state)}
     assert first_open_step(ent, state).kind is OpeningStepKind.FORAGE
     assert not steps[OpeningStepKind.SEEK_WORK].available and "earlier step" in steps[OpeningStepKind.SEEK_WORK].reason
@@ -119,7 +136,8 @@ def test_C1_with_room_it_is_a_hunger_seek_work_project_not_a_generic_town_return
 
 def test_C2_a_subject_that_can_pay_still_gets_a_hunger_project_toward_the_inn():
     ent = _subject(hunger=80.0, gold=10, projects=_full_cap())
-    state = _state(ent)
+    state = replace(_state(ent), world_time=1000)   # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): the scene's default world_time 0 is night, which refuses the 10-tile inn (0.1215 < 0.15); by day it scores 0.243 and is perceived
+    ent = _knowing_inn(ent, state)
     score = EatScorer().score(ent, state)
     assert score.need_access is NeedAccess.WAY_WITHIN_REACH and score.opening_step is None and score.target_pos == INN_AT
     assert _kinds(_created(ent, state)) == [("hunger", ProjectStatus.ACTIVE)]
@@ -163,6 +181,22 @@ def test_the_same_subject_AT_the_town_centre_has_no_seek_work_and_no_project():
 
 def test_a_leashed_coin_keeper_whose_leash_excludes_the_centre_has_no_seek_work():
     """The leash closure stays as coded (designer): a range-bound subject's ways are inside its range (owner decision D57); M1 item 6 later replaces the hardcoded leash for every range reader."""
+    ent = _subject(hunger=80.0)
+    ent = replace(ent, navigation=replace(ent.navigation, home_position=(0.0, 0.0), leash_radius=5.0))
+    steps = {s.kind: s for s in opening_steps(ent, _state(ent))}
+    assert not steps[OpeningStepKind.SEEK_WORK].available and "outside its range" in steps[OpeningStepKind.SEEK_WORK].reason
+    # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): a leashed coin keeper whose range excludes the centre and who knows no food now SEARCHES inside its range (no seek-work project, no hold): a hunger project on the search leg.
+    # 2026-12-09, owner yes #1045 7547680688 (S2a T1): the scene's default world_time 0 is night, which closes the cell sweep (TOO_DARK); this day scene sets world_time 1000 so the batch-5 assert below holds. The night twin follows.
+    day = replace(_state(ent), world_time=1000)
+    created = _created(ent, day)
+    kinds = {getattr(p.kind, "value", p.kind) for p in created}
+    assert "hunger" in kinds
+    hunger = next(p for p in created if getattr(p.kind, "value", p.kind) == "hunger")
+    assert next(o for o in hunger.objectives if o.id == hunger.active_objective_id).target == "search"
+
+
+def test_a_leashed_coin_keeper_whose_leash_excludes_the_centre_has_no_seek_work_and_no_search_by_night():
+    """The night twin (owner yes #1045 7547680688, S2a T1): on the default clock (world_time 0, night) the SEARCH cell sweep is closed TOO_DARK, so the body keeps main's outcome: no hunger project, only the town_return fallback."""
     ent = _subject(hunger=80.0)
     ent = replace(ent, navigation=replace(ent.navigation, home_position=(0.0, 0.0), leash_radius=5.0))
     steps = {s.kind: s for s in opening_steps(ent, _state(ent))}

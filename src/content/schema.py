@@ -510,6 +510,15 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     place_perception_every_ticks: int = Field(..., ge=1, strict=True, description="A subject perceives places on ticks where (tick + entity id) % N == 0 (M1 item 4, S1); deterministic, no RNG")
     known_places_per_kind: int = Field(..., ge=1, strict=True, description="The K most recent known places kept per place kind (M1 item 4 spec 2)")
     known_place_refresh_ticks: int = Field(..., ge=1, strict=True, description="a re-sight that changes nothing but last_seen_tick refreshes it only when the stored one is at least this many ticks old (M1 item 4 S1, rpg-designer): a change of place, sign, position or kind writes at once. Keeps the writer from dirtying every body near a place every few ticks.")
+    search_cell_tiles: int = Field(..., ge=1, strict=True, description="the SEARCH step's cell rule (S2a): side in tiles of a world-anchored search cell (the place-perception radius is the first value)")
+    search_mark_tiles: float = Field(..., gt=0, description="a search cell is swept when the body is within this many tiles of its centre")
+    search_cell_forget_ticks: int = Field(..., ge=1, strict=True, description="a swept mark expires after this many ticks; the cell is unswept again")
+    search_cells_max: int = Field(..., ge=1, strict=True, description="bound on swept marks per body; the oldest is evicted first, ties by the smaller cell")
+    search_region_rings_max: int = Field(..., ge=0, strict=True, description="rings of regions an unhomed body (or a homed one in famine) widens its search by")
+    search_ring_gap_tiles: int = Field(..., ge=0, strict=True, description="a search ring takes every region within this gap of the previous ring; the gap between two rectangles is max(dx, dy) of the empty distance between their bounds, 0 when they touch (owner #1045 7518315598)")
+    search_stall_ticks: int = Field(..., ge=1, strict=True, description="SLOW_SEARCH, information only: no new mark for this many ticks while SEARCH is current")
+    search_stuck_ticks: int = Field(..., ge=1, strict=True, description="STUCK, the hard bar (0 allowed): no new mark for this many ticks while reachable unswept cells remain")
+    search_look_wait_cells: int = Field(..., ge=1, strict=True, description="a look target (the town centre, a known settlement place) in a farther search tier opens once the body holds this many unexpired marks in the nearer tiers, or all of their cells are swept (designer, owner bundle Q-near); it counts marks, not a distance, so it is independent of the cell + mark <= DEFAULT_RADIUS load check")
     home_food_radius_tiles: float = Field(..., gt=0.0, strict=True, description="the reach in tiles of a homed creature's STARTING knowledge of food places around its home (M1 item 4 S1, rpg-designer Q1(i)); read only by starting knowledge, never by perception (perceived_neighbours' DEFAULT_RADIUS is a different value with other readers). Interim until M1 item 6's home-range tiles.")
     place_signals: Dict[str, Dict[str, Any]] = Field(..., description="What each place kind (building, resource_node, carcass) gives off: visibility and optional scent on the signal ladder, and food_visible (true, false or null = derived)")
 
@@ -524,21 +533,28 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
             raise ValueError(f"settlement_region_types keys must be upper-case region types and values true or false; got {bad}")
         return value
 
+    @staticmethod
+    def _check_place_signal(kind: str, sig: Dict[str, Any]) -> None:
+        """One place kind's signals: a visibility above none, an optional scent level, food_visible (bool or null), and, for resource_node only, an optional food_scent level."""
+        if set(sig) - {"visibility", "scent", "food_visible", "food_scent"} or "visibility" not in sig or "food_visible" not in sig:
+            raise ValueError(f"place_signals[{kind!r}] must declare visibility and food_visible and may declare scent (and, for resource_node only, food_scent); got {sorted(sig)}")
+        if "food_scent" in sig and (kind != "resource_node" or sig["food_scent"] not in SIGNAL_LEVELS):
+            raise ValueError(f"place_signals[{kind!r}].food_scent is allowed on resource_node only and must be a signal level; got {sig['food_scent']!r}")
+        if sig["visibility"] not in SIGNAL_LEVELS or sig["visibility"] == "none":
+            raise ValueError(f"place_signals[{kind!r}].visibility must be a signal level above none; got {sig['visibility']!r}")
+        if "scent" in sig and sig["scent"] not in SIGNAL_LEVELS:
+            raise ValueError(f"place_signals[{kind!r}].scent must be a signal level; got {sig['scent']!r}")
+        if sig["food_visible"] is not None and not isinstance(sig["food_visible"], bool):
+            raise ValueError(f"place_signals[{kind!r}].food_visible must be true, false or null; got {sig['food_visible']!r}")
+
     @field_validator("place_signals")
     @classmethod
     def validate_place_signals(cls, value: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-        """Exactly building, resource_node and carcass; each declares a visibility (a signal level other than none), an optional scent level, and food_visible (bool or null)."""
+        """Exactly building, resource_node and carcass; each declares a visibility (a signal level other than none), an optional scent level, and food_visible (bool or null); resource_node may also declare food_scent, the scent a node gives off only while its yield is food."""
         if set(value) != {"building", "resource_node", "carcass"}:
             raise ValueError(f"place_signals keys must be exactly building, resource_node, carcass; got {sorted(value)}")
         for kind, sig in value.items():
-            if set(sig) - {"visibility", "scent", "food_visible"} or "visibility" not in sig or "food_visible" not in sig:
-                raise ValueError(f"place_signals[{kind!r}] must declare visibility and food_visible and may declare scent; got {sorted(sig)}")
-            if sig["visibility"] not in SIGNAL_LEVELS or sig["visibility"] == "none":
-                raise ValueError(f"place_signals[{kind!r}].visibility must be a signal level above none; got {sig['visibility']!r}")
-            if "scent" in sig and sig["scent"] not in SIGNAL_LEVELS:
-                raise ValueError(f"place_signals[{kind!r}].scent must be a signal level; got {sig['scent']!r}")
-            if sig["food_visible"] is not None and not isinstance(sig["food_visible"], bool):
-                raise ValueError(f"place_signals[{kind!r}].food_visible must be true, false or null; got {sig['food_visible']!r}")
+            cls._check_place_signal(kind, sig)
         return value
 
     @field_validator("size_visibility")

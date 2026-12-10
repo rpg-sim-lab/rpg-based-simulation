@@ -4876,3 +4876,13 @@
   test_path: tests/unit/quest/test_guild_quest_record.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.264.
   support_boundary: 'Executed on a8f9dc68a (#1045 7513189676): tests/unit/quest/test_guild_quest_record.py 12 passed. Unit-level proof; no gate-world run.'
+- id: STRAT-365
+  text: 'TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES (ch04 §5 Known places, food readers; KNOW-05; M1 item 4 S2a): the food decisions choose among the places the subject remembers and can use (known_place_of: node, carcass, building; usability at the reader), never the world map; a place the subject perceives gone is forgotten; with no known way and no earlier step the body searches the nearest unswept world-anchored cell (SEARCH, NO_KNOWN_WAY; searched out is NO_WAY_FOUND) instead of walking to an unknown place or holding.'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/known_places.py (known_place_of, gone_places, forget, known_nodes_view), src/ai/goals/opening_steps.py (_forage_step, _scavenge_step, _search_step, _seek_work_step), src/engine/search_cells.py (look_open and look_open_reason: look near before far bounded by search_look_wait_cells, designer 7ed44ebc and 2026-12-09, owner 7540188284), tests/unit/ai/test_look_wait_bound.py, src/ai/goals/scorers.py (HarvestScorer, _hunger_without_open_way), src/ai/goals/live_record_route.py (repoint_search_to_known_way), src/engine/work_shift.py (nearest_inn, meal_position_after), src/systems/world_systems/intake.py, src/ai/goals/adventure_scorer.py, src/engine/search_cells.py (the cell rule, marks, is_partial_mark), src/world/perception/gate.py (validate_perception_settings: side + mark <= 10), known_places.missed_in_swept_cell and uncovered_food_in_area, src/core/cognition.py (SpatialMemory.swept_cells), data/content/perception/perception_settings.yaml (search_cell_tiles, search_mark_tiles, search_cell_forget_ticks, search_cells_max, search_region_rings_max, search_ring_gap_tiles, search_stall_ticks, search_stuck_ticks), docs/mechanics/04_strategic_cognition.md, divergence 2.265.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_known_place_of.py
+  divergence_note: null
+  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close. The SEARCH and SEEK_WORK objective follows the open step''s target position (live_record_route.retarget_search_objective; same project and objective id). Rule 0 filters by LeashService.way_in_range for a homed body.'
