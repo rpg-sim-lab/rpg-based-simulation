@@ -1,0 +1,91 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES
+phase: open
+date: 2026-12-10
+tags: []
+---
+
+# TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES
+
+## Title
+Subjects find work, shops and the town from their own known places, not the true map (M1 item 4, slice S2b)
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Request Summary
+Slice S2b of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY. It follows S1 (#1081, the known-places writer) and S2a (#1087, food readers, merged as cbe8613c4). The epic's slice plan (2026-12-06, rpg-planner, under owner R3 #1045 7451903965) defines S2b as "money and town readers: arrival rechecks with the recheck window from data/, service at the door, town-centre gating. F1's allowlist shrinks per slice and reaches 0 at S2b's close. F2 = 0. The perf profile is taken against nearest_town_tile." Filed and dispatched to lane A (rpg-implementer) by rpg-planner on 2026-12-10, plan first.
+
+## Scope
+1. The money and town decision readers (hiring places, shops and sale buildings, town centre, and the SEEK_WORK target from the 11-19 fold-in in the epic) stop reading the true map and read the subject's known places through the cognition.py readers.
+2. Arrival rechecks the place against the world, with the recheck window in data/. Service is decided at the door from the seen sign.
+3. Town-centre gating: a body that knows no town place does not target state.town_center by fiat. plan.md proposes the rule; a behaviour choice goes to the owner first.
+4. F1 (the static allowlist of decision-path true-map lookups, docs/plans/systemic_world/m1_kernel_spec_items_2_6.md, own-job counts) reaches 0. F2 = 0.
+5. Perf: the replacement read's cost is profiled against nearest_town_tile's share (the epic's cost bar). Flag only; no optimisation work (owner 11-30).
+
+## Out of Scope
+- S3: VAGUE and APPROXIMATE leads, GuildAction.visit, and the starvation record's a column.
+- The 25 `subject: Any` signatures in src/engine/known_places.py (listed in TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT).
+
+## Acceptance Criteria
+- F1 = 0 and F2 = 0, by the static test and an executed own-job.
+- SEEK_WORK picks a known hiring or shop building over town_center when it has one. With no known place it follows the rule the owner rules in plan.md. Tests for both.
+- Arrival recheck and service at the door are tested, including a known place that has closed or changed since it was seen.
+- Gate worlds: the proof-digest changes are named and explained before the S10, and any changed test expectation or pin is an owner ask.
+- The hunger rows (owner 11-19) for food-touching changes, if a reader touches food.
+- Bible 04 (knowledge management), the parity rows and the mechanisms.yaml known_places and town_services entries match.
+
+## Related Tickets
+- TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY (parent epic)
+- TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES (S2a)
+- TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES (S1)
+- TCK-20261209-V3-SPLITS-A-KNOWN-WAY-NOT-TAKEN-FROM-A-WAY-THE-BODY-NEVER-LEARNED
+
+## Related Docs
+- docs/plans/systemic_world/m1_kernel_spec_items_2_6.md
+- docs/world_rules/knowledge-agency/knowledge-information.md (KNOW-05)
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES/
+
+## Related Code Areas
+- src/systems/strategic_systems/intelligence.py (nearest_town_tile, about :397 and :674), src/systems/strategic_systems/redirection.py:138, src/core/cognition.py (the readers), src/engine/known_places.py, the SEEK_WORK step in src/ai/goals/
+
+## Assumptions / Open Questions
+- Line numbers are from older mains; re-check them at plan time on origin/main 771d0c525.
+- The town-centre fallback rule is an owner choice; plan.md lists the options.
+- Runs need an S9 and the push an S10.
+
+## Durable state, lifecycle and clocks
+Reads the existing KnownPlace records. A new recheck-window setting goes in data/. No new durable field is expected; if plan.md finds one, it is an owner ask with its checkpoint row.
+
+## Problem
+Money and town decisions still read the true map, so a body finds work and shops it has never seen.
+
+## Approach
+Move those readers to the known-place readers, recheck on arrival, and decide the no-knowledge fallback under an owner ruling.
+
+## Revert Path
+Revert the slice PR; S1 and S2a stay.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
