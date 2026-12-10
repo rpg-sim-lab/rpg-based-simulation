@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES
-phase: inprogress
+phase: done
 date: 2026-12-10
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Subjects find work, shops and the town from their own known places, not the true map (M1 item 4, slice S2b)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
