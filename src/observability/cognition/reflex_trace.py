@@ -11,11 +11,12 @@ competition. Contract: docs/observability/goal_choice_trace_contract.md ("Reflex
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, Sequence, Tuple
 
 from src.core.reflex_id import REFLEX_CLASS, PreemptedGoal, ReflexId, ReflexInput
 
 SCHEMA_VERSION = 1
+REFLEX_SCHEMA_VERSION = SCHEMA_VERSION  # the name the writer imports: it also imports the goal trace's SCHEMA_VERSION
 _ROUND = 4
 
 
