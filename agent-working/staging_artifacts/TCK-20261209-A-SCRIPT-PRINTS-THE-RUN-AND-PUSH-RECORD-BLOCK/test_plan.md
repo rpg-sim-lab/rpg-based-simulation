@@ -50,3 +50,8 @@ File: `tests/tools/test_delivery_verify_record.py`. Fake `run_command` that reco
 - ruff on the two new files against the tests/tools baseline (counts), mypy_gate with `--summary-out`, health check, packages validate, import contracts;
 - `generate_registry.py --check` after the last commit;
 - AC1: the block on a real worktree at a known head next to the hand-run commands, both printed.
+
+## Additions from the lead's review (code stage)
+18. Merge-tree stderr: a REGISTRY conflict whose stderr is `error: cannot run : No such file or directory` shows the conflict path AND that stderr text (first line only); a clean merge shows the equal-tree text and no stderr note.
+19. Reuse pin: a test imports `CommandResult, CommandRunner, default_run_command, _git, _gh_json` from `tools.delivery.pr_status` and checks the module uses the same `_git`, `_gh_json` and `default_run_command` objects.
+20. Shards alone leave the porcelain line "clean" while their counts are still printed.

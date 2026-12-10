@@ -57,3 +57,8 @@ Once the route v1 and the selector are merged, `--route` can append route_select
 - Q1: `_git` and `_gh_json` are imported from `tools.delivery.pr_status` as they are, with a one-line comment naming the reuse. No change to pr_status in this ticket.
 - Q2: tree objects written by `merge-tree --write-tree` are accepted, disclosed in `--help` and in the block header. AC3 tests porcelain, refs and file hashes, not `.git/objects`.
 - Q3: a MISSING `gh` prints `NOT CHECKED: gh not found` and does NOT count toward exit 1 (an optional source). A `gh` call that runs and fails DOES count. No `--no-gh` flag.
+
+## Additions from the lead's review of this plan (code stage)
+- **Merge-tree stderr.** With `-c merge.registry-regen.driver=` (empty), git prints `error: cannot run : No such file or directory` on stderr and still reports the REGISTRY conflict. The merge-tree line always carries the first stderr line as ` | stderr: <line>` and never drops it. The empty-driver argv stays: it is the repo's documented driverless check and the exact-command test pins it. `-c merge.registry-regen.driver=false` would be quieter but is not the documented form.
+- **Reuse pin.** One test imports exactly the reused names (`CommandResult, CommandRunner, default_run_command, _git, _gh_json` from `tools.delivery.pr_status`), so a rename fails in this file.
+- **Porcelain clean** means no non-shard tracked-modified or untracked entries: monitoring shards are dirty by design and are counted apart.
