@@ -19,8 +19,8 @@ from typing import List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
 from src.content.perception_settings import perception_settings
-from src.core.cognition import KnownPlace
 from src.core.calendar import is_night
+from src.core.cognition import KnownPlace
 from src.core.items import food_hunger_recovery
 from src.core.state import (
     AuthoritativeState,
