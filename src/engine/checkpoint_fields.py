@@ -55,7 +55,10 @@ def _spatial_memories(state: Any) -> Iterable[Any]:
 
 
 def _known_places(state: Any) -> Iterable[Any]:
-    from src.core.cognition import PLACE_ID_PREFIX, known_places_of   # the typed reader (the store is read only through it); one pass per place class
+    from src.core.cognition import (  # the typed reader (the store is read only through it); one pass per place class
+        PLACE_ID_PREFIX,
+        known_places_of,
+    )
     for e in (getattr(state, "entities", None) or {}).values():
         for place_class in sorted(PLACE_ID_PREFIX):
             for place in known_places_of(e, place_class):
