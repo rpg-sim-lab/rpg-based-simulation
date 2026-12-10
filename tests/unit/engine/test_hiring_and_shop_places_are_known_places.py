@@ -218,3 +218,15 @@ def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():
     reached = {label.split(" ", 2)[2] for label, _owner in row.records(_state([body], tick=500))}
     assert reached == {"building:7", "node:3", "carcass:9"}
     assert {CLASS_BUILDING, CLASS_NODE, CLASS_CARCASS} == set(PLACE_ID_PREFIX), "a new place class must be reached by the checkpoint row too"
+
+
+def test_a_body_with_no_goods_at_a_hiring_shop_that_can_pay_is_not_refused_and_one_that_cannot_pay_is():
+    """The door judges a hiring shop on BOTH ways (found by test_hunger_arrival_at_a_shop[100-True]): with nothing to sell it is refused only when it also cannot pay a wage."""
+    from src.core.state import InventoryComponent
+    body = _body(1, "human", 5, 5)
+    pays = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=100))
+    assert arrival_refusals(_state([body], [pays], tick=700), body) == {"building:9": None}
+    broke = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=0))
+    assert arrival_refusals(_state([body], [broke], tick=700), body) == {"building:9": 700}
+    no_work = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=100))
+    assert arrival_refusals(_state([body], [no_work], tick=700), body) == {"building:9": 700}
