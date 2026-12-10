@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from agent_orchestration.errors import ContractValidationError
-from agent_orchestration.loader import load_contract
+from tools.agent_orchestration.errors import ContractValidationError
+from tools.agent_orchestration.loader import load_contract
 from tools.agent_working_paths import AGENT_ORCHESTRATION  # noqa: E402
 
 _REPO_ROOT = Path(__file__).parent.parent.parent
