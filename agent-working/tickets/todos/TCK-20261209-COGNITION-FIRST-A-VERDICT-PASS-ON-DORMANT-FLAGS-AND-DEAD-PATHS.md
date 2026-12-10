@@ -76,6 +76,7 @@ Filed by rpg-planner on 2026-12-09 at the owner's direction, relayed by lead-pla
   - D1: StrategicRedirectionSystem.enforce is called by no phase, only by tests; its live copy is intelligence.py:514-566.
   - D2: the progression task writers are dormant behind ENABLE_PROGRESSION_EVOLUTION OFF (feature_flags.py:58, pipeline.py:113-115).
   - D3: ActionIntentAdapter._traces has no reader in src.
+  - D4 (lane A, 2026-12-10, inspected on 771d0c525 during the S2b-i F1 trace): StrategicIntelligenceSystem.evaluate_strategic_intent's `project.kind == "shopping"` branch (intelligence.py about :1242-1252) has no creator: `grep '"shopping"'` in src hits only this check, so it likely never fires.
 
 ## Related Code Areas
 - src/domains/optimization/feature_flags.py, src/core/cognition.py, src/core/strategic.py, src/ai/goals/, src/systems/strategic_systems/, src/systems/world_systems/quests.py
