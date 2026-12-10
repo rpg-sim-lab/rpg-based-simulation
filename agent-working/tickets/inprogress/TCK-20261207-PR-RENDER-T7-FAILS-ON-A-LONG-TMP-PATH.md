@@ -89,7 +89,17 @@ Revert the PR; the test goes back to depending on the path length.
 - Left as is: under a long absolute root the pointer line sits before the gap line. That layout is existing renderer behaviour; nothing in production reaches it.
 
 ## Test Summary
+Result: passed; tests/tools/test_delivery_pr_render.py gives 139 passed under a short and under a 71-character basetemp (138 existing tests plus one new), at 29ed2cb74.
+- AC1 (S9 #1045 7575476399, amended 7577378784): short basetemp `/mnt/data2/tmp-u24/t7a` rc 0, "139 passed, 2 warnings in 6.74s" (`/mnt/data2/tmp-u24/t7_trace/ac1_short.out`); long basetemp, 71 characters like the one that failed, rc 0, "139 passed, 2 warnings in 4.92s" (`ac1_long.out`). The first long try errored because the basetemp's parent directory did not exist, with no test run (`ac1_long_try1.out`); the amend added the `mkdir`.
+- Trace record: S9 #1045 7575225818, `/mnt/data2/tmp-u24/t7_trace/trace.out` (script sha 2b20c374…).
+- AC2: no renderer change was made; the new test pins the repo-relative Record path and its cost of 1 line under a 120-character-deep tmp dir.
+- AC3: the other 138 tests pass in both runs.
+- mypy_gate rc 0, "0 new errors (baseline holds 1332 entries)". Ruff on the test file: 491 findings against 482 on main, in the annotation and docstring family that tests/tools already carries (ruff is not a gate there, ruling #1045 7521801857).
+- Basetemps t7a and t7_longbase removed after the output files existed (S11, log `/mnt/data2/tmp-u24/t7_trace/s11_log.txt`). `t7s` and `t7_trace/long` are left for an owner decision.
 
 ## Files Changed
+- `tests/tools/test_delivery_pr_render.py`: a local helper `_render_from_relative_root`, T7 renders through it (assertions unchanged), and one new test for the repo-relative Record path.
+- This ticket and the monitoring shards.
 
 ## Completion Summary
+T7 no longer depends on the length of pytest's tmp path. The trace showed the red came from the test's absolute tickets root, which production never uses (the last 12 merged PRs show 20 of 20 repo-relative Record lines), so the fix is test-side: T7 renders from the relative `agent-working/tickets` root as production does, with every assertion unchanged, plus one new test pinning the relative Record path. Under a long absolute root the cap's pointer line still sits before the gap line; that is existing renderer behaviour and is left as is. Nothing in `tools/` changed.
