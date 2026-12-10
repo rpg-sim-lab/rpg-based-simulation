@@ -19,10 +19,14 @@ from tests.unit.observability.test_starvation_death_record import WHO, _at_tick,
 
 @pytest.fixture(autouse=True)
 def _clean():
+    # RunLedger keeps per-run totals as process-global class state, reset at run start; a test that reads it directly must reset it itself
+    # (TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN: an earlier real run left 'none|HAZARD' in RunLedger._deaths).
+    RunLedger.reset_run_state()
     DeathLedger.reset_run_state()
     DeathLedger.configure(STARVING_LINE, True)
     yield
     DeathLedger.reset_run_state()
+    RunLedger.reset_run_state()
 
 
 def _states(hp_before=50, hp_after=50, hunger=0.0, alive=True, record=None, prior_record=None):
