@@ -26,4 +26,6 @@ Labels: executed = ran it; inspected = read source or output; nothing here was r
 3. Rules (a)-(c) do not change the other shapes: undeclared hand-edited 25 and parity-ledger-undeclared 12 keep flagging, which is the intended signal (the ticket's Out of Scope rules against accepting parity_ledger without naming the file).
 
 ## Docs Requiring Update
-- None required beyond the ticket; docs/guides/delivery_process.md already carries the v4 sentence the header will repeat (a doc change is made only if its close-check paragraph disagrees with the new header, checked at implement).
+- `docs/guides/delivery_process.md`: its close-check paragraph was updated in #1082 (owner yes, #1045 7480898760).
+
+Corrected after the merge, because the post-close check flagged the earlier "None required" line (1082#issuecomment-7484083745).

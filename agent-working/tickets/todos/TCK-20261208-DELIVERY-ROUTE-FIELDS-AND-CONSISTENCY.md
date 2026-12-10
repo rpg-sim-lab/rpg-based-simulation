@@ -1,0 +1,133 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
+phase: open
+date: 2026-12-08
+tags: [delivery, process-improvement]
+---
+
+# TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
+
+## Title
+Tickets declare their route, estimate and escape source, and the close checks the declared route against the computed one
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Request Summary
+This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452892). It waits for TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY to merge. Design: `/mnt/data2/tmp-u24/delivery_routes/route_design_v2.md` sha256 5dec0661…85d5, §1 and §4. Filed by agent-working-planner-u24 on 2026-12-08.
+
+## Scope
+1. **Ticket body fields**, validated by `tools/ticket_field_values.py`:
+   - `## Route`: R0, R1, R2 or R3.
+   - `## Estimate`: files, a src line band and layers.
+   - `## Escape Of`: optional; `TCK-… / #PR` of the change a defect escaped from.
+
+   Fields are optional on tickets dated before this lands. `## Tier` stays and is checked as derived: R0/R1 → hotfix, R2/R3 → standard.
+2. **`route_consistent`** in `done_checker_static.py`. The declared `## Route` must be ≥ `route_select.py`'s computed route for the ticket's commits. A lighter declaration fails. Report-only or blocking is decided at plan time, with the lead, from v1's data.
+3. **Re-route signal.** The computed route is heavier than declared, or the diff exceeds 2x the estimate's src lines or files. It shows as:
+   - a `route_select --expect` result;
+   - a line in `pre_push_advisory_hook.py` (advisory).
+4. **Staging artifacts become route-dependent** in done_checker: required from R2 up. For R2, plan.md and test_plan.md, with the investigation folded into the plan.
+5. **path_report.py** reads per route (keyed by `## Route` via the closure record's path_reason or a new field), and counts `## Escape Of` per route.
+6. **Roster ownership (lead ruling 2026-12-08).** In `registries/session_roles.yaml`, add owns globs to agent-working's entry, then regenerate the role cards:
+   - `tools/ticket_field_values.py` and `tools/validate_frontmatter.py`;
+   - the sibling top-level ticket validators `tools/tag_registry.py`, `tools/layer_registry.py` and `tools/working_log_writer.py`;
+   - `tools/generate_registry.py`, the same tool family as the REGISTRY loader, cache and merge driver this track owns; the R0 route runs its `--check` (lead ruling 2026-12-08).
+
+   All six route as unowned today (`python -m tools.sessions.route`, executed 2026-12-08). Review sees the roster diff in this PR.
+7. **Test scope from testing-planner's selector** (TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE; interface from testing-planner, 2026-12-08). route_select prints the local test scope by calling `python -m tools.test_architecture.impact_report --route r<n> --format paths --paths <changed…> [--value-change]` (PR #1086, head 7e721969e), with the route lower-cased (r0-r3, no other names; the two flags require each other) and route_select's own changed-file list passed as `--paths`. `cmd` lines carry `<changed-file>`/`<out-dir>` placeholders, which route_select prints unfilled. `#` lines also carry counts per set, which are informational. Since cut v2, bookkeeping paths (agent-monitoring data/**, docs/REGISTRY.yaml) name no tests, and ticket/staging paths name only their own file. It parses by line prefix, never by position:
+   - `# step 0` and `# route`;
+   - `test <path>  [sets]`;
+   - `cmd <command>`;
+   - `gap <text>`.
+
+   Other prefixes are ignored: `changed`, `note`, and any other `#` comment, including r3's `# full-path: …` comment (selector e179daead; earlier 029c93423 printed a bare `full-path:` line). The `# route rN` line carries the pass rule after `;`, so the route is the first token after `# route`. Set letters are read as an open list, never a fixed enum. They include D (r2 domain dirs) and K: since owner #1045 7518204695, r2/r3 print K lines for tests/mechanic_scenarios and tests/integration when the change touches src/engine, src/domains, src/kernel or src/observability. The selector's T commands run in its own venv (path from platform-planner-u24); route_select only prints the `cmd` lines and never picks the interpreter itself.
+
+   **Value change (lead clarification #1045 7506642565).** route_select passes `--value-change` to the selector when the change is a value or tuning change:
+   - a data/, config/ or content/ path (the selector also fires on these itself);
+   - or a changed module-level literal constant in src/ (AST, base vs head: a module- or class-level `NAME = <number|str|tuple/list/dict of literals>` whose value differs). This is a new detector.
+
+   Whether a src constant change ALSO escalates the route to R3 is not decided. In this ticket it prints as an info reason and only sets `--value-change` when the route is already R3. Escalating would be a trigger change that moves the owner's shares, so the AC2 per-PR read of the router ticket measures it and the owner decides.
+   **Line shape and run contract (testing-planner, coded e179daead, final sha after its main merge).**
+   - Whole trees print as `test tests/mechanic_scenarios  [K]`, with no trailing slash and letters K or F. The path field is a file or a directory.
+   - Only `cmd` lines are run, each to its own output. Pass means every cmd has rc 0 and a summary line. `test` lines record what was picked and why; route_select prints them and never runs them.
+   - pytest cmds come one per CI lane group. T and tests/codebase cmds carry `PATH=<venv>/bin:$PATH <python> -m …` from ROUTE_SCOPE_PYTHON. When that variable is unset, they are absent and a `gap selector venv not built: …` line is printed; route_select prints that gap as-is.
+   - `--value-change` is accepted on any route but only used for r3.
+
+   A missing or failing selector prints `scope: unknown (<reason>)` and never raises. If testing-planner changes the line format in review, this item follows.
+8. **implement-ticket.js phase lists from `tools/delivery/delivery_routes.yaml`.** Plan the code here, but the workflow edit itself is an owner ask with exact text, via lead-planner-u24, before it is made.
+
+## Out of Scope
+- Blocking escalation (v3, an owner call after 2-4 weeks of data).
+- CLAUDE.md and delivery_process.md text (each its own owner ask with exact text).
+
+## Acceptance Criteria
+1. ticket_field_values accepts the three fields with valid values and rejects invalid ones. Tickets dated before the cut-off are not required to carry them.
+2. route_consistent fails a declared route lighter than the computed one and passes an equal or heavier one, with tests.
+3. The re-route advisory fires on a fixture diff over 2x its estimate.
+4. done_checker requires staging artifacts by route, not tier, with tests for R1 (none) and R2 (plan + test_plan).
+5. path_report prints per-route rows and an escape count.
+6. `python -m tools.sessions.route` names agent-working for each of the six paths, and the role-card regeneration and route tests pass.
+7. route_select's scope output comes from a fake selector in the prefix format: test, cmd and gap lines are parsed, including an unseen set letter (e.g. K); unknown prefixes are ignored; a missing selector gives `scope: unknown`.
+8. The implement-ticket.js edit text has gone to the lead as an owner ask (comment id recorded) before any workflow change.
+9. Before the S10: the tests/tools files for each changed module, plus the git grep hits, ruff and mypy.
+
+## Related Tickets
+- TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY (blocker)
+- TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
+- TCK-20261006-PATH-AND-PHASE-REPORT-AND-RETRO
+- TCK-20260718-TIER-PRIORITY-CANONICAL-ENUM (ticket_field_values)
+- TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE (testing-planner's selector; must merge first)
+
+## Related Docs
+- docs/guides/delivery_process.md ("Tier Routing")
+- docs/ai/ticket-lifecycle.md
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- tools/ticket_field_values.py
+- tools/gate_checks/done_checker_static.py
+- tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
+- tools/agent-monitoring/path_report.py
+- registries/session_roles.yaml, .claude/agents/ role cards (regenerated)
+- .claude/workflows/implement-ticket.js (owner ask first)
+
+## Assumptions / Open Questions
+- Whether route_consistent blocks or reports in v2 is decided at plan time from v1's report-only data, with the lead.
+- The cut-off date for required fields is set at plan time.
+- `tools/ticket_field_values.py` routed as unowned; the lead ruled on 2026-12-08 that agent-working edits it, and Scope 6 adds the owns glob.
+
+## Durable state, lifecycle and clocks
+N/A: delivery tooling only.
+
+## Problem
+Once v1 names a route, nothing yet ties a ticket to a declared route, checks a seat didn't declare lighter, or records which change a defect escaped from. Without that, the routes can't be held or measured.
+
+## Approach
+Add three validated ticket fields, a route_consistent close check, route-dependent staging artifacts and per-route reporting, reusing route_select.py.
+
+## Revert Path
+Revert the PR; the fields become ignored text, and done_checker goes back to tier-based artifacts.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
