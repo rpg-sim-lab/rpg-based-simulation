@@ -1,7 +1,7 @@
 """Pick a change's delivery route (R0-R3) from its diff and say why, report-only.
 
 TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY. The route is the heaviest trigger that fires; triggers, caps and
-switches are data (`delivery_routes.yaml`). Every file is read with `git show <rev>:<path>`, never from the working
+levels are data (`delivery_routes.yaml`). Every file is read with `git show <rev>:<path>`, never from the working
 tree, so a local run and the CI run of the same commits agree. Nothing here blocks: the exit code is 0 unless
 `--expect` names a lighter route than the computed one (3) or the data file is unusable (2).
 
@@ -32,6 +32,8 @@ from tools.mechanism_registry.registry import parse_implemented_by_entry  # noqa
 CONFIG_PATH = Path(__file__).resolve().with_name("delivery_routes.yaml")
 ROUTES = ("R0", "R1", "R2", "R3")
 INFO = "info"
+TRIGGER_NAMES = ("parity_symbol_pair", "mechanisms", "test_weakening")  # the triggers whose level is data
+TRIGGER_LEVELS = {"r3": "R3", "r2": "R2", "info": INFO}
 MECHANISMS_PATH = "registries/mechanisms.yaml"
 LEDGER_DIR = "docs/parity_ledger/"
 JUDGEMENT_NOTE = ("Whether the Covers class is the right generalisation and whether the second input differs in kind "
@@ -104,8 +106,7 @@ class RouteResult:
 def load_config(path: Path = CONFIG_PATH) -> dict:
     """Read the route data file; a missing key raises ValueError instead of taking a default."""
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    required = {"caps": ("r1_src", "r1_files", "r3_src"), "switches": ("r3_mechanisms", "r3_test_weakening"),
-                "routes": ROUTES}
+    required = {"caps": ("r1_src", "r1_files", "r3_src"), "triggers": TRIGGER_NAMES, "routes": ROUTES}
     for key in ("r0_prefixes", "r3_prefixes", "r3_files", "r2_prefixes", *required):
         if not isinstance(data, dict) or key not in data:
             raise ValueError(f"{path}: missing key {key!r}")
@@ -113,8 +114,16 @@ def load_config(path: Path = CONFIG_PATH) -> dict:
         missing = [n for n in names if n not in data[key]]
         if missing:
             raise ValueError(f"{path}: {key} is missing {missing}")
+    bad = {name: data["triggers"][name] for name in TRIGGER_NAMES if data["triggers"][name] not in TRIGGER_LEVELS}
+    if bad:
+        raise ValueError(f"{path}: triggers must be one of {sorted(TRIGGER_LEVELS)}, got {bad}")
     config: dict = data
     return config
+
+
+def trigger_level(config: dict, name: str) -> str:
+    """The level a data-driven trigger asks for: `R3`, `R2`, or `info` (printed, never changes the route)."""
+    return TRIGGER_LEVELS[config["triggers"][name]]
 
 
 def heaviest(reasons: Iterable[Reason]) -> str:
@@ -338,8 +347,9 @@ def _symbols_touched(repo: Repo, change: Change, cited: set) -> list:
     return sorted(touched)
 
 
-def parity_reasons(repo: Repo, changes: list) -> list:
-    """R3 for a hunk inside a backtick-cited symbol; info for a symbol cited only as `path::symbol`."""
+def parity_reasons(repo: Repo, changes: list, config: dict) -> list:
+    """R3 for a hunk inside a backtick-cited symbol; the `parity_symbol_pair` level for a symbol cited only as
+    `path::symbol` (R3 in v2)."""
     src = [c for c in changes if c.path.startswith("src/") and c.path.endswith(".py")]
     if not src:
         return []
@@ -352,7 +362,8 @@ def parity_reasons(repo: Repo, changes: list) -> list:
             out += [Reason("R3", "parity-cited symbol", f"{s} in {change.path}")
                     for s in _symbols_touched(repo, change, cited)]
         if only_colon:
-            out += [Reason(INFO, "parity path::symbol pair", f"{s} in {change.path}")
+            level = trigger_level(config, "parity_symbol_pair")
+            out += [Reason(level, "parity path::symbol pair", f"{s} in {change.path}")
                     for s in _symbols_touched(repo, change, only_colon)]
     return out
 
@@ -367,14 +378,14 @@ def mechanism_paths(text: str) -> set:
 
 
 def mechanism_reasons(repo: Repo, changes: list, config: dict) -> list:
-    """Changed files a mechanism lists in `implemented_by` (base or head); R3 only when the switch is on."""
+    """Changed files a mechanism lists in `implemented_by` (base or head), at the `mechanisms` level (R2 in v2)."""
     bound: set = set()
     for rev in (repo.base, repo.head):
         text = repo.show(rev, MECHANISMS_PATH)
         if text is None:
             raise RouteError(f"{MECHANISMS_PATH} not readable at {rev[:12]}")
         bound |= mechanism_paths(text)
-    level = "R3" if config["switches"]["r3_mechanisms"] else INFO
+    level = trigger_level(config, "mechanisms")
     return [Reason(level, "mechanism implemented_by", c.path)
             for c in changes if c.path in bound or c.old_path in bound]
 
@@ -413,8 +424,8 @@ def _weakening_in(repo: Repo, change: Change) -> list:
 
 
 def weakening_reasons(repo: Repo, changes: list, config: dict) -> list:
-    """Test files with fewer asserts or tests, deleted, or gaining skip/xfail; R3 only when the switch is on."""
-    level = "R3" if config["switches"]["r3_test_weakening"] else INFO
+    """Test files with fewer asserts or tests, deleted, or gaining skip/xfail, at the `test_weakening` level (R2 in v2)."""
+    level = trigger_level(config, "test_weakening")
     tests = [c for c in changes if c.path.startswith("tests/") and c.path.endswith(".py")]
     return [Reason(level, "test weakening", detail) for c in tests for detail in _weakening_in(repo, c)]
 
@@ -610,7 +621,7 @@ def compute(root: Path = _REPO_ROOT, base: Optional[str] = None, head: str = "HE
     paths = [c.path for c in changes]
     reasons = path_and_size_reasons(paths, sum(c.lines for c in changes if c.path.startswith("src/")), config)
     unknown = []
-    triggers = {"parity": lambda: parity_reasons(repo, changes),
+    triggers = {"parity": lambda: parity_reasons(repo, changes, config),
                 "mechanisms": lambda: mechanism_reasons(repo, changes, config),
                 "test weakening": lambda: weakening_reasons(repo, changes, config),
                 "new public symbol": lambda: new_symbol_reasons(repo, changes)}
