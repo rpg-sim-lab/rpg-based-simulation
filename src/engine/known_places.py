@@ -209,15 +209,16 @@ def non_searchable_pairs(subject: Any, settings: PerceptionSettings) -> Tuple[Tu
     return tuple((species_of(subject), cls) for cls in _diet_place_classes(subject) if cls not in found)
 
 
-def search_probe(state: Any, subject: Any, settings: PerceptionSettings, classes: Optional[Tuple[str, ...]] = None) -> str:
+def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_classes: Tuple[str, ...] = ()) -> str:
     """The perception probe (designer rulings, S2a night ruling and iv): ``PROBE_OK`` when every SEARCHABLE class of the body's diet is perceived at side + mark under the live conditions (the current night flag), ``PROBE_TOO_DARK``
     when a searchable class passes by day but fails now (the typed SEARCH close TOO_DARK; it reopens at dawn or for a body with night vision or smell), and ``PROBE_NONE_SEARCHABLE`` when no class is searchable or the body has no
     kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG."""
     species = species_of(subject)
     gate = get_perception_gate()
     unprofiled_before = gate.unprofiled_counts.get(species, 0)
-    gate_classes = searchable_classes(subject, settings) if classes is None else tuple(cls for cls in classes if _class_perceived(gate, subject, settings, cls, False))   # S2b-i: ``classes`` names what the search is FOR (an earn search looks for buildings, whatever the diet)
-    searchable = gate_classes
+    searchable = searchable_classes(subject, settings)
+    # S2b-i (rpg-planner condition): an EARN search ADDS the classes it also looks for (buildings) to the diet's, never replaces them, so food search is never narrowed; adding a class to the night ``all`` below can only make TOO_DARK more likely, not less
+    searchable = searchable + tuple(cls for cls in extra_classes if cls not in searchable and _class_perceived(gate, subject, settings, cls, False))
     if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
     if is_night(state.world_time) and not all(_class_perceived(gate, subject, settings, cls, True) for cls in searchable):

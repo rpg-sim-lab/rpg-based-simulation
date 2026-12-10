@@ -239,8 +239,9 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     blocked = _search_blocker(entity, state)
     if blocked is not None:
         return OpeningStep(OpeningStepKind.SEARCH, False, blocked)
-    purpose = SEARCH_PURPOSE_EARN if keeps_coin(entity) else SEARCH_PURPOSE_FOOD   # S2b-i: a body that keeps coin looks for a place to hire or buy (a building); any other looks for the food of its diet
-    probe = search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if purpose == SEARCH_PURPOSE_EARN else None)
+    earn_closed = all(not step.available for step in earlier if step.kind is OpeningStepKind.EARN_THEN_BUY)
+    purpose = SEARCH_PURPOSE_EARN if (keeps_coin(entity) and earn_closed) else SEARCH_PURPOSE_FOOD   # S2b-i: WHY it opened: the earn steps are closed and the body keeps coin, so it also looks for a place to hire or buy; else for food only
+    probe = search_probe(state, entity, perception_settings(), (CLASS_BUILDING,) if purpose == SEARCH_PURPOSE_EARN else ())
     if probe == PROBE_TOO_DARK:
         return OpeningStep(OpeningStepKind.SEARCH, False, TOO_DARK)   # searching needs sight: the body holds, other goals take the time, and SEARCH reopens when the probe passes
     if probe == PROBE_NONE_SEARCHABLE:

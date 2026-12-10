@@ -12,6 +12,7 @@ from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceSign
 from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.engine import known_places as kp
 from src.engine.known_places import arrival_refusals, known_sale_place, known_work_place, remember_all, with_known_places, with_refusals
 from src.engine.need_pull import HUNGER_LINE
 from tests.unit.engine.test_known_places_writer import _body, _building, _state
@@ -163,3 +164,19 @@ def test_a_body_that_searched_and_then_perceives_an_employer_stops_searching_and
     earn = _step(knowing, state, OpeningStepKind.EARN_THEN_BUY)
     assert earn.available and earn.target_id == "7" and earn.target_pos == (56.0, 52.0)
     assert not _step(knowing, state, OpeningStepKind.SEARCH).available                  # an earlier step is open
+
+
+def test_an_earn_search_adds_buildings_to_the_probe_so_the_night_rule_is_never_looser_than_the_food_search():
+    """S2b-i (rpg-planner's condition): the earn purpose ADDS buildings to the diet's classes; adding a class to the night ``all`` can only keep or raise TOO_DARK. The S2a night tests are about plant eaters that keep no coin
+    (test_search_step.py::test_search_closes_too_dark_at_night_for_a_body_without_night_vision_and_reopens_by_day): their purpose is food and their probe is the one they always had."""
+    from dataclasses import replace as _replace
+    body = _human(x=52.0, y=52.0)
+    settings = perception_settings()
+    for world_time in (0, 1000):
+        state = _replace(_scene(body), world_time=world_time)
+        food_only = kp.search_probe(state, body, settings)
+        with_buildings = kp.search_probe(state, body, settings, (kp.CLASS_BUILDING,))
+        if food_only == kp.PROBE_TOO_DARK:
+            assert with_buildings == kp.PROBE_TOO_DARK
+        if food_only == kp.PROBE_OK:
+            assert with_buildings in (kp.PROBE_OK, kp.PROBE_TOO_DARK)
