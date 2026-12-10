@@ -996,7 +996,7 @@ def test_urban_political_seed42_1000t_social_grade_stability() -> None:
     )
 
 
-URBAN_POLITICAL_SEED123_1000T_GRADE_ONLY_PILLARS = frozenset({"SOCIAL"})  # TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN: urban s123 1000t SOCIAL asserts the grade band only
+URBAN_POLITICAL_SEED123_1000T_GRADE_ONLY_PILLARS = frozenset({"SOCIAL", "ECONOMY"})  # TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN, owner #1045 7575053885: urban s123 1000t SOCIAL and ECONOMY assert the grade band only
 
 
 @pytest.mark.slow
@@ -1047,9 +1047,11 @@ def test_urban_political_seed123_1000t_social_economy_grade_stability() -> None:
     at the standard SCORE_TOLERANCE_ABS_FLOOR=0.05 -- derived from repro_sweep.md's actual
     trial-to-trial spread, not invented).
 
-    TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN: SOCIAL is checked on its GRADE BAND ONLY (the shared +/-1 band around the anchor's S); its score is not checked. The 8 runtime-seed offsets measured SOCIAL
-    from 25 to 44 (mean 36.1, sd 6.65), so no score tolerance that fails on a real change can also pass on every seed. WHAT THIS CANNOT SEE: a SOCIAL score shift that stays
-    inside the S band (for example from 25 to 44, the range measured across seeds) passes. ECONOMY keeps its score check.
+    TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN (owner #1045 7575053885): SOCIAL and ECONOMY are checked on their GRADE BAND ONLY (the shared +/-1 band
+    around the anchors' S and B); their scores are not checked. The 8 runtime-seed offsets measured on main cbe8613c4 (six-seed head 874be2f86) gave SOCIAL 26.84 to 40.45 (mean 32.37, sd 4.16)
+    and ECONOMY 0.115 to 0.346 (mean 0.217, sd 0.089), all S and all B, so no score tolerance (3 sd would be 12.5 and 0.27) that fails on a real change can also pass on every seed.
+    WHAT THIS CANNOT SEE: a SOCIAL score shift that stays inside the S band (for example 26 to 40, the range measured across seeds), and an ECONOMY score shift that stays inside the B band
+    (for example 0.11 to 0.35), both pass. This is the row's own rule, not a rule for any other ECONOMY or SOCIAL guard.
     """
     import tempfile
 
@@ -1109,7 +1111,7 @@ def test_urban_political_seed123_1000t_social_economy_grade_stability() -> None:
     score_failures: list[str] = []
     for pillar, target in anchors.items():
         if pillar in URBAN_POLITICAL_SEED123_1000T_GRADE_ONLY_PILLARS:
-            continue  # SOCIAL: the grade band above is its whole check (see the docstring)
+            continue  # SOCIAL and ECONOMY: the grade band above is their whole check (see the docstring)
         mean_score = _mean_score(target, trial_scores[pillar], n_trials)
         if mean_score is not None and not _within_score_tolerance(mean_score, target["score"], abs_floor=target["abs_floor"]):
             score_failures.append(

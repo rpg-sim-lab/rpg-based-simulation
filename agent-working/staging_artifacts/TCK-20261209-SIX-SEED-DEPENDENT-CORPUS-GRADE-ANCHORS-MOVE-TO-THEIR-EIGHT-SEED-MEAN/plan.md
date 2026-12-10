@@ -24,7 +24,7 @@ tags: [testing, corpus, calibration]
 Tests: positive, a refused short set, a non-ok pillar, a changed-neighbour check, the 3-sd flag. The grades of the 5 means are read off the thresholds, not copied from the per-run grades (for example FE s42 NARRATIVE: anchor S, all 8 runs A, so the mean's grade is A).
 
 ## (c) Grade-only urban s123 1000t SOCIAL
-In `test_urban_political_seed123_1000t_social_economy_grade_stability`, SOCIAL keeps `_snap_failure` (±1 band on the anchor grade, S) and loses the score check; ECONOMY is untouched. The docstring gains a paragraph: this check cannot see a SOCIAL shift that stays inside the S band (AC2 range 25 to 44; mean 36.1, sd 6.65). No other test changes shape. The 5 mean tests only get a docstring line that the anchor is the 8-seed mean and the test draws k = 0.
+In `test_urban_political_seed123_1000t_social_economy_grade_stability`, SOCIAL keeps `_snap_failure` (±1 band on the anchor grade, S) and loses the score check; ECONOMY became grade-only too after the owner's answer (#1045 7575053885). The docstring gains a paragraph: this check cannot see a SOCIAL shift that stays inside the S band (AC2 range 25 to 44; mean 36.1, sd 6.65). No other test changes shape. The 5 mean tests only get a docstring line that the anchor is the 8-seed mean and the test draws k = 0.
 
 ## (d) Fixture readers to run (Scope 4), all at `-n 1`
 | file | slow | notes |
