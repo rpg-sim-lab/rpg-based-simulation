@@ -611,14 +611,18 @@ def arrival_refusals(state: Any, subject: Any) -> Dict[str, Optional[int]]:
     return verdicts
 
 
+def _same_door_inside_window(held: Optional[int], verdict: Optional[int], window: int) -> bool:
+    """True when the place already holds a refusal and the door refuses again inside ``window`` ticks of it (the held tick stays)."""
+    return verdict is not None and held is not None and verdict - held < window
+
+
 def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]]) -> SpatialMemory:
     """``spatial`` with each verdict written onto the known place of that id (a verdict for a place it does not know is ignored); the same ``spatial`` when nothing changes."""
     window = perception_settings().place_recheck_ticks
     # A refusal is kept while the same door refuses again inside the recheck window: a subject standing at a refusing door must not rewrite (and so dirty) its record every tick (found by the 200-tick extractor read: entity 15 gained
     # events every tick from tick 98); a renewed refusal past the window, or a verdict that clears it (None), is written.
     changed = {pid: replace(spatial.known_places[pid], refused_tick=v) for pid, v in verdicts.items()
-               if pid in spatial.known_places and spatial.known_places[pid].refused_tick != v
-               and not (v is not None and spatial.known_places[pid].refused_tick is not None and v - spatial.known_places[pid].refused_tick < window)}
+               if pid in spatial.known_places and spatial.known_places[pid].refused_tick != v and not _same_door_inside_window(spatial.known_places[pid].refused_tick, v, window)}
     if not changed:
         return spatial
     return replace(spatial, known_places={**spatial.known_places, **changed})

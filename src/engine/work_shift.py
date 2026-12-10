@@ -128,7 +128,7 @@ def shift_survivable(entity: Any, state: Any, work_pos: Any) -> bool:
     rate = need_rates(entity)[0]
     ticks_before_line = max(0.0, (STARVING_LINE - entity.biological.hunger) / rate) if rate > 0 else float("inf")
     ticks_past_line = max(0.0, ticks_to_meal - ticks_before_line)
-    return entity.combat.hp - ticks_past_line / hp_loss_period(entity.combat.max_hp) > 0
+    return bool(entity.combat.hp - ticks_past_line / hp_loss_period(entity.combat.max_hp) > 0)
 
 
 def shift_startable(state: Any, entity: Any, building: Any) -> bool:
