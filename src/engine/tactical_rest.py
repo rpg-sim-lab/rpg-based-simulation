@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 
 from src.core.items import food_hunger_recovery
+from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.species import species_of
 from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
@@ -23,6 +24,7 @@ from src.engine.biological_needs import need_rates
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import ESCALATION_FULL, SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
+from src.engine.tactical_reflex import note_reflex
 from src.engine.tactical_threat import present_threat_terms
 
 if TYPE_CHECKING:
@@ -143,5 +145,10 @@ def in_place_survival_update(
     state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
 ) -> Optional[EntityUpdate]:
     """A survival action that needs no building: rest in place, else eat carried food; None to decide as usual."""
-    return (rest_in_place_update(state, entity, hostiles) or eat_carried_update(entity, hostiles, state.tick)
-            or eat_at_corpse_in_place_update(state, entity, hostiles))
+    if (rest := rest_in_place_update(state, entity, hostiles)) is not None:
+        return note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, REST_MIN_SLEEP_DEBT, ">="),), rest)
+    if (carried := eat_carried_update(entity, hostiles, state.tick)) is not None:
+        return note_reflex(state, entity, ReflexId.EAT_CARRIED, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), carried)
+    if (corpse := eat_at_corpse_in_place_update(state, entity, hostiles)) is not None:
+        return note_reflex(state, entity, ReflexId.EAT_AT_CORPSE, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), corpse)
+    return None

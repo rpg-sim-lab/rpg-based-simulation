@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from agent_orchestration.loader import load_contract
+from tools.agent_orchestration.loader import load_contract
 from tools.agent_codex_pilot_guardrails.enabled_surface import EVIDENCED_WRITER_FUNCTIONS
 from tools.agent_working_paths import AGENT_ORCHESTRATION, STORED_ARTIFACTS  # noqa: E402
 

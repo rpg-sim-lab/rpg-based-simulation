@@ -26,13 +26,9 @@ _MONITORING_TOOLS_DIR = _REPO_ROOT / "tools" / "agent-monitoring"
 if str(_MONITORING_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_MONITORING_TOOLS_DIR))
 
-_TOOLS_DIR = _REPO_ROOT / "tools"
-if str(_TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(_TOOLS_DIR))
-
 import vocabulary  # noqa: E402
 
-from agent_orchestration.loader import load_contract  # noqa: E402
+from tools.agent_orchestration.loader import load_contract  # noqa: E402
 
 
 def test_bootstrap_phase_agent_vocabulary_matches_vocabulary_py():
