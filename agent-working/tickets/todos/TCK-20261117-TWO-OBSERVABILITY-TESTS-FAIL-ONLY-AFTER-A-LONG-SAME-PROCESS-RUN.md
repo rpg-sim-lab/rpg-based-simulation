@@ -45,9 +45,10 @@ Caution: TCK-20261023-FOUR-TESTS-FAIL-ONLY-IN-A-WIDE-SCOPED-RUN-ORDER-DEPENDENT 
 - Any change to the two assertions' expectations.
 
 ## Acceptance Criteria
-- The run 1 order passes both tests, and so does each test alone.
-- The cause is named in this ticket, with the bisect evidence.
-- A regression guard exists if the cause is a shared-state leak.
+- AC1 (replaced 2026-12-10, testing-planner's call, reason: the cause is named and the long order is only a carrier): the polluter-then-death-ledger pair passes (tests/tools/test_entity_lifecycle_score.py::TestRealIntegration::test_midrun_spawned_entity_gets_real_metadata, then tests/unit/observability/test_death_ledger.py::test_the_ledger_reads_the_states_and_writes_nothing_back), the death-ledger test passes alone, and its module passes. Was: the 11-17 run 1 order (2113 tests) passes both tests, and so does each test alone.
+- The cause is named in this ticket, with the bisect evidence. (Death-ledger half: see the notes below.)
+- A regression guard exists if the cause is a shared-state leak. (The module's autouse fixture resets the ledger.)
+- Scope narrowed 2026-12-10 to the death-ledger half; the live-worker half moved to TCK-20261207-THE-LIVE-ANOMALY-WORKER-LIFECYCLE-TEST-FAILS-ONLY-INSIDE-A-FULL-UNIT-RUN.
 
 ## Related Tickets
 - TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION (where it was found)
@@ -68,6 +69,13 @@ Caution: TCK-20261023-FOUR-TESTS-FAIL-ONLY-IN-A-WIDE-SCOPED-RUN-ORDER-DEPENDENT 
 - Unproven reading from lane C: #1 is death-ledger module or global state carried over from an earlier test, and #2 is a worker health state left DEGRADED (timing or shared state).
 
 ## Implementation Notes
+2026-12-10 (testing-implementer; decisions by testing-planner under the owner rules #1045 7580614369, rpg-planner's ruling (b)):
+- Cause (death-ledger half): tests/tools/test_entity_lifecycle_score.py::TestRealIntegration::test_midrun_spawned_entity_gets_real_metadata runs a world and leaves RunLedger._deaths == {'none|HAZARD': 1}; the death-ledger test reads RunLedger._deaths directly and its autouse fixture `_clean` resets only DeathLedger, a different class, so it fails when it runs right after that polluter. Evidence: probe run_probe_ledger_worker.sh d2be2cd02630120cf18e584e0b90a1b253493fc96f40f85bc47fbb87c89e8691 at fixed head fd3b5bd46 and old head caea7c340, rpg GO, run started 21:11:25, out /mnt/data2/rpg-measure/order-dependence-bisect/probe_ledger_worker_fd3b5bd46/: a5 (that polluter, then the death-ledger test) "1 failed, 1 passed", failure "assert {'none|HAZARD': 1} == {}"; a9 and a10 in-process (identical on both heads): len and keys of RunLedger._deaths after each test are (0, []) except (1, ["'none|HAZARD'"]) right after that polluter. The SIM_OBS_MODE fix does not decide it.
+- Where the fix belongs (rpg-planner, ruling (b), the victim side): RunLedger keeps per-run totals on the class by design and reset_run_state() runs at a run's start, so the polluter is fine; the reader test must reset. Limits line, rpg-planner's, verbatim: "RunLedger holds per-run totals as process-global class state, reset at run start; same-process readers must reset."
+- reset_run_state() read: it clears _live, _header_sent, _first_tick, _last_tick, the coin fields, _population, _transfers, _hunger_drops, _diet_breaches, _deaths, _adds, _world_events, _meat, _attacks, the three count helper classes, _behaviour, _perception_samples, _out_of_world and the two example lists, so it covers the field the test checks.
+- Worker half: not reproduced in the probe (8 orderings green: alone x3, after the 7 world-running tests on both heads); moved to TCK-20261207-THE-LIVE-ANOMALY-WORKER-LIFECYCLE-TEST-FAILS-ONLY-INSIDE-A-FULL-UNIT-RUN, whose memory-threshold hypothesis fits a flake that did not reproduce.
+- Direct readers of RunLedger in tests/ (grep `RunLedger` in tests, list, report-only): tests/unit/observability/test_death_ledger.py (fixed here); with their own resets already: test_run_ledger.py, test_run_ledger_behaviour.py, tests/unit/engine/test_meat_decay_record_and_whole_loot.py, tests/unit/engine/test_no_meat_decay_record_for_a_readded_carcass.py, tests/unit/resource/test_resolver_every_accepted_result_balances.py, tests/unit/world/test_risen.py, tests/simulation_quality/rpg_gate/test_v8_fires.py; reading after a Kernel run the test itself drives (the run's start resets): tests/unit/observability/test_rpg_gate_metrics.py:267, tests/integration/observability/test_v4_counts_a_forbidden_meal_through_the_real_kernel.py:64; not the same thing (RunLedgerRow in tools): tests/unit/tools/test_run_ledger.py. So only test_death_ledger.py needed the change.
+- History: the earlier probe and scripts are in TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN's notes (stage S9s 7580116693, 7580329147, approvals 7580519255).
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Not re-checked, because reproducing it needs a long single-process run (heavy, and needs the ubuntu lead's GO). Same family as TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK (a long process, and a test kernel that degrades). Disposition: keep OPEN, and pair it with that ticket for one investigation slot.
 

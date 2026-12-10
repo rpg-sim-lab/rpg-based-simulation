@@ -83,6 +83,7 @@ Read the health rule, then isolate the test from process-wide state without weak
 Revert the commit.
 
 ## Implementation Notes
+2026-12-10 (testing-planner's call, written by testing-implementer): the worker half of TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN moves here. Probe run_probe_ledger_worker.sh (d2be2cd0, heads fd3b5bd46 and caea7c340): test_worker_lifecycle_in_process passed alone three times (about 2 s each) and after all 7 world-running tests of tests/tools/test_simq_long_run_observation.py and TestRealIntegration, on the fixed head (b4) and the old head (b5): 8 orderings green, no DEGRADED seen. The memory-threshold hypothesis of this ticket fits a flake that does not reproduce in short orders. Out: /mnt/data2/rpg-measure/order-dependence-bisect/probe_ledger_worker_fd3b5bd46/.
 
 ## Test Summary
 
