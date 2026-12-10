@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
-phase: open
+phase: inprogress
 date: 2026-12-09
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 A read-only script prints the verified head, tree and script facts as a ready-to-paste S9/S10/S7 record block
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -82,7 +82,7 @@ Route: R1 (small, tools only, no gate change).
 - docs/guides/delivery_process.md ("PR Lifecycle", "CI Failure Triage")
 
 ## Related Stored Artifacts
-None.
+agent-working/staging_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/ (plan stage).
 
 ## Related Code Areas
 - tools/delivery/pr_status.py (`default_run_command`, `_git`, `ls-remote` at l.273: reuse, don't copy)
