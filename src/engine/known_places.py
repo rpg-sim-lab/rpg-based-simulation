@@ -584,16 +584,16 @@ def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[
 
 def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
     """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject`` now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it offers a shift but cannot pay one wage or does not serve the
-    subject (owner decision 43), or it is a shop that would buy nothing from it. Reads the building's true purse and the subject's own goods: the door is where that is known. A building that is neither (an inn for a meal, a bed)
+    subject (owner decision 43), or it is a shop that would buy nothing from it and offers no payable shift. Reads the building's true purse and the subject's own goods: the door is where that is known. A building that is neither (an inn for a meal, a bed)
     is never refused here: its own admission rules run at its own arrival action."""
     from src.engine.serves import serves  # noqa: PLC0415  # lazy: work_shift (which imports this module) is imported below for the same reason
     from src.engine.shop_sale import plan_sale  # noqa: PLC0415
     from src.engine.work_shift import shift_payable  # noqa: PLC0415
-    if building.kind == "shop":
-        return not building.functional or not serves(state, subject, building) or plan_sale(state, subject, building) is None
-    if offers_work(building):
-        return not shift_payable(state, building) or not serves(state, subject, building)
-    return False
+    if not serves(state, subject, building):
+        return True
+    can_sell = building.kind == "shop" and building.functional and plan_sale(state, subject, building) is not None
+    can_work = offers_work(building) and shift_payable(state, building)
+    return not (can_sell or can_work)   # a hiring shop is judged on BOTH ways: it refuses only when it would neither buy nor pay a wage
 
 
 def arrival_refusals(state: Any, subject: Any) -> Dict[str, Optional[int]]:

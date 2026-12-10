@@ -47,6 +47,12 @@ def _knowing_inn(entity, state):
     return with_known_places(entity, list(perceive_places(state, entity).places) + list(arrival_places(state, entity).places), 8)
 
 
+def _day_with_region(ent):
+    """The scene by day with the wilderness region the SEARCH step sweeps (the default scene has none: 'no region to search in')."""
+    from src.core.state import RegionState
+    return replace(_state(ent), world_time=1000, regions={"r": RegionState(id="r", name="r", bounds=(0, 0, 100, 100), kind="WILDERNESS")})
+
+
 def _created(ent, state):
     update = StrategicIntelligenceSystem.evaluate_strategic_intent(state, ent, force=True)
     return list(update.projects_add_or_update or [])
@@ -120,7 +126,7 @@ def test_a_subject_already_at_the_town_centre_has_no_seek_work_so_earn_then_buy_
 
 def test_B_a_broke_coin_keeper_past_the_onset_at_a_full_cap_gets_exactly_one_hunger_project_that_searches():
     ent = _subject(hunger=80.0, projects=_full_cap())
-    state = replace(_state(ent), world_time=1000)   # day: the cell sweep is open (the default clock 0 is night, TOO_DARK)
+    state = _day_with_region(ent)   # day: the cell sweep is open (the default clock 0 is night, TOO_DARK), and a region to search in
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
     score = EatScorer().score(ent, state)
     assert score.opening_step is OpeningStepKind.SEARCH and score.need_access is NeedAccess.NO_KNOWN_WAY and score.target_pos != CENTRE
@@ -137,7 +143,7 @@ def test_A_below_the_onset_at_a_full_cap_it_is_an_ordinary_candidate_and_the_cap
 def test_C1_with_room_it_is_a_hunger_search_project_not_a_generic_town_return():
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
     ent = _subject(hunger=80.0)
-    created = _created(ent, replace(_state(ent), world_time=1000))   # day: the cell sweep is open
+    created = _created(ent, _day_with_region(ent))   # day: the cell sweep is open, and a region to search in
     assert _kinds(created) == [("hunger", ProjectStatus.ACTIVE)]
     assert created[0].objectives[0].target == "search"
 

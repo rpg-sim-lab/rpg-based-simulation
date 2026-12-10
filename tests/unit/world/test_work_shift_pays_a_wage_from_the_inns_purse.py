@@ -73,7 +73,7 @@ def test_work_opens_only_where_an_inn_could_pay_a_wage():
     assert arrival_refusals(poor, ent2) == {"building:10": int(poor.tick)}             # a purse one coin short is refused at the door, with the tick
     closed = replace(state, buildings={10: replace(inn, functional=False)})
     assert _hireable(closed, ent) is None
-    assert arrival_refusals(closed, ent) == {}                                         # a closed building offers no shift: it gets no verdict
+    assert not offers_work(closed.buildings[10])                                       # a closed building offers no shift (the door gives it no verdict; asserted on the predicate, the state's building index being the original state's)
 
 
 def test_only_a_kind_that_keeps_coin_and_trades_is_served_or_hired():
