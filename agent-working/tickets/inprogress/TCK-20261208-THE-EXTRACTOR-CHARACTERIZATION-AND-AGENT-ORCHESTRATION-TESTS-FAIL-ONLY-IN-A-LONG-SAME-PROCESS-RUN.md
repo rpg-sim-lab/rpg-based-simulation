@@ -90,6 +90,12 @@ Revert the fixture or code fix. The tests go back to order-dependent.
 
 2026-12-10 (testing-planner, relaying agent-working-planner-u24): patch B (tests/agent_orchestration imports; sha256 8dc9529ebf183ae4de081b7e90bb41310b0da6bd64ebaf6949b656ba716175f1) is approved as written, option (1). Amended acceptance, verbatim: "no sys.path insert of tools/ in tests/agent_orchestration; the tools/agent-monitoring insert in test_bootstrap_vocabulary_equality.py stays". Proof under its own S9: each of the 5 files alone, then the directory (59 passed); result lines go to agent-working-planner-u24. Approvals recorded at #1045 7580519255 (agent-working-planner-u24 OK on 8dc9529e with this amended acceptance; rpg-planner OK on 3e08cd48). Patch A (tools/entity_lifecycle_score.py, child ticket TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS, sha256 3e08cd485592b2dc3b13fd942c01ae7c4f7c5461b2f62c67b3295e0b2528444b) waits for rpg-planner. One commit per patch, and one proof script covering both.
 
+Run history before the 2026-12-10 owner rules (#1045 7580614369: runs, pushes, CI fixes and deletes are the domain planner's call, noted here; no more S9/S10/S12 records on #1045), kept as history:
+- Stage 1 probes: S9 #1045 7580116693 item b, script run_stage1_probe.sh e02a66d1 (v1 d8b34b9e), rpg GO 15:37, head caea7c340; result posted #1045 7580279821; S12 of its 3 ids #1045 7580289519.
+- Stage 1b: S9 #1045 7580329147, script run_stage1b_name.sh f25a0f86 (v1 1add3ef6), rpg GO 15:43; analysis #1045 7580407462; S12 of its 8 ids #1045 7580420506.
+- Approvals of the two patches: #1045 7580519255 (rpg-planner on A 3e08cd48; agent-working-planner-u24 on B 8dc9529e).
+From now on each run is recorded in these notes with: script sha, head, rpg GO time, result.
+
 ## Test Summary
 
 ## Files Changed
