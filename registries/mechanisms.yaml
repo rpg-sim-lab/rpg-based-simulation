@@ -232,6 +232,7 @@ mechanisms:
       - src/engine/tactical_reflex.py::note_reflex
       - src/engine/tactical_reflex.py::reflex_gate_of_reason
       - src/core/reflex_id.py::ReflexId
+      - src/core/reflex_id.py::ReflexGate
       - src/observability/cognition/reflex_trace.py::build_reflex_record
     verified:
       instrument: corpus_run
