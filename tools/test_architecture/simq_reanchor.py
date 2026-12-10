@@ -30,6 +30,11 @@ pair of audit_mode runs (two isolated runs, identical, no override). Every key n
 table row. Rows for unnamed keys are not read. A name that is not a run key is refused, and so is an exclusion on an unnamed key (exit 2, nothing written); ``--exclude``,
 ``--prior-rows``, ``--score-overrides`` and ``--ruling-table`` apply to the named keys only. Splicing earlier rows in for the other keys is not a partial re-anchor: it mixes shas in
 one provenance table. The PR that commits a partial re-anchor names the sha the named keys were measured on (and that it was a git archive of a branch commit, when so) and the moved rows.
+
+Spread mode (TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN): ``--spread-rows rows.jsonl --pillar RUN_KEY:PILLAR ...`` sets the named
+(run key, pillar) anchors to the mean of the 8 runtime-seed offsets (k = 1..8) of the single-trial spread kit, with the grade read off the MEAN under the hub's own thresholds.
+It refuses anything short of 8 completed audit_mode runs with an ok pillar (nothing written, exit 2); every other pillar and key is copied untouched; the table (one row per
+target) records n, mean, sd, min, max, the tolerance the test applies, whether it covers 3 sd, whether the grade moved, the per-offset grades and the run ids.
 """
 
 from __future__ import annotations
@@ -72,25 +77,30 @@ def load_exclusions(path: Optional[Path]) -> Set[Tuple[str, str]]:
     return out
 
 
+def _require_audit_run(run_key: str, label: str, row: Mapping[str, Any]) -> None:
+    """One run row must be a completed audit_mode, host-independent run (``label`` is ``run 1``, ``run k3``...), else :class:`ReanchorRefused`."""
+    # An anchor is an audit_mode contract (#531): the run must RECORD audit_mode True, copied from the run manifest. A pinned-governor run is host-independent but not
+    # an anchor run; an older row with no field is not recorded. No switch skips this (TCK-20261014-SIMQ-COMPARE-TOOLS-REFUSE-RUNS-NOT-RECORDED-HOST-INDEPENDENT).
+    if row.get("audit_mode") is not True:
+        raise ReanchorRefused(
+            f"{run_key}: {label} (run id {row.get('run_id')}) is not recorded as audit_mode (audit_mode={row.get('audit_mode')!r}); "
+            "an anchor is measured under audit_mode: re-run it with calibrate_simq --audit-mode"
+        )
+    try:
+        require_host_independent_runs({f"{run_key} {label} ({row.get('run_id')})": {"signals_zeroed": row.get("signals_zeroed")}})
+    except NonAuditRunError as exc:
+        raise ReanchorRefused(f"{run_key}: {exc}; re-run it with calibrate_simq --audit-mode") from exc
+    if row.get("exit") != 0 or not row.get("pillars"):
+        raise ReanchorRefused(f"{run_key}: {label} did not complete (exit {row.get('exit')}); no report to anchor on")
+
+
 def audit_values(run_key: str, runs: Mapping[int, dict]) -> Dict[str, dict]:
     """The pillar values of ``run_key`` when two isolated runs are complete and identical, else :class:`ReanchorRefused`."""
     a, b = runs.get(1), runs.get(2)
     if not a or not b:
         raise ReanchorRefused(f"{run_key}: needs 2 isolated audit_mode runs, has {sorted(runs)}")
     for rep, row in ((1, a), (2, b)):
-        # An anchor is an audit_mode contract (#531): both runs must RECORD audit_mode True, copied from the run manifest. A pinned-governor run is host-independent but not
-        # an anchor run; an older row with no field is not recorded. No switch skips this (TCK-20261014-SIMQ-COMPARE-TOOLS-REFUSE-RUNS-NOT-RECORDED-HOST-INDEPENDENT).
-        if row.get("audit_mode") is not True:
-            raise ReanchorRefused(
-                f"{run_key}: run {rep} (run id {row.get('run_id')}) is not recorded as audit_mode (audit_mode={row.get('audit_mode')!r}); "
-                "an anchor is measured under audit_mode: re-run it with calibrate_simq --audit-mode"
-            )
-        try:
-            require_host_independent_runs({f"{run_key} run {rep} ({row.get('run_id')})": {"signals_zeroed": row.get("signals_zeroed")}})
-        except NonAuditRunError as exc:
-            raise ReanchorRefused(f"{run_key}: {exc}; re-run it with calibrate_simq --audit-mode") from exc
-        if row.get("exit") != 0 or not row.get("pillars"):
-            raise ReanchorRefused(f"{run_key}: run {rep} did not complete (exit {row.get('exit')}); no report to anchor on")
+        _require_audit_run(run_key, f"run {rep}", row)
     if a["pillars"] != b["pillars"] or a.get("overall") != b.get("overall"):
         differing = sorted(p for p in a["pillars"] if a["pillars"][p] != b["pillars"].get(p))
         raise ReanchorRefused(f"{run_key}: the two audit_mode runs are NOT identical (pillars {differing or 'overall'}); a determinism finding, not an anchor")
@@ -192,6 +202,95 @@ def reanchor(
     return new, table
 
 
+SPREAD_OFFSETS = tuple(range(1, 9))  # the 8 runtime-seed offsets (anchor seed + k) of the single-trial spread kit
+DEFAULT_THRESHOLDS = Path("config/simulation_quality/grade_thresholds.yaml")
+
+
+def load_spread_rows(path: Path) -> Dict[str, Dict[int, dict]]:
+    """``rows.jsonl`` of the spread kit: ``{run_key: {k: row}}``. A repeated (key, k) is refused (one measurement per offset)."""
+    by_key: Dict[str, Dict[int, dict]] = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            slot = by_key.setdefault(row["key"], {})
+            if row.get("k") in slot:
+                raise ReanchorRefused(f"{row['key']}: offset k={row.get('k')} appears twice in the spread rows")
+            slot[row.get("k")] = row
+    return by_key
+
+
+def load_thresholds(path: Path = DEFAULT_THRESHOLDS) -> Dict[str, float]:
+    import yaml
+
+    return {str(k): float(v) for k, v in yaml.safe_load(Path(path).read_text(encoding="utf-8")).items()}
+
+
+def spread_scores(run_key: str, pillar: str, runs: Mapping[int, dict]) -> List[Tuple[int, str, float, str]]:
+    """``[(k, grade, norm, run_id)]`` for the 8 offsets of one pillar; anything short of 8 completed audit_mode runs with an ok pillar is refused."""
+    if sorted(k for k in runs if k is not None) != list(SPREAD_OFFSETS) or None in runs:
+        raise ReanchorRefused(f"{run_key}: a spread needs exactly the offsets {list(SPREAD_OFFSETS)}, has {sorted(str(k) for k in runs)}")
+    out = []
+    for k in SPREAD_OFFSETS:
+        row = runs[k]
+        _require_audit_run(run_key, f"offset k={k}", row)
+        data = row["pillars"].get(pillar)
+        if data is None:
+            raise ReanchorRefused(f"{run_key}: offset k={k} has no {pillar} pillar")
+        value = _row_pillar(run_key, pillar, data)
+        if value.status != OK:
+            raise ReanchorRefused(f"{run_key}: offset k={k} {pillar} is {value.status}, not a scored pillar; a mean needs 8 ok values")
+        out.append((k, value.grade, value.score, row.get("run_id")))
+    return out
+
+
+def reanchor_spread(
+    fixture: Mapping[str, Any], rows: Mapping[str, Mapping[int, dict]], targets: Iterable[Tuple[str, str]], thresholds: Mapping[str, float],
+) -> Tuple[Dict[str, Any], List[dict]]:
+    """``(new fixture, provenance rows)`` with the named ``(run_key, pillar)`` anchors set to the 8-offset mean.
+
+    The score is the mean of the 8 ``norm`` values and the grade is the grade OF THE MEAN under ``thresholds`` (the quality hub's own ``_assign_grade``, never one of the
+    per-run grades). Every other pillar and key, and the metadata keys, are copied untouched. A target the fixture does not hold, a committed anchor that is no-data
+    and any set short of 8 completed audit_mode runs with an ok pillar are refused (nothing is written). Each table row carries the spread (n, mean, sd, min, max), the
+    tolerance the test applies (``max(abs floor, rel pct of the mean)``), whether it covers 3 sd, the grade of the mean, whether that grade differs from the committed
+    one, and the per-offset grades and run ids."""
+    import statistics
+
+    from src.simulation_quality.quality_report import _assign_grade
+
+    targets = list(targets)
+    if not targets or len(set(targets)) != len(targets):
+        raise ReanchorRefused("--pillar needs at least one RUN_KEY:PILLAR, each once")
+    new = {k: (dict(v) if isinstance(v, dict) else v) for k, v in fixture.items()}
+    table: List[dict] = []
+    for run_key, pillar in targets:
+        if run_key.startswith("_") or run_key not in fixture or pillar not in fixture[run_key]:
+            raise ReanchorRefused(f"--pillar {run_key}:{pillar} is not in the fixture")
+        committed = _anchor_pillar(run_key, pillar, fixture[run_key][pillar])
+        if committed.status != OK:
+            raise ReanchorRefused(f"{run_key}:{pillar}: the committed anchor is {committed.status}; a spread mean re-anchors a scored pillar only")
+        values = spread_scores(run_key, pillar, rows.get(run_key, {}))
+        scores = [v[2] for v in values]
+        mean, sd = statistics.fmean(scores), statistics.stdev(scores)
+        grade = _assign_grade(mean, dict(thresholds))
+        tolerance = max(SCORE_ABS_FLOOR, SCORE_REL_PCT * abs(mean))
+        new[run_key][pillar] = {"grade": grade, "score": mean}
+        table.append({
+            "run_key": run_key, "pillar": pillar, "committed_grade": committed.grade, "committed_score": committed.score, "n": len(scores), "mean": mean, "sd": sd,
+            "min": min(scores), "max": max(scores), "tolerance": tolerance, "tolerance_in_sd": (tolerance / sd) if sd else float("inf"),
+            "tolerance_covers_3sd": tolerance >= 3 * sd, "grade_of_mean": grade, "grade_changed": grade != committed.grade,
+            "per_offset_grades": "".join(v[1] for v in values), "run_ids": ",".join(str(v[3]) for v in values),
+        })
+    return new, table
+
+
+SPREAD_COLUMNS = ("run_key", "pillar", "committed_grade", "committed_score", "n", "mean", "sd", "min", "max", "tolerance", "tolerance_in_sd", "tolerance_covers_3sd",
+                  "grade_of_mean", "grade_changed", "per_offset_grades", "run_ids")
+
+
+def spread_table_tsv(table: Iterable[Mapping[str, Any]]) -> str:
+    return "\t".join(SPREAD_COLUMNS) + "\n" + "".join("\t".join(str(row[c]) for c in SPREAD_COLUMNS) + "\n" for row in table)
+
+
 def dump_fixture(fixture: Mapping[str, Any]) -> str:
     return json.dumps(fixture, indent=2) + "\n"
 
@@ -263,9 +362,35 @@ def ruling_tsv(rows: Iterable[Mapping[str, Any]]) -> str:
     return "\t".join(cols) + "\n" + "".join("\t".join(str(r[c]) for c in cols) + "\n" for r in rows)
 
 
+def _main_spread(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    if args.rows or args.only or args.exclude or args.prior_rows or args.score_overrides or args.ruling_table:
+        parser.error("--spread-rows takes only --pillar, --thresholds, --fixture, --out and --table")
+    if not args.pillar:
+        parser.error("--spread-rows needs at least one --pillar RUN_KEY:PILLAR")
+    targets = []
+    for spec in args.pillar:
+        run_key, sep, pillar = spec.partition(":")
+        if not sep or not run_key or not pillar:
+            parser.error(f"--pillar {spec!r} is not RUN_KEY:PILLAR")
+        targets.append((run_key, pillar))
+    try:
+        new, table = reanchor_spread(json.loads(args.fixture.read_text(encoding="utf-8")), load_spread_rows(args.spread_rows), targets, load_thresholds(args.thresholds))
+    except ReanchorRefused as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    args.out.write_text(dump_fixture(new), encoding="utf-8")
+    args.table.write_text(spread_table_tsv(table), encoding="utf-8")
+    print(f"wrote {args.out} ({len(table)} pillar rows to their 8-offset mean, {sum(1 for r in table if r['grade_changed'])} grade change(s), "
+          f"{sum(1 for r in table if not r['tolerance_covers_3sd'])} row(s) whose tolerance does not cover 3 sd)")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--rows", type=Path, required=True)
+    parser.add_argument("--rows", type=Path)
+    parser.add_argument("--spread-rows", type=Path, help="rows.jsonl of the single-trial spread kit (8 offsets k=1..8 per key): re-anchor the --pillar rows to the 8-offset mean")
+    parser.add_argument("--pillar", action="append", metavar="RUN_KEY:PILLAR", help="with --spread-rows: a (run key, pillar) anchor to set to its mean (repeatable); nothing else moves")
+    parser.add_argument("--thresholds", type=Path, default=DEFAULT_THRESHOLDS, help="grade thresholds the grade of a mean is read from")
     parser.add_argument("--fixture", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--table", type=Path, required=True)
@@ -275,6 +400,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--score-overrides", type=Path, help="JSON [[run_key, pillar, abs_floor], ...]: the COMMITTED per-row tolerance widenings, so in_band_before is judged the way the committed anchor was")
     parser.add_argument("--ruling-table", type=Path, help="write the table for the owner's ruling (needs --prior-rows): the rows the owner rules on, in two groups (changed since the ruling, unchanged since it)")
     args = parser.parse_args(argv)
+    if args.spread_rows is not None:
+        return _main_spread(parser, args)
+    if args.rows is None:
+        parser.error("--rows (or --spread-rows with --pillar) is required")
+    if args.pillar:
+        parser.error("--pillar needs --spread-rows")
     if args.ruling_table and not args.prior_rows:
         parser.error("--ruling-table needs --prior-rows")
     overrides = {(k, p): float(f) for k, p, f in json.loads(args.score_overrides.read_text(encoding="utf-8"))} if args.score_overrides else {}

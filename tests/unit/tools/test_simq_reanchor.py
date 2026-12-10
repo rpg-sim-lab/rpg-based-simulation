@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 
 import pytest
 
@@ -345,3 +346,146 @@ def test_the_real_fixture_unnamed_keys_are_byte_identical_for_a_partial_re_ancho
     unnamed = [k for k in real if k not in named]
     assert len(unnamed) > 70 and all(json.dumps(new[k]) == json.dumps(real[k]) for k in unnamed)
     assert list(new) == list(real)
+
+
+# --- spread mode: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN ---
+
+THRESHOLDS = {"S": 2.0, "A": 0.5, "B": 0.0, "C": -0.5, "D": -1.0}
+SPREAD_FIXTURE = {
+    "_note": "meta",
+    "w_seed42_200t": {"NARRATIVE": {"grade": "S", "score": 2.2778}, "SOCIAL": {"grade": "S", "score": 57.315}, "AGENCY": {"status": "no-data", "reason": "below_min_events", "min_events": 3}},
+    "w_seed7_200t": {"NARRATIVE": {"grade": "A", "score": 1.0}},
+}
+
+
+def _grade(norm):
+    return "S" if norm > 2.0 else "A" if norm > 0.5 else "B"
+
+
+def _spread(key, narrative, social=None, offsets=range(1, 9), **row_over):
+    out = {}
+    for i, k in enumerate(offsets):
+        pillars = {"NARRATIVE": {"grade": _grade(narrative[i]), "norm": narrative[i], "raw": 1.0, "events": 30, "status": "ok"}}
+        if social is not None:
+            pillars["SOCIAL"] = {"grade": "S", "norm": social[i], "raw": 1.0, "events": 30, "status": "ok"}
+        out[k] = {"key": key, "k": k, "rep": 1, "exit": 0, "run_id": f"{key}_k{k}", "audit_mode": True, "signals_zeroed": True, "pillars": pillars, **row_over}
+    return out
+
+
+NARR = [1.65, 1.91, 1.88, 1.80, 1.95, 1.90, 1.93, 2.00]
+SOC = [70.0, 80.0, 72.0, 75.0, 68.0, 77.0, 74.0, 79.0]
+
+
+def test_a_spread_sets_the_named_anchor_to_the_mean_and_the_grade_of_the_mean():
+    rows = {"w_seed42_200t": _spread("w_seed42_200t", NARR, SOC)}
+    new, table = ra.reanchor_spread(SPREAD_FIXTURE, rows, [("w_seed42_200t", "NARRATIVE")], THRESHOLDS)
+    mean = math.fsum(NARR) / 8
+    assert new["w_seed42_200t"]["NARRATIVE"] == {"grade": "A", "score": mean}  # all 8 runs are A (the last is exactly 2.0, not above it): the mean is A, the anchor was S
+    row = table[0]
+    assert (row["n"], row["grade_of_mean"], row["grade_changed"], row["per_offset_grades"]) == (8, "A", True, "AAAAAAAA")
+    assert row["mean"] == mean and row["min"] == 1.65 and row["max"] == 2.0 and row["committed_grade"] == "S"
+
+
+def test_the_grade_is_read_off_the_mean_not_off_the_runs_and_the_boundary_is_strict():
+    mixed = [2.5, 2.5, 2.5, 2.5, 1.0, 1.0, 1.0, 1.0]  # four S runs and four A runs: the mean 1.75 is A
+    new, _ = ra.reanchor_spread(SPREAD_FIXTURE, {"w_seed42_200t": _spread("w_seed42_200t", mixed)}, [("w_seed42_200t", "NARRATIVE")], THRESHOLDS)
+    assert new["w_seed42_200t"]["NARRATIVE"]["grade"] == "A"
+    flat = [2.0] * 8  # exactly the S threshold is not above it
+    new, _ = ra.reanchor_spread(SPREAD_FIXTURE, {"w_seed42_200t": _spread("w_seed42_200t", flat)}, [("w_seed42_200t", "NARRATIVE")], THRESHOLDS)
+    assert new["w_seed42_200t"]["NARRATIVE"]["grade"] == "A"
+
+
+def test_every_other_pillar_and_key_stays_byte_identical():
+    rows = {"w_seed42_200t": _spread("w_seed42_200t", NARR, SOC)}
+    new, _ = ra.reanchor_spread(SPREAD_FIXTURE, rows, [("w_seed42_200t", "NARRATIVE")], THRESHOLDS)
+    assert new["_note"] == "meta" and new["w_seed7_200t"] == SPREAD_FIXTURE["w_seed7_200t"]
+    assert new["w_seed42_200t"]["SOCIAL"] == SPREAD_FIXTURE["w_seed42_200t"]["SOCIAL"] and new["w_seed42_200t"]["AGENCY"] == SPREAD_FIXTURE["w_seed42_200t"]["AGENCY"]
+    assert list(new["w_seed42_200t"]) == list(SPREAD_FIXTURE["w_seed42_200t"])  # the layout and order are kept
+    assert SPREAD_FIXTURE["w_seed42_200t"]["NARRATIVE"] == {"grade": "S", "score": 2.2778}  # the input is not mutated
+
+
+def test_the_tolerance_is_the_tests_own_and_a_wide_spread_is_flagged():
+    rows = {"w_seed42_200t": _spread("w_seed42_200t", NARR, SOC)}
+    _, table = ra.reanchor_spread(SPREAD_FIXTURE, rows, [("w_seed42_200t", "NARRATIVE"), ("w_seed42_200t", "SOCIAL")], THRESHOLDS)
+    narrative, social = table
+    assert narrative["tolerance"] == max(ra.SCORE_ABS_FLOOR, ra.SCORE_REL_PCT * abs(narrative["mean"])) and narrative["tolerance_covers_3sd"]
+    assert social["tolerance"] == ra.SCORE_REL_PCT * social["mean"] and social["tolerance_covers_3sd"]
+    wide = _spread("w_seed42_200t", [0.0, 4.0, 0.0, 4.0, 0.0, 4.0, 0.0, 4.0])
+    _, table = ra.reanchor_spread(SPREAD_FIXTURE, {"w_seed42_200t": wide}, [("w_seed42_200t", "NARRATIVE")], THRESHOLDS)
+    assert not table[0]["tolerance_covers_3sd"] and table[0]["tolerance_in_sd"] < 3
+
+
+@pytest.mark.parametrize("what", ["seven", "offset_zero", "not_audit", "not_zeroed", "failed_run", "no_pillar", "no_data", "duplicate_offset"])
+def test_a_spread_short_of_8_completed_audit_runs_with_an_ok_pillar_refuses(what, tmp_path):
+    runs = _spread("w_seed42_200t", NARR)
+    if what == "seven":
+        del runs[8]
+    elif what == "offset_zero":
+        runs[0] = runs.pop(8)
+    elif what == "not_audit":
+        runs[3]["audit_mode"] = False
+    elif what == "not_zeroed":
+        runs[3]["signals_zeroed"] = False
+    elif what == "failed_run":
+        runs[3]["exit"] = 1
+    elif what == "no_pillar":
+        runs[3]["pillars"] = {"SOCIAL": {"grade": "S", "norm": 70.0, "raw": 1.0, "events": 3, "status": "ok"}}
+    elif what == "no_data":
+        runs[3]["pillars"]["NARRATIVE"] = {"grade": None, "norm": None, "raw": 0.0, "events": 0, "status": "no-data", "min_events": 3}
+    if what == "duplicate_offset":
+        path = tmp_path / "rows.jsonl"
+        path.write_text("".join(json.dumps(runs[k]) + "\n" for k in sorted(runs)) + json.dumps(runs[2]) + "\n", encoding="utf-8")
+        with pytest.raises(ra.ReanchorRefused, match="twice"):
+            ra.load_spread_rows(path)
+        return
+    with pytest.raises(ra.ReanchorRefused):
+        ra.reanchor_spread(SPREAD_FIXTURE, {"w_seed42_200t": runs}, [("w_seed42_200t", "NARRATIVE")], THRESHOLDS)
+
+
+def test_a_target_the_fixture_lacks_or_a_no_data_anchor_or_no_target_refuses():
+    rows = {"w_seed42_200t": _spread("w_seed42_200t", NARR), "w_seed7_200t": _spread("w_seed7_200t", NARR)}
+    for target in (("w_seed42_200t", "COMBAT"), ("nope", "NARRATIVE"), ("_note", "NARRATIVE"), ("w_seed42_200t", "AGENCY")):
+        with pytest.raises(ra.ReanchorRefused):
+            ra.reanchor_spread(SPREAD_FIXTURE, rows, [target], THRESHOLDS)
+    for targets in ([], [("w_seed42_200t", "NARRATIVE")] * 2):
+        with pytest.raises(ra.ReanchorRefused):
+            ra.reanchor_spread(SPREAD_FIXTURE, rows, targets, THRESHOLDS)
+    with pytest.raises(ra.ReanchorRefused):
+        ra.reanchor_spread(SPREAD_FIXTURE, {}, [("w_seed42_200t", "NARRATIVE")], THRESHOLDS)  # a key with no rows
+
+
+def test_the_spread_mode_agrees_with_the_hubs_thresholds_file():
+    from src.simulation_quality.weights import ScoringWeights
+
+    hub = ScoringWeights.load(weights_path="config/simulation_quality/scoring_weights.yaml", grade_path="config/simulation_quality/grade_thresholds.yaml",
+                              detection_path="config/simulation_quality/detection_params.yaml")
+    assert ra.load_thresholds() == dict(hub.grade_thresholds)
+
+
+def test_the_spread_cli_writes_the_fixture_and_the_provenance_table_and_refuses_with_exit_2(tmp_path, capsys):
+    fixture, rows, thresholds = tmp_path / "f.json", tmp_path / "rows.jsonl", tmp_path / "t.yaml"
+    fixture.write_text(ra.dump_fixture(SPREAD_FIXTURE), encoding="utf-8")
+    thresholds.write_text("".join(f"{k}: {v}\n" for k, v in THRESHOLDS.items()), encoding="utf-8")
+    runs = _spread("w_seed42_200t", NARR)
+    rows.write_text("".join(json.dumps(runs[k]) + "\n" for k in sorted(runs)), encoding="utf-8")
+    common = ["--spread-rows", str(rows), "--fixture", str(fixture), "--thresholds", str(thresholds), "--out", str(tmp_path / "o.json"), "--table", str(tmp_path / "t.tsv")]
+    assert ra.main(common + ["--pillar", "w_seed42_200t:NARRATIVE"]) == 0
+    out = json.loads((tmp_path / "o.json").read_text(encoding="utf-8"))
+    assert out["w_seed42_200t"]["NARRATIVE"]["grade"] == "A" and out["w_seed7_200t"] == SPREAD_FIXTURE["w_seed7_200t"]
+    header, line = (tmp_path / "t.tsv").read_text(encoding="utf-8").splitlines()
+    assert header.split("\t") == list(ra.SPREAD_COLUMNS) and line.split("\t")[0:2] == ["w_seed42_200t", "NARRATIVE"]
+    assert "1 grade change(s)" in capsys.readouterr().out
+    (tmp_path / "o.json").unlink()
+    assert ra.main(common + ["--pillar", "w_seed42_200t:SOCIAL"]) == 2 and not (tmp_path / "o.json").exists()  # no SOCIAL in the rows: refused, nothing written
+    for bad in (["--pillar", "nocolon"], [], ["--pillar", "w_seed42_200t:NARRATIVE", "--only", "w_seed42_200t"]):
+        with pytest.raises(SystemExit):
+            ra.main(common + bad)
+    with pytest.raises(SystemExit):
+        ra.main(["--fixture", str(fixture), "--out", str(tmp_path / "o2.json"), "--table", str(tmp_path / "t2.tsv"), "--pillar", "a:b"])  # --pillar needs --spread-rows
+
+
+def test_the_pair_mode_still_refuses_what_it_refused_after_the_shared_check_was_extracted():
+    rows = _rows()
+    rows["w_seed1_200t"][1]["audit_mode"] = False
+    with pytest.raises(ra.ReanchorRefused, match="run 1 .* is not recorded as audit_mode"):
+        ra.reanchor(FIXTURE, rows)

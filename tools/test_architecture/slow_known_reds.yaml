@@ -121,10 +121,3 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "owner answer #1045 7436251301 item 5: kept as a known entry under the anchor-reds bisect ticket (ECONOMY), dated with item 2 (7436468808 Q3); first reported unowned in TCK-20261202-SLOW-UNIT-SELFMODEL-PILOT-SEED42-1000T-GRADE-UNOWNED"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_living_world_seed42_200t_social_grade_stability"
-    ticket: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
-    owner: testing-planner
-    added_on: "2026-12-06"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "newly red on the escorts head 4b2170703 (gate re-run seal caafc350, #1045 7453086617): SOCIAL S 76.48 against anchor S 57.315, 1 trial; main d9e144669 61.845 passes; a single-trial trajectory flip, owned by the spread ticket per rpg-planner ruling #1045 7453327418 row 3 (owner #1045 7457466703)"
