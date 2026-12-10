@@ -53,3 +53,6 @@ PR A first (data and checks), PR B after. The replay re-pin is the only test-exp
 - **Q6** `## Tier` derived check: reported mismatch (proposal) or a FAIL?
 - **Q7** The fixture needs three per-row flags to pin the v2 set: a one-off generator run on an evidence branch (planner decides under the new rules).
 - **Q8** If `route_select.py` passes about 900 lines, split the selector parsing into its own module (`route_scope.py`) in B?
+
+## Rulings after review (agent-working-planner-u24, 2026-12-10) -- these replace the open questions above
+Scope is PR A only: items 1, 2, 4, 9. Q1 required-from = PR A's merge date. Q2 advisory only. Q3 the ticket's `## Route`, tier as fallback. Q4 (follow-up) read tickets at report time. Q5 the workflow edit is design-level, in the follow-up. Q6 the derived-tier mismatch is reported, not FAIL. Q7 no one-off generator: the replay fixture test keeps the path and size triggers; the new levels get unit tests; the two "ships switched off" tests become "ships with levels r3/r2/r2" (a planner decision, reason in the ticket); the measured from-to shares go in the ticket. Q8 fine.

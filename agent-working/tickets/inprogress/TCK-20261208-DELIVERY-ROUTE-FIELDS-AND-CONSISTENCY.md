@@ -30,6 +30,8 @@ P2
 This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452892). It waits for TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY to merge. Design: `/mnt/data2/tmp-u24/delivery_routes/route_design_v2.md` sha256 5dec0661…85d5, §1 and §4. Filed by agent-working-planner-u24 on 2026-12-08.
 
 ## Scope
+**Scope split (planner ruling 2026-12-10): this PR does items 1, 2, 4 and 9 only.** Items 3 (re-route signal), 5 (path_report), 6 (roster), 7 (selector call) and 8 (implement-ticket.js) move to a follow-up ticket filed by agent-working-planner-u24, because at an estimated 0.3-0.6 h per PR they are not worth about 590 lines now.
+
 1. **Ticket body fields**, validated by `tools/ticket_field_values.py`:
    - `## Route`: R0, R1, R2 or R3.
    - `## Estimate`: files, a src line band and layers.
@@ -82,6 +84,8 @@ This is delivery routes v2 (owner direction #1045 7505730069, adopted at 7506452
 - CLAUDE.md and delivery_process.md text (each its own owner ask with exact text).
 
 ## Acceptance Criteria
+**Applies to this PR: 1, 2, 4 and the trigger-set tests of item 9; criteria 3, 5, 6, 7 and 8 belong to the follow-up ticket.**
+
 1. ticket_field_values accepts the three fields with valid values and rejects invalid ones. Tickets dated before the cut-off are not required to carry them.
 2. route_consistent fails a declared route lighter than the computed one and passes an equal or heavier one, with tests.
 3. The re-route advisory fires on a fixture diff over 2x its estimate.
@@ -132,6 +136,8 @@ Add three validated ticket fields, a route_consistent close check, route-depende
 Revert the PR; the fields become ignored text, and done_checker goes back to tier-based artifacts.
 
 ## Implementation Notes
+- Rulings on the plan (agent-working-planner-u24, 2026-12-10): Q1 fields required from PR A's merge date; Q2 route_consistent advisory only, blocking is v3; Q3 staging reads the ticket's `## Route`, tier as fallback; Q4 path_report (follow-up) reads tickets at report time, no schema change; Q5 implement-ticket.js is design-level and goes in the follow-up ticket; Q6 the `## Tier` derived mismatch is reported, not a FAIL; Q7 no one-off fixture generator: the replay fixture test keeps the path and size triggers, the new levels get unit tests (`::` pair R3, mechanisms R2, weakening R2), and the from-to shares are recorded here as the measured effect (R0 16.5 -> 16.5, R1 53.6 -> 47.7, R2 12.9 -> 15.6, R3 17.0 -> 20.3; R3 of the 245 src PRs 54.7 -> 66.9; the 166 PRs that predate mechanisms.yaml make the mechanisms move a floor); Q8 fine.
+- Test change decided by the planner under the 2026-12-10 owner rules: the two v1 tests `test_v1_ships_with_the_mechanisms_switch_off` and `test_v1_ships_with_the_weakening_switch_off` become "the shipped levels are r3 for the parity pair and r2 for mechanisms and test weakening". Reason: the owner decided the v2 trigger set (#1045 7575476399, 7575481038), and those two tests pinned the v1 switches that this change removes.
 
 ## Test Summary
 
