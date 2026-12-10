@@ -8054,8 +8054,7 @@
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
   ticket_id: TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT
-  title: The REGISTRY regen commit after a merge finished by `git commit` has one
-    parent, not two
+  title: The REGISTRY regen commit after a merge has one parent, not two
   tier: hotfix
   ticket_type: bug
   date: '2026-12-10'
