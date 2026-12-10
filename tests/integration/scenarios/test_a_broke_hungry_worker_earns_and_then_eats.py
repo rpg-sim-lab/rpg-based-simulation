@@ -29,12 +29,21 @@ def no_free_meal_d73_shape():
     can only come from the inn's paid service. Nothing is patched; the fixture keeps the staging's name."""
 
 
+# 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the finders read the subject's KNOWN places, so the subject here knows the building(s) it was staged beside or walking to, built with S1's own record constructor (the S2a known-inn device). Nothing else about the scene or any assertion changes.
+def _knowing(entity, state, ids):
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    return with_known_places(entity, [_building_place(state.buildings[i], int(state.tick), perception_settings()) for i in ids], 8)
+
+
 def _staged(hunger=50.0):
     state = compile_world("urban_political", seed=46)
     inn = state.buildings[INN_ID]
     e = state.entities[WHO]
     e = replace(e, navigation=replace(e.navigation, position=(inn.position[0], inn.position[1] + 1.0)),
                 biological=replace(e.biological, hunger=hunger, sleep_debt=0.0), inventory=replace(e.inventory, gold=0, items=[]))
+    object.__setattr__(state, "entities", {WHO: e})
+    e = _knowing(e, state, (INN_ID, 20000))
     object.__setattr__(state, "entities", {WHO: e})
     # Only the inn and the town hall: no shop to sell to and no node to gather, so the one earning way left is a paid shift.
     object.__setattr__(state, "buildings", {bid: b for bid, b in state.buildings.items() if bid in (INN_ID, 20000)})

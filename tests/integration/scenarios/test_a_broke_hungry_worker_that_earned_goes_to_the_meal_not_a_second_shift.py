@@ -23,6 +23,13 @@ WHO = 2
 INN_ID, HALL_ID = 20003, 20000
 
 
+# 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the finders read the subject's KNOWN places, so the subject here knows the building(s) it was staged beside or walking to, built with S1's own record constructor (the S2a known-inn device). Nothing else about the scene or any assertion changes.
+def _knowing(entity, buildings):
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    return with_known_places(entity, [_building_place(b, 0, perception_settings()) for b in buildings], 8)
+
+
 def _staged():
     state = compile_world("urban_political", seed=46)
     inn, hall = state.buildings[INN_ID], state.buildings[HALL_ID]
@@ -33,6 +40,7 @@ def _staged():
     hall = replace(hall, functional=True, hires_for_pay=True, maintenance_shifts_needed=0, maintenance_shifts_done=0, inventory=replace(hall.inventory, gold=100))
     inn = replace(inn, hires_for_pay=False, maintenance_shifts_needed=0, maintenance_shifts_done=0)
     object.__setattr__(state, "buildings", {INN_ID: inn, HALL_ID: hall})  # the hall is the only workplace; no shop to sell to
+    object.__setattr__(state, "entities", {WHO: _knowing(e, (inn, hall))})   # the signs are those of the staged buildings (the hall hires, the inn does not)
     object.__setattr__(state, "resource_nodes", {})
     object.__setattr__(state, "corpses", {})
     return state
