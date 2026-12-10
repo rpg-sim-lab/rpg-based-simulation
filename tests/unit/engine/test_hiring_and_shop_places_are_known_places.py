@@ -12,7 +12,6 @@ from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceSign
 from src.core.state import AuthoritativeState, BuildingState, RegionState
-from src.engine import known_places as kp
 from src.engine.known_places import arrival_refusals, known_sale_place, known_work_place, remember_all, with_known_places, with_refusals
 from src.engine.need_pull import HUNGER_LINE
 from tests.unit.engine.test_known_places_writer import _body, _building, _state
