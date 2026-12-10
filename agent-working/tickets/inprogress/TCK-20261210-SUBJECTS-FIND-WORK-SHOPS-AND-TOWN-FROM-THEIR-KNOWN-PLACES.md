@@ -89,6 +89,9 @@ Revert the slice PR; S1 and S2a stay.
 - F1: new static test with 176 allowlist keys (15 S2B_II sites removed by TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES). The scan, its classification and the five traced rows are in /mnt/data2/rpg-measure/known-places/s2b_f1_*.
 - Test changes pending owner approval after the S9 sweep (as in S2a): SEEK_WORK tests (test_seek_work_step.py and others) from "targets the centre" to "closed with reason"; fixtures that need a known place; the two perception-settings fixtures got the required `place_recheck_ticks` key (no assert touched); the checkpoint pin set got `refused_tick` (owner Q2).
 
+- 2026-12-10, decisions by rpg-planner under the new operating rules (owner #1045 7580614369: runs, pins and test expectations are the domain planner's, noted here): (1) the three test_search_step.py edits are approved as following owner Q1(a) (#1045 7580116693): the two look-near tests now assert SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target) and, after tier 0 is swept, that SEARCH moves on to a later tier; the threat-blocker test seeds the hall as a known place (the S2a device). Each carries a comment citing Q1(a). (2) The v1 tests kit (65effa1b) is rerun with no expected reds on head after those edits; the v2 kit with an expected-red list stays unused. (3) The measure kit v2 (7183a0c3, table f6b227a7) runs base then head, each on rpg-planner's HOST GO.
+- Earlier on 12-10: the first tests-kit run stopped at its touched step on 11 reds: 8 were my defects (place_recheck_ticks written into a comment instead of the fixture dict; the checkpoint row read the known_places store directly), fixed in cddfbf22; 3 were the owner-Q1(a) expectations above.
+
 ## Test Summary
 
 ## Files Changed
