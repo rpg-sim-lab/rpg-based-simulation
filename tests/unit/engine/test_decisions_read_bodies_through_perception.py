@@ -44,7 +44,7 @@ ALLOWED: Dict[str, Allowed] = {
     "src/engine/tactical_objective.py": Allowed("D20", "reads the held target only to ask `perceives` about it"),
     "src/engine/hostility.py": Allowed("A5", "is_feeding_kill: after-the-fact accounting of a typed kill"),
     "src/engine/tactical_rest.py": Allowed("A7", "the kind of a carcass's original body: a place read (Item 4)"),
-    "src/ai/goals/opening_steps.py": Allowed("A7", "scavenge: the kind of a carcass's original body (Item 4)"),
+    # 2026-12-07, owner yes #1045 7487299303: the opening_steps A7 entry is gone: scavenging reads the carcass key, not the original body (the allowlist only shrinks).
     "src/ai/goals/social_contract_scorer.py": Allowed("A10", "a contract's source is known by the contract (told)"),
     "src/ai/goals/adventure_scorer.py": Allowed("K5", "whole-world nearest non-monster anchor: Item 4, TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY"),
     "src/ai/goals/occupation_change_scorer.py": Allowed("K5", "whole-world role census: Item 4, TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY"),
