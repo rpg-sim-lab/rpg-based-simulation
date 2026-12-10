@@ -8058,6 +8058,21 @@
   - corpus
   - calibration
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
+  ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
+  title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
+    S9/S10/S7 record block
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-09'
+  related_code_areas:
+  - default_run_command
+  - tools/delivery/route_select.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
   ticket_id: TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API
   title: The route test-scope selector reads its venv from config, uses a public impact_report
@@ -8072,6 +8087,25 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY.md
+  ticket_id: TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY
+  title: A script picks each PR's delivery route (R0-R3) from its diff and reports
+    it on the PR, report-only
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/delivery/ (new route_select.py and delivery_routes.yaml; pr_render.py)
+  - tools/gate_checks/post_close_check.py, tools/gate_checks/changed_files.py
+  - tests/tools/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/done/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
   ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
@@ -8123,6 +8157,43 @@
   tags:
   - testing
   - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
+  ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
+  title: Tickets declare their route, estimate and escape source, and the close checks
+    the declared route against the computed one
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/ticket_field_values.py
+  - tools/gate_checks/done_checker_static.py
+  - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
+  - tools/agent-monitoring/path_report.py
+  - registries/session_roles.yaml, .claude/agents/ role cards (regenerated)
+  - .claude/workflows/implement-ticket.js (owner ask first)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
+  ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
+  title: Five bookkeeping close checks report instead of blocking, and their outcomes
+    still go to the gate ledger
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/gate_checks/done_checker_static.py
+  - tools/agent-monitoring/gate_ledger.py
+  - tools/gate_checks/done_checker_audit.py, tools/gate_checks/post_close_check.py
+  - .claude/workflows/implement-ticket.js (read only, to find consumers; edits are
+    an owner ask)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD.md
   ticket_id: TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD
