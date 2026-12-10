@@ -37,6 +37,8 @@ Each is a second merge commit instead of a plain commit on top of the merge (git
 
 **Update, 2026-12-10, third case (#1090 re-sync), which contradicts the "finished by `git commit`" reading.** `git merge --no-ff origin/main -m …` COMPLETED on its own: the output shows "Auto-merging docs/REGISTRY.yaml", "Merge made by the 'ort' strategy.", no CONFLICT line, and then "[registry-post-merge] docs/REGISTRY.yaml regenerated and committed". Even so, the hook's commit 2f7066ebb has two parents, a3882220 (the merge) and 8dd0572c9 (main). The implementer reports that no hand `git commit` was run (resync_merge.out, /mnt/data2/tmp-u24/t7_trace/). So the second parent appears on the plain post-merge path too. The cause is still untraced: MERGE_HEAD may still be present while post-merge runs, or another hook may also fire.
 
+**Update, 2026-12-10, fourth case (the opposite path), from the planner branch.** A merge of origin/main 4ad0a5ca6 into agent-working-delivery-routes-tickets stopped on an add/add ticket conflict and was finished by `git commit` (merge f773401f6). The post-commit path then printed "[registry-post-commit] docs/REGISTRY.yaml regenerated and committed", and its regen commit a3b2b3e4b has ONE parent, f773401f6 (git log, executed). So on the evidence so far, the post-commit path gives one parent and the post-merge path (clean `git merge`, cases 1-3) gives two. Scope 1's trace should confirm this, then aim the fix at the post-merge hook.
+
 It is harmless under squash merges, but it confuses reviewers and the lead's S7/S10 checks, and any non-squash merge would carry the extra merge.
 
 Route: R1 (a small tools/hooks change, no gate change). Cost: a few lines in one shell script plus one test, under an hour.
