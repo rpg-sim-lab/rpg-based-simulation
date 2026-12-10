@@ -80,6 +80,7 @@ None.
 
 ## Assumptions / Open Questions
 - "First red sha / last green sha" come from earlier tested runs found through the Actions API. A skipped run (gate skip) is not a green.
+- Note, not in scope (lead 2026-12-09, after #1045 7551173345): a red owned by an unexpired entry stays green even while its value keeps moving, or when a new cause (e.g. S2a) breaks it again under the old entry. A value-drift alarm for owned reds is deferred; the 12-31 expiry covers it meanwhile. Owner U7 (#1045 7551489695) handled the S2a case by hand: S2a re-anchors its 3 ids and removes their caravan-road entries (PR #1087, head 0eeb228c4; my testing-scope review 1087#7555207290). Revisit when this ticket is picked up.
 
 ## Durable state, lifecycle and clocks
 The 14-day known-red entries expire. Extensions are owner asks.

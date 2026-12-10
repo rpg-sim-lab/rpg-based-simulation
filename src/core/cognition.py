@@ -9,7 +9,7 @@ nested hierarchy under EntityState.cognition. No services or business logic.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Mapping, Optional, Tuple, TYPE_CHECKING
+from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Tuple, TYPE_CHECKING, runtime_checkable
 
 from src.core.navigation_experience import NavigationExperienceMemory
 
@@ -352,17 +352,23 @@ CLASS_CARCASS = "carcass"
 PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:", CLASS_CARCASS: "carcass:"}
 
 
-def known_place(subject: Any, place_id: str) -> Optional[KnownPlace]:
-    """The place the SUBJECT remembers under ``place_id`` (``building:<id>``, ``node:<id>``, ``carcass:<kind>``), or None: a lookup by id in its own ``SpatialMemory.known_places``, no usability filter and no
-    distance (the caller's own test, e.g. the open sign, applies). One of the two readers that keep the one-reader guard's allow-list closed (designer ruling 12-08, M1 item 4 S2a): a food site that
-    already holds the id (the inn lookup, the harvest continuation) reads through this, never the dict. Read-only, no RNG."""
+@runtime_checkable
+class HasCognition(Protocol):
+    """What the known-place readers ask of a subject: a ``cognition`` model (an ``EntityState`` has one)."""
+
+    @property
+    def cognition(self) -> CognitionModel: ...
+
+
+def known_place(subject: HasCognition, place_id: str) -> Optional[KnownPlace]:
+    """The place the subject remembers under ``place_id`` (``building:<id>``, ``node:<id>``, ``carcass:<kind>``), or None. A plain lookup in its own memory: no usability filter, no distance. Read-only, no RNG."""
     place: Optional[KnownPlace] = subject.cognition.memory.spatial.known_places.get(place_id)
     return place
 
 
-def known_places_of(subject: Any, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Tuple[KnownPlace, ...]:
-    """Every place of ``place_class`` the SUBJECT remembers that ``accept`` takes (all when None), in the one order ``(len(place_id), place_id)``: the order the intake concern list has always had, defined
-    here once. No usability filter (that is ``known_place_of``'s, in ``src.engine.known_places``); the caller's ``accept`` carries its own test (e.g. a node last seen showing food). Read-only, no RNG."""
+def known_places_of(subject: HasCognition, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Tuple[KnownPlace, ...]:
+    """Every place of ``place_class`` the subject remembers that ``accept`` takes (all when None), ordered by ``(len(place_id), place_id)``: shorter ids first, so ``node:9`` comes before ``node:10``, which a plain
+    string sort would not give. No usability filter. Read-only, no RNG."""
     prefix = PLACE_ID_PREFIX[place_class]
     places = [p for p in subject.cognition.memory.spatial.known_places.values() if p.place_id.startswith(prefix) and (accept is None or accept(p))]
     return tuple(sorted(places, key=lambda p: (len(p.place_id), p.place_id)))
