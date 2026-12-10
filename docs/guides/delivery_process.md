@@ -82,31 +82,31 @@ subdirectory.
 | `standard` | Full 10-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
 | `epic` | Scope only — tracks child tickets | Large multi-ticket initiative; no direct implementation |
 
-### Delivery routes (report-only, v1)
+### Delivery routes (report-only)
 
 `tools/delivery/route_select.py` computes a delivery route from a branch's diff against its merge base with `origin/main`
 (owner, #1045 7506452892; design `route_design_v2`). The routes are R0 no-code, R1 small, R2 medium and R3 heavy. The
 triggers and caps live in `tools/delivery/delivery_routes.yaml`, the heaviest trigger wins, and a route only escalates:
 
 - **R0:** only docs, `agent-working/`, agent-monitoring or handover paths change.
-- **R2:** src 151-400 changed lines, more than 5 src files, more than one src layer, `src/api/`, `.github/workflows/`,
-  or a new public src symbol.
+- **R2:** src 151-400 changed lines, more than 5 src files, more than one src layer, `src/api/`, `.github/workflows/`, a new public src symbol, a changed file a mechanism lists in `implemented_by`, or a test file that loses asserts or tests, is deleted, or gains skip/xfail.
 - **R3:** `data/`, `config/`, `content/`, `src/core/state.py` or a migration, `tests/fixtures/` or `codebase/baselines/`,
-  src over 400 lines, or a hunk inside a symbol a parity ledger entry cites.
+  src over 400 lines, or a hunk inside a symbol a parity ledger entry cites (as a backticked symbol or as `path::symbol`).
 - **R1:** anything else. Size, file and layer triggers count `src/` only, so a large `tools/` or `tests/` change is R1.
 
-Two triggers ship switched off and print as info reasons only: `r3_mechanisms` (a changed `implemented_by` file) and
-`r3_test_weakening` (a test file losing asserts or tests, deleted, or gaining skip/xfail) (#1045 7506585716,
-7510371112). The owner decides each trigger from the measured shares before v2.
+The levels of the `path::symbol` parity pair (R3), `implemented_by` (R2) and test weakening (R2) are data in
+`delivery_routes.yaml` (`triggers:`), decided by the owner from the measured shares (#1045 7575476399, 7575481038). A
+changed src literal constant is not a trigger.
 
 **Where it shows.** `pr_render.py` prints a `Route:` line under the PR body's Tickets table, and the post-close check
 prints a route line at info level. A failure prints `Route: unknown (<reason>)` and never stops a render. By hand:
 `python3 tools/delivery/route_select.py [--base origin/main] [--json] [--expect R1]` (`--expect` exits 3 when the
 computed route is heavier).
 
-**Report-only.** Nothing blocks on the route in v1, and tier still picks the pipeline. Ticket `## Route` fields, the
-`route_consistent` close check and route-dependent staging artifacts come with
-`TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY`.
+**Report-only.** Nothing blocks on the route, and tier still picks the pipeline. A ticket declares `## Route` and
+`## Estimate` (and optionally `## Escape Of`); the done checker reports a declared route lighter than the computed one
+(`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
+all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 
