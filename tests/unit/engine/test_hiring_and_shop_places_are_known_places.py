@@ -182,20 +182,25 @@ def test_a_body_that_searched_and_then_perceives_an_employer_stops_searching_and
     assert not _step(knowing, state, OpeningStepKind.SEARCH).available                  # an earlier step is open
 
 
-def test_an_earn_search_adds_buildings_to_the_probe_so_the_night_rule_is_never_looser_than_the_food_search():
-    """S2b-i (rpg-planner's condition): the earn purpose ADDS buildings to the diet's classes; adding a class to the night ``all`` can only keep or raise TOO_DARK. The S2a night tests are about plant eaters that keep no coin
-    (test_search_step.py::test_search_closes_too_dark_at_night_for_a_body_without_night_vision_and_reopens_by_day): their purpose is food and their probe is the one they always had."""
+def test_an_earn_search_never_changes_the_probe_of_a_body_with_a_searchable_diet():
+    """S2b-i (rpg-planner rule: a hungry body's food search is never weaker because it also looks for work): the extra classes count only for a body whose diet leaves nothing searchable, so a body with a searchable diet class has the SAME probe, day and night, with or without them."""
     from dataclasses import replace as _replace
-    body = _human(x=52.0, y=52.0)
     settings = perception_settings()
-    for world_time in (0, 1000):
-        state = _replace(_scene(body), world_time=world_time)
-        food_only = kp.search_probe(state, body, settings)
-        with_buildings = kp.search_probe(state, body, settings, (kp.CLASS_BUILDING,))
-        if food_only == kp.PROBE_TOO_DARK:
-            assert with_buildings == kp.PROBE_TOO_DARK
-        if food_only == kp.PROBE_OK:
-            assert with_buildings in (kp.PROBE_OK, kp.PROBE_TOO_DARK)
+    for kind in ("human", "wolf"):
+        body = V2EntityBuilder(3).kind(kind).location(52.0, 52.0).build()
+        for world_time in (0, 1000):
+            state = _replace(_scene(body), world_time=world_time)
+            food_only = kp.search_probe(state, body, settings)
+            if food_only != kp.PROBE_NONE_SEARCHABLE:
+                assert kp.search_probe(state, body, settings, (kp.CLASS_BUILDING,)) == food_only
+
+
+def test_a_body_with_nothing_to_spare_does_not_walk_to_a_known_shop():
+    """A subject knows its own goods: with nothing spare there is no sale step, whatever shop it knows (only the shop's purse and stock are read at the door)."""
+    shop = _place(9, 7, 5, kind="shop", serves=("SELL",))
+    empty = _human(shop)
+    assert known_sale_place(_state([empty], tick=500), empty) is not None   # the finder reads the sign
+    assert not [s for s in opening_steps(empty, _state([empty], tick=500)) if s.kind is OpeningStepKind.EARN_THEN_BUY and s.available]
 
 
 def test_the_checkpoint_refusal_row_reaches_a_known_place_of_every_class():

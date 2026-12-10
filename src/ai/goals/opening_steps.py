@@ -53,6 +53,7 @@ from src.engine.search_cells import (
     next_search_target,
 )
 from src.engine.serves import keeps_coin
+from src.engine.shop_sale import spare_quantity
 from src.engine.tactical_destinations import containing_region
 from src.engine.work_shift import (
     SHIFT_TICKS,
@@ -145,6 +146,8 @@ def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
 def shop_sale_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
     """The nearest shop the subject KNOWS (its sign says it buys), not refused within the recheck window, inside its range, or None (M1 item 4 S2b-i, KNOW-05). Read from its own known places by the sign only: whether the shop's
     purse covers a unit of what this subject can spare is read at the door (``arrival_refusals``). One test for the pull and for the H6 record."""
+    if not any(spare_quantity(entity, item) > 0 for item in entity.inventory.items):
+        return None   # the subject knows its OWN goods: with nothing to spare it does not walk to a shop (only the shop's purse and stock are read at the door)
     found = known_sale_place(state, entity)
     if found is not None and not LeashService.way_in_range(entity, tuple(found.position)):
         return None

@@ -217,8 +217,9 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_c
     gate = get_perception_gate()
     unprofiled_before = gate.unprofiled_counts.get(species, 0)
     searchable = searchable_classes(subject, settings)
-    # S2b-i (rpg-planner condition): an EARN search ADDS the classes it also looks for (buildings) to the diet's, never replaces them, so food search is never narrowed; adding a class to the night ``all`` below can only make TOO_DARK more likely, not less
-    searchable = searchable + tuple(cls for cls in extra_classes if cls not in searchable and _class_perceived(gate, subject, settings, cls, False))
+    # S2b-i (rpg-planner rule: a hungry body's food search is never weaker because it also looks for work): the extra classes of an EARN search count ONLY for a body whose diet leaves nothing searchable; any body with a searchable diet class is probed on its diet alone, so the night rule below is exactly the food search's.
+    if not searchable:
+        searchable = tuple(cls for cls in extra_classes if _class_perceived(gate, subject, settings, cls, False))
     if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
     if is_night(state.world_time) and not all(_class_perceived(gate, subject, settings, cls, True) for cls in searchable):
