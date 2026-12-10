@@ -250,3 +250,16 @@ def test_a_known_workplace_blocks_search_only_when_the_earn_step_would_open_with
     monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)
     blocked = _step(healthy, _scene(healthy, [hall]), OpeningStepKind.SEARCH)
     assert not blocked.available and "threat" in blocked.reason   # it CAN finish: only the threat blocks it (the S2a rule, unchanged)
+
+
+def test_a_refusal_at_the_same_door_is_not_rewritten_every_tick_inside_the_recheck_window():
+    """Found by the 200-tick extractor read: standing at a refusing door must not rewrite (and so dirty) the record each tick. Inside the window the first refusal tick stays; past it the refusal is renewed; a clearing verdict is always written."""
+    spatial = _human(_place(7, 6, 5, work_offered=True, refused=500)).cognition.memory.spatial
+    spatial = remember_all(spatial, [_place(7, 6, 5, work_offered=True, refused=500)], 8)
+    again = with_refusals(spatial, {"building:7": 501})
+    assert again is spatial and again.known_places["building:7"].refused_tick == 500
+    assert with_refusals(spatial, {"building:7": 500 + WINDOW - 1}) is spatial
+    renewed = with_refusals(spatial, {"building:7": 500 + WINDOW})
+    assert renewed.known_places["building:7"].refused_tick == 500 + WINDOW
+    cleared = with_refusals(spatial, {"building:7": None})
+    assert cleared.known_places["building:7"].refused_tick is None
