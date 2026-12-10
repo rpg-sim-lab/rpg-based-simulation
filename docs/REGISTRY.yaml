@@ -8067,6 +8067,27 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN.md
+  ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
+  title: Six corpus grade anchors whose verdict depends on the seed alone move to
+    their 8-seed mean; urban s123 1000t SOCIAL becomes a grade-only check
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-09'
+  related_code_areas:
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tests/unit/worldassembly/test_corpus_diversity.py
+  - tools/test_architecture/simq_reanchor.py
+  - tools/test_architecture/slow_known_reds.yaml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN/plan.md
+  - agent-working/stored_artifacts/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN/test_plan.md
+  tags:
+  - testing
+  - corpus
+  - calibration
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
   ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
   title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
@@ -8082,23 +8103,20 @@
   - delivery
   - process-improvement
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN.md
-  ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
-  title: Six corpus grade anchors whose verdict depends on the seed alone move to
-    their 8-seed mean; urban s123 1000t SOCIAL becomes a grade-only check
-  tier: standard
+  path: agent-working/tickets/todos/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
+  ticket_id: TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API
+  title: The route test-scope selector reads its venv from config, uses a public impact_report
+    API, and states its r3 and value-change rules plainly
+  tier: hotfix
   ticket_type: repair
   date: '2026-12-09'
   related_code_areas:
-  - tests/simulation_quality/fixtures/grade_anchors.json
-  - tests/unit/worldassembly/test_corpus_diversity.py
-  - tools/test_architecture/simq_reanchor.py
-  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/route_scope.py
+  - tools/test_architecture/impact_report.py
+  - tests/unit/tools/test_route_scope.py
   artifact_files: []
   tags:
   - testing
-  - corpus
-  - calibration
 - type: ticket
   path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY.md
   ticket_id: TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY
@@ -8776,6 +8794,27 @@
   - ai
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
+  ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
+  title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
+    measure the spread and propose a trial count, tolerance or anchor shape per row'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-06'
+  related_code_areas:
+  - tests/unit/worldassembly/test_corpus_diversity.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/simq_reanchor.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES/plan.md
+  - agent-working/stored_artifacts/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES/test_plan.md
+  tags:
+  - testing
+  - corpus
+  - calibration
+  - determinism
+- type: ticket
   path: agent-working/tickets/done/TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES.md
   ticket_id: TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES
   title: 'Subjects remember the places they perceive as typed known places (M1 item
@@ -8830,24 +8869,6 @@
   tags:
   - delivery
   - process-improvement
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES.md
-  ticket_id: TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES
-  title: 'Single-trial 200t corpus grade verdicts flip on small trajectory changes:
-    measure the spread and propose a trial count, tolerance or anchor shape per row'
-  tier: standard
-  ticket_type: repair
-  date: '2026-12-06'
-  related_code_areas:
-  - tests/unit/worldassembly/test_corpus_diversity.py
-  - tools/test_architecture/slow_known_reds.yaml
-  - tools/test_architecture/simq_reanchor.py
-  artifact_files: []
-  tags:
-  - testing
-  - corpus
-  - calibration
-  - determinism
 - type: ticket
   path: agent-working/tickets/done/TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE.md
   ticket_id: TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-PILLAR-NOT-A-TRUNCATED-MESSAGE
