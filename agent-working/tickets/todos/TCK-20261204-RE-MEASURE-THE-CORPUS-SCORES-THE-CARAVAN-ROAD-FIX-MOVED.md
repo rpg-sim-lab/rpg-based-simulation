@@ -95,6 +95,8 @@ All contracts are of kind recruit (offers 130/96, accepts 73/56, milestones 183/
 
 At the escorts head 4b2170703 (gate re-run, GO #1045 7452941874, seal /data/vboxuser/gate-rerun/out/SHA256SUMS sha256 caafc350436153e911853e881fd8a6d9b4f4996bf2e584c2117aa287616d2555), the urban s42 200t SOCIAL test (test_urban_political_seed42_200t_social_grade_stability) passes on its one trial (it failed at d9e144669 with SOCIAL 29.29 vs anchor 37.3). One trial per arm: this is not a retirement.
 
+- 2026-12-10 (rpg-planner): test_frontier_living_world_seed123_200t_combat_narrative_grade_stability's COMBAT anchor moves a second time, 0.3333 (S2a, #1087) to 0.3473, the 8-offset mean on main cbe8613c4 (B on all 8), in testing's AC5 branch fe4d7b947 (packet #1045 7577488028, AC6 review OK 7577506486). Its grade is unchanged.
+
 ## Test Summary
 
 ## Files Changed
