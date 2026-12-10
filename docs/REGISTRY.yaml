@@ -8775,7 +8775,10 @@
   - tests/unit/worldassembly/test_corpus_diversity.py
   - tools/test_architecture/slow_known_reds.yaml
   - tools/test_architecture/simq_reanchor.py
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES/plan.md
+  - agent-working/stored_artifacts/TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES/test_plan.md
   tags:
   - testing
   - corpus
