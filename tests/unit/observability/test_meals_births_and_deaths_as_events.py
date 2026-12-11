@@ -45,7 +45,7 @@ def test_a_death_carries_the_typed_cause_the_resolver_wrote():
 
 def test_the_live_shaper_and_the_rollback_path_emit_the_same_payloads(monkeypatch):
     monkeypatch.setattr("src.observability.event_shapers.occupation_of", lambda e: "villager")
-    prior = SimpleNamespace(entities={7: _ent(7, death_record=DeathRecord(cause=DeathCause.STARVATION, tick=3))}, regions={})
+    prior = SimpleNamespace(tick=9, entities={7: _ent(7, death_record=DeathRecord(cause=DeathCause.STARVATION, tick=3))}, regions={})
     source = SpawnSource(kind=SpawnKind.BIRTH, parent_ids=(1, 2))
     update = SimpleNamespace(entities_remove=[7], entities_add=[_ent(8)], entity_spawn_sources={8: source}, entity_updates={})
     live = {e.event_type: e.payload for e in WorldDynamicsShaper().shape(prior, update, 10, ObservabilityMode.DEBUG) if e.event_type in ("demographic_birth", "demographic_mortality")}
@@ -85,6 +85,11 @@ def test_a_tiny_drop_is_a_meal_only_through_a_food_source(watch, monkeypatch):
     tiny = (_ent(hunger=59.5), _ent(hunger=60.0))
     assert hunger_events(_ctx([("SHOP_BUY", True)]), 1, *tiny) == []
     assert _kinds(hunger_events(_ctx([("NODE", True)]), 1, *tiny)) == ["meal_eaten"]
+
+
+def test_a_stand_in_entity_with_no_real_hunger_number_emits_nothing(watch):
+    stand_in = SimpleNamespace(combat=SimpleNamespace(alive=True, hp=1), biological=SimpleNamespace(hunger=object()))
+    assert hunger_events(_ctx(), 1, stand_in, _ent(hunger=10.0)) == []
 
 
 def test_no_watch_settings_means_no_hunger_events():

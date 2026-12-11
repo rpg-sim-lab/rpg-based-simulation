@@ -24,6 +24,8 @@ def hunger_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) ->
     if watch is None or not entity.combat.alive:
         return []
     now, before = entity.biological.hunger, prior_ent.biological.hunger
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (now, before)):
+        return []  # the vitals extractor's rule: only real numbers (a stand-in object in a test is not a body)
     events: list[SimulationEvent] = []
     upd = (getattr(ctx.update, "entity_updates", None) or {}).get(eid)
     results = getattr(upd, "intent_results", None) or []
