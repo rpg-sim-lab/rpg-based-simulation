@@ -8,7 +8,11 @@ from src.observability.config import ObservabilityMode
 from src.observability.events import LifecycleEvent, MovementEvent, SimulationEvent
 from src.observability.extraction.combat import real_combat_update
 from src.observability.extraction.context import ExtractContext
-from src.observability.lifecycle_payloads import birth_payload, mortality_payload, spawn_source_of
+from src.observability.lifecycle_payloads import (
+    birth_payload,
+    mortality_payload,
+    spawn_source_of,
+)
 
 
 def despawn_events(ctx: ExtractContext, eid: int, prior_ent: Any) -> list[SimulationEvent]:

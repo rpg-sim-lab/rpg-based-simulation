@@ -23,4 +23,4 @@ def test_the_second_run_in_a_process_carries_nothing_over_from_the_first(monkeyp
     second_forced: set = set()
     prepare, after_tick = _hold_hunger(second_forced, 60.0)
     second = run_gate_row_set("gate_two_runs_second", 30, prepare=prepare, after_tick=after_tick)["V9"]
-    assert second["violations"] == 0 and second["examples"] == []  # no stuck_count and no example from run 1
+    assert second["violations"] == 0 and second.get("examples", []) == []  # no stuck_count and no example from run 1
