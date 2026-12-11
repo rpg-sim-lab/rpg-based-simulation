@@ -38,6 +38,8 @@ def hunger_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) ->
         return []
     before, now = pair
     watch = current_watch()
+    if watch is None:
+        return []
     events: list[SimulationEvent] = []
     upd = (getattr(ctx.update, "entity_updates", None) or {}).get(eid)
     results = getattr(upd, "intent_results", None) or []
