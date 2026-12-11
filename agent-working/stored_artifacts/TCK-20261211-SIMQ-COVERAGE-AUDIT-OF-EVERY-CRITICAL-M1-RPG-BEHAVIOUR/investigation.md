@@ -42,7 +42,7 @@ Verdicts: COVERED = event exists, a pillar rule reads it, an anchor pins it, and
 
 COVERED 0, PARTIAL 6 (#1 birth, #3 hunger and eating, #4 combat motives, #6 work/shops/refusals, #9 progression, #10 strategy), GAP 4 (#2 alive-and-starving, #5 search in the run, #7 lodging, #8 reflexes). Death itself is covered by the gate (V3, O1, O2) but nothing in SimQ reads it.
 
-## Dead or unfed rules (inspected, literal-emitter grep only; a dynamic emitter would hide from it)
+## Dead or unfed rules (CORRECTED 2026-12-11, PR #1099 review: this list used a literal-only grep and is wrong; see the correction below)
 
 No literal emitter for: `project_started/completed/abandoned` (AGENCY), `strategic_goal_changed`, `knowledge_default_fallback` (COGNITION), `combat_hard_law_violation`, `attrition_threshold_crossed` (COMBAT), `gold_transferred`, `conservation_law_violated` (ECONOMY), `quest_started`, `quest_failed` (NARRATIVE), `camp_constructed`, `spawn_occupancy_violation`, `world_hard_law_violation` (WORLD). Several are violation events fed from `hard_law_monitor` and may be routed elsewhere; to settle by a run: count each in one world's `simulation_events.jsonl` (needs a host slot; not asked).
 
@@ -74,3 +74,8 @@ No literal emitter for: `project_started/completed/abandoned` (AGENCY), `strateg
 - The 40-tick drain period is derived, not read (see Standing facts).
 - Live emission paths with flags (`ENABLE_PUSH_EVENT_SHAPERS_PHASE2`) were read at the extractor rollback path and the shaper's payload line only; the shaper's remaining body was not read in full.
 - Whether a corpus world exercises each behaviour (lodging, door refusals) was not settled; that needs a run.
+
+
+## Correction (2026-12-11, PR #1099 fresh-eyes review)
+
+The "no literal emitter" list of 14 above is wrong. The grep missed typed event class defaults (`event_type: str = "combat_kill"` in `src/observability/events.py`) and every name the `QualityHub` translation tables produce (`quality_hub.py`: `_TRANSLATE_SIMPLE`, the `_translate_*` functions, `_LAW_ID_TO_EVENT_TYPE`). Of the 13 events listed, 11 are emitted through that translation (project_started, project_completed, strategic_goal_changed, knowledge_default_fallback, combat_hard_law_violation, gold_transferred, conservation_law_violated, quest_started, quest_failed, spawn_occupancy_violation, world_hard_law_violation). Only `attrition_threshold_crossed` and `camp_constructed` have no emitter by any of the three routes. The matrix rows that cited a missing emitter (#6 `gold_transferred`, #10 `strategic_goal_changed`) should be read with this correction: those events exist; whether the pillar sees them in a corpus run is still unmeasured. The detection is now in `tests/simulation_quality/test_event_weight_rows.py`.

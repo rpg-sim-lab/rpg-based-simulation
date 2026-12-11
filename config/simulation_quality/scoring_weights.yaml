@@ -196,8 +196,9 @@ rows:
   - {pillar: NARRATIVE, rule: quest_retry_loop, weight: -6.0, events: [], unread: true}
   - {pillar: NARRATIVE, rule: hero_death_unrecorded, weight: -1.0, events: [hero_death_unrecorded]}
 
-# Events the extractor emits that no pillar scores today. Each is recorded for the event-data checks and gets a row when its behaviour ticket lands
-# (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR).
+# Event types the code emits that no pillar scores today. Each is recorded for the event-data checks and gets a row when its behaviour ticket lands
+# (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR). "Emitted" = a literal event_type, a typed event class default,
+# or a name the QualityHub translation tables produce (quality_hub.py: _TRANSLATE_SIMPLE, the _translate_* functions, _LAW_ID_TO_EVENT_TYPE).
 unscored_events:
   attribute_changed: vitals record, no pillar reads it
   belief_contradiction: lead record; its resolution (lead_contradiction_resolved) is scored
@@ -219,6 +220,21 @@ unscored_events:
   stamina_changed: vitals record, no pillar reads it
   wound_healed: vitals record, no pillar reads it
   wound_sustained: vitals record, no pillar reads it
+  movement: movement record (typed event class); no pillar reads it
+  clan_member_left: faction record (typed event class); no pillar reads it
+  clan_succession: faction record (typed event class); no pillar reads it
+  DEFLATION_RISK: economy monitor signal; no pillar reads it (economy scoring uses conservation and trade events)
+  INFLATION_SPIRAL: economy monitor signal; no pillar reads it
+  ECONOMIC_COLLAPSE: economy monitor signal; no pillar reads it
+  GOLD_HOARDING: economy monitor signal; no pillar reads it
+  GovernorModeChanged: run-control record, not a world behaviour
+  REFINED_UPDATE: run-control record, not a world behaviour
+  RUN_START: run-control record, not a world behaviour
+  TICK_END: run-control record, not a world behaviour
+  StrategicBlockerAdded: strategy record (blocker filed); no pillar reads it
+  StrategicBlockerResolved: strategy record; no pillar reads it
+  StrategicDetourLoopSuspected: strategy record; no pillar reads it
+  StrategicOverloadDetected: strategy record; no pillar reads it
 
 # Events a scorer listens to but scores no delta (it tracks them as context for another rule).
 context_events:
@@ -229,19 +245,8 @@ context_events:
   threat_evolved: no score defined (world_dynamics.py)
   war_declared: tracked for war_without_conflict (faction.py)
 
-# Events a scorer listens to that no extractor or shaper emits by a literal event_type (coverage audit, inspected by grep). Step 2 settles each with a run:
-# seen in a corpus run = keep and add an emitter test; never seen = delete the rule (a violation that must stay zero stays, declared here).
+# Events a scorer listens to that nothing emits, by a literal, a typed event default or a QualityHub translation (corrected by the PR #1099 review: the audit's
+# literal-only grep listed 13; 11 of them are produced by the translation tables). Step 2 settles each with a run: seen = keep, never seen = delete the rule.
 no_emitter_events:
-  - project_started
-  - project_completed
-  - strategic_goal_changed
-  - knowledge_default_fallback
-  - combat_hard_law_violation
   - attrition_threshold_crossed
-  - gold_transferred
-  - conservation_law_violated
-  - quest_started
-  - quest_failed
   - camp_constructed
-  - spawn_occupancy_violation
-  - world_hard_law_violation

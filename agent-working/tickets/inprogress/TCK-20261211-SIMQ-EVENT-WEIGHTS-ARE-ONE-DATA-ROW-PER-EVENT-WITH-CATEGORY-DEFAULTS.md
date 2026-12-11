@@ -71,6 +71,7 @@ Events plus event-data checks, then pillar wiring.
 Revert the slice PR.
 
 ## Implementation Notes
+Step 1 (PR #1099): rows file, loader, missing-row check, AST rule-key read, build-time check. Review triage (rpg-planner, fresh-eyes): fixed the blind emitter check (typed defaults and QualityHub translation); corrected no_emitter_events from 13 to 2 (attrition_threshold_crossed, camp_constructed); loader refuses unknown pillar, duplicate row, mixed legacy/rows, unknown top-level key, empty rows; a scorer key with no row fails at build. Step 2: the unread-row detection is now syntax-tree based (done early); no rule is deleted on a text verdict.
 
 ## Test Summary
 

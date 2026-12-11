@@ -16,6 +16,9 @@ class DetectionParams(BaseModel):
     time_gates: dict[str, int]
 
 
+ROW_FILE_KEYS = frozenset({"rows", "unscored_events", "context_events", "no_emitter_events"})
+
+
 class WeightRow(BaseModel):
     """One data row: the weight of one scoring rule of one pillar, and the event types whose handling reads it."""
 
@@ -88,8 +91,19 @@ class ScoringWeights(BaseModel):
         pillar_rules: dict[str, dict[str, float]] = {}
         rows: tuple[WeightRow, ...] = ()
         if "rows" in raw_weights:
+            extra = sorted(set(raw_weights) - ROW_FILE_KEYS)
+            if extra:
+                raise ValueError(
+                    f"scoring_weights.yaml: a rows-format file may hold only {sorted(ROW_FILE_KEYS)}; found {extra} "
+                    "(legacy pillar sections and unknown keys are refused)"
+                )
+            if not raw_weights["rows"]:
+                raise ValueError("scoring_weights.yaml: 'rows' is empty or null; a rows-format file needs at least one row")
             rows = tuple(WeightRow(**row) for row in raw_weights["rows"])
+            known_pillars = {p.value for p in PillarId}
             for row in rows:
+                if row.pillar not in known_pillars:
+                    raise ValueError(f"scoring_weights.yaml: row pillar '{row.pillar}' is not a PillarId (rule '{row.rule}')")
                 section = pillar_rules.setdefault(row.pillar, {})
                 if row.rule in section:
                     raise ValueError(f"scoring_weights.yaml: duplicate row for pillar '{row.pillar}' rule '{row.rule}'")
