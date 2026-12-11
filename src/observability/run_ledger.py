@@ -365,7 +365,7 @@ class RunLedger:
     @classmethod
     def _extend_streak(cls, eid: int, entity: Any, results: List[Any], tick: int, watch: WatchSettings) -> None:
         group = kind_group(entity)
-        streak = cls._streaks.setdefault(eid, {"since": tick, "group": group, "kind": entity.kind, "accepted": 0, "rejected": 0, "episode": None})
+        streak: Dict[str, Any] = cls._streaks.setdefault(eid, {"since": tick, "group": group, "kind": entity.kind, "accepted": 0, "rejected": 0, "episode": None})
         for r in results:
             if getattr(r, "source_kind", "") in EAT_SOURCES:  # only food transfers are what a starving body "tried"
                 streak["accepted" if getattr(r, "accepted", False) else "rejected"] += 1
@@ -373,8 +373,9 @@ class RunLedger:
         cls._starving_ticks[group] = cls._starving_ticks.get(group, 0) + 1
         cls._longest_streak[group] = max(cls._longest_streak.get(group, 0), length)
         if length > watch.stuck_ticks and streak["episode"] is None:
-            streak["episode"] = {"entity_id": eid, "kind": entity.kind, "group": group, "since": streak["since"], "flagged_tick": tick, "ended": "open"}
-            cls._episodes.append(streak["episode"])
+            opened: Dict[str, Any] = {"entity_id": eid, "kind": entity.kind, "group": group, "since": streak["since"], "flagged_tick": tick, "ended": "open"}
+            streak["episode"] = opened
+            cls._episodes.append(opened)
             cls._stuck_bodies.add(eid)
         episode = streak["episode"]
         if episode is not None:
