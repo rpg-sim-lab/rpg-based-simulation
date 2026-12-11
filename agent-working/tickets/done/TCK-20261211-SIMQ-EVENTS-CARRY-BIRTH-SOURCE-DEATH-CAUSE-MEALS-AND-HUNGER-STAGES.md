@@ -77,4 +77,4 @@ Kit v5 on 05cd11cf: mypy 0 new; code-health OK; unit_observability 1669 passed (
 See the PR.
 
 ## Completion Summary
-Lands with PR B.
+SimQ can now see why a body was born or died and when it ate, weakened or reached the starving line: birth and mortality events carry the declared source, parents and typed cause, and meal, hunger-stage and starving-milestone events exist in every mode. All new events are unscored (the SURVIVAL pillar rows follow in the next PR), so no grade moves. The extractor corpus fixture was re-recorded for 2 rows.
