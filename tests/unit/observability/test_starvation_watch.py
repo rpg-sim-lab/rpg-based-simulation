@@ -22,7 +22,7 @@ def _state(tick: int, *entities):
     return SimpleNamespace(tick=tick, entities={e.id: e for e in entities})
 
 
-def _update(**results):
+def _update(results):
     return SimpleNamespace(entity_updates={eid: SimpleNamespace(intent_results=[SimpleNamespace(accepted=a) for a in rs]) for eid, rs in results.items()})
 
 
@@ -41,7 +41,7 @@ def _run(hungers, marks=None, results=None, alive=None):
     prior = _state(0, _entity(1, hungers[0]))
     for n, hunger in enumerate(hungers, start=1):
         current = _state(n, _entity(1, hunger, alive=True if alive is None else alive(n), marks=marks))
-        RunLedger._count_starving(prior, current, _update(**{1: (results or {}).get(n, [])}))
+        RunLedger._count_starving(prior, current, _update({1: (results or {}).get(n, [])}))
         prior = current
 
 

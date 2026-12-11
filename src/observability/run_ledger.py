@@ -334,34 +334,42 @@ class RunLedger:
         watch = cls._watch
         if watch is None:
             return
-        tick = current.tick
         updates = getattr(update, "entity_updates", None) or {}
         for eid, entity in current.entities.items():
             if not entity.combat.alive:
                 cls._end_streak(eid, "died")
                 continue
-            group = kind_group(entity)
             results = getattr(updates.get(eid), "intent_results", None) or []
-            prior_ent = prior.entities.get(eid)
-            if prior_ent is not None:
-                drop = prior_ent.biological.hunger - entity.biological.hunger
-                if drop >= watch.meal_min_drop or (drop > 0 and any(getattr(r, "accepted", False) for r in results)):
-                    cls._meals[group] = cls._meals.get(group, 0) + 1
-                    cls._end_streak(eid, "meal")
+            if cls._is_meal(prior.entities.get(eid), entity, results, watch):
+                cls._meals[kind_group(entity)] = cls._meals.get(kind_group(entity), 0) + 1
+                cls._end_streak(eid, "meal")
             if entity.biological.hunger < STARVING_LINE:
                 cls._end_streak(eid, "below_line")
-                continue
-            streak = cls._streaks.setdefault(eid, {"since": tick, "group": group, "kind": entity.kind, "accepted": 0, "rejected": 0})
-            for r in results:
-                streak["accepted" if getattr(r, "accepted", False) else "rejected"] += 1
-            length = tick - streak["since"] + 1
-            cls._starving_ticks[group] = cls._starving_ticks.get(group, 0) + 1
-            cls._longest_streak[group] = max(cls._longest_streak.get(group, 0), length)
-            if length > watch.stuck_ticks and eid not in cls._stuck:
-                cls._stuck[eid] = {"entity_id": eid, "kind": entity.kind, "group": group, "since": streak["since"], "flagged_tick": tick}
-            if eid in cls._stuck:
-                marks = sum(1 for marked in entity.cognition.memory.spatial.swept_cells.values() if marked >= streak["since"])
-                cls._stuck[eid].update(ticks=length, hunger=entity.biological.hunger, transfers_accepted=streak["accepted"], transfers_rejected=streak["rejected"], search_marks=marks, ended="open")
+            else:
+                cls._extend_streak(eid, entity, results, current.tick, watch)
+
+    @staticmethod
+    def _is_meal(prior_ent: Any, entity: Any, results: List[Any], watch: WatchSettings) -> bool:
+        """A hunger drop of at least ``meal_min_drop``, or any drop with an accepted transfer in the same tick."""
+        if prior_ent is None:
+            return False
+        drop = prior_ent.biological.hunger - entity.biological.hunger
+        return drop >= watch.meal_min_drop or (drop > 0 and any(getattr(r, "accepted", False) for r in results))
+
+    @classmethod
+    def _extend_streak(cls, eid: int, entity: Any, results: List[Any], tick: int, watch: WatchSettings) -> None:
+        group = kind_group(entity)
+        streak = cls._streaks.setdefault(eid, {"since": tick, "group": group, "kind": entity.kind, "accepted": 0, "rejected": 0})
+        for r in results:
+            streak["accepted" if getattr(r, "accepted", False) else "rejected"] += 1
+        length = tick - streak["since"] + 1
+        cls._starving_ticks[group] = cls._starving_ticks.get(group, 0) + 1
+        cls._longest_streak[group] = max(cls._longest_streak.get(group, 0), length)
+        if length > watch.stuck_ticks and eid not in cls._stuck:
+            cls._stuck[eid] = {"entity_id": eid, "kind": entity.kind, "group": group, "since": streak["since"], "flagged_tick": tick}
+        if eid in cls._stuck:
+            marks = sum(1 for marked in entity.cognition.memory.spatial.swept_cells.values() if marked >= streak["since"])
+            cls._stuck[eid].update(ticks=length, hunger=entity.biological.hunger, transfers_accepted=streak["accepted"], transfers_rejected=streak["rejected"], search_marks=marks, ended="open")
 
     @classmethod
     def _end_streak(cls, eid: int, reason: str) -> None:
