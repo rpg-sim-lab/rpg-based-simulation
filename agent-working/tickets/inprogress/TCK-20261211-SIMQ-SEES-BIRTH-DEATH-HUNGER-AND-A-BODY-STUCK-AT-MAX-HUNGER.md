@@ -73,6 +73,8 @@ Events plus event-data checks, then pillar wiring.
 Revert the slice PR.
 
 ## Implementation Notes
+Plan rulings (rpg-planner, 2026-12-11, on plan commit 20b2990a1): (1) V9 = a living body at hunger >= 95 for more than K ticks with no meal (an accepted food transfer, or a hunger drop of at least the data-held meal threshold). NOT excused by attempts or search marks: those are reported next to each flagged body (what it tried). V3 stays its own row. K = 1500 in data/, flagged as a planner default. (2) Two hunger-stage event types (hunger_weakened_entered, hunger_starving_entered): OK. (3) Births stay in WORLD, not SURVIVAL. (4) V9 lands first; lane A's starving-body slice then shows the orcs' V9 going from >0 to 0.
+Branch log: PR1b merged (#1100); local branch simq-pillars-table deleted on rpg-planner's instruction after checking no non-shard diff against origin/main (tip ddb18c895) and carrying its monitoring shards; this work is on simq-survival-signals off origin/main 1b5df95e0.
 
 ## Test Summary
 
