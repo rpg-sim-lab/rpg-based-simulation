@@ -12,11 +12,12 @@ def scorer_rule_keys(scorer_class: type) -> tuple:
 
     A syntax-tree read, not a text search: used to refuse a scorer whose key has no weight row at build time, and to tell an unread row."""
     import ast
+    import importlib
     import inspect
 
     keys: set = set()
     dynamic = 0
-    for node in ast.walk(ast.parse(inspect.getsource(inspect.getmodule(scorer_class)))):
+    for node in ast.walk(ast.parse(inspect.getsource(importlib.import_module(scorer_class.__module__)))):
         if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute) and node.value.attr == "weights":
             if isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
                 keys.add(node.slice.value)
