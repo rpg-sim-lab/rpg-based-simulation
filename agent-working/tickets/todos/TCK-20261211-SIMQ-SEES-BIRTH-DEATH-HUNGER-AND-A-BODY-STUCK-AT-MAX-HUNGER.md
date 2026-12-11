@@ -34,7 +34,9 @@ From the SimQ audit (lane B 743c0a2a1, inspected): birth is PARTIAL (demographic
 2. Run-ledger counters: ticks at or above the starving line per body; last-meal tick.
 3. Gate row V9: no living body at hunger >= 95 for more than K ticks without an accepted food transfer. K lives in data/. The crowded_frontier S2b-i orcs are its test case.
 4. Event-data checks in the E2E/gate reads: births and deaths by cause and kind, meals per body-day.
-5. Wire the new events into existing pillars by category (after the weights ticket if it has landed; otherwise by its rule).
+5. A NEW graded SURVIVAL (need-pressure) pillar (owner #1093 7608586379): hunger, starvation, time stuck at max need, and shelter pressure. It reads the events above, plus lodging and rest events once the inns gap ticket lands. Its weights use the category-default structure from the weights ticket, with no fine-tuning. Its grade band is anchored with the 8-seed method. V9 and the event-data checks stay alongside it.
+6. The other new events go into existing pillars by category.
+7. Reports only, no grade (same decision): goal variety, and the share of actions that bypass goal scoring (reflexes).
 
 ## Out of Scope
 Balance tuning of individual weights. Known places, search, work, shops, inns and reflexes (separate gap tickets after #1098 lands).
@@ -56,7 +58,7 @@ Balance tuning of individual weights. Known places, search, work, shops, inns an
 - src/simulation_quality/, src/observability/, config/simulation_quality/
 
 ## Assumptions / Open Questions
-- Ordered after the weights ticket where practical.
+- Runs after the weights ticket (owner OK'd the order: weights, then this, then combat and levelling).
 
 ## Durable state, lifecycle and clocks
 None beyond the run-ledger counters (per run, reset at run start).
