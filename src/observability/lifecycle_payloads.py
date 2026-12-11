@@ -12,6 +12,11 @@ UNSOURCED = "unsourced"
 UNKNOWN_CAUSE = "unknown"
 
 
+def spawn_source_of(update: Any, entity_id: Any) -> Optional[Any]:
+    """The ``SpawnSource`` a StateUpdate declares for the added entity, or None."""
+    return (getattr(update, "entity_spawn_sources", None) or {}).get(entity_id)
+
+
 def birth_payload(new_ent: Any, source: Optional[Any]) -> Dict[str, Any]:
     """``{kind, source, parent_ids, rule_kind, rule_id, source_corpse_id}``; ``source`` is the entity's ``SpawnSource`` (None: ``unsourced``)."""
     payload: Dict[str, Any] = {"kind": getattr(new_ent, "kind", None), "source": UNSOURCED, "parent_ids": [], "rule_kind": None, "rule_id": None, "source_corpse_id": None}

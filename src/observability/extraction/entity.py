@@ -16,6 +16,7 @@ from src.observability.extraction.combat import (
 from src.observability.extraction.context import ExtractContext
 from src.observability.extraction.contracts import contract_events
 from src.observability.extraction.economy import gold_events, intent_result_events
+from src.observability.extraction.hunger import hunger_events
 from src.observability.extraction.leads import lead_events
 from src.observability.extraction.lifecycle import movement_events
 from src.observability.extraction.progression import (
@@ -26,7 +27,6 @@ from src.observability.extraction.progression import (
 from src.observability.extraction.quests import quest_events
 from src.observability.extraction.social import group_events, social_memory_events
 from src.observability.extraction.strategy import belief_events, route_events
-from src.observability.extraction.hunger import hunger_events
 from src.observability.extraction.vitals import vitals_events
 
 

@@ -20,7 +20,7 @@ from src.observability.starvation_watch import WatchSettings
 
 def _ent(eid=1, kind="orc", hunger=50.0, hp=100, alive=True, death_record=None, passive=None):
     return SimpleNamespace(
-        id=eid, kind=kind, combat=SimpleNamespace(alive=alive, hp=hp), biological=SimpleNamespace(hunger=hunger),
+        id=eid, kind=kind, navigation=SimpleNamespace(position=(0, 0)), combat=SimpleNamespace(alive=alive, hp=hp), biological=SimpleNamespace(hunger=hunger),
         lifecycle=SimpleNamespace(death_record=death_record, passive_death_cause=passive),
         cognition=SimpleNamespace(memory=SimpleNamespace(spatial=SimpleNamespace(swept_cells={}))),
     )

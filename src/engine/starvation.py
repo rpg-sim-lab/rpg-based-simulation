@@ -14,8 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from src.core.need_lines import (
-    WEAKENED_LINE as _WEAKENED_LINE,  # the ONE source of 85.0 (foundation layer)
     STARVING_LINE as _STARVING_LINE,  # the ONE source of 95.0 (foundation layer)
+    WEAKENED_LINE as _WEAKENED_LINE,  # the ONE source of 85.0 (foundation layer)
 )
 
 

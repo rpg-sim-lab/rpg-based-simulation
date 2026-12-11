@@ -38,6 +38,7 @@ def set_current_watch(settings: Optional[WatchSettings]) -> None:
 
 
 def current_watch() -> Optional[WatchSettings]:
+    """The settings of the run in progress, or None (no meal or starving events, V9 no-data)."""
     return _current
 
 

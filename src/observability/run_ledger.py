@@ -343,22 +343,26 @@ class RunLedger:
         for eid in [e for e in cls._streaks if e not in current.entities]:
             cls._end_streak(eid, "gone")
         for eid, entity in current.entities.items():
-            if not entity.combat.alive:
-                cls._end_streak(eid, "died")
-                continue
             results = getattr(updates.get(eid), "intent_results", None) or []
-            prior_ent = prior.entities.get(eid)
-            if prior_ent is not None and is_meal(prior_ent.biological.hunger, entity.biological.hunger, results, watch.meal_min_drop):
-                cls._meals[kind_group(entity)] = cls._meals.get(kind_group(entity), 0) + 1
-                cls._end_streak(eid, "meal")
-            if entity.biological.hunger < STARVING_LINE:
-                cls._end_streak(eid, "below_line")
-            else:
-                milestone = cls._extend_streak(eid, entity, results, current.tick, watch)
-                if milestone is not None:
-                    # a SimQ event: a run at the starving line reached a quarter of stuck_ticks, then each whole multiple
-                    events.append(cls._event("starving_ticks_milestone", current.tick, milestone, entity_id=eid))
+            milestone = cls._starving_step(eid, entity, prior.entities.get(eid), results, current.tick, watch)
+            if milestone is not None:
+                # a SimQ event: a run at the starving line reached a quarter of stuck_ticks, then each whole multiple
+                events.append(cls._event("starving_ticks_milestone", current.tick, milestone, entity_id=eid))
         return events
+
+    @classmethod
+    def _starving_step(cls, eid: int, entity: Any, prior_ent: Any, results: List[Any], tick: int, watch: WatchSettings) -> Optional[Dict[str, Any]]:
+        """One body's tick: a death, a meal or a fall below the line ends its run; otherwise the run extends. Returns the milestone payload when the run reaches one."""
+        if not entity.combat.alive:
+            cls._end_streak(eid, "died")
+            return None
+        if prior_ent is not None and is_meal(prior_ent.biological.hunger, entity.biological.hunger, results, watch.meal_min_drop):
+            cls._meals[kind_group(entity)] = cls._meals.get(kind_group(entity), 0) + 1
+            cls._end_streak(eid, "meal")
+        if entity.biological.hunger < STARVING_LINE:
+            cls._end_streak(eid, "below_line")
+            return None
+        return cls._extend_streak(eid, entity, results, tick, watch)
 
     @classmethod
     def _extend_streak(cls, eid: int, entity: Any, results: List[Any], tick: int, watch: WatchSettings) -> Optional[Dict[str, Any]]:
