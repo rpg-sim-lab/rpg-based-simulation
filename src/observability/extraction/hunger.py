@@ -46,9 +46,11 @@ def hunger_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) ->
     if before is not None and is_meal(before, now, results, watch.meal_min_drop):
         eaten_through = sorted({getattr(r, "source_kind", "") for r in results if getattr(r, "accepted", False) and getattr(r, "source_kind", "") in EAT_SOURCES})
         events.append(_event("meal_eaten", ctx, eid, "INFO", {"kind_group": kind_group(entity), "hunger_before": before, "hunger_after": now, "drop": before - now, "sources": eaten_through}))
-    for line, name in ((WEAKENED_LINE, "hunger_weakened_entered"), (STARVING_LINE, "hunger_starving_entered")):
-        if (before is None or before < line) and now >= line:
-            events.append(_event(name, ctx, eid, "WARNING", {"kind_group": kind_group(entity), "hunger": now, "hp": entity.combat.hp}))
+    group = kind_group(entity)
+    if (before is None or before < WEAKENED_LINE) and now >= WEAKENED_LINE:
+        events.append(_event("hunger_weakened_entered", ctx, eid, "WARNING", {"kind_group": group, "hunger": now, "hp": entity.combat.hp}))
+    if (before is None or before < STARVING_LINE) and now >= STARVING_LINE:
+        events.append(_event("hunger_starving_entered", ctx, eid, "WARNING", {"kind_group": group, "hunger": now, "hp": entity.combat.hp}))
     return events
 
 
