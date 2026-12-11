@@ -1,7 +1,12 @@
 from __future__ import annotations
 from collections.abc import Mapping
+from collections.abc import Sequence
 from enum import Enum
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
 
 class PillarId(str, Enum):
@@ -17,74 +22,61 @@ class PillarId(str, Enum):
     NARRATIVE = "NARRATIVE"
 
 
+DEFAULT_MIN_EVENTS = 3  # the no-data floor when no pillar table is loaded (a legacy-format weights object)
+
 # Below this many events a pillar reports no-data instead of a grade: a pillar scored from one or two events
 # (for example the single PROGRESSION plateau penalty of a run with no XP) cannot tell "nothing happened" from "bad".
-DEFAULT_MIN_EVENTS = 3
+# The default floor for every pillar; the per-pillar value in use comes from ``ScoringWeights.min_events`` (pillars.yaml, read with the weights).
 PILLAR_MIN_EVENTS: Mapping[PillarId, int] = {pillar: DEFAULT_MIN_EVENTS for pillar in PillarId}
 
 
-PILLAR_METADATA: dict[str, dict[str, Any]] = {
-    PillarId.COGNITION: {
-        "name": "Cognition",
-        "description": "Belief systems, knowledge quality, subjective decision-making",
-        "phase_anchors": ["PP-03", "PP-04", "PP-30"],
-        "d01_tier": "Tier 1 (23/25)",
-    },
-    PillarId.AGENCY: {
-        "name": "Agency & Action",
-        "description": "Adventure routing, action execution, behavioral entropy",
-        "phase_anchors": ["PP-12", "PP-13", "PP-14", "PP-15", "PP-30"],
-        "d01_tier": "Tier 1 (24/25)",
-    },
-    PillarId.COMBAT: {
-        "name": "Combat",
-        "description": "Entity-level engagement, attrition balance, lifecycle",
-        "phase_anchors": ["PP-16", "PP-31", "PP-33"],
-        "d01_tier": "Tier 2 (17/25)",
-    },
-    PillarId.FACTION: {
-        "name": "Faction & Military",
-        "description": "Diplomacy, military conflict, territory dynamics",
-        "phase_anchors": ["PP-08", "PP-09", "PP-10", "PP-11", "PP-23"],
-        "d01_tier": "Tier 2 (20/25)",
-    },
-    PillarId.ECONOMY: {
-        "name": "Economy",
-        "description": "Resource loop, crafting, trade, ecology",
-        "phase_anchors": ["PP-07", "PP-21", "PP-24", "PP-25", "PP-26", "PP-27", "WD-05", "WD-10"],
-        "d01_tier": "Tier 1 (22/25)",
-    },
-    PillarId.PROGRESSION: {
-        "name": "Progression",
-        "description": "XP, levels, skills, trait expression",
-        "phase_anchors": ["PP-24", "PP-28", "PP-29", "PP-31"],
-        "d01_tier": "Tier 2 (19/25)",
-    },
-    PillarId.SOCIAL: {
-        "name": "Social",
-        "description": "Cooperation, contracts, groups, reputation",
-        "phase_anchors": ["PP-05", "PP-34", "PP-35", "PP-36"],
-        "d01_tier": "Tier 2 (16/25)",
-    },
-    PillarId.INFORMATION: {
-        "name": "Information & Belief",
-        "description": "Knowledge asymmetry, paid info, leads, decision divergence",
-        "phase_anchors": ["PP-04", "PP-26", "PP-30"],
-        "d01_tier": "Tier 2 (18/25)",
-    },
-    PillarId.WORLD: {
-        "name": "World Dynamics",
-        "description": "Ecology, calamity, spawn, trauma, demographics",
-        "phase_anchors": ["PP-20", "PP-22", "WD-01", "WD-15"],
-        "d01_tier": "Tier 1 (22/25)",
-    },
-    PillarId.NARRATIVE: {
-        "name": "Narrative",
-        "description": "Quests, chronicle, world emergence, scenario",
-        "phase_anchors": ["PP-23", "PP-24", "PP-33"],
-        "d01_tier": "Tier 2 (10/25 partial)",
-    },
-}
+class PillarEntry(BaseModel):
+    """One entry of ``config/simulation_quality/pillars.yaml``; every field is required and strictly typed."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str
+    name: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    phase_anchors: list[str]
+    d01_tier: str = Field(min_length=1)
+    min_events: StrictInt = Field(ge=1)
+    scorer: Literal["hand", "table"]
+
+
+def validate_pillar_table(entries: Sequence[Any], source: str) -> tuple[PillarEntry, ...]:
+    """Exactly one valid entry per ``PillarId`` member: each entry well-formed, no duplicate id, no id without a member, no member without an entry.
+
+    ``source`` (the file path, or a name for a table passed in code) is in every error. Used for the file and for a table passed to ``build_all_scorers``."""
+    parsed: list[PillarEntry] = []
+    for index, entry in enumerate(entries):
+        try:
+            parsed.append(entry if isinstance(entry, PillarEntry) else PillarEntry.model_validate(entry))
+        except ValidationError as exc:
+            raise ValueError(f"{source}: pillar entry {index} is invalid: {exc}") from exc
+    if not parsed:
+        raise ValueError(f"{source}: no pillars listed")
+    members = {p.value for p in PillarId}
+    seen: set[str] = set()
+    for entry in parsed:
+        if entry.id in seen:
+            raise ValueError(f"{source}: duplicate pillar '{entry.id}'")
+        seen.add(entry.id)
+        if entry.id not in members:
+            raise ValueError(f"{source}: pillar '{entry.id}' has no PillarId member (add it to PillarId in pillars.py)")
+    missing = sorted(members - seen)
+    if missing:
+        raise ValueError(f"{source}: PillarId members with no entry: {missing}")
+    return tuple(parsed)
+
+
+def load_pillar_table(path: Path) -> tuple[PillarEntry, ...]:
+    """Read and validate a pillars file. Called with the weights file (``ScoringWeights.load`` reads ``pillars.yaml`` beside it), never at import."""
+    with open(path, "r", encoding="utf-8") as fh:
+        raw = yaml.safe_load(fh)
+    entries = (raw or {}).get("pillars") if isinstance(raw, dict) else None
+    return validate_pillar_table(entries or [], str(path))
+
 
 # Pre-calibration grade threshold estimates.
 # These constants are the single source of truth — never hardcode in scorers or report builders.

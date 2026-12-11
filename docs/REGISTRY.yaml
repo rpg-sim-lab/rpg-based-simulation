@@ -8053,6 +8053,19 @@
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE.md
+  ticket_id: TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE
+  title: SimQ pillar metadata and the scorer kind come from a data table; a pillar
+    can be added without scorer code
+  tier: hotfix
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/pillars.py, weights.py, scorers/__init__.py, scorers/table.py,
+    quality_report.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
   ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
   title: SimQ event weights become one data row per event with category defaults,

@@ -1,0 +1,75 @@
+# SimQ pillars: one entry per pillar (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b).
+# scorer: hand = a hand-written scorer class listed in src/simulation_quality/scorers/__init__.py (stateful rules in code); table = the generic TableScorer,
+# which scores an event as the sum of the weight rows (scoring_weights.yaml) that list it. min_events: below this many events a pillar reports no-data.
+# Adding a pillar: add its entry here, its rows in scoring_weights.yaml, and one PillarId member (tests/simulation_quality/test_pillars_table.py names a missing one).
+pillars:
+  - id: COGNITION
+    name: "Cognition"
+    description: "Belief systems, knowledge quality, subjective decision-making"
+    phase_anchors: ["PP-03", "PP-04", "PP-30"]
+    d01_tier: "Tier 1 (23/25)"
+    min_events: 3
+    scorer: hand
+  - id: AGENCY
+    name: "Agency & Action"
+    description: "Adventure routing, action execution, behavioral entropy"
+    phase_anchors: ["PP-12", "PP-13", "PP-14", "PP-15", "PP-30"]
+    d01_tier: "Tier 1 (24/25)"
+    min_events: 3
+    scorer: hand
+  - id: COMBAT
+    name: "Combat"
+    description: "Entity-level engagement, attrition balance, lifecycle"
+    phase_anchors: ["PP-16", "PP-31", "PP-33"]
+    d01_tier: "Tier 2 (17/25)"
+    min_events: 3
+    scorer: hand
+  - id: FACTION
+    name: "Faction & Military"
+    description: "Diplomacy, military conflict, territory dynamics"
+    phase_anchors: ["PP-08", "PP-09", "PP-10", "PP-11", "PP-23"]
+    d01_tier: "Tier 2 (20/25)"
+    min_events: 3
+    scorer: hand
+  - id: ECONOMY
+    name: "Economy"
+    description: "Resource loop, crafting, trade, ecology"
+    phase_anchors: ["PP-07", "PP-21", "PP-24", "PP-25", "PP-26", "PP-27", "WD-05", "WD-10"]
+    d01_tier: "Tier 1 (22/25)"
+    min_events: 3
+    scorer: hand
+  - id: PROGRESSION
+    name: "Progression"
+    description: "XP, levels, skills, trait expression"
+    phase_anchors: ["PP-24", "PP-28", "PP-29", "PP-31"]
+    d01_tier: "Tier 2 (19/25)"
+    min_events: 3
+    scorer: hand
+  - id: SOCIAL
+    name: "Social"
+    description: "Cooperation, contracts, groups, reputation"
+    phase_anchors: ["PP-05", "PP-34", "PP-35", "PP-36"]
+    d01_tier: "Tier 2 (16/25)"
+    min_events: 3
+    scorer: hand
+  - id: INFORMATION
+    name: "Information & Belief"
+    description: "Knowledge asymmetry, paid info, leads, decision divergence"
+    phase_anchors: ["PP-04", "PP-26", "PP-30"]
+    d01_tier: "Tier 2 (18/25)"
+    min_events: 3
+    scorer: hand
+  - id: WORLD
+    name: "World Dynamics"
+    description: "Ecology, calamity, spawn, trauma, demographics"
+    phase_anchors: ["PP-20", "PP-22", "WD-01", "WD-15"]
+    d01_tier: "Tier 1 (22/25)"
+    min_events: 3
+    scorer: hand
+  - id: NARRATIVE
+    name: "Narrative"
+    description: "Quests, chronicle, world emergence, scenario"
+    phase_anchors: ["PP-23", "PP-24", "PP-33"]
+    d01_tier: "Tier 2 (10/25 partial)"
+    min_events: 3
+    scorer: hand

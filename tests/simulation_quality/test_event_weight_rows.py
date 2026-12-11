@@ -132,6 +132,7 @@ def test_a_scorer_key_with_no_row_fails_at_build(tmp_path):
     text = (CFG / "scoring_weights.yaml").read_text(encoding="utf-8").replace("{pillar: COMBAT, rule: combat_active,", "{pillar: COMBAT, rule: renamed_rule,", 1)
     path = tmp_path / "w.yaml"
     path.write_text(text, encoding="utf-8")
+    (tmp_path / "pillars.yaml").write_text((CFG / "pillars.yaml").read_text(encoding="utf-8"), encoding="utf-8")  # a rows-format weights file has its pillars file beside it
     weights = ScoringWeights.load(str(path), str(CFG / "grade_thresholds.yaml"), str(CFG / "detection_params.yaml"), "default")
     with pytest.raises(KeyError, match="combat_active"):
         build_all_scorers(weights)
@@ -151,6 +152,7 @@ def test_both_weight_sets_agree_through_for_pillar_for_every_rule():
 def _load_text(tmp_path, text):
     path = tmp_path / "w.yaml"
     path.write_text(text, encoding="utf-8")
+    (tmp_path / "pillars.yaml").write_text((CFG / "pillars.yaml").read_text(encoding="utf-8"), encoding="utf-8")
     return ScoringWeights.load(str(path), str(CFG / "grade_thresholds.yaml"), str(CFG / "detection_params.yaml"), "default")
 
 
