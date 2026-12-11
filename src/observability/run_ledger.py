@@ -417,7 +417,7 @@ class RunLedger:
     @classmethod
     def tally_event(cls) -> SimulationEvent:
         """The closing marker: every counter, with sorted keys so two runs of the same seed write the same bytes."""
-        payload = {
+        payload: Dict[str, Any] = {
             "first_tick": cls._first_tick, "last_tick": cls._last_tick,
             "coin_first": cls._coin_first, "coin_last": cls._coin_last, "declared_coin": cls._declared_coin,
             "population": {str(t): dict(sorted(g.items())) for t, g in sorted(cls._population.items())},
