@@ -16,10 +16,26 @@ class DetectionParams(BaseModel):
     time_gates: dict[str, int]
 
 
+class WeightRow(BaseModel):
+    """One data row: the weight of one scoring rule of one pillar, and the event types whose handling reads it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    pillar: str
+    rule: str
+    weight: float
+    events: tuple[str, ...] = ()
+    unread: bool = False
+
+
 class ScoringWeights(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     pillar_rules: dict[str, dict[str, float]]
+    rows: tuple[WeightRow, ...] = ()
+    unscored_events: dict[str, str] = Field(default_factory=dict)
+    context_events: dict[str, str] = Field(default_factory=dict)
+    no_emitter_events: tuple[str, ...] = ()
     grade_thresholds: dict[str, float]
     detection: DetectionParams
     _pillar_weights: dict[str, float] = {}
@@ -70,6 +86,15 @@ class ScoringWeights(BaseModel):
             raw_detection: dict[str, Any] = yaml.safe_load(fh)
 
         pillar_rules: dict[str, dict[str, float]] = {}
+        rows: tuple[WeightRow, ...] = ()
+        if "rows" in raw_weights:
+            rows = tuple(WeightRow(**row) for row in raw_weights["rows"])
+            for row in rows:
+                section = pillar_rules.setdefault(row.pillar, {})
+                if row.rule in section:
+                    raise ValueError(f"scoring_weights.yaml: duplicate row for pillar '{row.pillar}' rule '{row.rule}'")
+                section[row.rule] = row.weight
+            raw_weights = {}
         for pillar_key, rules in raw_weights.items():
             if not isinstance(rules, dict):
                 raise ValueError(
@@ -86,8 +111,11 @@ class ScoringWeights(BaseModel):
             time_gates={str(k): int(v) for k, v in raw_detection.get("time_gates", {}).items()},
         )
 
+        extras = _read_row_lists(weights_path)
         instance = cls(
             pillar_rules=pillar_rules,
+            rows=rows,
+            **extras,
             grade_thresholds=grade_thresholds,
             detection=detection,
         )
@@ -139,6 +167,19 @@ class ScoringWeights(BaseModel):
 
     def pillar_weight(self, pillar_id: str) -> float:
         return self._pillar_weights.get(str(pillar_id), 1.0)
+
+
+def _read_row_lists(weights_path: str) -> dict[str, Any]:
+    """The three event lists of a rows-format weights file (empty for a legacy file)."""
+    with open(weights_path, "r", encoding="utf-8") as fh:
+        raw: dict[str, Any] = yaml.safe_load(fh)
+    if "rows" not in raw:
+        return {}
+    return {
+        "unscored_events": {str(k): str(v) for k, v in (raw.get("unscored_events") or {}).items()},
+        "context_events": {str(k): str(v) for k, v in (raw.get("context_events") or {}).items()},
+        "no_emitter_events": tuple(str(e) for e in (raw.get("no_emitter_events") or ())),
+    }
 
 
 class PillarWeightsView:
