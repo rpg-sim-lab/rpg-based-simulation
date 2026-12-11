@@ -18,6 +18,14 @@ from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace, PlaceSign
 from src.core.state import AuthoritativeState, BuildingState, RegionState
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+    ProjectStatus,
+)
 from src.engine import known_places as kp
 from src.engine.known_places import (
     arrival_refusals,
@@ -46,6 +54,13 @@ def _consumers():
     configure_behavior_consumers(repo)
     yield
     reset_behavior_consumers()
+
+
+def walking_to(entity, building_id):
+    """``entity`` with a current HUNGER project whose active objective targets ``building_id`` (the earn errand the door verdict belongs to; S2b-i review fix 2)."""
+    objective = ObjectiveState(id="hunger_1", kind=ObjectiveKind.REACH_LOCATION, target=str(building_id), status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj_hunger_1", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=100.0, objectives=[objective], active_objective_id=objective.id)
+    return replace(entity, strategic=replace(entity.strategic, projects={project.id: project}, current_project_id=project.id))
 
 
 def _sign(**kw):
@@ -121,19 +136,22 @@ def test_arriving_at_a_shop_with_nothing_to_sell_or_an_employer_that_cannot_pay_
     body = _body(1, "human", 5, 5)
     poor_employer = _building(7, "inn", 6, 5, hires_for_pay=True)
     shop = _building(9, "shop", 4, 5)
-    state = _state([body], [poor_employer, shop], tick=700)
-    assert arrival_refusals(state, body) == {"building:7": 700, "building:9": 700}
+    state = _state([walking_to(body, 7)], [poor_employer, shop], tick=700)
+    assert arrival_refusals(state, walking_to(body, 7)) == {"building:7": 700}   # the door of the errand's building only
+    assert arrival_refusals(_state([walking_to(body, 9)], [poor_employer, shop], tick=700), walking_to(body, 9)) == {"building:9": 700}   # a shop with an empty purse buys nothing
 
 
 def test_an_employer_with_a_purse_that_covers_the_wage_is_not_a_refusal_and_clears_an_old_one():
     rich = replace(_building(7, "inn", 6, 5, hires_for_pay=True), inventory=replace(_building(7, "inn", 6, 5).inventory, gold=100))
     body = _body(1, "human", 5, 5)
+    body = walking_to(body, 7)
     state = _state([body], [rich], tick=900)
     assert arrival_refusals(state, body) == {"building:7": None}
 
 
 def test_a_building_that_is_neither_an_employer_nor_a_shop_gets_no_verdict():
     body = _body(1, "human", 5, 5)
+    body = walking_to(body, 7)
     state = _state([body], [_building(7, "inn", 6, 5)], tick=700)
     assert arrival_refusals(state, body) == {}
 
@@ -225,11 +243,14 @@ def test_a_body_with_no_goods_at_a_hiring_shop_that_can_pay_is_not_refused_and_o
     from src.core.state import InventoryComponent
     body = _body(1, "human", 5, 5)
     pays = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=100))
+    body = walking_to(body, 9)
     assert arrival_refusals(_state([body], [pays], tick=700), body) == {"building:9": None}
     broke = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=0))
     assert arrival_refusals(_state([body], [broke], tick=700), body) == {"building:9": 700}
-    no_work = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=100))
-    assert arrival_refusals(_state([body], [no_work], tick=700), body) == {"building:9": 700}
+    buys_only = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=100))
+    assert arrival_refusals(_state([body], [buys_only], tick=700), body) == {"building:9": None}   # S2b-i review fix 1: a shop that buys is not refused for the body's empty hands
+    nothing_to_offer = _building(9, "shop", 4, 5, hires_for_pay=False, inventory=InventoryComponent(gold=0))
+    assert arrival_refusals(_state([body], [nothing_to_offer], tick=700), body) == {"building:9": 700}   # no purse to buy with and no wage to pay: refused
 
 
 def test_a_known_workplace_blocks_search_only_when_the_earn_step_would_open_without_the_threat(monkeypatch):
@@ -263,3 +284,61 @@ def test_a_refusal_at_the_same_door_is_not_rewritten_every_tick_inside_the_reche
     assert renewed.known_places["building:7"].refused_tick == 500 + WINDOW
     cleared = with_refusals(spatial, {"building:7": None})
     assert cleared.known_places["building:7"].refused_tick is None
+
+
+# --- the review fixes (rpg-planner triage of the fresh-eyes review, 12-11): door verdicts judge the building, on the errand, at arrival; the leash filters before the nearest ---------
+
+def test_a_body_passing_a_shop_or_an_employer_gets_no_verdict_and_a_body_that_keeps_no_coin_never_does():
+    from src.core.state import InventoryComponent
+    shop = _building(9, "shop", 4, 5, hires_for_pay=True, inventory=InventoryComponent(gold=0))
+    body = _body(1, "human", 5, 5)
+    assert arrival_refusals(_state([body], [shop], tick=700), body) == {}    # no errand: standing beside a refusing door writes nothing
+    errand_elsewhere = walking_to(body, 77)
+    assert arrival_refusals(_state([errand_elsewhere], [shop], tick=700), errand_elsewhere) == {}   # its errand is another building
+    wolf = walking_to(_body(2, "wolf", 5, 5), 9)
+    assert arrival_refusals(_state([wolf], [shop], tick=700), wolf) == {}    # a creature that keeps no coin earns nothing at a door
+
+
+def test_a_shop_is_judged_on_the_building_not_on_the_goods_the_body_holds_right_now():
+    """Test B: after a full sale (nothing spare) the shop that buys is NOT refused, so it is still found once the body has spare goods again inside the window."""
+    from src.core.state import InventoryComponent
+    shop = _building(9, "shop", 4, 5, inventory=InventoryComponent(gold=100))
+    seller = walking_to(_body(1, "human", 5, 5), 9)
+    assert not seller.inventory.items                                    # it sold everything
+    state = _state([seller], [shop], tick=700)
+    verdicts = arrival_refusals(state, seller)
+    assert verdicts == {"building:9": None}
+    known = with_known_places(seller, [_place(9, 4, 5, kind="shop", serves=("SELL",))], 8)
+    known = replace(known, cognition=replace(known.cognition, memory=replace(known.cognition.memory, spatial=with_refusals(known.cognition.memory.spatial, verdicts))))
+    assert known.cognition.memory.spatial.known_places["building:9"].refused_tick is None
+    assert known_sale_place(_state([known], [shop], tick=701), known).place_id == "building:9"
+
+
+@pytest.mark.parametrize("x,y", [(5.0, 5.0), (5.5, 5.5), (5.4, 5.4), (5.5, 5.0), (4.5, 4.5), (6.0, 7.0), (5.0, 7.0), (7.0, 6.0), (6.2, 5.0), (5.0, 5.9), (6.9, 5.1), (4.0, 6.0)])
+def test_arrived_and_judged_are_one_predicate_with_fractional_and_diagonal_positions(x, y):
+    """Test A: the door is judged exactly when ``has_arrived`` says the body has arrived at the building its errand targets (Manhattan <= 1 on the floats, the rule ``building_arrival`` dispatches on)."""
+    from src.core.arrival import has_arrived
+    from src.core.state import InventoryComponent
+    shop = _building(9, "shop", 6, 6, inventory=InventoryComponent(gold=100))
+    body = walking_to(_body(1, "human", x, y), 9)
+    judged = bool(arrival_refusals(_state([body], [shop], tick=700), body))
+    assert judged is has_arrived((x, y), tuple(shop.position))
+
+
+def test_the_leash_filters_the_candidates_before_the_nearest_is_chosen():
+    """Test C: a nearer place outside the leash never hides a farther one inside it, and widening the leash can only bring a nearer place into reach."""
+    near_out = _place(7, 40, 5, work_offered=True)
+    far_in = _place(8, 20, 5, work_offered=True)
+    far_in = replace(far_in, position=(20.0, 5.0))
+    near_out = replace(near_out, position=(30.0, 5.0))
+    body = _leashed(_human(near_out, far_in, x=5.0, y=5.0), (5.0, 5.0), 40)
+    # both inside a 40 leash from (5, 5): the nearer by distance is 20 (far_in) vs 30 (near_out): reorder so the NEARER one is the one outside the leash
+    near_out = replace(near_out, position=(12.0, 5.0))
+    far_in = replace(far_in, position=(30.0, 5.0))
+    tight = _leashed(_human(near_out, far_in, x=5.0, y=5.0), (35.0, 5.0), 8)   # leash centre far east, radius 8: only the place at x=30 is inside it
+    state = _state([tight], tick=500)
+    picked = work_in_reach(tight, state)
+    assert picked is not None and picked.place_id == "building:8"
+    wide = _leashed(tight, (5.0, 5.0), 60)
+    widened = work_in_reach(wide, _state([wide], tick=500))
+    assert widened is not None and widened.place_id == "building:7"      # the nearer place is chosen once it is in reach

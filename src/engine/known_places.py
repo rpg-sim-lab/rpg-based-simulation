@@ -24,6 +24,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.content.home_range import keeps_a_home
 from src.content.perception_settings import PerceptionSettings, perception_settings
+from src.core.arrival import has_arrived
 from src.core.calendar import is_night
 from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.cognition; re-exported here)
     CLASS_BUILDING,
@@ -583,32 +584,47 @@ def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[
 
 
 def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
-    """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject`` now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it offers a shift but cannot pay one wage or does not serve the
-    subject (owner decision 43), or it is a shop that would buy nothing from it and offers no payable shift. Reads the building's true purse and the subject's own goods: the door is where that is known. A building that is neither (an inn for a meal, a bed)
-    is never refused here: its own admission rules run at its own arrival action."""
+    """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject``'s KIND now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it does not serve the subject (owner decision 43), or it neither buys (a
+    functional shop whose purse holds a coin) nor pays a wage (``shift_payable``). The verdict judges the BUILDING and the subject's kind, never the goods the subject holds at that moment: a body that has just sold everything must not
+    mark the shop refused for the whole window (the gatherer's sale loop). A building that is neither (an inn for a meal, a bed) is never refused here: its own admission rules run at its own arrival action."""
     from src.engine.serves import serves  # noqa: PLC0415  # lazy: work_shift (which imports this module) is imported below for the same reason
-    from src.engine.shop_sale import plan_sale  # noqa: PLC0415
     from src.engine.work_shift import shift_payable  # noqa: PLC0415
     if not serves(state, subject, building):
         return True
-    can_sell = building.kind == "shop" and building.functional and plan_sale(state, subject, building) is not None
+    can_buy = building.kind == "shop" and building.functional and int(building.inventory.gold) > 0
     can_work = offers_work(building) and shift_payable(state, building)
-    return not (can_sell or can_work)   # a hiring shop is judged on BOTH ways: it refuses only when it would neither buy nor pay a wage
+    return not (can_buy or can_work)   # a hiring shop is judged on BOTH ways: it refuses only when it would neither buy nor pay a wage
+
+
+def _earn_door(state: Any, subject: Any) -> Optional[Any]:
+    """The building the subject's current HUNGER project is walking to, when it is a shop or offers a shift and the subject has ARRIVED at it (the one arrival predicate, ``has_arrived``, that ``tactical_objective`` uses to dispatch
+    the arrival action), else None. The objective's target is read as the resolver reads it: a resource node id wins over a building id. A subject that keeps no coin earns nothing at a door and is never judged."""
+    if subject.navigation.lodged_in is not None or not keeps_coin(subject):
+        return None
+    strategic = subject.strategic
+    project = strategic.projects.get(strategic.current_project_id or "")
+    if project is None or str(getattr(project.kind, "value", project.kind)).lower() != "hunger":
+        return None
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    try:
+        target = int(objective.target) if objective is not None else None
+    except (TypeError, ValueError):
+        return None
+    if target is None or target in state.resource_nodes:
+        return None
+    building = state.buildings.get(target)
+    if building is None or not (building.kind == "shop" or offers_work(building)):
+        return None
+    return building if has_arrived(subject.navigation.position, building.position) else None
 
 
 def arrival_refusals(state: Any, subject: Any) -> Dict[str, Optional[int]]:
-    """The verdict of each building the subject has arrived at (the tile or an orthogonal neighbour, as ``arrival_places``): ``place_id -> tick`` when the door refused it, ``place_id -> None`` when it did not (this clears an
-    older refusal: the place can pay now). Only hiring and buying places get a verdict. Read-only, no RNG, indexed lookups."""
-    if subject.navigation.lodged_in is not None:
+    """The verdict of the ONE building the subject has arrived at on its earn errand (``_earn_door``): ``place_id -> tick`` when the door refused it, ``place_id -> None`` when it did not (this clears an older refusal: the place can pay
+    now). A subject only passing a shop or an employer, a subject that keeps no coin, and a subject whose project is not walking to that building get no verdict. Read-only, no RNG, indexed lookups."""
+    building = _earn_door(state, subject)
+    if building is None:
         return {}
-    tick = int(state.tick)
-    ix, iy = int(subject.navigation.position[0]), int(subject.navigation.position[1])
-    verdicts: Dict[str, Optional[int]] = {}
-    for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
-        b = SpatialQueryService.get_building_at(state, (ix + dx, iy + dy))
-        if b is not None and (b.kind == "shop" or offers_work(b)):
-            verdicts[f"building:{b.id}"] = tick if _refused_at_the_door(state, subject, b) else None
-    return verdicts
+    return {f"building:{building.id}": int(state.tick) if _refused_at_the_door(state, subject, building) else None}
 
 
 def _same_door_inside_window(held: Optional[int], verdict: Optional[int], window: int) -> bool:
@@ -633,23 +649,24 @@ def _open_to_try(place: KnownPlace, tick: int, settings: PerceptionSettings) -> 
     return place.refused_tick is None or tick - place.refused_tick >= settings.place_recheck_ticks
 
 
-def _nearest_known_building(state: Any, subject: Any, sign_test: Callable[[PlaceSign], bool]) -> Optional[KnownPlace]:
-    """The nearest known building whose sign passes ``sign_test``, open, not refused within the window, for a subject that keeps coin (Manhattan from its position, ties by ``place_id``). By properties of the sign only:
-    the purse, the pay and whether the faction serves it are read at the door (``arrival_refusals``)."""
+def _nearest_known_building(state: Any, subject: Any, sign_test: Callable[[PlaceSign], bool], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest known building whose sign passes ``sign_test``, open, not refused within the window and (when given) ``reachable``, for a subject that keeps coin (Manhattan from its position, ties by ``place_id``). By properties of
+    the sign only: the purse, the pay and whether the faction serves it are read at the door (``arrival_refusals``). ``reachable`` (the caller's leash and shift tests) filters the candidates BEFORE the nearest is chosen, so the
+    nearest reachable place wins and a nearer unreachable one never hides it (monotone in the leash)."""
     if not keeps_coin(subject):
         return None
     settings, tick = perception_settings(), int(state.tick)
-    return known_place_of(state, subject, CLASS_BUILDING, accept=lambda p: p.seen_state.open and sign_test(p.seen_state) and _open_to_try(p, tick, settings), food_only=False)
+    return known_place_of(state, subject, CLASS_BUILDING, accept=lambda p: p.seen_state.open and sign_test(p.seen_state) and _open_to_try(p, tick, settings) and (reachable is None or reachable(p)), food_only=False)
 
 
-def known_work_place(state: Any, subject: Any) -> Optional[KnownPlace]:
-    """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05): by the sign only, never the purse. None when it knows none or each was refused within the recheck window."""
-    return _nearest_known_building(state, subject, lambda sign: sign.work_offered)
+def known_work_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05): by the sign only, never the purse. None when it knows none, or each was refused within the recheck window or fails ``reachable``."""
+    return _nearest_known_building(state, subject, lambda sign: sign.work_offered, reachable)
 
 
-def known_sale_place(state: Any, subject: Any) -> Optional[KnownPlace]:
-    """The nearest building the subject knows that showed it serves SELL, a shop that buys (S2b-i). By the sign only; whether it would buy THIS subject's goods is read at the door."""
-    return _nearest_known_building(state, subject, lambda sign: "SELL" in sign.serves)
+def known_sale_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest building the subject knows that showed it serves SELL, a shop that buys (S2b-i). By the sign only; whether it would buy THIS subject's goods is read at the door. ``reachable`` as for ``known_work_place``."""
+    return _nearest_known_building(state, subject, lambda sign: "SELL" in sign.serves, reachable)
 
 
 def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:

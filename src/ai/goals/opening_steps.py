@@ -153,20 +153,14 @@ def shop_sale_in_reach(entity: EntityState, state: AuthoritativeState) -> Option
     purse covers a unit of what this subject can spare is read at the door (``arrival_refusals``). One test for the pull and for the H6 record."""
     if not any(spare_quantity(entity, item) > 0 for item in entity.inventory.items):
         return None   # the subject knows its OWN goods: with nothing to spare it does not walk to a shop (only the shop's purse and stock are read at the door)
-    found = known_sale_place(state, entity)
-    if found is not None and not LeashService.way_in_range(entity, _xy(found)):
-        return None
-    return found
+    return known_sale_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)))   # the leash filters the candidates BEFORE the nearest is chosen
 
 
 def work_in_reach(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
     """The nearest building the subject KNOWS offers a shift (its sign), not refused within the recheck window, inside its range, that the subject can finish a shift at before the starvation line (``work_shift.shift_takeable``:
     the subject's own state and no present threat), or None (S2b-i). The purse and whether the faction serves it are read at the door (``arrival_refusals``, then ``work_shift.shift_startable`` at arrival). One test for the pull,
     the V3 record and the arrival action."""
-    place = known_work_place(state, entity)
-    if place is not None and not (LeashService.way_in_range(entity, _xy(place)) and shift_takeable(entity, state, _xy(place))):
-        return None
-    return place
+    return known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and shift_takeable(entity, state, _xy(p)))   # the leash and the shift test filter the candidates BEFORE the nearest is chosen
 
 
 def _earn_then_buy_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
@@ -224,8 +218,8 @@ def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[
         return "it is lodged"
     if any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items):
         return "it carries food"
-    work = known_work_place(state, entity)
-    if work is not None and LeashService.way_in_range(entity, _xy(work)) and work_shift.shift_survivable(entity, state, _xy(work)) and work_shift.held_work_is_threatened(entity, state):
+    work = known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and work_shift.shift_survivable(entity, state, _xy(p)))
+    if work is not None and work_shift.held_work_is_threatened(entity, state):
         return "a way to earn is known and only a present threat blocks it"
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None

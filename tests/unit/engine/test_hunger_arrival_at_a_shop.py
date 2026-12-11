@@ -70,6 +70,9 @@ def test_the_open_earn_step_and_the_shop_arrival_agree_on_the_same_state(shop_go
     dispatched = _action(building_arrival_update(state, ent, _project(), SHOP_ID)) == "WORK"
     payable = shift_payable(state, state.buildings[SHOP_ID])
     assert dispatched is (hires and payable)
+    from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
+    ent = walking_to(ent, SHOP_ID)
+    state = replace(state, entities={ent.id: ent})
     verdict = arrival_refusals(state, ent).get(f"building:{SHOP_ID}")
     assert (verdict is not None) is (hires and not payable) or not hires
 
