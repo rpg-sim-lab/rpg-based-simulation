@@ -6,6 +6,7 @@ no-data, never as zero violations (a silent channel is not a pass). Nothing here
 from __future__ import annotations
 
 import logging
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,8 +33,8 @@ def parse_watch_settings(raw: object, source: str) -> WatchSettings:
     stuck, drop = raw.get("stuck_ticks"), raw.get("meal_min_drop")
     if isinstance(stuck, bool) or not isinstance(stuck, int) or stuck < 1:
         raise ValueError(f"{source}: stuck_ticks must be an integer of at least 1, got {stuck!r}")
-    if isinstance(drop, bool) or not isinstance(drop, (int, float)) or drop <= 0:
-        raise ValueError(f"{source}: meal_min_drop must be a positive number, got {drop!r}")
+    if isinstance(drop, bool) or not isinstance(drop, (int, float)) or not math.isfinite(drop) or drop <= 0:
+        raise ValueError(f"{source}: meal_min_drop must be a finite number above 0, got {drop!r}")
     return WatchSettings(stuck_ticks=stuck, meal_min_drop=float(drop))
 
 

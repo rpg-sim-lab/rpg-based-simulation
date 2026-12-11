@@ -22,8 +22,14 @@ def _state(tick: int, *entities):
     return SimpleNamespace(tick=tick, entities={e.id: e for e in entities})
 
 
+def _result(item):
+    """A bool is an accepted/rejected FOOD transfer (a food node); a (source_kind, accepted) pair names the source."""
+    source, accepted = item if isinstance(item, tuple) else ("NODE", item)
+    return SimpleNamespace(accepted=accepted, source_kind=source)
+
+
 def _update(results):
-    return SimpleNamespace(entity_updates={eid: SimpleNamespace(intent_results=[SimpleNamespace(accepted=a) for a in rs]) for eid, rs in results.items()})
+    return SimpleNamespace(entity_updates={eid: SimpleNamespace(intent_results=[_result(i) for i in rs]) for eid, rs in results.items()})
 
 
 @pytest.fixture(autouse=True)
@@ -36,11 +42,11 @@ def _ledger(monkeypatch):
     RunLedger.configure(False, None)
 
 
-def _run(hungers, marks=None, results=None, alive=None):
-    """Feed one body's hunger by tick (tick 1 is the first); ``results`` maps a tick to that tick's intent results."""
+def _run(hungers, marks=None, results=None, alive=None, absent=()):
+    """Feed one body's hunger by tick (tick 1 is the first); ``results`` maps a tick to that tick's intent results; ``absent`` lists ticks the body is missing from the state."""
     prior = _state(0, _entity(1, hungers[0]))
     for n, hunger in enumerate(hungers, start=1):
-        current = _state(n, _entity(1, hunger, alive=True if alive is None else alive(n), marks=marks))
+        current = _state(n) if n in absent else _state(n, _entity(1, hunger, alive=True if alive is None else alive(n), marks=marks))
         RunLedger._count_starving(prior, current, _update({1: (results or {}).get(n, [])}))
         prior = current
 
@@ -55,7 +61,7 @@ def test_a_body_at_the_line_past_k_ticks_without_a_meal_is_flagged_with_what_it_
     assert s["stuck_count"] == 1 and s["longest_streak"] == {"orcs": 6} and s["starving_ticks"] == {"orcs": 6}
     example = s["stuck_examples"][0]
     assert example["entity_id"] == 1 and example["ticks"] == 6 and example["ended"] == "open"
-    assert (example["transfers_accepted"], example["transfers_rejected"]) == (1, 2) and example["search_marks"] == 1  # only the mark made since the run began (tick 1)
+    assert (example["transfers_accepted"], example["transfers_rejected"]) == (1, 2) and example["remembered_swept_cells"] == 1  # only the cell remembered since the run began (tick 1)
 
 
 def test_a_run_of_exactly_k_ticks_is_not_flagged():
@@ -103,10 +109,41 @@ def test_reset_clears_every_counter():
     assert s["stuck_count"] == 0 and s["starving_ticks"] == {} and s["meals"] == {} and s["longest_streak"] == {}
 
 
+def test_a_flagged_episode_is_not_rewritten_by_the_next_run():
+    _run([100.0] * 6 + [98.5, 98.5, 98.5])  # a run of 6 (flagged), a small meal (drop 1.5), then a new run of 3 (not past K)
+    s = _starving()
+    assert s["stuck_count"] == 1 and len(s["stuck_examples"]) == 1
+    example = s["stuck_examples"][0]
+    assert (example["since"], example["ticks"], example["ended"]) == (1, 6, "meal")
+
+
+def test_a_second_flagged_run_is_its_own_example_and_the_body_still_counts_once():
+    _run([100.0] * 5 + [98.0] + [98.0] * 5)
+    s = _starving()
+    assert s["stuck_count"] == 1
+    runs = sorted((e["since"], e["ticks"], e["ended"]) for e in s["stuck_examples"])
+    assert runs == [(1, 5, "meal"), (6, 6, "open")]
+
+
+def test_only_a_food_transfer_makes_a_tiny_drop_a_meal():
+    _run([100.0, 100.0, 99.5, 100.0, 100.0, 100.0], results={3: [("SHOP_BUY", True)]})
+    s = _starving()
+    assert s["meals"] == {} and s["stuck_count"] == 1  # a purchase plus a 0.5 drop is not a meal
+    assert s["stuck_examples"][0]["transfers_accepted"] == 0 and s["stuck_examples"][0]["transfers_rejected"] == 0  # and a non-food transfer is not something the body "tried"
+
+
+def test_a_body_that_leaves_the_state_closes_its_run_as_gone_and_starts_fresh_when_it_returns():
+    _run([100.0] * 8, absent=(5,))
+    s = _starving()
+    runs = sorted((e["since"], e["ended"]) for e in s["stuck_examples"])
+    assert s["stuck_count"] == 1 and runs[0] == (1, "gone")  # run 1 (ticks 1-4, past K=3) closed when the body was absent; the return starts at tick 6
+
+
 @pytest.mark.parametrize("raw, message", [
     (None, "expected a mapping"), ({"stuck_ticks": 0, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": True, "meal_min_drop": 1.0}, "stuck_ticks"),
     ({"stuck_ticks": 1.5, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": 5}, "meal_min_drop"), ({"stuck_ticks": 5, "meal_min_drop": 0}, "meal_min_drop"),
     ({"stuck_ticks": 5, "meal_min_drop": "1"}, "meal_min_drop"),
+    ({"stuck_ticks": 5, "meal_min_drop": float("nan")}, "meal_min_drop"), ({"stuck_ticks": 5, "meal_min_drop": float("inf")}, "meal_min_drop"),
 ])
 def test_bad_settings_are_refused_with_the_source_named(raw, message):
     with pytest.raises(ValueError, match="src_name") as exc:

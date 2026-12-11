@@ -45,7 +45,7 @@ def test_v9_fires_for_bodies_held_at_the_starving_line_with_no_meal(monkeypatch)
     assert row["violations"] > 0
     assert row["examples"] and {example["entity_id"] for example in row["examples"]} <= forced
     assert all(example["ticks"] > 5 for example in row["examples"])  # past K, with what it tried beside it
-    assert {"transfers_accepted", "transfers_rejected", "search_marks"} <= set(row["examples"][0])
+    assert {"transfers_accepted", "transfers_rejected", "remembered_swept_cells"} <= set(row["examples"][0])
 
 
 def test_v9_is_quiet_for_the_same_bodies_held_just_below_the_line(monkeypatch):

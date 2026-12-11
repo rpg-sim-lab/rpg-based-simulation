@@ -456,7 +456,7 @@ def test_a_group_with_one_member_in_two_of_five_seeds_is_scoped_into_r2(tmp_path
 
 
 def test_v9_counts_the_bodies_stuck_at_the_starving_line_without_a_meal_and_carries_what_they_tried(tmp_path):
-    stuck = [{"entity_id": 7, "kind": "orc", "group": "meat", "ticks": 3100, "ended": "open", "transfers_accepted": 0, "transfers_rejected": 2, "search_marks": 41}]
+    stuck = [{"entity_id": 7, "kind": "orc", "group": "meat", "ticks": 3100, "ended": "open", "transfers_accepted": 0, "transfers_rejected": 2, "remembered_swept_cells": 41}]
     starving = {"stuck_ticks": 1500, "meal_min_drop": 1.0, "stuck_count": 1, "stuck_examples": stuck, "starving_ticks": {"meat": 3100}, "meals": {}, "longest_streak": {"meat": 3100}}
     row = _row(m.compute(_run(tmp_path, _ledger(starving=starving))), "V9")
     assert row["violations"] == 1 and row["examples"] == stuck and "starving line" in row["oracle"]
