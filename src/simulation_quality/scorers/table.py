@@ -30,6 +30,7 @@ class TableScorer(PillarScorer):
         self.EVENT_TYPES = tuple(by_event)
 
     def score(self, envelope: ObservabilityEventEnvelope, context: ScoringContext) -> Optional[ScoreRecord]:
+        """The sum of the pillar's rows that list this event type as one record, or None when no row lists it."""
         rows = self._rows_by_event.get(envelope.event_type)
         if not rows:
             return None
