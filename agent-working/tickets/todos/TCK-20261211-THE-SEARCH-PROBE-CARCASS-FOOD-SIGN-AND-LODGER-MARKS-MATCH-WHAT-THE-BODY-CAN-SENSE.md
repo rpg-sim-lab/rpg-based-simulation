@@ -32,6 +32,10 @@ An external static review of src/engine/known_places.py, done for PR #1098 and p
 2. **Carcass food sign (Med, real).** carcass_sign (about l.106-110) sets food_visible for ANY stack > 0. Corpses hold non-food stacks too (corpse_goods.py: every non-coin, non-meat stack becomes a ground item), so a gear-only carcass advertises food. node_sign checks food.
 3. **Lodger marks (Low-Med, plausible).** _known_places_write (about l.679) has no lodger early return. perceive_places, arrival_places, gone_places and arrival_refusals each return empty for a lodger, but the marks pass (marks_for with hunger_project_active and search_probe) still runs, so a lodged body on a hunger project may mark cells as swept. To verify with a test.
 4. **Perf flag only** (owner 11-30, no engine optimisation): _candidates scans all buildings and corpses per perceiving body, O(E x (B + C)), while nodes use the spatial index. Recorded here; no change.
+5. Fresh-eyes review of PR #1098 (owner #1093 7607385666; reviewer read the diff 0a82aafca..d3f4a96d, inspected, no runs). Low-severity items routed here; the medium and high ones are fixed in #1098:
+   - (a) The marks pass in _known_places_write calls search_probe with no extra classes, while _search_step's earn SEARCH adds CLASS_BUILDING. A coin keeper whose diet has nothing searchable gets SEARCH opened but never writes proximity marks. Plausibly dead today; confirm whether any such kind exists.
+   - (b) A refused_tick later than state.tick (a hand-built or loaded state) keeps the place locked past the window. Also, with_refusals and _nearest_known_building read the global perception_settings() instead of the settings passed in.
+   - (c) _search_blocker can count a known workplace that could not pay a wage (the finder works by sign) as "a way to earn blocked only by a threat". Plausible.
 
 ## Scope
 1. Probe: the distance passed is the worst-case Manhattan distance of a cell's far corner from the mark distance. Add a far-corner/diagonal test where Chebyshev passes and Manhattan fails.
