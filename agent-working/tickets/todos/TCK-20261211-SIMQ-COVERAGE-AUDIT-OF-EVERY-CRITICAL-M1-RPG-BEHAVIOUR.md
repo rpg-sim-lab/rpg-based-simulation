@@ -46,6 +46,7 @@ Owner decision 2026-12-11 (#1093 7608097334): SimQ is maintained as the integrat
    - the event type(s) the extractor emits for it (src/observability/extraction/, event shapers);
    - the SimQ pillar and scorer rule that read it (src/simulation_quality/, config/simulation_quality/);
    - the corpus test or anchor that pins it (tests/unit/worldassembly/test_corpus_diversity.py and others);
+   - **event-data check** (owner addendum, #1093 latest 2026-12-11): which event-data evidence covers it beyond the grade. Per-behaviour counts and rates; per-entity timelines (knew, sought, did, why); distributions by kind and world; invariant and anomaly checks over events. Name an existing check, or propose one. The test case is a body at max hunger for thousands of ticks without eating or dying (the S2b-i crowded_frontier orcs 34/37/38), which must be flagged even with every grade green.
    - the verdict: COVERED / PARTIAL (the event exists but no pillar reads it, or no anchor) / GAP;
    - the proposed fix (new event, adjusted event, pillar wiring, new pillar).
 2. Every row gives file:line, labelled inspected or executed. Static search first (search_docs, graphify, grep). Run nothing unless a row cannot be settled by reading; then ask for a host slot.
@@ -56,6 +57,7 @@ Fixing any gap (separate tickets), balance tuning, and re-anchoring (done in the
 
 ## Acceptance Criteria
 - All 10 behaviours have a row with a verdict and evidence.
+- Every row's event-data column names an existing check or a proposed one, and E2E and gate reads assert on event data, not only grade bands.
 - Every PARTIAL or GAP row has a proposed fix, and names where a new pillar's definition is a design question for the owner.
 
 ## Related Tickets
