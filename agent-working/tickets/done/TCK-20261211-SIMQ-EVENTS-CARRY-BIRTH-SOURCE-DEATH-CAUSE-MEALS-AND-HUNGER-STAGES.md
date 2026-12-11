@@ -68,10 +68,12 @@ One payload builder for births and deaths used by both emit paths; hunger events
 Revert the PR; the new events are unscored, so no grade or baseline depends on them (the two re-recorded corpus rows revert with it).
 
 ## Implementation Notes
-Re-record per rpg-planner 12-11: documented corpus.regenerate() on a fresh archive at hash seed 0; determinism pair (seed 0 vs 12345) byte-identical; moved rows: 2 of 376 corpus rows (test_event_extractor_simq.py), 0 of 400 kernel rows; filtered full-event diff (lane A's recorder copy with the new event types and payload keys dropped) base 6eea61b4c vs head: EMPTY for both kernel scenarios and the corpus.
+Re-record per rpg-planner 12-11: documented corpus.regenerate() on a fresh archive at hash seed 0; determinism pair (seed 0 vs 12345) byte-identical; moved rows: 2 of 376 corpus rows (test_event_extractor_simq.py), 0 of 400 kernel rows; filtered full-event diff (lane A's recorder copy with the new event types and payload keys dropped) base 6eea61b4c vs head: EMPTY for both kernel scenarios and the corpus. After the #1102 review (head 13d79722): re-record moved 1 of 376 corpus rows and 2 of 400 kernel rows (body_died, 8 events in each scenario), determinism pair identical, filtered diff (body_died added to the drop list) EMPTY.
+
+#1102 review fixes (rpg-planner, ruled A): body_died (unscored) on every alive-to-dead transition from a pass over all bodies; demographic_mortality stays the entities_remove event and skips a body already dead; hunger events read every body; one cause function shared with the run ledger (the ledger's spelling, not lowercase: the gate reads it); stuck_ticks >= 4 and a ceil(K/4) milestone; spawn enters each line from below; combat guard. Follow-ups in the parent ticket notes.
 
 ## Test Summary
-Kit v5 on 05cd11cf: mypy 0 new; code-health OK; unit_observability 1669 passed (+ the 2 pre-existing duckdb reds); gate and integration 156 passed; simulation_quality 593 passed (no grade moved); architecture 273 passed. New tests: payload builders, both emit paths equal, meal and stage events, food-only meal, stand-in entities emit nothing, milestone cadence, reset covers every ledger attribute, two real kernel runs in one process start clean.
+Kit v5 on 338f5523 (after the #1102 review fixes): mypy 0 new; code-health OK; unit_observability 1682 passed (+ the 2 pre-existing duckdb reds); gate and integration 157 passed (incl. the real-run body_died test); simulation_quality 593 passed (no grade moved); architecture 273 passed. New tests: payload builders, both emit paths equal, meal and stage events, food-only meal, stand-in entities emit nothing, milestone cadence, reset covers every ledger attribute, two real kernel runs in one process start clean.
 
 ## Files Changed
 See the PR.
