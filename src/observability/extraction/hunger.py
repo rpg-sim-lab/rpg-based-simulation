@@ -18,26 +18,35 @@ from src.observability.starvation_watch import EAT_SOURCES, current_watch, is_me
 _SOURCE = "event_extractor"
 
 
-def hunger_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:
-    """``meal_eaten`` and the two hunger-stage events of one living body (``prior_ent`` None: it just appeared, so it enters each line it is at or above), or nothing when the run has no watch settings."""
-    watch = current_watch()
+def _hunger_pair(entity: Any, prior_ent: Any) -> Any:
+    """``(before, now)`` hunger of a living body with real numbers (``before`` None for a body that just appeared), or None for a stand-in, a dead body or no settings."""
     combat = getattr(entity, "combat", None)
-    if watch is None or combat is None or combat.alive is not True:
-        return []  # no settings, a stand-in without a body, or a dead body
+    if current_watch() is None or combat is None or combat.alive is not True:
+        return None  # no settings, a stand-in without a body, or a dead body
     now = entity.biological.hunger
     before = prior_ent.biological.hunger if prior_ent is not None else None  # a body that just appeared has no prior: it enters from below
-    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in ((now,) if before is None else (now, before))):
-        return []  # the vitals extractor's rule: only real numbers (a stand-in object in a test is not a body)
+    numbers = (now,) if before is None else (now, before)
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in numbers):
+        return None  # the vitals extractor's rule: only real numbers (a stand-in object in a test is not a body)
+    return before, now
+
+
+def hunger_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> list[SimulationEvent]:
+    """``meal_eaten`` and the two hunger-stage events of one living body (``prior_ent`` None: it just appeared, so it enters each line it is at or above), or nothing when the run has no watch settings."""
+    pair = _hunger_pair(entity, prior_ent)
+    if pair is None:
+        return []
+    before, now = pair
+    watch = current_watch()
     events: list[SimulationEvent] = []
     upd = (getattr(ctx.update, "entity_updates", None) or {}).get(eid)
     results = getattr(upd, "intent_results", None) or []
     if before is not None and is_meal(before, now, results, watch.meal_min_drop):
         eaten_through = sorted({getattr(r, "source_kind", "") for r in results if getattr(r, "accepted", False) and getattr(r, "source_kind", "") in EAT_SOURCES})
         events.append(_event("meal_eaten", ctx, eid, "INFO", {"kind_group": kind_group(entity), "hunger_before": before, "hunger_after": now, "drop": before - now, "sources": eaten_through}))
-    if (before is None or before < WEAKENED_LINE) and now >= WEAKENED_LINE:
-        events.append(_event("hunger_weakened_entered", ctx, eid, "WARNING", {"kind_group": kind_group(entity), "hunger": now, "hp": entity.combat.hp}))
-    if (before is None or before < STARVING_LINE) and now >= STARVING_LINE:
-        events.append(_event("hunger_starving_entered", ctx, eid, "WARNING", {"kind_group": kind_group(entity), "hunger": now, "hp": entity.combat.hp}))
+    for line, name in ((WEAKENED_LINE, "hunger_weakened_entered"), (STARVING_LINE, "hunger_starving_entered")):
+        if (before is None or before < line) and now >= line:
+            events.append(_event(name, ctx, eid, "WARNING", {"kind_group": kind_group(entity), "hunger": now, "hp": entity.combat.hp}))
     return events
 
 

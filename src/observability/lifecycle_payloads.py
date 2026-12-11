@@ -30,6 +30,11 @@ def birth_payload(new_ent: Any, source: Optional[Any]) -> Dict[str, Any]:
     return payload
 
 
+def reportable_removal(prior_ent: Any) -> bool:
+    """A removed body is a demographic mortality only if it existed and was still alive: a body that died in place was reported by ``body_died`` when it died."""
+    return prior_ent is not None and getattr(getattr(prior_ent, "combat", None), "alive", None) is not False
+
+
 def death_cause_name(life: Any) -> str:
     """The ONE cause spelling and precedence for a dead body, shared by the run ledger's death tally and the ``body_died`` / ``demographic_mortality`` payloads: a real passive
     cause (starvation, sleep deprivation) first, then the recorded ``death_reason``, then the typed record's cause unless it is UNKNOWN, else ``unknown``. The spelling is the

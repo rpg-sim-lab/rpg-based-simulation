@@ -1,8 +1,8 @@
 """Every death in a real kernel run emits exactly one ``body_died``, with the run ledger's cause (TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER,
 rpg-planner's review of #1102: no producer fills ``entities_remove``, so ``demographic_mortality`` never fires; bodies die in place).
 
-A real ``build_kernel`` run with ``EventExtractor.extract`` wrapped to keep what it returns. One body is held at hp 1 and hunger 100 (it starves), one has its hp zeroed at
-tick 1 (it dies another way); any natural death in the window counts too. The test compares the events with the ledger's tally of deaths, per kind group and cause.
+A real ``build_kernel`` run with ``EventExtractor.extract`` wrapped to keep what it returns. Two bodies are held at hp 1 and hunger 100 (they starve); any natural death in the
+window counts too (bodies that run out of hp without a recorded lethal event stay alive, so the test does not zero hp by hand). The test compares the events with the ledger's tally of deaths, per kind group and cause.
 """
 from __future__ import annotations
 
@@ -25,7 +25,6 @@ def test_each_death_has_one_body_died_event_with_the_ledgers_cause():
 
     run_id = "body_died_real_run"
     kernel = build_kernel(WORLD, SEED, run_id)
-    starver = zeroed = None
     seen = []
     original = EventExtractor.extract
 
@@ -37,14 +36,13 @@ def test_each_death_has_one_body_died_event_with_the_ledgers_cause():
     EventExtractor.extract = staticmethod(wrapped)
     try:
         living = [e for e in kernel.state.entities.values() if e.combat.alive]
-        starver, zeroed = living[0].id, living[1].id
+        starvers = {living[0].id, living[1].id}
         for n in range(1, 61):
             entities = dict(kernel.state.entities)
-            if n == 1:
-                entities[zeroed] = replace(entities[zeroed], combat=replace(entities[zeroed].combat, hp=0))
-            body = entities.get(starver)
-            if body is not None and body.combat.alive:
-                entities[starver] = replace(body, combat=replace(body.combat, hp=min(body.combat.hp, 1)), biological=replace(body.biological, hunger=100.0))
+            for eid in starvers:
+                body = entities.get(eid)
+                if body is not None and body.combat.alive:
+                    entities[eid] = replace(body, combat=replace(body.combat, hp=min(body.combat.hp, 1)), biological=replace(body.biological, hunger=100.0))
             _set_entities(kernel, entities)
             kernel.tick_once()
         ledger = dict(RunLedger._deaths)
@@ -55,6 +53,7 @@ def test_each_death_has_one_body_died_event_with_the_ledgers_cause():
 
     ids = [e.entity_id for e in seen]
     assert len(ids) == len(set(ids)), "a body died twice in the event stream"
-    assert {starver, zeroed} <= set(ids), (starver, zeroed, ids)
+    assert starvers <= set(ids), (starvers, ids)
+    assert {c for c in {e.payload['cause'] for e in seen if e.entity_id in starvers}} == {'STARVATION'}
     by_events = Counter(f"{e.payload['kind_group']}|{e.payload['cause']}" for e in seen)
     assert dict(by_events) == ledger, (dict(by_events), ledger)
