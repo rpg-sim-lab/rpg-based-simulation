@@ -356,7 +356,8 @@ class RunLedger:
             else:
                 milestone = cls._extend_streak(eid, entity, results, current.tick, watch)
                 if milestone is not None:
-                    events.append(cls._event("starving_ticks_milestone", current.tick, milestone, entity_id=eid)  # a SimQ event: a run at the starving line reached a quarter of stuck_ticks, then each whole multiple)
+                    # a SimQ event: a run at the starving line reached a quarter of stuck_ticks, then each whole multiple
+                    events.append(cls._event("starving_ticks_milestone", current.tick, milestone, entity_id=eid))
         return events
 
     @classmethod
