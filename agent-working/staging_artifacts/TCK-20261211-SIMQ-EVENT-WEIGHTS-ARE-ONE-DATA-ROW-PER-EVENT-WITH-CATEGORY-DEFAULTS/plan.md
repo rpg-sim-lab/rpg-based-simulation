@@ -55,16 +55,19 @@ Today: `norm_p = raw_p / D_p`, `D_p = tick` or `max(tick//4, last_event_tick)` w
 New, per pillar p, per event row r with contribution c_r = weight_r (times the `per:` factor, min 1):
 
 - **Per-event cap:** `c'_r = sign(c_r) * min(|c_r|, cap_cat)`; `cap_cat` = `event_cap` for every category (default 40: the largest legitimate single event today is 40-75, so only `pillar_trait_milestone` 75 and `species_evolution` 50 bind) and `violation_cap` (50, so `conservation_violated` -50 stays). The `xp_active` factor is capped by the same rule (it is the only unbounded one).
-- **Rate normalisation:** `norm_p = (sum c') / (D_p * R_p)`, where `R_p` = pillar `rate` in the pillars table: the weight-sum per tick a healthy world of that pillar is expected to produce, so a pillar with many cheap events and one with few big ones land on one scale and **adding an event to a pillar does not move its grade unless the event fires**. Grade bands (`grade_thresholds.yaml`) stay shared.
+- **Rate normalisation (amended 2026-12-11, rpg-planner review):** no hand constant per pillar. Each positive event row carries `rate`: its expected firings per 100 ticks in a healthy world, a measured value in data (default by category when unmeasured). With `c'_r` the capped contribution of row r:
+  - volume `V_p = sum over positive rows r of p: (rate_r / 100) * |c'_r|` (expected weight per tick if every row fires at its rate; fault and gate rows are excluded: a fault is not capacity);
+  - `norm_p = H * (sum over fired events c') / (D_p * V_p)`, `H` = one shared constant in `grade_thresholds.yaml` (0.5, the A line): a world that fires every row at its declared rate lands exactly on A.
+  - Property: a new row that behaves like an existing one (same `rate`, same `c'`) adds the same to numerator (when it fires) and to `V_p`, so the pillar score stays about the same. **Property test:** take a pillar with rows `{A}` and a stream where A fires at its rate; add a copy row `A'` with the same rate and weight, and a stream where both fire at that rate; assert `|norm_with - norm_without| < eps` (eps = 5 percent of the A band width, 0.025); also a row with rate 0.. an absent row changes nothing. A row that never fires in practice lowers the score (it raises `V_p`), which is the intended signal that the declared rate is wrong; the dead-rule settlement (4) removes such rows.
+  - `D_p` keeps today's definition (tick, or `max(tick//4, last_event_tick)` when the pillar has data).
 - Order: cap, sum, divide. No pillar-level cap (the S band is open on purpose).
 
-## 3. How today's x2-x5 multipliers map in
+## 3. How today's x2-x5 multipliers map in (amended)
 
-The multipliers (ECONOMY x4, PROGRESSION x5, INFORMATION x5, WORLD x2; yaml comments, TCK-20260713-SIMQ-SCORE-CEILING-FIX) are compensation for an un-normalised scale. They become `R_p = 1/M`:
+The multipliers (ECONOMY x4, PROGRESSION x5, INFORMATION x5, WORLD x2; TCK-20260713-SIMQ-SCORE-CEILING-FIX) compensated an un-normalised scale. They do not become constants: the volume `V_p` of section 2 replaces them, from each row's measured `rate`.
 
-- Step 1 (behaviour-preserving, own commit): rows carry **today's numbers verbatim** (no categories yet), `R_p = 1`, cap off. A test replays every rule through old and new lookups and asserts identical deltas (all 150), and a recorded event stream (the corpus fixtures in `tests/simulation_quality/`) scores bit-identically. No anchor moves in Step 1.
-- Step 2: switch rows to categories and set `R_p` per pillar (`1/M` for the four multiplied pillars, 1 for the rest), apply the cap. Scores move by the rounding of weights into categories; this is the one re-anchor.
-- No per-weight fine-tuning (ticket scope): a row's number is its category's, unless Step 1 shows a rule that changes grade class by more than one band, then that row alone keeps its own number with a reason.
+- **Step 1 is grade-neutral (identity-proven):** rows carry **today's numbers verbatim**, no categories, no cap, no `V_p`; the old formula stays. A test replays all 150 rules through the old and new lookups and asserts identical deltas, and the recorded corpus event streams score bit-identically. No anchor moves.
+- **Step 2 and later move grades:** categories, cap, `V_p` from measured rates (a measurement run over the corpus gives each row's `rate`; host slot asked), then the one re-anchor. A row keeps its own number only with a one-line reason; no per-weight fine-tuning.
 
 ## 4. Missing-row check and the 14 no-emitter rules
 
@@ -92,9 +95,10 @@ The multipliers (ECONOMY x4, PROGRESSION x5, INFORMATION x5, WORLD x2; yaml comm
 - Existing, run before the S10: `tests/simulation_quality/` (all), `tests/tools/test_score_ceilings.py`, `tests/tools/test_corpus_registry.py`, `tests/tools/test_evaluate_simq_scenario_scope.py`, `tests/unit/tools/test_simq_audit_gaps.py`, `tests/unit/worldassembly/test_corpus_diversity.py` (fast part), every test naming `scoring_weights`, `PillarId`, `build_all_scorers` (grep), `tests/architecture`, mypy, `make code-health`. A value-change ticket also runs `tests/unit`, `tests/integration`, `tests/mechanic_scenarios`, `tests/tools` before the S10 (standing lesson from #1052, #1054). No pytest during a measurement run; slot asked first.
 - Docs in the same change: `docs/simulation_quality/quality_scoring_contract.md` (7.1 "Adding a New Pillar" becomes the data steps), `docs/guides/simulation_quality.md` ("Adding a new scoring rule"), `docs/event_ledger/` (an entry per event: row, category), the `simq-dev` skill text.
 
-## 8. Order and risk
+## 8. Order and PRs (amended)
 
-1. Step 1 PR-commit: row table + loader + scorers read rows, identical deltas (test proves). 2. Missing-row check and dead-rule settlement. 3. Pillars table + `TableScorer` + toy-pillar test. 4. Step 2: categories, `R_p`, cap, dry replay, 8-seed re-anchor. Each step is its own commit; 1-3 change no grade, so they can merge before the re-anchor if the owner wants.
-- Risks: scorer files are 100-190 lines of hand rules, so the mechanical edit is wide (about 150 lookups, ten files); stateful rules read `context.pillar_event_counts` and keep that. The in-flight SURVIVAL ticket (ticket 2) should start after Step 3, or add its rows to the old yaml and be ported.
-- Revert: each step reverts alone; Step 2 restores the Step 1 numbers (rows keep an `was:` comment until the re-anchor merges).
-- SimQ coverage of this PR: none on purpose, because it changes how existing events are weighted and adds no behaviour; the missing-row check is its own coverage.
+- **PR 1 (grade-neutral, merged first):** (a) row table + loader + scorers read rows (identity test); (b) the static missing-row check, with `unscored:` and `dormant_declared:` lists seeded by reading (the 14 rules settled by reading only; run-based deletion waits for PR 2); (c) the pillars table, `PillarId` from data, `TableScorer`, and the toy-pillar test, so SURVIVAL (ticket 2) ports onto it right after PR 1 lands. Nothing in PR 1 changes a grade.
+- **PR 2 (moves grades):** the rate measurement, categories, cap, `V_p`, the property test, the run-based dead-rule decisions, the dry replay and the 8-seed re-anchor with the owner ruling and provenance file.
+- Risks: scorer files are 100-190 lines of hand rules, so the mechanical edit is wide (about 150 lookups, ten files); stateful rules read `context.pillar_event_counts` and keep that.
+- Revert: each PR reverts alone; PR 2 restores PR 1's numbers (rows keep a `was:` comment until the re-anchor merges).
+- SimQ coverage of these PRs: none on purpose, because they change how existing events are weighted and add no behaviour; the missing-row check is the coverage.
