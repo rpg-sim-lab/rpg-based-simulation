@@ -74,6 +74,7 @@ Revert the slice PR.
 Step 1 (PR #1099): rows file, loader, missing-row check, AST rule-key read, build-time check. Review triage (rpg-planner, fresh-eyes): fixed the blind emitter check (typed defaults and QualityHub translation); corrected no_emitter_events from 13 to 2 (attrition_threshold_crossed, camp_constructed); loader refuses unknown pillar, duplicate row, mixed legacy/rows, unknown top-level key, empty rows; a scorer key with no row fails at build. Step 2: the unread-row detection is now syntax-tree based (done early); no rule is deleted on a text verdict.
 
 ## Test Summary
+PR1b (#1100): pin ruling by rpg-planner 2026-12-11 (12-10 rules): scope_files 413 to 414 for src/simulation_quality/scorers/table.py; unbound_files 276 to 277 (no SimQ scoring entry in registries/mechanisms.yaml to bind it; candidates stay 67). Checked with the one test file locally (14 passed).
 
 ## Files Changed
 
