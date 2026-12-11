@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
-phase: open
+phase: done
 date: 2026-12-11
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ events and pillar that see it, or mark it as a gap
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ Fixing any gap (separate tickets), balance tuning, and re-anchoring (done in the
 - docs/simulation_quality/, docs/event_ledger/, docs/mechanics/01-07
 
 ## Related Stored Artifacts
-- none yet
+- agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/
 
 ## Related Code Areas
 - src/simulation_quality/, src/observability/extraction/, src/observability/event_shapers.py, config/simulation_quality/, tests/unit/worldassembly/test_corpus_diversity.py
@@ -91,9 +91,13 @@ A static coverage matrix, then gap tickets.
 None needed (read-only).
 
 ## Implementation Notes
+Static read only; matrix in stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md. 0 COVERED, 6 PARTIAL, 4 GAP. Follow-up tickets filed by rpg-planner.
 
 ## Test Summary
+None run (read-only).
 
 ## Files Changed
+Docs/artifacts only.
 
 ## Completion Summary
+Audit accepted by rpg-planner 2026-12-11.
