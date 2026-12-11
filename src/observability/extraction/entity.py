@@ -26,6 +26,7 @@ from src.observability.extraction.progression import (
 from src.observability.extraction.quests import quest_events
 from src.observability.extraction.social import group_events, social_memory_events
 from src.observability.extraction.strategy import belief_events, route_events
+from src.observability.extraction.hunger import hunger_events
 from src.observability.extraction.vitals import vitals_events
 
 
@@ -47,6 +48,7 @@ def entity_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) ->
     events: list[SimulationEvent] = []
     events.extend(movement_events(ctx, eid, entity, prior_ent))
     events.extend(vitals_events(ctx, eid, entity, prior_ent))
+    events.extend(hunger_events(ctx, eid, entity, prior_ent))
     events.extend(damage_events(ctx, eid, entity, prior_ent))
     events.extend(kill_events(ctx, eid, entity, prior_ent))
     events.extend(initiated_events(ctx, eid, entity, prior_ent))

@@ -8,6 +8,7 @@ from src.observability.config import ObservabilityMode
 from src.observability.events import LifecycleEvent, MovementEvent, SimulationEvent
 from src.observability.extraction.combat import real_combat_update
 from src.observability.extraction.context import ExtractContext
+from src.observability.lifecycle_payloads import birth_payload, mortality_payload
 
 
 def despawn_events(ctx: ExtractContext, eid: int, prior_ent: Any) -> list[SimulationEvent]:
@@ -35,7 +36,7 @@ def despawn_events(ctx: ExtractContext, eid: int, prior_ent: Any) -> list[Simula
                     event_type="demographic_mortality", event_category="lifecycle",
                     tick=tick, entity_id=eid, severity="INFO",
                     source_system="event_extractor", message="",
-                    payload={"kind": prior_ent.kind},
+                    payload=mortality_payload(prior_ent),
                 ))
     return events
 
@@ -57,7 +58,7 @@ def spawn_events(ctx: ExtractContext, eid: int, entity: Any) -> list[SimulationE
             event_type="demographic_birth", event_category="lifecycle",
             tick=tick, entity_id=eid, severity="INFO",
             source_system="event_extractor", message="",
-            payload={"kind": entity.kind},
+            payload=birth_payload(entity, (getattr(ctx.update, "entity_spawn_sources", None) or {}).get(eid)),
         ))
     return events
 

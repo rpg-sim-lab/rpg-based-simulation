@@ -29,7 +29,7 @@ from src.core.spawn_source import SpawnKind
 from src.core.state import AuthoritativeState
 from src.core.treasury import total_coin
 from src.observability.events import SimulationEvent
-from src.observability.starvation_watch import WatchSettings
+from src.observability.starvation_watch import EAT_SOURCES, WatchSettings, is_meal
 
 LEDGER_LIVE_EVENT = "rpg_gate_ledger_live"
 LEDGER_TALLY_EVENT = "rpg_gate_ledger_tally"
@@ -42,7 +42,6 @@ PERCEPTION_SAMPLE_EVERY = 10  # ticks between perception samples (perceived_host
 FLEE_MODES = frozenset({MovementMode.RETREAT})
 PURSUIT_MODES = frozenset({MovementMode.PURSUE, MovementMode.INTERCEPT})
 MAX_EXAMPLES = 5
-EAT_SOURCES = frozenset({"CARRIED_FOOD", "CORPSE_FOOD", "TOWN_SERVICE", "NODE"})  # the transfer source_kinds a meal is eaten through (the gate's O4 ways: carried food, a body, the inn, a food node)
 
 
 def _tile(position: Any) -> tuple:
@@ -147,7 +146,7 @@ class RunLedger:
         cls._count_positions(current, update)
         cls._count_attacks(prior, current, update)
         cls._count_behaviour(prior, current)
-        cls._count_starving(prior, current, update)
+        events.extend(cls._count_starving(prior, current, update))
         return events
 
     @staticmethod
@@ -331,13 +330,15 @@ class RunLedger:
                 cls._count_perception(who, entity, current)
 
     @classmethod
-    def _count_starving(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
+    def _count_starving(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[SimulationEvent]:
         """Gate row V9's counters: per living body, the run of consecutive ticks at or above the starving line with no meal. A meal ends a run; a run past ``stuck_ticks``
         flags the body and opens an episode record (what it tried: food transfers accepted and rejected, search cells remembered). A body absent from the state closes
-        its run as "gone". Reads only; nothing here reaches the state."""
+        its run as "gone". Returns the ``starving_ticks_milestone`` events of the tick (a run reaching a quarter of ``stuck_ticks``, then each whole multiple of it). Reads only;
+        nothing here reaches the state."""
         watch = cls._watch
+        events: List[SimulationEvent] = []
         if watch is None:
-            return
+            return events
         updates = getattr(update, "entity_updates", None) or {}
         for eid in [e for e in cls._streaks if e not in current.entities]:
             cls._end_streak(eid, "gone")
@@ -346,24 +347,20 @@ class RunLedger:
                 cls._end_streak(eid, "died")
                 continue
             results = getattr(updates.get(eid), "intent_results", None) or []
-            if cls._is_meal(prior.entities.get(eid), entity, results, watch):
+            prior_ent = prior.entities.get(eid)
+            if prior_ent is not None and is_meal(prior_ent.biological.hunger, entity.biological.hunger, results, watch.meal_min_drop):
                 cls._meals[kind_group(entity)] = cls._meals.get(kind_group(entity), 0) + 1
                 cls._end_streak(eid, "meal")
             if entity.biological.hunger < STARVING_LINE:
                 cls._end_streak(eid, "below_line")
             else:
-                cls._extend_streak(eid, entity, results, current.tick, watch)
-
-    @staticmethod
-    def _is_meal(prior_ent: Any, entity: Any, results: List[Any], watch: WatchSettings) -> bool:
-        """A hunger drop of at least ``meal_min_drop``, or any drop with an accepted FOOD transfer (``EAT_SOURCES``) in the same tick: a non-food transfer is not a meal."""
-        if prior_ent is None:
-            return False
-        drop = prior_ent.biological.hunger - entity.biological.hunger
-        return drop >= watch.meal_min_drop or (drop > 0 and any(getattr(r, "accepted", False) and getattr(r, "source_kind", "") in EAT_SOURCES for r in results))
+                milestone = cls._extend_streak(eid, entity, results, current.tick, watch)
+                if milestone is not None:
+                    events.append(cls._event("starving_ticks_milestone", current.tick, milestone, entity_id=eid)  # a SimQ event: a run at the starving line reached a quarter of stuck_ticks, then each whole multiple)
+        return events
 
     @classmethod
-    def _extend_streak(cls, eid: int, entity: Any, results: List[Any], tick: int, watch: WatchSettings) -> None:
+    def _extend_streak(cls, eid: int, entity: Any, results: List[Any], tick: int, watch: WatchSettings) -> Optional[Dict[str, Any]]:
         group = kind_group(entity)
         streak: Dict[str, Any] = cls._streaks.setdefault(eid, {"since": tick, "group": group, "kind": entity.kind, "accepted": 0, "rejected": 0, "episode": None})
         for r in results:
@@ -381,6 +378,10 @@ class RunLedger:
         if episode is not None:
             marks = sum(1 for marked in entity.cognition.memory.spatial.swept_cells.values() if marked >= streak["since"])
             episode.update(ticks=length, hunger=entity.biological.hunger, transfers_accepted=streak["accepted"], transfers_rejected=streak["rejected"], remembered_swept_cells=marks)
+        if length == max(1, watch.stuck_ticks // 4) or (length >= watch.stuck_ticks and length % watch.stuck_ticks == 0):
+            return {"ticks_at_starving_line": length, "stuck_ticks": watch.stuck_ticks, "kind_group": group, "hunger": entity.biological.hunger,
+                    "food_transfers_accepted": streak["accepted"], "food_transfers_rejected": streak["rejected"]}
+        return None
 
     @classmethod
     def _end_streak(cls, eid: int, reason: str) -> None:
@@ -455,6 +456,6 @@ class RunLedger:
         return cls._event(LEDGER_TALLY_EVENT, cls._last_tick, payload)
 
     @staticmethod
-    def _event(event_type: str, tick: int, payload: Dict[str, Any]) -> SimulationEvent:
-        return SimulationEvent(event_type=event_type, event_category="lifecycle", tick=tick, entity_id=None, severity="WARNING",
+    def _event(event_type: str, tick: int, payload: Dict[str, Any], entity_id: Optional[int] = None) -> SimulationEvent:
+        return SimulationEvent(event_type=event_type, event_category="lifecycle", tick=tick, entity_id=entity_id, severity="WARNING",
                                source_system=_SOURCE, message="", payload=payload, timestamp=time.time())
