@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-11T05:38:49.926027Z", "ticket_id": "TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE", "title": "SimQ pillar metadata comes from a data table", "status": "DONE", "summary": "Pillars table, TableScorer, strict validation, skill fix; grade-neutral", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

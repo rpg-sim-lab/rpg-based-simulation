@@ -44,6 +44,7 @@ Balance tuning of individual weights. Known places, search, work, shops, inns an
 - Every new event has a weight row and an event-ledger doc entry. The PR names its SimQ coverage.
 
 ## Related Tickets
+- TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE (child, PR1b: pillars table and TableScorer, closed with #1100)
 - TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
 
 ## Related Docs
