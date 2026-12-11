@@ -210,6 +210,11 @@ def _nearest_known_settlement_place(state: AuthoritativeState, entity: EntitySta
     return best
 
 
+def _known_survivable_work(entity: EntityState, state: AuthoritativeState) -> Optional[KnownPlace]:
+    """The nearest known workplace inside the subject's range whose shift it could finish apart from any present threat (the leash and the survivable test filter BEFORE the nearest is chosen), or None."""
+    return known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and work_shift.shift_survivable(entity, state, _xy(p)))
+
+
 def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[str]:
     """Why SEARCH stays closed although no earlier step is open, or None. Joint designer ruling (S2a): SEARCH opens only when there is truly NO known way. Closed when lodged, while the body carries food,
     while an earn or hire step is blocked ONLY by a present threat (a known way blocked for now: the threat handling outranks it and the step reopens after), and while a need project that serves the need
@@ -218,8 +223,7 @@ def _search_blocker(entity: EntityState, state: AuthoritativeState) -> Optional[
         return "it is lodged"
     if any(getattr(slot, "quantity", 1) > 0 and food_hunger_recovery(slot.item_id) > 0 and can_eat_item(entity, slot.item_id) for slot in entity.inventory.items):
         return "it carries food"
-    work = known_work_place(state, entity, lambda p: LeashService.way_in_range(entity, _xy(p)) and work_shift.shift_survivable(entity, state, _xy(p)))
-    if work is not None and work_shift.held_work_is_threatened(entity, state):
+    if _known_survivable_work(entity, state) is not None and work_shift.held_work_is_threatened(entity, state):
         return "a way to earn is known and only a present threat blocks it"
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
