@@ -5,7 +5,7 @@ import inspect
 from src.simulation_quality.pillars import PillarId, load_pillar_table
 from src.simulation_quality.scorers.base import PillarScorer
 from src.simulation_quality.scorers.table import TableScorer
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
     from src.simulation_quality.weights import ScoringWeights
@@ -40,7 +40,8 @@ def _check_rule_keys(scorers: list, weights: "ScoringWeights") -> None:
             raise KeyError(f"{type(scorer).__name__} reads rule keys with no weight row in pillar {scorer.PILLAR_ID.value}: {missing}")
 
 
-def build_all_scorers(weights: "ScoringWeights") -> list:
+def build_all_scorers(weights: "ScoringWeights", pillar_table: Optional[list] = None) -> list:
+    """One scorer per pillar of ``pillars.yaml`` (or of ``pillar_table``, for a test): a hand-written class, or the generic TableScorer."""
     from src.simulation_quality.scorers.agency import AgencyScorer
     from src.simulation_quality.scorers.cognition import CognitionScorer
     from src.simulation_quality.scorers.combat import CombatScorer
@@ -59,7 +60,7 @@ def build_all_scorers(weights: "ScoringWeights") -> list:
         "WORLD": WorldDynamicsScorer(weights),
     }
     scorers: list = []
-    for entry in load_pillar_table():  # pillars.yaml: scorer kind per pillar, in file order
+    for entry in (pillar_table if pillar_table is not None else load_pillar_table()):  # pillars.yaml: scorer kind per pillar, in file order
         pid = PillarId(entry["id"])
         if entry["scorer"] == "table":
             scorers.append(TableScorer(weights, pid))
