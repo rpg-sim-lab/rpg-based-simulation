@@ -325,19 +325,16 @@ def test_arrived_and_judged_are_one_predicate_with_fractional_and_diagonal_posit
     assert judged is has_arrived((x, y), tuple(shop.position))
 
 
+def _leashed(ent, home, radius):
+    return replace(ent, navigation=replace(ent.navigation, home_position=home, leash_radius=radius))
+
+
 def test_the_leash_filters_the_candidates_before_the_nearest_is_chosen():
     """Test C: a nearer place outside the leash never hides a farther one inside it, and widening the leash can only bring a nearer place into reach."""
-    near_out = _place(7, 40, 5, work_offered=True)
-    far_in = _place(8, 20, 5, work_offered=True)
-    far_in = replace(far_in, position=(20.0, 5.0))
-    near_out = replace(near_out, position=(30.0, 5.0))
-    body = _leashed(_human(near_out, far_in, x=5.0, y=5.0), (5.0, 5.0), 40)
-    # both inside a 40 leash from (5, 5): the nearer by distance is 20 (far_in) vs 30 (near_out): reorder so the NEARER one is the one outside the leash
-    near_out = replace(near_out, position=(12.0, 5.0))
-    far_in = replace(far_in, position=(30.0, 5.0))
-    tight = _leashed(_human(near_out, far_in, x=5.0, y=5.0), (35.0, 5.0), 8)   # leash centre far east, radius 8: only the place at x=30 is inside it
-    state = _state([tight], tick=500)
-    picked = work_in_reach(tight, state)
+    near_out = _place(7, 12, 5, work_offered=True)   # 7 tiles from the body at (5, 5), OUTSIDE a leash of 8 centred at (35, 5)
+    far_in = _place(8, 30, 5, work_offered=True)     # 25 tiles away, inside that leash
+    tight = _leashed(_human(near_out, far_in, x=5.0, y=5.0), (35.0, 5.0), 8)
+    picked = work_in_reach(tight, _state([tight], tick=500))
     assert picked is not None and picked.place_id == "building:8"
     wide = _leashed(tight, (5.0, 5.0), 60)
     widened = work_in_reach(wide, _state([wide], tick=500))

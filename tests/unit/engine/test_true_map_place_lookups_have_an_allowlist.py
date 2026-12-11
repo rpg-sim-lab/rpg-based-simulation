@@ -93,6 +93,8 @@ ALLOWLIST = {
     ('src/engine/executor.py', '_readonly_state_view', 'town_tiles'): 'INFRA',
     ('src/engine/interaction.py', 'InteractionSystem.enforce', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/interaction.py', 'InteractionSystem.enforce', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/known_places.py', '_earn_door', 'buildings'): 'ARRIVAL_OR_ACTION',   # the door verdict: the errand's building read on arrival (S2b-i review fix 2)
+    ('src/engine/known_places.py', '_earn_door', 'resource_nodes'): 'ARRIVAL_OR_ACTION',   # a node id wins over a building id, as the resolver reads the objective's target
     ('src/engine/known_places.py', '_candidates', 'buildings'): 'KNOWN_PLACE_MODULE',
     ('src/engine/known_places.py', '_candidates', 'corpses'): 'KNOWN_PLACE_MODULE',
     ('src/engine/known_places.py', '_candidates', 'get_nodes_near'): 'KNOWN_PLACE_MODULE',
