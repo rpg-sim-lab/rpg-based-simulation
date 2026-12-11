@@ -197,15 +197,14 @@ def test_missing_key_raises_validation_error(tmp_path):
 def test_malformed_value_raises_validation_error(tmp_path):
     with open(_WEIGHTS_PATH, "r", encoding="utf-8") as fh:
         weights_raw = yaml.safe_load(fh)
-    weights_raw["ECONOMY"]["harvest_active"] = "not_a_number"
+    for row in weights_raw["rows"]:  # the weights file is one row per rule (TCK-20261211-SIMQ-EVENT-WEIGHTS-...)
+        if (row["pillar"], row["rule"]) == ("ECONOMY", "harvest_active"):
+            row["weight"] = "not_a_number"
     weights_path = tmp_path / "scoring_weights.yaml"
     with open(weights_path, "w", encoding="utf-8") as fh:
         yaml.safe_dump(weights_raw, fh)
 
-    # `load()`'s `float(v)` conversion raises a bare ValueError for a non-numeric rule
-    # value today, not pydantic.ValidationError as INFRA-234/this ticket's AC #3
-    # originally assumed — asserting the real exception type here rather than the
-    # wrong one (see plan.md's Step 3 for the verified-first-before-asserting rule).
+    # A non-numeric weight raises ValueError (pydantic's ValidationError is a ValueError subclass: the row model rejects it).
     with pytest.raises(ValueError, match="not_a_number"):
         ScoringWeights.load(
             weights_path=str(weights_path),
