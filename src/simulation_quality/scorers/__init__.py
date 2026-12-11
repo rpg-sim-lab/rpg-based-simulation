@@ -2,7 +2,9 @@ import ast
 import importlib
 import inspect
 
+from src.simulation_quality.pillars import PillarId, load_pillar_table
 from src.simulation_quality.scorers.base import PillarScorer
+from src.simulation_quality.scorers.table import TableScorer
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -50,11 +52,20 @@ def build_all_scorers(weights: "ScoringWeights") -> list:
     from src.simulation_quality.scorers.social import SocialScorer
     from src.simulation_quality.scorers.world_dynamics import WorldDynamicsScorer
 
-    scorers = [
-        AgencyScorer(weights), CognitionScorer(weights), CombatScorer(weights),
-        EconomyScorer(weights), FactionScorer(weights), InformationScorer(weights),
-        NarrativeScorer(weights), ProgressionScorer(weights), SocialScorer(weights),
-        WorldDynamicsScorer(weights),
-    ]
+    hand: dict[str, PillarScorer] = {
+        "AGENCY": AgencyScorer(weights), "COGNITION": CognitionScorer(weights), "COMBAT": CombatScorer(weights),
+        "ECONOMY": EconomyScorer(weights), "FACTION": FactionScorer(weights), "INFORMATION": InformationScorer(weights),
+        "NARRATIVE": NarrativeScorer(weights), "PROGRESSION": ProgressionScorer(weights), "SOCIAL": SocialScorer(weights),
+        "WORLD": WorldDynamicsScorer(weights),
+    }
+    scorers: list = []
+    for entry in load_pillar_table():  # pillars.yaml: scorer kind per pillar, in file order
+        pid = PillarId(entry["id"])
+        if entry["scorer"] == "table":
+            scorers.append(TableScorer(weights, pid))
+        elif entry["id"] in hand:
+            scorers.append(hand[entry["id"]])
+        else:
+            raise KeyError(f"pillars.yaml: pillar {entry['id']} says 'hand' but has no hand-written scorer class registered")
     _check_rule_keys(scorers, weights)
     return scorers

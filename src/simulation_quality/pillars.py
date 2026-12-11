@@ -1,7 +1,10 @@
 from __future__ import annotations
 from collections.abc import Mapping
 from enum import Enum
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 
 class PillarId(str, Enum):
@@ -17,73 +20,49 @@ class PillarId(str, Enum):
     NARRATIVE = "NARRATIVE"
 
 
+DEFAULT_MIN_EVENTS = 3  # used when a pillar entry names no min_events
+
+_PILLARS_FILE = Path(__file__).resolve().parents[2] / "config" / "simulation_quality" / "pillars.yaml"
+
+
+def load_pillar_table(path: Path = _PILLARS_FILE) -> list[dict[str, Any]]:
+    """The pillar entries of ``config/simulation_quality/pillars.yaml``, validated: unique ids, each id a ``PillarId`` member, a known ``scorer`` kind."""
+    with open(path, "r", encoding="utf-8") as fh:
+        raw = yaml.safe_load(fh)
+    entries: list[dict[str, Any]] = list((raw or {}).get("pillars") or [])
+    if not entries:
+        raise ValueError(f"{path}: no pillars listed")
+    seen: set[str] = set()
+    members = {p.value for p in PillarId}
+    for entry in entries:
+        pid = str(entry.get("id"))
+        if pid in seen:
+            raise ValueError(f"{path}: duplicate pillar '{pid}'")
+        seen.add(pid)
+        if pid not in members:
+            raise ValueError(f"{path}: pillar '{pid}' has no PillarId member (add it to PillarId in pillars.py)")
+        if entry.get("scorer") not in ("hand", "table"):
+            raise ValueError(f"{path}: pillar '{pid}' scorer must be 'hand' or 'table'")
+    missing = sorted(members - seen)
+    if missing:
+        raise ValueError(f"{path}: PillarId members with no entry: {missing}")
+    return entries
+
+
+_TABLE = load_pillar_table()
+
 # Below this many events a pillar reports no-data instead of a grade: a pillar scored from one or two events
 # (for example the single PROGRESSION plateau penalty of a run with no XP) cannot tell "nothing happened" from "bad".
-DEFAULT_MIN_EVENTS = 3
-PILLAR_MIN_EVENTS: Mapping[PillarId, int] = {pillar: DEFAULT_MIN_EVENTS for pillar in PillarId}
-
+PILLAR_MIN_EVENTS: Mapping[PillarId, int] = {PillarId(e["id"]): int(e.get("min_events", DEFAULT_MIN_EVENTS)) for e in _TABLE}
 
 PILLAR_METADATA: dict[str, dict[str, Any]] = {
-    PillarId.COGNITION: {
-        "name": "Cognition",
-        "description": "Belief systems, knowledge quality, subjective decision-making",
-        "phase_anchors": ["PP-03", "PP-04", "PP-30"],
-        "d01_tier": "Tier 1 (23/25)",
-    },
-    PillarId.AGENCY: {
-        "name": "Agency & Action",
-        "description": "Adventure routing, action execution, behavioral entropy",
-        "phase_anchors": ["PP-12", "PP-13", "PP-14", "PP-15", "PP-30"],
-        "d01_tier": "Tier 1 (24/25)",
-    },
-    PillarId.COMBAT: {
-        "name": "Combat",
-        "description": "Entity-level engagement, attrition balance, lifecycle",
-        "phase_anchors": ["PP-16", "PP-31", "PP-33"],
-        "d01_tier": "Tier 2 (17/25)",
-    },
-    PillarId.FACTION: {
-        "name": "Faction & Military",
-        "description": "Diplomacy, military conflict, territory dynamics",
-        "phase_anchors": ["PP-08", "PP-09", "PP-10", "PP-11", "PP-23"],
-        "d01_tier": "Tier 2 (20/25)",
-    },
-    PillarId.ECONOMY: {
-        "name": "Economy",
-        "description": "Resource loop, crafting, trade, ecology",
-        "phase_anchors": ["PP-07", "PP-21", "PP-24", "PP-25", "PP-26", "PP-27", "WD-05", "WD-10"],
-        "d01_tier": "Tier 1 (22/25)",
-    },
-    PillarId.PROGRESSION: {
-        "name": "Progression",
-        "description": "XP, levels, skills, trait expression",
-        "phase_anchors": ["PP-24", "PP-28", "PP-29", "PP-31"],
-        "d01_tier": "Tier 2 (19/25)",
-    },
-    PillarId.SOCIAL: {
-        "name": "Social",
-        "description": "Cooperation, contracts, groups, reputation",
-        "phase_anchors": ["PP-05", "PP-34", "PP-35", "PP-36"],
-        "d01_tier": "Tier 2 (16/25)",
-    },
-    PillarId.INFORMATION: {
-        "name": "Information & Belief",
-        "description": "Knowledge asymmetry, paid info, leads, decision divergence",
-        "phase_anchors": ["PP-04", "PP-26", "PP-30"],
-        "d01_tier": "Tier 2 (18/25)",
-    },
-    PillarId.WORLD: {
-        "name": "World Dynamics",
-        "description": "Ecology, calamity, spawn, trauma, demographics",
-        "phase_anchors": ["PP-20", "PP-22", "WD-01", "WD-15"],
-        "d01_tier": "Tier 1 (22/25)",
-    },
-    PillarId.NARRATIVE: {
-        "name": "Narrative",
-        "description": "Quests, chronicle, world emergence, scenario",
-        "phase_anchors": ["PP-23", "PP-24", "PP-33"],
-        "d01_tier": "Tier 2 (10/25 partial)",
-    },
+    PillarId(e["id"]): {
+        "name": e["name"],
+        "description": e["description"],
+        "phase_anchors": list(e["phase_anchors"]),
+        "d01_tier": e["d01_tier"],
+    }
+    for e in _TABLE
 }
 
 # Pre-calibration grade threshold estimates.

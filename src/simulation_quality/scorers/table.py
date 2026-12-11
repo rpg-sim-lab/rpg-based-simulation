@@ -1,0 +1,47 @@
+"""The generic table-driven scorer (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b).
+
+A pillar whose ``pillars.yaml`` entry says ``scorer: table`` has no hand-written class: an event scores as the sum of the weight rows of its pillar
+(``scoring_weights.yaml``) that list the event type, with the rule names of those rows as tags. Stateful rules (time gates, once-per-run penalties, streaks)
+need code: a pillar that has them gets a hand-written scorer instead.
+"""
+from __future__ import annotations
+
+from typing import Optional
+
+from src.observability.events import ObservabilityEventEnvelope
+from src.simulation_quality.pillars import PillarId
+from src.simulation_quality.score_record import ScoreRecord, ScoringContext
+from src.simulation_quality.scorers.base import PillarScorer
+from src.simulation_quality.weights import ScoringWeights, WeightRow
+
+
+class TableScorer(PillarScorer):
+    """Scores a pillar's events straight from its weight rows."""
+
+    def __init__(self, weights: ScoringWeights, pillar_id: PillarId) -> None:
+        self.PILLAR_ID = pillar_id
+        super().__init__(weights)
+        by_event: dict[str, list[WeightRow]] = {}
+        for row in weights.rows:
+            if row.pillar == pillar_id.value:
+                for event in row.events:
+                    by_event.setdefault(event, []).append(row)
+        self._rows_by_event = by_event
+        self.EVENT_TYPES = tuple(by_event)
+
+    def score(self, envelope: ObservabilityEventEnvelope, context: ScoringContext) -> Optional[ScoreRecord]:
+        rows = self._rows_by_event.get(envelope.event_type)
+        if not rows:
+            return None
+        payload = envelope.payload or {}
+        return ScoreRecord(
+            tick=envelope.tick,
+            event_id=envelope.event_id,
+            pillar=self.PILLAR_ID,
+            delta=sum(row.weight for row in rows),
+            reason=f"{envelope.event_type}: " + " + ".join(row.rule for row in rows),
+            event_type=envelope.event_type,
+            entity_id=envelope.entity_id,
+            region_id=payload.get("region_id"),
+            tags=tuple(row.rule for row in rows),
+        )
