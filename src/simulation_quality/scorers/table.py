@@ -20,7 +20,6 @@ class TableScorer(PillarScorer):
 
     def __init__(self, weights: ScoringWeights, pillar_id: PillarId) -> None:
         self.PILLAR_ID = pillar_id
-        super().__init__(weights)
         by_event: dict[str, list[WeightRow]] = {}
         conditional = []
         for row in weights.rows:
@@ -34,6 +33,7 @@ class TableScorer(PillarScorer):
             raise ValueError(f"pillar {pillar_id.value} is set to 'table' but has rows that fire from scorer state ({sorted(conditional)}): it needs a hand scorer")
         if not by_event:
             raise ValueError(f"pillar {pillar_id.value} is set to 'table' but has no scoring rows: it would score nothing")
+        super().__init__(weights)  # after the row checks: a pillar with no rows at all is a clear error here, not a lookup failure
         self._rows_by_event = by_event
         self.EVENT_TYPES = tuple(by_event)
 
