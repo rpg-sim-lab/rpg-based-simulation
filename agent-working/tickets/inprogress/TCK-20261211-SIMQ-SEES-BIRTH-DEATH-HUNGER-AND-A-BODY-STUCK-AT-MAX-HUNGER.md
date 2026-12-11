@@ -84,3 +84,8 @@ Branch log: PR1b merged (#1100); local branch simq-pillars-table deleted on rpg-
 ## Files Changed
 
 ## Completion Summary
+
+### PR B (branch simq-events-and-survival), child TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES
+- Lands: birth and mortality payloads (one builder, both emit paths), meal_eaten / hunger_weakened_entered / hunger_starving_entered in every mode, starving_ticks_milestone from the run ledger, WEAKENED_LINE as the one source in core/need_lines.py, the four events in unscored_events, event ledger entries, the run-ledger reset test (attribute list) and the two-runs-in-one-process kernel test (lead's question).
+- Re-record (rpg-planner 12-11): 2 of 376 corpus rows moved (birth/mortality payload keys), 0 of 400 kernel rows; determinism pair identical; filtered full-event diff base 6eea61b4c vs head EMPTY (kernel x2, corpus). The new hunger events never fire in the two recorded scenarios; only the unit tests exercise them.
+- Still to do in this ticket: SURVIVAL pillar rows (scoring the four events), 8-seed anchor, gate outcome rows and event-data checks, report-only rows, V9 required (after lane A's slice).
