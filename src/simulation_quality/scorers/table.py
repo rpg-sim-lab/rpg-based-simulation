@@ -22,10 +22,18 @@ class TableScorer(PillarScorer):
         self.PILLAR_ID = pillar_id
         super().__init__(weights)
         by_event: dict[str, list[WeightRow]] = {}
+        conditional = []
         for row in weights.rows:
-            if row.pillar == pillar_id.value:
-                for event in row.events:
-                    by_event.setdefault(event, []).append(row)
+            if row.pillar != pillar_id.value or row.unread:
+                continue  # a row no scorer reads scores nothing
+            if not row.events:
+                conditional.append(row.rule)  # a gate or state rule fires from scorer state, not from one event type
+            for event in row.events:
+                by_event.setdefault(event, []).append(row)
+        if conditional:
+            raise ValueError(f"pillar {pillar_id.value} is set to 'table' but has rows that fire from scorer state ({sorted(conditional)}): it needs a hand scorer")
+        if not by_event:
+            raise ValueError(f"pillar {pillar_id.value} is set to 'table' but has no scoring rows: it would score nothing")
         self._rows_by_event = by_event
         self.EVENT_TYPES = tuple(by_event)
 

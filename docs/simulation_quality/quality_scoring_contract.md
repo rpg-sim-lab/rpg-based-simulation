@@ -1130,7 +1130,7 @@ When adding a new scorer rule or new pillar, consult this registry first:
 
 Pillars are data (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b):
 
-1. Add the entry to `config/simulation_quality/pillars.yaml`: `id`, `name`, `description`, `phase_anchors`, `d01_tier`, `min_events`, and `scorer: table`.
+1. Add the entry to `config/simulation_quality/pillars.yaml` (read with the weights file, from the same directory; every field required and typed, `min_events` an integer of at least 1): `id`, `name`, `description`, `phase_anchors`, `d01_tier`, `min_events`, and `scorer: table`. A table pillar may have only event-listing rows (no state rules) and at least one.
 2. Add its rows to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `weight`, `events`): the generic `TableScorer` scores an event as the sum of the rows that list it.
 3. Add one `PillarId` member in `pillars.py` (the loader and `tests/simulation_quality/test_pillars_table.py` name a missing one; the hub, report, persistence and API iterate the enum).
 4. Add the pillar's default weight (1.0) to `config/simulation_quality/profiles/default.yaml`.

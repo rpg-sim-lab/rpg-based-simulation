@@ -2,10 +2,11 @@ import ast
 import importlib
 import inspect
 
-from src.simulation_quality.pillars import PillarId, load_pillar_table
+from src.simulation_quality.pillars import DEFAULT_MIN_EVENTS, PillarEntry, PillarId, validate_pillar_table
 from src.simulation_quality.scorers.base import PillarScorer
 from src.simulation_quality.scorers.table import TableScorer
-from typing import TYPE_CHECKING, Optional
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any, Optional
 
 if TYPE_CHECKING:
     from src.simulation_quality.weights import ScoringWeights
@@ -40,8 +41,16 @@ def _check_rule_keys(scorers: list, weights: "ScoringWeights") -> None:
             raise KeyError(f"{type(scorer).__name__} reads rule keys with no weight row in pillar {scorer.PILLAR_ID.value}: {missing}")
 
 
-def build_all_scorers(weights: "ScoringWeights", pillar_table: Optional[list] = None) -> list:
-    """One scorer per pillar of ``pillars.yaml`` (or of ``pillar_table``, for a test): a hand-written class, or the generic TableScorer."""
+# The order scorers have always been built in (class-name order). It fixes the order of persisted score records for an event several pillars score,
+# so it is a literal, not the order of pillars.yaml. A pillar added later is appended after these, in pillars.yaml order.
+BUILD_ORDER = ("AGENCY", "COGNITION", "COMBAT", "ECONOMY", "FACTION", "INFORMATION", "NARRATIVE", "PROGRESSION", "SOCIAL", "WORLD")
+
+
+def build_all_scorers(weights: "ScoringWeights", pillar_table: Optional[Sequence[Any]] = None) -> list:
+    """One scorer per pillar: a hand-written class, or the generic TableScorer for a pillar the table marks ``table``.
+
+    The table is the weights object's own (read from pillars.yaml in the same load as the weights); ``pillar_table`` replaces it for a test and gets the same validation.
+    With no table at all (a legacy-format weights object) every pillar is hand-written."""
     from src.simulation_quality.scorers.agency import AgencyScorer
     from src.simulation_quality.scorers.cognition import CognitionScorer
     from src.simulation_quality.scorers.combat import CombatScorer
@@ -53,20 +62,26 @@ def build_all_scorers(weights: "ScoringWeights", pillar_table: Optional[list] = 
     from src.simulation_quality.scorers.social import SocialScorer
     from src.simulation_quality.scorers.world_dynamics import WorldDynamicsScorer
 
-    hand: dict[str, PillarScorer] = {
-        "AGENCY": AgencyScorer(weights), "COGNITION": CognitionScorer(weights), "COMBAT": CombatScorer(weights),
-        "ECONOMY": EconomyScorer(weights), "FACTION": FactionScorer(weights), "INFORMATION": InformationScorer(weights),
-        "NARRATIVE": NarrativeScorer(weights), "PROGRESSION": ProgressionScorer(weights), "SOCIAL": SocialScorer(weights),
-        "WORLD": WorldDynamicsScorer(weights),
+    hand_classes: dict = {
+        "AGENCY": AgencyScorer, "COGNITION": CognitionScorer, "COMBAT": CombatScorer, "ECONOMY": EconomyScorer, "FACTION": FactionScorer,
+        "INFORMATION": InformationScorer, "NARRATIVE": NarrativeScorer, "PROGRESSION": ProgressionScorer, "SOCIAL": SocialScorer,
+        "WORLD": WorldDynamicsScorer,
     }
+    if pillar_table is not None:
+        entries = validate_pillar_table(pillar_table, "pillar_table argument")
+    elif weights.pillar_table:
+        entries = weights.pillar_table
+    else:
+        entries = tuple(PillarEntry(id=pid, name=pid, description=pid, phase_anchors=[], d01_tier="n/a", min_events=DEFAULT_MIN_EVENTS, scorer="hand") for pid in BUILD_ORDER)
+    kind = {e.id: e.scorer for e in entries}
+    order = [pid for pid in BUILD_ORDER if pid in kind] + [e.id for e in entries if e.id not in BUILD_ORDER]
     scorers: list = []
-    for entry in (pillar_table if pillar_table is not None else load_pillar_table()):  # pillars.yaml: scorer kind per pillar, in file order
-        pid = PillarId(entry["id"])
-        if entry["scorer"] == "table":
-            scorers.append(TableScorer(weights, pid))
-        elif entry["id"] in hand:
-            scorers.append(hand[entry["id"]])
+    for pid in order:
+        if kind[pid] == "table":
+            scorers.append(TableScorer(weights, PillarId(pid)))
+        elif pid in hand_classes:
+            scorers.append(hand_classes[pid](weights))
         else:
-            raise KeyError(f"pillars.yaml: pillar {entry['id']} says 'hand' but has no hand-written scorer class registered")
+            raise KeyError(f"pillars.yaml: pillar {pid} says 'hand' but has no hand-written scorer class registered")
     _check_rule_keys(scorers, weights)
     return scorers

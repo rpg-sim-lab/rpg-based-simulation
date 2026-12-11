@@ -1,10 +1,11 @@
 from __future__ import annotations
 import os
+from pathlib import Path
 from typing import Any, Optional, Union
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from src.simulation_quality.pillars import PillarId
+from src.simulation_quality.pillars import DEFAULT_MIN_EVENTS, PillarEntry, PillarId, load_pillar_table
 
 
 class DetectionParams(BaseModel):
@@ -39,6 +40,7 @@ class ScoringWeights(BaseModel):
     unscored_events: dict[str, str] = Field(default_factory=dict)
     context_events: dict[str, str] = Field(default_factory=dict)
     no_emitter_events: tuple[str, ...] = ()
+    pillar_table: tuple[PillarEntry, ...] = ()  # pillars.yaml beside a rows-format weights file; empty for a legacy-format object
     grade_thresholds: dict[str, float]
     detection: DetectionParams
     _pillar_weights: dict[str, float] = {}
@@ -105,6 +107,8 @@ class ScoringWeights(BaseModel):
         )
 
         extras = _read_row_lists(weights_path)
+        if rows:  # a rows-format file has its pillars file beside it, read in the same load (the same file the scorers and the min-events floor come from)
+            extras["pillar_table"] = load_pillar_table(Path(os.path.dirname(weights_path)) / "pillars.yaml")
         instance = cls(
             pillar_rules=pillar_rules,
             rows=rows,
@@ -160,6 +164,14 @@ class ScoringWeights(BaseModel):
 
     def pillar_weight(self, pillar_id: str) -> float:
         return self._pillar_weights.get(str(pillar_id), 1.0)
+
+    def min_events(self, pillar_id: Union[str, PillarId]) -> int:
+        """The no-data floor of a pillar: its pillars.yaml entry, or the default when no table was loaded."""
+        key = pillar_id.value if isinstance(pillar_id, PillarId) else str(pillar_id)
+        for entry in self.pillar_table:
+            if entry.id == key:
+                return entry.min_events
+        return DEFAULT_MIN_EVENTS
 
 
 def _read_rows(raw: dict[str, Any]) -> tuple[WeightRow, ...]:
