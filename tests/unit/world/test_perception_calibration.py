@@ -21,10 +21,10 @@ from src.world.perception.gate import DEFAULT_ALERTNESS, PerceptionGate, still_b
 
 REAL = Path("data/content")
 FILE = "perception/perception_settings.yaml"
-# 2026-12-07, owner yes #1045 7488689032 (S2a ask #4, (b)): the two required SEARCH keys, the approved values; no assert touched. search_look_wait_cells=3 (the look-wait bound) and its bad-value cases: owner yes #1045 7547680688.
+# 2026-12-07, owner yes #1045 7488689032 (S2a ask #4, (b)): the two required SEARCH keys, the approved values; no assert touched. place_recheck_ticks=600 (M1 item 4 S2b-i, a required key; the value is rpg-planner's unmeasured guess, the S2a fixture-key precedent: no assert touched; owner confirmation asked on #1045 via rpg-planner). search_look_wait_cells=3 (the look-wait bound) and its bad-value cases: owner yes #1045 7547680688.
 GOOD = dict(perception_threshold=0.15, distance_falloff_per_tile=0.04, distance_factor_min=0.05, night_vision_steps=2,
             size_visibility={"small": "medium_high", "medium": "high", "large": "very_high"},
-            settlement_region_types={'TOWN': True, 'SETTLEMENT': True, 'WILDERNESS': False, 'ROAD': False}, place_perception_every_ticks=5, home_food_radius_tiles=10.0, known_place_refresh_ticks=50, search_cell_tiles=8, search_mark_tiles=2.0, search_cell_forget_ticks=2400, search_cells_max=64, search_region_rings_max=1, search_ring_gap_tiles=10, search_stall_ticks=150, search_stuck_ticks=1200, search_look_wait_cells=3, known_places_per_kind=8, place_signals={'building': {'visibility': 'high', 'food_visible': None}, 'resource_node': {'visibility': 'medium', 'food_visible': None}, 'carcass': {'visibility': 'low', 'scent': 'medium', 'food_visible': True}})
+            settlement_region_types={'TOWN': True, 'SETTLEMENT': True, 'WILDERNESS': False, 'ROAD': False}, place_perception_every_ticks=5, home_food_radius_tiles=10.0, known_place_refresh_ticks=50, search_cell_tiles=8, search_mark_tiles=2.0, search_cell_forget_ticks=2400, search_cells_max=64, search_region_rings_max=1, search_ring_gap_tiles=10, search_stall_ticks=150, search_stuck_ticks=1200, search_look_wait_cells=3, place_recheck_ticks=600, known_places_per_kind=8, place_signals={'building': {'visibility': 'high', 'food_visible': None}, 'resource_node': {'visibility': 'medium', 'food_visible': None}, 'carcass': {'visibility': 'low', 'scent': 'medium', 'food_visible': True}})
 
 
 @pytest.fixture(scope="module")
@@ -205,3 +205,17 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
     assert a.fingerprint == a_again.fingerprint
     assert a.fingerprint != b.fingerprint
     assert perception_settings(b).perception_threshold == 0.16
+
+
+def test_a_recheck_window_shorter_than_twice_the_refresh_is_refused_naming_the_values():
+    """M1 item 4 S2b-i: ``place_recheck_ticks`` must be at least twice ``known_place_refresh_ticks`` (the check the settings file promised when the recheck window came into being)."""
+    with pytest.raises(PerceptionSettingsError, match="place_recheck_ticks 99 must be at least twice known_place_refresh_ticks 50"):
+        PerceptionGate(_catalog_with(place_recheck_ticks=99))
+    PerceptionGate(_catalog_with(place_recheck_ticks=100))
+    PerceptionGate(_catalog_with(place_recheck_ticks=600))
+
+
+def test_a_recheck_window_of_zero_or_a_fraction_is_refused_by_the_schema():
+    for bad in (0, -1, 2.5):
+        with pytest.raises(ValueError):
+            _catalog_with(place_recheck_ticks=bad)

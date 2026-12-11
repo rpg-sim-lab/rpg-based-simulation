@@ -64,6 +64,9 @@
   search_stall_ticks: 150
   search_stuck_ticks: 1200
   search_look_wait_cells: 3   # designer ruling 2026-12-09 (owner bundle Q-near): a look target in a farther search tier opens after this many unexpired marks in the nearer tiers, or all their cells swept; it counts marks, so it is independent of search_cell_tiles + search_mark_tiles <= DEFAULT_RADIUS
+  # place_recheck_ticks (required; M1 item 4 S2b-i, owner #1045 7580116693): a place whose last ARRIVAL found it unable to hire or buy from this body (KnownPlace.refused_tick: its purse or pay, read at the door) is not
+  #   chosen again for this many ticks. 600 is an unmeasured tuning guess (a quarter of search_cell_forget_ticks, one day); the value lives here, not in code. known_place_refresh_ticks must be at most half of it (checked at load).
+  place_recheck_ticks: 600
   place_perception_every_ticks: 5
   known_places_per_kind: 8
   place_signals:
