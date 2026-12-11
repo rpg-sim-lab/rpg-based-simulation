@@ -140,7 +140,7 @@ def test_a_body_that_leaves_the_state_closes_its_run_as_gone_and_starts_fresh_wh
 
 
 @pytest.mark.parametrize("raw, message", [
-    (None, "expected a mapping"), ({"stuck_ticks": 0, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": True, "meal_min_drop": 1.0}, "stuck_ticks"),
+    (None, "expected a mapping"), ({"stuck_ticks": 0, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": 3, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": True, "meal_min_drop": 1.0}, "stuck_ticks"),
     ({"stuck_ticks": 1.5, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": 5}, "meal_min_drop"), ({"stuck_ticks": 5, "meal_min_drop": 0}, "meal_min_drop"),
     ({"stuck_ticks": 5, "meal_min_drop": "1"}, "meal_min_drop"),
     ({"stuck_ticks": 5, "meal_min_drop": float("nan")}, "meal_min_drop"), ({"stuck_ticks": 5, "meal_min_drop": float("inf")}, "meal_min_drop"),

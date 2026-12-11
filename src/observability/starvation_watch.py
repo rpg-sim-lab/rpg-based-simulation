@@ -49,12 +49,12 @@ def is_meal(hunger_before: float, hunger_after: float, results: list, meal_min_d
 
 
 def parse_watch_settings(raw: object, source: str) -> WatchSettings:
-    """Validate a parsed file: stuck_ticks an int of at least 1 (no bool), meal_min_drop a positive number; the source is in every error."""
+    """Validate a parsed file: stuck_ticks an int of at least 4 (no bool; a quarter milestone needs room below it), meal_min_drop a positive number; the source is in every error."""
     if not isinstance(raw, dict):
         raise ValueError(f"{source}: expected a mapping with stuck_ticks and meal_min_drop")
     stuck, drop = raw.get("stuck_ticks"), raw.get("meal_min_drop")
-    if isinstance(stuck, bool) or not isinstance(stuck, int) or stuck < 1:
-        raise ValueError(f"{source}: stuck_ticks must be an integer of at least 1, got {stuck!r}")
+    if isinstance(stuck, bool) or not isinstance(stuck, int) or stuck < 4:
+        raise ValueError(f"{source}: stuck_ticks must be an integer of at least 4, got {stuck!r}")
     if isinstance(drop, bool) or not isinstance(drop, (int, float)) or not math.isfinite(drop) or drop <= 0:
         raise ValueError(f"{source}: meal_min_drop must be a finite number above 0, got {drop!r}")
     return WatchSettings(stuck_ticks=stuck, meal_min_drop=float(drop))

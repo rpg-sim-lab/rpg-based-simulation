@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 
 UNSOURCED = "unsourced"
 UNKNOWN_CAUSE = "unknown"
+UNKNOWN_RECORD_CAUSE = "UNKNOWN"  # DeathCause.UNKNOWN's value: a record with no recorded reason
 
 
 def spawn_source_of(update: Any, entity_id: Any) -> Optional[Any]:
@@ -29,9 +30,24 @@ def birth_payload(new_ent: Any, source: Optional[Any]) -> Dict[str, Any]:
     return payload
 
 
+def death_cause_name(life: Any) -> str:
+    """The ONE cause spelling and precedence for a dead body, shared by the run ledger's death tally and the ``body_died`` / ``demographic_mortality`` payloads: a real passive
+    cause (starvation, sleep deprivation) first, then the recorded ``death_reason``, then the typed record's cause unless it is UNKNOWN, else ``unknown``. The spelling is the
+    ledger's (``STARVATION``, ``COMBAT``...): the gate's deaths-by-cause rows read it."""
+    passive = getattr(getattr(life, "passive_death_cause", None), "value", None)
+    if passive:
+        return str(passive)
+    reason = getattr(life, "death_reason", None)
+    if reason:
+        return str(reason)
+    typed = getattr(getattr(getattr(life, "death_record", None), "cause", None), "value", None)
+    if typed and typed != UNKNOWN_RECORD_CAUSE:
+        return str(typed)
+    return UNKNOWN_CAUSE
+
+
 def mortality_payload(prior_ent: Any) -> Dict[str, Any]:
-    """``{kind, cause, last_attacker_id, hazard_kind}`` from the removed entity's typed death record (``cause`` is ``unknown`` when none was written)."""
+    """``{kind, cause, last_attacker_id, hazard_kind}`` of a removed entity (``cause`` is ``unknown`` when none was written)."""
     life = getattr(prior_ent, "lifecycle", None)
     record = getattr(life, "death_record", None)
-    cause = getattr(getattr(record, "cause", None), "value", None) or getattr(getattr(life, "passive_death_cause", None), "value", None) or UNKNOWN_CAUSE
-    return {"kind": getattr(prior_ent, "kind", None), "cause": cause, "last_attacker_id": getattr(record, "last_attacker_id", None), "hazard_kind": getattr(record, "hazard_kind", None)}
+    return {"kind": getattr(prior_ent, "kind", None), "cause": death_cause_name(life), "last_attacker_id": getattr(record, "last_attacker_id", None), "hazard_kind": getattr(record, "hazard_kind", None)}

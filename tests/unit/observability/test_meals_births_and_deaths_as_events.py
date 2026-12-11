@@ -110,3 +110,15 @@ def test_a_starving_run_emits_milestones_at_a_quarter_of_k_and_at_each_multiple(
         prior = current
     assert seen == [("starving_ticks_milestone", t, 1) for t in (2, 8, 16)]
     RunLedger.reset_run_state()
+
+
+def test_removing_a_body_that_already_died_in_place_adds_no_second_mortality_event(monkeypatch):
+    """body_died reported the death when it happened; a later entities_remove of the corpse-body must not score a demographic_mortality on top (live shaper and rollback path)."""
+    monkeypatch.setattr("src.observability.event_shapers.occupation_of", lambda e: "villager")
+    prior = SimpleNamespace(tick=9, entities={7: _ent(7, alive=False, death_record=DeathRecord(cause=DeathCause.STARVATION, tick=3)), 9: _ent(9)}, regions={})
+    update = SimpleNamespace(entities_remove=[7, 9], entities_add=[], entity_spawn_sources={}, entity_updates={})
+    live = [e for e in WorldDynamicsShaper().shape(prior, update, 10, ObservabilityMode.DEBUG) if e.event_type == "demographic_mortality"]
+    assert [e.entity_id for e in live] == [9]  # the dead one is skipped, the living one removed is reported
+    ctx = SimpleNamespace(tick=10, now=0.0, update=update, push_shapers_phase2_active=False)
+    rollback = [e for eid in (7, 9) for e in lifecycle_extraction.despawn_events(ctx, eid, prior.entities[eid]) if e.event_type == "demographic_mortality"]
+    assert [e.entity_id for e in rollback] == [9] and rollback[0].payload == live[0].payload

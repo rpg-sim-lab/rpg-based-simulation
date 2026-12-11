@@ -16,7 +16,6 @@ from src.observability.extraction.combat import (
 from src.observability.extraction.context import ExtractContext
 from src.observability.extraction.contracts import contract_events
 from src.observability.extraction.economy import gold_events, intent_result_events
-from src.observability.extraction.hunger import hunger_events
 from src.observability.extraction.leads import lead_events
 from src.observability.extraction.lifecycle import movement_events
 from src.observability.extraction.progression import (
@@ -48,7 +47,6 @@ def entity_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) ->
     events: list[SimulationEvent] = []
     events.extend(movement_events(ctx, eid, entity, prior_ent))
     events.extend(vitals_events(ctx, eid, entity, prior_ent))
-    events.extend(hunger_events(ctx, eid, entity, prior_ent))
     events.extend(damage_events(ctx, eid, entity, prior_ent))
     events.extend(kill_events(ctx, eid, entity, prior_ent))
     events.extend(initiated_events(ctx, eid, entity, prior_ent))

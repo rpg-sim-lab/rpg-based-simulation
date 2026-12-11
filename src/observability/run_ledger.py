@@ -29,6 +29,7 @@ from src.core.spawn_source import SpawnKind
 from src.core.state import AuthoritativeState
 from src.core.treasury import total_coin
 from src.observability.events import SimulationEvent
+from src.observability.lifecycle_payloads import death_cause_name
 from src.observability.starvation_watch import EAT_SOURCES, WatchSettings, is_meal
 
 LEDGER_LIVE_EVENT = "rpg_gate_ledger_live"
@@ -246,8 +247,7 @@ class RunLedger:
         for eid, entity in current.entities.items():
             prior_ent = prior.entities.get(eid)
             if prior_ent is not None and prior_ent.combat.alive and not entity.combat.alive:
-                life = entity.lifecycle
-                cause = getattr(life.passive_death_cause, "value", None) or life.death_reason or "unknown"
+                cause = death_cause_name(entity.lifecycle)
                 key = _key(kind_group(entity), cause)
                 cls._deaths[key] = cls._deaths.get(key, 0) + 1
 
@@ -386,7 +386,8 @@ class RunLedger:
         if episode is not None:
             marks = sum(1 for marked in entity.cognition.memory.spatial.swept_cells.values() if marked >= streak["since"])
             episode.update(ticks=length, hunger=entity.biological.hunger, transfers_accepted=streak["accepted"], transfers_rejected=streak["rejected"], remembered_swept_cells=marks)
-        if length == max(1, watch.stuck_ticks // 4) or (length >= watch.stuck_ticks and length % watch.stuck_ticks == 0):
+        quarter = -(-watch.stuck_ticks // 4)  # ceil; skipped when it equals K (K = 1: no milestone every tick)
+        if (length == quarter and quarter < watch.stuck_ticks) or (length >= watch.stuck_ticks and length % watch.stuck_ticks == 0):
             return {"ticks_at_starving_line": length, "stuck_ticks": watch.stuck_ticks, "kind_group": group, "hunger": entity.biological.hunger,
                     "food_transfers_accepted": streak["accepted"], "food_transfers_rejected": streak["rejected"]}
         return None

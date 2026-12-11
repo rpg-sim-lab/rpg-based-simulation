@@ -35,7 +35,7 @@ def despawn_events(ctx: ExtractContext, eid: int, prior_ent: Any) -> list[Simula
         if not _push_shapers_phase2_active:
             e_upd = update.entity_updates.get(eid) if update and hasattr(update, "entity_updates") else None
             has_attacker = real_combat_update(e_upd) is not None
-            if not has_attacker:
+            if not has_attacker and prior_ent.combat.alive is not False:  # a body already dead was reported by body_died
                 events.append(SimulationEvent(
                     event_type="demographic_mortality", event_category="lifecycle",
                     tick=tick, entity_id=eid, severity="INFO",

@@ -1150,8 +1150,8 @@ class WorldDynamicsShaper:
         entity_updates = getattr(update, "entity_updates", None) or {}
         for rem_eid in sorted(getattr(update, "entities_remove", None) or [], key=lambda _id: _id):
             prior_ent = prior_state.entities.get(rem_eid)
-            if prior_ent is None:
-                continue
+            if prior_ent is None or prior_ent.combat.alive is False:
+                continue  # a body already dead was reported by ``body_died`` when it died
             e_upd = entity_updates.get(rem_eid)
             if _real_combat_update(e_upd) is not None:
                 continue
