@@ -1,3 +1,7 @@
+import ast
+import importlib
+import inspect
+
 from src.simulation_quality.scorers.base import PillarScorer
 from typing import TYPE_CHECKING
 
@@ -11,10 +15,6 @@ def scorer_rule_keys(scorer_class: type) -> tuple:
     """The constant rule keys a scorer class reads as ``self.weights["key"]`` (read from its module's syntax tree), and how many reads use a non-constant key.
 
     A syntax-tree read, not a text search: used to refuse a scorer whose key has no weight row at build time, and to tell an unread row."""
-    import ast
-    import importlib
-    import inspect
-
     keys: set = set()
     dynamic = 0
     for node in ast.walk(ast.parse(inspect.getsource(importlib.import_module(scorer_class.__module__)))):

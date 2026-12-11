@@ -88,33 +88,12 @@ class ScoringWeights(BaseModel):
         with open(detection_path, "r", encoding="utf-8") as fh:
             raw_detection: dict[str, Any] = yaml.safe_load(fh)
 
-        pillar_rules: dict[str, dict[str, float]] = {}
         rows: tuple[WeightRow, ...] = ()
         if "rows" in raw_weights:
-            extra = sorted(set(raw_weights) - ROW_FILE_KEYS)
-            if extra:
-                raise ValueError(
-                    f"scoring_weights.yaml: a rows-format file may hold only {sorted(ROW_FILE_KEYS)}; found {extra} "
-                    "(legacy pillar sections and unknown keys are refused)"
-                )
-            if not raw_weights["rows"]:
-                raise ValueError("scoring_weights.yaml: 'rows' is empty or null; a rows-format file needs at least one row")
-            rows = tuple(WeightRow(**row) for row in raw_weights["rows"])
-            known_pillars = {p.value for p in PillarId}
-            for row in rows:
-                if row.pillar not in known_pillars:
-                    raise ValueError(f"scoring_weights.yaml: row pillar '{row.pillar}' is not a PillarId (rule '{row.rule}')")
-                section = pillar_rules.setdefault(row.pillar, {})
-                if row.rule in section:
-                    raise ValueError(f"scoring_weights.yaml: duplicate row for pillar '{row.pillar}' rule '{row.rule}'")
-                section[row.rule] = row.weight
-            raw_weights = {}
-        for pillar_key, rules in raw_weights.items():
-            if not isinstance(rules, dict):
-                raise ValueError(
-                    f"scoring_weights.yaml: pillar '{pillar_key}' must be a mapping of rule_key -> float"
-                )
-            pillar_rules[str(pillar_key)] = {str(k): float(v) for k, v in rules.items()}
+            rows = _read_rows(raw_weights)
+            pillar_rules = _rules_from_rows(rows)
+        else:
+            pillar_rules = _legacy_rules(raw_weights)
 
         grade_thresholds: dict[str, float] = {str(k): float(v) for k, v in raw_grades.items()}
 
@@ -181,6 +160,43 @@ class ScoringWeights(BaseModel):
 
     def pillar_weight(self, pillar_id: str) -> float:
         return self._pillar_weights.get(str(pillar_id), 1.0)
+
+
+def _read_rows(raw: dict[str, Any]) -> tuple[WeightRow, ...]:
+    """The rows of a rows-format file; refuses a mixed or unknown-key file and an empty or null ``rows``."""
+    extra = sorted(set(raw) - ROW_FILE_KEYS)
+    if extra:
+        raise ValueError(
+            f"scoring_weights.yaml: a rows-format file may hold only {sorted(ROW_FILE_KEYS)}; found {extra} "
+            "(legacy pillar sections and unknown keys are refused)"
+        )
+    if not raw["rows"]:
+        raise ValueError("scoring_weights.yaml: 'rows' is empty or null; a rows-format file needs at least one row")
+    return tuple(WeightRow(**row) for row in raw["rows"])
+
+
+def _rules_from_rows(rows: tuple[WeightRow, ...]) -> dict[str, dict[str, float]]:
+    """pillar -> rule -> weight; refuses a pillar that is not a PillarId and a duplicate (pillar, rule)."""
+    known_pillars = {p.value for p in PillarId}
+    pillar_rules: dict[str, dict[str, float]] = {}
+    for row in rows:
+        if row.pillar not in known_pillars:
+            raise ValueError(f"scoring_weights.yaml: row pillar '{row.pillar}' is not a PillarId (rule '{row.rule}')")
+        section = pillar_rules.setdefault(row.pillar, {})
+        if row.rule in section:
+            raise ValueError(f"scoring_weights.yaml: duplicate row for pillar '{row.pillar}' rule '{row.rule}'")
+        section[row.rule] = row.weight
+    return pillar_rules
+
+
+def _legacy_rules(raw: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """The legacy format: one mapping of rule -> number per pillar section."""
+    pillar_rules: dict[str, dict[str, float]] = {}
+    for pillar_key, rules in raw.items():
+        if not isinstance(rules, dict):
+            raise ValueError(f"scoring_weights.yaml: pillar '{pillar_key}' must be a mapping of rule_key -> float")
+        pillar_rules[str(pillar_key)] = {str(k): float(v) for k, v in rules.items()}
+    return pillar_rules
 
 
 def _read_row_lists(weights_path: str) -> dict[str, Any]:
