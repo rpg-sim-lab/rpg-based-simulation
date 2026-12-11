@@ -146,6 +146,9 @@ def validate_perception_settings(settings: PerceptionSettings) -> None:
         raise PerceptionSettingsError(
             f"search_cell_tiles {settings.search_cell_tiles} + search_mark_tiles {settings.search_mark_tiles} must not exceed the place-perception bound {DEFAULT_RADIUS}: "
             "a body marked within search_mark_tiles of a cell's centre could not perceive its far corner, so the mark would claim a cell it did not see")
+    if settings.place_recheck_ticks < 2 * settings.known_place_refresh_ticks:
+        raise PerceptionSettingsError(
+            f"place_recheck_ticks {settings.place_recheck_ticks} must be at least twice known_place_refresh_ticks {settings.known_place_refresh_ticks}: a re-sight refresh must not outlast half of the window a refusal is held for")
     ceiling = still_body_ceiling()
     if settings.perception_threshold <= ceiling:
         raise PerceptionSettingsError(

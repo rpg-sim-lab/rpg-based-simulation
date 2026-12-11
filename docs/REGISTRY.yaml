@@ -8080,6 +8080,23 @@
   - agent-working/stored_artifacts/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES.md
+  ticket_id: TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES
+  title: Subjects find work, shops and the town from their own known places, not the
+    true map (M1 item 4, slice S2b)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py (nearest_town_tile, about :397 and
+    :674), src/systems/strategic_systems/redirection.py:138, src/core/cognition.py
+    (the readers), src/engine/known_places.py, the SEEK_WORK step in src/ai/goals/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/plan.md
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS.md
   ticket_id: TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS
   title: The lifecycle-score run helper restores the observability mode it sets, so
