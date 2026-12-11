@@ -84,6 +84,12 @@ Read item 3 first; then widen the search and add the night trade-off, with data-
 Revert the slice PR.
 
 ## Implementation Notes
+Planner rulings on plan.md 013494a3 (rpg-planner, 2026-12-11):
+1. Order: the probe ticket (TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE) lands first, done by this seat on its own branch off main. This branch waits, then merges main (never rebase).
+2. Unmeasured defaults accepted (owner 11-26 signal first): each new yaml key is commented "planner default, not measured", and the PR says so.
+3. Uniform rings plus rule 0 (known settlements first) is enough for this slice. The deferred forest/road bias is named in the PR as a limit.
+4. Runs: no S9; host slots from rpg-planner only. The region-size and night-gate-distance reads fold into the proof kit.
+5. SimQ line: none on purpose in this slice; TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER adds gate row V9 and the SURVIVAL pillar, which will see it.
 
 ## Test Summary
 
