@@ -13,12 +13,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.core import need_lines  # the ONE source of the starving (95.0) and weakened (85.0) lines (foundation layer)
+from src.core import need_lines
 
 
 @dataclass(frozen=True, slots=True)
 class StarvationTable:
-    """The stage lines and effects, tuned in this one place."""
+    """The stage lines and effects, tuned in this one place. The two lines come from ``src.core.need_lines``, the one source (foundation layer)."""
     weakened_line: float = need_lines.WEAKENED_LINE   # hunger at which the body weakens: recovery and attack are scaled
     starving_line: float = need_lines.STARVING_LINE   # hunger at which health starts to go (the pre-existing line; the one source is `src.core.need_lines`)
     recovery_scale: float = 0.5   # stamina and readiness regeneration while weakened
