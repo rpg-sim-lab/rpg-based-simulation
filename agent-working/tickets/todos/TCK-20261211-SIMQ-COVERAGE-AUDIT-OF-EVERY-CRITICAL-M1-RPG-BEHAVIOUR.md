@@ -78,6 +78,13 @@ Fixing any gap (separate tickets), balance tuning, and re-anchoring (done in the
 ## Assumptions / Open Questions
 - Standing rule from the same decision: every PR that adds or changes RPG behaviour names its SimQ coverage, or "none, on purpose, because ...", and the fresh-eyes reviewer checks it. rpg-planner applies it now. The PR template text is agent-working's (fyi sent).
 
+- Owner decision #1093 7608142489 (SimQ multipliers): light re-balancing is allowed, aiming for a simple structure, not balanced grades. After this matrix, rpg-planner files ONE small structure ticket ahead of the gap tickets:
+  - one data row per event (pillar, category, weight), with category defaults so most events carry no number;
+  - per-pillar rate normalisation;
+  - a per-event contribution cap;
+  - a check that fails on an event with no row.
+  No per-weight fine-tuning. The audit should note, per pillar, how its events are weighted today (inspected) so that ticket has its starting point.
+
 ## Durable state, lifecycle and clocks
 None (read-only).
 
