@@ -46,6 +46,7 @@ Balance tuning of individual weights. Known places, search, work, shops, inns an
 - Every new event has a weight row and an event-ledger doc entry. The PR names its SimQ coverage.
 
 ## Related Tickets
+- TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL (child, PR A: V9 and the starving tally)
 - TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
 
 ## Related Docs
@@ -74,6 +75,7 @@ Revert the slice PR.
 
 ## Implementation Notes
 Plan rulings (rpg-planner, 2026-12-11, on plan commit 20b2990a1): (1) V9 = a living body at hunger >= 95 for more than K ticks with no meal (an accepted food transfer, or a hunger drop of at least the data-held meal threshold). NOT excused by attempts or search marks: those are reported next to each flagged body (what it tried). V3 stays its own row. K = 1500 in data/, flagged as a planner default. (2) Two hunger-stage event types (hunger_weakened_entered, hunger_starving_entered): OK. (3) Births stay in WORLD, not SURVIVAL. (4) V9 lands first; lane A's starving-body slice then shows the orcs' V9 going from >0 to 0.
+PR A rulings (rpg-planner): K stays in config/simulation_quality/ (an observer setting must not change catalog identity); V9 stays OPTIONAL until lane A's starving-body slice shows V9 going from >0 to 0 on crowded_frontier; NEXT STEP then: a small follow-up makes V9 required (kernel_positives entry and the gate re-baseline). Pins unchanged (414/277; no mechanisms.yaml entry covers the ledger). Pre-existing reds (red on base 771d0c525): test_phase9_mining::test_query_service_executes_queries, ::test_pattern_mining_engine, test_duckdb_query_service::test_duckdb_anomaly_summary_query (duckdb OOM / flake); kit v4 allows them.
 Branch log: PR1b merged (#1100); local branch simq-pillars-table deleted on rpg-planner's instruction after checking no non-shard diff against origin/main (tip ddb18c895) and carrying its monitoring shards; this work is on simq-survival-signals off origin/main 1b5df95e0.
 
 ## Test Summary

@@ -2250,6 +2250,14 @@
   audience: agent
   tags: []
 - type: doc
+  path: docs/observability/starvation_watch.md
+  title: Starvation watch (gate row V9)
+  status: active
+  layer: observability
+  authority: P1
+  audience: developer
+  tags: []
+- type: doc
   path: docs/optimization_audit_ledger.md
   title: Optimization Audit Ledger
   status: active
@@ -8051,6 +8059,18 @@
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/plan.md
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL.md
+  ticket_id: TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL
+  title: Gate row V9 flags a living body held at the starving line for more than K
+    ticks without a meal, with the run ledger's starving tally
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/observability/run_ledger.py, rpg_gate_metrics.py, starvation_watch.py, event_recorder.py
+  artifact_files: []
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE.md
