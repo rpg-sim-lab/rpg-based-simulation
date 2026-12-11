@@ -80,3 +80,6 @@ PR1b (#1100): pin ruling by rpg-planner 2026-12-11 (12-10 rules): scope_files 41
 ## Files Changed
 
 ## Completion Summary
+
+### Dead-rule list for the step 2 run-based settlement (added 12-11 from the #1102 review)
+- WORLD `natural_lifecycle` (events: demographic_mortality, weight +2.0): the event has no producer in a real run (nothing fills StateUpdate.entities_remove; bodies die in place), so the rule never scores. Settle from run evidence in step 2 (delete, or keep for a future remover), not on this text verdict.
