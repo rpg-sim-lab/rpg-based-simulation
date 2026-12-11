@@ -19,7 +19,7 @@ The closing tally (`rpg_gate_ledger_tally`) carries a `starving` section: `stuck
 
 `rpg_gate_metrics` emits `V9` from that section: `violations` = `stuck_count`, the examples carried as they are. What a flagged body tried is **reported next to it, never an excuse**: the S2b-i crowded_frontier orcs searched by day and still sat at hunger 100 for about 3100 ticks. V3 (a starvation death beside an untried way) stays its own row. A tally written without the watch settings has no `starving` section, so V9 is omitted and the harness reads it as no-data, never as zero.
 
-V9 is **not yet in the gate config's `required_validity`**: adding it (with its kernel positive in `kernel_positives.yaml`) makes the current gate baseline stale by design, so it waits for a gate re-baseline run. The kernel positive exists already: `tests/integration/observability/test_v9_counts_a_body_starving_without_a_meal_through_the_real_kernel.py`.
+V9 is **not yet in the gate config's `required_validity`**: adding it (with its kernel positive in `kernel_positives.yaml`) makes the current gate baseline stale by design, so it waits for a gate re-baseline run. The kernel positive exists already: `tests/integration/observability/test_a_body_starving_without_a_meal_is_counted_by_the_gate_through_the_real_kernel.py`.
 
 ## Settings
 
