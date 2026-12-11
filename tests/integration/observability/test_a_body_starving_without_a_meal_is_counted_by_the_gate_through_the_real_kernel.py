@@ -1,0 +1,55 @@
+"""V9 (a living body at or above the starving line for more than K ticks with no meal) fires through the real kernel (TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER).
+
+A real ``build_kernel`` run, the real events file and the real ``rpg_gate_metrics.compute``. Six living bodies have their hunger held at the starving line after every
+tick; K is lowered to 5 ticks by the test's own settings (the real value, 1500, is in config/simulation_quality/starvation_watch.yaml). The positive asserts
+``violations > 0`` on the emitted V9 row; the control holds the same bodies just below the line and the row reads 0.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from tests.integration.observability.test_gate_validity_checks_fire_through_the_real_kernel import _set_entities, run_gate_row_set
+
+pytestmark = pytest.mark.integration
+
+
+def _hold_hunger(forced: set, level: float):
+    def prepare(kernel) -> None:
+        for entity in [e for e in kernel.state.entities.values() if e.combat.alive][:6]:
+            forced.add(entity.id)
+
+    def after_tick(kernel, n: int) -> None:
+        entities = dict(kernel.state.entities)
+        for eid in forced:
+            entity = entities.get(eid)
+            if entity is not None and entity.combat.alive:
+                entities[eid] = replace(entity, biological=replace(entity.biological, hunger=level))
+        _set_entities(kernel, entities)
+
+    return prepare, after_tick
+
+
+def _short_watch(monkeypatch) -> None:
+    from src.observability.starvation_watch import WatchSettings
+
+    monkeypatch.setattr("src.observability.event_recorder.load_watch_settings", lambda: WatchSettings(stuck_ticks=5, meal_min_drop=1.0))
+
+
+def test_v9_fires_for_bodies_held_at_the_starving_line_with_no_meal(monkeypatch):
+    _short_watch(monkeypatch)
+    forced: set = set()
+    prepare, after_tick = _hold_hunger(forced, 100.0)
+    row = run_gate_row_set("gate_pos_v9", 30, prepare=prepare, after_tick=after_tick)["V9"]
+    assert row["violations"] > 0
+    assert row["examples"] and {example["entity_id"] for example in row["examples"]} <= forced
+    assert all(example["ticks"] > 5 for example in row["examples"])  # past K, with what it tried beside it
+    assert {"transfers_accepted", "transfers_rejected", "remembered_swept_cells"} <= set(row["examples"][0])
+
+
+def test_v9_is_quiet_for_the_same_bodies_held_just_below_the_line(monkeypatch):
+    _short_watch(monkeypatch)
+    forced: set = set()
+    prepare, after_tick = _hold_hunger(forced, 60.0)
+    assert run_gate_row_set("gate_ctl_v9", 30, prepare=prepare, after_tick=after_tick)["V9"]["violations"] == 0

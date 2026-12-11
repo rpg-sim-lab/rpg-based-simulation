@@ -453,3 +453,17 @@ def test_a_group_with_one_member_in_two_of_five_seeds_is_scoped_into_r2(tmp_path
     docs = [{**m.compute(_run(tmp_path, one if i < 2 else _ledger()), NONE_DECL), "world": "w"} for i in range(5)]
     t0 = {r["group"]: r["value"] for r in m.pool(docs, NONE_DECL) if r["id"] == "O2.t0_population"}
     assert t0["none"] == 1.0  # the mean would be 0.4 and R2's `when: min 1` would skip it silently
+
+
+def test_v9_counts_the_bodies_stuck_at_the_starving_line_without_a_meal_and_carries_what_they_tried(tmp_path):
+    stuck = [{"entity_id": 7, "kind": "orc", "group": "meat", "ticks": 3100, "ended": "open", "transfers_accepted": 0, "transfers_rejected": 2, "remembered_swept_cells": 41}]
+    starving = {"stuck_ticks": 1500, "meal_min_drop": 1.0, "stuck_count": 1, "stuck_examples": stuck, "starving_ticks": {"meat": 3100}, "meals": {}, "longest_streak": {"meat": 3100}}
+    row = _row(m.compute(_run(tmp_path, _ledger(starving=starving))), "V9")
+    assert row["violations"] == 1 and row["examples"] == stuck and "starving line" in row["oracle"]
+    clean = dict(starving, stuck_count=0, stuck_examples=[])
+    assert _violations(tmp_path, "V9", starving=clean) == 0
+
+
+def test_a_tally_without_the_starving_section_emits_no_v9_row_not_a_zero(tmp_path):
+    result = m.compute(_run(tmp_path, _ledger()))
+    assert not [r for r in result["metrics"] if r["id"] == "V9"]

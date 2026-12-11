@@ -1,0 +1,9 @@
+# Settings of the starvation watch (TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER): the run ledger's counter behind gate row V9.
+# V9 = a living body at or above the starving line (95, src/core/need_lines.py) for more than `stuck_ticks` consecutive ticks with no meal. A grade cannot see it.
+#
+# stuck_ticks: a PLANNER DEFAULT (rpg-planner 2026-12-11), a quarter of the 6000 ticks a full-health body takes to starve to death (src/engine/starvation.py
+#   death_ticks), so a stuck body is flagged long before it dies. Changing it changes what V9 counts, not the simulation.
+# meal_min_drop: a finite number above 0: the hunger drop that counts as a meal when no accepted food transfer backs it (floating-point noise is not a meal). A drop of any size
+#   with an accepted FOOD transfer (EAT_SOURCES in src/observability/run_ledger.py) in the same tick is also a meal.
+stuck_ticks: 1500
+meal_min_drop: 1.0
