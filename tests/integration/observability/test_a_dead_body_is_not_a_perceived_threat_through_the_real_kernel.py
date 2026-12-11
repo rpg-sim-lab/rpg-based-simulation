@@ -21,6 +21,15 @@ PINNED = {11: (45.0, 41.0), 3: (46.0, 40.0), 2: (44.0, 40.0)}
 KEPT = {27, *PINNED}
 
 
+# 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the finders read the subject's KNOWN places, so the subject here knows the building(s) it was staged beside or walking to, built with S1's own record constructor (the S2a known-inn device). Nothing else about the scene or any assertion changes.
+def _knowing(entity, state):
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    inns = [b for b in state.buildings.values() if b.kind == "inn"]
+    inn = min(inns, key=lambda b: abs(b.position[0] - 23.0) + abs(b.position[1] - 39.0))   # the inn at (23, 39) of the docstring
+    return with_known_places(entity, [_building_place(inn, int(state.tick), perception_settings())], 8)
+
+
 def _run_raider(run_id, *, alive, hunger, ticks):
     """Panic ticks and the lowest hunger of raider 27 over `ticks` ticks, with the three townsfolk pinned alive or dead on its walk."""
     from tools.test_architecture.rpg_gate_run import build_kernel
@@ -33,6 +42,7 @@ def _run_raider(run_id, *, alive, hunger, ticks):
         raider = entities[27]
         entities[27] = replace(raider, navigation=replace(raider.navigation, position=(54.0, 40.0)), combat=replace(raider.combat, hp=2, max_hp=70),
                                biological=replace(raider.biological, hunger=hunger, sleep_debt=0.0), inventory=replace(raider.inventory, gold=10))
+        entities[27] = _knowing(entities[27], state)
         object.__setattr__(state, "entities", entities)
         for _ in range(ticks):
             held = dict(kernel.state.entities)

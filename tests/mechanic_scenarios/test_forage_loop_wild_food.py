@@ -82,6 +82,18 @@ def _stage(state: AuthoritativeState, *, wild_food: bool) -> Tuple[Authoritative
     buildings = {i: replace(b, maintenance_shifts_needed=0, hires_for_pay=False) for i, b in state.buildings.items() if b.kind != "inn"}
     tiles = {t: kind for t, kind in state.building_tiles.items() if kind != "inn"}
     staged = replace(state, world_time=DAWN_WORLD_TIME, entities={worker.id: worker}, resource_nodes=nodes, buildings=buildings, building_tiles=tiles)
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the worker's STARTING knowledge of the town's buildings was written at compile time, before this staging removed the inns and every paid shift;
+    # a subject acts on what it knows, so that stale record ("the building at 20002 offers a shift") sent it 49 tiles to town. The staging's premise is "no building offers work", so the worker's start knowledge is made to agree
+    # with the staged world: each building record it holds is rebuilt from the staged building (or dropped when the staging removed it). Nothing else about the scene or any assert changes.
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, forget, remember_all
+    spatial = worker.cognition.memory.spatial
+    stale = [pid for pid in spatial.known_places if pid.startswith("building:") and int(pid.split(":", 1)[1]) not in buildings]
+    spatial = forget(spatial, stale)
+    fresh = [_building_place(buildings[int(pid.split(":", 1)[1])], spatial.known_places[pid].last_seen_tick, perception_settings()) for pid in spatial.known_places if pid.startswith("building:")]
+    spatial = remember_all(spatial, fresh, perception_settings().known_places_per_kind)
+    worker = replace(worker, cognition=replace(worker.cognition, memory=replace(worker.cognition.memory, spatial=spatial)))
+    staged = replace(staged, entities={worker.id: worker})
     here = (int(WORKER_START[0]), int(WORKER_START[1]))
     assert not any((int(n.position[0]), int(n.position[1])) == here for n in nodes.values()), "nothing else may be staged on the worker's start tile"
     assert not any((int(b.position[0]), int(b.position[1])) == here for b in buildings.values()) and here not in tiles, "no building may stand on the worker's start tile"

@@ -11,11 +11,11 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals.base import NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import first_open_step, opening_steps
+from src.ai.goals.opening_steps import SEEK_WORK_CLOSED, first_open_step, opening_steps
 from src.ai.goals.scorers import EatScorer
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState, ResourceNodeState
-from src.core.strategic import ProjectState, ProjectStatus
+from src.core.strategic import GoalKind, ObjectiveState, ProjectState, ProjectStatus
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
 CENTRE = (20.0, 20.0)  # the subject stands at (0, 0), away from the centre
@@ -45,6 +45,12 @@ def _state(ent, nodes=(), town_center=CENTRE):
 def _knowing_inn(entity, state):
     from src.engine.known_places import arrival_places, perceive_places, with_known_places
     return with_known_places(entity, list(perceive_places(state, entity).places) + list(arrival_places(state, entity).places), 8)
+
+
+def _day_with_region(ent):
+    """The scene by day with the wilderness region the SEARCH step sweeps (the default scene has none: 'no region to search in')."""
+    from src.core.state import RegionState
+    return replace(_state(ent), world_time=1000, regions={"r": RegionState(id="r", name="r", bounds=(0, 0, 100, 100), kind="WILDERNESS")})
 
 
 def _created(ent, state):
@@ -84,8 +90,11 @@ def test_seek_work_is_the_last_step_and_open_for_a_coin_keeper_with_every_earlie
     ent = _subject()
     steps = opening_steps(ent, _state(ent))
     assert [s.kind for s in steps] == [OpeningStepKind.FORAGE, OpeningStepKind.SCAVENGE, OpeningStepKind.HUNT, OpeningStepKind.EARN_THEN_BUY, OpeningStepKind.ASK, OpeningStepKind.SEEK_WORK, OpeningStepKind.SEARCH]  # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): SEARCH is appended LAST and is closed here (an earlier step is open)
-    step = first_open_step(ent, _state(ent))
-    assert step.kind is OpeningStepKind.SEEK_WORK and step.available and step.target_id == "town_center" and step.target_pos == CENTRE
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
+    seek = next(s for s in steps if s.kind is OpeningStepKind.SEEK_WORK)
+    assert not seek.available and seek.reason == SEEK_WORK_CLOSED and seek.target_pos is None
+    open_step = first_open_step(ent, _state(ent))
+    assert open_step is None or open_step.kind is not OpeningStepKind.SEEK_WORK
 
 
 def test_an_earlier_open_step_wins_over_seek_work():
@@ -94,32 +103,36 @@ def test_an_earlier_open_step_wins_over_seek_work():
     ent = _knowing(ent, state)
     steps = {s.kind: s for s in opening_steps(ent, state)}
     assert first_open_step(ent, state).kind is OpeningStepKind.FORAGE
-    assert not steps[OpeningStepKind.SEEK_WORK].available and "earlier step" in steps[OpeningStepKind.SEEK_WORK].reason
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
+    assert not steps[OpeningStepKind.SEEK_WORK].available and steps[OpeningStepKind.SEEK_WORK].reason == SEEK_WORK_CLOSED
 
 
 def test_a_kind_that_does_not_keep_coin_has_no_seek_work():
     wolf = _subject("wolf")
     steps = {s.kind: s for s in opening_steps(wolf, _state(wolf))}
-    assert not steps[OpeningStepKind.SEEK_WORK].available and "does not keep coin" in steps[OpeningStepKind.SEEK_WORK].reason
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
+    assert not steps[OpeningStepKind.SEEK_WORK].available and steps[OpeningStepKind.SEEK_WORK].reason == SEEK_WORK_CLOSED
     assert first_open_step(wolf, _state(wolf)) is None or first_open_step(wolf, _state(wolf)).kind is not OpeningStepKind.SEEK_WORK
 
 
 def test_a_subject_already_at_the_town_centre_has_no_seek_work_so_earn_then_buy_is_what_can_open():
     ent = _subject()
     steps = {s.kind: s for s in opening_steps(ent, _state(ent, town_center=(0.0, 0.0)))}
-    assert not steps[OpeningStepKind.SEEK_WORK].available and "already at the town centre" in steps[OpeningStepKind.SEEK_WORK].reason
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
+    assert not steps[OpeningStepKind.SEEK_WORK].available and steps[OpeningStepKind.SEEK_WORK].reason == SEEK_WORK_CLOSED
 
 
 # ---- the hunger goal and the cap (the probe's cases) ----------------------------------------------------------------------------------------------
 
-def test_B_a_broke_coin_keeper_past_the_onset_at_a_full_cap_gets_exactly_one_hunger_project_toward_the_town_centre():
+def test_B_a_broke_coin_keeper_past_the_onset_at_a_full_cap_gets_exactly_one_hunger_project_that_searches():
     ent = _subject(hunger=80.0, projects=_full_cap())
-    state = _state(ent)
+    state = _day_with_region(ent)   # day: the cell sweep is open (the default clock 0 is night, TOO_DARK), and a region to search in
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
     score = EatScorer().score(ent, state)
-    assert score.opening_step is OpeningStepKind.SEEK_WORK and score.need_access is NeedAccess.NO_WAY_WITHIN_REACH and score.target_pos == CENTRE
+    assert score.opening_step is OpeningStepKind.SEARCH and score.need_access is NeedAccess.NO_KNOWN_WAY and score.target_pos != CENTRE
     created = _created(ent, state)
-    assert _kinds(created) == [("hunger", ProjectStatus.ACTIVE)]
-    assert created[0].objectives[0].target == "town_center"
+    assert _kinds(created) == [("hunger", ProjectStatus.ACTIVE)]   # exactly one hunger project at a full cap, exempted through the NEED (no cap change)
+    assert created[0].objectives[0].target == "search"
 
 
 def test_A_below_the_onset_at_a_full_cap_it_is_an_ordinary_candidate_and_the_cap_refuses_it():
@@ -127,11 +140,12 @@ def test_A_below_the_onset_at_a_full_cap_it_is_an_ordinary_candidate_and_the_cap
     assert _created(ent, _state(ent)) == []
 
 
-def test_C1_with_room_it_is_a_hunger_seek_work_project_not_a_generic_town_return():
+def test_C1_with_room_it_is_a_hunger_search_project_not_a_generic_town_return():
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
     ent = _subject(hunger=80.0)
-    created = _created(ent, _state(ent))
+    created = _created(ent, _day_with_region(ent))   # day: the cell sweep is open, and a region to search in
     assert _kinds(created) == [("hunger", ProjectStatus.ACTIVE)]
-    assert created[0].objectives[0].target == "town_center"
+    assert created[0].objectives[0].target == "search"
 
 
 def test_C2_a_subject_that_can_pay_still_gets_a_hunger_project_toward_the_inn():
@@ -184,7 +198,7 @@ def test_a_leashed_coin_keeper_whose_leash_excludes_the_centre_has_no_seek_work(
     ent = _subject(hunger=80.0)
     ent = replace(ent, navigation=replace(ent.navigation, home_position=(0.0, 0.0), leash_radius=5.0))
     steps = {s.kind: s for s in opening_steps(ent, _state(ent))}
-    assert not steps[OpeningStepKind.SEEK_WORK].available and "outside its range" in steps[OpeningStepKind.SEEK_WORK].reason
+    assert not steps[OpeningStepKind.SEEK_WORK].available and steps[OpeningStepKind.SEEK_WORK].reason == SEEK_WORK_CLOSED   # S2b-i (owner Q1(a) #1045 7580116693, rpg-planner 2026-12-10): closed for good; the range now bounds SEARCH
     # 2026-12-08, owner yes #1045 7502872778 (S2a batch 5): a leashed coin keeper whose range excludes the centre and who knows no food now SEARCHES inside its range (no seek-work project, no hold): a hunger project on the search leg.
     # 2026-12-09, owner yes #1045 7547680688 (S2a T1): the scene's default world_time 0 is night, which closes the cell sweep (TOO_DARK); this day scene sets world_time 1000 so the batch-5 assert below holds. The night twin follows.
     day = replace(_state(ent), world_time=1000)
@@ -200,7 +214,7 @@ def test_a_leashed_coin_keeper_whose_leash_excludes_the_centre_has_no_seek_work_
     ent = _subject(hunger=80.0)
     ent = replace(ent, navigation=replace(ent.navigation, home_position=(0.0, 0.0), leash_radius=5.0))
     steps = {s.kind: s for s in opening_steps(ent, _state(ent))}
-    assert not steps[OpeningStepKind.SEEK_WORK].available and "outside its range" in steps[OpeningStepKind.SEEK_WORK].reason
+    assert not steps[OpeningStepKind.SEEK_WORK].available and steps[OpeningStepKind.SEEK_WORK].reason == SEEK_WORK_CLOSED   # S2b-i (owner Q1(a) #1045 7580116693, rpg-planner 2026-12-10): closed for good
     _assert_no_hunger_project_and_only_town_return_fallback(_created(ent, _state(ent)))
 
 
@@ -209,7 +223,11 @@ def _arrival(ent_far, state):
     from src.engine.tactical import TacticalDecisionSystem
     from src.engine.tactical_objective import pursue_objective
 
-    project = _created(ent_far, state)[0]
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the strategic pass no longer MAKES a seek-work project, but the arrival end of one (the kind and ``SEEK_WORK_TARGET_ID`` stay in the tactical objective code, a candidate
+    # for the cognition dead-path pass) is still code; these tests hold that path with the project built by hand, exactly as the pass used to build it. The asserts are unchanged.
+    from src.core.strategic import ObjectiveKind, ObjectiveStatus, SEEK_WORK_TARGET_ID
+    objective = ObjectiveState(id="hunger_seek_work", kind=ObjectiveKind.REACH_LOCATION, target=SEEK_WORK_TARGET_ID, target_position=CENTRE, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj_hunger_seek_work", kind=GoalKind.HUNGER, status=ProjectStatus.ACTIVE, score=80.0, objectives=[objective], active_objective_id=objective.id)
     here = _at(ent_far, CENTRE)
     here = replace(here, strategic=replace(here.strategic, projects={**here.strategic.projects, project.id: project}, current_project_id=project.id,
                                            current_objective_id=project.active_objective_id))
@@ -235,6 +253,10 @@ def test_B2_the_tick_after_arrival_with_a_hiring_building_in_reach_is_an_earn_th
     ended = upd.strategic.projects_add_or_update[0]
     again = replace(here, strategic=replace(here.strategic, projects={ended.id: ended}, current_project_id=None, current_objective_id=None))
     state3 = replace(state2, entities={1: again}, buildings={**state2.buildings, 8: hiring})
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    again = with_known_places(again, [_building_place(hiring, int(state3.tick), perception_settings())], 8)   # S2b-i: it knows the building it could reach (the S2a known-inn device)
+    state3 = replace(state3, entities={1: again})
     step = first_open_step(again, state3)
     assert step.kind is OpeningStepKind.EARN_THEN_BUY and step.target_id == "8"
     assert _kinds(_created(again, state3)) == [("hunger", ProjectStatus.ACTIVE)]
