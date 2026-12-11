@@ -105,10 +105,10 @@ def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
 
 
 def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
-    """A carcass shows whether food shows: the kind's own declaration AND at least one item with quantity left on the body (any food counts; the diet is the reader's filter). It is open to any body.
-    Whether food shows, never how much."""
+    """A carcass shows whether food shows: the kind's own declaration AND at least one FOOD item with quantity left on the body (the same ``food_class`` test ``node_sign`` and the diet readers use; a gear-only carcass
+    shows no food; the diet is still the reader's filter). It is open to any body. Whether food shows, never how much."""
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
-    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 for stack in corpse.items))
+    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 and food_class(stack.item_id) is not None for stack in corpse.items))
 
 
 def _signals(settings: PerceptionSettings, place_class: str, food: bool = False) -> Dict[str, str]:
