@@ -200,6 +200,11 @@ rows:
 # (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR). "Emitted" = a literal event_type, a typed event class default,
 # or a name the QualityHub translation tables produce (quality_hub.py: _TRANSLATE_SIMPLE, the _translate_* functions, _LAW_ID_TO_EVENT_TYPE).
 unscored_events:
+  body_died: a body went from alive to dead (kind group, typed cause, last attacker, hazard kind), once per death, from every body in the state; the SURVIVAL pillar scores it by cause in the next PR. demographic_mortality (scored, WORLD natural_lifecycle) stays the event of an entities_remove removal
+  meal_eaten: a meal (hunger, kind group, sources); the SURVIVAL pillar rows land in the next PR of TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER
+  hunger_weakened_entered: hunger rose through the weakened line (85); scored by the SURVIVAL pillar in the next PR
+  hunger_starving_entered: hunger rose through the starving line (95); scored by the SURVIVAL pillar in the next PR
+  starving_ticks_milestone: a body's run at the starving line reached a quarter of stuck_ticks and each whole multiple (emitted by the run ledger); scored by the SURVIVAL pillar in the next PR
   attribute_changed: vitals record, no pillar reads it
   belief_contradiction: lead record; its resolution (lead_contradiction_resolved) is scored
   biological_state_changed: need pressure (hunger, sleep debt, rest); the SURVIVAL pillar ticket scores it

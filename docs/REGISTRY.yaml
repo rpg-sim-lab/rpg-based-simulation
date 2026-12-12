@@ -8061,6 +8061,20 @@
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES.md
+  ticket_id: TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES
+  title: Births carry their source and parents, deaths their typed cause, and meals
+    and hunger stages are events (not yet scored)
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/observability/{lifecycle_payloads,run_ledger,event_shapers,starvation_watch,event_recorder}.py,
+    src/observability/extraction/{hunger,lifecycle,entity}.py, src/core/need_lines.py,
+    src/engine/starvation.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL.md
   ticket_id: TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL
   title: Gate row V9 flags a living body held at the starving line for more than K
