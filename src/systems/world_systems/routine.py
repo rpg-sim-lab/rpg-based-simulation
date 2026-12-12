@@ -6,7 +6,6 @@ from typing import List, Optional
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
 from src.core.enums import ReasonCode
-from src.core.calendar import is_night
 
 class RoutineService:
     """
@@ -33,11 +32,7 @@ class RoutineService:
             ))
 
         # 2. Sleep
-        night = is_night(world_time)
-        sleep_urgency = bio.sleep_debt / 100.0
-        if night:
-            sleep_urgency += 0.3 
-        
+        sleep_urgency = bio.sleep_debt / 100.0  # no hour term: what time of day does to a goal is the score factor (src.core.activity)
         if sleep_urgency > 0.4:
             concerns.append(ConcernState(
                 id="concern_sleep",

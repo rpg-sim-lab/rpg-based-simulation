@@ -8,7 +8,6 @@ from src.ai.goals.present_threat import acting_threat_to, present_threat_to
 from src.ai.goals.ways import inn_in_reach
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
-from src.core.calendar import is_night
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
@@ -106,11 +105,7 @@ class SleepScorer(GoalScorer):
             return GoalScore(kind=GoalKind.FATIGUE, utility=bio.sleep_debt)
 
         utility = bio.sleep_debt
-        
-        # Night bias
-        if is_night(state.world_time):
-            utility += 30.0
-            
+
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
         # A bed is a way only within reach and inside the subject's range; otherwise it rests where it stands (no target), which is always open.

@@ -43,25 +43,17 @@ def test_hunger_concern_generation():
     assert any(c.id == "concern_hunger" for c in concerns)
     assert concerns[0].urgency == pytest.approx(0.6)
 
-def test_sleep_bias_at_night():
-    """Verify that sleep urgency is higher at night."""
+def test_the_sleep_concern_does_not_depend_on_the_hour():
+    """The concern follows the debt alone (debt / 100 above 0.4); time of day acts on goal scores, not here."""
     from src.core.builder import V2EntityBuilder
-    ent = (V2EntityBuilder(1)
-        .kind("human")
-        .location(0.0, 0.0)
-        .biological(sleep_debt=30.0)
-        .build())
-    
-    # Daytime (12:00)
-    concerns_day = RoutineService.evaluate_biological_needs(ent, 1200)
-    # sleep_urgency = 0.3 (below 0.4 threshold)
-    assert not any(c.id == "concern_sleep" for c in concerns_day)
-    
-    # Nighttime (20:00)
-    concerns_night = RoutineService.evaluate_biological_needs(ent, 2000)
-    # sleep_urgency = 0.3 + 0.3 = 0.6
-    assert any(c.id == "concern_sleep" for c in concerns_night)
-    assert concerns_night[0].urgency == pytest.approx(0.6)
+
+    def concerns_at(debt, world_time):
+        ent = V2EntityBuilder(1).kind("human").location(0.0, 0.0).biological(sleep_debt=debt).build()
+        return [c for c in RoutineService.evaluate_biological_needs(ent, world_time) if c.id == "concern_sleep"]
+
+    for world_time in (1200, 2000):
+        assert concerns_at(30.0, world_time) == []
+        assert concerns_at(50.0, world_time)[0].urgency == pytest.approx(0.5)
 
 def test_routine_utility_boost():
     """A need gets no routine boost at any hour (no GoalKind is called "sleep" or "eating"); a young body keeps its exploration boost."""
