@@ -61,6 +61,9 @@ idle mechanism, automatic merge, or new approval records.
 
 ## Owner design questions
 
+**Decided 2026-12-12: yes to both** (#1093 7647643520). Implemented by
+`TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH`.
+
 1. **Add `## Route` and `## Estimate` to the ticket format in `CLAUDE.md`?** Recommended: yes. Without it the later
    blocking-or-report question has no accuracy data. Text, under `## Priority` in "Required sections":
    `## Route (R0 | R1 | R2 | R3)` and `## Estimate (files <n>; src <band>; layers <n>)`, plus: "Both are required on
