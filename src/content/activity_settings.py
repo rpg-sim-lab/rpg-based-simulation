@@ -8,6 +8,7 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
+from src.content.schema import ActivitySettingsDefinition, SleepNumbers
 from src.core.strategic import GoalKind
 
 ACTIVITY_SETTINGS_FILE = "data/content/strategy/activity_settings.yaml"
@@ -25,15 +26,15 @@ class ActivitySettings:
     goals: Mapping[str, Tuple[float, float]]  # goal kind value -> (value at the active peak, value in deepest rest)
 
 
-def _record(catalog: Optional[Any]) -> Any:
+def _record(catalog: Optional[Any]) -> ActivitySettingsDefinition:
     cat = warmed_catalog() if catalog is None else catalog
-    record = getattr(cat, "activity_settings", {}).get(ACTIVITY_SETTINGS_ID)
+    record: Optional[ActivitySettingsDefinition] = getattr(cat, "activity_settings", {}).get(ACTIVITY_SETTINGS_ID)
     if record is None:
         raise ActivitySettingsError(f"{ACTIVITY_SETTINGS_FILE}: no record with id {ACTIVITY_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
     return record
 
 
-def sleep_numbers(catalog: Optional[Any] = None) -> Any:
+def sleep_numbers(catalog: Optional[Any] = None) -> SleepNumbers:
     """``rested_debt``, ``pull_onset`` and ``pull_full`` of a sleep. Returned as the record holds them: this is read for every body every tick."""
     return _record(catalog).sleep
 

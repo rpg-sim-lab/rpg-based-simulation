@@ -19,7 +19,7 @@ class InterruptionSettingsError(ValueError):
 def interruption_settings(catalog: Optional[Any] = None) -> InterruptionSettingsDefinition:
     """The record from ``catalog`` (default: the warmed catalog). Returned as it is: this is read once per sleeper per tick."""
     cat = warmed_catalog() if catalog is None else catalog
-    record = getattr(cat, "interruption_settings", {}).get(INTERRUPTION_SETTINGS_ID)
+    record: Optional[InterruptionSettingsDefinition] = getattr(cat, "interruption_settings", {}).get(INTERRUPTION_SETTINGS_ID)
     if record is None:
         raise InterruptionSettingsError(f"{INTERRUPTION_SETTINGS_FILE}: no record with id {INTERRUPTION_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
     return record
