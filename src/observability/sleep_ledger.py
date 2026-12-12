@@ -1,15 +1,22 @@
 """Sleep, collapse, lodging and rest refusals of one run: typed events per transition and per-species counts read from the state.
 
-TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING, slice 1. Read-only: nothing here reaches the state. The counts are taken from the state, not from the events, so an
-observability mode that sheds INFO events cannot lose them; the closing tally is a WARNING event, which no mode samples.
+TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING, slice 1. Read-only: nothing here reaches the state. The counts are taken from the state, not from the events, so a shed INFO
+event does not change them. The closing tally is a WARNING event written whenever the recorder has this run's live header, zeros included; SURVIVAL mode and a full queue can
+still drop it, so an ABSENT tally means unknown, never "nothing happened".
 
 - asleep is the engine's ``sleep_debt.is_asleep``, read through the Kernel facade (a sleep, a rest in place or a rest at a bed), reported by action and place;
-- ``ended_by``, first match: died, hit (the typed hit record on the tick just resolved; a hit does not wake a sleeper before the day/night change, so it reads 0 until
-  then), rested (debt below the wake line), hunger (hunger pressing, the one thing that wakes a sleeper today), other;
+- ``ended_by``, first match: died; hit (the PRIOR body's ``last_hit_tick`` is ``prior.tick - 1``: the day/night change wakes a body on the tick after the hit, and until it lands
+  a body hit the tick before it wakes for another reason may also read ``hit``); rested (debt below the wake line); hunger (the PRIOR body's hunger was pressing: the wake is
+  decided on it, and the meal of the same tick takes it down); other;
 - a death while asleep is a body that died and was asleep on the prior tick;
-- the main sleep of a body's day is its longest sleep that started that day;
-- a rest refusal is counted from the typed ``NO_BED_FREE`` on the body's update. A claim refused at settlement (the bed went to another claimant the same tick) carries no
-  typed reason, so it is not counted (``lodging._refused``).
+- the main sleep of a body's day is its longest sleep that started that day.
+
+Limits:
+- a sleep broken by a meal counts as two, so "longest" is the longest piece;
+- a body first seen asleep has no start event and is left out of the longest sleep and the start hour;
+- ``rest_refused_at_start`` counts only a REST refused at its first execution (``NO_BED_FREE``, which also covers "cannot pay"). A body that arrives at a full or unaffordable inn
+  ends its project ``WAY_CLOSED`` with no code, and a claim refused at settlement (``lodging._refused``: the bed went to another claimant the same tick) carries none either:
+  neither is counted, so this is not the number of times no bed was free.
 
 Keys are the species, not the diet group of ``kind_group``: one group holds kinds that are active by night and kinds active by day.
 """
@@ -92,7 +99,7 @@ class SleepLedger:
         was, now = is_asleep(before), alive and is_asleep(entity)
         nav = getattr(upd, "navigation", None)
         if nav is not None and nav.failure_reason == ReasonCode.NO_BED_FREE.value:
-            cls._bump(f"rest_refused|{species}|{ReasonCode.NO_BED_FREE.value}")
+            cls._bump(f"rest_refused_at_start|{species}|{ReasonCode.NO_BED_FREE.value}")
             events.append(cls._event("rest_refused", current.tick, eid, {"reason": ReasonCode.NO_BED_FREE.value}))
         events.extend(cls._lodging(eid, species, before, entity, current))
         if not alive:
@@ -110,20 +117,20 @@ class SleepLedger:
             cls._bump(f"collapses|{species}")
             events.append(cls._event("body_collapsed", current.tick, eid, {"debt": entity.biological.sleep_debt}))
         if was and not now:
-            events.append(cls._ended(species, entity, prior, current, rules))
+            events.append(cls._ended(species, before, entity, current, rules))
         return events
 
     @classmethod
-    def _ended(cls, species: str, entity: Any, prior: AuthoritativeState, current: AuthoritativeState, rules: Any) -> SimulationEvent:
+    def _ended(cls, species: str, before: Any, entity: Any, current: AuthoritativeState, rules: Any) -> SimulationEvent:
         _, is_rested_enough, hunger_is_pressing, _ = rules
         eid = entity.id
         if not entity.combat.alive:
             ended_by = "died"
-        elif entity.combat.last_hit_tick == prior.tick:
+        elif before.combat.last_hit_tick == current.tick - 2:   # the prior body's hit, one tick before the decision tick (current.tick - 1)
             ended_by = "hit"
         elif is_rested_enough(entity.biological.sleep_debt):
             ended_by = "rested"
-        elif hunger_is_pressing(entity.biological.hunger):
+        elif hunger_is_pressing(before.biological.hunger):
             ended_by = "hunger"
         else:
             ended_by = "other"
@@ -159,9 +166,8 @@ class SleepLedger:
 
     @classmethod
     def closing_event(cls, event_counts: Dict[str, int]) -> Optional[SimulationEvent]:
-        """The tally, for a recorder that recorded this run's live header and a run in which something was counted: an absent tally under a live header means nothing slept, lodged or died."""
-        counted = cls._last_tick is not None and bool(cls._counts or cls._sleep_ticks)
-        return cls.tally_event() if counted and event_counts.get(LEDGER_LIVE_EVENT, 0) > 0 else None
+        """The tally, for a recorder that recorded this run's live header, zeros included."""
+        return cls.tally_event() if cls._last_tick is not None and event_counts.get(LEDGER_LIVE_EVENT, 0) > 0 else None
 
     @classmethod
     def tally_event(cls) -> SimulationEvent:

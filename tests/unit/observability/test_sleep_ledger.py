@@ -43,8 +43,8 @@ def _body(debt=70.0, action=None, collapse=False, hunger=0.0, alive=True, lodged
     return e
 
 
-def _state(entity, tick=10):
-    return AuthoritativeState(tick=tick, seed=1, entities={WHO: entity})
+def _state(entity, tick=10, world_time=0):
+    return AuthoritativeState(tick=tick, seed=1, world_time=world_time, entities={WHO: entity})
 
 
 def _step(before, after, tick=10, update=None):
@@ -79,15 +79,16 @@ def test_a_sleep_driven_by_the_apply_path_starts_once_and_ends_rested_with_its_l
     assert tally["longest_sleep_per_body_day"] == {_species(): awake.tick}
 
 
-@pytest.mark.parametrize("after, ended_by", [
-    (dict(hit_tick=10, hunger=99.0, debt=10.0), "hit"),
-    (dict(debt=10.0, hunger=99.0), "rested"),
-    (dict(debt=90.0, hunger=99.0), "hunger"),
-    (dict(debt=90.0), "other"),
-    (dict(debt=90.0, hit_tick=3), "other"),   # an older hit is not what ended it
+@pytest.mark.parametrize("prior, after, ended_by", [   # the stimulus is on the prior body, the effect (waking, a meal) is in the same tick
+    (dict(hit_tick=9, hunger=99.0), dict(debt=90.0), "hit"),                    # decision tick 10, hit at 9: the tick after the hit
+    (dict(hit_tick=9), dict(debt=10.0), "hit"),
+    (dict(), dict(debt=10.0), "rested"),
+    (dict(hunger=99.0), dict(debt=90.0, hunger=40.0), "hunger"),              # the meal of the waking tick has taken the hunger down
+    (dict(), dict(debt=90.0, hunger=99.0), "other"),                          # hunger that was not there when the wake was decided
+    (dict(hit_tick=3), dict(debt=90.0), "other"),                             # an older hit is not what ended it
 ])
-def test_what_ended_a_sleep_is_the_first_cause_that_holds(after, ended_by):
-    events = _step(_body(action="SLEEP"), _body(**after), tick=10)
+def test_what_ended_a_sleep_is_the_first_cause_that_holds(prior, after, ended_by):
+    events = _step(_body(action="SLEEP", **prior), _body(**after), tick=10)
     assert events[0].payload["ticks"] is None   # asleep when first seen: unknown length, never a zero-length sleep
     assert _counts()[f"wakes|{_species()}|{ended_by}"] == 1
 
@@ -110,18 +111,18 @@ def test_lodging_and_a_refused_rest_are_each_one_event_and_one_count():
     assert [e.event_type for e in _step(_body(lodged_in=4), _body())] == ["left_lodging"]
     counts = _counts()
     assert counts[f"lodged|{_species()}"] == counts[f"left_lodging|{_species()}"] == 1
-    assert counts[f"rest_refused|{_species()}|{ReasonCode.NO_BED_FREE.value}"] == 1
+    assert counts[f"rest_refused_at_start|{_species()}|{ReasonCode.NO_BED_FREE.value}"] == 1
 
 
 def test_the_main_sleep_of_a_day_is_its_longest_and_the_tally_reports_the_hour_it_started():
     awake, asleep = _body(debt=10.0), _body(action="SLEEP")
-    for start, end in ((100, 130), (600, 900)):
-        SleepLedger.observe(_state(awake, start - 1), _state(asleep, start), SimpleNamespace(entity_updates={}))
-        SleepLedger.observe(_state(asleep, end - 1), _state(awake, end), SimpleNamespace(entity_updates={}))
+    day = TICKS_PER_DAY
+    for start, end, world_time in ((100, 400, day - 100), (500, 530, 600), (3000, 3050, day + day // 2)):   # across midnight from 23h; a short one; noon the next day
+        SleepLedger.observe(_state(awake, start - 1, world_time - 1), _state(asleep, start, world_time), SimpleNamespace(entity_updates={}))
+        SleepLedger.observe(_state(asleep, end - 1, world_time + end - start - 1), _state(awake, end, world_time + end - start), SimpleNamespace(entity_updates={}))
     tally = SleepLedger.tally_event().payload
     assert tally["longest_sleep_per_body_day"] == {_species(): 300}
-    world_time = _state(asleep, 600).world_time
-    assert tally["main_sleep_start_hour"] == {f"{_species()}|{(world_time % TICKS_PER_DAY) * 24 // TICKS_PER_DAY}": 1}
+    assert tally["main_sleep_start_hour"] == {f"{_species()}|23": 1, f"{_species()}|12": 1}
 
 
 def test_the_observer_leaves_the_state_as_it_was_and_reset_forgets_the_run():
@@ -137,7 +138,7 @@ def test_the_observer_leaves_the_state_as_it_was_and_reset_forgets_the_run():
     assert SleepLedger.closing_event(header) is None
     SleepLedger.configure(True)
     SleepLedger.observe(before, before, SimpleNamespace(entity_updates={}))
-    assert SleepLedger.closing_event(header) is None  # nothing counted, nothing written
+    assert SleepLedger.closing_event(header).payload["counts"] == {}  # a run in which nothing happened says so, with zeros
     SleepLedger.reset_run_state()
     SleepLedger.configure(False)
     assert SleepLedger.observe(before, after, SimpleNamespace(entity_updates={})) == []
@@ -207,3 +208,27 @@ def test_a_real_run_with_a_sleeper_writes_exactly_one_tally():
         assert len(tallies) == 1 and tallies[0]["payload"]["sleep_ticks"]
     finally:
         shutil.rmtree(run_dir, ignore_errors=True)
+
+
+def test_a_real_hunger_wake_that_ends_in_a_meal_reads_hunger():
+    """A sleeper with bread and pressing hunger is woken by the real kernel, eats in the same tick, and the ledger reads ``hunger`` from the body as it was before the meal."""
+    from src.core.species import occupation_of
+    from src.core.state import ItemStack
+    from tests.integration.observability.test_gate_validity_checks_fire_through_the_real_kernel import _set_entities, run_gate_metrics
+
+    seen, seeded, last = [], [], {}
+
+    def prepare(kernel):
+        worker = next(e for e in kernel.state.entities.values() if occupation_of(e) == "worker" and e.combat.alive)
+        seeded.append(worker.id)
+        sleeper = replace(worker, biological=replace(worker.biological, hunger=90.0, sleep_debt=70.0), task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "SLEEP"}),
+                          inventory=replace(worker.inventory, items=[ItemStack(item_id="bread", quantity=1)]))
+        _set_entities(kernel, {**kernel.state.entities, worker.id: sleeper})
+        kernel._event_listeners.append(seen.extend)
+
+    def after_tick(kernel, n):
+        last["hunger"] = kernel.state.entities[seeded[0]].biological.hunger
+
+    run_gate_metrics("sleep_ledger_hunger_wake", 30, prepare, after_tick)
+    ended = [e for e in seen if e.event_type == "sleep_ended" and e.entity_id == seeded[0]]
+    assert ended and ended[0].payload["ended_by"] == "hunger" and last["hunger"] < 90.0 - 10.0
