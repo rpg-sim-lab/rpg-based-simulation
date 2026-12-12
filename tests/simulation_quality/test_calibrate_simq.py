@@ -17,6 +17,8 @@ import pytest
 
 import tools.calibrate_simq as cal_mod
 from src.domains.optimization.feature_flags import FeatureMode
+from src.observability.events import ObservabilityEventEnvelope
+from src.simulation_quality.pillars import PillarId
 from src.simulation_quality.run_health import RunHealthRecord
 
 
@@ -107,6 +109,18 @@ class TestQueueOverflowGuard:
         assert record.guard_passed is True
         assert record.dropped_count == 0
         assert record.survival_triggered is False
+
+
+class TestCalibrationHubScorers:
+    def test_the_hub_scores_every_pillar(self, tmp_path):
+        hub, _ = cal_mod._build_hub(cal_mod._load_weights(), str(tmp_path), "hub_scorers")
+        scored = {scorer.PILLAR_ID for scorers in hub.SCORER_REGISTRY.values() for scorer in scorers}
+        assert scored == set(PillarId)
+
+    def test_a_meal_counts_for_survival(self, tmp_path):
+        hub, _ = cal_mod._build_hub(cal_mod._load_weights(), str(tmp_path), "hub_meal")
+        hub.on_envelope(ObservabilityEventEnvelope(run_id="hub_meal", event_id="m1", tick=1, entity_id=1, event_type="meal_eaten", event_category="lifecycle", severity="INFO", source_system="test", message="", payload={}))
+        assert hub.get_quality_report().pillars[PillarId.SURVIVAL.value].event_count == 1
 
 
 class TestModeDropGuard:

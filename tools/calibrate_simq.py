@@ -108,31 +108,11 @@ def _load_weights(profile: str = "default"):
 def _build_hub(weights, run_dir: str, run_id: str):
     from src.simulation_quality.quality_hub import QualityHub
     from src.simulation_quality.persistence import QualityPersistence
-    from src.simulation_quality.scorers.agency import AgencyScorer
-    from src.simulation_quality.scorers.combat import CombatScorer
-    from src.simulation_quality.scorers.cognition import CognitionScorer
-    from src.simulation_quality.scorers.economy import EconomyScorer
-    from src.simulation_quality.scorers.faction import FactionScorer
-    from src.simulation_quality.scorers.information import InformationScorer
-    from src.simulation_quality.scorers.narrative import NarrativeScorer
-    from src.simulation_quality.scorers.progression import ProgressionScorer
-    from src.simulation_quality.scorers.social import SocialScorer
-    from src.simulation_quality.scorers.world_dynamics import WorldDynamicsScorer
+    from src.simulation_quality.scorers import build_all_scorers
 
-    scorers = [
-        AgencyScorer(weights),
-        CombatScorer(weights),
-        CognitionScorer(weights),
-        EconomyScorer(weights),
-        FactionScorer(weights),
-        InformationScorer(weights),
-        NarrativeScorer(weights),
-        ProgressionScorer(weights),
-        SocialScorer(weights),
-        WorldDynamicsScorer(weights),
-    ]
     persistence = QualityPersistence(run_dir)
-    hub = QualityHub(scorers, weights, persistence, run_id=run_id)
+    # The same builder the live path uses: a hand list here left every calibration run without the table pillar.
+    hub = QualityHub(build_all_scorers(weights), weights, persistence, run_id=run_id)
     return hub, persistence
 
 
