@@ -121,10 +121,11 @@ class SleepScorer(GoalScorer):
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
         if best_bldg:
-            utility = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, best_bldg.position)))
-            return GoalScore(kind=GoalKind.FATIGUE, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, best_bldg.position)))
+            return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 
-        return GoalScore(kind=GoalKind.FATIGUE, utility=_escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, 0.0)))
+        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, 0.0))
+        return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility)
 
 def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, utility: float, access: NeedAccess) -> GoalScore:
     """Decision 27: no way is open now (`access` says why), so the pull goes to the step that opens one (forage); with no step the
@@ -142,8 +143,9 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
     # Standing Needs Escalate over the whole step: the walk to it, what is spent at it (a shift) and the walk on to the meal it is for (one sum, need_pull).
     travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
+    pulled = _hunger_escalated_unless_threatened(entity, state, utility, pull)
     return GoalScore(
-        kind=GoalKind.HUNGER, utility=_hunger_escalated_unless_threatened(entity, state, utility, pull), target_id=step.target_id,
+        kind=GoalKind.HUNGER, utility=pulled, escalation=pulled - utility, target_id=step.target_id,
         target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind)
 
 
@@ -164,8 +166,8 @@ class EatScorer(GoalScorer):
             return _hunger_without_open_way(entity, state, utility, NeedAccess.NO_WAY_WITHIN_REACH)
         # SURV-07: the pull grows with the hunger the subject will have on arrival at the inn.
         rate = need_rates(entity)[0]
-        utility = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_tiles(entity, best_bldg.position)))
-        return GoalScore(kind=GoalKind.HUNGER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position, need_access=NeedAccess.WAY_WITHIN_REACH)
+        pulled = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_tiles(entity, best_bldg.position)))
+        return GoalScore(kind=GoalKind.HUNGER, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position, need_access=NeedAccess.WAY_WITHIN_REACH)
 
 
 class SocialScorer(GoalScorer):
@@ -267,11 +269,13 @@ class CombatRetreatScorer(GoalScorer):
         utility -= entity.identity.personality.bravery * 30.0
         
         utility = max(0.0, utility)
+        base = utility
         if acting_threat_to(entity, state):  # SURV-07 on the one scale (memo row 88): the wound escalates like a need, but only against a hostile that ACTS on the subject
             utility = retreat_pull(utility, hp_ratio)
         return GoalScore(
             kind=GoalKind.COMBAT_RETREAT,
             utility=utility,
+            escalation=utility - base,
             target_id="town_center",
             target_pos=state.town_center
         )

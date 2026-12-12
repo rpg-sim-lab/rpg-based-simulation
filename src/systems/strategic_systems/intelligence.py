@@ -1325,7 +1325,7 @@ class StrategicIntelligenceSystem:
         
         best_candidate = None
         for g_score in modified_scores:
-            if g_score.utility < TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
+            if g_score.floor_utility < TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
                 continue
             best_candidate = g_score
             break
