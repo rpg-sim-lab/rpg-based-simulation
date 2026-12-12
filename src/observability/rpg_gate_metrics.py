@@ -46,7 +46,9 @@ from src.ai.goals.kind_group import (
     kind_group,
     species_kind_group,
 )
+from src.core.calendar import TICKS_PER_DAY
 from src.core.death_cause import DeathCause
+from src.core.spawn_source import SpawnKind
 from src.observability.run_ledger import (
     LEDGER_LIVE_EVENT,
     LEDGER_TALLY_EVENT,
@@ -440,6 +442,29 @@ def _outcome_rows(run: Any, ledger: Mapping[str, Any], non_eating: Optional[Mapp
             + _way_rows(world, ledger, seeds, non_eating))
 
 
+def _report_rows(world: str, ledger: Mapping[str, Any], seeds: Sequence[int], non_eating: Optional[Mapping[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Report-only reads of the event data (class ``report``: no drift band, no verdict, never recorded in a baseline; deaths by cause and kind are ``O2.deaths``):
+    ``R1.adds`` per group and spawn source (births among them), and the two counts of meals per body-day, ``R2.meals`` over ``R2.body_days``, per group.
+    Rows cover the declared groups and every source, so each seed carries the same rows; something seen outside them gets its row too (a report read never voids a run)."""
+    declared = declared_groups(world, seeds, non_eating)
+    adds = {tuple(_split(key, 2)): n for key, n in ledger["adds"].items()}
+    sources = [kind.value for kind in SpawnKind] + [UNSOURCED]
+    keys = {(group, source) for group in declared for source in sources} | set(adds)
+    rows = [_report("R1.adds", world, group, adds.get((group, source), 0), key=source) for group, source in sorted(keys)]
+    starving = ledger.get("starving")
+    if starving is None:  # no watch settings: the ledger counted no meals, so none is reported as 0
+        return rows
+    body_ticks, meals = starving.get("body_ticks") or {}, starving.get("meals") or {}
+    for group in sorted(set(declared) | set(body_ticks)):
+        rows.append(_report("R2.meals", world, group, meals.get(group, 0)))
+        rows.append(_report("R2.body_days", world, group, body_ticks.get(group, 0) / TICKS_PER_DAY))
+    return rows
+
+
+def _report(rid: str, world: str, group: str, value: float, **where: Any) -> Dict[str, Any]:
+    return {"id": rid, "class": "report", "scope": "run", "world": world, "group": group, "value": float(value), **where}
+
+
 def _require_food_rows(rows: Sequence[Mapping[str, Any]], non_eating: Optional[Mapping[str, Any]]) -> None:
     """Every group with a population row carries its food rows unless the config declares it non-eating: a food row missing for any other group is no-data, never a quiet gap."""
     exempt = food_exempt_groups(non_eating)
@@ -468,6 +493,7 @@ def compute(run: Any, non_eating: Optional[Mapping[str, Any]] = None) -> Dict[st
         raise GateDataMissingError(f"starvation tally {starvation['starvation_deaths_seen']} != O2 starvation deaths {o2_starved} (V3 cannot be read)")
     rows = _validity_rows(run.world, ledger, records, run.state, float(ledger["world_events"].get("meat_decayed_quantity", 0.0)))
     rows += _outcome_rows(run, ledger, non_eating)
+    rows += _report_rows(run.world, ledger, tuple(getattr(run, "seeds", ())), non_eating)
     rows.sort(key=lambda r: (r["id"], r["group"], str(r.get("key", "")), r.get("tick") or 0))
     _require_food_rows(rows, non_eating)
     result: Dict[str, Any] = {"metrics": rows}

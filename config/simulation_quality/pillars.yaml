@@ -73,3 +73,12 @@ pillars:
     d01_tier: "Tier 2 (10/25 partial)"
     min_events: 3
     scorer: hand
+  # TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS. overall_weight 0 until its grade anchors exist (the anchor change sets 1.0).
+  - id: SURVIVAL
+    name: "Survival & Need"
+    description: "Hunger, meals, time stuck at the starving line, deaths from need or hazard"
+    phase_anchors: []
+    d01_tier: "n/a"
+    min_events: 3
+    scorer: table
+    overall_weight: 0.0
