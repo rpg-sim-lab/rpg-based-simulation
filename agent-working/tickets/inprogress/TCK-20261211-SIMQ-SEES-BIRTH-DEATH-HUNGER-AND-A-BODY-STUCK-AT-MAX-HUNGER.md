@@ -79,8 +79,19 @@ PR A rulings (rpg-planner): K stays in config/simulation_quality/ (an observer s
 Fresh-eyes triage (rpg-planner, on ca4a45f9), all fixed: (1) a flagged episode is immutable: each flagged run has its own record, never rewritten by a later run (stuck_count stays per body); (2) a tiny drop is a meal only with an accepted FOOD transfer (EAT_SOURCES: CARRIED_FOOD, CORPSE_FOOD, TOWN_SERVICE, NODE), and only food transfers count as tried; (3) a body missing from the state closes its run as gone; (4) meal_min_drop must be finite and above 0 (NaN and inf refused with the path); (5) search_marks renamed remembered_swept_cells, doc fixed. Kit v4 on 685f473e: mypy 0 new, code-health OK, unit_observability 1597 passed with the 2 pre-existing duckdb reds, gate and integration 155 passed, simulation_quality 593, architecture 273.
 Branch log: PR1b merged (#1100); local branch simq-pillars-table deleted on rpg-planner's instruction after checking no non-shard diff against origin/main (tip ddb18c895) and carrying its monitoring shards; this work is on simq-survival-signals off origin/main 1b5df95e0.
 
+MUST SETTLE before the SURVIVAL anchor change (fresh-eyes review of 8dd18b379, rpg-planner triage 2026-12-12): `meal_eaten` and `body_died` are severity INFO, so under PRESSURE or DEGRADED observability the pillar keeps its hunger penalties and loses meals and deaths.
+
 ## Test Summary
 
 ## Files Changed
 
 ## Completion Summary
+
+### PR B (branch simq-events-and-survival), child TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES
+- Lands: birth and mortality payloads (one builder, both emit paths), meal_eaten / hunger_weakened_entered / hunger_starving_entered in every mode, starving_ticks_milestone from the run ledger, WEAKENED_LINE as the one source in core/need_lines.py, the four events in unscored_events, event ledger entries, the run-ledger reset test (attribute list) and the two-runs-in-one-process kernel test (lead's question).
+- Re-record (rpg-planner 12-11): 2 of 376 corpus rows moved (birth/mortality payload keys), 0 of 400 kernel rows; determinism pair identical; filtered full-event diff base 6eea61b4c vs head EMPTY (kernel x2, corpus). The new hunger events never fire in the two recorded scenarios; only the unit tests exercise them.
+- Still to do in this ticket: SURVIVAL pillar rows (scoring the four events), 8-seed anchor, gate outcome rows and event-data checks, report-only rows, V9 required (after lane A's slice).
+
+### #1102 review triage (rpg-planner, on 3a19dc6d), applied
+- FIX: demographic_mortality never fired (no producer fills entities_remove; bodies die in place). Ruled A: a new unscored `body_died` on the alive-to-dead transition (once per death, cause = the ledger's), from a pass over every body (extraction/bodies.py); demographic_mortality stays the scored event of an entities_remove removal and skips a body already dead (no grade moves). Hunger events now read every body (no EntityUpdate needed); one cause function (death_cause_name, the ledger's spelling and precedence; UNKNOWN never outranks a real cause); milestone at ceil(K/4), stuck_ticks >= 4; a body appearing at or above a line enters it; a stand-in without `combat` emits nothing.
+- FOLLOW-UP (not in #1102): (5) re-entry around the starving line after small meals emits a new "entered" each time (bounded by meals, low priority); (7a) the watch settings are a module-level holder set at run start: pass them explicitly to the extractor later.

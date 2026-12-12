@@ -519,3 +519,60 @@ def test_an_l_shaped_piece_of_a_gap_centred_cell_gives_a_partial_mark_that_is_st
     assert sc.is_partial_mark(state, body, S, (5, 2)) is True
     assert (5, 2) in sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=True)   # still written
     assert missed_in_swept_cell(state, body, S, (5, 2)) == (("node:1", "partial_miss"),)
+
+
+# --- TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE (review items 1, 3, 5b) ---
+
+def test_the_probe_distance_is_the_worst_case_manhattan_distance_from_a_centre_mark_to_the_far_corner(monkeypatch):
+    """Review item 1: the mark test is Manhattan (within search_mark_tiles of the cell centre), the gate's `distance` is Manhattan, so the probe asks at exactly the worst case: centre-to-corner side plus the mark. Brute force over the mark diamond."""
+    cx, cy = sc.cell_centre((3, 3), SIDE)
+    steps = [i / 4 for i in range(-int(S.search_mark_tiles * 4), int(S.search_mark_tiles * 4) + 1)]
+    worst = max(abs(cx + dx - corner_x) + abs(cy + dy - corner_y)
+                for dx in steps for dy in steps if abs(dx) + abs(dy) <= S.search_mark_tiles
+                for corner_x in (cx - SIDE / 2, cx + SIDE / 2) for corner_y in (cy - SIDE / 2, cy + SIDE / 2))
+    gate = _DarkGate()
+    monkeypatch.setattr(kp, "get_perception_gate", lambda: gate)
+    kp.perception_probe(_day_state([]), _body((28.0, 28.0)), S)
+    assert gate.calls and all(ctx["distance"] == worst for _, ctx in gate.calls)
+
+
+def test_a_lodged_body_on_a_hunger_project_writes_no_proximity_mark(monkeypatch):
+    """Review item 3: perceive, arrival, gone and refusals return nothing for a lodger; the marks pass must too (a lodged body perceived nothing, so it swept nothing)."""
+    monkeypatch.setattr(kp, "get_perception_gate", lambda: _DarkGate())
+    tick = _marking_tick()
+    body = _body((28.0, 28.0))
+    lodged = replace(body, navigation=replace(body.navigation, lodged_in=1))
+    day = replace(_state([lodged], tick=tick), world_time=DAY_WORLD_TIME)
+    assert 1 not in KnownPlacesPhase.apply(day, StateUpdate()).entity_updates
+    free = replace(_state([body], tick=tick), world_time=DAY_WORLD_TIME)   # the same body, not lodged, marks (the test would pass vacuously otherwise)
+    assert KnownPlacesPhase.apply(free, StateUpdate()).entity_updates[1].cognition_bundle_set.memory.spatial.swept_cells == {(3, 3): tick}
+
+
+def test_a_lodged_body_on_the_town_centre_writes_no_arrival_mark():
+    """Review item 3, the arrival marks: a body lodged in a town inn stands on the town centre; it arrived nowhere and sweeps nothing."""
+    body = _body((25.0, 25.0))
+    lodged = replace(body, navigation=replace(body.navigation, lodged_in=1))
+    state = _day_state([])
+    assert (float(state.town_center[0]), float(state.town_center[1])) == (25.0, 25.0)
+    assert sc.marks_for(state, lodged, lodged.cognition.memory.spatial, (), S, (), perceived_now=False) == {}
+    assert sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=False) != {}   # not vacuous
+
+
+def test_a_refusal_dated_in_the_future_does_not_lock_a_place():
+    """Review item 5b: a refused_tick later than the state's tick (a hand-built or loaded state) kept the place locked past the window."""
+    place = kp.KnownPlace("building:9", "shop", (1.0, 1.0), 1, kp.PlaceSign(open=True), refused_tick=5000)
+    assert kp._open_to_try(place, 100, S) is True
+    assert kp._open_to_try(replace(place, refused_tick=100), 100, S) is False   # a refusal this tick still locks
+    spatial = SpatialMemory(known_places={"building:9": place})
+    assert kp.with_refusals(spatial, {"building:9": 100}, S).known_places["building:9"].refused_tick == 100   # the door refusing NOW replaces the future date, so it locks
+
+
+def test_with_refusals_reads_the_settings_it_is_given():
+    """Review item 5b: with_refusals read the global settings, ignoring the ones passed in."""
+    short = replace(S, place_recheck_ticks=10)
+    held = kp.KnownPlace("building:9", "shop", (1.0, 1.0), 1, kp.PlaceSign(open=True), refused_tick=100)
+    spatial = SpatialMemory(known_places={"building:9": held})
+    again = kp.with_refusals(spatial, {"building:9": 150}, short)       # 50 ticks on, past the short window of 10: renewed
+    assert again.known_places["building:9"].refused_tick == 150
+    kept = kp.with_refusals(spatial, {"building:9": 105}, short)        # 5 ticks on, inside the window: the held tick stays
+    assert kept is spatial

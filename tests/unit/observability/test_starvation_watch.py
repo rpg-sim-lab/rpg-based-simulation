@@ -140,7 +140,7 @@ def test_a_body_that_leaves_the_state_closes_its_run_as_gone_and_starts_fresh_wh
 
 
 @pytest.mark.parametrize("raw, message", [
-    (None, "expected a mapping"), ({"stuck_ticks": 0, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": True, "meal_min_drop": 1.0}, "stuck_ticks"),
+    (None, "expected a mapping"), ({"stuck_ticks": 0, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": 3, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": True, "meal_min_drop": 1.0}, "stuck_ticks"),
     ({"stuck_ticks": 1.5, "meal_min_drop": 1.0}, "stuck_ticks"), ({"stuck_ticks": 5}, "meal_min_drop"), ({"stuck_ticks": 5, "meal_min_drop": 0}, "meal_min_drop"),
     ({"stuck_ticks": 5, "meal_min_drop": "1"}, "meal_min_drop"),
     ({"stuck_ticks": 5, "meal_min_drop": float("nan")}, "meal_min_drop"), ({"stuck_ticks": 5, "meal_min_drop": float("inf")}, "meal_min_drop"),
@@ -157,3 +157,18 @@ def test_the_real_settings_file_loads_and_a_missing_one_is_none(tmp_path):
     broken = tmp_path / "broken.yaml"
     broken.write_text("stuck_ticks: [", encoding="utf-8")
     assert load_watch_settings(broken) is None
+
+
+def test_reset_run_state_empties_every_mutable_class_attribute_of_the_ledger():
+    """Written from the class's own attributes, so a field added without a reset fails here: every non-callable underscore attribute is set to a non-default value,
+    reset_run_state() runs, and each must equal its clean value. ``_watch`` is configuration (set by ``configure``, not run state) and is the one exception."""
+    RunLedger.reset_run_state()
+    names = [n for n, v in vars(RunLedger).items() if n.startswith("_") and not n.startswith("__") and not callable(v) and not isinstance(v, (classmethod, staticmethod)) and n != "_watch"]
+    assert "_streaks" in names and "_episodes" in names and "_stuck_bodies" in names and "_meals" in names  # the V9 fields are among them
+    clean = {n: (type(getattr(RunLedger, n))() if isinstance(getattr(RunLedger, n), (dict, list, set)) else getattr(RunLedger, n)) for n in names}
+    for n in names:
+        v = getattr(RunLedger, n)
+        setattr(RunLedger, n, {"x": 1} if isinstance(v, dict) else ["x"] if isinstance(v, list) else {1} if isinstance(v, set) else (not v) if isinstance(v, bool) else 12345)
+    RunLedger.reset_run_state()
+    stale = {n: getattr(RunLedger, n) for n in names if getattr(RunLedger, n) != clean[n]}
+    assert not stale, f"reset_run_state() leaves run state behind: {sorted(stale)}"

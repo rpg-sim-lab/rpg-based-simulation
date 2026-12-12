@@ -304,3 +304,13 @@ A defect a test finds in feature code goes to the feature-owning team as a ticke
 - **Oracle:** the Mechanics Bible / engine contract states the behaviour; the parity ledger holds the evidence links.
 - **An expected value that no document states** (a balance or emergent threshold) **stays an exploratory measurement, not a proof,** until the owner or feature team approves a derivation. Label it as a measurement in the test and the test plan.
 - **Oracle review is advisory during the pilot.** It flags an expectation whose oracle document or ledger entry is missing; it never authorizes an agent to change an expectation. An expectation change still needs the oracle document and ledger to change first, or an escalation record (§13.2, intentional spec change).
+
+### 13.6 A new slow red with no owner
+
+The slow report posts a block on its rolling issue for each test that is newly red and in no `slow_known_reds.yaml` entry. `testing-planner` triages it:
+
+- **Within 1 working day:** draft a ticket from the block (`tools/test_architecture/slow_red_ticket_draft.py draft`), review it, commit it and route it to the domain owner the block names. The owner owns the fix or re-anchor.
+- **The same day, if the test stays red:** file one `kind: broken` known-red entry that cites that ticket and expires 14 days later (`… known-red`), and record it in the ticket.
+- **Extensions are owner asks.** The tool refuses an id that any entry already matches, expired ones included.
+
+A known-red entry keeps the run's verdict green for that id; it does not close the failure.

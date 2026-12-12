@@ -1,7 +1,7 @@
 """The generic table-driven scorer (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b).
 
 A pillar whose ``pillars.yaml`` entry says ``scorer: table`` has no hand-written class: an event scores as the sum of the weight rows of its pillar
-(``scoring_weights.yaml``) that list the event type, with the rule names of those rows as tags. Stateful rules (time gates, once-per-run penalties, streaks)
+(``scoring_weights.yaml``) that list the event type and whose ``when`` condition (if any) its payload meets, with the rule names of those rows as tags. Stateful rules (time gates, once-per-run penalties, streaks)
 need code: a pillar that has them gets a hand-written scorer instead.
 """
 from __future__ import annotations
@@ -38,11 +38,11 @@ class TableScorer(PillarScorer):
         self.EVENT_TYPES = tuple(by_event)
 
     def score(self, envelope: ObservabilityEventEnvelope, context: ScoringContext) -> Optional[ScoreRecord]:
-        """The sum of the pillar's rows that list this event type as one record, or None when no row lists it."""
-        rows = self._rows_by_event.get(envelope.event_type)
+        """The sum of the pillar's rows that match this event as one record, or None when none does (it then counts toward neither score nor the no-data floor)."""
+        payload = envelope.payload or {}
+        rows = [row for row in self._rows_by_event.get(envelope.event_type, ()) if row.when is None or row.when.matches(payload)]
         if not rows:
             return None
-        payload = envelope.payload or {}
         return ScoreRecord(
             tick=envelope.tick,
             event_id=envelope.event_id,

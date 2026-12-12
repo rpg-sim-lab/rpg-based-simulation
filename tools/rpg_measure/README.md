@@ -95,12 +95,14 @@ Writes `three_lives.html`, `ledger_<id>.html` per body and `survey.html`. `--aut
 Read-only, standard library only (nothing from `src`). Gives per-run numbers on what bodies are doing. It sets no target or pass line.
 
 ```
-python -m tools.rpg_measure.cognition_metrics --replay <dir of chunk_NNNN.json> --out <dir> [--state <name>.canonical.json.gz] [--label <name>]
+python -m tools.rpg_measure.cognition_metrics --replay <dir of chunk_NNNN.json> --out <dir> [--state <name>.canonical.json.gz] [--reflex-trace <run dir>/reflex_trace.jsonl] [--label <name>]
 ```
 
 Writes two files into `--out`: `cognition_metrics.json` (every number) and `cognition_metrics.md` (the same as tables: goal time, class share, projects created by kind vs ever held as current, movement purpose, variety, directives, per body kind, end state). Without `--state`, beliefs, known facts and the within-kind spread show "not available". Exit 2 on an unreadable replay. Equal input gives equal bytes. Tests: `tests/tools/test_cognition_metrics.py`.
 
 **Goal time is the held project.** A body's goal at a tick is the project it holds, with the kind from `projects_add_or_update`. The replay writes every optional update field, so reader rules matter: `current_project_id_set` of `None` (JSON `null`) means **unchanged**, never cleared; `""` means **no project**; any other string takes that project. Ticks before a body's first such write are "(not yet seen)".
+
+**Reflex firings** (`--reflex-trace`, the file a run writes with `OBS_REFLEX_TRACE` on) are counted by reflex id, next to goal variety. Without the option they show "not measured", which is not zero. No share is reported: nothing here counts every action taken.
 
 **Movement purpose is a different measure** and is shown in its own table: the project kind recorded with a body's movement target (`target_purpose_set`). Clearing a target does not clear the project. Do not read this table as goal time.
 

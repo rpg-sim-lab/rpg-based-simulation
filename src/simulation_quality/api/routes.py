@@ -1,9 +1,9 @@
 """REST API routes for the Simulation Quality Scoring module.
 
 GET /api/v1/quality/status        — enabled, run_id, tick_count, overall_grade
-GET /api/v1/quality/pillars       — all 10 pillar summaries
+GET /api/v1/quality/pillars       — all 11 pillar summaries
 GET /api/v1/quality/pillars/{id}  — full pillar state + top-10 worst events
-GET /api/v1/quality/alerts        — pillars graded D or F + active loop_flags
+GET /api/v1/quality/alerts        — pillars graded D or F + active loop_flags (none for a pillar with overall weight 0)
 GET /api/v1/quality/report        — full QualityReport snapshot
 
 All endpoints return {"enabled": false} when QUALITY_SCORING_DISABLED=1.
@@ -144,7 +144,7 @@ async def get_quality_alerts() -> Dict[str, Any]:
     report = hub.get_quality_report()
     alerts: List[Dict[str, Any]] = []
     for pillar_id, snap in report.pillars.items():
-        if snap.grade in ("D", "F") or snap.loop_detected:
+        if hub.overall_weight(pillar_id) != 0 and (snap.grade in ("D", "F") or snap.loop_detected):
             alerts.append({
                 "pillar_id": pillar_id,
                 "grade": snap.grade,

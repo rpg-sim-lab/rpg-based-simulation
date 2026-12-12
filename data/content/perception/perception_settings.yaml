@@ -58,12 +58,20 @@
   search_cell_tiles: 8
   search_mark_tiles: 2.0
   search_cell_forget_ticks: 2400
-  search_cells_max: 64
+  search_cells_max: 128   # raised from 64 so a starving body's first hunger rings fit; planner default, not measured
   search_region_rings_max: 1
   search_ring_gap_tiles: 10
   search_stall_ticks: 150
   search_stuck_ticks: 1200
   search_look_wait_cells: 3   # designer ruling 2026-12-09 (owner bundle Q-near): a look target in a farther search tier opens after this many unexpired marks in the nearer tiers, or all their cells swept; it counts marks, so it is independent of search_cell_tiles + search_mark_tiles <= DEFAULT_RADIUS
+  # Desperation widens the search, and a starving body may search at night (owner 2026-12-11, #1093 7607115406). All values are planner defaults, not measured.
+  search_widen_hunger_onset: 57   # planner default, not measured (the pressing line)
+  search_widen_hunger_step: 10    # planner default, not measured
+  search_widen_rings_cap: 4       # planner default, not measured
+  search_night_hunger_line: 95    # the starving line (src.core.need_lines); planner default, not measured
+  search_night_reach_tiles: 4     # planner default, not measured
+  search_night_utility_factor: 0.75  # a night search scores raw + this x (pull - raw); planner default, not measured
+  search_night_mark_forget_ticks: 300  # planner default, not measured
   # place_recheck_ticks (required; M1 item 4 S2b-i, owner #1045 7580116693): a place whose last ARRIVAL found it unable to hire or buy from this body (KnownPlace.refused_tick: its purse or pay, read at the door) is not
   #   chosen again for this many ticks. 600 is an unmeasured tuning guess (a quarter of search_cell_forget_ticks, one day); the value lives here, not in code. known_place_refresh_ticks must be at most half of it (checked at load).
   place_recheck_ticks: 600

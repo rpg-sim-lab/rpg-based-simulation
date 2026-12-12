@@ -224,8 +224,8 @@ def test_kernel_inprocess_mode_unaffected_by_g3_fix(monkeypatch, tmp_path):
             for scorer_list in kernel._quality_hub.SCORER_REGISTRY.values()
             for scorer in scorer_list
         }
-        assert len(registered_scorers) == 10, (
-            f"Expected all 10 pillar scorers registered in in-process mode, got {len(registered_scorers)}"
+        assert len(registered_scorers) == 11, (
+            f"Expected all 11 pillar scorers registered in in-process mode, got {len(registered_scorers)}"
         )
     finally:
         kernel.shutdown()

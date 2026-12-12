@@ -1,7 +1,7 @@
 from __future__ import annotations
 import datetime
 from datetime import timezone
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -104,6 +104,21 @@ def _assign_grade(normalized_score: float, grade_thresholds: dict[str, float]) -
     return "F"
 
 
+def _scaled_score(snap: Mapping[str, Any], positive_factor: float) -> float:
+    """The raw score with its positive part multiplied by ``positive_factor``; the raw score itself, bit for bit, while the factor is 1."""
+    raw: float = snap["raw_score"]
+    if positive_factor == 1.0:
+        return raw
+    positive: float = snap["positive_score"]
+    return positive * positive_factor + (raw - positive)
+
+
+def _enough_pillars(snapshots: Iterable[PillarSnapshot], weights: ScoringWeights) -> bool:
+    """At least half of the weighted pillars have data. A zero-weight pillar counts on neither side: it can move neither the overall score nor whether there is one."""
+    counted = [p for p in snapshots if weights.pillar_weight(p.pillar_id) != 0]
+    return sum(1 for p in counted if p.status == STATUS_OK) * 2 >= len(counted)
+
+
 class QualityReportBuilder:
     @staticmethod
     def build(
@@ -124,7 +139,7 @@ class QualityReportBuilder:
             effective_denominator = max(floor_tick, last_event_tick) if last_event_tick > 0 else effective_tick
             min_events = weights.min_events(pillar_id)
             has_data = snap["event_count"] >= min_events
-            normalized_score = snap["raw_score"] / effective_denominator if has_data else None
+            normalized_score = _scaled_score(snap, weights.positive_factor(pillar_id.value)) / effective_denominator if has_data else None
             grade = _assign_grade(normalized_score, weights.grade_thresholds) if normalized_score is not None else None
             pillar_weight = weights.pillar_weight(pillar_id.value)
 
@@ -148,7 +163,7 @@ class QualityReportBuilder:
 
         pillars_scored = sum(1 for p in pillar_snapshots.values() if p.status == STATUS_OK)
         pillars_no_data = len(pillar_snapshots) - pillars_scored
-        overall_has_data = weight_total > 0 and pillars_scored * 2 >= len(pillar_snapshots)
+        overall_has_data = weight_total > 0 and _enough_pillars(pillar_snapshots.values(), weights)
         overall_score = weighted_sum / weight_total if overall_has_data else None
         overall_grade = _assign_grade(overall_score, weights.grade_thresholds) if overall_score is not None else None
 

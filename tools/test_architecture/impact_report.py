@@ -69,7 +69,7 @@ _FILTER_USE_RE = re.compile(r"""run_(\w+)=\$\(echo "\$CHANGED" \| grep -q[EP] "\
 _COVERS_USE_RE = re.compile(r"""run_(\w+)=\$(\w+_COVERS)\b""")
 
 
-def _module_of(rel_path: str) -> Optional[str]:
+def module_of(rel_path: str) -> Optional[str]:
     if not rel_path.startswith("src/") or not rel_path.endswith(".py"):
         return None
     mod = rel_path[:-3].replace("/", ".")
@@ -86,7 +86,7 @@ def _owner_of(module: str) -> Optional[str]:
     return None
 
 
-def _owners_of(module: str) -> List[str]:
+def owners_of(module: str) -> List[str]:
     """Every domain owning `module`: its gameplay domain first (if any), then `substrate` when the module is
     also under a substrate root (dual ownership, e.g. `src.core.conservation`: economy law in substrate code)."""
     owners = [d for d, prefixes in report.DOMAIN_IMPORT_PREFIXES.items() if report._has_prefix([module], prefixes)][:1]
@@ -112,7 +112,13 @@ def _lane_job(lane: Dict[str, Any]) -> str:
     return lane["lane"].split("/", 1)[0]
 
 
-class _Index:
+def lane_covers(lane: Dict[str, Any], rel_path: str) -> bool:
+    """Whether a CI lane (from `core_rpg_report.parse_lanes`) runs the test path."""
+    return report._lane_covers(lane, rel_path)
+
+
+# Public with `module_of` and `owners_of`: `route_scope.py` calls these four.
+class ImportIndex:
     """Static import graph over tests/ and src/ for one repo root."""
 
     def __init__(self, repo_root: Path):
@@ -150,7 +156,7 @@ class _Index:
                         pass
         via = set()
         for f, text in self._texts.items():
-            module = _module_of(f) if f.startswith("src/") else f[:-3].replace("/", ".")
+            module = module_of(f) if f.startswith("src/") else f[:-3].replace("/", ".")
             if rel_path in text:
                 via.update(self.tests_importing(module))
         return sorted(set(direct) | via)
@@ -160,7 +166,7 @@ class _Index:
             self._src_imports = {}
             src = self.root / "src"
             for p in sorted(src.rglob("*.py")) if src.is_dir() else []:
-                mod = _module_of(report._rel(p, self.root))
+                mod = module_of(report._rel(p, self.root))
                 if mod:
                     self._src_imports[mod] = report._imports_of(p) or []
         domains = set()
@@ -174,7 +180,7 @@ class _Index:
 
 def build_impact_report(repo_root: Path, changed: Sequence[str], junit_paths: Sequence[Path] = ()) -> Dict[str, Any]:
     changed = sorted(set(changed))
-    index = _Index(repo_root)
+    index = ImportIndex(repo_root)
     lanes = list(report.parse_lanes(repo_root / ".github" / "workflows" / "test.yml"))
     # The slow suite lives in its own workflow (TCK-20261001-SIMQ-GRADE-ANCHORS-RED-ON-MAIN-UNREPORTED);
     # its lane is still reported as nightly/main-only.
@@ -198,10 +204,10 @@ def build_impact_report(repo_root: Path, changed: Sequence[str], junit_paths: Se
             domains[domain].append(reason)
 
     for path in changed:
-        module = _module_of(path)
+        module = module_of(path)
         entry: Dict[str, Any] = {"path": path}
         if module is not None:
-            owners = _owners_of(module)
+            owners = owners_of(module)
             if not owners:
                 entry.update(status="impact-unknown", rule="unmapped-src-path",
                              reason="src module is in no ownership-map component root")

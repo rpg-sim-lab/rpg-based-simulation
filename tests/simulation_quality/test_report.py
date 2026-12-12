@@ -1,4 +1,7 @@
 from __future__ import annotations
+
+import math
+
 import pytest
 
 from src.simulation_quality.pillar_accumulator import PillarAccumulator
@@ -144,9 +147,9 @@ def _make_acc_with_last_event_at(
     last_tick: int,
     raw_total: float,
 ) -> PillarAccumulator:
-    """Build an accumulator with exactly the minimum event count, summing to raw_total, the last at last_tick."""
+    """Build an accumulator with at least the minimum event count, summing to raw_total, the last at last_tick; no record is above the per-event cap."""
     acc = PillarAccumulator(pillar, weights=scoring_weights)
-    n = PILLAR_MIN_EVENTS[pillar]
+    n = max(PILLAR_MIN_EVENTS[pillar], math.ceil(abs(raw_total) / scoring_weights.caps.event))
     for i in range(n):
         acc.add(_make_record_at_tick(f"e{i}", pillar, tick=last_tick, delta=raw_total / n))
     return acc
@@ -276,7 +279,7 @@ def test_overall_excludes_no_data_pillars_and_counts_both(scoring_weights):
     expected = sum(report.pillars[p.value].normalized_score * scoring_weights.pillar_weight(p.value) for p in scored) / weight_sum
     assert report.overall_status == "ok" and report.overall_reason is None
     assert report.overall_score == pytest.approx(expected)
-    assert (report.pillars_scored, report.pillars_no_data) == (6, 4)
+    assert (report.pillars_scored, report.pillars_no_data) == (6, 5)
 
 
 def test_overall_is_no_data_below_half_the_pillars_scored(scoring_weights):
@@ -285,7 +288,7 @@ def test_overall_is_no_data_below_half_the_pillars_scored(scoring_weights):
     report = QualityReportBuilder.build(accs, current_tick=100, run_id="r", weights=scoring_weights)
     assert (report.overall_status, report.overall_score, report.overall_grade, report.overall_reason) == (
         "no-data", None, None, "too_few_pillars_scored")
-    assert (report.pillars_scored, report.pillars_no_data) == (4, 6)
+    assert (report.pillars_scored, report.pillars_no_data) == (4, 7)
 
 
 def test_every_pillar_key_is_present_and_the_bytes_are_stable(scoring_weights):

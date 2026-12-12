@@ -5,6 +5,7 @@ check function below has a fixture proving it catches a real violation, not just
 the happy path.
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import validate_frontmatter  # noqa: E402
 from ticket_field_values import (  # noqa: E402
     LAYER_VALUES,
     PRIORITY_VALUES,
+    ROUTE_FIELDS_REQUIRED_FROM,
     TIER_VALUES,
     WORKFLOW_STATUS_VALUES,
     check_body_field_enum,
@@ -309,6 +311,13 @@ def test_the_claude_md_sentence_pins_the_cut_over_date():
     text = (Path(__file__).resolve().parents[2] / "CLAUDE.md").read_text(encoding="utf-8")
     match = re.search(r"`## Revert Path` feed the PR body .*?required from (\d{4}-\d{2}-\d{2}), epic exempt", text)
     assert match is not None and match.group(1) == tfv.PR_FIELDS_REQUIRED_FROM
+
+
+def test_the_claude_md_sentence_pins_the_route_fields_date() -> None:
+    """The date in CLAUDE.md's Route and Estimate sentence equals ROUTE_FIELDS_REQUIRED_FROM."""
+    text = (Path(__file__).resolve().parents[2] / "CLAUDE.md").read_text(encoding="utf-8")
+    match = re.search(r"`## Route` and `## Estimate` are required on tickets dated (\d{4}-\d{2}-\d{2}) or later", text)
+    assert match is not None and match.group(1) == ROUTE_FIELDS_REQUIRED_FROM
 
 
 def test_a_comment_only_pr_field_is_reported_as_empty(tmp_path):

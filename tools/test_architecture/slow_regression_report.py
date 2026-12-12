@@ -26,6 +26,10 @@ Rules:
   every red is mapped and in date is green; a NEW mapped red still gets its NEW comment but does not fail the job.
 - Weekly digest (rank 3): the first run in each ISO week posts one comment carrying
   `<!-- slow-regression-digest YYYY-Www -->`; it is not re-posted in the same week.
+- New unowned red (TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT): an id that was not red before and
+  matches no entry also gets a block (`slow_new_red.py`) in a comment of its own. "Last green" is the sha of the last run
+  that measured the id's step, kept in the state block; it is unknown when the state has none or the id was unmeasured.
+  When the tracker is new, the newest closed tracker's state stands in as the previous one.
 - `first_seen` is kept in the state block. When a previous state has none, every id in it is seeded from the
   issue's created_at, so the digest column says "tracked since", not "first seen".
 
@@ -46,6 +50,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
+from tools.ci_junit_summary import parse_testcase_records
+from tools.test_architecture import slow_new_red
 from tools.test_architecture.known_reds import (  # noqa: F401  (the registry rules live in known_reds.py; names re-exported)
     KINDS,
     REQUIRED_ENTRY_FIELDS,
@@ -63,6 +69,7 @@ LABEL = "slow-regression"
 BOT_LOGIN = "github-actions[bot]"
 TRACKER_MARKER = "<!-- slow-regression-tracker -->"
 DIGEST_MARKER_FMT = "<!-- slow-regression-digest {week} -->"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 STEP_BY_FILE_PREFIX = (
     ("corpus_", "corpus diversity"),
     ("slow_tests", "slow tests"),
@@ -156,6 +163,18 @@ def parse_junit_dir(junit_dir: Path) -> Tuple[Dict[str, str], Set[str], Set[str]
     return failing, seen, measured
 
 
+def failure_messages(junit_dir: Path) -> Dict[str, str]:
+    """{test id: failure message} for every red test in the step files (the annotation's message, first one wins)."""
+    messages: Dict[str, str] = {}
+    for path in sorted(Path(junit_dir).glob("*.xml")):
+        if step_for_file(path.name) is None:
+            continue
+        for record in parse_testcase_records(path):
+            if record.status in ("failed", "error"):
+                messages.setdefault(record.test_id, record.message)
+    return messages
+
+
 # ── issue body and state ─────────────────────────────────────────────────────────────────────
 
 
@@ -167,6 +186,8 @@ def render_body(
     sha: str,
     first_seen: Optional[Dict[str, str]] = None,
     today: Optional[dt.date] = None,
+    measured_sha: Optional[Dict[str, str]] = None,
+    unmeasured: Optional[Set[str]] = None,
 ) -> str:
     today = today or dt.date.today()
     run_url = f"https://github.com/{repo}/actions/runs/{run_id}"
@@ -197,7 +218,11 @@ def render_body(
         lines.append("")
     lines.append(f"Last seen: run [{run_id}]({run_url}) at `{sha[:12]}`.")
     lines.append("")
-    state = {"failing": dict(sorted(failing.items())), "first_seen": dict(sorted((first_seen or {}).items()))}
+    state: Dict[str, object] = {"failing": dict(sorted(failing.items())), "first_seen": dict(sorted((first_seen or {}).items()))}
+    if measured_sha:
+        state["measured_sha"] = dict(sorted(measured_sha.items()))
+    if unmeasured:
+        state["unmeasured"] = sorted(unmeasured)
     lines.append("```json")
     lines.append(json.dumps(state, indent=1, sort_keys=True))
     lines.append("```")
@@ -214,7 +239,8 @@ def parse_state(body: str) -> Optional[dict]:
         return None
     if not isinstance(data, dict):
         return None
-    return {"failing": dict(data.get("failing", {})), "first_seen": dict(data.get("first_seen", {}))}
+    return {"failing": dict(data.get("failing", {})), "first_seen": dict(data.get("first_seen", {})),
+            "measured_sha": dict(data.get("measured_sha", {})), "unmeasured": list(data.get("unmeasured", []))}
 
 
 def title_for(count: int) -> str:
@@ -279,6 +305,20 @@ def render_digest(
     return "\n".join(lines)
 
 
+def new_red_comments(
+    previous: Optional[dict], failing: Dict[str, str], unowned: Sequence[str], messages: Dict[str, str],
+    repo: str, run_id: str, sha: str, root: Path,
+) -> List[str]:
+    """One or more comments naming each unowned red that ``previous`` (a state block, or None) does not list."""
+    was = previous or {"failing": {}, "measured_sha": {}, "unmeasured": []}
+    blocks = []
+    for test_id in sorted(set(unowned) - set(was["failing"])):
+        step = failing[test_id]
+        last_green = None if test_id in was["unmeasured"] else was["measured_sha"].get(step)
+        blocks.append(slow_new_red.build_block(test_id, step, repo, run_id, sha, last_green, messages.get(test_id, ""), root))
+    return slow_new_red.render_comments(blocks) if blocks else []
+
+
 def run_report(
     client,
     failing: Dict[str, str],
@@ -290,6 +330,8 @@ def run_report(
     unmeasured: Optional[Set[str]] = None,
     today: Optional[dt.date] = None,
     now: Optional[dt.datetime] = None,
+    messages: Optional[Dict[str, str]] = None,
+    root: Path = REPO_ROOT,
 ) -> Result:
     """Apply one run's result to the tracker issue and return what was done plus why the run is red, if it is."""
     unmeasured = unmeasured or set()
@@ -328,13 +370,19 @@ def run_report(
     if unmeasured:
         reasons.append(f"{len(unmeasured)} expected test(s) with no result")
 
-    body = render_body(failing, known, repo, run_id, sha, first_seen, today)
+    measured_sha = dict((previous or {}).get("measured_sha", {}))
+    measured_sha.update({step: sha for step in seen_steps})
+    body = render_body(failing, known, repo, run_id, sha, first_seen, today, measured_sha, unmeasured)
+    messages = messages or {}
 
     if issue is None:
         if not failing:
             return Result("no open tracker issue and nothing failing: nothing to do", reasons, warnings)
-        client.create_issue(title_for(len(failing)), body)
-        return Result(f"first run: created the issue with {len(failing)} failing, no per-test comments", reasons, warnings)
+        closed = client.latest_closed_body() if unowned else None
+        number = client.create_issue(title_for(len(failing)), body)
+        for text in new_red_comments(parse_state(closed or ""), failing, unowned, messages, repo, run_id, sha, root):
+            client.comment(number, text)
+        return Result(f"first run: created the issue with {len(failing)} failing, no NEW comments", reasons, warnings)
 
     if previous is None:
         client.update_issue(issue["number"], title_for(len(failing)), body)
@@ -355,6 +403,8 @@ def run_report(
     if changed:
         comment_lines.append(f"Run {run_id}, head `{sha}`.")
         client.comment(issue["number"], "\n".join(comment_lines))
+    for text in new_red_comments(previous, failing, unowned, messages, repo, run_id, sha, root):
+        client.comment(issue["number"], text)
 
     week = _week_key(today)
     digest_marker = DIGEST_MARKER_FMT.format(week=week)
@@ -419,8 +469,18 @@ class GhClient:
                 index += 1
         return bodies
 
-    def create_issue(self, title: str, body: str) -> None:
-        self._gh("issue", "create", "--repo", self.repo, "--title", title, "--body", body, "--label", self.label)
+    def create_issue(self, title: str, body: str) -> int:
+        out = self._gh("issue", "create", "--repo", self.repo, "--title", title, "--body", body, "--label", self.label)
+        return int(out.strip().rsplit("/", 1)[-1])  # `gh` prints the new issue's URL
+
+    def latest_closed_body(self) -> Optional[str]:
+        """The body of the most recently updated closed tracker (marked, by the bot), or None."""
+        out = self._gh("api", f"repos/{self.repo}/issues?labels={self.label}&state=closed&sort=updated&direction=desc&per_page=20")
+        for row in json.loads(out):
+            body = row.get("body") or ""
+            if "pull_request" not in row and (row.get("user") or {}).get("login") == BOT_LOGIN and TRACKER_MARKER in body:
+                return body
+        return None
 
     def update_issue(self, number: int, title: str, body: str) -> None:
         self._gh("issue", "edit", str(number), "--repo", self.repo, "--title", title, "--body", body)
@@ -452,7 +512,8 @@ def main(argv: Optional[Sequence[str]] = None, client_factory=GhClient) -> int:
     today = dt.date.fromisoformat(args.today) if args.today else None
     try:
         result = run_report(
-            client_factory(args.repo), failing, seen, known, args.repo, args.run_id, args.sha, unmeasured, today
+            client_factory(args.repo), failing, seen, known, args.repo, args.run_id, args.sha, unmeasured, today,
+            messages=failure_messages(args.junit_dir),
         )
     except TrackerError as exc:
         print(f"::error title=slow_regression_report::{exc}")

@@ -3,10 +3,10 @@ from collections.abc import Mapping
 from collections.abc import Sequence
 from enum import Enum
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, ValidationError
 
 
 class PillarId(str, Enum):
@@ -20,6 +20,7 @@ class PillarId(str, Enum):
     INFORMATION = "INFORMATION"
     WORLD = "WORLD"
     NARRATIVE = "NARRATIVE"
+    SURVIVAL = "SURVIVAL"
 
 
 DEFAULT_MIN_EVENTS = 3  # the no-data floor when no pillar table is loaded (a legacy-format weights object)
@@ -31,7 +32,7 @@ PILLAR_MIN_EVENTS: Mapping[PillarId, int] = {pillar: DEFAULT_MIN_EVENTS for pill
 
 
 class PillarEntry(BaseModel):
-    """One entry of ``config/simulation_quality/pillars.yaml``; every field is required and strictly typed."""
+    """One entry of ``config/simulation_quality/pillars.yaml``; strictly typed, every field required except ``overall_weight``."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -42,6 +43,8 @@ class PillarEntry(BaseModel):
     d01_tier: str = Field(min_length=1)
     min_events: StrictInt = Field(ge=1)
     scorer: Literal["hand", "table"]
+    overall_weight: StrictFloat = Field(default=1.0, ge=0.0)  # 0: graded but outside the overall score and its data rule
+    reference_volume: Optional[StrictFloat] = Field(default=None, gt=0.0)  # expected positive weight per tick of the baseline rows; None: never scaled
 
 
 def validate_pillar_table(entries: Sequence[Any], source: str) -> tuple[PillarEntry, ...]:

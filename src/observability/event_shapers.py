@@ -23,6 +23,7 @@ from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, decode_owner_faction_id_set
 from src.observability.config import ObservabilityMode
+from src.observability.lifecycle_payloads import birth_payload, mortality_payload, reportable_removal, spawn_source_of
 from src.observability.divergence_episode import DivergenceEpisodes, against_top_danger
 from src.core.species import occupation_of, species_of
 from src.observability.entity_kind_constants import BOSS_ENTITY_OCCUPATIONS, SPAWN_CADENCE_EXCLUDED_OCCUPATIONS
@@ -1149,7 +1150,7 @@ class WorldDynamicsShaper:
         entity_updates = getattr(update, "entity_updates", None) or {}
         for rem_eid in sorted(getattr(update, "entities_remove", None) or [], key=lambda _id: _id):
             prior_ent = prior_state.entities.get(rem_eid)
-            if prior_ent is None:
+            if not reportable_removal(prior_ent):
                 continue
             e_upd = entity_updates.get(rem_eid)
             if _real_combat_update(e_upd) is not None:
@@ -1158,7 +1159,7 @@ class WorldDynamicsShaper:
                 event_type="demographic_mortality", event_category="lifecycle",
                 tick=tick, entity_id=rem_eid, severity="INFO",
                 source_system="event_shapers", message="",
-                payload={"kind": getattr(prior_ent, "kind", None)},
+                payload=mortality_payload(prior_ent),
             ))
         for new_ent in (getattr(update, "entities_add", None) or []):
             kind = getattr(new_ent, "kind", None)
@@ -1168,7 +1169,7 @@ class WorldDynamicsShaper:
                 event_type="demographic_birth", event_category="lifecycle",
                 tick=tick, entity_id=new_eid, severity="INFO",
                 source_system="event_shapers", message="",
-                payload={"kind": kind},
+                payload=birth_payload(new_ent, spawn_source_of(update, new_eid)),
             ))
             if occupation in self._BOSS_KINDS:
                 events.append(SimulationEvent(

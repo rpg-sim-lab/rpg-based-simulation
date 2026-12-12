@@ -17,6 +17,8 @@ import pytest
 
 import tools.calibrate_simq as cal_mod
 from src.domains.optimization.feature_flags import FeatureMode
+from src.observability.events import ObservabilityEventEnvelope
+from src.simulation_quality.pillars import PillarId
 from src.simulation_quality.run_health import RunHealthRecord
 
 
@@ -107,6 +109,47 @@ class TestQueueOverflowGuard:
         assert record.guard_passed is True
         assert record.dropped_count == 0
         assert record.survival_triggered is False
+
+
+class TestCalibrationHubScorers:
+    def test_the_hub_scores_every_pillar(self, tmp_path):
+        hub, _ = cal_mod._build_hub(cal_mod._load_weights(), str(tmp_path), "hub_scorers")
+        scored = {scorer.PILLAR_ID for scorers in hub.SCORER_REGISTRY.values() for scorer in scorers}
+        assert scored == set(PillarId)
+
+    def test_a_meal_counts_for_survival(self, tmp_path):
+        hub, _ = cal_mod._build_hub(cal_mod._load_weights(), str(tmp_path), "hub_meal")
+        hub.on_envelope(ObservabilityEventEnvelope(run_id="hub_meal", event_id="m1", tick=1, entity_id=1, event_type="meal_eaten", event_category="lifecycle", severity="INFO", source_system="test", message="", payload={}))
+        assert hub.get_quality_report().pillars[PillarId.SURVIVAL.value].event_count == 1
+
+
+class TestModeDropGuard:
+    def test_a_run_that_passed_through_degraded_and_recovered_is_refused(self, monkeypatch, tmp_path):
+        """The queue never overflows and the final mode is NORMAL, but events are shed (TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL)."""
+        from src.observability.event_recorder import ObservabilityMode
+
+        def _hook(kernel):
+            recorder = kernel.event_recorder
+
+            def _evaluate(fill, event_rate_per_tick=0.0):
+                return ObservabilityMode.DEGRADED if recorder._events_dropped_by_mode == 0 else ObservabilityMode.NORMAL  # until the first event is shed
+
+            recorder._obs_controller.evaluate = _evaluate
+
+        _patch_kernel_with_hook(monkeypatch, _hook)
+        cal_dir = str(tmp_path / "cal_out")
+        os.makedirs(cal_dir, exist_ok=True)
+
+        with pytest.raises(cal_mod.CalibrationIntegrityError):
+            cal_mod._run_engine("sandbox_world", seed=42, ticks=20, entity_count=10, cal_dir=cal_dir)
+
+        record = RunHealthRecord.from_dict(json.loads(open(os.path.join(cal_dir, "quality_report.run_health.json"), encoding="utf-8").read()))
+        assert (record.guard_passed, record.dropped_count, record.survival_triggered, record.pressure_mode_final) == (False, 0, False, "NORMAL")
+        assert record.events_dropped > 0 and sum(record.events_dropped_by_type.values()) == record.events_dropped
+
+    def test_a_record_written_before_the_count_reads_as_not_recorded(self):
+        old = {"dropped_count": 0, "pressure_mode_final": "NORMAL", "survival_triggered": False, "guard_passed": True}
+        assert RunHealthRecord.from_dict(old).events_dropped is None
 
 
 class TestSurvivalModeGuard:
