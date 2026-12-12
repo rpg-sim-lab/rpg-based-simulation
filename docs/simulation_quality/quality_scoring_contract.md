@@ -1128,18 +1128,14 @@ When adding a new scorer rule or new pillar, consult this registry first:
 
 ### 7.1 Adding a New Pillar
 
-1. Add `NEW_PILLAR_ID` to `PillarId` enum in `pillars.py`
-2. Add metadata entry to `PILLAR_METADATA` dict: name, description, phase anchors, D01 reference
-3. Add a section for the new pillar in `config/simulation_quality/scoring_weights.yaml`
-   with all rule keys and initial delta values
-4. Add the pillar's default weight (1.0) to `config/simulation_quality/profiles/default.yaml`
-5. Create `src/simulation_quality/scorers/new_pillar.py` extending `PillarScorer`
-6. Implement `score(envelope, context) -> ScoreRecord | None` using `self.weights["rule_key"]`
-   — **no numeric literals in scorer code**
-7. Register in `QualityHub.SCORER_REGISTRY`: `{event_type: [NewPillarScorer(weights)]}`
-8. Add at least one scenario to the Scenario Registry (§6) for each new usage question
-9. Add unit tests for every scoring rule in the new scorer
-   (tests inject a `ScoringWeights` fixture, not production config values)
+Pillars are data (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b):
+
+1. Add the entry to `config/simulation_quality/pillars.yaml` (read with the weights file, from the same directory; every field required and typed, `min_events` an integer of at least 1): `id`, `name`, `description`, `phase_anchors`, `d01_tier`, `min_events`, and `scorer: table`. A table pillar may have only event-listing rows (no state rules) and at least one.
+2. Add its rows to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `weight`, `events`): the generic `TableScorer` scores an event as the sum of the rows that list it.
+3. Add one `PillarId` member in `pillars.py` (the loader and `tests/simulation_quality/test_pillars_table.py` name a missing one; the hub, report, persistence and API iterate the enum).
+4. Add the pillar's default weight (1.0) to `config/simulation_quality/profiles/default.yaml`.
+5. Add a scenario to the Scenario Registry (§6) and a test per rule.
+6. Only if the pillar needs a stateful rule (a time gate, a once-per-run penalty, a streak): write a hand scorer in `src/simulation_quality/scorers/` extending `PillarScorer` (no numeric literals: `self.weights["rule_key"]`), register its class in `build_all_scorers`, and set `scorer: hand`.
 
 **Do not** register the same event_type in the new pillar AND an existing pillar with
 the same delta sign for the same condition. Consult §6 Scenario Registry for overlap.

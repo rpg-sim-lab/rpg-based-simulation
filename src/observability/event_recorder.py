@@ -12,6 +12,7 @@ from src.observability.events import SimulationEvent
 from src.observability.death_ledger import DeathLedger
 from src.observability.run_ledger import RunLedger
 from src.observability.starvation_record import StarvationRecorder
+from src.observability.starvation_watch import load_watch_settings
 from src.config.optimization_profiles import SubsystemBudget, SubsystemPressureReport, DEFAULT_OBSERVABILITY_BUDGET
 
 logger = logging.getLogger(__name__)
@@ -411,7 +412,7 @@ def reset_run_state(strategic_cadence: int, escalated_hunger: float, cadence_gat
     StarvationRecorder.reset_run_state()
     StarvationRecorder.configure(strategic_cadence, escalated_hunger, cadence_gate, live)
     RunLedger.reset_run_state()
-    RunLedger.configure(live)
+    RunLedger.configure(live, load_watch_settings())
     DeathLedger.reset_run_state()
     DeathLedger.configure(starving_line, live)
     StrategyShaper.reset_run_state()

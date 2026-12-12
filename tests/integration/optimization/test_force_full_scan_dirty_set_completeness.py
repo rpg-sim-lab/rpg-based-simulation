@@ -16,6 +16,7 @@ from src.core.state import AuthoritativeState, BuildingState
 from src.core.updates import StateUpdate, BuildingUpdate
 from src.core.dirty import DirtySet
 from src.core.builder import V2EntityBuilder
+from src.core.cognition import KnownPlace, PlaceSign, SpatialMemory
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.engine.kernel import Kernel
 from src.config.profiles import RuntimeProfile, HardwareClass
@@ -35,6 +36,10 @@ def _idle_entities_state() -> AuthoritativeState:
             .combat(alive=True)
             .build()
         )
+    # Entity 1 stands beside the shop and already remembers it (as of tick 1), so the always-on known-places writer has nothing new to write on this one tick (M1 item 4 S1, owner #1045 7468968297). 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): it also remembers the door's verdict (the shop buys nothing from a body with nothing to sell: ``refused_tick`` 1, the tick of this state), so the writer still has nothing to write and the full scan's blank visit stays visible; no assert is touched and entity 1 stays beside the shop.
+    one = entities[1]
+    seeded = replace(one.cognition.memory.spatial, known_places={"building:100": KnownPlace("building:100", "shop", (0.0, 0.0), 1, PlaceSign(serves=("SELL",)), 1)})
+    entities[1] = replace(one, cognition=replace(one.cognition, memory=replace(one.cognition.memory, spatial=seeded)))
     building = BuildingState(id=100, kind="shop", position=(0, 0), functional=True)
     state = AuthoritativeState(tick=1, seed=42, entities=entities)
     return replace(state, buildings={100: building})

@@ -21,3 +21,63 @@
     small: "medium_high"
     medium: "high"
     large: "very_high"
+  # Known places (M1 item 4, S1; TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES; designer ruling 5c5f5476): the places a subject perceives and remembers.
+  # place_perception_every_ticks: a subject perceives places on ticks where (tick + entity id) % N == 0, deterministic, no RNG. There was no perception cadence field before this one.
+  # known_places_per_kind: the K most recent known places kept per place kind (F4: never over K).
+  # place_signals: what each place kind gives off, on the same signal ladder as size_visibility. visibility is read by vision; scent (optional) by smell; food_scent (resource_node only, optional) is the scent a node gives off while its yield is food; food_visible is the kind's own
+  #   declaration that food shows (carcass: yes); null means it is derived from the place itself (a building from the actions it serves, a node from the item it yields).
+  # settlement_region_types: which region types are settlements (rpg-designer ruling (c) on M1 item 4 S1, the designer's reading of owner Q3(a), not a new owner ruling): a body that keeps
+  #   coin and trades, placed in a region of a type declared true, starts knowing every building of that region (at t0, or at its birth tick); anywhere else it starts knowing no building and its
+  #   first perception tick fills in what it sees. Keys are the compiled region kind (the spec's type upper-cased). A region type missing from this table is a loud error when a trading body is
+  #   placed in it, never a silent default. There was no earlier declaration of region types: the spec's `type` is a free string.
+  settlement_region_types:
+    TOWN: true
+    SETTLEMENT: true
+    WILDERNESS: false
+    ROAD: false
+    # 2026-12-07 (owner #1045 7477259547): GRASSLAND, FOREST and SWAMP are declared not settlements, because the compile check is hard and the lab CLI test world has a grassland region. ZONE is not declared.
+    GRASSLAND: false
+    FOREST: false
+    SWAMP: false
+  # home_food_radius_tiles (required): how far from its home a homed creature's STARTING knowledge of food places reaches (rpg-designer Q1(i), M1 item 4 S1). The same value as the
+  #   perception outer bound (perceived_neighbours DEFAULT_RADIUS, 10 tiles, which has other readers and is not moved); read only by starting knowledge. Interim until M1 item 6's home-range tiles.
+  home_food_radius_tiles: 10.0
+  # known_place_refresh_ticks (required): a re-sight that changes NOTHING but last_seen_tick refreshes it only when the stored one is at least this many ticks old (rpg-designer, M1 item 4 S1).
+  #   A new place, an eviction, or a changed sign, position or kind writes at once, on perception and on arrival. Keeps the writer from dirtying every body near a place on every due tick. The check
+  #   "<= half of S2's recheck window" lands in S2, when the recheck window exists.
+  known_place_refresh_ticks: 50
+  # The SEARCH step's cell rule (M1 item 4 S2a; owner-approved #1045 7509610684 / 7510347234; replaces the cardinal sweep's search_leg_tiles / search_leg_ticks). All required.
+  #   search_cell_tiles: side of a world-anchored search cell. A mark must mean "this body perceived the cell", so search_cell_tiles + search_mark_tiles must not exceed the place-perception bound (10 tiles, DEFAULT_RADIUS): from a point within search_mark_tiles of the centre the far corner is at most side + mark tiles away. The load check refuses a catalog that breaks it (owner #1045 7526201432; designer ruling c8261970).
+  #   search_mark_tiles: a cell is swept when the body is within this many tiles of its centre (or of its snapped target), on a tick it perceived places.
+  #   search_cell_forget_ticks: a mark expires after this many ticks (one day); the cell is unswept again.
+  #   search_cells_max: bound on marks per body (oldest evicted first, ties by smaller cell).
+  #   search_region_rings_max: an unhomed body (or a homed one in famine) widens its search by this many rings of regions.
+  #   search_ring_gap_tiles: a ring takes every region within this many tiles of the previous ring (gap = max(dx, dy) between the regions' bounds, 0 when they touch); owner #1045 7518315598.
+  #   search_stall_ticks: SLOW_SEARCH (information only): no new mark for this many ticks while SEARCH is current.
+  #   search_stuck_ticks: STUCK (the hard bar, 0 allowed): no new mark for this many ticks while reachable unswept cells remain.
+  search_cell_tiles: 8
+  search_mark_tiles: 2.0
+  search_cell_forget_ticks: 2400
+  search_cells_max: 64
+  search_region_rings_max: 1
+  search_ring_gap_tiles: 10
+  search_stall_ticks: 150
+  search_stuck_ticks: 1200
+  search_look_wait_cells: 3   # designer ruling 2026-12-09 (owner bundle Q-near): a look target in a farther search tier opens after this many unexpired marks in the nearer tiers, or all their cells swept; it counts marks, so it is independent of search_cell_tiles + search_mark_tiles <= DEFAULT_RADIUS
+  # place_recheck_ticks (required; M1 item 4 S2b-i, owner #1045 7580116693): a place whose last ARRIVAL found it unable to hire or buy from this body (KnownPlace.refused_tick: its purse or pay, read at the door) is not
+  #   chosen again for this many ticks. 600 is an unmeasured tuning guess (a quarter of search_cell_forget_ticks, one day); the value lives here, not in code. known_place_refresh_ticks must be at most half of it (checked at load).
+  place_recheck_ticks: 600
+  place_perception_every_ticks: 5
+  known_places_per_kind: 8
+  place_signals:
+    building:
+      visibility: "high"
+      food_visible: null
+    resource_node:
+      visibility: "medium"
+      food_scent: "low_medium"   # S2a (owner #1045 7539452891): a node whose yield is food (food_hunger_recovery > 0) gives off this scent, so a kind with smell finds it close by at night; an ore node stays scentless
+      food_visible: null
+    carcass:
+      visibility: "low"
+      scent: "medium"
+      food_visible: true

@@ -9,7 +9,7 @@ nested hierarchy under EntityState.cognition. No services or business logic.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Any, Dict, Mapping, Optional, Tuple, TYPE_CHECKING
+from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Tuple, TYPE_CHECKING, runtime_checkable
 
 from src.core.navigation_experience import NavigationExperienceMemory
 
@@ -286,6 +286,41 @@ class FailedSearchMemory:
 
 
 @dataclass(frozen=True, slots=True)
+class PlaceSign:
+    """What shows of a place from outside (M1 item 4 spec 2 and 6, the "sign at the door"): observable only. Nothing here is a purse, a pay, a price or a remaining yield; those are
+    read on arrival (S2). ``serves`` is the sorted actions the place's kind serves (EAT, REST, SELL, REPAIR); ``open`` is whether the place is functional; ``work_offered`` whether it
+    declares a shift; ``food_visible`` whether food shows."""
+    open: bool = True
+    serves: Tuple[str, ...] = ()
+    work_offered: bool = False
+    food_visible: bool = False
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        """The sign as plain data: four categorical fields, no counts."""
+        return {"open": self.open, "serves": list(self.serves), "work_offered": self.work_offered, "food_visible": self.food_visible}
+
+
+@dataclass(frozen=True, slots=True)
+class KnownPlace:
+    """A place a subject remembers having perceived (M1 item 4 spec 2). ``place_id`` is ``"<class>:<id>"`` (class building, node or carcass); ``place_kind`` is the content kind
+    (an inn, a herb patch) or ``carcass``, the unit the per-kind bound counts; ``position`` and ``seen_state`` are as last seen at ``last_seen_tick``."""
+    place_id: str
+    place_kind: str
+    position: Tuple[float, float]
+    last_seen_tick: int
+    seen_state: PlaceSign = field(default_factory=PlaceSign)
+    refused_tick: Optional[int] = None   # M1 item 4 S2b-i: the tick an ARRIVAL found this place unable to hire or buy from the subject (its purse or pay, read at the door); None = no refusal remembered
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        """The record as plain data, in a fixed key order. ``refused_tick`` joins only once a refusal is remembered, so a body with none keeps the digest it had (the ``known_places`` / ``swept_cells`` precedent)."""
+        data: Dict[str, Any] = {"place_id": self.place_id, "place_kind": self.place_kind, "position": list(self.position), "last_seen_tick": self.last_seen_tick,
+                                "seen_state": self.seen_state.to_canonical_dict()}
+        if self.refused_tick is not None:
+            data["refused_tick"] = int(self.refused_tick)
+        return data
+
+
+@dataclass(frozen=True, slots=True)
 class SpatialMemory:
     """Phase 13 Spatial Memory Container."""
     visited_regions: Mapping[str, RegionVisitMemory] = field(default_factory=dict)
@@ -294,12 +329,53 @@ class SpatialMemory:
     known_resource_sites: Mapping[str, ResourceSiteMemory] = field(default_factory=dict)
     failed_search_locations: Mapping[str, FailedSearchMemory] = field(default_factory=dict)
     home_base: Optional[str] = None
+    # M1 item 4 (S1): the typed places this subject has perceived, keyed by place_id, bounded per place_kind (``known_places_per_kind``). Written only by the known-places phase
+    # (``src.engine.known_places``); no decision reads it in S1. LAST field: an appended field (the checkpoint schema check accepts only an append, and only where a row names this class).
+    known_places: Mapping[str, KnownPlace] = field(default_factory=dict)
+    # M1 item 4 S2a (the SEARCH cell rule, owner #1045 7509610684): the world-anchored search cells this subject has swept, cell (cx, cy) -> the tick last swept. Written only by the known-places phase;
+    # read by the SEARCH and look steps (a mark older than ``search_cell_forget_ticks`` counts as unswept). Bounded by ``search_cells_max``. Appended LAST (an append the checkpoint schema check accepts only with a row).
+    swept_cells: Mapping[Tuple[int, int], int] = field(default_factory=dict)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "visited_regions_count": len(self.visited_regions),
-            "home_base": self.home_base
-        }
+        """The memory as plain data. ``known_places`` joins only once the subject remembers a place (sorted by place_id), so a body with none keeps the digest it had before the field existed (the
+        ``_grief_fields`` / ``next_group_id`` precedent in ``CanonicalStateHasher``, ``docs/engine/deterministic_execution.md``): no proof-digest scheme bump. It depends on the CURRENT map alone,
+        never on its history (a map that empties again drops the key)."""
+        data: Dict[str, Any] = {"visited_regions_count": len(self.visited_regions), "home_base": self.home_base}
+        if self.known_places:
+            data["known_places"] = [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)]
+        if self.swept_cells:   # same precedent: a body with no marks keeps its old digest
+            data["swept_cells"] = [{"cell": [int(c[0]), int(c[1])], "tick": int(self.swept_cells[c])} for c in sorted(self.swept_cells)]
+        return data
+
+
+# The place classes and the two plain readers of a subject's own known places (M1 item 4 S2a). They live here, with the record they read, so a systems module may import them
+# (``src.systems`` may not import ``src.engine``); ``src.engine.known_places`` re-exports them. The one-reader guard allows ``.known_places`` access in this file and in the writer only.
+CLASS_BUILDING = "building"
+CLASS_NODE = "resource_node"
+CLASS_CARCASS = "carcass"
+PLACE_ID_PREFIX = {CLASS_BUILDING: "building:", CLASS_NODE: "node:", CLASS_CARCASS: "carcass:"}
+
+
+@runtime_checkable
+class HasCognition(Protocol):
+    """What the known-place readers ask of a subject: a ``cognition`` model (an ``EntityState`` has one)."""
+
+    @property
+    def cognition(self) -> CognitionModel: ...
+
+
+def known_place(subject: HasCognition, place_id: str) -> Optional[KnownPlace]:
+    """The place the subject remembers under ``place_id`` (``building:<id>``, ``node:<id>``, ``carcass:<kind>``), or None. A plain lookup in its own memory: no usability filter, no distance. Read-only, no RNG."""
+    place: Optional[KnownPlace] = subject.cognition.memory.spatial.known_places.get(place_id)
+    return place
+
+
+def known_places_of(subject: HasCognition, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None) -> Tuple[KnownPlace, ...]:
+    """Every place of ``place_class`` the subject remembers that ``accept`` takes (all when None), ordered by ``(len(place_id), place_id)``: shorter ids first, so ``node:9`` comes before ``node:10``, which a plain
+    string sort would not give. No usability filter. Read-only, no RNG."""
+    prefix = PLACE_ID_PREFIX[place_class]
+    places = [p for p in subject.cognition.memory.spatial.known_places.values() if p.place_id.startswith(prefix) and (accept is None or accept(p))]
+    return tuple(sorted(places, key=lambda p: (len(p.place_id), p.place_id)))
 
 
 @dataclass(frozen=True, slots=True)

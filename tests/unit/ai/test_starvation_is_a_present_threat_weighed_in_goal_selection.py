@@ -27,6 +27,19 @@ def _scene(hunger, hp=10, merchant_at=(41.0, 31.0), hunter_at=(41.0, 30.0)):
                 combat=replace(m.combat, hp=hp, max_hp=85), biological=replace(m.biological, hunger=hunger, sleep_debt=0.0),
                 inventory=replace(m.inventory, gold=0, items=[]))
     h = replace(h, navigation=replace(h.navigation, position=hunter_at))
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the merchant finds the inn it stands beside from its KNOWN places, so it knows inn 20003 (S1's record constructor, the S2a known-inn device). Nothing else about the scene or any assertion changes.
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, with_known_places
+    m = with_known_places(m, [_building_place(state.buildings[20003], int(state.tick), perception_settings())], 8)
+    # The v4 read (s2b_reads_v2, base vs head): on base the escalated pull of this scene came from the SEEK_WORK step (open, to the true town centre); with SEEK_WORK closed for good a wounded, broke merchant that knows only
+    # buildings has no open step at all (the earn step is closed: the shift cannot finish before the starvation line; SEARCH is blocked by the present threat), so no pull exists to be kept or dropped. The scene now gives it a way that
+    # is a step the threat gate has to weigh: a berry thicket 3 tiles away that it knows (the S2a known-node device). The claim under test (a present threat does not drop the escalated pull of a starving subject that has a way) is unchanged.
+    from src.core.state import ResourceNodeState
+    from src.engine.known_places import node_sign
+    from src.core.cognition import KnownPlace
+    berries = ResourceNodeState(id=90001, kind="berry_thicket", position=(44.0, 31.0), yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8, cooldown_remaining=0)
+    object.__setattr__(state, "resource_nodes", {**state.resource_nodes, berries.id: berries})
+    m = with_known_places(m, [KnownPlace(f"node:{berries.id}", berries.kind, berries.position, int(state.tick), node_sign(berries, perception_settings()))], 8)
     object.__setattr__(state, "entities", {MERCHANT: m, HUNTER: h})
     return state, m
 

@@ -53,7 +53,7 @@ class Kernel:
         "_current_signals", "_current_policy", "_current_work_items",
         "_source_packets", "_source_work_items", "_final_results", "_final_compute_ms",
         "_phase_costs", "_metrics", "_audit_mode", "_no_frame_pacing", "_no_replay", "_audit_dirty_set", "_perf_tracker", "_force_full_scan", "_current_update", "_cache_registry", "_cache_policy", "_opt_profile", "_event_listeners", "_event_recorder", "_entity_timeline_store",
-        "_run_id", "_run_id_is_default", "_artifact_repo", "_metric_recorder", "_current_tick_event_count", "_current_tick_violation_count", "_cognition_recorder", "_decision_trace_writer", "_personality_recorder",
+        "_run_id", "_run_id_is_default", "_artifact_repo", "_metric_recorder", "_current_tick_event_count", "_current_tick_violation_count", "_cognition_recorder", "_decision_trace_writer", "_goal_choice_trace_writer", "_personality_recorder",
         "_workers_started", "_last_shutdown_report",
         "_quality_hub", "_quality_feed",
     )
@@ -266,6 +266,7 @@ class Kernel:
         self._metric_recorder = None
         self._cognition_recorder = None
         self._decision_trace_writer = None
+        self._goal_choice_trace_writer = None
         self._personality_recorder = None
         if obs_mode != ObservabilityMode.OFF:
             from src.observability.reporting.metric_recorder import MetricWindowRecorder
@@ -280,12 +281,10 @@ class Kernel:
                 run_id=self._run_id,
                 run_dir=run_dir_str
             )
-            from src.observability.cognition.decision_trace_writer import (
-                DecisionTraceWriter,
-                set_active_writer,
-            )
+            from src.observability.cognition.decision_trace_writer import DecisionTraceWriter, set_active_writer, start_goal_choice_trace
             self._decision_trace_writer = DecisionTraceWriter(run_dir=run_dir_str)
             set_active_writer(self._decision_trace_writer)
+            self._goal_choice_trace_writer = start_goal_choice_trace(run_dir_str)  # report-only, off unless OBS_GOAL_CHOICE_TRACE is on
             from src.observability.personality.recorder import PersonalitySnapshotRecorder
             self._personality_recorder = PersonalitySnapshotRecorder(
                 run_id=self._run_id,
@@ -298,7 +297,7 @@ class Kernel:
         # Lifecycle supervisor: count registered workers for shutdown accounting.
         # 2 = EventRecorder._worker + DecisionTraceWriter._worker (both QueueDrainWorker
         # instances), started when obs is enabled.
-        self._workers_started = 2 if (obs_mode != ObservabilityMode.OFF) else 0
+        self._workers_started = (2 + int(self._goal_choice_trace_writer is not None)) if (obs_mode != ObservabilityMode.OFF) else 0
         self._last_shutdown_report = None
 
         reset_run_state(profile.cadence.strategic_intelligence, ESCALATION_ONSET * HUNGER_LINE, should_run, profile.max_observability_budget_percent > 0,
@@ -1178,9 +1177,9 @@ class Kernel:
                 self._decision_trace_writer.close()
             except Exception:
                 logger.exception("DecisionTraceWriter.close() failed during shutdown (non-fatal)")
-            from src.observability.cognition.decision_trace_writer import set_active_writer
+            from src.observability.cognition.decision_trace_writer import set_active_writer, stop_goal_choice_trace
             set_active_writer(None)
-            workers_stopped += 1
+            workers_stopped += 1 + stop_goal_choice_trace(self._goal_choice_trace_writer)
 
         # Wire BehaviorWorker into shutdown: join any running behavior-normalization threads.
         import threading

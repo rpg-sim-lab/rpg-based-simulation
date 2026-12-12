@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace as dc_replace, field
-from typing import Optional, Protocol
+from typing import Any, Optional, Protocol, Tuple
 
 from src.core.enums import EntityRole
 from src.core.state import (
@@ -15,7 +15,7 @@ from src.core.state import (
 )
 from src.core.models.inventory import InventoryComponent, ItemStack
 from src.core.builder import V2EntityBuilder
-from src.content.home_range import keeps_a_home
+from src.content.home_range import default_leash, keeps_a_home
 from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
 from src.entities.runtime_contract import ResolvedEntityRuntimeContract
 from src.content.common_knowledge_seed import default_self_model
@@ -42,8 +42,20 @@ def require_archetype_senses(contract: ResolvedEntityRuntimeContract) -> None:
     require_species_sense_profile(contract.species_id, f"archetype {contract.archetype_id!r}")
 
 
-# Held: whether a newborn copies its mother's home anchor and leash is unresolved between the leads; flipping this one value restores the copy.
-_COPY_MOTHER_ANCHORS = False
+
+def newborn_home(mother: Any, kind: Optional[str], birth_tile: Tuple[float, float]) -> Tuple[Optional[Tuple[float, float]], Optional[float]]:
+    """A newborn's home position and leash (M1 item 4 S1, designer ruling 5c5f5476 (2); replaces the held ``_COPY_MOTHER_ANCHORS``).
+
+    A kind that keeps a home (``keeps_a_home``, a property read from content, not a name) takes its MOTHER's home position, or the birth tile when she has none, so young share the family
+    range instead of drifting to wherever mothers stood at birth. A kind that keeps none gets (None, None).
+    LEASH, in this order: the mother's leash when she has a home; else the kind's default from data (``default_leash``: none is declared today, item 6 adds them); else the mother's own
+    value. It is never a fixed 0: today every mother's leash is 0 (slice 0), so the inherited value is 0 and no leash reader moves (a home with leash 0 is inert, rpg_depth.py :190/:200/:211/:222)."""
+    if not keeps_a_home(kind):
+        return None, None
+    mother_home = mother.navigation.home_position
+    anchor = mother_home if mother_home is not None else (float(birth_tile[0]), float(birth_tile[1]))
+    leash = mother.navigation.leash_radius if mother_home is not None else default_leash(kind)
+    return anchor, mother.navigation.leash_radius if leash is None else leash
 
 
 @dataclass(frozen=True)
@@ -207,9 +219,8 @@ class ArchetypeEntityFactory:
         the first match in roster insertion order, with no id rule. Every t0 body enters the roster before any newborn."""
         require_archetype_senses(contract)  # PERC-02: the second line of defence behind the load-time check of every newborn_archetype
         mother, mate = birth.mother, birth.mate
-        # A builder argument left None keeps the default, so each value is omitted when the mother has none (never written as None).
-        anchor = mother.navigation.home_position if _COPY_MOTHER_ANCHORS else None
-        leash = mother.navigation.leash_radius if anchor is not None else None
+        # A builder argument left None keeps the default (a kind that keeps no home passes None, None).
+        anchor, leash = newborn_home(mother, contract.kind, birth.position)
         properties = _newborn_properties(contract, mother)
         personality = build_personality_for_entity(entity_id, properties.get("faction_id"), birth.seed)
         role = birth.newborn_role

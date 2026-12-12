@@ -4536,7 +4536,7 @@
   text: 'A need with no open way pulls toward the step that opens one (SURV-07 amendment, owner decision 27):
     a hungry subject with no inn within reach carries a typed `NeedAccess` (`NO_AFFORDABLE_WAY` is defined and produced only by the parked free-meal removal), the pull goes to the first open
     opening step (forage, scavenge, hunt, earn-then-buy, ask, then seek-work), and with no open step the goal keeps the raw
-    hunger and says `no_open_step`. SEEK_WORK (decision 73, divergence 2.218) is the last step: a subject that keeps coin and has no other step goes to the town centre as a HUNGER goal, so the escalated need is admitted at a full cap through the need; on arrival the project ends WAY_CLOSED and the subject re-decides.'
+    hunger and says `no_open_step`. SEEK_WORK (decision 73, divergence 2.218) was the last step; since M1 item 4 S2b-i (owner Q1(a) #1045 7580116693) it is closed for good (`SEEK_WORK_CLOSED`): the earn step finds its workplace or shop from the known places by the sign, and a subject that knows none runs the SEARCH step.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4546,7 +4546,7 @@
   proof_type: parity
   test_path: tests/unit/ai/test_opening_steps.py
   divergence_note: 'Intentional divergence 2.91 (Intentional Gameplay Change).'
-  support_boundary: 'Held out: the ask step is a stub that reports why it is closed. SEEK_WORK targets the town centre, not a known building: a known-building target waits for a building-knowledge fact type (none exists in code).'
+  support_boundary: 'Held out: the ask step is a stub that reports why it is closed. SEEK_WORK no longer targets the town centre (closed for good, S2b-i); the kind and its target constant stay for the arrival-end code, a dead-path candidate.'
 - id: STRAT-282
   text: 'TCK-20261009-HEROES-ON-A-LEASH-NEVER-SEEK-FOOD-AND-STARVE-WITHOUT-ONE-EAT-ATTEMPT: a pressing biological need (hunger or sleep debt at or past ESCALATION_ONSET of its consequence line) wakes the brain of an entity holding ENTITY_MOVE every strategic-cadence tick (staggered by id), so the need goal it already ranks first can displace the held move; a present threat to life re-issues the flight in the re-decision.'
   status: verified
@@ -4856,3 +4856,43 @@
   test_path: tests/unit/engine/test_closing_is_an_act_only_while_recent.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.253.
   support_boundary: 'Executed 2026-11-30: tests/unit/engine/test_closing_is_an_act_only_while_recent.py (red arm: the recency mutant, 7 failed and 5 passed; main not run because the tests take three arguments), test_appraisal.py, test_engagement_hold.py and the re-stamped fixture files green (targeted rerun 2133 passed on 42aafc81c); the full gate on the real worktree (unit 3 failed: the two moved characterization rows, repinned with owner #715 7274626361, and the known flake; integration 1148, architecture 262, mechanic_scenarios 149, checkpoint/digest 276, wiring 2 + 13). Own job (S9 #715 7275336663, kit af253219, seed 42, 5000 t): FC-1 rows 0 in crowded_frontier, frontier_living_world and urban_political (stage 1: 220 and 322 rows in the first two), need_yields True 387 / 159 / 14, designer recount fc0a6105 PASS. Limits: the counter is 0 by construction with W = 10 and shows the wiring; is_engaged and THREATENING are not counted; the flee-episode and PERF figures are reported, not attributed.'
+- id: STRAT-363
+  text: 'TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES (ch04 §5 Known places; KNOW-05; M1 item 4 S1): a subject remembers the buildings, resource nodes and carcasses it perceives or arrives at as typed KnownPlace records (K per kind from data, replaced on re-sight, seen_state = the sign at the door), starts with the knowledge KNOW-05 amendment Q3(a) gives it (settlement = a region type declared is_settlement), and a newborn of a homed kind takes its mother''s home. WRITER ONLY: no decision reads known_places yet, so place-finding still reads the true map (readers: S2a, S2b, S3).'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/known_places.py (KnownPlacesPhase, starting_places), src/core/cognition.py (KnownPlace, PlaceSign, SpatialMemory.known_places), src/entities/archetype_factory.py (newborn_home), src/engine/checkpoint_fields.py, data/content/perception/perception_settings.yaml, docs/world_rules/knowledge-agency/knowledge-information.md (KNOW-05), docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_known_places_writer.py
+  divergence_note: null
+  support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close.'
+- id: STRAT-364
+  text: 'TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT (ch04 Project Capacity): a rewarded quest ends its project record COMPLETED and frees its live-project slot; every quest builder writes ProjectKind.QUEST. Pursuit of a held quest is not part of this claim (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD).'
+  status: verified
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/quests/service.py (QuestService.close_rewarded), src/engine/patches.py (QuestPatch.apply), src/quests/generator.py, src/certification/scenarios.py, src/systems/world_systems/quests.py, docs/mechanics/04_strategic_cognition.md.'
+  proof_type: regression
+  test_path: tests/unit/quest/test_guild_quest_record.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.264.
+  support_boundary: 'Executed on a8f9dc68a (#1045 7513189676): tests/unit/quest/test_guild_quest_record.py 12 passed. Unit-level proof; no gate-world run.'
+- id: STRAT-365
+  text: 'TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES (ch04 §5 Known places, food readers; KNOW-05; M1 item 4 S2a): the food decisions choose among the places the subject remembers and can use (known_place_of: node, carcass, building; usability at the reader), never the world map; a place the subject perceives gone is forgotten; with no known way and no earlier step the body searches the nearest unswept world-anchored cell (SEARCH, NO_KNOWN_WAY; searched out is NO_WAY_FOUND) instead of walking to an unknown place or holding.'
+  status: missing
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/known_places.py (known_place_of, gone_places, forget, known_nodes_view), src/ai/goals/opening_steps.py (_forage_step, _scavenge_step, _search_step, _seek_work_step), src/engine/search_cells.py (look_open and look_open_reason: look near before far bounded by search_look_wait_cells, designer 7ed44ebc and 2026-12-09, owner 7540188284), tests/unit/ai/test_look_wait_bound.py, src/ai/goals/scorers.py (HarvestScorer, _hunger_without_open_way), src/ai/goals/live_record_route.py (repoint_search_to_known_way), src/engine/work_shift.py (nearest_inn, meal_position_after), src/systems/world_systems/intake.py, src/ai/goals/adventure_scorer.py, src/engine/search_cells.py (the cell rule, marks, is_partial_mark), src/world/perception/gate.py (validate_perception_settings: side + mark <= 10), known_places.missed_in_swept_cell and uncovered_food_in_area, src/core/cognition.py (SpatialMemory.swept_cells), data/content/perception/perception_settings.yaml (search_cell_tiles, search_mark_tiles, search_cell_forget_ticks, search_cells_max, search_region_rings_max, search_ring_gap_tiles, search_stall_ticks, search_stuck_ticks), docs/mechanics/04_strategic_cognition.md, divergence 2.265.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_known_place_of.py
+  divergence_note: null
+  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close. The SEARCH and SEEK_WORK objective follows the open step''s target position (live_record_route.retarget_search_objective; same project and objective id). Rule 0 filters by LeashService.way_in_range for a homed body.'
+- id: STRAT-366
+  text: 'TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (ch04 Reflex paths (limits); owner direction 2026-12-09: every action should come from the brain): the tactical pass runs a fixed order of rules before the goal path (collapse, goal hold, panic flight, leash return, safety retreat, avoid, rest/eat in place, need-first step, objective step, guard, regroup, then the target ladder from stalemate break to pursuit); the first that fires sets the action, with code constants and the same order for every kind unless a property gates it. This is a documented limit, not a verdict: no behaviour changed. Every firing is traced as a typed ReflexId under OBS_REFLEX_TRACE; the rework into scored behaviour is the cognition milestone.'
+  status: missing
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/engine/tactical.py (TacticalDecisionSystem.evaluate_entity_intent), src/engine/tactical_rest.py, src/engine/tactical_avoid.py, src/engine/tactical_hold.py, src/engine/tactical_flight_guard.py, src/core/reflex_id.py, docs/mechanics/04_strategic_cognition.md (Reflex paths (limits)), agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/reflex_paths_inventory.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_reflex_trace_sites.py
+  divergence_note: null
+  support_boundary: 'Status stays missing until the tests have executed (flipped to verified at close with the executed evidence). The claim is that every reflex path is listed and traced, not that the order is right: the order, the constants and which kinds they apply to are the cognition rework.'

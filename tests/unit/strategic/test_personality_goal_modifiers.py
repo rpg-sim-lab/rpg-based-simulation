@@ -26,6 +26,13 @@ def test_greedy_personality_bias():
         .identity(personality=PersonalityComponent(greed=0.0))
         .build())
     
+    # 2026-12-07, owner yes #1045 7487080622 (S2a fixture batch): the harvest choice reads the places the body KNOWS; both bodies stand at (0, 0), one tile from the iron node at (1, 1), and know it (iron is not food,
+    # so no food shows; the sign is what node_sign produces). Nothing else about the scene or any assertion changes.
+    from src.content.perception_settings import perception_settings
+    from src.core.cognition import KnownPlace
+    from src.engine.known_places import node_sign, with_known_places
+    known = [KnownPlace("node:1", node.kind, node.position, 1, node_sign(node, perception_settings()))]
+    greedy_entity, neutral_entity = with_known_places(greedy_entity, known, 8), with_known_places(neutral_entity, known, 8)
     state = AuthoritativeState(tick=1, seed=42, entities={1: greedy_entity, 2: neutral_entity}, resource_nodes={1: node})
     
     # Evaluate greedy

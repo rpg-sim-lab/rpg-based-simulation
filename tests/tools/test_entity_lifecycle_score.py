@@ -1,5 +1,6 @@
 """TCK-20260808-ENTITY-LIFECYCLE-SCORE-METRICS — per-entity lifecycle scoring tool."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -386,3 +387,50 @@ class TestRealIntegration:
             import shutil
             if run_dir and run_dir.startswith("data/runs/"):
                 shutil.rmtree(run_dir, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# _run_for_analysis sets SIM_OBS_MODE for the run only
+# (TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS)
+# ---------------------------------------------------------------------------
+
+
+class TestRunForAnalysisRestoresTheObservabilityMode:
+    def _call(self, monkeypatch, seen):
+        def inner(world, seed, ticks, entity_count=10):
+            seen.append(os.environ.get("SIM_OBS_MODE"))
+            return "run_dir", {}, {}
+
+        monkeypatch.setattr(els, "_run_kernel_for_analysis", inner)
+        return els._run_for_analysis("sandbox_world", 42, 1, "NORMAL")
+
+    def test_an_absent_variable_is_absent_again_after_the_call(self, monkeypatch):
+        monkeypatch.delenv("SIM_OBS_MODE", raising=False)
+        before = dict(os.environ)
+        self._call(monkeypatch, [])
+        assert "SIM_OBS_MODE" not in os.environ
+        assert dict(os.environ) == before
+
+    def test_a_previous_value_is_put_back_after_the_call(self, monkeypatch):
+        monkeypatch.setenv("SIM_OBS_MODE", "DEBUG")
+        before = dict(os.environ)
+        self._call(monkeypatch, [])
+        assert os.environ["SIM_OBS_MODE"] == "DEBUG"
+        assert dict(os.environ) == before
+
+    def test_the_run_sees_the_requested_mode_during_the_call(self, monkeypatch):
+        monkeypatch.delenv("SIM_OBS_MODE", raising=False)
+        seen: list = []
+        assert self._call(monkeypatch, seen) == ("run_dir", {}, {})
+        assert seen == ["NORMAL"]
+
+    def test_the_variable_is_restored_when_the_run_raises(self, monkeypatch):
+        monkeypatch.setenv("SIM_OBS_MODE", "LIGHT")
+
+        def boom(world, seed, ticks, entity_count=10):
+            raise RuntimeError("run failed")
+
+        monkeypatch.setattr(els, "_run_kernel_for_analysis", boom)
+        with pytest.raises(RuntimeError):
+            els._run_for_analysis("sandbox_world", 42, 1, "NORMAL")
+        assert os.environ["SIM_OBS_MODE"] == "LIGHT"

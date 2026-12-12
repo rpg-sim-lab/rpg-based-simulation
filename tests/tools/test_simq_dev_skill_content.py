@@ -12,7 +12,7 @@ _SKILLS_DOC = _REPO_ROOT / "docs" / "ai" / "skills.md"
 
 _CORE_DATA_MODEL_CLASSES = ["ScoreRecord", "ScoringContext", "PillarAccumulator"]
 _PILLAR_PROTOCOL_MARKERS = [
-    "PILLAR_METADATA", "SCORER_REGISTRY", "no numeric literals",
+    "pillars.yaml", "SCORER_REGISTRY", "no numeric literals",
 ]
 
 

@@ -40,6 +40,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("trust_boundary", "src.engine.pipeline_phases.trust:TrustBoundaryPhase.strip", ('entity_updates', 'rejection_events', 'rejections_delta'), ('su:*',), "phase_graph", False)),
     _d(("actor_validity", "src.engine.pipeline_phases.actor_validity:ActorValidityPhase.resolve", ('entities', 'tick'), ('su:*',), "phase_graph", False)),
     _d(("memory_update", "src.domains.memory.phase:MemoryUpdatePhase.apply", ('entities', 'tick'), ('eu:strategic',), "phase_graph", False)),
+    _d(("known_places", "src.engine.known_places:KnownPlacesPhase.apply", ('entities', 'tick'), ('eu:cognition_bundle_set',), "first_pass", True)),
     _d(("habit_bias_action_style", "src.domains.emotion.habit_phase:HabitBiasUpdatePhase.apply", ('entities',), ('eu:strategic',), "first_pass", False)),
     _d(("role_model_selection", "src.strategy.role_model_phase:RoleModelSelectionPhase.apply", ('entities', 'tick'), ('eu:cognition_bundle_set',), "feasibility_review_s2", False)),
     _d(("self_model", "src.cognition.self_model_phase:SelfModelUpdatePhase.apply", ('entities', 'pending_self_model_information_events', 'tick'), ('eu:cognition_bundle_set', 'eu:strategic'), "feasibility_review_s2", False)),

@@ -68,6 +68,9 @@ domains:
       - tools/handover_transit.py   # session/handover tooling (session-lead epic scope)
       - tools/project_stats.py   # the project facts tool and its generated page docs/architecture/project_facts.md (lead-planner OK 2026-11-14)
       - tools/world_glossary_registry.py   # the tool only; the rows in registries/world_glossary.jsonl are rpg content (routes below)
+      - tools/registry_cache.py   # the registry loader and its two tool readers (lead ruling #1045 7460363092); exact paths, not tools/**
+      - tools/registry_query.py
+      - tools/hybrid_retrieval.py
       - requirements-knowledge.txt
       - tests/tools/**
       - tests/docs/**

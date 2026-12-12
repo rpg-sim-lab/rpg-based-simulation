@@ -82,6 +82,32 @@ subdirectory.
 | `standard` | Full 10-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
 | `epic` | Scope only — tracks child tickets | Large multi-ticket initiative; no direct implementation |
 
+### Delivery routes (report-only)
+
+`tools/delivery/route_select.py` computes a delivery route from a branch's diff against its merge base with `origin/main`
+(owner, #1045 7506452892; design `route_design_v2`). The routes are R0 no-code, R1 small, R2 medium and R3 heavy. The
+triggers and caps live in `tools/delivery/delivery_routes.yaml`, the heaviest trigger wins, and a route only escalates:
+
+- **R0:** only docs, `agent-working/`, agent-monitoring or handover paths change.
+- **R2:** src 151-400 changed lines, more than 5 src files, more than one src layer, `src/api/`, `.github/workflows/`, a new public src symbol, a changed file a mechanism lists in `implemented_by`, or a test file that loses asserts or tests, is deleted, or gains skip/xfail.
+- **R3:** `data/`, `config/`, `content/`, `src/core/state.py` or a migration, `tests/fixtures/` or `codebase/baselines/`,
+  src over 400 lines, or a hunk inside a symbol a parity ledger entry cites (as a backticked symbol or as `path::symbol`).
+- **R1:** anything else. Size, file and layer triggers count `src/` only, so a large `tools/` or `tests/` change is R1.
+
+The levels of the `path::symbol` parity pair (R3), `implemented_by` (R2) and test weakening (R2) are data in
+`delivery_routes.yaml` (`triggers:`), decided by the owner from the measured shares (#1045 7575476399, 7575481038). A
+changed src literal constant is not a trigger.
+
+**Where it shows.** `pr_render.py` prints a `Route:` line under the PR body's Tickets table, and the post-close check
+prints a route line at info level. A failure prints `Route: unknown (<reason>)` and never stops a render. By hand:
+`python3 tools/delivery/route_select.py [--base origin/main] [--json] [--expect R1]` (`--expect` exits 3 when the
+computed route is heavier).
+
+**Report-only.** Nothing blocks on the route, and tier still picks the pipeline. A ticket declares `## Route` and
+`## Estimate` (and optionally `## Escape Of`); the done checker reports a declared route lighter than the computed one
+(`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
+all three; without `## Route` the tier rule applies). Blocking is a later owner call.
+
 ### Closing a ticket with no implementation (`## Disposition`)
 
 A ticket of any tier can turn out to need nothing built (its premise was already false, it is a
@@ -172,9 +198,14 @@ reason). A read that fails is always unknown, never a pass.
 by branch protection: the SDLC merge rule that would make checks branch-protection-required is deferred with the
 machine account (owner, #715 6889318166 item 1). Read its summary before asking for a merge.
 Its code and path list come from the PR itself, so a PR can change what checks it (the §28a residual).
-Measured noise from the 50-PR replay: about 7 of 17 PR-level "changed docs are declared" flags are false positives
-of a named shape (generated views, ride-along ticket files, a folded Files Changed line); the replay report lists
-them (`agent-working/stored_artifacts/TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB/replay_report.md`).
+"Changed docs are declared" accepts a doc that a `tools/**` generator names as its output, a doc declared by any
+ticket file the PR changes, and a folded line in `## Files Changed` or `## Related Docs`
+(`docs/<dir>/: a.md, b.md`, or `docs: <dir>/a.md, b.md`). A name with no file extension, a shorthand or a count
+declares nothing: write paths. On the 50-PR replay the flagged PRs went from 17 to 12
+(`agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md`).
+Limits: the generator list is read from the PR head; `docs/mechanics/content_usage_matrix.md` is written by a test, so
+it still flags (`TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN`); a flag line
+lists only five paths (`TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS`).
 
 **Adding a job to test.yml.** `close-check` needs every other job, so a new job is either added to its `needs`
 list or put on the exclusion list in `tests/tools/test_post_close_check.py` (empty today). The needs-drift test

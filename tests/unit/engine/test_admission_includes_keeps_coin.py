@@ -59,6 +59,13 @@ def _world(kind, gold, at=(2.0, 5.0), **bio):
     state = AuthoritativeState(tick=1, seed=1, world_time=1000, entities={1: ent}, town_tiles={(5, 5)}, building_tiles={(5, 5): "inn"}, buildings=buildings)
     return state, ent
 
+# 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the body at (2, 5) stands 3 tiles from the inn at (5, 5) and has SIGHTED it: the REAL writer path (perceive_places + arrival_places) on the scene's
+# own state, for every kind (sighting needs no coin; usability stays the callers' admission). Nothing else about a scene or any assertion changes.
+def _sighted_inn(ent, state):
+    from src.engine.known_places import arrival_places, perceive_places, with_known_places
+    return with_known_places(ent, list(perceive_places(state, ent).places) + list(arrival_places(state, ent).places), 8)
+
+
 
 def test_the_content_has_a_non_coin_kind_that_would_eat_at_an_inn_so_the_cases_below_are_not_empty():
     assert _non_coin_kinds_that_would_eat_at_an_inn() != []
@@ -90,6 +97,7 @@ def test_a_coin_keeping_body_with_the_same_gold_still_has_both_ways_and_is_dispa
         if "prepared" not in (get_kind_properties(kind)[1].diet or []):
             continue
         state, ent = _world(kind, REST_PRICE_GOLD, hunger=60.0, sleep_debt=60.0)
+        ent = _sighted_inn(ent, state)
         assert admits(ent, "EAT") is True and admits(ent, "REST") is True, kind
         assert WayKind.INN_MEAL in ways_in_reach(ent, state), kind
         assert SleepScorer().score(ent, state).target_id == "10", kind
@@ -116,11 +124,13 @@ def test_the_hunger_scorer_reports_no_way_within_reach_for_a_non_coin_body_with_
     hunger = 0.75 * HUNGER_LINE
     for kind in _non_coin_kinds_that_would_eat_at_an_inn():
         state, ent = _world(kind, gold, hunger=hunger)
+        ent = _sighted_inn(ent, state)
         score = EatScorer().score(ent, state)
         assert score.target_pos is None and score.need_access is NeedAccess.NO_WAY_WITHIN_REACH, (kind, score)
     for kind in _coin_kinds():
         if "prepared" not in (get_kind_properties(kind)[1].diet or []):
             continue
         state, ent = _world(kind, gold, hunger=hunger)
+        ent = _sighted_inn(ent, state)
         score = EatScorer().score(ent, state)
         assert score.target_id == "10" and score.need_access is not NeedAccess.NO_WAY_WITHIN_REACH, (kind, score)

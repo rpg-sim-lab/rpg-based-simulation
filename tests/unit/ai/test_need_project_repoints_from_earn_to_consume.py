@@ -17,7 +17,7 @@ from src.ai.goals.live_record_route import route_live_record
 from src.core.strategic import SEEK_WORK_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.building_arrival import building_arrival_update
 from src.engine.work_shift import SHIFT_TICKS, shift_held
-from tests.unit.engine.test_earn_shift import _consumers, _hall, _inn, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
+from tests.unit.engine.test_earn_shift import _consumers, _hall, _inn, _knows_inns, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
 
 HALL, INN = 10, 11
 TICK = 500
@@ -61,7 +61,10 @@ def _world(gold, kind="human", hunger=60.0, task_payload=None, tick=TICK):
         ent = replace(e, biological=replace(e.biological, hunger=hunger))
     project = _project()
     ent = _with(ent, project, task_payload)
-    return ent, project, _state(ent, _hall(), _inn(), tick=tick)
+    state = _state(ent, _hall(), _inn(), tick=tick)
+    # 2026-12-07, owner yes #1045 7487662155 (S2a fixture batch 3, the inns): the body knows the inn (20 tiles away, [H]: S1's starting knowledge for a settlement person; human and the other kinds here keep coin and trade); nothing else changes.
+    from src.engine.serves import keeps_coin
+    return (_knows_inns(ent, state, hand=True) if keeps_coin(ent) else ent), project, state   # a body that keeps no coin (the troll scene) would not be given the inn by S1: it is left knowing nothing
 
 
 def test_a_hunger_project_on_a_work_objective_is_repointed_to_the_inn_once_the_price_is_in_hand():

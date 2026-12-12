@@ -1526,21 +1526,44 @@ def test_t6b_a_root_cause_heading_stops_at_the_next_heading_of_the_same_or_highe
     assert "The real cause." in problem and "kept" in problem and "NOT THIS" not in problem and "NOR THIS" not in problem
 
 
-def test_t7_verification_has_one_result_one_record_and_gaps_only_when_present(tmp_path):
+def _render_from_relative_root(tmp_path, monkeypatch, ids):
+    """Render as production does: cwd is the repo root and the tickets root is the relative `agent-working/tickets`, so a
+    ticket's Record path is repo-relative and does not grow with pytest's basetemp (TCK-20261207-PR-RENDER-T7-FAILS-ON-A-LONG-TMP-PATH)."""
+    registry = REAL_LAYER_REGISTRY.resolve()
+    monkeypatch.chdir(tmp_path)
+    runner = FakeRunner([
+        _git_log_rule([f"{i}: x" for i in ids]),
+        _git_diff_rule([f"agent-working/tickets/{i}.md" for i in ids]),
+    ])
+    return pr_render.render(tickets_root=Path(TICKETS), layer_registry_path=registry, run_command=runner)
+
+
+def test_t7_verification_has_one_result_one_record_and_gaps_only_when_present(tmp_path, monkeypatch):
     root = tmp_path / TICKETS
     root.mkdir(parents=True)
     _write_ticket(root, "TCK-20261201-A", "ai", "Thing",
                   test_summary="ran stuff\nResult: 12 passed\nlog at agent-working/x/run.out and more\nKnown gap: net untested")
-    body = _render_tickets(tmp_path, ["TCK-20261201-A"])["body"]
+    body = _render_from_relative_root(tmp_path, monkeypatch, ["TCK-20261201-A"])["body"]
     ver = _section(body, "## Verification").strip().splitlines()
     assert ver[0] == "- Result: 12 passed"
     assert ver[1].startswith("- Record: ") and "agent-working/x/run.out" in ver[1]
     assert ver[2] == "- Known gap: net untested"
     assert pr_render.KNOWN_GAPS_NONE_STATED not in body
     clean = _write_ticket(root, "TCK-20261202-B", "ai", "Other", test_summary="12 passed.\n- Revert evidence: 3 tests FAIL")
-    body2 = _render_tickets(tmp_path, ["TCK-20261202-B"])["body"]
+    body2 = _render_from_relative_root(tmp_path, monkeypatch, ["TCK-20261202-B"])["body"]
     assert _gap_lines(body2) == [] and pr_render.KNOWN_GAPS_NONE_STATED in body2  # the revert-evidence skip still applies
     assert "- Result: 12 passed." in body2
+
+
+def test_t7_record_path_is_repo_relative_and_costs_one_line_whatever_the_tmp_path_length(tmp_path, monkeypatch):
+    deep = tmp_path / ("d" * 120)  # longer than the basetemp that made the absolute-root form overflow
+    root = deep / TICKETS
+    root.mkdir(parents=True)
+    _write_ticket(root, "TCK-20261201-A", "ai", "Thing", test_summary="Result: 12 passed\nKnown gap: net untested")
+    body = _render_from_relative_root(deep, monkeypatch, ["TCK-20261201-A"])["body"]
+    record = next(ln for ln in _section(body, "## Verification").splitlines() if ln.startswith("- Record: "))
+    assert record == "- Record: agent-working/tickets/TCK-20261201-A.md" and pr_render._line_cost(record) == 1
+    assert _gap_lines(body) == ["- Known gap: net untested"]
 
 
 def test_t8_several_tickets_render_one_tagged_block_each_with_the_cap_applied_per_block(tmp_path):

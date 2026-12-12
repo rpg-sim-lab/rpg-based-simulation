@@ -1,0 +1,200 @@
+COGNITION:
+  belief_active: 2.0
+  subjective_divergence: 5.0  # reserved: no COGNITION event yields it since decision_divergence_detected became a warning (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)
+  knowledge_sharpening: 1.0
+  cognition_replan: 3.0
+  zero_knowledge_decision: -2.0
+  knowledge_rot: -3.0
+  goal_lock_no_cognition: -2.0
+  self_model_active: 1.0
+  belief_system_dormant: -15.0
+  omniscience_collapse: -20.0
+  acted_against_top_danger: -2.0  # per episode; provisional, pre-registered before the re-run (#1045 7438152935), not changed after a grade is seen
+
+AGENCY:
+  action_taken: 1.0
+  route_novelty: 3.0
+  commitment_complete: 4.0
+  project_done: 3.0
+  navigation_active: 1.0
+  defer_idle: -1.0
+  stasis_per_tick: -3.0
+  rejection_cascade: -5.0
+  rejection_cascade_sustained: -15.0
+  project_cycle: -2.0
+  entropy_reward: 2.0
+  population_stasis: -25.0
+
+COMBAT:
+  combat_active: 2.0
+  combat_resolved: 3.0
+  survival_tension: 2.0
+  tactical_variety: 1.0
+  attrition: -1.0
+  early_extinction: -10.0
+  attrition_spiral: -20.0
+  extinction_degenerate: -50.0
+  combat_dormant: -15.0
+  combat_unresolved: -8.0
+  combat_hard_law: -30.0
+
+FACTION:
+  diplomacy_active: 5.0
+  coalition_forming: 4.0
+  alliance_formed: 6.0
+  military_active: 3.0
+  territory_shifted: 6.0
+  economic_military_coupling: 2.0
+  tension_active: 2.0
+  diplomacy_dormant: -20.0
+  faction_monopoly: -15.0
+  faction_conquest_degenerate: -40.0
+  war_without_conflict: -10.0
+  faction_early_extinction: -8.0
+  all_factions_neutral: -25.0
+  tension_oscillation: -5.0
+  # TCK-20260806-SIMQ-FACTION-LIFECYCLE-TRAJECTORY: trajectory-coherence signal.
+  faction_trajectory_stagnant: -8.0
+
+ECONOMY:
+  # Positive per-event weights raised x4 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
+  # richest observed anchor scenario (urban_political_seed123_1000t, 69 ECONOMY events,
+  # raw_score=138.0, normalized_score=0.164) could never cross the A threshold (0.5) at
+  # the pre-fix scale. M_ECONOMY = ceil((0.5 * 841) / 138) = 4. Gini-threshold mechanism
+  # and negative/dormancy weights below are untouched.
+  harvest_active: 12.0
+  crafting_active: 16.0
+  trade_active: 12.0
+  gold_flow: 4.0
+  quest_economy_coupling: 12.0
+  scarcity_active: 4.0
+  ecology_cycling: 8.0
+  conservation_valid: 4.0
+  inflation_controlled: 8.0
+  knowledge_economy_active: 8.0
+  zero_harvest: -20.0
+  zero_crafting: -15.0
+  zero_trade: -15.0
+  ecology_broken: -25.0
+  conservation_violated: -50.0
+  gold_frozen: -5.0
+  monetary_paralysis: -10.0
+  ecology_cadence_broken: -10.0
+
+PROGRESSION:
+  # Positive per-event weights raised x5 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
+  # richest observed anchor scenario (generated_frontier_3_42_seed42_1000t, 44
+  # PROGRESSION events, raw_score=121.0, normalized_score=0.122) could never cross the
+  # A threshold (0.5) at the pre-fix scale. M_PROGRESSION = ceil((0.5 * 993) / 121) = 5.
+  # xp_active's delta is weight * max(1, xp_amount // 10), so this raises every XP grant
+  # proportionally, not just milestones. Negative/dormancy weights below are untouched.
+  xp_active: 5.0
+  level_milestone: 40.0
+  species_evolution: 50.0
+  skill_growth: 25.0
+  genetic_determinism_active: 10.0
+  pillar_trait_milestone: 75.0
+  soft_skill_evolution: 20.0
+  survival_experience: 15.0
+  progression_frozen: -10.0
+  skill_system_silent: -5.0
+  all_level_1: -30.0
+  xp_plateau: -8.0
+  trait_system_silent: -10.0
+  level_cap_reached: -1.0
+  # TCK-20260806-SIMQ-PROGRESSION-CAPABILITY-LIFECYCLE: capability-trend + life-arc coherence.
+  capability_growth_stalled: -10.0
+
+SOCIAL:
+  cooperation_active: 4.0
+  group_forming: 2.0
+  contract_honored: 3.0
+  contract_complete: 6.0
+  reputation_shifting: 2.0
+  relationship_depth: 2.0
+  group_enforcement: 1.0
+  negotiation_active: 2.0
+  offer_dead: -1.0
+  contract_broken: -3.0
+  cooperation_dormant: -15.0
+  social_structure_static: -8.0
+  reputation_flat: -10.0
+  social_isolation: -2.0
+  grief_urgency_triggered: 3.0
+  nemesis_relation_formed: 3.0
+
+INFORMATION:
+  # Positive per-event weights raised x5 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
+  # richest pre-fix anchor scenario (unit_information_source, 1 event, raw_score=2.0,
+  # normalized_score=0.04) would need a single-event weight of 25 to cross A on its own
+  # (denom=50) — above PROGRESSION's own pre-fix milestone-tier ceiling (15), the
+  # escalation condition from plan.md's Step 5, since a per-event weight that large would
+  # let one occurrence dominate the entire pillar (a discriminative-power problem in its
+  # own right, not a fix). Per the escalation path, a new Unit-tier probe world
+  # (unit_information_density, 3 belief_assimilated events/run instead of 1) was added to
+  # the corpus to supply real event density. Recomputing M against THAT scenario's
+  # richest run (raw_score=6.0, denom=50) gives M_INFORMATION = ceil((0.5 * 50) / 6) = 5 —
+  # the same order of magnitude as the other 3 pillars, non-degenerate. paid_information_
+  # transaction's scoring ownership stays here (not EconomyScorer, per INFRA-245).
+  # Negative/dormancy weights below are untouched.
+  belief_active: 10.0
+  intel_quality_up: 10.0
+  knowledge_economy_active: 15.0
+  info_has_impact: 25.0
+  intel_complexity: 20.0
+  subjective_divergence: 30.0
+  information_seeking_active: 10.0
+  knowledge_rot: -2.0
+  belief_pipeline_deaf: -1.0
+  knowledge_economy_dormant: -10.0
+  belief_system_silent: -15.0
+  omniscience_collapse: -20.0
+  paid_info_memory_failure: -5.0
+
+WORLD:
+  # Positive per-event weights raised x2 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
+  # richest observed anchor scenario (frontier_marches_seed123_200t, 38 WORLD events,
+  # raw_score=60.0, normalized_score=0.30) could never cross the A threshold (0.5) at
+  # the pre-fix scale. M_WORLD = ceil((0.5 * 200) / 60) = 2. Negative/dormancy weights
+  # below are untouched.
+  calamity_active: 16.0
+  boss_active: 12.0
+  raid_active: 8.0
+  world_evolving: 12.0
+  trauma_feedback: 4.0
+  political_change: 10.0
+  ecology_cycling: 6.0
+  world_repopulating: 4.0
+  demographics_active: 4.0
+  natural_lifecycle: 2.0
+  persistent_structure: 2.0
+  hazard_active: 2.0
+  infrastructure_damaged: 2.0
+  calamity_dormant: -8.0
+  world_depopulating: -10.0
+  world_static: -6.0
+  ecology_broken: -20.0
+  trauma_hazard_broken: -5.0
+  demographics_dormant: -8.0
+  boss_spawn_blocked: -6.0
+  trauma_accumulation_broken: -8.0
+  spawn_occupancy_violation: -30.0
+  world_hard_law: -30.0
+
+NARRATIVE:
+  quest_active: 5.0
+  quest_resolved: 10.0
+  quest_failed: -2.0
+  history_forming: 4.0
+  emergence_active: 6.0
+  milestone_war: 8.0
+  milestone_boss_kill: 8.0
+  milestone_sovereignty: 6.0
+  scenario_advancing: 4.0
+  scenario_resolved: 15.0
+  scenario_stalled: -10.0
+  quest_system_dormant: -20.0
+  history_silent: -15.0
+  emergence_dormant: -10.0
+  quest_retry_loop: -6.0
+  hero_death_unrecorded: -1.0

@@ -29,7 +29,8 @@ def _state():
 
 
 def test_control_without_the_guard_the_fighter_flees_into_the_free_swing(monkeypatch):
-    monkeypatch.setattr(tactical, "flight_weighs_free_swing", lambda state, entity, update, site: update)
+    # `gate` is the fifth parameter flight_weighs_free_swing took with the reflex trace (src/engine/tactical_flight_guard.py:57-59); the double only adapts to it.
+    monkeypatch.setattr(tactical, "flight_weighs_free_swing", lambda state, entity, update, site, gate: update)
     monkeypatch.setattr(movement, "felt_lethal_attacker", lambda state, entity: None)  # nothing guards the free swing
     out = _trace(_state(), 12)
     assert {r["f_pos"] for r in out["rows"]} != {F_POS}, "the cautious fighter did not leave"
@@ -37,7 +38,7 @@ def test_control_without_the_guard_the_fighter_flees_into_the_free_swing(monkeyp
 
 
 def test_with_only_the_flight_guard_off_the_step_guard_holds_the_flight(monkeypatch):
-    monkeypatch.setattr(tactical, "flight_weighs_free_swing", lambda state, entity, update, site: update)
+    monkeypatch.setattr(tactical, "flight_weighs_free_swing", lambda state, entity, update, site, gate: update)  # gate: see the control test above
     real = MovementSystem.__dict__["resolve_move"].__func__
     held = []
 

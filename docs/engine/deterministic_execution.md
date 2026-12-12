@@ -90,6 +90,7 @@ Approved decision: PERF-D5. Two digest families exist, with two roles.
 The proof digest's input is a canonical sorted JSON representation:
 - All dict keys sorted lexicographically
 - All entity collections sorted by entity ID
+- A field added after the scheme was named **joins the canonical data only once it holds something**, so a state that never held it keeps its digest and the scheme name does not change (`CanonicalStateHasher._grief_fields` for `grief_drained_tick`, `next_group_id` once a formation advances it past the seed, and `SpatialMemory.known_places` once a subject remembers a place: M1 item 4 S1, `TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES`; the key is present or absent by the CURRENT map alone, never by its history).
 
 This means the digest is independent of Python dict insertion order or object identity. Two `AuthoritativeState` objects that are semantically identical produce the same digest. Floating-point values are **not** rounded before hashing: an earlier version of this document said they were, and no rounding exists in `to_canonical_data` or the component `to_canonical_dict` methods. PERF-D5 removes the claim rather than implementing it, because rounding hides small divergences and can flip at rounding boundaries; portability is handled by the DET-PORT tiers above.
 

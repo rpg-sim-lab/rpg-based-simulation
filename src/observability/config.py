@@ -281,6 +281,16 @@ class ObservabilityConfig:
         return cls.get_flag("OBS_DECISION_TRACE")
 
     @classmethod
+    def is_goal_choice_trace_enabled(cls) -> bool:
+        """OBS_GOAL_CHOICE_TRACE (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP): deliberately absent from every mode mapping, so it is off in every mode (DEBUG and CERTIFICATION included) unless set by env (OBS_GOAL_CHOICE_TRACE / SIM_ / RPG_ prefix) or set_flag_override."""
+        return cls.get_flag("OBS_GOAL_CHOICE_TRACE")
+
+    @classmethod
+    def is_reflex_trace_enabled(cls) -> bool:
+        """OBS_REFLEX_TRACE (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED): a record per reflex firing, far more volume than the goal-choice trace, so it has its own flag. Absent from every mode mapping, so it is off in every mode unless set by env (OBS_REFLEX_TRACE / SIM_ / RPG_ prefix) or set_flag_override."""
+        return cls.get_flag("OBS_REFLEX_TRACE")
+
+    @classmethod
     def get_mode(cls) -> ObservabilityMode:
         """Resolves the current active observability mode with precedence."""
         with cls._lock:

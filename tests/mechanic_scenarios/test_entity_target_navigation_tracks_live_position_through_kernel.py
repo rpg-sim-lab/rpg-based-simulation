@@ -36,6 +36,7 @@ from src.engine.kernel import Kernel
 from src.engine.tile_distance import chebyshev_tile_distance
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world, empty_inventories
 
 WORLD_ID = "frontier_extended"
@@ -88,7 +89,8 @@ def _is_pursuit_tick(me, other_id):
 def _run():
     state = _arena()
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
-                    flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor())
+                    flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor(),
+                    governor=PinnedNormalGovernor())  # TCK-20261130 (owner #1045 7556612724): the default governor reads live RSS/time (CONSTRAINED at 870 MB in PROD_SMALL), the #1087 CI flake
     samples = []  # (tick, entity id, nav target, opponent position): pursuit ticks only
     targets_seen = {FIRST: set(), SECOND: set()}
     skipped = {FIRST: Counter(), SECOND: Counter()}

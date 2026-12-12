@@ -78,7 +78,7 @@ Not cut yet, with what each is waiting for:
 - u24's credential check came back with the same finding as ubuntu. E6a's inventory covers the two details still unread on u24; its specifics are not for tickets or commits.
 
 ## Implementation Notes
-(to be filled by the implementer)
+- 2026-12-07, AC7 of TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB (agent-working-planner-u24): the Phase 4 two-week clock starts on 2026-12-06. That is the first PR run of the merged check (#1071, 27ebb86b8) that carried both the test-scope floor lines and the architecture-verdict line: test.yml run 47669986724, job 146150114301 "Post-close check (report-only)", PR #1078 head b0281bf96, 2026-12-06T16:08Z. The two weeks end no earlier than 2026-12-20, and only if every PR run since then carries both lines.
 
 ## Test Summary
 (to be filled by the implementer)

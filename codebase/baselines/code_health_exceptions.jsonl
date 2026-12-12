@@ -1415,9 +1415,9 @@
 {"added_date": "2026-10-02", "ceiling": 44, "file": "src/engine/pipeline.py", "retiring_ticket": null, "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 44}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/engine/pipeline.py", "retiring_ticket": null, "reviewed": false, "rule": "PLR0912", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/engine/pipeline.py", "retiring_ticket": null, "reviewed": false, "rule": "PLR0915", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 538, "file": "src/engine/pipeline.py", "retiring_ticket": "TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS", "reviewed": false, "rule": "class-length", "symbol": "AuthoritativeApplyPipeline", "tool": "line_count", "value": 538}
+{"added_date": "2026-10-02", "ceiling": 543, "file": "src/engine/pipeline.py", "retiring_ticket": "TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS", "reviewed": false, "rule": "class-length", "symbol": "AuthoritativeApplyPipeline", "tool": "line_count", "value": 543}
 {"added_date": "2026-10-02", "ceiling": 48, "file": "src/engine/pipeline.py", "retiring_ticket": null, "reviewed": false, "rule": "cognitive-complexity", "symbol": "AuthoritativeApplyPipeline.refine", "tool": "complexipy", "value": 48}
-{"added_date": "2026-10-02", "ceiling": 431, "file": "src/engine/pipeline.py", "retiring_ticket": "TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS", "reviewed": false, "rule": "function-length", "symbol": "AuthoritativeApplyPipeline.refine", "tool": "line_count", "value": 431}
+{"added_date": "2026-10-02", "ceiling": 436, "file": "src/engine/pipeline.py", "retiring_ticket": "TCK-20261203-STATE-PY-AND-THE-APPLY-PIPELINE-ARE-OVER-THEIR-LENGTH-CEILINGS", "reviewed": false, "rule": "function-length", "symbol": "AuthoritativeApplyPipeline.refine", "tool": "line_count", "value": 436}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/engine/pipeline_phases/__init__.py", "retiring_ticket": null, "reviewed": false, "rule": "D104", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 3, "file": "src/engine/pipeline_phases/actions.py", "retiring_ticket": null, "reviewed": false, "rule": "ANN001", "symbol": null, "tool": "ruff", "value": 3}
 {"added_date": "2026-10-02", "ceiling": 3, "file": "src/engine/pipeline_phases/actions.py", "retiring_ticket": null, "reviewed": false, "rule": "ANN202", "symbol": null, "tool": "ruff", "value": 3}
@@ -3273,6 +3273,7 @@
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/views/readiness.py", "retiring_ticket": null, "reviewed": false, "rule": "D101", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 2, "file": "src/views/readiness.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 2}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/views/readiness.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
+{"added_date": "2026-12-07", "ceiling": 1, "file": "src/world/births.py", "retiring_ticket": "TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE", "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 4, "file": "src/world/boss.py", "retiring_ticket": null, "reviewed": false, "rule": "ANN001", "symbol": null, "tool": "ruff", "value": 4}
 {"added_date": "2026-10-02", "ceiling": 2, "file": "src/world/boss.py", "retiring_ticket": null, "reviewed": false, "rule": "C901", "symbol": null, "tool": "ruff", "value": 2}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/world/boss.py", "retiring_ticket": null, "reviewed": false, "rule": "D100", "symbol": null, "tool": "ruff", "value": 1}
@@ -3455,7 +3456,7 @@
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/worldbuilding/compiler.py", "retiring_ticket": null, "reviewed": false, "rule": "C901", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/worldbuilding/compiler.py", "retiring_ticket": null, "reviewed": false, "rule": "D100", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 2, "file": "src/worldbuilding/compiler.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 2}
-{"added_date": "2026-10-02", "ceiling": 2, "file": "src/worldbuilding/compiler.py", "retiring_ticket": null, "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 2}
+{"added_date": "2026-10-02", "ceiling": 3, "file": "src/worldbuilding/compiler.py", "retiring_ticket": "TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE", "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 3}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/worldbuilding/compiler.py", "retiring_ticket": null, "reviewed": false, "rule": "PLR0912", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/worldbuilding/compiler.py", "retiring_ticket": null, "reviewed": false, "rule": "PLR0913", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/worldbuilding/compiler.py", "retiring_ticket": null, "reviewed": false, "rule": "PLR0915", "symbol": null, "tool": "ruff", "value": 1}
