@@ -4502,7 +4502,8 @@
 - id: STRAT-280
   text: 'TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07
     (world rule SURV-07, Decision 24): the hunger and fatigue goals score the raw
-    need plus a smoothstep from 0.6 to 0.85 of the consequence line (up to +60) evaluated
+    need plus a smoothstep from 0.6 to 0.85 of the consequence line (sleep: 0.85 to 1.0,
+    data, divergence 2.267) (up to +60) evaluated
     on the level the subject will have on arrival at the inn, with the kind''s own
     need rate (SURV-05); the escalation gives way to a present threat (a perceived
     hostile plus AGENCY-07''s present_threat_terms; a wound alone is not one); a subject
@@ -4896,3 +4897,33 @@
   test_path: tests/unit/engine/test_reflex_trace_sites.py
   divergence_note: null
   support_boundary: 'Status stays missing until the tests have executed (flipped to verified at close with the executed evidence). The claim is that every reflex path is listed and traced, not that the order is right: the order, the constants and which kinds they apply to are the cognition rework.'
+- id: STRAT-367
+  text: 'TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE: time of day multiplies a goal score by a per-kind, per-goal factor never above 1, before the other modifiers; a pressing need''s addition is never reduced and the winner floor reads the score without the factor.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/activity.py, src/ai/score_modifiers.py, src/ai/goals/base.py (GoalScore.escalation, unfactored_utility), data/content/strategy/activity_settings.yaml, data/content/living/species.yaml'
+  proof_type: regression
+  test_path: tests/unit/core/test_activity.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-368
+  text: 'TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE: a held sleep is interrupted when a stimulus is at or above its hold: hunger (its value, every 10 ticks) or a hit that took health (100, the next tick), numbers in data.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/interruption.py, src/engine/scheduler.py (_is_need_woken), data/content/strategy/interruption_settings.yaml'
+  proof_type: regression
+  test_path: tests/unit/engine/test_a_hit_wakes_a_sleeper.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-369
+  text: 'TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE: with no bed to offer the sleep goal targets the body''s own tile and it rests there; an opened bed takes over the same project.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (SleepScorer), src/engine/tactical_rest.py, src/ai/goals/live_record_route.py'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_a_body_with_no_bed_chooses_to_rest_where_it_stands.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'

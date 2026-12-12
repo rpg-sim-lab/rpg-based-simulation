@@ -146,9 +146,9 @@ Catalog has found.
     at the same ratio. The same rate applies to a collapse and to sleep by choice, and a bed
     improves the quality of rest, not its rate. Today's relief of 20 per action is retired: it made
     a collapse last 11 ticks and a night's sleep about half an hour.
-  - **A collapsed sleeper wakes once the need is no longer pressing,** below SURV-07's onset (0.6
-    of the line, about 59 for a person), and then decides (decision 32). From 98 that is about 390
-    ticks, about 4 hours of helplessness.
+  - **A sleeper sleeps until rested,** a debt below 5 (owner #1093 7652019492, divergence 2.267;
+    before, SURV-07's onset, about 59), and then decides (decision 32). From 98 a collapse is now
+    about 930 ticks, a little over 9 hours, unless hunger or a hit wakes the body sooner.
   - **Very tired** (from a debt of 80): recovery at half rate, the same scale as decision 36.
   - **A bed is sought within about 30 tiles** (half an hour's walk at 36 s per tick); beyond
     that, the subject rests where it stands. The arrival-adjusted pull already stops a walk to a
@@ -161,9 +161,9 @@ Catalog has found.
 - **Evidence: SUPPORTED since #505 (`20f67b744`, 2026-10-11)**, divergence 2.105, parity entry
   `PROG-130`. Past 98 the subject sleeps where it stands and loses no health
   (`src/engine/sleep_debt.py`). Asleep, the debt falls at twice the kind's own rate, and the
-  subject wakes at about 59. A bed is sought only within 30 tiles and inside a range-bound
-  subject's range, or else the subject rests in place. A collapse from 98 lasts about 408 ticks,
-  measured for a person and a wolf. Pinned by `tests/unit/engine/test_sleep_debt_stages.py`,
+  subject is rested below a debt of 5 (it was about 59 before divergence 2.267). A bed is sought only within 30 tiles and inside a range-bound
+  subject's range, or else the subject rests in place. A collapse from 98 lasted about 408 ticks,
+  measured for a person and a wolf before the rested debt moved to 5. Pinned by `tests/unit/engine/test_sleep_debt_stages.py`,
   `tests/mechanic_scenarios/test_sleep_debt_collapse.py` (LB-S19) and
   `tests/mechanic_scenarios/test_sleep_pull_nearest_open_way.py`. Re-run on `rpg-designer-next`
   after merging that main, together with the need-wake tests: 50 passed.
@@ -1046,6 +1046,13 @@ period"; Milestone 1's activity-period item (TCK-20261109-M1-ACTIVITY-PERIOD-AND
 - **Repository evidence: MISSING (2026-11-17).** No kind declares a period; one night window applies
   to every kind (roadmap §12.1), and the night checks read the raw clock, so every tick after 1800
   counts as night. Fixed in Milestone 1: M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
+- **Implemented (divergence 2.267).** Each kind declares a peak hour and a strength (day kinds 15h,
+  night kinds 3h, slime and spirit strength 0); time of day is a multiplier on goal scores, never a
+  condition, and never reduces what a pressing need adds (owner #1093 7651559173, 7652019492).
+  The pull to rest is one pull among the others, as ruled. **Sleep's own escalation** (SURV-07 for
+  sleep) starts at 0.85 and is full at 1.0 of the sleep line: by calculation a sleep passes the
+  strongest ordinary goal from a debt of about 88 in deepest rest and about 94 at the active peak,
+  both before the collapse at 98. Parity `STRAT-367`.
 
 ---
 
