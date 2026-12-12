@@ -2358,7 +2358,7 @@
     \ WARNING+ proceed normally. In PRESSURE: INFO/DEBUG sampled at 1-in-5 (default);\
     \ WARNING+ always pass. Mode transitions logged at INFO level (once per change).\
     \ observability_status() exposes mode, queue_fill_ratio, events_dropped, survival_counts.\
-    \ reset_mode() clears mode state for tests.\n"
+    \ reset_mode() clears mode state for tests. Exception: meal_eaten and body_died (NEVER_SAMPLED_TYPES, read by the SimQ SURVIVAL pillar) are not sampled in PRESSURE and not dropped in DEGRADED; SURVIVAL mode still drops them.\n"
   status: verified
   priority: P1
   legacy_evidence: null
@@ -8385,11 +8385,13 @@
     never nested inside it); src/simulation_quality/run_health.py (RunHealthRecord
     dataclass, to_dict/from_dict); src/simulation_quality/persistence.py (QualityPersistence.write_run_health()
     static method); tools/evaluate_simq.py (_warn_if_run_health_guard_failed(), called
-    from the --dry-run path).
+    from the --dry-run path). The guard also fails a run that lost any event to an
+    observability mode (events_dropped and events_dropped_by_type, recorded in
+    RunHealthRecord), even when the mode returned to NORMAL before the run ended.
 
     '
   proof_type: regression
-  test_path: tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_fails_on_forced_queue_overflow,tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_succeeds_normally_with_zero_drops,tests/simulation_quality/test_calibrate_simq.py::TestSurvivalModeGuard::test_survival_mode_flags_run_instead_of_silently_grading,tests/simulation_quality/test_evaluate_harness.py::TestQueueOverflowGuardIntegration::test_evaluate_simq_flags_queue_overflow_run
+  test_path: tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_fails_on_forced_queue_overflow,tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_succeeds_normally_with_zero_drops,tests/simulation_quality/test_calibrate_simq.py::TestSurvivalModeGuard::test_survival_mode_flags_run_instead_of_silently_grading,tests/simulation_quality/test_evaluate_harness.py::TestQueueOverflowGuardIntegration::test_evaluate_simq_flags_queue_overflow_run,tests/simulation_quality/test_calibrate_simq.py::TestModeDropGuard::test_a_run_that_passed_through_pressure_and_recovered_is_refused
   divergence_note: null
   support_boundary: 'Calibration/evaluation-tooling integrity guard only -- does not
     alter EventRecorder''s SURVIVAL transition logic (INFRA-199, unchanged) or Kernel''s
