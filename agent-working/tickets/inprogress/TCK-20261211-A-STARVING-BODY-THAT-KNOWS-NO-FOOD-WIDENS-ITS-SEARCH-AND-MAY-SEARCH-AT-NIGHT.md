@@ -91,6 +91,16 @@ Planner rulings on plan.md 013494a3 (rpg-planner, 2026-12-11):
 4. Runs: no S9; host slots from rpg-planner only. The region-size and night-gate-distance reads fold into the proof kit.
 5. SimQ line: none on purpose in this slice; TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER adds gate row V9 and the SURVIVAL pillar, which will see it.
 
+Item 3 (why max hunger never killed) is by design: `starvation.py` death_ticks 6000, so a full-health body dies about 6000 ticks after the starving line; the runs end before that.
+
+Changes to the plan (2026-12-12), from a fresh-eyes review of fd136b38f and the rulings on it:
+- As first built, neither mechanism reached the crowded_frontier orcs: the stronghold's nearest region is a gap of 35 away (ring gap 10), and a body without night sight could not pass the night probe at any distance.
+- Widening: a hunger ring that would add no region takes the nearest remaining one(s) (rpg-planner).
+- Night: from the starving line a body without night sight drops `starving_night_vision_steps` (1) instead of 2 rungs, for everything it looks at (rpg-designer; exception to the 11-17 two-rung rule, owner may veto).
+- Night pull: raw + 0.75 x (pull - raw), not 0.6 x the whole (rpg-designer).
+- `search_cells_max` 64 to 128, which changes every searching body; a mark written now is never the one evicted.
+- Limit kept: a homed body with a leash does not use the extra rings.
+
 ## Test Summary
 
 ## Files Changed
