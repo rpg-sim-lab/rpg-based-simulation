@@ -68,7 +68,7 @@ def _listened() -> dict[str, set[str]]:
 
 # Rows no scorer read, deleted with step 4 (the legacy fixture still holds their numbers).
 DELETED_UNREAD = {
-    ("COGNITION", "subjective_divergence"), ("COMBAT", "combat_unresolved"), ("FACTION", "war_without_conflict"), ("ECONOMY", "ecology_cycling"),
+    ("COMBAT", "combat_unresolved"), ("FACTION", "war_without_conflict"), ("ECONOMY", "ecology_cycling"),
     ("ECONOMY", "ecology_broken"), ("ECONOMY", "gold_frozen"), ("ECONOMY", "monetary_paralysis"), ("ECONOMY", "ecology_cadence_broken"),
     ("SOCIAL", "social_structure_static"), ("SOCIAL", "social_isolation"), ("WORLD", "trauma_accumulation_broken"), ("NARRATIVE", "milestone_war"),
     ("NARRATIVE", "milestone_boss_kill"), ("NARRATIVE", "milestone_sovereignty"), ("NARRATIVE", "emergence_dormant"), ("NARRATIVE", "quest_retry_loop"),
@@ -171,10 +171,13 @@ def test_both_weight_sets_agree_through_for_pillar_for_every_rule():
     count = 0
     for pillar in PillarId:
         for rule, value in old.pillar_rules.get(pillar.value, {}).items():  # SURVIVAL has no legacy section
+            if (pillar.value, rule) in DELETED_UNREAD:
+                continue
             assert new.for_pillar(pillar)[rule] == value, (pillar.value, rule)
             count += 1
-    assert count == 150
-    assert {p: set(r) for p, r in new.pillar_rules.items() if p != "SURVIVAL"} == {p: set(r) for p, r in old.pillar_rules.items()}
+    assert count == 150 - len(DELETED_UNREAD)
+    kept = {p: {rule for rule in r if (p, rule) not in DELETED_UNREAD} for p, r in old.pillar_rules.items()}
+    assert {p: set(r) for p, r in new.pillar_rules.items() if p != "SURVIVAL"} == {p: r for p, r in kept.items() if r}
 
 
 def _load_text(tmp_path, text):

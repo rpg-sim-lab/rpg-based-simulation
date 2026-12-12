@@ -584,6 +584,7 @@ decisions — or are they behaving as effectively omniscient agents with flat di
 | Signal | Delta | Tag |
 |---|---|---|
 | Belief updated from event (entity changes known state) | +2 | `belief_active` |
+| Two entities in same region diverge on route choice due to belief difference (reserved: no COGNITION event yields it since TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK) | +5 | `subjective_divergence` |
 | Lead certainty increased from new information | +1 | `knowledge_sharpening` |
 | Strategic goal changed by re-scoring (not by external event) | +3 | `cognition_replan` |
 | Entity makes decision on zero knowledge (default fallback path fired) | −2 | `zero_knowledge_decision` |
@@ -1093,7 +1094,9 @@ grade F → worst_events: tag="quest_system_dormant", from tick 200
 
 **Question:** Are bodies meeting their needs, or starving, stuck and dying of them?
 
-**Scorer:** the generic `TableScorer` over its weight rows. **Overall weight 0** (`pillars.yaml` `overall_weight`) until its grade anchors exist: it is graded and reported, and counts on neither side of the overall score (§4.6).
+**Scorer:** the generic `TableScorer` over its weight rows. **Overall weight 0** (`pillars.yaml` `overall_weight`) until its grade anchors exist: it is graded and reported, and counts on neither side of the overall score (§4.6). Its two INFO events, `meal_eaten` and `body_died`, are never sampled or dropped by `PRESSURE` or `DEGRADED` observability.
+
+**Limits** (TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL): calibration scored ten pillars, not SURVIVAL, until this ticket. At 55f37f799 SURVIVAL had data on 21 of the 81 anchor keys and is not anchored; the grade anchors of the other pillars fail on 70 of the 81 keys there (cause not investigated). The event-loss integrity check covers single-episode calibration only: campaign mode (`_run_campaign_engine`) has no check and writes no run-health record.
 
 | Event | Delta | Tag |
 |---|---|---|
@@ -1192,6 +1195,8 @@ above `2 × V0` the loader logs the pillar, and that change needs its own re-anc
 
 **Rows that cannot fire.** A kept row that cannot fire carries a comment saying why. `attrition_spiral`, `extinction_degenerate` and `persistent_structure` listen to events with no producer, which `no_emitter_events` lists and `test_event_weight_rows.py` checks. `natural_lifecycle` is **not** listed there: the event shaper names `demographic_mortality`, but nothing fills the update field it reads, so only the row's comment shows it.
 
+**Where the cap can bind in play.** `xp_active` is 5 x max(1, xp // 10), so one XP grant of 90 or more passes the event cap of 40. It bound on no event of the 81 anchor runs; it is the first row where it will.
+
 ### 7.3 Conflict Detection Rules
 
 Before adding any scoring rule, verify:
@@ -1206,8 +1211,9 @@ INFORMATION for SQ-16 and is noted as secondary in ECONOMY for SQ-16). In this c
 exactly one pillar owns the primary score; the secondary is documentary only.
 
 This primary/secondary dual-pillar design (SQ-15, SQ-08/SQ-16/SQ-18) requires each pillar
-to read its *own* declared delta for a shared rule key — e.g. `belief_active` is 2.0 in
-COGNITION and 10.0 in INFORMATION. Before `TCK-20260714-SIMQ-WEIGHTS-PILLAR-COLLISION`'s pillar-scoped
+to read its *own* declared delta for the shared rule key — e.g. COGNITION's secondary
+`subjective_divergence` (5.0) is deliberately a smaller magnitude than INFORMATION's
+primary (30.0). Before `TCK-20260714-SIMQ-WEIGHTS-PILLAR-COLLISION`'s pillar-scoped
 lookup fix, the shared flat-index mechanism silently collapsed every such pair to
 whichever pillar was declared later in `scoring_weights.yaml`, so the secondary pillar's
 scorer was actually reading the primary's value (or vice versa) instead of its own — the

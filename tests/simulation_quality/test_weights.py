@@ -153,6 +153,7 @@ def test_pillar_scoped_lookup_resolves_independently_of_declaration_order(pillar
 
 _KNOWN_COLLISIONS = [
     ("belief_active", "COGNITION", 2.0, "INFORMATION", 10.0),
+    ("subjective_divergence", "COGNITION", 5.0, "INFORMATION", 30.0),
     ("knowledge_rot", "COGNITION", -3.0, "INFORMATION", -2.0),
     ("omniscience_collapse", "COGNITION", -20.0, "INFORMATION", -20.0),
     ("knowledge_economy_active", "ECONOMY", 8.0, "INFORMATION", 15.0),
