@@ -43,7 +43,7 @@ COMBINED_NOTE = (
 TABLE_COLUMNS = ("run_key", "pillar", "change", "basis", "seed_dependent", "before_status", "before_grade", "before_score", "after_status", "after_grade", "after_score",
                  "pct_change", "offset0_grade", "offset0_score", "n_ok", "mean", "sd", "min", "max", "tolerance", "tolerance_in_sd", "tolerance_covers_3sd", "grade_of_mean",
                  "per_offset_grades", "distinct_end_states", "note", "cause", "sha", "pair_run_id", "run_ids")
-OVERALL_COLUMNS = ("run_key", "scored_before", "overall_before", "scored_after", "overall_after", "changed", "grade_after")
+OVERALL_COLUMNS = ("run_key", "scored_before", "overall_before", "scored_after", "overall_after", "changed", "grade_measured")
 
 
 def _require_sha(rows: Iterable[Mapping[str, Any]], sha: str) -> None:
@@ -241,7 +241,7 @@ def overall_presence(fixture: Mapping[str, Any], pillar: str, pair_rows: Mapping
         before, after = sum(others) * 2 >= len(others), sum(ok.values()) * 2 >= len(ok)
         grade = (row.get("overall") or [None])[0]
         out.append({"run_key": run_key, "scored_before": sum(others), "overall_before": before, "scored_after": sum(ok.values()), "overall_after": after,
-                    "changed": before != after, "grade_after": grade})
+                    "changed": before != after, "grade_measured": grade})
     return out
 
 
