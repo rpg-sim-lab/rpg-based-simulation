@@ -8517,7 +8517,7 @@
   - testing
   - delivery
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
+  path: agent-working/tickets/inprogress/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
   ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
   title: Five bookkeeping close checks report instead of blocking, and their outcomes
     still go to the gate ledger
