@@ -5,8 +5,8 @@ owned/consumed elsewhere; see quality_report.py). Persisted next to
 quality_report.json as quality_report.run_health.json by
 tools/calibrate_simq.py's post-tick-loop drop/pressure guard, and read back by
 tools/evaluate_simq.py's --dry-run path so a later, engine-free diff can still
-retroactively flag a run that lost SimQ events to queue overflow or SURVIVAL
-mode-shed.
+retroactively flag a run that lost SimQ events to queue overflow or to any
+observability mode (PRESSURE sampling, DEGRADED, SURVIVAL).
 """
 from __future__ import annotations
 

@@ -124,8 +124,8 @@ class TestCalibrationHubScorers:
 
 
 class TestModeDropGuard:
-    def test_a_run_that_passed_through_pressure_and_recovered_is_refused(self, monkeypatch, tmp_path):
-        """The queue never overflows and the final mode is NORMAL, but sampled events are lost (TCK-20261212-SIMQ-SURVIVAL-ANCHOR-AND-OVERALL-WEIGHT)."""
+    def test_a_run_that_passed_through_degraded_and_recovered_is_refused(self, monkeypatch, tmp_path):
+        """The queue never overflows and the final mode is NORMAL, but events are shed (TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL)."""
         from src.observability.event_recorder import ObservabilityMode
 
         def _hook(kernel):

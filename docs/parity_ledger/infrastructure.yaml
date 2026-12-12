@@ -8391,7 +8391,7 @@
 
     '
   proof_type: regression
-  test_path: tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_fails_on_forced_queue_overflow,tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_succeeds_normally_with_zero_drops,tests/simulation_quality/test_calibrate_simq.py::TestSurvivalModeGuard::test_survival_mode_flags_run_instead_of_silently_grading,tests/simulation_quality/test_evaluate_harness.py::TestQueueOverflowGuardIntegration::test_evaluate_simq_flags_queue_overflow_run,tests/simulation_quality/test_calibrate_simq.py::TestModeDropGuard::test_a_run_that_passed_through_pressure_and_recovered_is_refused
+  test_path: tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_fails_on_forced_queue_overflow,tests/simulation_quality/test_calibrate_simq.py::TestQueueOverflowGuard::test_calibrate_simq_succeeds_normally_with_zero_drops,tests/simulation_quality/test_calibrate_simq.py::TestSurvivalModeGuard::test_survival_mode_flags_run_instead_of_silently_grading,tests/simulation_quality/test_evaluate_harness.py::TestQueueOverflowGuardIntegration::test_evaluate_simq_flags_queue_overflow_run,tests/simulation_quality/test_calibrate_simq.py::TestModeDropGuard::test_a_run_that_passed_through_degraded_and_recovered_is_refused
   divergence_note: null
   support_boundary: 'Calibration/evaluation-tooling integrity guard only -- does not
     alter EventRecorder''s SURVIVAL transition logic (INFRA-199, unchanged) or Kernel''s

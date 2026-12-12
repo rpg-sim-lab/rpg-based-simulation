@@ -31,8 +31,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
 class CalibrationIntegrityError(Exception):
-    """Raised when a calibration run lost SimQ events to queue overflow or SURVIVAL
-    mode-shed — a run in this state must not silently produce a graded quality_report.json.
+    """Raised when a calibration run lost SimQ events to queue overflow or to an observability
+    mode (PRESSURE sampling, DEGRADED, SURVIVAL) — a run in this state must not silently produce a graded quality_report.json.
     """
     pass
 

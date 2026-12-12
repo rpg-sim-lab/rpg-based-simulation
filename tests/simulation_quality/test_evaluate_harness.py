@@ -299,3 +299,37 @@ def test_compare_reads_no_data_pillars_instead_of_crashing_or_passing_them_silen
     assert rows == {"A": "PASS", "B": "PASS"}
     assert [r["status"] for r in _compare("k", {"A": "no-data"}, {"A": "B"})] == ["REGRESS"]
     assert [r["status"] for r in _compare("k", {"A": "B"}, {"A": "no-data"})] == ["REGRESS"]
+
+
+def test_a_refused_run_is_listed_as_not_graded_and_the_others_are_still_compared(monkeypatch, tmp_path, capsys):
+    """One run that fails calibration must not hide the table of the rest; the exit code stays 2 (TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL)."""
+    import tools.test_architecture.simq_pillar_compare as compare_mod
+    import tools.test_architecture.simq_run_record as record_mod
+
+    refused_key, graded_key = "sandbox_world_seed42_5t", "sandbox_world_seed43_5t"
+    root = tmp_path / "calibration"
+    monkeypatch.setattr(eval_mod, "CALIBRATION_ROOT", root)
+    monkeypatch.setattr(compare_mod, "require_host_independent", lambda run_key, manifest: None)
+    monkeypatch.setattr(record_mod, "load_sidecar", lambda run_dir: {})
+
+    def _calibrate(world_name, profile_name, seed, ticks, run_key):
+        if run_key == refused_key:
+            raise RuntimeError("integrity check failed")
+        run_dir = root / run_key
+        run_dir.mkdir(parents=True)
+        (run_dir / "quality_report.json").write_text(json.dumps({"pillars": {"COMBAT": {"grade": "B", "normalized_score": 0.1, "status": "ok"}}}))
+
+    monkeypatch.setattr(eval_mod, "_run_calibration", _calibrate)
+    anchors_path = tmp_path / "anchors.json"
+    anchor = {"COMBAT": {"grade": "B", "score": 0.1}}
+    anchors_path.write_text(json.dumps({refused_key: anchor, graded_key: anchor}))
+    monkeypatch.setattr(sys, "argv", ["evaluate_simq", "--anchors", str(anchors_path), "--include-slow"])
+
+    with pytest.raises(SystemExit) as exc_info:
+        eval_mod.main()
+
+    out = capsys.readouterr().out
+    assert exc_info.value.code == 2
+    assert any(graded_key in line and "PASS" in line for line in out.splitlines())
+    assert any(refused_key in line and "NOT GRADED" in line for line in out.splitlines())
+    assert "1 scenario(s) NOT GRADED" in out

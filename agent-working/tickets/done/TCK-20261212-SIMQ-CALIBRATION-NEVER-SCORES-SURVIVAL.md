@@ -27,10 +27,10 @@ bug
 P1
 
 ## Route
-R1
+R3
 
 ## Estimate
-files 9; src <=30 lines; layers 2
+files 11; src <=30 lines; layers 2
 
 ## Request Summary
 `tools/calibrate_simq.py::_build_hub` hand-lists ten scorer classes. PR #1104 added SURVIVAL as a table pillar, which `build_all_scorers` builds and the hand list does not. The live path (`wiring.py`, `worker.py`) scores eleven pillars; every calibration run (corpus, anchors, `evaluate_simq`, long-run observation) scored ten and reported SURVIVAL no-data with 0 events. #1104 shipped it. Ruled by rpg-planner (2026-12-12): its own small PR off main, together with the two event-loss guards written for the SURVIVAL anchor ticket; the re-anchor is held.
@@ -93,10 +93,12 @@ Other lists, searched in tools/, tests/ and src/:
 - `tests/simulation_quality/test_grade_regression.py`: `len(entry) == 10`; changes with the SURVIVAL anchors.
 
 ## Test Summary
+After the PR review fixes (refused runs no longer hide the drift table; docs and docstrings): no local test run, CI is the proof for those.
+
 On head 65dbb640f (base eb424007a). mypy gate 0 new; calibrate/evaluate/backpressure files 78 passed; negative control (base src and tool files) exactly the 11 expected failures; code-health ok (2 new, 2 worse, report-only). The first broad run (-n 4) ran out of memory and aborted. Rerun: main directories 2674 passed, 2 failed; changed-module tool-tree files 119 passed; the 6 ids from the first run 6 passed. The 2 failures are in test_phase9_mining (DuckDB out of memory under -n 2; the pattern-mining one passes alone on this head; the query-service one passed in the first run and was run alone only on main, so CI is its proof); accepted by rpg-planner. 5 slow corpus grade tests in test_corpus_diversity.py fail on the branch and the same 5 on origin/main.
 
 ## Files Changed
-tools/calibrate_simq.py, tools/evaluate_simq.py, src/observability/event_recorder.py, src/simulation_quality/run_health.py, tests/simulation_quality/test_calibrate_simq.py, tests/unit/observability/test_obs_backpressure.py, docs/engine/contracts/observability_contract.md, docs/guides/observability.md, docs/simulation_quality/quality_scoring_contract.md, docs/parity_ledger/infrastructure.yaml
+tools/calibrate_simq.py, tools/evaluate_simq.py, tests/simulation_quality/test_evaluate_harness.py, src/observability/event_recorder.py, src/simulation_quality/run_health.py, tests/simulation_quality/test_calibrate_simq.py, tests/unit/observability/test_obs_backpressure.py, docs/engine/contracts/observability_contract.md, docs/guides/observability.md, docs/simulation_quality/quality_scoring_contract.md, docs/parity_ledger/infrastructure.yaml
 
 ## Completion Summary
 Calibration scores every pillar; meal_eaten and body_died are not shed by PRESSURE or DEGRADED; a run that lost events to a mode is refused. SURVIVAL stays at overall weight 0 and unanchored (re-anchor held).

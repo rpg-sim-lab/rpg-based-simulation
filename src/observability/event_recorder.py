@@ -28,7 +28,7 @@ SEVERITY_ORDER = {
 _WARNING_SEVERITY = SEVERITY_ORDER["WARNING"]
 
 # INFO events that PRESSURE never samples and DEGRADED never drops: the SURVIVAL pillar reads them (its meal reward and its need-death penalty; its hunger penalties are
-# WARNING and pass already). SURVIVAL mode (queue full) still drops them, like every other event. TCK-20261212-SIMQ-SURVIVAL-ANCHOR-AND-OVERALL-WEIGHT.
+# WARNING and pass already). SURVIVAL mode (queue full) still drops them, like every other event. TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL.
 NEVER_SAMPLED_TYPES = frozenset({"meal_eaten", "body_died"})
 
 
