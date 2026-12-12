@@ -133,3 +133,34 @@ def test_the_observer_leaves_the_state_as_it_was_and_reset_forgets_the_run():
     assert SleepLedger.closing_event({}) is None
     SleepLedger.configure(False)
     assert SleepLedger.observe(before, after, SimpleNamespace(entity_updates={})) == []
+
+
+def test_a_real_run_records_a_collapse_and_the_ledger_leaves_the_state_hash_unchanged(monkeypatch):
+    """One body is put at the collapse line in a real kernel run, once with the ledger live and once with it silenced: the events appear only in the first, the final state
+    hash is the same."""
+    from src.core.species import occupation_of
+    from src.engine.checkpoint import CanonicalHashScheduler
+    from tests.integration.observability.test_gate_validity_checks_fire_through_the_real_kernel import _set_entities, run_gate_metrics
+
+    def run(run_id):
+        seen, seeded, last = [], [], {}
+
+        def prepare(kernel):
+            worker = next(e for e in kernel.state.entities.values() if occupation_of(e) == "worker" and e.combat.alive)
+            seeded.append(worker.id)
+            rest = replace(worker, biological=replace(worker.biological, hunger=0.0, sleep_debt=SLEEP_DEBT.collapse_line + 1.0))
+            _set_entities(kernel, {**kernel.state.entities, worker.id: rest})
+            kernel._event_listeners.append(seen.extend)
+
+        def after_tick(kernel, n):
+            last["hash"] = CanonicalHashScheduler(kernel.state.tick).compute_digest(kernel.state, kernel.state.tick).require_value()
+
+        run_gate_metrics(run_id, 40, prepare, after_tick)
+        return {e.event_type for e in seen if e.entity_id == seeded[0]}, last["hash"]
+
+    live_events, live_hash = run("sleep_ledger_live")
+    monkeypatch.setattr(SleepLedger, "configure", classmethod(lambda cls, live: None))  # reset leaves it not live
+    silent_events, silent_hash = run("sleep_ledger_silent")
+    assert {"sleep_started", "body_collapsed"} <= live_events
+    assert not {"sleep_started", "body_collapsed"} & silent_events
+    assert live_hash == silent_hash
