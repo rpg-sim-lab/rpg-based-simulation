@@ -1094,7 +1094,9 @@ grade F → worst_events: tag="quest_system_dormant", from tick 200
 
 **Question:** Are bodies meeting their needs, or starving, stuck and dying of them?
 
-**Scorer:** the generic `TableScorer` over its weight rows. **Overall weight 0** (`pillars.yaml` `overall_weight`) until its grade anchors exist: it is graded and reported, and counts on neither side of the overall score (§4.6).
+**Scorer:** the generic `TableScorer` over its weight rows. **Overall weight 0** (`pillars.yaml` `overall_weight`) until its grade anchors exist: it is graded and reported, and counts on neither side of the overall score (§4.6). Its two INFO events, `meal_eaten` and `body_died`, are never sampled or dropped by `PRESSURE` or `DEGRADED` observability.
+
+**Limits** (TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL): calibration scored ten pillars, not SURVIVAL, until this ticket. At 55f37f799 SURVIVAL had data on 21 of the 81 anchor keys and is not anchored; the grade anchors of the other pillars fail on 70 of the 81 keys there (cause not investigated). The event-loss integrity check covers single-episode calibration only: campaign mode (`_run_campaign_engine`) has no check and writes no run-health record.
 
 | Event | Delta | Tag |
 |---|---|---|
