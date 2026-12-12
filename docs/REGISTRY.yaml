@@ -8320,24 +8320,6 @@
   - determinism
   - observability
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS.md
-  ticket_id: TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS
-  title: The lifecycle-score run helper restores the observability mode it sets, so
-    a test that drives it no longer turns later tests' child processes from LIGHT
-    to NORMAL
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-10'
-  related_code_areas:
-  - tools/entity_lifecycle_score.py
-  - tools/simq_long_run_observation.py
-  - tests/tools/test_simq_long_run_observation.py
-  - tests/unit/observability/test_event_extractor_characterization.py
-  artifact_files: []
-  tags:
-  - determinism
-  - observability
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
   ticket_id: TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT
   title: The REGISTRY regen commit after a merge finished by `git commit` has one
