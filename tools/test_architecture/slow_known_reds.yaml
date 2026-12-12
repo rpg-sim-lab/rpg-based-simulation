@@ -57,7 +57,7 @@ known_reds:
     added_on: "2026-10-26"
     expires_on: "2026-12-31"
     kind: broken
-    note: "reads the held row hero_guild_routing_seed42_1000t/COGNITION (held at S 2.102; v1 measures 2.651, past the 20 percent tolerance): suspected #645 route_search regression, held in TCK-20261014-SIMQ-SINGLE-REANCHOR-ON-BASELINE-V1. Re-dated 2026-11-29 to 2026-12-13 (#715 7250856410): per #715 7097550602 the residual against the held anchor 2.102 is #995's explained move to 2.6891 (latest 2.6201 on 6331ff211); re-measure on a main with 3b (PERC-02b) merged, then propose an anchor update to the owner; a move of more than 20% from 2.6891 comes back as new drift. Grade drift only, not M1 HARD (#715 7186989213). Re-dated 2026-12-13 to 2026-12-31 (#1045 7436473131): the re-measure is still due. Owner moved from TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE to TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS: COGNITION C −0.0188 on PRE and T alike, the same class as Brief B's 3 COGNITION rows (rpg-planner ruling #1045 7453327418 row 6; owner #1045 7457466703)."
+    note: "reads the held row hero_guild_routing_seed42_1000t/COGNITION (held at S 2.102; v1 measures 2.651, past the 20 percent tolerance): suspected #645 route_search regression, held in TCK-20261014-SIMQ-SINGLE-REANCHOR-ON-BASELINE-V1. Re-dated 2026-11-29 to 2026-12-13 (#715 7250856410): per #715 7097550602 the residual against the held anchor 2.102 is #995's explained move to 2.6891 (latest 2.6201 on 6331ff211); re-measure on a main with 3b (PERC-02b) merged, then propose an anchor update to the owner; a move of more than 20% from 2.6891 comes back as new drift. Grade drift only, not M1 HARD (#715 7186989213). Re-dated 2026-12-13 to 2026-12-31 (#1045 7436473131): the re-measure is still due. Owner moved from TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE to TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS: COGNITION C −0.0188 on PRE and T alike, the same class as Brief B's 3 COGNITION rows (rpg-planner ruling #1045 7453327418 row 6; owner #1045 7457466703). 2026-12-12: rpg-planner accepts the move. 19043cc2b passed; 3 events, C, from 096cd7414 (#1072, the scorer counts a divergence once per tick); no-data, 2 events, raw -4.0, from cbe8613c4 (#1087), same on main eb424007a. The 2.6891 allowance no longer applies; the anchor waits for TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_selfmodel_probe_seed42_200t_social_world_grade_stability"
     ticket: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
     owner: rpg-planner
@@ -72,13 +72,6 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); ubuntu's Brief A class read (#1045 7439406332, 7439409494): a07 is intended (02a step clock) and a12 is a lawful combination; the Brief A re-anchor (#1045 7441616415) is dropped: its pre-gate run stopped (#1045 7452671460), and rpg-planner's ruling #1045 7453327418 row 1 classes the row as trajectory sensitivity (COMBAT back in tolerance at the escorts head, NARRATIVE the failing pillar there); no re-anchor"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed42_200t_narrative_grade_stability"
-    ticket: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
-    owner: rpg-planner
-    added_on: "2026-11-23"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); Brief A: intended (touch a05 and step clock a07); NARRATIVE 1.43 vs anchor 2.28 on main; not retired on a single-trial pass (it passes at the escorts head, #1045 7453086617): retired only when its owning ticket's acceptance criteria say so, or at expires_on (rpg-planner ruling #1045 7453327418; the owner's answer on that rule is pending in the escorts ask)"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability"
     ticket: TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
     owner: rpg-planner
@@ -86,13 +79,6 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "the 2026-11-23 flaky filing misread gate skips as passes (runs 44947428405 and 44967781810), so this is a deterministic anchor drift; re-owned broken by owner answer #1045 7441616188 Q1 (rpg-planner's 2026-12-05 ruling); red on main since fbc9e2f0e: PROGRESSION A vs B, NARRATIVE S vs A; its AC3 rides rpg PR #1069; re-read after the pace tune"
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed42_1000t_social_grade_stability"
-    ticket: TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
-    owner: rpg-planner
-    added_on: "2026-12-04"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "owner answer #1045 7410894649 B5 (ii): a scoped known red with an expiry; SOCIAL main 42.108, fight-XP branch 31.599, anchor 51.887 (S9 #1045 7409916686, 7410034753); cause not traced; first step is a per-rule score breakdown"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_500t_cognition_grade_stability"
     ticket: TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS
     owner: rpg-planner

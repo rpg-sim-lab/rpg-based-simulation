@@ -150,6 +150,8 @@ P1 (urban_political s123 500t, first difference t75 entity 5), P2 (generated_fro
 Check 1 does not meet the pass rule: at d914bace7 s42 2000t, entity 18 holds proj_combat_retreat_42 as its current project over t63-1402, with 950 retreat-active ticks after t452 and none with a threat present (742 with hp at or above 0.5, 208 below); the project ends at t1402. Checks 2 and 3 are answered (entity 14 dead since t452 and pair tension 0.31 at d914bace7; entity 10's choice is plain maximum of the modified scores). Reported to rpg-planner as a STOP; no fix shape.
 - 2026-11-29, rpg-planner, owner #715 7250856410: the slow_known_reds entry for test_urban_political_selfmodel_probe_seed42_200t_social_world_grade_stability is RE-DATED to 2026-12-13. First mover #769 (d914bace7), cleared by rpg-designer 2026-10-31. The re-anchor waits on the group, churn and retention fixes and now also on PERC-02b (3b), which changes what decisions see. Still red on 6331ff211, unmeasured on 001ba6538 (testing-planner, inspected). Re-measure on a main with 3b merged; this ticket re-measures at close.
 
+- 2026-12-12 (rpg-planner's ruling, forwarded by testing-planner): the known-red entry for `test_frontier_extended_seed42_200t_narrative_grade_stability` is retired in `slow_known_reds.yaml`. Cause of the pass: #1068 (1.43 until 096cd7414, passes from b2728e0ae). It passed every nightly that ran it from db574c48b to 6eea61b4c (12-12); #1091 is not the cause. This ticket stays open.
+
 ## Test Summary
 ## Files Changed
 ## Completion Summary
