@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE
-phase: open
+phase: done
 date: 2026-12-10
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 A read-only token report: tokens per merged PR line, per seat and per stage, from the local session transcripts
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -71,7 +71,7 @@ These totals are too high. The trace of that date added usage once per transcrip
 - docs/agent-monitoring/
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE/
 
 ## Related Code Areas
 - tools/agent-monitoring/
@@ -94,9 +94,33 @@ Generalise the lead's trace into a tested, read-only report keyed by PR, seat, s
 Delete the module and its test.
 
 ## Implementation Notes
+- `tools/agent-monitoring/token_report.py`: stdlib, read-only, prints to stdout. Plan approved by agent-working-planner-u24 with three changes (R1 to R3), recorded in the plan.
+- Stage: tool calls decide, an S9 or S10 mention counts only when the turn has no tool call that signals a stage (planner ruling). A command signals only when the program runs, so `grep pytest` is not a test.
+- PR file lists come from one `gh pr view` per listed PR: asking `gh pr list` for `files` failed at the larger limits.
+- The unattributed share is over the window's tokens, not all history.
+- Found while building: `tools/agent-monitoring/real_token_usage.py` keeps only the first line's blocks of a message, so its tool attribution misses most `tool_use` blocks (10403 of 15199 at the time of the check). Token totals are unaffected. Not changed here; the planner files the follow-up.
 
 ## Test Summary
+Kit run 2026-12-12T10:08:33Z to 10:13:14Z on `df3ff2abb` (host slot from rpg-planner): `tests/tools/test_token_report.py` 22 passed; 33 other test files that name a changed or imported module passed; ruff clean on the two new files; mypy_gate with a fresh cache (mypy 2.4.1) 0 new errors; registry in sync.
+
+AC2, same window (7 days to 2026-12-12T10:13Z), read-only runs back to back:
+
+| | report | trace counted by message id | trace counted by line |
+|---|---|---|---|
+| messages | 17,452 | 17,457 | 29,275 |
+| cache read | 4,275.4M | 4,276.3M | 7,124.6M |
+
+Difference from the fixed trace: 0.03% on messages, 0.02% on cache read. Counted by line, cache read is 1.67x (the report prints 7,124.7M).
+
+The per-trigger split differs, and this is expected: the report reads the turn's `turnOrigin`, the trace matches text in the user row. Report against trace, calls: peer message 15,340 / 15,156; background task 1,256 / 1,240; user 805 / 1,052; system 51 / 9.
 
 ## Files Changed
+- `tools/agent-monitoring/token_report.py` (new)
+- `tests/tools/test_token_report.py` (new)
+- `docs/agent-monitoring/README.md`
+- `docs/guides/cross_session_messages.md` (the planner's approval-log wording, carried in this PR)
 
 ## Completion Summary
+The report gives tokens per seat, seat kind, trigger, stage and merged PR, with tokens per merged line and the relay share, and prints no message text. AC1, AC3 and AC4 are covered by the tests and the run above; AC2 by the table.
+
+Limits: the stage is a heuristic, and turns with no tool signal that mention S9 or S10 still move coordination tokens into `test` and `close`. A peer message that arrives inside a running turn does not change that turn's trigger. PR rows cover all transcripts present, so they are not a subset of the window total. The report reads only this host's transcripts.

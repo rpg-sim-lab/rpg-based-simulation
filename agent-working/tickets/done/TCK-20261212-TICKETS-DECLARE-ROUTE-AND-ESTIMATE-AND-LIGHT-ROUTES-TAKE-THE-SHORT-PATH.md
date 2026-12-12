@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH
-phase: open
+phase: done
 date: 2026-12-12
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 The ticket format lists Route and Estimate, and R0 and R1 work takes the short path
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -84,9 +84,20 @@ List the fields in the ticket format and write the owner-approved short path for
 Revert the commit.
 
 ## Implementation Notes
+Owner answer verified before the CLAUDE.md edit: #1093 comment 7647643520 (2026-12-12), Q1 and Q2 both yes. The three texts are as written in Scope. The neighbouring sentence in `delivery_process.md` that says tier still picks the pipeline is now partly out of date for R0 and R1; it is outside this ticket's scope.
+
+Docs search asked to confirm two documents; neither needed a change. `evidence_identity_kinds.schema.json` says a change to the required-sections list is a new `PROVIDER_GENERATION` epoch for ticket evidence, which still holds for this change. The `damage_formula_contract.md` hit is an unrelated mention of `CLAUDE.md`.
 
 ## Test Summary
+Kit run 2026-12-12T10:08:33Z to 10:13:14Z on `df3ff2abb` (host slot from rpg-planner): `tests/tools/test_ticket_field_values.py` 34 passed, ruff finding count unchanged (102 before and after).
+
+AC2's second half (fails if either date changes alone) is by construction: the test compares the date read from CLAUDE.md with `ROUTE_FIELDS_REQUIRED_FROM`. Inspected, no mutant run.
 
 ## Files Changed
+- `CLAUDE.md`
+- `docs/guides/delivery_process.md`
+- `docs/plans/agent_infrastructure/per_stage_delivery_routes.md`
+- `tests/tools/test_ticket_field_values.py`
 
 ## Completion Summary
+The ticket format lists `## Route` and `## Estimate`, required from 2026-12-14 and report-only, and R0 and R1 work takes the short path.
