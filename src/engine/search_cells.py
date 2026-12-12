@@ -345,7 +345,7 @@ def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable
     the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``, required: the caller says whether the body perceived places this tick; a mark must mean "I perceived this cell") and the arrival marks (the town
     centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks nothing but give-ups."""
     marks = _giveup_marks(records, spatial, int(state.tick), settings)
-    if not hunger_project_active(entity):
+    if not hunger_project_active(entity) or entity.navigation.lodged_in is not None:   # a lodger perceives and arrives nowhere (the places readers return nothing for it), so it sweeps nothing: no proximity or arrival mark
         return marks
     if perceived_now:
         marks.update(_proximity_mark(state, entity, spatial, settings))

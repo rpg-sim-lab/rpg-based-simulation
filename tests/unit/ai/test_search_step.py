@@ -430,3 +430,33 @@ def test_look_near_before_far_a_town_start_is_unchanged_the_centre_in_tier_0_ope
     step = _seek_work(keeper, state)
     # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK no longer walks to the true town centre; it is closed for good, whatever the tier.
     assert not step.available and step.reason == SEEK_WORK_CLOSED and step.target_pos is None
+
+
+# --- TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE (review items 5a, 5c): neither reproduced; these pin why ---
+
+def test_every_coin_keeping_species_has_a_searchable_diet_class_so_the_mark_pass_and_the_step_probe_agree():
+    """Review item 5a: the SEARCH step of an earn errand probes with CLASS_BUILDING extra, the mark pass without. The extra counts only for a body whose diet leaves nothing searchable, so the two agree while no coin keeper is such a body.
+    A species that breaks this gets SEARCH opened and writes no proximity mark."""
+    import yaml
+
+    from src.engine.known_places import searchable_classes
+    from src.engine.serves import keeps_coin
+
+    ids = [r["id"] for r in yaml.safe_load(open("data/content/living/species.yaml")) if isinstance(r, dict) and "id" in r]
+    bodies = {sid: V2EntityBuilder(1).kind(sid).location(10.0, 10.0).build() for sid in ids}
+    keepers = [sid for sid, body in bodies.items() if keeps_coin(body)]
+    assert keepers   # not vacuous
+    assert [sid for sid in keepers if not searchable_classes(bodies[sid], perception_settings())] == []
+
+
+@pytest.mark.parametrize("refused_tick, blocked", [(None, True), (499, False)])
+def test_a_workplace_the_door_refused_is_not_a_known_way_that_only_a_threat_blocks(monkeypatch, refused_tick, blocked):
+    """Review item 5c: a workplace that could not pay is refused at the door, and the refusal window already drops it from the blocker's known workplace. A threatened body with no other way may then search."""
+    import src.ai.goals.opening_steps as steps_mod
+
+    monkeypatch.setattr(steps_mod.work_shift, "held_work_is_threatened", lambda entity, state: True)
+    monkeypatch.setattr(steps_mod.work_shift, "shift_survivable", lambda entity, state, pos: True)
+    body = V2EntityBuilder(1).kind("human").location(5.0, 5.0).build()
+    place = KnownPlace("building:7", "smithy", (8.0, 5.0), 1, PlaceSign(open=True, work_offered=True), refused_tick=refused_tick)
+    body = with_known_places(body, [place], 8)
+    assert (steps_mod._search_blocker(body, _state(body)) is not None) is blocked
