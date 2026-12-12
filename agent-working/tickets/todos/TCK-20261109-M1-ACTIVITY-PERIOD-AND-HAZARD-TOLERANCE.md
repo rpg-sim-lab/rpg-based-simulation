@@ -74,6 +74,11 @@ content schemas, src/strategy/, hazard handling
 - `test_a_blow_wakes_a_sleeper_through_the_real_kernel.py` the attack is staged as the striker's task.
 - `test_personality_goal_modifiers.py::test_life_stage_multipliers` debt 50 -> 80 (the +30 night addition is gone).
 - `test_expanded_goals.py` two town-return tests debt 90 -> 10 (a body with no bed now chooses to rest at 90).
+- `test_sleep_ledger.py` rested wake debt 10 -> 4, plus a row pinning that 10 is not rested.
+- `test_starving_search.py` sleepless row debt 90 -> 95; a row at 90 pins the new choice, search (rpg-planner default, rpg-designer asked; sleep passes the 140 night search from about 93.5).
+
+**Assertions changed (rpg-planner ruling 2026-12-13):** `test_service_admission` [ATOMIC-False] expects `rest_here` at the body's own tile, was no target; `test_project_capacity` expects a fatigue project at `rest_here`, was `town_return` (test renamed); the registry pins 414 -> 418 and 277 -> 281.
+
 - `test_activity.py` call shape `time_factor(..., Rhythm(...), ...)` and its import.
 
 **Staged blow, a gap in coverage:** in the first run of `test_a_blow_wakes_a_sleeper_through_the_real_kernel.py` the wolf beside the collapsed human never landed a blow, and why it chose no attack is unknown. The test now stages the attack as the striker's task, so it no longer covers that choice.

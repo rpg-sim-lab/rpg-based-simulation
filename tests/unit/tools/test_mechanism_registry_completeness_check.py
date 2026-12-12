@@ -332,7 +332,8 @@ def test_wider_scope_numbers_pinned():
     # 410 -> 411 on 2026-12-09 (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7547680688, from the check's own output): +src/engine/search_cells.py (the SEARCH cell rule: candidate cells, tiers and look gating)
     # 411 -> 413 on 2026-12-10 (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED, owner #1045 7574512073, from the check's own output): +src/core/reflex_id.py (the typed reflex ids) and +src/engine/tactical_reflex.py (note_reflex), both bound under `tactical_decision`
     # 413 -> 414 on 2026-12-11 (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b, rpg-planner ruling, from the check's own output): +src/simulation_quality/scorers/table.py (the generic table-driven SimQ scorer; a new SimQ scorer file)
-    assert wider["scope_files"] == 414
+    # 414 -> 418 on 2026-12-13 (TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE, rpg-planner ruling): +src/core/activity.py, +src/content/activity_settings.py, +src/content/interruption_settings.py, +src/engine/interruption.py; all unbound, so unbound_files 277 -> 281.
+    assert wider["scope_files"] == 418
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -418,7 +419,7 @@ def test_wider_scope_numbers_pinned():
     # 278 -> 279 on 2026-12-09 (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7551489695, from the check's own output): +src/engine/search_cells.py (the SEARCH cell rule), unbound until a mechanism names it
     # 279 -> 276 on 2026-12-10 (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED, owner #1045 7574512073, from the check's own output): src/engine/sleep_debt.py, src/engine/tactical_avoid.py and src/engine/tactical_rest.py are now cited by `tactical_decision`
     # 276 -> 277 on 2026-12-11 (the same ticket, PR1b, rpg-planner ruling, from the check's own output): src/simulation_quality/scorers/table.py is unbound: registries/mechanisms.yaml has no SimQ scoring entry to bind it under; it adds no unbound candidate (candidates stay 67)
-    assert wider["unbound_files"] == 277
+    assert wider["unbound_files"] == 281
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

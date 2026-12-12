@@ -179,9 +179,9 @@ def test_the_load_check_refuses_night_values_that_break_a_mark(bad):
         validate_perception_settings(replace(S, **bad))
 
 
-@pytest.mark.parametrize("sleep_debt, sleep_wins", [(20.0, False), (90.0, True)])
+@pytest.mark.parametrize("sleep_debt, sleep_wins", [(20.0, False), (90.0, False), (95.0, True)])
 def test_a_rested_starving_body_searches_over_the_ordinary_goals_and_a_sleepless_one_sleeps(monkeypatch, sleep_debt, sleep_wins):
-    """The ordering the night factor is for (rpg-designer 2026-12-12). The ordinary-goal ceilings are those `need_pull` documents: region_stabilization 100, resolve_blocker 103.8, town_return 134.8."""
+    """The ordering the night factor is for (rpg-designer 2026-12-12). The ordinary-goal ceilings are those `need_pull` documents: region_stabilization 100, resolve_blocker 103.8, town_return 134.8. The night search scores 140 here; with no night addition to sleep, sleep passes it from a debt of about 93.5, so a debt of 90 searches on."""
     monkeypatch.setattr(kp, "get_perception_gate", lambda: _DimGate(S.search_night_reach_tiles))
     body = _wolf(LINE, sleep_debt=sleep_debt)
     night = _state(body, world_time=NIGHT_WORLD_TIME)
