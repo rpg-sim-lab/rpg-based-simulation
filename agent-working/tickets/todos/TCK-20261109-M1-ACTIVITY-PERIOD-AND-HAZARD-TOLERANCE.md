@@ -53,7 +53,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (reuses the formula)
-- TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE (prerequisite: without it the factor hardly reaches bodies that have no payable bed)
+- TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE (lands together with the factor: without it the factor hardly reaches bodies that have no payable bed, and alone it would widen TCK-20261030)
 
 ## Related Docs
 - docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (the kernel spec + this item's own-job counts; owner answers Q1-Q10, #715 6937049127)
@@ -71,6 +71,7 @@ content schemas, src/strategy/, hazard handling
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-12-12: prediction sheet by rpg-designer, with the owner: `day_night_factor_design.md` (sha256 70b72d9b), tables 3174d128, calculator b35325e9, in the main checkout's `.claude/handover/drafts/rpg-designer-day-night-factor/`; move them into this ticket's staging artifacts when work starts. Its main finding: the factor, the rest-on-the-spot fix (TCK-20261123) and sleep's own wake and urgency numbers must land TOGETHER. The fix alone would widen TCK-20261030-SLEEP-WINS-OVER-STARVING-HUNGER-WHEN-NO-BED. Code waits for the owner's three number choices.
 - 2026-11-21 (rpg-designer finding, via rpg-planner; inspected by rpg-planner-ubuntu at e72270894 and 87792e3e8): no code at either sha declares a kind's active period. SURV-08's periods exist only as owner text (Q5(a)). The O3 trace (TCK-20261121-MEAT-EATERS-IN-FRONTIER-LIVING-WORLD-ATTACK-PEOPLE-FORTY-TIMES-MORE-AFTER-THE-NIGHT-AND-SLOT-FIXES) measures rule R5 against a kit-side copy of that table. An R5 miss there is tagged "SURV-08 law MISSING in code" and is evidence for this ticket either way.
 None yet.
 
