@@ -1,0 +1,250 @@
+"""Tests for tools/agent-monitoring/token_report.py (TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE).
+
+Every transcript here is synthetic and built in the test. No real transcript is read and `gh` is never
+run. Every free-text field carries SENTINEL, so any leak of message text into the output fails.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Callable, Dict, Hashable, List, Optional, Tuple
+
+import pytest
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+_MONITORING_TOOLS_DIR = _REPO_ROOT / "tools" / "agent-monitoring"
+if str(_MONITORING_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_MONITORING_TOOLS_DIR))
+
+import token_report as tr  # noqa: E402
+
+from tools.agent_working_paths import TICKETS, posix  # noqa: E402
+
+SENTINEL = "zzsentinelzz"
+PROJECT = "-mnt-data-Working-rpg-based-simulation"
+TICKET = "TCK-20260101-ALPHA-THING"
+_FETCH = tr.fetch_pull_requests
+_ADD = tr.add_files
+DONE_DIR = posix(TICKETS / "done")
+
+
+def _ts(day: int, hour: int = 0) -> str:
+    return f"2026-01-{day:02d}T{hour:02d}:00:00Z"
+
+
+def _epoch(day: int, hour: int = 0) -> float:
+    value = tr.parse_time(_ts(day, hour))
+    assert value is not None
+    return value
+
+
+def _user(day: int, origin: str, text: str = "") -> Dict[str, Any]:
+    return {"type": "user", "timestamp": _ts(day), "turnOrigin": origin,
+            "message": {"role": "user", "content": f"{SENTINEL} {text}"}}
+
+
+def _result(day: int) -> Dict[str, Any]:
+    return {"type": "user", "timestamp": _ts(day), "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "t", "content": f"{SENTINEL} S10 #2"}]}}
+
+
+def _usage(n: int) -> Dict[str, int]:
+    """cache read 1000n, cache write 100n, input 10n, output n; all four sum to 1111n."""
+    return {"cache_read_input_tokens": 1000 * n, "cache_creation_input_tokens": 100 * n,
+            "input_tokens": 10 * n, "output_tokens": n}
+
+
+def _assistant(day: int, message_id: str, n: int, branch: str = "main",
+               tool: Optional[Tuple[str, Dict[str, str]]] = None) -> Dict[str, Any]:
+    block: Dict[str, Any] = {"type": "text", "text": SENTINEL}
+    if tool:
+        block = {"type": "tool_use", "id": "t", "name": tool[0], "input": {"note": SENTINEL, **tool[1]}}
+    return {"type": "assistant", "timestamp": _ts(day), "gitBranch": branch, "requestId": message_id,
+            "message": {"id": message_id, "usage": _usage(n), "content": [block]}}
+
+
+def _write(root: Path, relative: str, rows: List[Any]) -> None:
+    path = root / PROJECT / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(r if isinstance(r, str) else json.dumps(r) + "\n" for r in rows))
+
+
+PR_DATA = [
+    {"number": 1, "headRefName": "feature-one", "additions": 30, "deletions": 10, "createdAt": _ts(3),
+     "mergedAt": _ts(6), "body": SENTINEL, "files": [{"path": f"{DONE_DIR}/{TICKET}.md"}]},
+    {"number": 2, "headRefName": "feature-two", "additions": 5, "deletions": 0, "createdAt": _ts(3),
+     "mergedAt": _ts(8), "files": []},
+]
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """Three synthetic transcripts: an implementer, a planner and an unnamed session's subagent."""
+    queued = {"type": "attachment", "timestamp": _ts(4), "attachment": {
+        "type": "queued_command", "prompt": f"{SENTINEL} <cross-session-message> about #2"}}
+    # Implementer: a typed turn on the PR's branch, then a peer turn that only replies.
+    _write(tmp_path, "aaa.jsonl", [
+        {"type": "agent-name", "agentName": "x-implementer"},
+        _user(3, "human"),
+        _assistant(3, "m1", 1, "feature-one"),
+        # The same message over a second line: usage repeats, the tool is only here.
+        _assistant(3, "m1", 1, "feature-one", ("Edit", {"file_path": "/repo/tools/x.py"})),
+        _result(3),
+        _user(4, "peer"),
+        _assistant(4, "m2", 2, "main", ("SendMessage", {"message": f"merged {TICKET}"})),
+        "not json " + SENTINEL + "\n",
+        # After PR 1 merged: the branch no longer counts, nothing names a PR.
+        _user(7, "task_notification"),
+        _assistant(7, "m3", 3, "feature-one"),
+    ])
+    # Planner: names both PRs; an unrelated message arrives mid-turn.
+    _write(tmp_path, "bbb.jsonl", [
+        {"type": "custom-title", "customTitle": "y-planner"},
+        _user(4, "peer", "about #1"),
+        queued,
+        _assistant(4, "m4", 4, "main", ("Bash", {"command": "pytest tests/tools"})),
+        # One id copied into a second file is counted once.
+        _assistant(4, "m1", 1, "main"),
+    ])
+    # A subagent of an unnamed session, on PR 2's branch.
+    _write(tmp_path, "cccccccccc/subagents/agent-a1.jsonl", [
+        {"type": "user", "timestamp": _ts(5), "isSidechain": True, "message": {"content": SENTINEL}},
+        _assistant(5, "m5", 5, "feature-two"),
+    ])
+    return tmp_path
+
+
+def _scan(root: Path, until: int = 9) -> tr.Scan:
+    return tr.scan_transcripts(root, tr.Matcher(tr.pull_requests_from_json(PR_DATA)), _epoch(until))
+
+
+def _totals(scan: tr.Scan, key: Callable[[tr.Message], Hashable]) -> Dict[Hashable, int]:
+    out: Dict[Hashable, int] = {}
+    for message in scan.messages.values():
+        out[key(message)] = out.get(key(message), 0) + sum(message.usage)
+    return out
+
+
+def test_seat_and_trigger_totals_equal_hand_sums(root: Path) -> None:
+    """AC1: per-seat and per-trigger totals equal hand sums."""
+    scan = _scan(root)
+    assert _totals(scan, lambda m: scan.seat(m.turn)) == {
+        "x-implementer": 1111 * 6, "y-planner": 1111 * 4, "cccccccc": 1111 * 5}
+    assert _totals(scan, lambda m: m.turn.trigger) == {
+        "user": 1111 * 6, "peer_message": 1111 * 6, "bg_task": 1111 * 3}
+    assert len(scan.messages) == 5
+    assert scan.bad_lines == 1
+
+
+def test_per_line_count_keeps_every_line(root: Path) -> None:
+    """The per-line comparison counts repeats."""
+    scan = _scan(root)
+    assert sum(sum(usage) for _, usage in scan.line_usage) == 1111 * (15 + 1 + 1)
+
+
+def test_stage_reads_tools_from_every_line_and_marks_relay(root: Path) -> None:
+    """A tool on a later line sets the stage."""
+    scan = _scan(root)
+    stages = {key: m.turn.stage for key, m in scan.messages.items()}
+    assert stages == {"m1": "implement", "m2": "relay", "m3": "unstaged", "m4": "test", "m5": "unstaged"}
+
+
+def test_pr_shares_by_branch_then_by_mention(root: Path) -> None:
+    """Branch until the merge, else the names in the turn."""
+    scan = _scan(root)
+    prs = tr.pull_requests_from_json(PR_DATA)
+    by_branch = {pr.branch: [pr] for pr in prs}
+    shares = {key: tr.pr_shares(m, by_branch) for key, m in scan.messages.items()}
+    assert shares == {
+        "m1": {1: 1.0},          # branch, before the merge
+        "m2": {1: 1.0},          # ticket id from the PR's done file
+        "m3": {},                # same branch, after the merge
+        "m4": {1: 0.5, 2: 0.5},  # turn names both: split
+        "m5": {2: 1.0},
+    }
+
+
+def _run(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], *extra: str) -> str:
+    data = tmp_path / "prs.json"
+    data.write_text(json.dumps(PR_DATA))
+    assert tr.main(["--root", str(root), "--pr-data", str(data), "--until", _ts(9), *extra]) == 0
+    captured = capsys.readouterr()
+    assert SENTINEL not in captured.out + captured.err
+    return captured.out
+
+
+def test_report_pr_rows_equal_hand_sums(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """AC1: per-PR rows equal hand sums."""
+    out = _run(root, tmp_path, capsys)
+    # PR 1: m1 1111 + m2 2222 + half of m4 2222 = 5555 over 40 lines; relay 2222 of 5555.
+    assert "| #1 | 5,000 | 500 | 50 | 5 | 5,555 | 40 | 139 | 40% |  |" in out
+    # PR 2: half of m4 2222 + m5 5555 = 7777 over 5 lines.
+    assert "| #2 | 7,000 | 700 | 70 | 7 | 7,777 | 5 | 1,555 | 0% |  |" in out
+    assert "| #1 | x-implementer 3,333; y-planner 2,222 |" in out
+    assert "Attributed to no listed PR: 20% of the window's tokens." in out
+
+
+def test_window_bounds_totals_but_not_pr_rows(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The window is by message timestamp; PR rows ignore it."""
+    out = _run(root, tmp_path, capsys, "--days", "4", "--prs", "1", "2", "99")
+    # Window is day 5 to day 9: only m3 and m5.
+    assert "Messages (one per message id): 2. cache read: 8,000" in out
+    assert "5,555 | 40" in out
+    assert "Not found among merged PRs: #99." in out
+    assert "not a subset of the window total" in out
+    assert "oldest transcript timestamp: 2026-01-03T00:00Z" in out
+
+
+def test_pr_opened_before_oldest_transcript_is_partial(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A PR older than the transcripts is marked."""
+    early = [{**PR_DATA[0], "createdAt": _ts(1)}]
+    data = tmp_path / "early.json"
+    data.write_text(json.dumps(early))
+    assert tr.main(["--root", str(root), "--pr-data", str(data), "--until", _ts(9)]) == 0
+    assert "| partial |" in capsys.readouterr().out
+
+
+def test_missing_root_and_failed_gh_are_stated(root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """Both failures are stated, with exit 0."""
+    assert tr.main(["--root", str(tmp_path / "absent"), "--pr-data", str(tmp_path / "none.json")]) == 0
+    assert "unavailable" in capsys.readouterr().out
+
+    def failing(*args: Any, **kwargs: Any) -> "subprocess.CompletedProcess[str]":
+        return subprocess.CompletedProcess(args, 4, stdout="", stderr=SENTINEL)
+
+    monkeypatch.setattr(tr, "fetch_pull_requests", lambda: _FETCH(failing))
+    assert tr.main(["--root", str(root), "--until", _ts(9)]) == 0
+    out = capsys.readouterr().out
+    assert "Unavailable: gh exited 4." in out
+    assert "## Per seat" in out
+    assert SENTINEL not in out
+
+
+def test_gh_list_has_an_explicit_limit_and_says_when_it_is_hit(root: Path, capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default limit of 30 is never used silently."""
+    seen: Dict[str, List[str]] = {}
+
+    def full(command: List[str], **kwargs: Any) -> "subprocess.CompletedProcess[str]":
+        if command[2] == "view":
+            return subprocess.CompletedProcess(command, 0, stdout=json.dumps({"files": PR_DATA[0]["files"]}), stderr="")
+        seen["command"] = command
+        listed = [{k: v for k, v in row.items() if k != "files"} for row in PR_DATA]
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(listed), stderr="")
+
+    monkeypatch.setattr(tr, "PR_LIMIT", 2)
+    monkeypatch.setattr(tr, "fetch_pull_requests", lambda: _FETCH(full))
+    monkeypatch.setattr(tr, "add_files", lambda rows, numbers: _ADD(rows, numbers, full))
+    assert tr.main(["--root", str(root), "--until", _ts(9)]) == 0
+    assert seen["command"][seen["command"].index("--limit") + 1] == "2"
+    assert "The PR list hit its limit of 2" in capsys.readouterr().out
+
+
+def test_ticket_ids_come_from_done_files_only() -> None:
+    """A todo file or the PR body gives no ticket id."""
+    rows = [{**PR_DATA[1], "body": TICKET, "files": [
+        {"path": posix(TICKETS / "todos" / f"{TICKET}.md")}]}]
+    assert tr.pull_requests_from_json(rows)[0].tickets == ()
