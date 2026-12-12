@@ -35,6 +35,7 @@ from src.engine.known_places import (
     CLASS_CARCASS,
     CLASS_NODE,
     PROBE_NONE_SEARCHABLE,
+    PROBE_NIGHT,
     PROBE_TOO_DARK,
     is_settlement,
     known_place_of,
@@ -74,6 +75,7 @@ class OpeningStep:
     ticks_at_target: float = 0.0  # ticks the subject spends at the target before it can meet the need (a shift of work)
     onward_pos: Optional[Tuple[float, float]] = None  # where it goes next to meet the need (the meal after the shift), if the step is not the last leg
     purpose: str = ""  # SEARCH only (S2b-i, rpg-planner condition 1): WHY it opened, "food" or "earn" (a body that keeps coin looks for a place to hire or buy), so the trace and a reviewer can tell them apart
+    night: bool = False  # SEARCH only: it opened in the dark at the night line, with reduced sight (the hunger scorer scales its pull)
 
 
 def _has_room_for(entity: EntityState, item_id: str) -> bool:
@@ -258,20 +260,21 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     if probe == PROBE_NONE_SEARCHABLE:
         return OpeningStep(OpeningStepKind.SEARCH, False, NO_SEARCHABLE_FOOD)   # nothing in its diet can be searched for: the body holds (a named observer row for a body with no kind or sense profile)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
+    night = probe == PROBE_NIGHT   # starving in the dark: it searches with reduced sight, and the brain weighs that against rest
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))
     if settlement is not None:
-        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=settlement, purpose=purpose)
+        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=settlement, purpose=purpose, night=night)
     home, leash = entity.navigation.home_position, float(entity.navigation.leash_radius or 0.0)
     if home is not None and leash > 0 and not LeashService.way_in_range(entity, (px, py)):
-        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])), purpose=purpose)
+        return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=(float(home[0]), float(home[1])), purpose=purpose, night=night)
     found = next_search_target(state, entity, perception_settings())
     if found is None:
         return OpeningStep(OpeningStepKind.SEARCH, False, "no region to search in")
     target, searched_out = found
     if searched_out:
         return OpeningStep(OpeningStepKind.SEARCH, False, SEARCHED_OUT)
-    return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=target, purpose=purpose)
+    return OpeningStep(OpeningStepKind.SEARCH, True, target_id=SEARCH_TARGET_ID, target_pos=target, purpose=purpose, night=night)
 
 
 def opening_steps(entity: EntityState, state: AuthoritativeState) -> List[OpeningStep]:

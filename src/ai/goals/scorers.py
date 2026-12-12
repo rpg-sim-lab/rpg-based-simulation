@@ -6,6 +6,7 @@ from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
 from src.ai.goals.present_threat import acting_threat_to, present_threat_to
 from src.ai.goals.ways import inn_in_reach
+from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
@@ -142,8 +143,11 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
     # Standing Needs Escalate over the whole step: the walk to it, what is spent at it (a shift) and the walk on to the meal it is for (one sum, need_pull).
     travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
+    scored = _hunger_escalated_unless_threatened(entity, state, utility, pull)
+    if step.night:   # searching in the dark is worth less than by day, so a body with a high sleep debt rests and a rested starving one searches on
+        scored *= perception_settings().search_night_utility_factor
     return GoalScore(
-        kind=GoalKind.HUNGER, utility=_hunger_escalated_unless_threatened(entity, state, utility, pull), target_id=step.target_id,
+        kind=GoalKind.HUNGER, utility=scored, target_id=step.target_id,
         target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind)
 
 

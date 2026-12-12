@@ -45,6 +45,13 @@ class PerceptionSettings:
     search_stuck_ticks: int  # STUCK (hard bar): ticks without a new mark while unswept cells remain
     search_look_wait_cells: int  # a look target in a farther tier opens after this many unexpired marks in the nearer tiers (or all their cells swept)
     place_recheck_ticks: int  # S2b-i: a place whose arrival refused the subject is not chosen again for this many ticks
+    search_widen_hunger_onset: float  # hunger from which a search takes extra rings
+    search_widen_hunger_step: float  # one more ring per this much hunger above the onset
+    search_widen_rings_cap: int  # most extra rings
+    search_night_hunger_line: float  # hunger from which a body may search in the dark with reduced sight
+    search_night_reach_tiles: float  # the reach its classes must still be perceived at
+    search_night_utility_factor: float  # scales the hunger pull of a night search
+    search_night_mark_forget_ticks: int  # life of a mark written under a night search
 
     @property
     def undeclared_visibility(self) -> str:
@@ -66,4 +73,6 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         MappingProxyType({kind: MappingProxyType(dict(sig)) for kind, sig in record.place_signals.items()}),
         float(record.home_food_radius_tiles), int(record.known_place_refresh_ticks), int(record.search_cell_tiles), float(record.search_mark_tiles), int(record.search_cell_forget_ticks), int(record.search_cells_max),
         int(record.search_region_rings_max), int(record.search_ring_gap_tiles), int(record.search_stall_ticks), int(record.search_stuck_ticks), int(record.search_look_wait_cells), int(record.place_recheck_ticks),
+        float(record.search_widen_hunger_onset), float(record.search_widen_hunger_step), int(record.search_widen_rings_cap), float(record.search_night_hunger_line),
+        float(record.search_night_reach_tiles), float(record.search_night_utility_factor), int(record.search_night_mark_forget_ticks),
     )

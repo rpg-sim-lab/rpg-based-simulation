@@ -143,17 +143,29 @@ def _centred(union: List[Any], cells: Set[Cell], allowed: Any, side: int) -> Set
     return {c for c in cells if allowed(cell_centre(c, side)) or (not _in_regions(union, cell_centre(c, side)) and _overlaps(c, side, allowed))}
 
 
+def extra_rings(hunger: float, settings: PerceptionSettings) -> int:
+    """The rings a hungry body's search adds beyond ``search_region_rings_max`` (owner 2026-12-11, desperation widens the search): none below ``search_widen_hunger_onset``, then one more for every
+    ``search_widen_hunger_step`` of hunger, up to ``search_widen_rings_cap``. Read from hunger each time: no state, no RNG."""
+    if hunger < settings.search_widen_hunger_onset:
+        return 0
+    return min(settings.search_widen_rings_cap, 1 + int((hunger - settings.search_widen_hunger_onset) // settings.search_widen_hunger_step))
+
+
+def _total_rings(entity: Any, settings: PerceptionSettings) -> int:
+    return settings.search_region_rings_max + extra_rings(float(entity.biological.hunger), settings)
+
+
 def _area_regions(state: Any, entity: Any, settings: PerceptionSettings) -> List[Any]:
-    """The regions of the body's whole search area: the start region (a homed body: the home region) widened by ``search_region_rings_max`` rings. Empty when the world has no region."""
+    """The regions of the body's whole search area: the start region (a homed body: the home region) widened by ``search_region_rings_max`` rings plus the body's ``extra_rings``. Empty when the world has no region."""
     nav = entity.navigation
     here = (float(nav.position[0]), float(nav.position[1]))
     region = _start_region(state, (float(nav.home_position[0]), float(nav.home_position[1])), here) if _homed(entity) else _start_region(state, here)
-    return [] if region is None else _ring_regions(state, [region], settings.search_region_rings_max, settings.search_ring_gap_tiles)
+    return [] if region is None else _ring_regions(state, [region], _total_rings(entity, settings), settings.search_ring_gap_tiles)
 
 
-def _region_tier(state: Any, region: Any, rings: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
+def _region_tier(state: Any, region: Any, rings: int, total: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
     wide = _ring_regions(state, [region], rings, settings.search_ring_gap_tiles)
-    union = _ring_regions(state, [region], settings.search_region_rings_max, settings.search_ring_gap_tiles)
+    union = _ring_regions(state, [region], total, settings.search_ring_gap_tiles)
 
     def in_area(tile: Any) -> bool:
         return _in_regions(wide, tile)
@@ -170,11 +182,11 @@ def _homed_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[
 
     box = (int(math.floor(hx - leash)), int(math.floor(hy - leash)), int(math.ceil(hx + leash)), int(math.ceil(hy + leash)))
     tiers: List[Tuple[Set[Cell], Any]] = [(_centred(_area_regions(state, entity, settings), _cells_over([box], settings.search_cell_tiles), in_range, settings.search_cell_tiles), in_range)]
-    rings = settings.search_region_rings_max
-    if entity_hunger_is_pressing(entity) and rings > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out
+    total = _total_rings(entity, settings)
+    if entity_hunger_is_pressing(entity) and total > 0:   # owner Q-S1 (designer: pressing hunger, the escalation onset, not the starving line): a homed body widens once its range is searched out, farther as it starves
         home_region = _start_region(state, (hx, hy), (float(nav.position[0]), float(nav.position[1])))
         if home_region is not None:
-            tiers.append(_region_tier(state, home_region, rings, settings))
+            tiers.extend(_region_tier(state, home_region, ring, total, settings) for ring in range(max(settings.search_region_rings_max, 1), total + 1))
     return tiers
 
 
@@ -185,7 +197,8 @@ def area_tiers(state: Any, entity: Any, settings: PerceptionSettings) -> List[Tu
     region = _start_region(state, (float(entity.navigation.position[0]), float(entity.navigation.position[1])))
     if region is None:
         return []
-    return [_region_tier(state, region, ring, settings) for ring in range(settings.search_region_rings_max + 1)]
+    total = _total_rings(entity, settings)
+    return [_region_tier(state, region, ring, total, settings) for ring in range(total + 1)]
 
 
 def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) -> Optional[Tuple[Optional[Tuple[float, float]], bool]]:
@@ -340,7 +353,7 @@ def _arrival_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: Pe
     return {cell: tick for cell, tick in out.items() if not is_swept(spatial, cell, now, forget)}
 
 
-def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], *, perceived_now: bool) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and whether the body perceived this tick; one caller
+def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], *, perceived_now: bool, night_sight: bool = False) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and how the body perceived this tick; one caller
     """The cells this body marks swept this tick: give-up marks (gated on the RECORD's need purpose), and, for a body on an active hunger project only, the proximity mark (within ``search_mark_tiles`` of
     the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``, required: the caller says whether the body perceived places this tick; a mark must mean "I perceived this cell") and the arrival marks (the town
     centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks nothing but give-ups."""
@@ -348,7 +361,10 @@ def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable
     if not hunger_project_active(entity) or entity.navigation.lodged_in is not None:   # a lodger perceives and arrives nowhere (the places readers return nothing for it), so it sweeps nothing: no proximity or arrival mark
         return marks
     if perceived_now:
-        marks.update(_proximity_mark(state, entity, spatial, settings))
+        swept = _proximity_mark(state, entity, spatial, settings)
+        if night_sight:   # a night search sees only ``search_night_reach_tiles``: its mark is backdated so it expires after ``search_night_mark_forget_ticks`` and the cell is looked at again soon
+            swept = {cell: tick - (settings.search_cell_forget_ticks - settings.search_night_mark_forget_ticks) for cell, tick in swept.items()}
+        marks.update(swept)
     marks.update(_arrival_marks(state, entity, spatial, settings, settlement_positions))
     return marks
 

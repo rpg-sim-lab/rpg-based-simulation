@@ -184,12 +184,13 @@ def _diet_place_classes(subject: Any) -> Tuple[str, ...]:
 PROBE_OK = "ok"
 PROBE_TOO_DARK = "too_dark"
 PROBE_NONE_SEARCHABLE = "none_searchable"
+PROBE_NIGHT = "night"
 
 
-def _class_perceived(gate: Any, subject: Any, settings: PerceptionSettings, place_class: str, night: bool) -> bool:
+def _class_perceived(gate: Any, subject: Any, settings: PerceptionSettings, place_class: str, night: bool, within: Optional[float] = None) -> bool:
     """One live-gate call: does the body perceive a place of ``place_class`` at distance ``search_cell_tiles + search_mark_tiles`` (the worst case of a mark: the far corner of a cell marked from the mark distance)?
     A gate error is not perception (PERC-02): logged, never swallowed silently, and counted as not perceived."""
-    reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles)
+    reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles) if within is None else float(within)
     try:
         return bool(gate.can_perceive(subject, _signals(settings, place_class, place_class == CLASS_NODE), {"distance": reach, "reach": reach, "night": night}).perceived)
     except Exception:  # noqa: BLE001 - see the docstring
@@ -224,18 +225,30 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_c
     if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
     if is_night(state.world_time) and not all(_class_perceived(gate, subject, settings, cls, True) for cls in searchable):
+        # Owner 2026-12-11: at ``search_night_hunger_line`` a body may search on with reduced sight, when it can still perceive each class at ``search_night_reach_tiles``.
+        if float(subject.biological.hunger) >= settings.search_night_hunger_line and all(_class_perceived(gate, subject, settings, cls, True, settings.search_night_reach_tiles) for cls in searchable):
+            return PROBE_NIGHT
         return PROBE_TOO_DARK
     return PROBE_OK
 
 
 def perception_probe(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
-    """True when a proximity mark may be written now: ``search_probe`` says ``PROBE_OK``."""
-    return search_probe(state, subject, settings) == PROBE_OK
+    """True when a proximity mark may be written now: ``search_probe`` says ``PROBE_OK``, or ``PROBE_NIGHT`` (then the mark is short-lived)."""
+    return search_probe(state, subject, settings) in (PROBE_OK, PROBE_NIGHT)
+
+
+def is_night_mark(subject: Any, cell: Tuple[int, int], now: int, settings: PerceptionSettings) -> bool:
+    """True when the cell's mark is a night search's: written backdated by ``search_cell_forget_ticks - search_night_mark_forget_ticks``, so it is already that old when it is read just after it was written.
+    Meant for a read within a perception cadence of the mark (the observer's); the load check keeps the backdate longer than that."""
+    tick = subject.cognition.memory.spatial.swept_cells.get(cell)
+    return tick is not None and now - int(tick) >= settings.search_cell_forget_ticks - settings.search_night_mark_forget_ticks
 
 
 def _miss_reason(state: Any, subject: Any, settings: PerceptionSettings, cell: Tuple[int, int]) -> str:
-    """Why a food node inside a cell the subject marked is not in its known places: ``partial_miss`` (PARTIAL_MISS, information: the cell's mark is PARTIAL, a snap far from its centre or a piece of an off-centre cell beyond DEFAULT_RADIUS - mark of the target) or ``unexplained`` (a defect, the hard bar 0). With the perception probe a mark is
-    written only when the body would perceive each food class of its diet at the far corner, so ``night`` and a missing sense are no longer reasons: a miss in a non-PARTIAL marked cell is unexplained."""
+    """Why a food node inside a cell the subject marked is not in its known places: ``night`` (information: the mark is a night search's, which saw only ``search_night_reach_tiles``), ``partial_miss`` (PARTIAL_MISS, information: the cell's mark is PARTIAL, a snap far from its centre or a piece of an off-centre cell beyond DEFAULT_RADIUS - mark of the target) or ``unexplained`` (a defect, the hard bar 0). With the perception probe a mark is
+    written only when the body would perceive each food class of its diet at the far corner, so a missing sense is no reason: a miss in a non-PARTIAL day mark is unexplained."""
+    if is_night_mark(subject, cell, int(state.tick), settings):
+        return "night"
     return "partial_miss" if is_partial_mark(state, subject, settings, cell) else "unexplained"
 
 
@@ -706,8 +719,8 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears refused_tick)
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
-    probe = due and hunger_project_active(e) and search_probe(state, e, settings) == PROBE_OK   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
-    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=probe)
+    sight = search_probe(state, e, settings) if due and hunger_project_active(e) else None   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
+    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=sight in (PROBE_OK, PROBE_NIGHT), night_sight=sight == PROBE_NIGHT)
     new_spatial = with_marks(new_spatial, marks, tick, settings)
     if new_spatial is base.memory.spatial:
         return None

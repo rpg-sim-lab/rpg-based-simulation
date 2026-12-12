@@ -149,6 +149,12 @@ def validate_perception_settings(settings: PerceptionSettings) -> None:
     if settings.place_recheck_ticks < 2 * settings.known_place_refresh_ticks:
         raise PerceptionSettingsError(
             f"place_recheck_ticks {settings.place_recheck_ticks} must be at least twice known_place_refresh_ticks {settings.known_place_refresh_ticks}: a re-sight refresh must not outlast half of the window a refusal is held for")
+    if settings.search_night_reach_tiles > settings.search_cell_tiles + settings.search_mark_tiles:
+        raise PerceptionSettingsError(
+            f"search_night_reach_tiles {settings.search_night_reach_tiles} must not exceed search_cell_tiles + search_mark_tiles: a night search is a reduced one")
+    if settings.search_cell_forget_ticks - settings.search_night_mark_forget_ticks <= 2 * settings.place_perception_every_ticks:
+        raise PerceptionSettingsError(
+            f"search_night_mark_forget_ticks {settings.search_night_mark_forget_ticks} must be shorter than search_cell_forget_ticks {settings.search_cell_forget_ticks} by more than two perception cadences: a night mark is told apart by its backdated age")
     ceiling = still_body_ceiling()
     if settings.perception_threshold <= ceiling:
         raise PerceptionSettingsError(
