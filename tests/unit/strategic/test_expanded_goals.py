@@ -142,7 +142,7 @@ def test_recover_scorer(base_state):
 
     # Low HP/stamina -> high recover utility, targets Inn if present
     entity_weak = (V2EntityBuilder(1)
-                   .kind("hero")
+                   .kind("human")  # a species with the coin trait, or the inn delivers nothing
                    .location(0.0, 0.0)
                    .combat(hp=20, max_hp=100)
                    .build())

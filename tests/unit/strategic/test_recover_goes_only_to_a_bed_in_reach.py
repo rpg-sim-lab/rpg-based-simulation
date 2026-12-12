@@ -18,7 +18,7 @@ INN = 20003
 AT = (10.0, 10.0)
 
 
-def _hurt(kind="hero", gold=100, position=AT):
+def _hurt(kind="human", gold=100, position=AT):  # "human": the inn serves a species with the coin trait; "hero" is not a species
     body = V2EntityBuilder(1).kind(kind).location(*position).combat(hp=20, max_hp=100, alive=True, readiness=100.0).lifecycle(active=True).build()
     return replace(body, inventory=replace(body.inventory, gold=gold))
 
@@ -60,7 +60,7 @@ def test_exactly_bed_reach_is_still_a_way():
 
 def test_with_every_bed_held_it_rests_where_it_stands():
     body = _hurt()
-    other = V2EntityBuilder(2).kind("hero").location(12.0, 10.0).combat(hp=100, max_hp=100, alive=True).lifecycle(active=True).build()
+    other = V2EntityBuilder(2).kind("human").location(12.0, 10.0).combat(hp=100, max_hp=100, alive=True).lifecycle(active=True).build()
     other = replace(other, navigation=replace(other.navigation, lodged_in=INN))
     inn = BuildingState(id=INN, kind="inn", position=(12.0, 10.0), beds=1)
     state = AuthoritativeState(tick=500, seed=1, entities={1: body, 2: other}, buildings={INN: inn})
