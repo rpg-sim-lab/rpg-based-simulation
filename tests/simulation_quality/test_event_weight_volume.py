@@ -23,7 +23,7 @@ CFG = ROOT / "config" / "simulation_quality"
 SAMPLE = Path(__file__).parent / "fixtures" / "weight_replay_sample.jsonl"  # scored records of the 81-key runs at 55f37f799, before this change
 
 
-# The normalized scores main's formula (raw / max(tick // 4, last event tick), no cap, no scaling) gave the sample at tick 2000, computed once before this change.
+# The normalized scores the sample gets at tick 2000 under the formula of main 0a51130c1 (raw / max(tick // 4, last event tick), no cap, no scaling), computed once by arithmetic, not by running main.
 OLD_NORMALIZED = {
     "AGENCY": 0.056,
     "COGNITION": 0.0065252854812398045,
