@@ -33,8 +33,17 @@ Owner timing (#1045 7548291017): "Inventory now, rework in cognition". This is t
 
 Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 
+**Owner design decision, 2026-12-12 (#1093 7651336050): scored proposals are the core of the milestone.**
+- Each need, goal or reflex proposes an action with an urgency on one shared scale held in data; the best score wins.
+- Danger competes with eating instead of vetoing it.
+- Safeguards: a switching margin or minimum commitment against flip-flopping; physical limits stay hard rules.
+- It builds on the reflex inventory (#1096).
+- During M1, no new reflex conditions are added unless something is seriously broken. The starving-body eating fix (7651230714) still ships; this design replaces its condition.
+
 ## Scope
 1. **Design first (rpg-designer, design-only)**, as a new topic in the cognition design doc. It covers:
+   - the shared urgency scale (decided, see above): its range, its data file, and how each proposer maps onto it;
+   - the switching margin or minimum commitment, held in data;
    - how each inventoried reflex becomes a scored candidate in the brain (one arbitration, not a fixed pre-list);
    - the trade-off rule between danger and needs: extreme danger can outweigh extreme hunger, and the reverse; reasoned, not ordered;
    - per-kind data for the weights and thresholds (no kind list in code; kinds by properties, owner 11-22);
@@ -54,10 +63,13 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 - An owner-approved design topic exists in the cognition design doc.
 - With the flag ON, no action path bypasses the brain's arbitration, except the design's named hard laws: the inventory check is re-run and shows 0.
 - Kernel scenes show the trade-off both ways: a very hungry body in extreme danger flees, and a starving body at low danger eats. These are tests.
+- The wounded starving worker is a kernel scene and a test (found 2026-12-12; frontier_living_world seed 42, hp 2, hunger 100, food in its pack, an idle hostile 12 tiles away in view). It eats because eating outscores an idle danger, not because of a starving-line condition. With the hostile acting on it, the outcome follows from the scores and the trace shows both proposals. Source: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.
+- A scene with two near-equal urgencies does not flip-flop: the action changes only past the switching margin.
 - The hunger and starvation guard rows (11-19 rule) and the B7 measures are reported against the A2 baseline.
 
 ## Related Tickets
 - TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (the inventory, first)
+- TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT (the M1 fix whose condition this replaces)
 - TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1 (parent)
 - TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP (related: needs pre-empting plans)
 
