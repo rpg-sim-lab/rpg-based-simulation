@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import datetime as dt
 import fnmatch
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
@@ -74,6 +75,9 @@ RPG_GATE_SPEC = RegistrySpec(
 )
 CASE_KEYS = ("world", "seed", "entity_id")
 
+# The three forms `glob.escape` writes: each matches that one character, so an exact parametrized id stays exact.
+_ESCAPED_RE = re.compile(r"\[([\[*?])\]")
+
 
 def load_known_reds(path: Optional[Path], spec: RegistrySpec = SLOW_SPEC) -> List[dict]:
     """The entries under ``spec.top_key``; a missing path or file, an empty file or an empty list give ``[]``."""
@@ -110,7 +114,7 @@ def lint_known_reds(entries: Sequence[dict], spec: RegistrySpec = SLOW_SPEC) -> 
             problems.append(f"{label}: kind must be one of {spec.kinds}, got {entry['kind']!r}")
         if spec.states and entry.get("state") and entry["state"] not in spec.states:
             problems.append(f"{label}: state must be one of {spec.states}, got {entry['state']!r}")
-        if "[" in str(entry.get("match", "")):
+        if "[" in _ESCAPED_RE.sub("", str(entry.get("match", ""))):
             # fnmatch reads `[...]` as a character class, so an exact parametrized id such as
             # `t::test_x[5000]` would never match itself and its failure would show as UNOWNED.
             problems.append(f"{label}: '[' is a character class in fnmatch; write the parameter part with '*' or '?' instead")
@@ -187,8 +191,10 @@ def lint_file(path: Path, spec: RegistrySpec) -> List[str]:
 
 
 def _sample_id(pattern: str) -> str:
-    """A concrete id the pattern matches: `*` -> nothing, `?` -> one character (the lint forbids `[` in patterns)."""
-    return pattern.replace("*", "").replace("?", "x")
+    """A concrete id the pattern matches: `*` -> nothing, `?` -> one character, an escaped `[[]`, `[*]` or `[?]` -> that
+    character (the lint forbids every other `[`)."""
+    parts = _ESCAPED_RE.split(pattern)  # literal, escaped character, literal, ...
+    return "".join(part if i % 2 else part.replace("*", "").replace("?", "x") for i, part in enumerate(parts))
 
 
 def shadowed_entries(entries: Sequence[dict]) -> List[str]:

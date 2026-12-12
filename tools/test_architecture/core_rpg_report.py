@@ -164,6 +164,16 @@ def _has_prefix(names: Iterable[str], prefixes: Sequence[str]) -> bool:
     return any(_matches(n, p) for n in names for p in prefixes)
 
 
+def imports_of(path: Path) -> Optional[List[str]]:
+    """The module names a Python file imports, or None when it cannot be parsed."""
+    return _imports_of(path)
+
+
+def gameplay_domains(imports: Sequence[str]) -> List[str]:
+    """The ownership map's gameplay domains that any of ``imports`` falls in."""
+    return [domain for domain, prefixes in DOMAIN_IMPORT_PREFIXES.items() if _has_prefix(imports, prefixes)]
+
+
 def declared_markers(path: Path) -> Dict[str, List[str]]:
     """`domain(...)` / `level(...)` marker arguments a test file declares (module, class or test level)."""
     out: Dict[str, List[str]] = {"domains": [], "levels": []}
