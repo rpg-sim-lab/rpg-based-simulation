@@ -12878,7 +12878,7 @@
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE.md
   ticket_id: TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
-  title: RecoverScorer falls back to the town centre at any distance
+  title: Recover sends a body to an inn at any distance
   tier: standard
   ticket_type: bug
   date: '2026-11-17'
