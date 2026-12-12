@@ -32,7 +32,7 @@ Source: `quality_scoring_contract.md` §4.1-4.3.
 Source: §7.1's real 9-step protocol:
 
 1. Add `NEW_PILLAR_ID` to the `PillarId` enum in `pillars.py`.
-2. Add a metadata entry to `PILLAR_METADATA`: name, description, phase anchors, D01 reference.
+2. Add or edit the pillar's entry in `config/simulation_quality/pillars.yaml`, plus its rows in `scoring_weights.yaml` (step 3).
 3. Add a section for the new pillar in `config/simulation_quality/scoring_weights.yaml` with all
    rule keys and initial delta values.
 4. Add the pillar's default weight (1.0) to `config/simulation_quality/profiles/default.yaml`.

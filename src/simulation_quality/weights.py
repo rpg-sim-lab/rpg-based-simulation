@@ -1,10 +1,11 @@
 from __future__ import annotations
 import os
+from pathlib import Path
 from typing import Any, Optional, Union
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from src.simulation_quality.pillars import PillarId
+from src.simulation_quality.pillars import DEFAULT_MIN_EVENTS, PillarEntry, PillarId, load_pillar_table
 
 
 class DetectionParams(BaseModel):
@@ -16,10 +17,30 @@ class DetectionParams(BaseModel):
     time_gates: dict[str, int]
 
 
+ROW_FILE_KEYS = frozenset({"rows", "unscored_events", "context_events", "no_emitter_events"})
+
+
+class WeightRow(BaseModel):
+    """One data row: the weight of one scoring rule of one pillar, and the event types whose handling reads it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    pillar: str
+    rule: str
+    weight: float
+    events: tuple[str, ...] = ()
+    unread: bool = False
+
+
 class ScoringWeights(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     pillar_rules: dict[str, dict[str, float]]
+    rows: tuple[WeightRow, ...] = ()
+    unscored_events: dict[str, str] = Field(default_factory=dict)
+    context_events: dict[str, str] = Field(default_factory=dict)
+    no_emitter_events: tuple[str, ...] = ()
+    pillar_table: tuple[PillarEntry, ...] = ()  # pillars.yaml beside a rows-format weights file; empty for a legacy-format object
     grade_thresholds: dict[str, float]
     detection: DetectionParams
     _pillar_weights: dict[str, float] = {}
@@ -69,13 +90,12 @@ class ScoringWeights(BaseModel):
         with open(detection_path, "r", encoding="utf-8") as fh:
             raw_detection: dict[str, Any] = yaml.safe_load(fh)
 
-        pillar_rules: dict[str, dict[str, float]] = {}
-        for pillar_key, rules in raw_weights.items():
-            if not isinstance(rules, dict):
-                raise ValueError(
-                    f"scoring_weights.yaml: pillar '{pillar_key}' must be a mapping of rule_key -> float"
-                )
-            pillar_rules[str(pillar_key)] = {str(k): float(v) for k, v in rules.items()}
+        rows: tuple[WeightRow, ...] = ()
+        if "rows" in raw_weights:
+            rows = _read_rows(raw_weights)
+            pillar_rules = _rules_from_rows(rows)
+        else:
+            pillar_rules = _legacy_rules(raw_weights)
 
         grade_thresholds: dict[str, float] = {str(k): float(v) for k, v in raw_grades.items()}
 
@@ -86,8 +106,13 @@ class ScoringWeights(BaseModel):
             time_gates={str(k): int(v) for k, v in raw_detection.get("time_gates", {}).items()},
         )
 
+        extras = _read_row_lists(weights_path)
+        if rows:  # a rows-format file has its pillars file beside it, read in the same load (the same file the scorers and the min-events floor come from)
+            extras["pillar_table"] = load_pillar_table(Path(os.path.dirname(weights_path)) / "pillars.yaml")
         instance = cls(
             pillar_rules=pillar_rules,
+            rows=rows,
+            **extras,
             grade_thresholds=grade_thresholds,
             detection=detection,
         )
@@ -139,6 +164,64 @@ class ScoringWeights(BaseModel):
 
     def pillar_weight(self, pillar_id: str) -> float:
         return self._pillar_weights.get(str(pillar_id), 1.0)
+
+    def min_events(self, pillar_id: Union[str, PillarId]) -> int:
+        """The no-data floor of a pillar: its pillars.yaml entry, or the default when no table was loaded."""
+        key = pillar_id.value if isinstance(pillar_id, PillarId) else str(pillar_id)
+        for entry in self.pillar_table:
+            if entry.id == key:
+                return entry.min_events
+        return DEFAULT_MIN_EVENTS
+
+
+def _read_rows(raw: dict[str, Any]) -> tuple[WeightRow, ...]:
+    """The rows of a rows-format file; refuses a mixed or unknown-key file and an empty or null ``rows``."""
+    extra = sorted(set(raw) - ROW_FILE_KEYS)
+    if extra:
+        raise ValueError(
+            f"scoring_weights.yaml: a rows-format file may hold only {sorted(ROW_FILE_KEYS)}; found {extra} "
+            "(legacy pillar sections and unknown keys are refused)"
+        )
+    if not raw["rows"]:
+        raise ValueError("scoring_weights.yaml: 'rows' is empty or null; a rows-format file needs at least one row")
+    return tuple(WeightRow(**row) for row in raw["rows"])
+
+
+def _rules_from_rows(rows: tuple[WeightRow, ...]) -> dict[str, dict[str, float]]:
+    """pillar -> rule -> weight; refuses a pillar that is not a PillarId and a duplicate (pillar, rule)."""
+    known_pillars = {p.value for p in PillarId}
+    pillar_rules: dict[str, dict[str, float]] = {}
+    for row in rows:
+        if row.pillar not in known_pillars:
+            raise ValueError(f"scoring_weights.yaml: row pillar '{row.pillar}' is not a PillarId (rule '{row.rule}')")
+        section = pillar_rules.setdefault(row.pillar, {})
+        if row.rule in section:
+            raise ValueError(f"scoring_weights.yaml: duplicate row for pillar '{row.pillar}' rule '{row.rule}'")
+        section[row.rule] = row.weight
+    return pillar_rules
+
+
+def _legacy_rules(raw: dict[str, Any]) -> dict[str, dict[str, float]]:
+    """The legacy format: one mapping of rule -> number per pillar section."""
+    pillar_rules: dict[str, dict[str, float]] = {}
+    for pillar_key, rules in raw.items():
+        if not isinstance(rules, dict):
+            raise ValueError(f"scoring_weights.yaml: pillar '{pillar_key}' must be a mapping of rule_key -> float")
+        pillar_rules[str(pillar_key)] = {str(k): float(v) for k, v in rules.items()}
+    return pillar_rules
+
+
+def _read_row_lists(weights_path: str) -> dict[str, Any]:
+    """The three event lists of a rows-format weights file (empty for a legacy file)."""
+    with open(weights_path, "r", encoding="utf-8") as fh:
+        raw: dict[str, Any] = yaml.safe_load(fh)
+    if "rows" not in raw:
+        return {}
+    return {
+        "unscored_events": {str(k): str(v) for k, v in (raw.get("unscored_events") or {}).items()},
+        "context_events": {str(k): str(v) for k, v in (raw.get("context_events") or {}).items()},
+        "no_emitter_events": tuple(str(e) for e in (raw.get("no_emitter_events") or ())),
+    }
 
 
 class PillarWeightsView:

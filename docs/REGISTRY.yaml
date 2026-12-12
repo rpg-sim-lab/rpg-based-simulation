@@ -2250,6 +2250,14 @@
   audience: agent
   tags: []
 - type: doc
+  path: docs/observability/starvation_watch.md
+  title: Starvation watch (gate row V9)
+  status: active
+  layer: observability
+  authority: P1
+  audience: developer
+  tags: []
+- type: doc
   path: docs/optimization_audit_ledger.md
   title: Optimization Audit Ledger
   status: active
@@ -8036,6 +8044,71 @@
   - world
   - content
   last_verified: '2026-10-09'
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
+  ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
+  title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ
+    events and pillar that see it, or mark it as a gap'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/extraction/, src/observability/event_shapers.py,
+    config/simulation_quality/, tests/unit/worldassembly/test_corpus_diversity.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL.md
+  ticket_id: TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL
+  title: Gate row V9 flags a living body held at the starving line for more than K
+    ticks without a meal, with the run ledger's starving tally
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/observability/run_ledger.py, rpg_gate_metrics.py, starvation_watch.py, event_recorder.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE.md
+  ticket_id: TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE
+  title: SimQ pillar metadata and the scorer kind come from a data table; a pillar
+    can be added without scorer code
+  tier: hotfix
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/pillars.py, weights.py, scorers/__init__.py, scorers/table.py,
+    quality_report.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
+  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
+  title: SimQ event weights become one data row per event with category defaults,
+    per-pillar rate normalisation, a contribution cap and a missing-row check
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER.md
+  ticket_id: TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER
+  title: SimQ sees births, deaths by cause, meals, and a living body stuck at max
+    hunger
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT.md
   ticket_id: TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT

@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-11T07:27:40.642312Z", "ticket_id": "TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL", "title": "Gate row V9 flags a body starving without a meal", "status": "DONE", "summary": "Run ledger starving tally, V9 row (optional), watch settings, tests, doc", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
