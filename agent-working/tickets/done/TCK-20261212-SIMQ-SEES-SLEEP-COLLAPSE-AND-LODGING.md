@@ -109,3 +109,5 @@ On e7053a15f (before the facade move and the review fixes): parity schema check 
 ## Completion Summary
 
 Slice 1 done: a run's output now shows sleep, collapse, lodging, deaths while asleep and first-execution rest refusals. Not checked: agreement with the day/night kit (in TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW). `hit` is not a wake cause until the day/night change lands.
+Known gap: the counts are not yet checked against the day/night kit.
+Known gap: refused arrivals at an inn and refusals at settlement are not counted.
