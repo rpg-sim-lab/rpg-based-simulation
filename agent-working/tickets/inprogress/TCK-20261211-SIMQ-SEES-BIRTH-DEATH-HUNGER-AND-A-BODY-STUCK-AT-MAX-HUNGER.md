@@ -84,3 +84,12 @@ Branch log: PR1b merged (#1100); local branch simq-pillars-table deleted on rpg-
 ## Files Changed
 
 ## Completion Summary
+
+### PR B (branch simq-events-and-survival), child TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES
+- Lands: birth and mortality payloads (one builder, both emit paths), meal_eaten / hunger_weakened_entered / hunger_starving_entered in every mode, starving_ticks_milestone from the run ledger, WEAKENED_LINE as the one source in core/need_lines.py, the four events in unscored_events, event ledger entries, the run-ledger reset test (attribute list) and the two-runs-in-one-process kernel test (lead's question).
+- Re-record (rpg-planner 12-11): 2 of 376 corpus rows moved (birth/mortality payload keys), 0 of 400 kernel rows; determinism pair identical; filtered full-event diff base 6eea61b4c vs head EMPTY (kernel x2, corpus). The new hunger events never fire in the two recorded scenarios; only the unit tests exercise them.
+- Still to do in this ticket: SURVIVAL pillar rows (scoring the four events), 8-seed anchor, gate outcome rows and event-data checks, report-only rows, V9 required (after lane A's slice).
+
+### #1102 review triage (rpg-planner, on 3a19dc6d), applied
+- FIX: demographic_mortality never fired (no producer fills entities_remove; bodies die in place). Ruled A: a new unscored `body_died` on the alive-to-dead transition (once per death, cause = the ledger's), from a pass over every body (extraction/bodies.py); demographic_mortality stays the scored event of an entities_remove removal and skips a body already dead (no grade moves). Hunger events now read every body (no EntityUpdate needed); one cause function (death_cause_name, the ledger's spelling and precedence; UNKNOWN never outranks a real cause); milestone at ceil(K/4), stuck_ticks >= 4; a body appearing at or above a line enters it; a stand-in without `combat` emits nothing.
+- FOLLOW-UP (not in #1102): (5) re-entry around the starving line after small meals emits a new "entered" each time (bounded by meals, low priority); (7a) the watch settings are a module-level holder set at run start: pass them explicitly to the extractor later.

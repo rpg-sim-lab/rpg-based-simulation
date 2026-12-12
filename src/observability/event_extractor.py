@@ -15,6 +15,7 @@ from src.observability.entity_kind_constants import (
     SPAWN_CADENCE_EXCLUDED_OCCUPATIONS,
 )
 from src.observability.events import SimulationEvent
+from src.observability.extraction.bodies import body_events
 from src.observability.extraction.combat import (
     NEAR_DEATH_THRESHOLD as _NEAR_DEATH_THRESHOLD,
 )
@@ -356,6 +357,7 @@ class EventExtractor:
                 continue
             events.extend(entity_events(ctx, eid, entity, prior_ent))
 
+        events.extend(body_events(ctx))
         events.extend(rejection_cascade_events(ctx))
         events.extend(resource_node_events(ctx))
         events.extend(ecology_events(ctx))
