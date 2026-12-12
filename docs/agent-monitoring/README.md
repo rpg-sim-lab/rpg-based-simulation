@@ -206,6 +206,20 @@ week range (`--since-week`/`--through-week`), so a before/after comparison for a
 `--json` output. Built by `TCK-20260923-BASH-COMMAND-MIX-BASELINE` as the measurement baseline for
 Batch B's two advisory-hook tickets.
 
+## Token Report per Ticket, Seat and Stage
+
+`python3 tools/agent-monitoring/token_report.py [--days N] [--until ISO] [--prs 1083 1084]` reads this host's
+Claude Code transcripts and prints where tokens went: per seat, per trigger, per stage and per merged PR, with
+tokens per merged line. It counts each assistant message once per `message.id` and places it in the window by
+its own timestamp (a file's modification time is not the window). It writes nothing and prints no message text.
+
+- Stage and PR attribution are heuristics; the module docstring states the rules.
+- `--days` bounds the header and the seat, trigger and stage tables. A PR row counts every message attributed
+  to that PR in any transcript present, so PR rows are not a subset of the window total.
+- Only this host's transcripts are counted. A PR row marked `partial` was opened before the oldest one.
+- PR metadata comes from `gh pr list`; `--pr-data FILE` supplies the same JSON offline.
+- `real_token_usage.py` (day, model, session, branch, tool) is the other view of the same files.
+
 ## Recording coverage for a hand-orchestrated closure
 
 If you close a ticket without going through the `Workflow` tool's `implement-ticket.js` pipeline,
