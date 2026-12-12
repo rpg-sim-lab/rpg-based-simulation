@@ -96,6 +96,7 @@ Slow reds are detected but not triaged. They stay red for days with no ticket an
 
 ## Approach
 The report states each new red with its commit range. A tool drafts the ticket and the 14-day entry. The triage planner files both within a working day.
+Covers: every newly red slow test id with no known-red entry, whichever step or owning domain its test file is in.
 
 ## Revert Path
 Revert the report and the tools. Triage goes back to reading #390 by hand.
@@ -111,6 +112,7 @@ Revert the report and the tools. Triage goes back to reading #390 by hand.
 - Added 2026-12-12 on testing-planner's ruling (rpg-planner's for the yaml): two known-red entries retired (`frontier_extended_seed42_200t_narrative`, `urban_political_seed42_1000t_social`), a dated note on the hero_guild entry, causes recorded in their two tickets; `test_slow_regression_report.py` now holds both anchors in the no-owner test (stricter). No test counts the entries. The filed re-anchor ticket copy is from 3e6f4c088.
 
 ## Test Summary
+- Final result: pass at 7401f1c99 (run 2: every command rc 0, mypy 0 new, registry in sync). Run 1 at 8771f42d1 found 5 red tests, fixed before run 2.
 - Run 1, route r3, head 8771f42d1: host GO from rpg-planner (forwarded by testing-planner) 2026-12-12; script sha 585cfaea; started 19:25; venv mypy 2.4.1 / pytest 9.2.0. Not a pass: `generate_registry --check` drift (ticket moved, registry not regenerated) and 5 red tests (registry drift; hardcoded `'tickets'` in the new test; the draft's `## Problem` had no `N/A:` reason, 2 cases; one report test still expected one comment where an unowned red now gets two). mypy 0 new, import contracts 17 kept, no skipped command. All fixed after the run; needs a new run.
 - Run 2, narrow rerun after the fixes and the known-red retirements, head 7401f1c99: host GO from rpg-planner (forwarded by testing-planner) 2026-12-12; script `run_fix_rerun.v2.sh` sha 94a3c811. Pass: every command rc 0; test_generate_registry 71, test_agent_working_paths_guard 11, test_slow_red_ticket_draft 11, test_slow_regression_report 80, golden 2, test_known_reds 57 passed; mypy 0 new; health OK; registry in sync; four changed tickets pass both checks. The other commands' results from run 1 at 8771f42d1 stand (testing-planner's ruling); GitHub CI covers the merge with main.
 - Known gap: the new-red blocks have run on fixtures only, never against a live rolling issue.
