@@ -9,6 +9,7 @@ from src.core.work import WorkClass, WorkItem
 from src.engine.appraisal import can_eat_item
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.interruption import is_interrupted
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.core.calendar import is_night
@@ -78,9 +79,10 @@ class DeterministicScheduler:
         that decision and re-issues the flight, so a held flight is woken too; one whose threat is gone (a retreat that never completes)
         is no longer held."""
         if work_kind == "ENTITY_ACT" and is_asleep(ent):
-            # A sleeper's debt is high by nature, so only hunger wakes it (decision 41 x SURV-07, owner ruling 2026-10-11). Waking is a re-decision: while
-            # the debt is at the collapse line the decision is the collapse again (it holds), below it the hunger goal decides: eat if a way is open, else sleep.
-            return hunger_is_pressing(ent.biological.hunger) and should_run(state.tick, ent.id, NEED_WAKE_CADENCE)
+            # A sleeper is woken by a stimulus at least as strong as its sleep's hold (`src.engine.interruption`); its own debt is not one (decision 41 x
+            # SURV-07, owner ruling 2026-10-11). Waking is a re-decision: while the debt is at the collapse line the decision is the collapse again (it holds),
+            # below it the goals decide: eat if a way is open, else sleep.
+            return is_interrupted(ent, state.tick, "sleep")
         if work_kind == "ENTITY_ACT" and ent.task.payload.get("action") == "WORK":
             # A held shift runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).
             # Only a present threat to life outranks it (tier 1): the brain re-decides, the task is replaced and the wage, paid on the last tick, is forfeited.

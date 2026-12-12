@@ -499,6 +499,19 @@ class EngagementSettingsDefinition(CatalogBaseDefinition):
     closing_recent_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a body's last move that its closing step still counts as an act (a hostile that closed and then stands still or sleeps stops acting on the subject); an integer >= 1")
 
 
+class StimulusSpec(BaseModel):
+    """One stimulus of the interruption rule."""
+    model_config = ConfigDict(extra="forbid")
+    check_every_ticks: int = Field(..., ge=1, strict=True, description="ticks between checks, staggered by entity id")
+    strength: Optional[float] = Field(None, ge=0.0, description="the stimulus's strength, for one that is not read as a value off the body")
+
+
+class InterruptionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the interruption rule's numbers: a one-record family, so they are part of the catalog fingerprint."""
+    holds: Dict[str, float] = Field(..., description="held action -> the strength a stimulus needs to interrupt it")
+    stimuli: Dict[str, StimulusSpec] = Field(..., description="stimulus name -> how it is checked")
+
+
 class GoalRhythm(BaseModel):
     """One goal's multipliers by time of day; never above 1, so time of day only turns a goal down."""
     model_config = ConfigDict(extra="forbid")
