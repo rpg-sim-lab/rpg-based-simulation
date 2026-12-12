@@ -8123,46 +8123,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
-  ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
-  title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ
-    events and pillar that see it, or mark it as a gap'
-  tier: standard
-  ticket_type: chore
-  date: '2026-12-11'
-  related_code_areas:
-  - src/simulation_quality/, src/observability/extraction/, src/observability/event_shapers.py,
-    config/simulation_quality/, tests/unit/worldassembly/test_corpus_diversity.py
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md
-  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/plan.md
-  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
-  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
-  title: SimQ event weights become one data row per event with category defaults,
-    per-pillar rate normalisation, a contribution cap and a missing-row check
-  tier: standard
-  ticket_type: refactor
-  date: '2026-12-11'
-  related_code_areas:
-  - src/simulation_quality/, src/observability/, config/simulation_quality/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER.md
-  ticket_id: TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER
-  title: SimQ sees births, deaths by cause, meals, and a living body stuck at max
-    hunger
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-11'
-  related_code_areas:
-  - src/simulation_quality/, src/observability/, config/simulation_quality/
-  artifact_files: []
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261211-SIMQ-SEES-WHY-EACH-FIGHT-STARTED-AND-HOW-BODIES-LEVEL.md
   ticket_id: TCK-20261211-SIMQ-SEES-WHY-EACH-FIGHT-STARTED-AND-HOW-BODIES-LEVEL
   title: SimQ sees each fight's motive and each body's levelling
@@ -8262,23 +8222,6 @@
   - src/ai/goals/scorers.py, src/ai/goals/adventure_scorer.py, src/systems/strategic_systems/intelligence.py,
     src/systems/strategic_systems/redirection.py
   artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES.md
-  ticket_id: TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES
-  title: Subjects find work, shops and the town from their own known places, not the
-    true map (M1 item 4, slice S2b)
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-10'
-  related_code_areas:
-  - src/systems/strategic_systems/intelligence.py (nearest_town_tile, about :397 and
-    :674), src/systems/strategic_systems/redirection.py:138, src/core/cognition.py
-    (the readers), src/engine/known_places.py, the SEEK_WORK step in src/ai/goals/
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/investigation.md
-  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/plan.md
-  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
@@ -8417,24 +8360,6 @@
   - src/engine/tactical.py, src/engine/tactical_rest.py, src/engine/tactical_avoid.py,
     src/ai/goals/
   artifact_files: []
-  tags:
-  - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED.md
-  ticket_id: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED
-  title: Every action path that bypasses goal scoring is listed, and each reflex firing
-    is traced with its reason (no behaviour change)
-  tier: standard
-  ticket_type: chore
-  date: '2026-12-09'
-  related_code_areas:
-  - src/engine/tactical.py, src/engine/tactical_rest.py, src/engine/tactical_avoid.py,
-    src/observability/cognition/decision_trace_writer.py, src/observability/cognition/goal_choice_trace_writer.py,
-    src/core/active_goal_choice_trace.py
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/investigation.md
-  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/plan.md
-  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/test_plan.md
   tags:
   - cognition
 - type: ticket
@@ -8820,22 +8745,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY.md
-  ticket_id: TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY
-  title: A standing three-view review (travel map, action timeline, decision ledger
-    and goal-switch diagram) runs on any saved replay
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-07'
-  related_code_areas:
-  - tools/rpg_measure/
-  - src/observability/cognition/decision_trace_writer.py (read only)
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/investigation.md
-  - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/plan.md
-  - agent-working/stored_artifacts/TCK-20261207-A-STANDING-THREE-VIEW-REVIEW-OF-ANY-SAVED-REPLAY/test_plan.md
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-A-WOLF-BITES-A-SLEEPING-GOBLIN-EVERY-TWENTY-TICKS-WITHOUT-ENDING-THE-FIGHT.md
   ticket_id: TCK-20261207-A-WOLF-BITES-A-SLEEPING-GOBLIN-EVERY-TWENTY-TICKS-WITHOUT-ENDING-THE-FIGHT
   title: A wolf bites a sleeping goblin for 3 damage about every 20 ticks in a loop
@@ -9027,21 +8936,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP.md
-  ticket_id: TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP
-  title: 'Every goal choice is traced with the winner, its runners-up and their scores:
-    check what the existing decision trace covers and build only the gap'
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-07'
-  related_code_areas:
-  - src/observability/cognition/decision_trace_writer.py
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/investigation.md
-  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/plan.md
-  - agent-working/stored_artifacts/TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP/test_plan.md
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261207-FULL-FEATURED-WORLD-TRACK-AFTER-M1.md
   ticket_id: TCK-20261207-FULL-FEATURED-WORLD-TRACK-AFTER-M1
   title: 'Full-featured world track after milestone 1: flag verdicts, richer content
@@ -9064,21 +8958,6 @@
   related_code_areas:
   - src/systems/lifecycle_systems/genetics.py
   artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE.md
-  ticket_id: TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE
-  title: Goal-variety and cognition metrics are computed per run and recorded as a
-    gate-world baseline
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-07'
-  related_code_areas:
-  - tools/rpg_measure/
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/investigation.md
-  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/plan.md
-  - agent-working/stored_artifacts/TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261207-KNOWN-PLACES-IS-IMPORTED-LAZILY-BY-BIRTHS-AND-THE-COMPILER-THROUGH-AN-ENGINE-CYCLE.md
