@@ -26,6 +26,12 @@ bug
 ## Priority
 P2
 
+## Route
+R3
+
+## Estimate
+files 6; src 3; layers 2
+
 ## Request Summary
 Found by the adversarial review of TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT (2026-12-12; inspected, not executed). A night mark is stored as `now - (search_cell_forget_ticks - search_night_mark_forget_ticks)`, that is 2100 ticks in the past, to give it a short life.
 1. `run_ledger` counts `remembered_swept_cells` with `marked >= streak["since"]`, so a starving body's night marks are not counted until its streak is 2100 ticks old.

@@ -8096,6 +8096,22 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
+  ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
+  title: A starving body that knows no food widens its search as hunger rises and
+    may search at night with worse sight; find out why max hunger never kills
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/engine/search_cells.py, src/engine/known_places.py, src/ai/goals/opening_steps.py,
+    src/engine/starvation.py, data/content/perception/perception_settings.yaml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
   ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
   title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ
@@ -8165,19 +8181,6 @@
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/investigation.md
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/plan.md
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/test_plan.md
-  tags: []
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
-  ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
-  title: A starving body that knows no food widens its search as hunger rises and
-    may search at night with worse sight; find out why max hunger never kills
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-11'
-  related_code_areas:
-  - src/engine/search_cells.py, src/engine/known_places.py, src/ai/goals/opening_steps.py,
-    src/engine/starvation.py, data/content/perception/perception_settings.yaml
-  artifact_files: []
   tags: []
 - type: ticket
   path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md

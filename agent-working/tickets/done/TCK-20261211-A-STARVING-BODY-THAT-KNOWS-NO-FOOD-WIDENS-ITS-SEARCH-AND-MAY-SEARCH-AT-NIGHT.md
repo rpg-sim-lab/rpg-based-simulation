@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
-phase: open
+phase: done
 date: 2026-12-11
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A starving body that knows no food widens its search as hunger rises and may search at night with worse sight; find out why max hunger never kills
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ feature
 
 ## Priority
 P1
+
+## Route
+R3
+
+## Estimate
+files 18; src 7; layers 4
 
 ## Request Summary
 Owner decisions 2026-12-11 (#1093 7607115406), from the S2b-i measure (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES):
@@ -102,7 +108,21 @@ Changes to the plan (2026-12-12), from a fresh-eyes review of fd136b38f and the 
 - Limit kept: a homed body with a leash does not use the extra rings.
 
 ## Test Summary
+- New `tests/unit/ai/test_starving_search.py` (21 tests). One-file run on 83a2ef39f: 21 passed; with the night-sight guard removed from `gate.py` the wolf case fails.
+- On 8038e8db: mypy 0 new, import contracts 17/0, code health rc 0, unit ai 214 passed and 1 failed (re-run green on a36d7eec, test only), engine 2033, world 739, architecture 273.
+- On 824a10b5: integration 1159 and mechanic_scenarios 240. Two phase9_mining failures there were DuckDB out of memory on this host.
+- Gate worlds base 7870ac2bf against head a36d7eec, seed 42, 5000 ticks: see the stored investigation.md. Full suite: CI on the PR.
+- The one-mutant control covers the strain guard only.
 
 ## Files Changed
+- src: `engine/search_cells.py`, `engine/known_places.py`, `ai/goals/opening_steps.py`, `ai/goals/scorers.py`, `world/perception/gate.py`, `content/perception_settings.py`, `content/schema.py`
+- data: `content/perception/perception_settings.yaml`
+- tests: `unit/ai/test_starving_search.py` (new), settings fixtures in `unit/engine/test_content_hotpath_guard.py` and `unit/world/test_perception_calibration.py`
+- docs: Bible 04, `world_rules/knowledge-agency/perception.md`, `intentional_divergences.md`, strategic_cognition parity row, `starvation_watch.md`, `registries/mechanisms.yaml`
 
 ## Completion Summary
+A starving body's search now takes more rings of regions as hunger rises, and from the starving line a body may search at night at a reduced reach, scored below a day search; a body without night sight strains its eyes (one rung dropped, not two). Item 3 (max hunger never kills) is by design: death is about 6000 ticks after the starving line.
+
+In crowded_frontier the orcs now move at night, and starving ticks fall 23404 to 19725 (stuck bodies 7 to 5). Deaths rise 19 to 23 there and 26 to 27 in frontier; none is starvation (causes in investigation.md). In frontier the night rule changes nothing.
+
+Known limits: orc 37 is still stuck; no forest or road bias; a leashed body gets no extra rings; the new settings are unmeasured defaults; `search_cells_max` 128 changes every searching body; night marks and the watch or eviction (TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST).
