@@ -83,8 +83,19 @@ Revert the slice PR.
 ## Implementation Notes
 Planner rulings (rpg-planner, 2026-12-11): this slice lands FIRST, done by this seat on branch search-probe-matches-senses off main; the starving-body ticket waits and merges main after it. Runs: host slots from rpg-planner only. Plan: staging_artifacts/<id>/plan.md.
 
+Outcome by item (2026-12-12):
+- Item 1: not reproduced for centre marks (pinned by a test); the off-centre corner case is open in TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.
+- Item 2: fixed (a carcass shows food only for a food item); the diet gap (non-meat food on a meatless carcass) is open in TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.
+- Item 3: fixed (a lodger writes no proximity or arrival mark).
+- 5a: not reproduced; pinned by a test instead of the planned shared helper.
+- 5b: fixed (a future-dated refusal locks nothing and is replaced by a fresh one; with_refusals reads the settings passed). The second half came from the fresh-eyes review of this branch.
+- 5c: not reproduced; pinned by a test.
+
 ## Test Summary
+On src/tests of b7245810: mypy 0 new, import contracts 17 kept, code health rc 0, unit ai 194, unit engine 2033, architecture 273. On e9c7189ba: world 739, integration 1159, mechanic_scenarios 240; the other unit families had 4 failures that passed on rerun (2 venv not on PATH in my script, 2 DuckDB out of memory once). Control arm (old reviewed src, new test file): exactly the future-refusal test fails.
+Gate worlds (crowded_frontier, frontier_living_world, urban_political, seed 42, 5000 ticks), main 6eea61b4c against b7245810: per-world tables identical (hunger rows, S2a rows, F2 0); final state hash moved in the first two, same in urban_political.
 
 ## Files Changed
+src/engine/known_places.py, src/engine/search_cells.py, three test files, docs/mechanics/04_strategic_cognition.md, docs/parity_ledger/strategic_cognition.yaml, the follow-up ticket.
 
 ## Completion Summary
