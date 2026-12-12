@@ -12,13 +12,12 @@ worth stays (``FOOD_KEPT_HUNGER_RECOVERY``) and the rest may be sold.
 from __future__ import annotations
 
 import math
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Optional
 
 from src.core.items import ItemRegistry, food_hunger_recovery
 from src.core.models.inventory import ItemKind, ItemStack
 from src.core.updates import ResourceTransferIntent
 from src.engine.place_tax import tax_on
-from src.engine.serves import serves
 from src.engine.shop import shop_price
 
 # Food a subject keeps for itself: enough to clear a hungry stomach once (2 berries of 30 hunger each).
@@ -63,19 +62,3 @@ def plan_sale(state: Any, entity: Any, shop: Any) -> Optional[ResourceTransferIn
     holder, tax = tax_on(state, shop, total)
     return ResourceTransferIntent(source_id=shop.id, source_kind="SHOP_SELL", items_remove=stacks, gold_delta=total,
                                   price_multiplier=1.0, transfer_kind="SELL", treasury_faction=holder, treasury_gold=tax)
-
-
-def nearest_sale(state: Any, entity: Any) -> Optional[Tuple[Any, ResourceTransferIntent]]:
-    """(shop, sale) for the nearest functional shop that would buy something from `entity`, or None."""
-    px, py = entity.navigation.position
-    best: Optional[Tuple[float, int, Any, ResourceTransferIntent]] = None
-    for shop in state.buildings.values():
-        if shop.kind != "shop" or not shop.functional or not serves(state, entity, shop):
-            continue
-        sale = plan_sale(state, entity, shop)
-        if sale is None:
-            continue
-        key = (abs(shop.position[0] - px) + abs(shop.position[1] - py), shop.id)
-        if best is None or key < best[:2]:
-            best = (key[0], key[1], shop, sale)
-    return None if best is None else (best[2], best[3])

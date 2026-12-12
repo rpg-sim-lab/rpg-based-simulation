@@ -12,7 +12,7 @@ from src.ai.goals.opening_steps import opening_steps, work_in_reach
 from src.core.state import BuildingState, InventoryComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.building_arrival import building_arrival_update
-from tests.unit.engine.test_earn_shift import _consumers, _inn, _knows_inns, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
+from tests.unit.engine.test_earn_shift import _consumers, _inn, _knows_inns, _knows_work, _state, _worker  # noqa: F401  (_consumers: the module's autouse content fixture)
 
 SHOP_ID = 12
 
@@ -57,11 +57,24 @@ def test_a_fed_subject_at_a_shop_with_nothing_to_sell_ends_the_visit():
 def test_the_open_earn_step_and_the_shop_arrival_agree_on_the_same_state(shop_gold, hires):
     ent = _worker(hunger=60.0, gold=0, pos=(10.0, 10.0))
     state = _state(ent, _shop(gold=shop_gold, hires=hires), _inn(pos=(30.0, 10.0)))
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the subject knows the shop it stands beside (S1's record constructor), and the step opens by the SIGN (the shop hires); the purse is read at the DOOR. So the
+    # old claim "the step and the arrival agree" is kept in the form the new design gives it: the step is open exactly when the shop shows work, and the arrival dispatches the shift exactly when the door's own predicate (``shift_payable``) passes;
+    # a shop that cannot pay its wage is refused at the door (``arrival_refusals``), and one that hires no one opens no step and dispatches no shift.
+    from src.engine.known_places import arrival_refusals
+    from src.engine.work_shift import shift_payable
+    ent = _knows_work(ent, state)
+    state = _state(ent, _shop(gold=shop_gold, hires=hires), _inn(pos=(30.0, 10.0)))
     step_open = work_in_reach(ent, state) is not None
     earn = [s for s in opening_steps(ent, state) if s.kind is OpeningStepKind.EARN_THEN_BUY][0]
-    assert earn.available is step_open
+    assert earn.available is step_open and step_open is hires
     dispatched = _action(building_arrival_update(state, ent, _project(), SHOP_ID)) == "WORK"
-    assert dispatched is step_open  # a shop that cannot pay its wage (or hires no one) opens no step and dispatches no shift
+    payable = shift_payable(state, state.buildings[SHOP_ID])
+    assert dispatched is (hires and payable)
+    from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
+    ent = walking_to(ent, SHOP_ID)
+    state = replace(state, entities={ent.id: ent})
+    verdict = arrival_refusals(state, ent).get(f"building:{SHOP_ID}")
+    assert (verdict is not None) is (hires and not payable) or not hires
 
 
 def _leashed(ent, home, radius):
@@ -93,6 +106,8 @@ def test_a_meal_in_reach_is_one_definition_for_the_way_set_and_the_arrival(inns,
 
 def test_a_shop_arrival_gives_the_shift_when_the_nearest_inn_is_out_of_range_even_if_a_farther_one_is_in_it():
     ent = _leashed(_worker(hunger=60.0, gold=5, pos=(20.0, 10.0)), (10.0, 10.0), 12)
+    state = _state(ent, _shop(pos=(21.0, 10.0)), _inn(pos=(25.0, 10.0), bid=20), _inn(pos=(8.0, 10.0), bid=21))
+    ent = _knows_work(ent, state)   # 2026-12-10, rpg-planner decision (owner Q1(a), S2b-i): the subject knows the shop it stands beside
     state = _state(ent, _shop(pos=(21.0, 10.0)), _inn(pos=(25.0, 10.0), bid=20), _inn(pos=(8.0, 10.0), bid=21))
     assert work_in_reach(ent, state) is not None  # the shop is within the range; the step is open
     assert _action(building_arrival_update(state, ent, _project(), SHOP_ID)) == "WORK"  # so the arrival does not end the visit (it did on 4b10ece43)

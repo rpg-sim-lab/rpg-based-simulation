@@ -116,6 +116,7 @@ ORACLES: Dict[str, str] = {
     "V6": "EXCH-02, D38, gate H7: total coin changes only by declared world creation (an added entity's starting purse), so the net change beyond it is exactly 0",
     "V7": "SURV-06, D44/D48, gate H5: a declared way is used at least once in a world where it can be (the hunt instance: every feeding kill is eaten from somewhere)",
     "V8": "D67/D70: every mid-run entity add carries a declared, well-formed spawn source",
+    "V9": "SURV-02 staged starvation, owner #1093 7608108357: no living body stays at or above the starving line for more than K consecutive ticks without a meal (K in config/simulation_quality/starvation_watch.yaml)",
 }
 
 
@@ -306,6 +307,12 @@ def _check_untried_way(records: Sequence[Mapping[str, Any]]) -> Tuple[int, List[
                          "untried": sorted(set(p["ways_open_in_reach_union"]) - set(p["ways_attempted"]))} for p in found]
 
 
+def _check_starving_without_a_meal(ledger: Mapping[str, Any]) -> Tuple[int, List[Any]]:
+    """V9: a living body at or above the starving line for more than K consecutive ticks with no meal. What the body tried (transfers, search cells) is carried next to it, never as an excuse."""
+    watch = ledger["starving"]
+    return int(watch["stuck_count"]), list(watch["stuck_examples"])
+
+
 def _breaks_a_diet_gate(group: str, source: str) -> bool:
     if source == INN_SOURCE:
         return group != "undeclared" and not _group_has(group, PEOPLE_CLASS)
@@ -346,6 +353,8 @@ def _validity_rows(world: str, ledger: Mapping[str, Any], records: Sequence[Mapp
         "V1": _check_food_source(ledger), "V2": _check_meat_books(ledger, state, decayed_quantity), "V3": _check_untried_way(records), "V4": _check_diet_gates(ledger),
         "V5": (sum(ledger["out_of_world"].values()), list(ledger["out_of_world_examples"])), "V6": _check_minted_coin(ledger), "V8": _check_unsourced_adds(ledger),
     }
+    if "starving" in ledger:  # a tally written without the watch settings has no V9 section: the row is omitted and the harness reads it as no-data, never as a pass
+        checks["V9"] = _check_starving_without_a_meal(ledger)
     return [_validity(vid, world, count, examples) for vid, (count, examples) in checks.items()]
 
 

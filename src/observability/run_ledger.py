@@ -23,11 +23,14 @@ from src.ai.goals.scorers_support import perceived_hostiles
 from src.core.conservation import PayeeMissingCounts
 from src.core.giveup_records import GiveUpDropCounts, HeldTargetAtAnchorCounts
 from src.core.movement_modes import MovementMode
+from src.core.need_lines import STARVING_LINE
 from src.core.region_resolution import is_inside_world
 from src.core.spawn_source import SpawnKind
 from src.core.state import AuthoritativeState
 from src.core.treasury import total_coin
 from src.observability.events import SimulationEvent
+from src.observability.lifecycle_payloads import death_cause_name
+from src.observability.starvation_watch import EAT_SOURCES, WatchSettings, is_meal
 
 LEDGER_LIVE_EVENT = "rpg_gate_ledger_live"
 LEDGER_TALLY_EVENT = "rpg_gate_ledger_tally"
@@ -74,6 +77,13 @@ class RunLedger:
     _out_of_world: Dict[str, int] = {}  # group -> entity-ticks of a moved, alive entity outside the world extent
     _out_of_world_examples: List[Dict[str, Any]] = []
     _unsourced_examples: List[Dict[str, Any]] = []
+    _watch: Optional[WatchSettings] = None  # starvation_watch.yaml (None: V9 has no settings and the tally carries no "starving" section)
+    _streaks: Dict[int, Dict[str, Any]] = {}  # entity id -> the open run of ticks at or above the starving line with no meal (bounded: one per living starving body)
+    _episodes: List[Dict[str, Any]] = []  # one record per flagged run (a run past stuck_ticks); a record is written only while its own run is open and never rewritten by a later run
+    _stuck_bodies: set = set()  # entity ids with at least one flagged run: what V9 counts (per body)
+    _meals: Dict[str, int] = {}  # group -> meals (a hunger drop of meal_min_drop, or any drop with an accepted transfer)
+    _starving_ticks: Dict[str, int] = {}  # group -> entity-ticks at or above the starving line
+    _longest_streak: Dict[str, int] = {}  # group -> the longest run of consecutive ticks at the starving line without a meal
 
     @classmethod
     def reset_run_state(cls) -> None:
@@ -100,11 +110,18 @@ class RunLedger:
         cls._out_of_world = {}
         cls._out_of_world_examples = []
         cls._unsourced_examples = []
+        cls._streaks = {}
+        cls._episodes = []
+        cls._stuck_bodies = set()
+        cls._meals = {}
+        cls._starving_ticks = {}
+        cls._longest_streak = {}
 
     @classmethod
-    def configure(cls, live: bool) -> None:
+    def configure(cls, live: bool, watch: Optional[WatchSettings] = None) -> None:
         """Whether the profile has an observability budget at all (False: the ledger stays silent and reads as not live)."""
         cls._live = live
+        cls._watch = watch
 
     @classmethod
     def observe(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[SimulationEvent]:
@@ -130,6 +147,7 @@ class RunLedger:
         cls._count_positions(current, update)
         cls._count_attacks(prior, current, update)
         cls._count_behaviour(prior, current)
+        events.extend(cls._count_starving(prior, current, update))
         return events
 
     @staticmethod
@@ -229,8 +247,7 @@ class RunLedger:
         for eid, entity in current.entities.items():
             prior_ent = prior.entities.get(eid)
             if prior_ent is not None and prior_ent.combat.alive and not entity.combat.alive:
-                life = entity.lifecycle
-                cause = getattr(life.passive_death_cause, "value", None) or life.death_reason or "unknown"
+                cause = death_cause_name(entity.lifecycle)
                 key = _key(kind_group(entity), cause)
                 cls._deaths[key] = cls._deaths.get(key, 0) + 1
 
@@ -313,6 +330,75 @@ class RunLedger:
                 cls._count_perception(who, entity, current)
 
     @classmethod
+    def _count_starving(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[SimulationEvent]:
+        """Gate row V9's counters: per living body, the run of consecutive ticks at or above the starving line with no meal. A meal ends a run; a run past ``stuck_ticks``
+        flags the body and opens an episode record (what it tried: food transfers accepted and rejected, search cells remembered). A body absent from the state closes
+        its run as "gone". Returns the ``starving_ticks_milestone`` events of the tick (a run reaching a quarter of ``stuck_ticks``, then each whole multiple of it). Reads only;
+        nothing here reaches the state."""
+        watch = cls._watch
+        events: List[SimulationEvent] = []
+        if watch is None:
+            return events
+        updates = getattr(update, "entity_updates", None) or {}
+        for eid in [e for e in cls._streaks if e not in current.entities]:
+            cls._end_streak(eid, "gone")
+        for eid, entity in current.entities.items():
+            results = getattr(updates.get(eid), "intent_results", None) or []
+            milestone = cls._starving_step(eid, entity, prior.entities.get(eid), results, current.tick)
+            if milestone is not None:
+                # a SimQ event: a run at the starving line reached a quarter of stuck_ticks, then each whole multiple
+                events.append(cls._event("starving_ticks_milestone", current.tick, milestone, entity_id=eid))
+        return events
+
+    @classmethod
+    def _starving_step(cls, eid: int, entity: Any, prior_ent: Any, results: List[Any], tick: int) -> Optional[Dict[str, Any]]:
+        """One body's tick: a death, a meal or a fall below the line ends its run; otherwise the run extends. Returns the milestone payload when the run reaches one."""
+        watch = cls._watch
+        if watch is None:
+            return None
+        if not entity.combat.alive:
+            cls._end_streak(eid, "died")
+            return None
+        if prior_ent is not None and is_meal(prior_ent.biological.hunger, entity.biological.hunger, results, watch.meal_min_drop):
+            cls._meals[kind_group(entity)] = cls._meals.get(kind_group(entity), 0) + 1
+            cls._end_streak(eid, "meal")
+        if entity.biological.hunger < STARVING_LINE:
+            cls._end_streak(eid, "below_line")
+            return None
+        return cls._extend_streak(eid, entity, results, tick, watch)
+
+    @classmethod
+    def _extend_streak(cls, eid: int, entity: Any, results: List[Any], tick: int, watch: WatchSettings) -> Optional[Dict[str, Any]]:
+        group = kind_group(entity)
+        streak: Dict[str, Any] = cls._streaks.setdefault(eid, {"since": tick, "group": group, "kind": entity.kind, "accepted": 0, "rejected": 0, "episode": None})
+        for r in results:
+            if getattr(r, "source_kind", "") in EAT_SOURCES:  # only food transfers are what a starving body "tried"
+                streak["accepted" if getattr(r, "accepted", False) else "rejected"] += 1
+        length = tick - streak["since"] + 1
+        cls._starving_ticks[group] = cls._starving_ticks.get(group, 0) + 1
+        cls._longest_streak[group] = max(cls._longest_streak.get(group, 0), length)
+        if length > watch.stuck_ticks and streak["episode"] is None:
+            opened: Dict[str, Any] = {"entity_id": eid, "kind": entity.kind, "group": group, "since": streak["since"], "flagged_tick": tick, "ended": "open"}
+            streak["episode"] = opened
+            cls._episodes.append(opened)
+            cls._stuck_bodies.add(eid)
+        episode = streak["episode"]
+        if episode is not None:
+            marks = sum(1 for marked in entity.cognition.memory.spatial.swept_cells.values() if marked >= streak["since"])
+            episode.update(ticks=length, hunger=entity.biological.hunger, transfers_accepted=streak["accepted"], transfers_rejected=streak["rejected"], remembered_swept_cells=marks)
+        quarter = -(-watch.stuck_ticks // 4)  # ceil; skipped when it equals K (K = 1: no milestone every tick)
+        if (length == quarter and quarter < watch.stuck_ticks) or (length >= watch.stuck_ticks and length % watch.stuck_ticks == 0):
+            return {"ticks_at_starving_line": length, "stuck_ticks": watch.stuck_ticks, "kind_group": group, "hunger": entity.biological.hunger,
+                    "food_transfers_accepted": streak["accepted"], "food_transfers_rejected": streak["rejected"]}
+        return None
+
+    @classmethod
+    def _end_streak(cls, eid: int, reason: str) -> None:
+        streak = cls._streaks.pop(eid, None)
+        if streak is not None and streak["episode"] is not None:
+            streak["episode"]["ended"] = reason
+
+    @classmethod
     def _count_modes(cls, who: str, entity: Any, before: Any) -> None:
         mode = entity.navigation.movement_mode
         was = before.navigation.movement_mode if before is not None else None
@@ -361,7 +447,7 @@ class RunLedger:
     @classmethod
     def tally_event(cls) -> SimulationEvent:
         """The closing marker: every counter, with sorted keys so two runs of the same seed write the same bytes."""
-        payload = {
+        payload: Dict[str, Any] = {
             "first_tick": cls._first_tick, "last_tick": cls._last_tick,
             "coin_first": cls._coin_first, "coin_last": cls._coin_last, "declared_coin": cls._declared_coin,
             "population": {str(t): dict(sorted(g.items())) for t, g in sorted(cls._population.items())},
@@ -370,9 +456,15 @@ class RunLedger:
             "world_events": dict(sorted(cls._world_events.items())), "meat": dict(sorted(cls._meat.items())),
             "attacks": dict(sorted(cls._attacks.items())), "behaviour": dict(sorted(cls._behaviour.items())), "payee_missing": PayeeMissingCounts.counts(), "giveup_records_dropped": GiveUpDropCounts.dropped(), "held_target_at_consumed_anchor": HeldTargetAtAnchorCounts.held(), "perception_samples": cls._perception_samples, "out_of_world": dict(sorted(cls._out_of_world.items())), "out_of_world_examples": list(cls._out_of_world_examples), "unsourced_examples": list(cls._unsourced_examples),
         }
+        if cls._watch is not None:
+            stuck = sorted(cls._episodes, key=lambda r: (-int(r.get("ticks", 0)), int(r["entity_id"]), int(r["since"])))
+            payload["starving"] = {
+                "stuck_ticks": cls._watch.stuck_ticks, "meal_min_drop": cls._watch.meal_min_drop, "stuck_count": len(cls._stuck_bodies), "stuck_examples": stuck[:MAX_EXAMPLES],
+                "starving_ticks": dict(sorted(cls._starving_ticks.items())), "meals": dict(sorted(cls._meals.items())), "longest_streak": dict(sorted(cls._longest_streak.items())),
+            }
         return cls._event(LEDGER_TALLY_EVENT, cls._last_tick, payload)
 
     @staticmethod
-    def _event(event_type: str, tick: int, payload: Dict[str, Any]) -> SimulationEvent:
-        return SimulationEvent(event_type=event_type, event_category="lifecycle", tick=tick, entity_id=None, severity="WARNING",
+    def _event(event_type: str, tick: int, payload: Dict[str, Any], entity_id: Optional[int] = None) -> SimulationEvent:
+        return SimulationEvent(event_type=event_type, event_category="lifecycle", tick=tick, entity_id=entity_id, severity="WARNING",
                                source_system=_SOURCE, message="", payload=payload, timestamp=time.time())

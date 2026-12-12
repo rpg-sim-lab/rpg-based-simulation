@@ -4536,7 +4536,7 @@
   text: 'A need with no open way pulls toward the step that opens one (SURV-07 amendment, owner decision 27):
     a hungry subject with no inn within reach carries a typed `NeedAccess` (`NO_AFFORDABLE_WAY` is defined and produced only by the parked free-meal removal), the pull goes to the first open
     opening step (forage, scavenge, hunt, earn-then-buy, ask, then seek-work), and with no open step the goal keeps the raw
-    hunger and says `no_open_step`. SEEK_WORK (decision 73, divergence 2.218) is the last step: a subject that keeps coin and has no other step goes to the town centre as a HUNGER goal, so the escalated need is admitted at a full cap through the need; on arrival the project ends WAY_CLOSED and the subject re-decides.'
+    hunger and says `no_open_step`. SEEK_WORK (decision 73, divergence 2.218) was the last step; since M1 item 4 S2b-i (owner Q1(a) #1045 7580116693) it is closed for good (`SEEK_WORK_CLOSED`): the earn step finds its workplace or shop from the known places by the sign, and a subject that knows none runs the SEARCH step.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4546,7 +4546,7 @@
   proof_type: parity
   test_path: tests/unit/ai/test_opening_steps.py
   divergence_note: 'Intentional divergence 2.91 (Intentional Gameplay Change).'
-  support_boundary: 'Held out: the ask step is a stub that reports why it is closed. SEEK_WORK targets the town centre, not a known building: a known-building target waits for a building-knowledge fact type (none exists in code).'
+  support_boundary: 'Held out: the ask step is a stub that reports why it is closed. SEEK_WORK no longer targets the town centre (closed for good, S2b-i); the kind and its target constant stay for the arrival-end code, a dead-path candidate.'
 - id: STRAT-282
   text: 'TCK-20261009-HEROES-ON-A-LEASH-NEVER-SEEK-FOOD-AND-STARVE-WITHOUT-ONE-EAT-ATTEMPT: a pressing biological need (hunger or sleep debt at or past ESCALATION_ONSET of its consequence line) wakes the brain of an entity holding ENTITY_MOVE every strategic-cadence tick (staggered by id), so the need goal it already ranks first can displace the held move; a present threat to life re-issues the flight in the re-decision.'
   status: verified
@@ -4865,7 +4865,7 @@
   proof_type: regression
   test_path: tests/unit/engine/test_known_places_writer.py
   divergence_note: null
-  support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close.'
+  support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close. TCK-20261211-THE-SEARCH-PROBE-...: a carcass shows food only while it holds a food item (tests/unit/engine/test_known_places_gone_and_carcass_sign.py).'
 - id: STRAT-364
   text: 'TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT (ch04 Project Capacity): a rewarded quest ends its project record COMPLETED and frees its live-project slot; every quest builder writes ProjectKind.QUEST. Pursuit of a held quest is not part of this claim (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD).'
   status: verified
@@ -4885,4 +4885,14 @@
   proof_type: regression
   test_path: tests/unit/engine/test_known_place_of.py
   divergence_note: null
-  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close. The SEARCH and SEEK_WORK objective follows the open step''s target position (live_record_route.retarget_search_objective; same project and objective id). Rule 0 filters by LeashService.way_in_range for a homed body.'
+  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close. The SEARCH and SEEK_WORK objective follows the open step''s target position (live_record_route.retarget_search_objective; same project and objective id). Rule 0 filters by LeashService.way_in_range for a homed body. TCK-20261211-THE-SEARCH-PROBE-...: a lodged body writes no proximity mark and a refusal dated after the current tick locks nothing (tests/unit/engine/test_search_cells.py).'
+- id: STRAT-366
+  text: 'TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (ch04 Reflex paths (limits); owner direction 2026-12-09: every action should come from the brain): the tactical pass runs a fixed order of rules before the goal path (collapse, goal hold, panic flight, leash return, safety retreat, avoid, rest/eat in place, need-first step, objective step, guard, regroup, then the target ladder from stalemate break to pursuit); the first that fires sets the action, with code constants and the same order for every kind unless a property gates it. This is a documented limit, not a verdict: no behaviour changed. Every firing is traced as a typed ReflexId under OBS_REFLEX_TRACE; the rework into scored behaviour is the cognition milestone.'
+  status: missing
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/engine/tactical.py (TacticalDecisionSystem.evaluate_entity_intent), src/engine/tactical_rest.py, src/engine/tactical_avoid.py, src/engine/tactical_hold.py, src/engine/tactical_flight_guard.py, src/core/reflex_id.py, docs/mechanics/04_strategic_cognition.md (Reflex paths (limits)), agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/reflex_paths_inventory.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_reflex_trace_sites.py
+  divergence_note: null
+  support_boundary: 'Status stays missing until the tests have executed (flipped to verified at close with the executed evidence). The claim is that every reflex path is listed and traced, not that the order is right: the order, the constants and which kinds they apply to are the cognition rework.'

@@ -199,7 +199,7 @@ mechanisms:
 
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE."
     systems: [combat]
     depends_on: []
     state: done
@@ -225,6 +225,15 @@ mechanisms:
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver
       - src/engine/tactical_threat.py::present_threats
       - src/core/hold_mode.py::hold_reset_kwargs
+      - src/engine/tactical_rest.py::in_place_survival_update
+      - src/engine/tactical_avoid.py::avoid_what_can_eat_me
+      - src/engine/tactical_hold.py::leash_return_update
+      - src/engine/sleep_debt.py::collapse_update
+      - src/engine/tactical_reflex.py::note_reflex
+      - src/engine/tactical_reflex.py::reflex_gate_of_reason
+      - src/core/reflex_id.py::ReflexId
+      - src/core/reflex_id.py::ReflexGate
+      - src/observability/cognition/reflex_trace.py::build_reflex_record
     verified:
       instrument: corpus_run
       verdict: contradicted
@@ -3072,7 +3081,7 @@ mechanisms:
         **Noted 2026-10-12** (TCK-20261011-NEAREST-WORK-READS-THE-DECLARED-WORK-BUILDINGS-NOT-ONLY-THE-INN,
         rpg-implementer-3; divergence 2.117, TOWN-210): the work a building offers is declared by
         its content (`maintenance_shifts`, `hires_for_pay`), read from `BuildingState` by
-        `work_shift.offers_work`/`nearest_work` with no building name in code; a maintenance shift
+        `work_shift.offers_work` (the finder `nearest_work` was replaced in M1 item 4 S2b-i by `known_places.known_work_place`, which reads the subject's known places by the sign; the purse is read at the door) with no building name in code; a maintenance shift
         is counted and treasury-backed in `conservation._wage_result`, a commercial shift is paid
         from the purse only; upkeep is shifts times the wage.
         **Noted 2026-10-31** (TCK-20261031-A-SLEEPER-HOLDS-A-DOOR-OR-SERVICE-TILE, rpg-implementer-2; divergence 2.155, STRAT-296, COMB-350; owner #715 6543182195, memo row 94): a REST that the service delivers at a building with declared `beds` lodges the subject inside it (`navigation.lodged_in`, set and cleared only on the apply path; the lodger count is derived, `lodgers_of`). Beds are granted before the service is delivered (`grant_beds`, lowest id first), and a full building is not admitted (`admits_at`; `admits` delegates to it). A lodger stands on no tile, is invisible to every spatial read in both directions (`is_lodged`), and steps out through OccupancyPhase when its held rest ends (`place_leavers`). Beds 0 or absent keeps the earlier behaviour. The per-hold charge equals main's on purpose (TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD owns the double charge).
@@ -3817,6 +3826,12 @@ mechanisms:
     state: partial
     implemented_by:
       - src/engine/known_places.py::KnownPlacesPhase
+      - src/engine/known_places.py::known_work_place
+      - src/engine/known_places.py::known_sale_place
+      - src/engine/known_places.py::arrival_refusals
+      - src/engine/known_places.py::with_refusals
+      - src/engine/work_shift.py::shift_payable
+      - src/engine/work_shift.py::shift_survivable
       - src/core/cognition.py::KnownPlace
     verified:
       instrument: code_trace
@@ -3827,7 +3842,7 @@ mechanisms:
         KnownPlacesPhase runs always on, after memory_update, and stages one typed EntityUpdate(cognition_bundle_set) that replaces the subject's SpatialMemory.known_places: arrival places every tick (a building on or beside the subject, a node or carcass on its tile) and perceived places on the cadence (tick + id) % place_perception_every_ticks == 0 (data, 5).
         Each KnownPlace records place_id, place_kind, position, last_seen_tick and a categorical PlaceSign (open, serves, work_offered, food_visible); the map keeps the known_places_per_kind (data, 8) most recent per kind, ties by place_id. It writes on substance: a new place, an eviction or a changed sign, position or kind writes at once, and a re-sight that changes only last_seen_tick refreshes it once the stored value is known_place_refresh_ticks (data, 50) old.
         Starting knowledge is also an S1 write (starting_places, the same function at t0 and at a birth): a settled keeper of coin knows the buildings of its settlement-type region at t0, and a homed creature knows the usable food within home_food_radius_tiles (data, 10) of its home. A newborn takes its mother's home, else its birth tile (newborn_home, src/entities/archetype_factory.py), and starts with the same rules at its birth tick.
-        Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done. **Reader S2a, 2026-12-09** (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the food choice (opening_steps, scorers, live_record_route), the inn choice (work_shift.nearest_inn), the gather project's node check (intelligence.py) and the food-opportunity concern (intake.py) read the subject's own known places, never the world's live nodes. The SEARCH step (src/engine/search_cells.py, still unbound and counted in the owner-approved 279 pin) sweeps world-anchored cells near before far (search_look_wait_cells 3, owner-approved). Still partial: S2b (money and town readers) and S3 (leads) are to come.
+        Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done. **Reader S2a, 2026-12-09** (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the food choice (opening_steps, scorers, live_record_route), the inn choice (work_shift.nearest_inn), the gather project's node check (intelligence.py) and the food-opportunity concern (intake.py) read the subject's own known places, never the world's live nodes. The SEARCH step (src/engine/search_cells.py, still unbound and counted in the owner-approved 279 pin) sweeps world-anchored cells near before far (search_look_wait_cells 3, owner-approved). **Reader S2b-i, 2026-12-11** (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES): the earn step finds its workplace or shop among the subject's own known places by the sign (known_work_place: work offered; known_sale_place: serves SELL; nearest by Manhattan, ties by place id; open; not refused within place_recheck_ticks, data 600), never the world's map; work_shift.nearest_work and shop_sale.nearest_sale no longer exist. The purse, the pay and whether the faction is served are read at the DOOR: arrival_refusals writes KnownPlace.refused_tick (with_refusals keeps the first tick while the same door refuses again inside the window, and a clearing verdict removes it), and a refused place is not chosen again until the window has passed. SEEK_WORK stays in the step list closed for good (owner Q1(a) #1045 7580116693). SEARCH carries a typed purpose (food or earn). The SEARCH blocker counts a known workplace only if work_shift.shift_survivable holds. Evidence: tests/unit/engine/test_hiring_and_shop_places_are_known_places.py and test_true_map_place_lookups_have_an_allowlist.py (F1: no decision-path true-map place lookup outside world build and arrival, apart from the 15 S2B_II sites); the S2b-i measure arms (F2 = 0 on head). Still partial: S2b-ii (sleep, guild, adventure and town-centre reads) and S3 (leads told by others) are to come. Known hold recorded in the ticket: orcs at a stronghold with no food within 80 tiles hold at hunger 100 through the night (a design item).
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)

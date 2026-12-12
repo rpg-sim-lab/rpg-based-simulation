@@ -70,8 +70,8 @@
   mutation_source: "EntityUpdate.biological (BiologicalUpdate)"
   status: observed
   evidence: "src/observability/event_extractor.py (biological_state_changed diff block); confirmed firing through a real Kernel.tick_once() loop"
-  event_types: ["biological_state_changed"]
-  notes: "Fixed by TCK-20260808-ENTITY-VITALS-OBSERVABILITY-GAP. Emitted (unscored_intentional, event_type_coverage.md §5), not wired to any SimQ pillar — a separate decision, not a residual gap."
+  event_types: ["biological_state_changed", "meal_eaten", "hunger_weakened_entered", "hunger_starving_entered", "starving_ticks_milestone"]
+  notes: "biological_state_changed: fixed by TCK-20260808-ENTITY-VITALS-OBSERVABILITY-GAP (a change-only vitals event, off in LIGHT and LONG_RUN, unscored). TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER adds the meal and the stage crossings in every mode (src/observability/extraction/hunger.py: meal_eaten {kind_group, hunger_before, hunger_after, drop, sources}; hunger_weakened_entered and hunger_starving_entered {kind_group, hunger, hp}; all read from every body in the state, including a body with no EntityUpdate (passive accrual) and a body that just appeared at or above a line) and the run ledger's starving_ticks_milestone {ticks_at_starving_line, stuck_ticks, kind_group, hunger, food transfers accepted and rejected} at a quarter of stuck_ticks and each whole multiple. A body pinned at a constant hunger still emits no change event; the milestone and gate row V9 (docs/observability/starvation_watch.md) are what see it."
 
 - id: ENTITY-010
   mutation_source: "EntityUpdate.social (SocialUpdate)"
@@ -98,8 +98,8 @@
   mutation_source: "EntityUpdate.lifecycle (LifecycleUpdate)"
   status: partial
   evidence: "docs/simulation_quality/event_type_coverage.md §1.3 (lifecycle conditional translation)"
-  event_types: ["level_up (via lifecycle)", "entity_killed (via lifecycle despawn/death)"]
-  notes: "Death/despawn/spawn observed via the lifecycle translated event. Age_delta accumulation, heir designation, and heirloom transfer have no corresponding event — not independently re-verified via grep, flagged as an open question."
+  event_types: ["level_up (via lifecycle)", "entity_killed (via lifecycle despawn/death)", "demographic_birth", "demographic_mortality", "body_died"]
+  notes: "demographic_birth now carries {kind, source (SpawnKind or unsourced), parent_ids, rule_kind, rule_id, source_corpse_id} from the add's declared SpawnSource, and demographic_mortality {kind, cause, last_attacker_id, hazard_kind} (the event of an entities_remove removal; no producer fills entities_remove today, so it does not fire in a real run, and a removal of a body already dead is skipped) and body_died {kind, kind_group, cause, last_attacker_id, hazard_kind} (once per alive-to-dead transition, from a pass over every body in the state: src/observability/extraction/bodies.py; unscored). The cause is one function for the events and the run ledger (death_cause_name in src/observability/lifecycle_payloads.py: a passive cause first, then death_reason, then the typed record unless UNKNOWN, else unknown; the ledger's spelling, STARVATION, COMBAT...; one builder for the live shaper and the rollback path; TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER). Death/despawn/spawn observed via the lifecycle translated event. Age_delta accumulation, heir designation, and heirloom transfer have no corresponding event — not independently re-verified via grep, flagged as an open question."
 
 - id: ENTITY-014
   mutation_source: "EntityUpdate.equipment (EquipmentUpdate)"

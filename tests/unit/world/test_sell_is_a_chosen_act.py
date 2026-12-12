@@ -75,11 +75,27 @@ def test_no_sale_without_the_sell_action_and_none_away_from_a_shop():
 
 
 def test_the_sell_step_opens_only_for_a_subject_with_goods_a_funded_shop_would_buy():
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the subject finds the shop it KNOWS by its sign; the shop's purse is read at the DOOR. So the old claim is kept in the form the design now gives it: with goods and a known
+    # shop the step opens; an UNFUNDED shop buys nothing (``plan_sale`` is None), the door refuses it (``arrival_refusals``), and the remembered refusal closes the step; a subject with no goods has no step at all.
     from src.ai.goals.base import OpeningStepKind
     from src.ai.goals.opening_steps import opening_steps
+    from src.content.perception_settings import perception_settings
+    from src.engine.known_places import _building_place, arrival_refusals, with_known_places, with_refusals
     state, ent, shop = _world([ItemStack("wood", 4)])
+    ent = with_known_places(ent, [_building_place(shop, int(state.tick), perception_settings())], 8)
+    state = replace(state, entities={ent.id: ent})
     step = next(s for s in opening_steps(ent, state) if s.kind is OpeningStepKind.EARN_THEN_BUY)
     assert step.available and step.target_id == "10" and step.target_pos == (5.0, 5.0)
     empty = replace(state, buildings={10: replace(shop, inventory=InventoryComponent(gold=0))})
-    step = next(s for s in opening_steps(ent, empty) if s.kind is OpeningStepKind.EARN_THEN_BUY)
+    assert plan_sale(empty, ent, empty.buildings[10]) is None   # an unfunded shop buys nothing
+    from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
+    walker = walking_to(ent, 10)
+    verdicts = arrival_refusals(replace(empty, entities={walker.id: walker}), walker)
+    assert verdicts["building:10"] == int(empty.tick)   # the door refuses it
+    spatial = with_refusals(ent.cognition.memory.spatial, verdicts)
+    refused = replace(ent, cognition=replace(ent.cognition, memory=replace(ent.cognition.memory, spatial=spatial)))
+    step = next(s for s in opening_steps(refused, replace(empty, entities={ent.id: refused})) if s.kind is OpeningStepKind.EARN_THEN_BUY)
     assert not step.available and step.reason
+    bare = replace(ent, inventory=replace(ent.inventory, items=[]))
+    step = next(s for s in opening_steps(bare, replace(state, entities={ent.id: bare})) if s.kind is OpeningStepKind.EARN_THEN_BUY)
+    assert not step.available and step.reason   # nothing to sell: no step, whatever it knows

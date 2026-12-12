@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from src.simulation_quality.pillar_accumulator import PillarAccumulator
-from src.simulation_quality.pillars import PILLAR_MIN_EVENTS, PillarId
+from src.simulation_quality.pillars import PillarId
 from src.simulation_quality.score_record import ScoreRecord
 from src.simulation_quality.weights import ScoringWeights
 
@@ -122,7 +122,7 @@ class QualityReportBuilder:
             last_event_tick = snap.get("last_event_tick", 0)
             floor_tick = max(1, effective_tick // 4)
             effective_denominator = max(floor_tick, last_event_tick) if last_event_tick > 0 else effective_tick
-            min_events = PILLAR_MIN_EVENTS[pillar_id]
+            min_events = weights.min_events(pillar_id)
             has_data = snap["event_count"] >= min_events
             normalized_score = snap["raw_score"] / effective_denominator if has_data else None
             grade = _assign_grade(normalized_score, weights.grade_thresholds) if normalized_score is not None else None

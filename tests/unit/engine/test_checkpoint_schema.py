@@ -126,6 +126,8 @@ def _record_classes(state):
     classes = {c.__qualname__: c for k in dump_with_schema(state)[1] if (c := checkpoint_schema._resolve(k))}
     classes["ProjectState"] = ProjectState  # appears in a payload only once an entity holds a project
     classes["BlockerState"] = BlockerState  # likewise, only once an entity holds a blocker (divergence 2.214)
+    from src.core.cognition import KnownPlace
+    classes["KnownPlace"] = KnownPlace  # likewise, only once an entity remembers a place (2026-12-10, rpg-planner decision, owner Q1(a) #1045 7580116693 S2b-i: the refusal row names this record)
     return classes
 
 

@@ -113,3 +113,43 @@ The slot module `src/core/active_goal_choice_trace.py` lives in the lowest layer
 - Only kinds scored above zero are listed; `n_nonpositive_utility` counts the rest.
 - Entries can be lost under queue pressure; read the summary file.
 - Volume per run has not been measured; a gate-world run writes one record per body per strategic evaluation.
+
+## Reflex records — `reflex_trace.jsonl`
+
+**Implemented by:** TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (owner direction: every action that bypasses goal scoring is listed and traced; reworking them is the cognition milestone's job).
+
+A **reflex** is a fixed rule in the tactical pass (`TacticalDecisionSystem.evaluate_entity_intent`) that sets an entity's action before, or instead of, the goal competition. The inventory is the stored table `reflex_paths_inventory.md` with the ticket; each row has a `ReflexId` (`src/core/reflex_id.py`). The goal competition above ranks goal kinds; it never sees a reflex. This second record says **which reflex set the action, with the numbers its gate used**.
+
+Report-only, like the competition record: `note_reflex` (`src/engine/tactical_reflex.py`) returns the update it was given unchanged, reads no clock, draws no random number and writes no state; a failing writer never reaches the decision.
+
+| Setting | Value |
+|---|---|
+| Flag | `OBS_REFLEX_TRACE` (`ObservabilityConfig.is_reflex_trace_enabled`), **separate** from `OBS_GOAL_CHOICE_TRACE`: a record per brain decision is far more volume than a record per competition |
+| Default | off in every mode (in no mode mapping); on by env (`OBS_REFLEX_TRACE` / `SIM_` / `RPG_` prefix) or `set_flag_override` |
+| Writer | the same run-scoped writer, queue and drain worker as the competition trace; it exists when either flag is on, and each record type checks its own flag |
+| Off cost | one global read per reflex site (`get_active_goal_choice_writer()` is `None`) |
+
+```
+data/runs/{run_id}/reflex_trace.jsonl          one JSON object per line, keys sorted
+data/runs/{run_id}/reflex_trace_summary.json   {"schema_version", "records_written", "records_dropped", "reflexes_seen"}
+```
+
+```json
+{
+  "schema_version": 1,
+  "tick": <int>,
+  "entity_id": <int>,
+  "reflex": "REST_IN_PLACE",            // a ReflexId
+  "reflex_class": "survival_override",  // survival_override | flight | group_duty | combat_positioning | combat_engage | objective_step
+  "inputs": [{"name": "sleep_debt", "value": 31.1, "threshold": 20.0, "op": ">="}],  // the values the gate used; threshold/op are null for a plain fact
+  "preempted_goal": {"kind": "fatigue", "project_id": "p1"}   // null when no project was held
+}
+```
+
+- `preempted_goal` is **what the body held** (the current project's kind and id), not the result of a new competition; none is run. To see which goal the strategic pass would have chosen, join with `goal_choice_trace.jsonl` at the same `(tick, entity_id)`.
+- **One record per flight decision, after the free-swing guard.** A flight that stands is recorded as its own reflex (`PANIC_RETREAT`, `LOW_HP_RETREAT`, `LEASH_RETURN`, `SAFETY_PRESSURE_RETREAT`, `FLEE_THREAT`, `KEEP_DISTANCE`, `AVOID_HOSTILE`). A flight the guard overrode is recorded only as `FLIGHT_WITHHELD_FELT_LETHAL`, with `proposed_flight`, `flight_site` and `felt_lethal_attacker_id` in its inputs.
+- **File order is not guaranteed** when the brain runs on worker threads (`max_worker_count > 0`); every join (with the competition trace or the replay) sorts by `(tick, entity_id, reflex)`.
+- `records_dropped > 0` means the trace is incomplete; a drop never changes simulation state. The queue is shared, so `goal_choice_trace_summary.json` counts its own drops net of reflex drops.
+- The constants the gates use are code constants and the order is fixed and the same for every kind unless a property gates it (Bible 04, "Reflex paths (limits)").
+
+Verification: `tests/unit/observability/test_reflex_trace.py` (record, flag, writer, overflow, start hook), `tests/unit/engine/test_reflex_trace_sites.py` (pass-through, decision equal with the trace off, on and failing, one record per flight decision, every id has an emission site, every avoid/notice reason maps), `tests/integration/observability/test_reflex_trace_kernel.py` (real Kernel: flag off creates nothing; on writes valid records; state hash equal every tick).

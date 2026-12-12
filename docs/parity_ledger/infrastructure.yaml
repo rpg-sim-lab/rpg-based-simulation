@@ -13197,3 +13197,13 @@
     It records the sort winner, not the adopted project. About 1.6 KB per record
     (5.2 MB for 3175 records over 2000 ticks on frontier_living_world). Only
     the tier-5 competition is traced; the adventure route options stay in decision_trace.jsonl.
+- id: INFRA-442
+  text: 'Reflex trace (report-only, OFF by default in every observability mode): with OBS_REFLEX_TRACE on, every firing of a fixed rule in the tactical pass that sets an entity''s action before or instead of the goal competition (a reflex: collapse, goal hold, panic or low-HP retreat, leash return, safety retreat, flee or keep distance, rest or eat in place, need-first and objective steps, contract guard, regroup, stalemate break, notice-and-decide, cover, bracketing, guarding, intercept, chokepoint, kiting, attack, skill, held swing, pursuit) writes one reflex_trace.jsonl line: tick, entity, a typed ReflexId and its class, the values its gate used, and the project the body held (preempted_goal). One record per flight decision after the free-swing guard (a withheld flight is FLIGHT_WITHHELD_FELT_LETHAL only). A reflex_trace_summary.json at shutdown reports records written and dropped. A separate flag from OBS_GOAL_CHOICE_TRACE; the writer is the same run-scoped writer, queue and drain worker. note_reflex is a pass-through: no clock, no random number, no state write, and a failing writer never reaches the decision. TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED.'
+  status: missing
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/core/reflex_id.py (ReflexId, ReflexClass, ReflexInput, PreemptedGoal, ReflexGate), src/observability/cognition/reflex_trace.py (build_reflex_record), src/observability/cognition/goal_choice_trace_writer.py::GoalChoiceTraceWriter.write_reflex, src/observability/cognition/decision_trace_writer.py (start_goal_choice_trace), src/observability/config.py::is_reflex_trace_enabled, src/engine/tactical_reflex.py (note_reflex, REASON_TO_REFLEX), src/engine/tactical.py, src/engine/tactical_flight_guard.py, src/engine/tactical_rest.py, docs/observability/goal_choice_trace_contract.md (Reflex records).'
+  proof_type: contract
+  test_path: tests/unit/observability/test_reflex_trace.py; tests/unit/engine/test_reflex_trace_sites.py; tests/integration/observability/test_reflex_trace_kernel.py
+  divergence_note: null
+  support_boundary: 'Status stays missing until the tests and the trace-on-vs-off digest-equality run have executed; executed evidence is recorded at close. Report-only and off by default. File order is not guaranteed under a worker pool (join by tick, entity, reflex). Volume per run not yet measured.'
