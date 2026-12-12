@@ -82,7 +82,7 @@ Events and run-ledger counts first, then the gate row, then any scoring row.
 Revert the slice PR.
 
 ## Implementation Notes
-Slice 1 (plan approved by rpg-planner 2026-12-12, with corrections): src/observability/sleep_ledger.py, a read-only observer wired beside RunLedger; six transition events (unscored), per-kind counts from state in sleep_ledger_tally, longest sleep per body and day, main-sleep start hour per kind. Known limit: a bed claim refused at settlement has no typed reason and is not counted. The body pass is not shared with StarvationRecorder. Not yet run. Slice 2 (gate row) and slice 3 (clock-window share, after the day/night PR) remain.
+Slice 1 (plan approved by rpg-planner 2026-12-12, with corrections): src/observability/sleep_ledger.py, a read-only observer wired beside RunLedger; six transition events (unscored), per-species counts from state in sleep_ledger_tally (keyed by species, not kind_group: kind_group merges human, elf, dwarf, goblin, orc, lizardfolk and troll into meat+plant+prepared, dragonkin, spider and wolf into meat, and slime, spirit and undead into none, so night and day kinds would be mixed; read from data/content/living), longest sleep per body and day, main-sleep start hour per kind. Known limit: a bed claim refused at settlement has no typed reason and is not counted. The body pass is not shared with StarvationRecorder. Not yet run. Slice 2 (gate row) and slice 3 (clock-window share, after the day/night PR) remain.
 
 ## Test Summary
 

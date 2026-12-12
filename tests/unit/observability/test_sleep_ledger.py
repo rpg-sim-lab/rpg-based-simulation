@@ -10,7 +10,6 @@ from types import SimpleNamespace
 import pytest
 
 import src.core.registries  # noqa: F401
-from src.ai.goals.kind_group import kind_group
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.enums import ReasonCode
@@ -55,8 +54,8 @@ def _counts():
     return SleepLedger.tally_event().payload["counts"]
 
 
-def _group():
-    return kind_group(_body())
+def _species():
+    return _body().kind
 
 
 def test_a_sleep_driven_by_the_apply_path_starts_once_and_ends_rested_with_its_length():
@@ -74,9 +73,9 @@ def test_a_sleep_driven_by_the_apply_path_starts_once_and_ends_rested_with_its_l
     assert later == [] and [e.event_type for e in ended] == ["sleep_ended"]
     assert ended[0].payload["ended_by"] == "rested" and ended[0].payload["ticks"] == awake.tick
     tally = SleepLedger.tally_event().payload
-    assert tally["counts"] == {f"collapses|{_group()}": 1, f"wakes|{_group()}|rested": 1}
-    assert tally["sleep_ticks"] == {f"{_group()}|SLEEP|ground": state.tick + 1}
-    assert tally["longest_sleep_per_body_day"] == {_group(): awake.tick}
+    assert tally["counts"] == {f"collapses|{_species()}": 1, f"wakes|{_species()}|rested": 1}
+    assert tally["sleep_ticks"] == {f"{_species()}|SLEEP|ground": state.tick + 1}
+    assert tally["longest_sleep_per_body_day"] == {_species(): awake.tick}
 
 
 @pytest.mark.parametrize("after, ended_by", [
@@ -87,18 +86,19 @@ def test_a_sleep_driven_by_the_apply_path_starts_once_and_ends_rested_with_its_l
     (dict(debt=90.0, hit_tick=3), "other"),   # an older hit is not what ended it
 ])
 def test_what_ended_a_sleep_is_the_first_cause_that_holds(after, ended_by):
-    _step(_body(action="SLEEP"), _body(**after), tick=10)
-    assert _counts()[f"wakes|{_group()}|{ended_by}"] == 1
+    events = _step(_body(action="SLEEP"), _body(**after), tick=10)
+    assert events[0].payload["ticks"] is None   # asleep when first seen: unknown length, never a zero-length sleep
+    assert _counts()[f"wakes|{_species()}|{ended_by}"] == 1
 
 
 def test_a_body_that_dies_asleep_is_counted_as_a_death_while_asleep_and_an_awake_death_is_not():
     events = _step(_body(action="REST"), _body(action="REST", alive=False))
     assert [e.payload["ended_by"] for e in events] == ["died"]
-    assert _counts()[f"deaths_asleep|{_group()}"] == 1 and _counts()[f"deaths|{_group()}"] == 1
+    assert _counts()[f"deaths_asleep|{_species()}"] == 1 and _counts()[f"deaths|{_species()}"] == 1
     _step(_body(), _body(alive=False))
-    assert _counts()[f"deaths_asleep|{_group()}"] == 1 and _counts()[f"deaths|{_group()}"] == 2
+    assert _counts()[f"deaths_asleep|{_species()}"] == 1 and _counts()[f"deaths|{_species()}"] == 2
     _step(_body(alive=False), _body(alive=False))
-    assert _counts()[f"deaths|{_group()}"] == 2   # a corpse is not a second death
+    assert _counts()[f"deaths|{_species()}"] == 2   # a corpse is not a second death
 
 
 def test_lodging_and_a_refused_rest_are_each_one_event_and_one_count():
@@ -108,8 +108,8 @@ def test_lodging_and_a_refused_rest_are_each_one_event_and_one_count():
     assert [e.event_type for e in _step(_body(), _body(), update=refusal)] == ["rest_refused"]
     assert [e.event_type for e in _step(_body(lodged_in=4), _body())] == ["left_lodging"]
     counts = _counts()
-    assert counts[f"lodged|{_group()}"] == counts[f"left_lodging|{_group()}"] == 1
-    assert counts[f"rest_refused|{_group()}|{ReasonCode.NO_BED_FREE.value}"] == 1
+    assert counts[f"lodged|{_species()}"] == counts[f"left_lodging|{_species()}"] == 1
+    assert counts[f"rest_refused|{_species()}|{ReasonCode.NO_BED_FREE.value}"] == 1
 
 
 def test_the_main_sleep_of_a_day_is_its_longest_and_the_tally_reports_the_hour_it_started():
@@ -118,9 +118,9 @@ def test_the_main_sleep_of_a_day_is_its_longest_and_the_tally_reports_the_hour_i
         SleepLedger.observe(_state(awake, start - 1), _state(asleep, start), SimpleNamespace(entity_updates={}))
         SleepLedger.observe(_state(asleep, end - 1), _state(awake, end), SimpleNamespace(entity_updates={}))
     tally = SleepLedger.tally_event().payload
-    assert tally["longest_sleep_per_body_day"] == {_group(): 300}
+    assert tally["longest_sleep_per_body_day"] == {_species(): 300}
     world_time = _state(asleep, 600).world_time
-    assert tally["main_sleep_start_hour"] == {f"{_group()}|{(world_time % TICKS_PER_DAY) * 24 // TICKS_PER_DAY}": 1}
+    assert tally["main_sleep_start_hour"] == {f"{_species()}|{(world_time % TICKS_PER_DAY) * 24 // TICKS_PER_DAY}": 1}
 
 
 def test_the_observer_leaves_the_state_as_it_was_and_reset_forgets_the_run():

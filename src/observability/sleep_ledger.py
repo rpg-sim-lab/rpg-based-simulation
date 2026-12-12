@@ -1,4 +1,4 @@
-"""Sleep, collapse, lodging and rest refusals of one run: typed events per transition and per-kind counts read from the state.
+"""Sleep, collapse, lodging and rest refusals of one run: typed events per transition and per-species counts read from the state.
 
 TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING, slice 1. Read-only: nothing here reaches the state. The counts are taken from the state, not from the events, so an
 observability mode that sheds INFO events cannot lose them; the closing tally is a WARNING event, which no mode samples.
@@ -9,16 +9,18 @@ observability mode that sheds INFO events cannot lose them; the closing tally is
 - a death while asleep is a body that died and was asleep on the prior tick;
 - the main sleep of a body's day is its longest sleep that started that day;
 - a rest refusal is counted from the typed ``NO_BED_FREE`` on the body's update. A claim refused at settlement (the bed went to another claimant the same tick) carries no
-  typed reason, so it is not counted.
+  typed reason, so it is not counted (``lodging._refused``).
+
+Keys are the species, not the diet group of ``kind_group``: one group holds kinds that are active by night and kinds active by day.
 """
 from __future__ import annotations
 
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from src.ai.goals.kind_group import kind_group
 from src.core.calendar import TICKS_PER_DAY
 from src.core.enums import ReasonCode
+from src.core.species import species_of
 from src.core.state import AuthoritativeState
 from src.engine.need_pull import hunger_is_pressing
 from src.engine.sleep_debt import COLLAPSE_FLAG, is_asleep, is_rested_enough
@@ -38,14 +40,14 @@ def _place(entity: Any) -> str:
 
 
 class SleepLedger:
-    """Per-run counters; every key is ``group|...`` with the group from ``kind_group``."""
+    """Per-run counters; every key is ``species|...`` (bounded by the species catalog)."""
 
     _live: bool = False
     _last_tick: Optional[int] = None
-    _open: Dict[int, Tuple[int, int, str]] = {}  # entity id -> (start tick, start world time, group) of the sleep it is in (bounded: one per sleeping body)
-    _main: Dict[Tuple[int, int], Tuple[int, int, str]] = {}  # (entity id, day) -> (ticks, start world time, group) of the longest sleep that started that day
-    _sleep_ticks: Dict[str, int] = {}  # group|action|place
-    _counts: Dict[str, int] = {}  # measure|group or measure|group|detail
+    _open: Dict[int, Tuple[int, int, str]] = {}  # entity id -> (start tick, start world time, species) of the sleep it is in (bounded: one per sleeping body)
+    _main: Dict[Tuple[int, int], Tuple[int, int, str]] = {}  # (entity id, day) -> (ticks, start world time, species) of the longest sleep that started that day; grows by one entry per sleeping body and day
+    _sleep_ticks: Dict[str, int] = {}  # species|action|place
+    _counts: Dict[str, int] = {}  # measure|species or measure|species|detail
 
     @classmethod
     def reset_run_state(cls) -> None:
@@ -80,35 +82,35 @@ class SleepLedger:
     @classmethod
     def _body(cls, eid: int, entity: Any, upd: Any, prior: AuthoritativeState, current: AuthoritativeState) -> List[SimulationEvent]:
         before = prior.entities[eid]
-        group = kind_group(entity)
+        species = species_of(entity)
         events: List[SimulationEvent] = []
         alive = entity.combat.alive
         was, now = is_asleep(before), alive and is_asleep(entity)
         nav = getattr(upd, "navigation", None)
         if nav is not None and nav.failure_reason == ReasonCode.NO_BED_FREE.value:
-            cls._bump(f"rest_refused|{group}|{ReasonCode.NO_BED_FREE.value}")
+            cls._bump(f"rest_refused|{species}|{ReasonCode.NO_BED_FREE.value}")
             events.append(cls._event("rest_refused", current.tick, eid, {"reason": ReasonCode.NO_BED_FREE.value}))
-        events.extend(cls._lodging(eid, group, before, entity, current))
+        events.extend(cls._lodging(eid, species, before, entity, current))
         if not alive:
-            cls._bump(f"deaths|{group}")
+            cls._bump(f"deaths|{species}")
             if was:
-                cls._bump(f"deaths_asleep|{group}")
+                cls._bump(f"deaths_asleep|{species}")
         if now:
             action = str(entity.task.payload.get("action"))
-            key = f"{group}|{action}|{_place(entity)}"
+            key = f"{species}|{action}|{_place(entity)}"
             cls._sleep_ticks[key] = cls._sleep_ticks.get(key, 0) + 1
         if now and not was:
-            cls._open[eid] = (current.tick, current.world_time, group)
+            cls._open[eid] = (current.tick, current.world_time, species)
             events.append(cls._event("sleep_started", current.tick, eid, {"action": entity.task.payload.get("action"), "place": _place(entity), "debt": entity.biological.sleep_debt}))
         if now and _collapsed(entity) and not _collapsed(before):
-            cls._bump(f"collapses|{group}")
+            cls._bump(f"collapses|{species}")
             events.append(cls._event("body_collapsed", current.tick, eid, {"debt": entity.biological.sleep_debt}))
         if was and not now:
-            events.append(cls._ended(eid, group, entity, prior, current))
+            events.append(cls._ended(eid, species, entity, prior, current))
         return events
 
     @classmethod
-    def _ended(cls, eid: int, group: str, entity: Any, prior: AuthoritativeState, current: AuthoritativeState) -> SimulationEvent:
+    def _ended(cls, eid: int, species: str, entity: Any, prior: AuthoritativeState, current: AuthoritativeState) -> SimulationEvent:
         if not entity.combat.alive:
             ended_by = "died"
         elif entity.combat.last_hit_tick == prior.tick:
@@ -119,27 +121,27 @@ class SleepLedger:
             ended_by = "hunger"
         else:
             ended_by = "other"
-        cls._bump(f"wakes|{group}|{ended_by}")
+        cls._bump(f"wakes|{species}|{ended_by}")
         start = cls._open.pop(eid, None)
-        ticks = current.tick - start[0] if start is not None else 0
-        if start is not None:
-            cls._keep_longest(eid, group, ticks, start[1])
+        ticks = current.tick - start[0] if start is not None else None   # None: asleep when first seen, so its length is unknown
+        if ticks is not None and start is not None:
+            cls._keep_longest(eid, species, ticks, start[1])
         return cls._event("sleep_ended", current.tick, eid, {"debt": entity.biological.sleep_debt, "ticks": ticks, "ended_by": ended_by})
 
     @classmethod
-    def _keep_longest(cls, eid: int, group: str, ticks: int, start_time: int) -> None:
+    def _keep_longest(cls, eid: int, species: str, ticks: int, start_time: int) -> None:
         key = (eid, start_time // TICKS_PER_DAY)
         if key not in cls._main or ticks > cls._main[key][0]:
-            cls._main[key] = (ticks, start_time, group)
+            cls._main[key] = (ticks, start_time, species)
 
     @classmethod
-    def _lodging(cls, eid: int, group: str, before: Any, entity: Any, current: AuthoritativeState) -> List[SimulationEvent]:
+    def _lodging(cls, eid: int, species: str, before: Any, entity: Any, current: AuthoritativeState) -> List[SimulationEvent]:
         was, now = before.navigation.lodged_in, entity.navigation.lodged_in
         if was == now:
             return []
         name, building_id = ("lodged", now) if now is not None else ("left_lodging", was)
         building = current.buildings.get(building_id)
-        cls._bump(f"{name}|{group}")
+        cls._bump(f"{name}|{species}")
         payload = {"building_id": building_id, "building_kind": getattr(building, "kind", None)}
         if name == "lodged":  # two literal calls: the emitted-event scan reads the names
             return [cls._event("lodged", current.tick, eid, payload)]
@@ -158,16 +160,16 @@ class SleepLedger:
     def tally_event(cls) -> SimulationEvent:
         """Every counter with sorted keys, so two runs of one seed write the same bytes. A sleep still open at the end counts toward its day's longest."""
         main = dict(cls._main)
-        for eid, (start_tick, start_time, group) in cls._open.items():
+        for eid, (start_tick, start_time, species) in cls._open.items():
             key = (eid, start_time // TICKS_PER_DAY)
             ticks = (cls._last_tick or start_tick) - start_tick
             if key not in main or ticks > main[key][0]:
-                main[key] = (ticks, start_time, group)
+                main[key] = (ticks, start_time, species)
         longest: Dict[str, int] = {}
         hours: Dict[str, int] = {}
-        for ticks, start_time, group in main.values():
-            longest[group] = max(longest.get(group, 0), ticks)
-            key = f"{group}|{(start_time % TICKS_PER_DAY) * _HOURS // TICKS_PER_DAY}"
+        for ticks, start_time, species in main.values():
+            longest[species] = max(longest.get(species, 0), ticks)
+            key = f"{species}|{(start_time % TICKS_PER_DAY) * _HOURS // TICKS_PER_DAY}"
             hours[key] = hours.get(key, 0) + 1
         payload: Dict[str, Any] = {
             "sleep_ticks": dict(sorted(cls._sleep_ticks.items())), "counts": dict(sorted(cls._counts.items())),
