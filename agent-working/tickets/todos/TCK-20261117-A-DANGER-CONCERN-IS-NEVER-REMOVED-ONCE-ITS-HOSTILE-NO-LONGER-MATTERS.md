@@ -64,6 +64,7 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 - Line numbers are from the M1 Phase 1 branches on 2026-11-17; re-check before acting.
 
 ## Implementation Notes
+- 2026-12-12 (testing-planner, from a run on main eb424007a): hero_guild_routing s42 1000t COGNITION now has no data: 2 events, raw -4.0, loop_detected true. The known-red entry covers a score near 2.6891, so this is past its 20% limit: new drift, not accepted (rpg-planner). The same key at 500t fell from 220 events (#747) to 2. Lane B dates it with the other lost-data cells. Entry kept, with this reading noted.
 - Binding M1 rule: species reads via species_of(), label reads via occupation_of(); never read `kind`.
 
 ## Test Summary
