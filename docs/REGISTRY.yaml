@@ -12557,6 +12557,20 @@
   - agent-working/stored_artifacts/TCK-20261117-THE-LABEL-READERS-READ-OCCUPATION-NOT-KIND/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.md
+  ticket_id: TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN
+  title: Two tests in tests/unit/observability fail only late in one long `-n 1` process
+    and pass alone; find the cause before calling it a state leak
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas:
+  - tests/unit/observability/test_death_ledger.py, tests/unit/observability/test_live_anomaly_worker.py
+  - src/observability/ (the death ledger and the live anomaly worker)
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING.md
   ticket_id: TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING
   title: A subject blocked by an obstacle longer than one step has no memory of its
@@ -12774,19 +12788,6 @@
   date: '2026-11-17'
   related_code_areas:
   - tests/unit/worldassembly/test_corpus_diversity.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.md
-  ticket_id: TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN
-  title: Two tests in tests/unit/observability fail only late in one long `-n 1` process
-    and pass alone; find the cause before calling it a state leak
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas:
-  - tests/unit/observability/test_death_ledger.py, tests/unit/observability/test_live_anomaly_worker.py
-  - src/observability/ (the death ledger and the live anomaly worker)
   artifact_files: []
   tags: []
 - type: ticket
