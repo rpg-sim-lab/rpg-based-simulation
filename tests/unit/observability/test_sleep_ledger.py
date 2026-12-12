@@ -17,6 +17,7 @@ from src.core.state import AuthoritativeState, TaskComponent
 from src.core.updates import StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.sleep_debt import COLLAPSE_FLAG, SLEEP_DEBT
+from src.observability.run_ledger import LEDGER_LIVE_EVENT
 from src.observability.sleep_ledger import SLEEP_TALLY_EVENT, SleepLedger
 
 WHO = 1
@@ -128,9 +129,16 @@ def test_the_observer_leaves_the_state_as_it_was_and_reset_forgets_the_run():
     kept = (before.entities[WHO], after.entities[WHO])
     SleepLedger.observe(before, after, SimpleNamespace(entity_updates={}))
     assert (before.entities[WHO], after.entities[WHO]) == kept
-    assert SleepLedger.closing_event({}).event_type == SLEEP_TALLY_EVENT and SleepLedger.closing_event({}).severity == "WARNING"
+    header = {LEDGER_LIVE_EVENT: 1}
+    tally = SleepLedger.closing_event(header)
+    assert tally.event_type == SLEEP_TALLY_EVENT and tally.severity == "WARNING"
+    assert SleepLedger.closing_event({}) is None  # a recorder that never saw the run's header writes no tally
     SleepLedger.reset_run_state()
-    assert SleepLedger.closing_event({}) is None
+    assert SleepLedger.closing_event(header) is None
+    SleepLedger.configure(True)
+    SleepLedger.observe(before, before, SimpleNamespace(entity_updates={}))
+    assert SleepLedger.closing_event(header) is None  # nothing counted, nothing written
+    SleepLedger.reset_run_state()
     SleepLedger.configure(False)
     assert SleepLedger.observe(before, after, SimpleNamespace(entity_updates={})) == []
 

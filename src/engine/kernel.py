@@ -1329,6 +1329,14 @@ class Kernel:
         return WorldIndexService.get_indexes(state, dirty)
 
     @staticmethod
+    def sleep_rules() -> Any:
+        """``(is_asleep, is_rested_enough, hunger_is_pressing, COLLAPSE_FLAG)``, the engine's own sleep tests, for the observability sleep ledger (read-only; same
+        rationale as get_world_indexes, TCK-20260627-P2G-KERNEL-FACADE)."""
+        from src.engine.need_pull import hunger_is_pressing
+        from src.engine.sleep_debt import COLLAPSE_FLAG, is_asleep, is_rested_enough
+        return is_asleep, is_rested_enough, hunger_is_pressing, COLLAPSE_FLAG
+
+    @staticmethod
     def get_building_region(state: Any, building_id: int) -> Any:
         """Return the region containing *building_id*, delegating to SpatialQueryService.
 

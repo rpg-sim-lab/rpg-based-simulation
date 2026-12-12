@@ -3,7 +3,7 @@
 TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING, slice 1. Read-only: nothing here reaches the state. The counts are taken from the state, not from the events, so an
 observability mode that sheds INFO events cannot lose them; the closing tally is a WARNING event, which no mode samples.
 
-- asleep is ``sleep_debt.is_asleep`` (a sleep, a rest in place or a rest at a bed), reported by action and place;
+- asleep is the engine's ``sleep_debt.is_asleep``, read through the Kernel facade (a sleep, a rest in place or a rest at a bed), reported by action and place;
 - ``ended_by``, first match: died, hit (the typed hit record on the tick just resolved; a hit does not wake a sleeper before the day/night change, so it reads 0 until
   then), rested (debt below the wake line), hunger (hunger pressing, the one thing that wakes a sleeper today), other;
 - a death while asleep is a body that died and was asleep on the prior tick;
@@ -22,17 +22,18 @@ from src.core.calendar import TICKS_PER_DAY
 from src.core.enums import ReasonCode
 from src.core.species import species_of
 from src.core.state import AuthoritativeState
-from src.engine.need_pull import hunger_is_pressing
-from src.engine.sleep_debt import COLLAPSE_FLAG, is_asleep, is_rested_enough
 from src.observability.events import SimulationEvent
+from src.observability.run_ledger import LEDGER_LIVE_EVENT
 
 SLEEP_TALLY_EVENT = "sleep_ledger_tally"
 _SOURCE = "sleep_ledger"
 _HOURS = 24
 
 
-def _collapsed(entity: Any) -> bool:
-    return bool(is_asleep(entity) and entity.task.payload.get(COLLAPSE_FLAG))
+def _rules() -> Any:
+    """The engine's sleep tests through the Kernel facade (imported when first used: the kernel imports the event recorder, which imports this module)."""
+    from src.engine.kernel import Kernel  # noqa: PLC0415  (a top-level import would be a cycle)
+    return Kernel.sleep_rules()
 
 
 def _place(entity: Any) -> str:
@@ -70,17 +71,20 @@ class SleepLedger:
         if not cls._live:
             return []
         cls._last_tick = current.tick
+        rules = _rules()
         updates = getattr(update, "entity_updates", None) or {}
         events: List[SimulationEvent] = []
         for eid, entity in current.entities.items():
             before = prior.entities.get(eid)
             if before is None or not before.combat.alive:
                 continue
-            events.extend(cls._body(eid, entity, updates.get(eid), prior, current))
+            events.extend(cls._body(entity, updates.get(eid), prior, current, rules))
         return events
 
     @classmethod
-    def _body(cls, eid: int, entity: Any, upd: Any, prior: AuthoritativeState, current: AuthoritativeState) -> List[SimulationEvent]:
+    def _body(cls, entity: Any, upd: Any, prior: AuthoritativeState, current: AuthoritativeState, rules: Any) -> List[SimulationEvent]:
+        is_asleep, _, _, collapse_flag = rules
+        eid = entity.id
         before = prior.entities[eid]
         species = species_of(entity)
         events: List[SimulationEvent] = []
@@ -102,15 +106,17 @@ class SleepLedger:
         if now and not was:
             cls._open[eid] = (current.tick, current.world_time, species)
             events.append(cls._event("sleep_started", current.tick, eid, {"action": entity.task.payload.get("action"), "place": _place(entity), "debt": entity.biological.sleep_debt}))
-        if now and _collapsed(entity) and not _collapsed(before):
+        if now and entity.task.payload.get(collapse_flag) and not (was and before.task.payload.get(collapse_flag)):
             cls._bump(f"collapses|{species}")
             events.append(cls._event("body_collapsed", current.tick, eid, {"debt": entity.biological.sleep_debt}))
         if was and not now:
-            events.append(cls._ended(eid, species, entity, prior, current))
+            events.append(cls._ended(species, entity, prior, current, rules))
         return events
 
     @classmethod
-    def _ended(cls, eid: int, species: str, entity: Any, prior: AuthoritativeState, current: AuthoritativeState) -> SimulationEvent:
+    def _ended(cls, species: str, entity: Any, prior: AuthoritativeState, current: AuthoritativeState, rules: Any) -> SimulationEvent:
+        _, is_rested_enough, hunger_is_pressing, _ = rules
+        eid = entity.id
         if not entity.combat.alive:
             ended_by = "died"
         elif entity.combat.last_hit_tick == prior.tick:
@@ -153,8 +159,9 @@ class SleepLedger:
 
     @classmethod
     def closing_event(cls, event_counts: Dict[str, int]) -> Optional[SimulationEvent]:
-        """The tally, for a run in which the ledger observed a tick."""
-        return cls.tally_event() if cls._last_tick is not None else None
+        """The tally, for a recorder that recorded this run's live header and a run in which something was counted: an absent tally under a live header means nothing slept, lodged or died."""
+        counted = cls._last_tick is not None and bool(cls._counts or cls._sleep_ticks)
+        return cls.tally_event() if counted and event_counts.get(LEDGER_LIVE_EVENT, 0) > 0 else None
 
     @classmethod
     def tally_event(cls) -> SimulationEvent:
