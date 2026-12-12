@@ -20,6 +20,7 @@ import logging
 from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
+from src.engine.sleep_debt import is_rested_enough
 
 logger = logging.getLogger(__name__)
 
@@ -1180,7 +1181,7 @@ class StrategicIntelligenceSystem:
                         leads_add_or_update=memory_upd.leads_add_or_update,
                         leads_remove=memory_upd.leads_remove
                     )
-                if project.kind == "fatigue" and entity.biological.sleep_debt < 20.0:
+                if project.kind == "fatigue" and is_rested_enough(entity.biological.sleep_debt):
                     return StrategicUpdate(
                         projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
                         current_project_id_set="",

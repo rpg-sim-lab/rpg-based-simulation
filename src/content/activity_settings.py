@@ -25,12 +25,22 @@ class ActivitySettings:
     goals: Mapping[str, Tuple[float, float]]  # goal kind value -> (value at the active peak, value in deepest rest)
 
 
-def activity_settings(catalog: Optional[Any] = None) -> ActivitySettings:
-    """The goal table from ``catalog`` (default: the warmed catalog). Every ``GoalKind`` must be listed."""
+def _record(catalog: Optional[Any]) -> Any:
     cat = warmed_catalog() if catalog is None else catalog
     record = getattr(cat, "activity_settings", {}).get(ACTIVITY_SETTINGS_ID)
     if record is None:
         raise ActivitySettingsError(f"{ACTIVITY_SETTINGS_FILE}: no record with id {ACTIVITY_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")
+    return record
+
+
+def sleep_numbers(catalog: Optional[Any] = None) -> Any:
+    """``rested_debt``, ``pull_onset`` and ``pull_full`` of a sleep. Returned as the record holds them: this is read for every body every tick."""
+    return _record(catalog).sleep
+
+
+def activity_settings(catalog: Optional[Any] = None) -> ActivitySettings:
+    """The goal table from ``catalog`` (default: the warmed catalog). Every ``GoalKind`` must be listed."""
+    record = _record(catalog)
     listed = set(record.goals)
     kinds = {kind.value for kind in GoalKind}
     if listed != kinds:

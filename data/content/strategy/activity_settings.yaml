@@ -3,12 +3,15 @@
 # of the catalog fingerprint; read through the warmed catalog by src/content/activity_settings.py. Each goal: the multiplier at a kind's active peak and in its deepest rest, never above 1. A need or
 # a threat does not depend on the hour. The kinds' own two numbers (active_peak_hour, rhythm_strength) are in living/species.yaml.
 #
+# sleep: rested_debt is the debt at which a sleep already chosen ends (owner #1093 7652019492: one sleep a day, not many short ones); pull_onset and pull_full are where sleep's escalation starts
+# and is full, as fractions of the sleep line (hunger and retreat keep their own).
 # twilight_ticks: each side of the two crossings, a quarter day from the peak, over which the change happens.
 - id: "activity_settings"
   display_name: "Activity settings"
   description: "What time of day does to each goal's score"
   schema_version: "activitysettings.v1"
   twilight_ticks: 150
+  sleep: {rested_debt: 5, pull_onset: 0.85, pull_full: 1.0}
   goals:
     fatigue: {active: 0.6, rest: 1.0}
     harvesting: {active: 1.0, rest: 0.2}

@@ -10,10 +10,10 @@ Every stage is derived from ``BiologicalComponent.sleep_debt`` alone: no new sta
 Values (owner decision 33: they follow the fiction, never fitted to an outcome; ruled by the designer, D41 / LB-S19, applying SURV-07):
   - ``weakened_line`` 80: the pre-existing EXHAUSTION line in ``combat.py``; recovery at ``recovery_scale`` 0.5 (decision 36's scale), confirmed.
   - ``collapse_line`` 98: the pre-existing drain line in ``apply.py`` that decision 41 turns into a collapse.
-  - ``wake_line``: no new number, SURV-07's escalation onset (``need_pull.ESCALATION_ONSET`` x ``SLEEP_LINE``, about 59): the debt below which a
-    sleeper wakes and then DECIDES (decision 32): keep sleeping if safe and tired, or get up.
+  - ``wake_line``: the rested debt (data, 5; owner #1093 7652019492): the debt below which a sleep ends and the body DECIDES (decision 32). Before it
+    was SURV-07's onset (about 59), which gave several short sleeps a day.
   - ``rest_factor`` 2: while asleep the debt falls at twice the kind's own accrual rate (people 0.1 a tick against 0.05; animals by their own
-    profile, decision 42), for a collapse and for a voluntary sleep alike. A collapse from 98 then lasts about 390 ticks (about 4 hours).
+    profile, decision 42), for a collapse and for a voluntary sleep alike. A collapse from 98 then lasts about 930 ticks (a little over 9 hours).
     A bed still improves quality; it has no separate rate.
   - ``bed_reach`` 30 tiles: how far a tired subject walks for a bed (about half an hour at 36 s a tick).
 """
@@ -24,7 +24,6 @@ from typing import Any
 
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
-from src.engine.need_pull import ESCALATION_ONSET, SLEEP_LINE
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,10 +31,16 @@ class SleepDebtTable:
     """The stage lines and effects, tuned in this one place."""
     weakened_line: float = 80.0   # debt above which the body weakens: recovery and attack are scaled
     collapse_line: float = 98.0   # debt at which the subject falls asleep where it stands
-    wake_line: float = ESCALATION_ONSET * SLEEP_LINE  # debt below which a sleeper wakes (about 59), then decides
     rest_factor: float = 2.0      # while asleep the debt falls at this multiple of the kind's own accrual rate
     recovery_scale: float = 0.5   # stamina and readiness regeneration while weakened
     bed_reach: float = 30.0       # tiles a tired subject will walk for a bed (ruled: about half an hour's walk at 36 s a tick)
+
+    @property
+    def wake_line(self) -> float:
+        """Debt below which a sleeper is rested and its sleep ends (data: `activity_settings.yaml` sleep.rested_debt)."""
+        from src.content.activity_settings import sleep_numbers
+
+        return sleep_numbers().rested_debt
 
 
 SLEEP_DEBT = SleepDebtTable()
@@ -55,7 +60,7 @@ def must_collapse(sleep_debt: float) -> bool:
 
 
 def is_rested_enough(sleep_debt: float) -> bool:
-    """True once the debt is below the wake line (debt 60)."""
+    """True once the debt is below the wake line (the rested debt)."""
     return sleep_debt < SLEEP_DEBT.wake_line
 
 

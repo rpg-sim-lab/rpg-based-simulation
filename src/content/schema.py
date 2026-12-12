@@ -519,10 +519,25 @@ class GoalRhythm(BaseModel):
     rest: float = Field(..., ge=0.0, le=1.0, description="multiplier in the kind's deepest rest")
 
 
+class SleepNumbers(BaseModel):
+    """When a sleep ends and where its pull escalates."""
+    model_config = ConfigDict(extra="forbid")
+    rested_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt below which a sleeper is rested and its sleep ends")
+    pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
+    pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
+
+    @model_validator(mode="after")
+    def onset_below_full(self) -> "SleepNumbers":
+        if self.pull_onset >= self.pull_full:
+            raise ValueError("pull_onset must be below pull_full")
+        return self
+
+
 class ActivitySettingsDefinition(CatalogBaseDefinition):
     """Schema for the time-of-day goal table: a one-record family, so its values are part of the catalog fingerprint. That every goal kind is listed is checked by `src.content.activity_settings`."""
     twilight_ticks: int = Field(..., ge=1, le=600, strict=True, description="ticks each side of a crossing (a quarter day from the peak) over which a kind's activity changes")
     goals: Dict[str, GoalRhythm] = Field(..., description="goal kind -> its multipliers")
+    sleep: SleepNumbers = Field(..., description="when a sleep ends and where its pull escalates")
 
 
 class PerceptionSettingsDefinition(CatalogBaseDefinition):

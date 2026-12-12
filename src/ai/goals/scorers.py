@@ -11,7 +11,7 @@ from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import GoalKind, ObjectiveKind, has_project_capacity
+from src.core.strategic import GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
@@ -22,14 +22,13 @@ from src.engine.need_pull import (
     step_travel_tiles,
 )
 from src.engine.service_admission import admits, admits_at
-from src.engine.sleep_debt import SLEEP_DEBT
+from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.starvation import STARVING_LINE
 from src.engine.way_in_range import way_in_range
 
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
     """The score of the harvest project the subject already holds (a continuation: still worth it by its OWN record of the node), or None when there is no such project or the node is no longer worth it."""
-    from src.core.strategic import ProjectStatus
     curr_proj_id = entity.strategic.current_project_id
     if curr_proj_id:
         proj = entity.strategic.projects.get(curr_proj_id)
@@ -97,11 +96,18 @@ def _hunger_escalated_unless_threatened(entity: EntityState, state: Authoritativ
     return _escalated_unless_threatened(entity, state, raw, escalated)
 
 
+def _has_sleep_project(entity: EntityState) -> bool:
+    strat = entity.strategic
+    project = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
+    return project is not None and project.kind == GoalKind.FATIGUE and project.status == ProjectStatus.ACTIVE
+
+
 class SleepScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
-        # Early exit: if sleep debt is low, don't bother searching
-        if bio.sleep_debt < 20.0:
+        # Early exit: a new sleep starts from 20; one already chosen is proposed until the body is rested
+        chosen = is_asleep(entity) or _has_sleep_project(entity)
+        if bio.sleep_debt < (SLEEP_DEBT.wake_line if chosen else 20.0):
             return GoalScore(kind=GoalKind.FATIGUE, utility=bio.sleep_debt)
 
         utility = bio.sleep_debt

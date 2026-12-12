@@ -24,6 +24,7 @@ from src.engine.biological_needs import need_rates
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import ESCALATION_FULL, SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
+from src.engine.sleep_debt import SLEEP_DEBT, is_rested_enough
 from src.engine.starvation import STARVING_LINE
 from src.engine.tactical_reflex import note_reflex
 from src.engine.tactical_threat import need_yields, present_threat_terms
@@ -35,7 +36,6 @@ if TYPE_CHECKING:
 BED_KINDS = frozenset({"inn", "home"})
 
 # A fatigue project's goal only exists above this sleep debt (SleepScorer's own early exit), and a project completes below it.
-REST_MIN_SLEEP_DEBT = 20.0
 
 
 def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[bool, Optional[Tuple[float, float]]]:
@@ -80,7 +80,7 @@ def rest_in_place_update(
 ) -> Optional[EntityUpdate]:
     """A rest-where-you-stand update for a fatigue project that cannot reach a bed in time, or None to decide as usual."""
     has_project, target = _fatigue_target(state, entity)
-    if not has_project or entity.biological.sleep_debt < REST_MIN_SLEEP_DEBT:
+    if not has_project or is_rested_enough(entity.biological.sleep_debt):  # a sleep already chosen rests to the end
         return None
     if in_danger(entity, hostiles, state.tick):
         return None  # in danger (a perceived hostile makes a present threat); a wound alone, with no hostile in view, is not
@@ -156,7 +156,7 @@ def in_place_survival_update(
 ) -> Optional[EntityUpdate]:
     """A survival action that needs no building: rest in place, else eat carried food; None to decide as usual."""
     if (rest := rest_in_place_update(state, entity, hostiles)) is not None:
-        return note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, REST_MIN_SLEEP_DEBT, ">="),), rest)
+        return note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, SLEEP_DEBT.wake_line, ">="),), rest)
     if (carried := eat_carried_update(entity, hostiles, state.tick)) is not None:
         return note_reflex(state, entity, ReflexId.EAT_CARRIED, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), carried)
     if (corpse := eat_at_corpse_in_place_update(state, entity, hostiles)) is not None:
