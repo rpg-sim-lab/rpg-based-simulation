@@ -114,15 +114,25 @@ def repoint_rest_here_to_bed(entity: EntityState, existing: ProjectState, best_c
     return repoint_to_consume(existing, "fatigue", best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
 
 
+def _target_position_moves(existing: ProjectState, active: Any) -> bool:
+    """True for a step whose ``target_id`` is constant while its position moves: a need project's search, seek-work or rest-here step, or a recover project's rest-here step."""
+    kind = str(getattr(existing.kind, "value", existing.kind))
+    target = getattr(active, "target", None)
+    if kind in NEED_PROJECT_KINDS:
+        return target in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID, REST_HERE_TARGET_ID)
+    return kind == "recover" and target == REST_HERE_TARGET_ID
+
+
 def retarget_search_objective(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
     """The SEARCH, SEEK_WORK and rest-here steps keep one constant ``target_id`` while their target POSITION moves (the next unswept cell, a known settlement place), so a need project on that objective matched the candidate and
     kept the position it was made with: the body reached it and stood there (designer ruling on the forage trace, S2a Q1). When the existing record is the CURRENT need project and its active objective is on
     ``SEARCH_TARGET_ID`` or ``SEEK_WORK_TARGET_ID`` and the candidate names that same target at a different position, return an update that re-points the SAME objective (same project id, same objective id,
-    status unchanged) to the candidate's current ``target_pos``: a typed ``projects_add_or_update`` record, nothing free-form. Otherwise None (behaviour unchanged)."""
-    if existing.id != entity.strategic.current_project_id or str(getattr(existing.kind, "value", existing.kind)) not in NEED_PROJECT_KINDS:
+    status unchanged) to the candidate's current ``target_pos``: a typed ``projects_add_or_update`` record, nothing free-form. A recover project resting where the body stands
+    (``REST_HERE_TARGET_ID``) follows the body the same way. Otherwise None (behaviour unchanged)."""
+    if existing.id != entity.strategic.current_project_id:
         return None
     active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
-    if active is None or getattr(active, "target", None) not in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID, REST_HERE_TARGET_ID) or best_candidate.target_id != active.target:
+    if active is None or not _target_position_moves(existing, active) or best_candidate.target_id != active.target:
         return None
     new_pos = best_candidate.target_pos
     tp = getattr(active, "target_position", None)

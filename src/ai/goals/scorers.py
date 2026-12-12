@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
@@ -103,6 +103,13 @@ def _has_sleep_project(entity: EntityState) -> bool:
     return project is not None and project.kind == GoalKind.FATIGUE and project.status == ProjectStatus.ACTIVE
 
 
+def _bed_is_a_way(entity: EntityState, state: AuthoritativeState, bed: Optional[Any]) -> bool:
+    """A bed is a way to rest only when the inn would deliver it to this subject (the coin trait, the payment law, a free bed) and it is within bed reach and inside the subject's home range.
+    One rule for the sleep and recover goals; with no such bed the body rests where it stands (`REST_HERE_TARGET_ID`), which is always open."""
+    return (bed is not None and admits_at(entity, bed, "REST", state)
+            and _travel_tiles(entity, bed.position) <= SLEEP_DEBT.bed_reach and way_in_range(entity, bed.position))
+
+
 class SleepScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
@@ -115,10 +122,7 @@ class SleepScorer(GoalScorer):
 
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        # A bed is a way only within reach and inside the subject's range; otherwise it rests where it stands (no target), which is always open.
-        if best_bldg and not admits_at(entity, best_bldg, "REST", state):
-            best_bldg = None  # a bed the inn would not deliver to this subject (the payment law, or no bed free: F3) is not a way
-        if best_bldg and (_travel_tiles(entity, best_bldg.position) > SLEEP_DEBT.bed_reach or not way_in_range(entity, best_bldg.position)):
+        if not _bed_is_a_way(entity, state, best_bldg):
             best_bldg = None
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
@@ -301,10 +305,11 @@ class RecoverScorer(GoalScorer):
         
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        if best_bldg:
+        if _bed_is_a_way(entity, state, best_bldg):
             return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
-            
-        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id="town_center", target_pos=state.town_center)
+
+        here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
+        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
 
 
 class ResolveBlockerScorer(GoalScorer):

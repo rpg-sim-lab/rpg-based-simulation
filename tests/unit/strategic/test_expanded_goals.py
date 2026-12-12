@@ -5,7 +5,7 @@ from src.core.state import (
     StrategicComponent, BiologicalComponent, CombatComponent, StaminaComponent,
     BuildingState
 )
-from src.core.strategic import BlockerState, LeadState, GoalKind, ObjectiveKind
+from src.core.strategic import BlockerState, GoalKind, LeadState, ObjectiveKind, REST_HERE_TARGET_ID
 from src.core.enums import Faction
 from tests.helpers.clock import DAY_WORLD_TIME
 from src.core.builder import V2EntityBuilder
@@ -148,6 +148,7 @@ def test_recover_scorer(base_state):
                    .build())
     # Mock low stamina
     entity_weak = replace(entity_weak, stamina=StaminaComponent(current=10.0, max_stamina=100.0))
+    entity_weak = replace(entity_weak, inventory=replace(entity_weak.inventory, gold=10))  # the inn delivers to it only if it can pay a bed
 
     inn = BuildingState(id=10, kind="inn", position=(5.0, 5.0))
     state_with_inn = replace(base_state, buildings={10: inn})
@@ -156,6 +157,9 @@ def test_recover_scorer(base_state):
     assert score.utility > 0.0
     assert score.target_id == "10"
     assert score.target_pos == (5.0, 5.0)
+
+    broke = replace(entity_weak, inventory=replace(entity_weak.inventory, gold=0))
+    assert scorer.score(broke, state_with_inn).target_id == REST_HERE_TARGET_ID
 
 
 def test_resolve_blocker_scorer(base_state):
@@ -182,7 +186,7 @@ def test_resolve_blocker_scorer(base_state):
 
 
 # ── target_position fallback, end-to-end (TCK-20260807-TOWN-RETURN-TARGET-RESOLUTION-BUG) ──
-# TownScorer/RecoverScorer(no-inn)/ResolveBlockerScorer(non-coordinate blocker id) all set
+# TownScorer/ResolveBlockerScorer(non-coordinate blocker id) both set
 # target_id to a value TacticalDecisionSystem._resolve_target_position can't parse into a
 # position (a bare string like "town_center", or a blocker id like "b1"). Prior to the fix, a
 # project built from any of these scorers' GoalScores would win the goal competition but the
