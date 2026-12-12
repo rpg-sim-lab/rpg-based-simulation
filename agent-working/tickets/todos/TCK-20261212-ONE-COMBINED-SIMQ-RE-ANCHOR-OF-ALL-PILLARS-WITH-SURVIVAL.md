@@ -38,7 +38,7 @@ Agreed by rpg-planner (content owner) and testing-planner (method owner) on 2026
 The 43 flips (counted by testing-planner from that list): 39 ok to no-data (ECONOMY 18, all on 200t keys; COGNITION 9; FACTION 9; AGENCY 2; SOCIAL 1) and 4 no-data to ok (COGNITION 2, FACTION 1, AGENCY 1).
 
 ## Scope
-1. **Order** (final, rpg-planner, 2026-12-12). The eating PR, then #1107, then one measurement on that main. It adds SURVIVAL at overall weight 1.0.
+1. **Order** (final, rpg-planner, 2026-12-12). Lane B's calibration PR (TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL), then the eating PR, then #1107, then one measurement on that main. The calibration PR comes first because `tools/calibrate_simq.py` builds a hand-written list of ten scorers, so no calibration run scores SURVIVAL today (rpg-planner). It adds SURVIVAL at overall weight 1.0.
 2. **Not waited for:** the weights step of TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS (its formula moves no score at the switch: 0 of 459 graded cells in lane B's replay, as reported by rpg-planner), and the M1 day/night score factor, which waits for owner answers and will need its own re-anchor. rpg-planner warns by 2026-12-28 if this slips.
 3. **Measurement** (lane B, rpg-planner's host slot): for every key, the audit_mode pair at offset 0 and the 8 runtime-seed offsets k=1..8, all on one sha.
 4. **Method, one rule for all 11 pillars:**
@@ -107,7 +107,11 @@ Revert the fixture commit; no simulation code changes.
 
 ## Implementation Notes
 - 2026-12-12, dated drift table (testing-planner, read from CI logs, nothing run): `/mnt/data2/rpg-measure/simq-survival-anchor/ci-drift-dates-1212/` (README.md, drift_dates.tsv, drift_value_history.tsv, scripts, raw logs). The source is the job "SimQ grade-anchor drift (informational)", which runs SimQ under audit_mode on pushes to main; 173 logs from cb4f95015 (#747) to eb424007a. Of the 264 drifting cells, 204 are dated to one commit each, 52 are on 1000t and 2000t keys the job does not run, and 8 were already out at #747. Control: the newest log equals lane B's 55f37f799 rows on all 630 cells of the ten existing pillars. A date names the commit after which a value moved, not its cause.
-- 2026-12-12, rpg-planner's rulings: hero_guild_routing s42 1000t COGNITION is accepted (cause #1072, then #1087). The same cause applies to another COGNITION flip only where the lost events are shown to be decision_divergence_detected. ECONOMY at 200t: #1087 is accepted as the date for the four keys asked about; whether the fall is intended waits for lane B's read of the removed event types.
+- 2026-12-12, rpg-planner's group rulings (the owner of the values), applied per cell in `drift_rulings.tsv` beside the drift table:
+  1. Dated cells whose pillar still has data: ACCEPTED, cause = the commit (171 cells). An owner item that already covers a row stays cited too: PROGRESSION C to A, the caravan road, the levelling pace.
+  2. Lost-data cells: ACCEPTED where #1072, the scorer correction, took the events (hero_guild_routing s42 and s123 500t, simq_routing s123 500t, urban_political s456 500t, and hero_guild_routing s42 1000t, all COGNITION) and where the old count was 3 to 5 (16 cells together).
+  3. NOT RULED until lane B shows which events went: ECONOMY lost at #1087 (16 cells), quest_dense_frontier s42 200t SOCIAL at #996, frontier_living_world s42 200t COGNITION at #1024 (18 cells together).
+  4. NOT DATED: 51 more cells on 1000t and 2000t keys, and 8 already out at #747. A long key takes its shorter sibling's cause only when the same world, seed and pillar moved the same way. The rest keep the old anchor, owner rpg-planner, until it rules after the run.
 
 ## Test Summary
 
