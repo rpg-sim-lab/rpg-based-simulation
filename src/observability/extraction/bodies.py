@@ -2,7 +2,7 @@
 
 The per-entity extractor visits only the ids in ``update.entity_updates``, and a body whose hunger rose by passive accrual (apply.py) has none; a body that dies in place
 (``alive=False`` plus a ``death_record``, no removal) is also reached only if it has an update. This pass reads every body's prior and current state, the way the run ledger
-does (``RunLedger._count_deaths``), so each death and each line crossing is seen once. ``body_died`` is an UNSCORED event (the SURVIVAL pillar scores it by cause later);
+does (``RunLedger._count_deaths``), so each death and each line crossing is seen once. ``body_died`` is scored by the SURVIVAL pillar for need and hazard causes only;
 ``demographic_mortality`` stays the scored event of an ``entities_remove`` removal. Reads only.
 """
 from __future__ import annotations

@@ -279,9 +279,10 @@ def test_grading_module_does_not_subclass_pillar_scorer_or_import_simq_event_pip
 
 
 def test_grading_module_does_not_register_new_pillar_id():
+    # SURVIVAL is a SimQ table pillar (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS), not grading.py's.
     expected_members = {
         "COGNITION", "AGENCY", "COMBAT", "FACTION", "ECONOMY",
-        "PROGRESSION", "SOCIAL", "INFORMATION", "WORLD", "NARRATIVE",
+        "PROGRESSION", "SOCIAL", "INFORMATION", "WORLD", "NARRATIVE", "SURVIVAL",
     }
 
     assert {member.value for member in PillarId} == expected_members
