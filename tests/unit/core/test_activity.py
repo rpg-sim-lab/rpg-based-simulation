@@ -60,6 +60,20 @@ def test_at_the_active_peak_a_sleep_still_outranks_the_highest_blocker_goal_befo
     assert debt < COLLAPSE_LINE and debt * factor + pull > BLOCKER_CEILING
 
 
+def test_at_two_in_the_morning_a_human_is_at_rest_and_a_wolf_is_active_and_at_two_in_the_afternoon_the_reverse(settings):
+    repo = CatalogRepository("data/content")
+    repo.load_all()
+
+    def factor(kind, goal, hour):
+        species = repo.species[kind]
+        return time_factor(hour * TICKS_PER_HOUR, species.active_peak_hour * TICKS_PER_HOUR, species.rhythm_strength, *settings.goals[goal.value], settings.twilight_ticks)
+
+    assert (factor("human", GoalKind.FATIGUE, 2), factor("wolf", GoalKind.FATIGUE, 2)) == pytest.approx((1.0, 0.6))
+    assert (factor("human", GoalKind.HARVESTING, 2), factor("wolf", GoalKind.HARVESTING, 2)) == pytest.approx((0.2, 1.0))
+    assert (factor("human", GoalKind.FATIGUE, 14), factor("wolf", GoalKind.FATIGUE, 14)) == pytest.approx((0.6, 1.0))
+    assert factor("slime", GoalKind.HARVESTING, 2) == 1.0
+
+
 def test_a_table_missing_a_goal_kind_is_refused(settings):
     record = type("Record", (), {"twilight_ticks": TWILIGHT, "goals": {}})()
     catalog = type("Catalog", (), {"activity_settings": {"activity_settings": record}})()

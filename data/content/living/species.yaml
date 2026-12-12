@@ -10,7 +10,7 @@
   newborn_archetype: "village_worker"
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "cautious_commoner"
@@ -40,7 +40,7 @@
   newborn_archetype: "hungry_wolf"
   sense_profile: "predator_smell_senses"
   active_peak_hour: 3
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
@@ -70,7 +70,7 @@
   newborn_archetype: "goblin_raider"
   sense_profile: "goblin_alert_senses"
   active_peak_hour: 3
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
@@ -101,7 +101,7 @@
   newborn_archetype: "cave_spider"
   sense_profile: "spider_vibration_senses"
   active_peak_hour: 3
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
@@ -131,7 +131,7 @@
   newborn_archetype: "orc_brute"
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
@@ -162,7 +162,7 @@
   newborn_archetype: "forest_ranger"
   sense_profile: "arcane_senses"
   active_peak_hour: 15
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "arcane_scholar"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -191,7 +191,7 @@
   newborn_archetype: "dwarven_hunter"
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -217,7 +217,7 @@
   risen_profile: "undead_rising"
   sense_profile: "undead_dread_senses"
   active_peak_hour: 3
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "undead_fixated"
   intelligence_tier: "low"
   drive_profile: "undead_purpose_bound"
@@ -245,7 +245,7 @@
   newborn_archetype: "swamp_troll"
   sense_profile: "troll_senses"
   active_peak_hour: 3
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
@@ -271,7 +271,7 @@
   newborn_archetype: "lizardfolk_scout"
   sense_profile: "normal_humanoid_senses"
   active_peak_hour: 15
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -297,7 +297,7 @@
   need_profile: "elemental_stability"
   sense_profile: "arcane_senses"
   active_peak_hour: 15
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "arcane_scholar"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -372,7 +372,7 @@
   newborn_archetype: "wild_small_plant_eater"
   sense_profile: "keen_hearing_senses"
   active_peak_hour: 15
-  rhythm_strength: 0.0
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "cautious_forager"
