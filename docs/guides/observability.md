@@ -50,6 +50,8 @@ Key source files:
 | `DEGRADED` | 90–100% | INFO/DEBUG dropped; WARNING+ recorded |
 | `SURVIVAL` | ≥ 100% | Counter-only — no queue push, no I/O |
 
+`meal_eaten` and `body_died` (`NEVER_SAMPLED_TYPES`, read by the SimQ SURVIVAL pillar) are never sampled or dropped in `PRESSURE` or `DEGRADED`; `SURVIVAL` mode drops them like every other event. A single-episode calibration run that lost any event to a mode fails its integrity check; campaign-mode calibration (`_run_campaign_engine`) has no such check and writes no run-health record.
+
 Mode transitions are logged at INFO level. Check current pressure at runtime:
 
 ```bash

@@ -273,3 +273,37 @@ class TestResetMode:
         assert rec._press_event_counter == 0
         assert rec._survival_event_counts == {}
         assert rec._events_dropped_by_mode == 0
+
+
+class TestNeverSampledTypes:
+    """meal_eaten and body_died are INFO but SURVIVAL scores them: PRESSURE and DEGRADED keep every one; SURVIVAL mode drops them like anything else."""
+
+    def _record(self, fill, mode_name, event_type, count=10):
+        from src.observability.event_recorder import ObservabilityMode
+        rec = _make_recorder()
+        _set_queue_fill(rec, fill)
+        rec._obs_mode = ObservabilityMode(mode_name)
+        for _ in range(count):
+            rec.record(_make_event("INFO", event_type=event_type))
+        return rec
+
+    @pytest.mark.parametrize("event_type", ["meal_eaten", "body_died"])
+    def test_pressure_keeps_every_one_and_does_not_advance_the_sample_counter(self, event_type):
+        rec = self._record(0.75, "PRESSURE", event_type)
+        assert len(rec.events) == 10 and rec._events_dropped_by_mode == 0 and rec._press_event_counter == 0
+
+    @pytest.mark.parametrize("event_type", ["meal_eaten", "body_died"])
+    def test_degraded_keeps_every_one(self, event_type):
+        rec = self._record(0.92, "DEGRADED", event_type)
+        assert len(rec.events) == 10 and rec._events_dropped_by_mode == 0
+
+    @pytest.mark.parametrize("event_type", ["meal_eaten", "body_died"])
+    def test_survival_mode_still_drops_them(self, event_type):
+        rec = self._record(1.0, "SURVIVAL", event_type)
+        assert len(rec.events) == 0 and rec.observability_status()["events_dropped_by_type"] == {event_type: 10}
+
+    def test_another_info_type_is_still_shed_and_counted_by_type(self):
+        rec = self._record(0.92, "DEGRADED", "movement", count=3)
+        assert len(rec.events) == 0 and rec.observability_status()["events_dropped_by_type"] == {"movement": 3}
+        rec.reset_mode()
+        assert rec.observability_status()["events_dropped_by_type"] == {}

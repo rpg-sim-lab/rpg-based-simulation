@@ -24,8 +24,9 @@ from src.engine.biological_needs import need_rates
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import ESCALATION_FULL, SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
+from src.engine.starvation import STARVING_LINE
 from src.engine.tactical_reflex import note_reflex
-from src.engine.tactical_threat import present_threat_terms
+from src.engine.tactical_threat import need_yields, present_threat_terms
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -60,9 +61,18 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
 
 def in_danger(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> bool:
     """The "in danger" test of the survival steps that happen in the open: a perceived hostile makes a present threat (`present_threat_terms`, AGENCY-07: wounded, adjacent,
-    targeted, closing, outmatched). Resting or eating in place keeps these full terms, pressing or not (memo row 88, shape S1); the fatigue arrival under a pressing need reads the
-    same predicate."""
+    targeted, closing, outmatched). Resting in place keeps these full terms, pressing or not (memo row 88, shape S1), and so does eating in place below the starving line
+    (`meal_is_held_back`); the fatigue arrival under a pressing need reads the same predicate."""
     return bool(hostiles) and bool(present_threat_terms(entity, list(hostiles), tick))  # tick: a hit the subject felt within the window makes its hitter a threat even when it stands still
+
+
+def meal_is_held_back(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> bool:
+    """True when a hostile holds the subject off food it can eat where it stands (carried, or a carcass beside it). At or past `STARVING_LINE` only a hostile
+    ACTING on the subject does (`need_yields`): health is already going, so one merely in view costs the subject more by waiting than by eating. Below the line,
+    or with no ``tick`` to judge an act by, the full `in_danger` terms hold."""
+    if tick is not None and entity.biological.hunger >= STARVING_LINE:
+        return need_yields(entity, hostiles, tick)
+    return in_danger(entity, hostiles, tick)
 
 
 def rest_in_place_update(
@@ -94,13 +104,13 @@ EAT_CARRIED_MIN_HUNGER = 40.0
 
 
 def eat_carried_update(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> Optional[EntityUpdate]:
-    """An eat-what-you-carry update for a hungry subject holding food, or None. No building is needed; a present threat outranks it."""
+    """An eat-what-you-carry update for a hungry subject holding food, or None. No building is needed; `meal_is_held_back` says when a hostile outranks it."""
     if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER:
         return None
     if not any(food_hunger_recovery(stack.item_id) > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id)
                for stack in entity.inventory.items):
         return None
-    if in_danger(entity, hostiles, tick):
+    if meal_is_held_back(entity, hostiles, tick):
         return None
     return EntityUpdate(
         entity_id=entity.id,
@@ -114,10 +124,10 @@ def eat_at_corpse_in_place_update(
 ) -> Optional[EntityUpdate]:
     """Decision 44: a hungry subject at, or just beside, a carcass whose food its diet allows eats it where it lies (within a stride of it), at
     the same hunger a carried meal would be eaten (one gate for the hunt and the meal). This is what makes a kill
-    lead to the meal: the killer is beside its own fresh kill. A kind never eats a carcass of its own species; a present threat outranks it."""
+    lead to the meal: the killer is beside its own fresh kill. A kind never eats a carcass of its own species; `meal_is_held_back` says when a hostile outranks it."""
     if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER or not state.corpses:
         return None
-    if in_danger(entity, hostiles, state.tick):
+    if meal_is_held_back(entity, hostiles, state.tick):
         return None
     own = species_of(entity)
     px, py = entity.navigation.position
