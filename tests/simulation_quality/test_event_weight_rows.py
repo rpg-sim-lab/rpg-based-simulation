@@ -92,6 +92,16 @@ def test_every_row_names_a_known_pillar_and_listened_events():
         assert set(row.events) <= listened[row.pillar], (row.pillar, row.rule, set(row.events) - listened[row.pillar])
 
 
+SURVIVAL_BASELINE = {("SURVIVAL", rule) for rule in ("meal_taken", "hunger_weakened", "hunger_starving", "stuck_starving", "need_death")}
+
+
+def test_the_baseline_rows_are_the_legacy_rows_and_the_survival_rows_and_no_others():
+    """A new row declares a rate; it cannot slip into the reference volumes as ``baseline: true``."""
+    old = ScoringWeights.load(str(LEGACY), str(CFG / "grade_thresholds.yaml"), str(CFG / "detection_params.yaml"), "default")
+    legacy = {(pillar, rule) for pillar, rules in old.pillar_rules.items() for rule in rules}
+    assert {(row.pillar, row.rule) for row in _weights().rows if row.baseline} == (legacy - DELETED_UNREAD) | SURVIVAL_BASELINE
+
+
 def test_every_emitted_event_type_has_a_row_or_a_reason():
     weights = _weights()
     rowed = {e for r in weights.rows for e in r.events}
