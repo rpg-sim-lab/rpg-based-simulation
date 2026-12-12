@@ -1,0 +1,104 @@
+"""The SURVIVAL pillar and the row condition ``when`` (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS)."""
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from src.simulation_quality.pillars import PillarId
+from src.simulation_quality.quality_hub import QualityHub
+from src.simulation_quality.scorers import build_all_scorers
+from src.simulation_quality.weights import ScoringWeights
+
+CFG = Path(__file__).resolve().parents[2] / "config" / "simulation_quality"
+
+
+def _weights(directory: Path = CFG) -> ScoringWeights:
+    return ScoringWeights.load(str(directory / "scoring_weights.yaml"), str(directory / "grade_thresholds.yaml"), str(directory / "detection_params.yaml"), "default")
+
+
+def _event(event_type: str, n: int, **payload):
+    return SimpleNamespace(event_type=event_type, tick=n, event_id=f"{event_type}-{n}", entity_id=1, payload=payload)
+
+
+def _scorer():
+    return next(s for s in build_all_scorers(_weights()) if s.PILLAR_ID == PillarId.SURVIVAL)
+
+
+@pytest.mark.parametrize("event_type, delta", [("meal_eaten", 1.0), ("hunger_weakened_entered", -2.0), ("hunger_starving_entered", -2.0), ("starving_ticks_milestone", -8.0)])
+def test_each_need_event_scores_its_row(event_type, delta):
+    assert _scorer().score(_event(event_type, 1), None).delta == delta
+
+
+@pytest.mark.parametrize("cause", ["STARVATION", "SLEEP_DEPRIVATION", "HAZARD"])
+def test_a_death_from_need_or_hazard_scores(cause):
+    assert _scorer().score(_event("body_died", 1, cause=cause), None).delta == -8.0
+
+
+@pytest.mark.parametrize("payload", [{"cause": "COMBAT"}, {"cause": "DEFEAT"}, {"cause": "OLD_AGE"}, {"cause": "UNKNOWN"}, {"cause": "unknown"}, {}])
+def test_any_other_death_counts_toward_neither_the_score_nor_the_no_data_floor(payload):
+    weights = _weights()
+    hub = QualityHub(build_all_scorers(weights), weights, persistence=SimpleNamespace(write=lambda record: None))
+    for n in range(5):
+        hub.on_envelope(SimpleNamespace(event_type="body_died", tick=n + 1, event_id=f"d{n}", entity_id=n, payload=payload))
+    survival = hub.get_quality_report().pillars["SURVIVAL"]
+    assert survival.event_count == 0 and survival.raw_score == 0 and survival.status == "no-data"
+
+
+@pytest.mark.parametrize("scored_pillars", [4, 5])
+def test_survival_events_change_nothing_in_the_overall_result(scored_pillars):
+    """4 of 10 weighted pillars with data: no overall; 5: an overall. A SURVIVAL full of events must move neither case."""
+    weights = _weights()
+
+    def overall(with_survival: bool):
+        hub = QualityHub(build_all_scorers(weights), weights, persistence=SimpleNamespace(write=lambda record: None))
+        hub._tick = 100
+        for pillar in list(PillarId)[:scored_pillars]:
+            for n in range(3):
+                hub._accumulators[pillar].add(SimpleNamespace(event_id=f"{pillar}-{n}", tick=10, delta=1.0, tags=()))
+        if with_survival:
+            for n in range(5):
+                hub.on_envelope(SimpleNamespace(event_type="starving_ticks_milestone", tick=50 + n, event_id=f"s{n}", entity_id=n, payload={}))
+        report = hub.get_quality_report()
+        assert report.pillars["SURVIVAL"].event_count == (5 if with_survival else 0)
+        return report.overall_score, report.overall_grade, report.overall_status
+
+    assert overall(False) == overall(True)
+    assert (overall(True)[2] == "ok") is (scored_pillars == 5)
+
+
+def test_the_table_gives_survival_no_overall_weight_and_every_other_pillar_one():
+    weights = _weights()
+    assert {p.value: weights.pillar_weight(p.value) for p in PillarId} == {p.value: (0.0 if p == PillarId.SURVIVAL else 1.0) for p in PillarId}
+
+
+def _config_with_rows(tmp_path: Path, rows: str) -> Path:
+    target = tmp_path / "simulation_quality"
+    shutil.copytree(CFG, target)
+    (target / "scoring_weights.yaml").write_text("rows:\n" + rows, encoding="utf-8")
+    return target
+
+
+@pytest.mark.parametrize("condition, message", [
+    ("{payload: cause, in: [STARVATON]}", "unknown cause value"),
+    ("{payload: casue, in: [STARVATION]}", "unknown payload field"),
+    ("{payload: cause, in: []}", "at least 1"),
+    ("{payload: cause, in: [STARVATION], extra: 1}", "Extra inputs"),
+])
+def test_a_bad_condition_is_refused_at_load(tmp_path, condition, message):
+    rows = f"  - {{pillar: SURVIVAL, rule: r, weight: -1.0, events: [body_died], when: {condition}}}\n"
+    with pytest.raises(ValueError, match=message):
+        _weights(_config_with_rows(tmp_path, rows))
+
+
+def test_a_condition_on_a_hand_scored_pillar_is_refused_at_build(tmp_path):
+    real = (CFG / "scoring_weights.yaml").read_text(encoding="utf-8")
+    changed = real.replace("rule: belief_active, weight: 2.0, events: [belief_updated]}", "rule: belief_active, weight: 2.0, events: [belief_updated], when: {payload: cause, in: [HAZARD]}}")
+    assert changed != real
+    target = tmp_path / "simulation_quality"
+    shutil.copytree(CFG, target)
+    (target / "scoring_weights.yaml").write_text(changed, encoding="utf-8")
+    with pytest.raises(ValueError, match="read only by the table scorer"):
+        build_all_scorers(_weights(target))

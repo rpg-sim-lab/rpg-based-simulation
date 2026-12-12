@@ -1,6 +1,6 @@
 """Goal-variety and cognition metrics of one saved replay (TCK-20261207-GOAL-VARIETY-AND-COGNITION-METRICS-PER-RUN-WITH-A-GATE-WORLD-BASELINE).
 
-    python -m tools.rpg_measure.cognition_metrics --replay <dir> --out <dir> [--state <canonical.json.gz>] [--label <name>]
+    python -m tools.rpg_measure.cognition_metrics --replay <dir> --out <dir> [--state <canonical.json.gz>] [--reflex-trace <reflex_trace.jsonl>] [--label <name>]
 
 Read-only; standard library only (nothing from ``src``). Writes ``cognition_metrics.json`` and ``cognition_metrics.md``.
 Output has no timestamps and no absolute paths: the same input gives the same bytes.
@@ -39,6 +39,8 @@ UNKNOWN_KIND = "(unknown kind)"
 TARGET_CLEARED = "(target cleared)"
 NO_PURPOSE = "(none recorded)"
 UNCLASSIFIED = "unclassified"
+REFLEX_NOT_MEASURED = "not measured (no --reflex-trace; OBS_REFLEX_TRACE is off by default)"
+REFLEX_NO_SHARE = "no share: neither the reflex trace nor the replay counts every action taken, so there is no honest denominator"
 PARTY_CLASS = "social"  # rpg-designer: a follower holds its leader's objective kind as its project kind (party sync)
 CLASSES_FILE = Path(__file__).with_name("goal_classes.json")
 MIN_GROUP = 3  # bodies a kind needs before its spread is reported
@@ -278,7 +280,20 @@ def _by_kind(kinds: Dict[int, str], per_body: Dict[int, Counter]) -> Dict[str, A
     return {k: _kind_row(groups[k], per_body) for k in sorted(groups)}
 
 
-def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+def reflex_counts(trace: Path) -> Dict[str, Any]:
+    """Firings by reflex id from one ``reflex_trace.jsonl``; ``records_dropped`` comes from the summary file beside it ("unknown" without one)."""
+    counts: Counter = Counter()
+    try:
+        with trace.open(encoding="utf-8") as fh:
+            counts.update(str(json.loads(line)["reflex"]) for line in fh if line.strip())
+        summary = trace.with_name("reflex_trace_summary.json")
+        dropped = json.loads(summary.read_text(encoding="utf-8"))["records_dropped"] if summary.exists() else "unknown"
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ReplayError(f"unreadable reflex trace {trace.name}: {exc!r}") from exc
+    return {"records": sum(counts.values()), "by_reflex": dict(_ranked(counts)), "records_dropped": dropped, "share": REFLEX_NO_SHARE}
+
+
+def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes: Optional[Dict[str, str]] = None, reflex_trace: Optional[Path] = None) -> Dict[str, Any]:
     """Every metric of one replay, as the mapping ``cognition_metrics.json`` holds."""
     classes = classes if classes is not None else load_classes()
     party = load_party_follow()
@@ -305,6 +320,7 @@ def compute(replay: Path | str, state: Optional[Dict[str, Any]] = None, classes:
         "directives": {k: {"unique_ids": len(v), "records": records[k]} for k, v in sorted(directives.items(), key=lambda kv: (-len(kv[1]), kv[0]))},
         "by_kind": _by_kind(kinds, per_body) if kinds else "not available (no --state)",
         "state": state_metrics(state) if state else "not available (no --state)",
+        "reflexes": reflex_counts(reflex_trace) if reflex_trace else REFLEX_NOT_MEASURED,
         "classes_used": classes,
     }
 
@@ -356,13 +372,22 @@ def _variety_and_directives(m: Dict[str, Any]) -> List[str]:
     return lines + ([f"- {k}: {v['unique_ids']} [{v['records']}]" for k, v in m["directives"].items()] or ["- none"])
 
 
+def _reflexes(m: Dict[str, Any]) -> List[str]:
+    r = m["reflexes"]
+    head = ["", "## Reflex firings (actions set outside goal scoring)", ""]
+    if isinstance(r, str):
+        return head + [r]
+    head += [f"{r['records']} records, {r['records_dropped']} dropped; {r['share']}.", "", "| reflex | firings |", "|---|---|"]
+    return head + [f"| {k} | {v} |" for k, v in r["by_reflex"].items()]
+
+
 def render_md(m: Dict[str, Any], label: str) -> str:
     """The same metrics as markdown tables, ``cognition_metrics.md``."""
     r = m["replay"]
     lines = [f"# Cognition metrics: {label}", "", f"{r['bodies_updated']} bodies updated, ticks {r['first_tick']}-{r['last_tick']}, {r['deaths']} deaths, {r['body_ticks']} body-ticks.", "",
              "## Goal time share (the project a body holds)", "", "| goal | share |", "|---|---|"]
     lines += [f"| {k} | {_pct(v)} |" for k, v in m["goal_time_share"].items()]
-    lines += _class_table(m) + _class_notes(m) + _use_and_movement(m) + _variety_and_directives(m)
+    lines += _class_table(m) + _class_notes(m) + _use_and_movement(m) + _variety_and_directives(m) + _reflexes(m)
     for title, key in (("Per kind", "by_kind"), ("End state", "state")):
         lines += ["", f"## {title}", ""]
         lines += [m[key]] if isinstance(m[key], str) else ["```json", json.dumps(m[key], indent=1, sort_keys=True), "```"]
@@ -375,10 +400,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--replay", required=True, type=Path, help="directory of chunk_NNNN.json files")
     ap.add_argument("--out", required=True, type=Path, help="directory for the two report files (created)")
     ap.add_argument("--state", type=Path, help="the run's canonical state (<name>.canonical.json.gz)")
+    ap.add_argument("--reflex-trace", type=Path, help="the run's reflex_trace.jsonl (written with OBS_REFLEX_TRACE on)")
     ap.add_argument("--label", help="name shown in the report title (default: the replay directory name)")
     a = ap.parse_args(argv)
     try:
-        metrics = compute(a.replay, load_state(a.state) if a.state else None)
+        metrics = compute(a.replay, load_state(a.state) if a.state else None, reflex_trace=a.reflex_trace)
     except ReplayError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

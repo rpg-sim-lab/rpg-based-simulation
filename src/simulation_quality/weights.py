@@ -1,10 +1,12 @@
 from __future__ import annotations
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Optional, Union
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from src.core.death_cause import DeathCause
 from src.simulation_quality.pillars import DEFAULT_MIN_EVENTS, PillarEntry, PillarId, load_pillar_table
 
 
@@ -20,6 +22,32 @@ class DetectionParams(BaseModel):
 ROW_FILE_KEYS = frozenset({"rows", "unscored_events", "context_events", "no_emitter_events"})
 
 
+# The payload fields a row may filter on, each with the values it may name. A new field is added here with its closed set of values.
+CONDITION_VALUES: dict[str, frozenset[str]] = {"cause": frozenset(c.value for c in DeathCause)}
+
+
+class RowCondition(BaseModel):
+    """``when: {payload: <field>, in: [..]}``: the row scores only an event whose payload field holds one of the listed values."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    payload: str
+    values: tuple[str, ...] = Field(alias="in", min_length=1)
+
+    @model_validator(mode="after")
+    def _known(self) -> "RowCondition":
+        allowed = CONDITION_VALUES.get(self.payload)
+        if allowed is None:
+            raise ValueError(f"'when' names unknown payload field '{self.payload}' (known: {sorted(CONDITION_VALUES)})")
+        unknown = sorted(set(self.values) - allowed)
+        if unknown:
+            raise ValueError(f"'when' lists unknown {self.payload} value(s) {unknown} (known: {sorted(allowed)})")
+        return self
+
+    def matches(self, payload: Mapping[str, Any]) -> bool:
+        return payload.get(self.payload) in self.values
+
+
 class WeightRow(BaseModel):
     """One data row: the weight of one scoring rule of one pillar, and the event types whose handling reads it."""
 
@@ -30,6 +58,14 @@ class WeightRow(BaseModel):
     weight: float
     events: tuple[str, ...] = ()
     unread: bool = False
+    when: Optional[RowCondition] = None  # read by the TableScorer only; refused on a hand-scored pillar at build
+
+    @field_validator("when", mode="after")
+    @classmethod
+    def _needs_events(cls, value: Optional[RowCondition], info: Any) -> Optional[RowCondition]:
+        if value is not None and not info.data.get("events"):
+            raise ValueError("'when' needs a row that lists events")
+        return value
 
 
 class ScoringWeights(BaseModel):
@@ -163,7 +199,11 @@ class ScoringWeights(BaseModel):
             )
 
     def pillar_weight(self, pillar_id: str) -> float:
-        return self._pillar_weights.get(str(pillar_id), 1.0)
+        """The pillar's weight in the overall score: the profile's, else the pillar table's ``overall_weight``, else 1.0."""
+        key = str(pillar_id)
+        if key in self._pillar_weights:
+            return self._pillar_weights[key]
+        return next((entry.overall_weight for entry in self.pillar_table if entry.id == key), 1.0)
 
     def min_events(self, pillar_id: Union[str, PillarId]) -> int:
         """The no-data floor of a pillar: its pillars.yaml entry, or the default when no table was loaded."""

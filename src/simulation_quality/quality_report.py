@@ -1,7 +1,7 @@
 from __future__ import annotations
 import datetime
 from datetime import timezone
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -104,6 +104,12 @@ def _assign_grade(normalized_score: float, grade_thresholds: dict[str, float]) -
     return "F"
 
 
+def _enough_pillars(snapshots: Iterable[PillarSnapshot], weights: ScoringWeights) -> bool:
+    """At least half of the weighted pillars have data. A zero-weight pillar counts on neither side: it can move neither the overall score nor whether there is one."""
+    counted = [p for p in snapshots if weights.pillar_weight(p.pillar_id) != 0]
+    return sum(1 for p in counted if p.status == STATUS_OK) * 2 >= len(counted)
+
+
 class QualityReportBuilder:
     @staticmethod
     def build(
@@ -148,7 +154,7 @@ class QualityReportBuilder:
 
         pillars_scored = sum(1 for p in pillar_snapshots.values() if p.status == STATUS_OK)
         pillars_no_data = len(pillar_snapshots) - pillars_scored
-        overall_has_data = weight_total > 0 and pillars_scored * 2 >= len(pillar_snapshots)
+        overall_has_data = weight_total > 0 and _enough_pillars(pillar_snapshots.values(), weights)
         overall_score = weighted_sum / weight_total if overall_has_data else None
         overall_grade = _assign_grade(overall_score, weights.grade_thresholds) if overall_score is not None else None
 

@@ -234,3 +234,22 @@ def test_a_project_that_is_never_current_shows_as_such(tmp_path):  # SYNTHETIC
     assert m["project_use"]["quest"] == {"created": 1, "ever_current": 0, "never_current_share": 1.0}
     assert m["project_use"]["guild"] == {"created": 1, "ever_current": 1, "never_current_share": 0.0}
     assert "| quest | 1 | 0 | 100.0% |" in cm.render_md(m, "x")
+
+
+def test_reflex_firings_are_counted_by_id_and_are_not_measured_without_a_trace(tmp_path):  # SYNTHETIC
+    trace = tmp_path / "reflex_trace.jsonl"
+    trace.write_text("".join(json.dumps({"reflex": name}) + "\n" for name in ("flee", "eat", "flee")), encoding="utf-8")
+    assert cm.reflex_counts(trace) == {"records": 3, "by_reflex": {"flee": 2, "eat": 1}, "records_dropped": "unknown", "share": cm.REFLEX_NO_SHARE}
+    (tmp_path / "reflex_trace_summary.json").write_text(json.dumps({"records_dropped": 2}), encoding="utf-8")
+    assert cm.reflex_counts(trace)["records_dropped"] == 2
+    measured = cm.compute(FIX, reflex_trace=trace)
+    assert measured["reflexes"]["records"] == 3 and "| flee | 2 |" in cm.render_md(measured, "x")
+    unmeasured = cm.compute(FIX)
+    assert unmeasured["reflexes"] == cm.REFLEX_NOT_MEASURED and cm.REFLEX_NOT_MEASURED in cm.render_md(unmeasured, "x")
+
+
+def test_an_unreadable_reflex_trace_exits_2(tmp_path, capsys):
+    bad = tmp_path / "reflex_trace.jsonl"
+    bad.write_text("not json\n", encoding="utf-8")
+    assert cm.main(["--replay", str(FIX), "--out", str(tmp_path / "out"), "--reflex-trace", str(bad)]) == 2
+    assert "unreadable reflex trace" in capsys.readouterr().err
