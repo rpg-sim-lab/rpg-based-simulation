@@ -5,7 +5,7 @@ import pytest
 
 from src.content.activity_settings import ActivitySettingsError, activity_settings
 from src.content.repository import CatalogRepository
-from src.core.activity import TICKS_PER_HOUR, activity_level, time_factor
+from src.core.activity import TICKS_PER_HOUR, Rhythm, activity_level, time_factor
 from src.core.calendar import TICKS_PER_DAY
 from src.core.strategic import GoalKind
 from src.engine.need_pull import sleep_pull

@@ -198,7 +198,7 @@ def test_town_return_project_now_produces_real_navigation():
               .location(50.0, 50.0)
               .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
               .lifecycle(active=True)
-              .biological(hunger=90.0, sleep_debt=90.0)
+              .biological(hunger=90.0, sleep_debt=10.0)
               .build())
     state = AuthoritativeState(tick=10, seed=1, entities={1: entity}, town_center=(0.0, 0.0))
 
@@ -215,7 +215,7 @@ def test_town_return_project_now_produces_real_navigation():
                             .location(50.0, 50.0)
                             .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
                             .lifecycle(active=True)
-                            .biological(hunger=90.0, sleep_debt=90.0)
+                            .biological(hunger=90.0, sleep_debt=10.0)
                             .strategic(projects={project.id: project}, current_project_id=project.id,
                                        current_objective_id=obj.id)
                             .build())
@@ -260,7 +260,7 @@ def test_town_return_navigates_to_real_compiled_town_center():
               .location(50.0, 50.0)
               .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
               .lifecycle(active=True)
-              .biological(hunger=90.0, sleep_debt=90.0)
+              .biological(hunger=90.0, sleep_debt=10.0)
               .build())
     state = replace(compiled_state, entities={1: entity})
 
@@ -277,7 +277,7 @@ def test_town_return_navigates_to_real_compiled_town_center():
                             .location(50.0, 50.0)
                             .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
                             .lifecycle(active=True)
-                            .biological(hunger=90.0, sleep_debt=90.0)
+                            .biological(hunger=90.0, sleep_debt=10.0)
                             .strategic(projects={project.id: project}, current_project_id=project.id,
                                        current_objective_id=obj.id)
                             .build())
