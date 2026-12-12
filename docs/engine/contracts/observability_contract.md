@@ -13,6 +13,7 @@ This contract ensures the engine is inspectable without observability itself bec
 ## 1. Profile-Aware Observability
 - **Budget Compliance**: Observability logic (sampling, trending, surfacing) must not exceed the profile's `max_observability_budget_percent`.
 - **Waterfall Degradation**: When system pressure hits `DEGRADED`, observability richness must be automatically reduced (e.g., stop tracing, increase sampling interval).
+- **Never-sampled events**: `meal_eaten` and `body_died` are not sampled or dropped when the event recorder is in `PRESSURE` or `DEGRADED` (the SimQ SURVIVAL pillar reads them). With the queue full (`SURVIVAL` mode) they are dropped like every event, the three `WARNING` hunger events included.
 
 ## 2. Required Runtime Signals
 The following signals must be exposed in a stable `RuntimeSnapshot`:

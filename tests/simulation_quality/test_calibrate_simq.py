@@ -109,6 +109,35 @@ class TestQueueOverflowGuard:
         assert record.survival_triggered is False
 
 
+class TestModeDropGuard:
+    def test_a_run_that_passed_through_pressure_and_recovered_is_refused(self, monkeypatch, tmp_path):
+        """The queue never overflows and the final mode is NORMAL, but sampled events are lost (TCK-20261212-SIMQ-SURVIVAL-ANCHOR-AND-OVERALL-WEIGHT)."""
+        from src.observability.event_recorder import ObservabilityMode
+
+        def _hook(kernel):
+            recorder = kernel.event_recorder
+
+            def _evaluate(fill, event_rate_per_tick=0.0):
+                return ObservabilityMode.DEGRADED if recorder._events_dropped_by_mode == 0 else ObservabilityMode.NORMAL  # until the first event is shed
+
+            recorder._obs_controller.evaluate = _evaluate
+
+        _patch_kernel_with_hook(monkeypatch, _hook)
+        cal_dir = str(tmp_path / "cal_out")
+        os.makedirs(cal_dir, exist_ok=True)
+
+        with pytest.raises(cal_mod.CalibrationIntegrityError):
+            cal_mod._run_engine("sandbox_world", seed=42, ticks=20, entity_count=10, cal_dir=cal_dir)
+
+        record = RunHealthRecord.from_dict(json.loads(open(os.path.join(cal_dir, "quality_report.run_health.json"), encoding="utf-8").read()))
+        assert (record.guard_passed, record.dropped_count, record.survival_triggered, record.pressure_mode_final) == (False, 0, False, "NORMAL")
+        assert record.events_dropped > 0 and sum(record.events_dropped_by_type.values()) == record.events_dropped
+
+    def test_a_record_written_before_the_count_reads_as_not_recorded(self):
+        old = {"dropped_count": 0, "pressure_mode_final": "NORMAL", "survival_triggered": False, "guard_passed": True}
+        assert RunHealthRecord.from_dict(old).events_dropped is None
+
+
 class TestSurvivalModeGuard:
     def test_survival_mode_flags_run_instead_of_silently_grading(self, monkeypatch, tmp_path):
         """AC #4 / Scope: SURVIVAL (mode-shed, zero queue push) is a distinct loss

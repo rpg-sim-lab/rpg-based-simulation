@@ -27,6 +27,10 @@ SEVERITY_ORDER = {
 
 _WARNING_SEVERITY = SEVERITY_ORDER["WARNING"]
 
+# INFO events that PRESSURE never samples and DEGRADED never drops: the SURVIVAL pillar reads them (its meal reward and its need-death penalty; its hunger penalties are
+# WARNING and pass already). SURVIVAL mode (queue full) still drops them, like every other event. TCK-20261212-SIMQ-SURVIVAL-ANCHOR-AND-OVERALL-WEIGHT.
+NEVER_SAMPLED_TYPES = frozenset({"meal_eaten", "body_died"})
+
 
 class ObservabilityMode(str, Enum):
     NORMAL = "NORMAL"
@@ -105,6 +109,7 @@ class EventRecorder:
         self._press_event_counter: int = 0
         self._survival_event_counts: Dict[str, int] = {}
         self._events_dropped_by_mode: int = 0
+        self._mode_dropped_by_type: Dict[str, int] = {}
 
         if self.enabled and self.run_dir:
             try:
@@ -200,21 +205,22 @@ class EventRecorder:
         # SURVIVAL: counter-only path — no queue, no file, no buffer append.
         if self._obs_mode is ObservabilityMode.SURVIVAL:
             self._survival_event_counts[ev_type] = self._survival_event_counts.get(ev_type, 0) + 1
-            self._events_dropped_by_mode += 1
+            self._count_mode_drop(ev_type)
             return
 
         severity_val = SEVERITY_ORDER.get(event.severity, 1)
+        sheddable = severity_val < _WARNING_SEVERITY and ev_type not in NEVER_SAMPLED_TYPES
 
         # DEGRADED: drop INFO/DEBUG events entirely; WARNING+ pass through.
-        if self._obs_mode is ObservabilityMode.DEGRADED and severity_val < _WARNING_SEVERITY:
-            self._events_dropped_by_mode += 1
+        if self._obs_mode is ObservabilityMode.DEGRADED and sheddable:
+            self._count_mode_drop(ev_type)
             return
 
         # PRESSURE: sample INFO/DEBUG events at 1-in-N; WARNING+ always pass.
-        if self._obs_mode is ObservabilityMode.PRESSURE and severity_val < _WARNING_SEVERITY:
+        if self._obs_mode is ObservabilityMode.PRESSURE and sheddable:
             self._press_event_counter += 1
             if self._press_event_counter % self._press_sample_rate != 0:
-                self._events_dropped_by_mode += 1
+                self._count_mode_drop(ev_type)
                 return
 
         # NORMAL or passed mode filter: bound the in-memory buffer, then ALWAYS push to the queue (file, stream, SimQ). The buffer is a diagnostic
@@ -227,6 +233,10 @@ class EventRecorder:
         
         # Pushing into BoundedObservabilityQueue is thread-safe and non-blocking
         self.queue.try_push(envelope)
+
+    def _count_mode_drop(self, ev_type: str) -> None:
+        self._events_dropped_by_mode += 1
+        self._mode_dropped_by_type[ev_type] = self._mode_dropped_by_type.get(ev_type, 0) + 1
 
     def _bound_buffer(self, event: SimulationEvent) -> None:
         """Keep the in-memory ``events`` buffer within ``max_events`` and store ``event`` in it.
@@ -322,6 +332,7 @@ class EventRecorder:
             "mode": self._obs_mode.value,
             "queue_fill_ratio": fill,
             "events_dropped": self._events_dropped_by_mode,
+            "events_dropped_by_type": dict(self._mode_dropped_by_type),
             "survival_counts": dict(self._survival_event_counts),
         }
 
@@ -331,6 +342,7 @@ class EventRecorder:
         self._press_event_counter = 0
         self._survival_event_counts.clear()
         self._events_dropped_by_mode = 0
+        self._mode_dropped_by_type.clear()
 
     def get_stats(self) -> Dict[str, Any]:
         """Returns diagnostic statistics of the recorder."""

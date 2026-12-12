@@ -11,7 +11,7 @@ mode-shed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 
 @dataclass
@@ -20,6 +20,8 @@ class RunHealthRecord:
     pressure_mode_final: str
     survival_triggered: bool
     guard_passed: bool
+    events_dropped: Optional[int] = None  # events shed by an observability mode (PRESSURE sampling, DEGRADED, SURVIVAL); None: a record written before this was counted
+    events_dropped_by_type: Optional[dict[str, int]] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -27,6 +29,8 @@ class RunHealthRecord:
             "pressure_mode_final": self.pressure_mode_final,
             "survival_triggered": self.survival_triggered,
             "guard_passed": self.guard_passed,
+            "events_dropped": self.events_dropped,
+            "events_dropped_by_type": self.events_dropped_by_type,
         }
 
     @staticmethod
@@ -36,4 +40,6 @@ class RunHealthRecord:
             pressure_mode_final=str(data["pressure_mode_final"]),
             survival_triggered=bool(data["survival_triggered"]),
             guard_passed=bool(data["guard_passed"]),
+            events_dropped=data.get("events_dropped"),
+            events_dropped_by_type=data.get("events_dropped_by_type"),
         )

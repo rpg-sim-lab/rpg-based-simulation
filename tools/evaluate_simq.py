@@ -119,7 +119,7 @@ def _warn_if_run_health_guard_failed(run_key: str) -> None:
     if not health.guard_passed:
         print(
             f"WARNING: {run_key!r} run integrity guard FAILED last time it was calibrated "
-            f"(dropped_count={health.dropped_count}, "
+            f"(dropped_count={health.dropped_count}, events_dropped={health.events_dropped}, "
             f"pressure_mode_final={health.pressure_mode_final}, "
             f"survival_triggered={health.survival_triggered}) — grades for this run may be "
             "unreliable. Re-run calibration (without --dry-run) to get a valid report.",

@@ -324,6 +324,7 @@ def _run_engine(
     survival_triggered = any(obs_status["survival_counts"].values())
     guard_passed = (
         dropped_count == 0
+        and obs_status["events_dropped"] == 0  # a mode that passed through PRESSURE and returned to NORMAL still lost events
         and obs_status["mode"] == "NORMAL"
         and not survival_triggered
     )
@@ -338,6 +339,8 @@ def _run_engine(
                 pressure_mode_final=obs_status["mode"],
                 survival_triggered=survival_triggered,
                 guard_passed=guard_passed,
+                events_dropped=obs_status["events_dropped"],
+                events_dropped_by_type=obs_status["events_dropped_by_type"],
             ),
         )
 
@@ -366,8 +369,9 @@ def _run_engine(
         raise CalibrationIntegrityError(
             f"Calibration run integrity check failed for run_id={run_id}: "
             f"dropped_count={dropped_count}, pressure_mode_final={obs_status['mode']}, "
-            f"survival_triggered={survival_triggered}. SimQ scoring for this run is "
-            "unreliable (events were lost to queue overflow or SURVIVAL mode-shed) — "
+            f"survival_triggered={survival_triggered}, events_dropped={obs_status['events_dropped']} "
+            f"by type {obs_status['events_dropped_by_type']}. SimQ scoring for this run is "
+            "unreliable (events were lost to queue overflow or to an observability mode) — "
             "see quality_report.run_health.json."
         )
 
