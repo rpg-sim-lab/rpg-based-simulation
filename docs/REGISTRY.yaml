@@ -8110,6 +8110,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE.md
+  ticket_id: TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE
+  title: The search probe measures distance the way the sense gate does, a carcass
+    shows food only when it holds food, and a lodged body marks no searched cells
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-11'
+  related_code_areas:
+  - src/engine/known_places.py, src/world/perception/gate.py, src/engine/corpse_goods.py,
+    src/engine/search_cells.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT.md
   ticket_id: TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT
   title: The two known-place readers take a typed subject, say only their contract,
