@@ -100,6 +100,8 @@ class ScoringWeights(BaseModel):
     _pillar_weights: dict[str, float] = {}
     _flat_rules: dict[str, float] = {}
     _ambiguous_keys: set[str] = set()
+    _violation_rows: frozenset[tuple[str, Optional[str]]] = frozenset()  # (pillar, rule) of the violation category; built once, ``capped`` runs per scored event
+    _positive_factors: dict[str, float] = {}  # V0 / V per pillar with a reference volume, built once
 
     @model_validator(mode="after")
     def _build_flat_index(self) -> "ScoringWeights":
@@ -112,6 +114,9 @@ class ScoringWeights(BaseModel):
         ambiguous = {key for key, pillars in seen_in.items() if len(pillars) > 1}
         object.__setattr__(self, "_flat_rules", flat)
         object.__setattr__(self, "_ambiguous_keys", ambiguous)
+        object.__setattr__(self, "_violation_rows", frozenset((r.pillar, r.rule) for r in self.rows if r.category == VIOLATION_CATEGORY))
+        volumes = {entry.id: self._reference_and_current_volume(entry.id) for entry in self.pillar_table}
+        object.__setattr__(self, "_positive_factors", {pillar: v[0] / v[1] for pillar, v in volumes.items() if v is not None})
         return self
 
     def for_pillar(self, pillar_id: Union[str, PillarId]) -> "PillarWeightsView":
@@ -182,8 +187,7 @@ class ScoringWeights(BaseModel):
         """``delta`` bounded to the cap of the row ``(pillar_id, rule)``: the violation cap for a violation row, else the event cap."""
         if self.caps is None:
             return delta
-        violation = any(r.pillar == pillar_id and r.rule == rule and r.category == VIOLATION_CATEGORY for r in self.rows)
-        limit = self.caps.violation if violation else self.caps.event
+        limit = self.caps.violation if (pillar_id, rule) in self._violation_rows else self.caps.event
         return max(-limit, min(limit, delta))
 
     def _reference_and_current_volume(self, pillar_id: str) -> Optional[tuple[float, float]]:
@@ -200,8 +204,7 @@ class ScoringWeights(BaseModel):
 
     def positive_factor(self, pillar_id: str) -> float:
         """``V0 / V``: what a pillar's positive contributions are multiplied by, so a new row does not inflate the pillar. 1.0 while no row was added."""
-        volumes = self._reference_and_current_volume(pillar_id)
-        return 1.0 if volumes is None else volumes[0] / volumes[1]
+        return self._positive_factors.get(pillar_id, 1.0)
 
     def pillars_over_volume_limit(self) -> list[str]:
         """Pillars whose added rows take ``V`` above ``VOLUME_LIMIT`` times ``V0``."""
