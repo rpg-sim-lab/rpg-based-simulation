@@ -36,7 +36,7 @@ files 8; src <50; layers 2
 Filed by rpg-planner on 2026-12-13 from lane A's reading during TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE (read in source, not executed):
 - A recover project that reaches its target produces an empty update, at the inn as well as on the body's own tile. It emits no REST and no HOLD: `building_arrival_update` serves only hunger and fatigue, and `rest_in_place_update` (`tactical_rest.py:43`) serves only fatigue.
 - The strategic scan has no completion check for recover. The project ends only when another goal outscores it.
-- So a hurt body heals at the idle rate (stamina 2 a tick instead of 8 in HOLD; health in about 4 days instead of 2 asleep), and an inn gives it nothing.
+- So a hurt body heals at the idle rate (stamina 2 a tick instead of 8 in HOLD; health in about 4 days instead of 2 asleep), and the inn itself gives it nothing. Standing in a town does help: a town tile heals a hurt, non-starving body 1 HP per town pass, with no coin or bed test (`town_resolution.py:25-34`, `:110`).
 
 ## Scope
 1. Confirm the reading with one real-kernel scene at an inn and one in the open.
@@ -69,6 +69,8 @@ Filed by rpg-planner on 2026-12-13 from lane A's reading during TCK-20261117-REC
 - src/systems/strategic_systems/intelligence.py
 
 ## Assumptions / Open Questions
+- Since TCK-20261117 a hurt body the inn refuses (too far, under 10 gold, no bed free) rests where it stands and loses the town tile's healing. Should such a body near a town still go into it? Design question for rpg-designer.
+- The adventure route's recover family (`adventure_scorer.py:280-287`) still takes the nearest inn at any distance, else the town centre; bring it under the same rule here.
 - Is resting to heal the same act as sleep? rpg-designer rules on this before code.
 
 ## Durable state, lifecycle and clocks
