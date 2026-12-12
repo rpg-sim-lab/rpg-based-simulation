@@ -91,6 +91,7 @@ Seven slices behind default-OFF flags.
 Per child (flag off, or git revert for C0).
 
 ## Implementation Notes
+- 2026-12-12 (lane B, read): SimQ INFORMATION rewards `decision_diverged_by_belief` at weight 30, about 96% of that pillar's positive volume on the 55f37f799 runs. The event means one body holds a vague or exhausted lead while on a project that is not about information. Decide in this milestone whether that deserves a reward, and what good use of information should score instead.
 
 ## Test Summary
 
