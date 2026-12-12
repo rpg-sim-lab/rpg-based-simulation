@@ -29,14 +29,16 @@ P1
 ## Request Summary
 Owner decision, #1045 (comment after 7580708919), relayed by lead-planner-u24 on 2026-12-10: the owner cares about tokens more than wall time. Filed by agent-working-planner-u24 on 2026-12-10.
 
-Starting point: the lead's one-off read-only trace, /tmp/claude-1000/-mnt-data-Working-rpg-based-simulation/782804b5-5d36-4370-9920-980c915630ca/scratchpad/token_trace.py (79 lines). Over 7 days it found:
+Starting point: the lead's one-off read-only trace, /mnt/data2/tmp-u24/token_trace.py (79 lines, outside the repo). Over 7 days it found:
 - 8.2B cache-read tokens;
 - 56% of them in coordination seats;
 - 88% of calls coming after peer messages.
 
+These totals are too high. The trace adds usage once per transcript line, and one API message is written as several lines (one per content block) that repeat the same usage. Measured 2026-12-12 over 7 days: 61116 usage lines but 35917 message ids; cache-read 17.5B by line, 10.3B by message id. The two shares above are not re-measured.
+
 ## Scope
 1. A new `tools/agent-monitoring/token_report.py`. It is read-only: it reads `~/.claude/projects/-mnt-data-Working-rpg-based-simulation*/**/*.jsonl` and prints a report. It writes nothing into the repo or the transcripts.
-2. Per assistant message, it takes the token usage fields (input, output, cache-creation, cache-read), the timestamp, and the session's seat name (agentName or customTitle).
+2. Per assistant message, counted once per `message.id` across all files, it takes the token usage fields (input, output, cache-creation, cache-read), the timestamp, and the session's seat name (agentName or customTitle).
 3. Attribution:
    - **Per seat:** the session's name.
    - **Per stage:** a heuristic, labelled as one. A message's stage comes from the ticket phase or the last S-step it names (plan, implement, test, close, review, relay).
@@ -50,8 +52,8 @@ Starting point: the lead's one-off read-only trace, /tmp/claude-1000/-mnt-data-W
 - Sending transcript content anywhere. Output is counts only, with no message text.
 
 ## Acceptance Criteria
-1. On a fixture directory of 3 small synthetic transcripts, the per-seat, per-trigger and per-PR totals equal hand sums.
-2. Its 7-day totals match the lead's trace within 1% for the same window, or the difference is explained.
+1. On a fixture directory of 3 small synthetic transcripts, the per-seat, per-trigger and per-PR totals equal hand sums, including a message split over several lines with repeated usage.
+2. Its 7-day totals match the lead's trace, changed to count each message id once, within 1% for the same window, or the difference is explained. The report states how far the unchanged trace is from it.
 3. No message text appears in the output; a test checks this.
 4. Before the S10: the new test file, ruff, and mypy_gate with a fresh cache and the versions asserted.
 
