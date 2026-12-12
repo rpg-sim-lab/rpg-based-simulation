@@ -31,8 +31,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
 class CalibrationIntegrityError(Exception):
-    """Raised when a calibration run lost SimQ events to queue overflow or SURVIVAL
-    mode-shed — a run in this state must not silently produce a graded quality_report.json.
+    """Raised when a calibration run lost SimQ events to queue overflow or to an observability
+    mode (PRESSURE sampling, DEGRADED, SURVIVAL) — a run in this state must not silently produce a graded quality_report.json.
     """
     pass
 
@@ -108,31 +108,11 @@ def _load_weights(profile: str = "default"):
 def _build_hub(weights, run_dir: str, run_id: str):
     from src.simulation_quality.quality_hub import QualityHub
     from src.simulation_quality.persistence import QualityPersistence
-    from src.simulation_quality.scorers.agency import AgencyScorer
-    from src.simulation_quality.scorers.combat import CombatScorer
-    from src.simulation_quality.scorers.cognition import CognitionScorer
-    from src.simulation_quality.scorers.economy import EconomyScorer
-    from src.simulation_quality.scorers.faction import FactionScorer
-    from src.simulation_quality.scorers.information import InformationScorer
-    from src.simulation_quality.scorers.narrative import NarrativeScorer
-    from src.simulation_quality.scorers.progression import ProgressionScorer
-    from src.simulation_quality.scorers.social import SocialScorer
-    from src.simulation_quality.scorers.world_dynamics import WorldDynamicsScorer
+    from src.simulation_quality.scorers import build_all_scorers
 
-    scorers = [
-        AgencyScorer(weights),
-        CombatScorer(weights),
-        CognitionScorer(weights),
-        EconomyScorer(weights),
-        FactionScorer(weights),
-        InformationScorer(weights),
-        NarrativeScorer(weights),
-        ProgressionScorer(weights),
-        SocialScorer(weights),
-        WorldDynamicsScorer(weights),
-    ]
     persistence = QualityPersistence(run_dir)
-    hub = QualityHub(scorers, weights, persistence, run_id=run_id)
+    # The same builder the live path uses: a hand list here left every calibration run without the table pillar.
+    hub = QualityHub(build_all_scorers(weights), weights, persistence, run_id=run_id)
     return hub, persistence
 
 
@@ -324,6 +304,7 @@ def _run_engine(
     survival_triggered = any(obs_status["survival_counts"].values())
     guard_passed = (
         dropped_count == 0
+        and obs_status["events_dropped"] == 0  # a mode that passed through PRESSURE and returned to NORMAL still lost events
         and obs_status["mode"] == "NORMAL"
         and not survival_triggered
     )
@@ -338,6 +319,8 @@ def _run_engine(
                 pressure_mode_final=obs_status["mode"],
                 survival_triggered=survival_triggered,
                 guard_passed=guard_passed,
+                events_dropped=obs_status["events_dropped"],
+                events_dropped_by_type=obs_status["events_dropped_by_type"],
             ),
         )
 
@@ -366,8 +349,9 @@ def _run_engine(
         raise CalibrationIntegrityError(
             f"Calibration run integrity check failed for run_id={run_id}: "
             f"dropped_count={dropped_count}, pressure_mode_final={obs_status['mode']}, "
-            f"survival_triggered={survival_triggered}. SimQ scoring for this run is "
-            "unreliable (events were lost to queue overflow or SURVIVAL mode-shed) — "
+            f"survival_triggered={survival_triggered}, events_dropped={obs_status['events_dropped']} "
+            f"by type {obs_status['events_dropped_by_type']}. SimQ scoring for this run is "
+            "unreliable (events were lost to queue overflow or to an observability mode) — "
             "see quality_report.run_health.json."
         )
 
