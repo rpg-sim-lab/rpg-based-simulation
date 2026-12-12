@@ -78,6 +78,7 @@ The selector hard-codes one host's venv path (tools/test_architecture/route_scop
 
 ## Approach
 Move the venv default to env/config, expose a public API in impact_report, and fix the two lines of wording.
+Covers: the interpreter named by the env variable, by the config file, or by neither (the gap line), on any host.
 
 ## Revert Path
 Revert the change. The selector goes back to the #1086 behaviour.
