@@ -1,0 +1,5 @@
+# Read by route_scope.py. ROUTE_SCOPE_PYTHON overrides it.
+# The interpreter of the venv that runs the gate commands and tests/codebase. Rebuild that venv after a uv.lock change:
+#   UV_PROJECT_ENVIRONMENT=/mnt/data/venv-ci-lock uv sync --locked --no-install-project
+# It keeps the lint group (the health checks need ast-grep and the like); CI's test jobs add `--no-group lint`.
+selector_python: /mnt/data/venv-ci-lock/bin/python

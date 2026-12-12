@@ -1,5 +1,7 @@
 """`impact_report --route rN --format paths`: the local test scope per delivery route."""
 
+import ast
+import inspect
 import re
 from pathlib import Path
 
@@ -188,7 +190,8 @@ def test_every_trigger_path_exists_on_the_tree():
 def test_r3_without_a_value_change_has_no_f_lines(tmp_path):
     out = route_scope.render_paths(_kernel_sample(tmp_path), ["src/engine/movement.py"], "r3")
     assert not any("F" in letters for letters in _tests_in(out).values())
-    assert "slow or extra_slow" not in out and not re.search(r"^full-path:", out, re.M)
+    assert "slow or extra_slow" not in out
+    assert "\n# r3 = r2 list (+ whole trees and the slow corpus file on a value change)\n" in out
 
 
 @pytest.mark.parametrize("changed,flag", [(["data/worlds/frontier_marches/world.yaml"], False),
@@ -213,13 +216,47 @@ def test_slow_corpus_command_names_the_changed_world():
 
 def test_without_a_selector_venv_nothing_that_needs_it_is_printed_as_a_command(tmp_path, monkeypatch):
     monkeypatch.delenv(route_scope.SELECTOR_PYTHON_ENV, raising=False)
-    monkeypatch.setattr(route_scope, "SELECTOR_PYTHON_DEFAULT", "")
+    monkeypatch.setattr(route_scope, "SELECTOR_CONFIG", tmp_path / "absent.yaml")
     root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": ARTIFACT})
     out = route_scope.render_paths(root, ["src/engine/movement.py"], "r1")
     commands = [line for line in out.splitlines() if line.startswith("cmd ")]
     assert not [c for c in commands if "codebase" in c]
     assert f"gap {route_scope.NO_SELECTOR_VENV}\n" in out
     assert "tests/codebase/test_gate.py" in _tests_in(out)
+
+
+def test_the_config_interpreter_is_used_and_a_missing_one_prints_the_gap_line(tmp_path, monkeypatch):
+    monkeypatch.delenv(route_scope.SELECTOR_PYTHON_ENV, raising=False)
+    root = _repo(_sample(tmp_path), {"venv/bin/python": ""})
+    config = tmp_path / "route_scope.yaml"
+    monkeypatch.setattr(route_scope, "SELECTOR_CONFIG", config)
+    config.write_text(f"{route_scope.SELECTOR_CONFIG_KEY}: {root / 'venv/bin/python'}\n", encoding="utf-8")
+    assert route_scope.selector_python() == str(root / "venv/bin/python")
+    config.write_text(f"{route_scope.SELECTOR_CONFIG_KEY}: {root / 'gone/bin/python'}\n", encoding="utf-8")
+    out = route_scope.render_paths(root, ["src/engine/movement.py"], "r1")
+    assert f"gap {route_scope.NO_SELECTOR_VENV}\n" in out
+
+
+def test_no_host_path_is_written_in_the_selector_and_its_config_names_an_interpreter():
+    source = inspect.getsource(route_scope)
+    assert "/mnt/" not in source and "/home/" not in source
+    assert route_scope._configured_python().endswith("/bin/python")
+
+
+def test_the_selector_uses_only_public_impact_report_names():
+    used = {}
+    for node in ast.walk(ast.parse(inspect.getsource(route_scope))):
+        if isinstance(node, ast.Attribute):
+            base = ast.unparse(node.value)
+            if base in ("impact", "impact.report"):
+                used.setdefault(base, set()).add(node.attr)
+    assert used == {"impact": {"module_of", "owners_of", "ImportIndex", "lane_covers", "report"},
+                    "impact.report": {"parse_lanes"}}
+    parameters = {name: list(inspect.signature(getattr(impact_report, name)).parameters)
+                  for name in ("module_of", "owners_of", "ImportIndex", "lane_covers")}
+    assert parameters == {"module_of": ["rel_path"], "owners_of": ["module"], "ImportIndex": ["repo_root"],
+                          "lane_covers": ["lane", "rel_path"]}
+    assert callable(impact_report.ImportIndex.tests_importing)
 
 
 def test_with_a_selector_venv_gates_and_codebase_tests_run_in_it(tmp_path, monkeypatch):

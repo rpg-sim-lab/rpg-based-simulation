@@ -15,7 +15,7 @@ tags: [testing]
 The route test-scope selector reads its venv from config, uses a public impact_report API, and states its r3 and value-change rules plainly
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -77,6 +77,10 @@ Move the venv default to env/config, expose a public API in impact_report, and f
 Revert the change. The selector goes back to the #1086 behaviour.
 
 ## Implementation Notes
+- Taken 2026-12-12 on testing-planner's dispatch, under the owner's exemption from the no-todo-pickup rule (#1093 7647520657).
+- Rule change since filing (owner 12-10, #1045 7580614369): #1045 is closed; run, push and pin decisions are recorded in this ticket, so "record on #1045" and "S9 id" mean this ticket's notes.
+- The default interpreter moved to `tools/test_architecture/route_scope.yaml` (not `config/`, which the selector treats as a value change). The venv rebuild command moved with it.
+- Public names in `impact_report`: `module_of`, `owners_of`, `ImportIndex` (renamed) and `lane_covers` (new, over `core_rpg_report`'s private one).
 
 ## Test Summary
 
