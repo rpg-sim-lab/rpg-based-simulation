@@ -8085,6 +8085,21 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL.md
+  ticket_id: TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL
+  title: Calibration builds its own list of ten scorers, so no calibration run scores
+    SURVIVAL; and its two INFO events can be shed
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - tools/calibrate_simq.py, src/simulation_quality/scorers/__init__.py, tests/simulation_quality/test_calibrate_simq.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - bug
+  - calibration
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
   ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
   title: A meat-only eater sees food on a carcass that holds no meat, and an off-centre
