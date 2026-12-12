@@ -27,10 +27,10 @@ feature
 P1
 
 ## Route
-R1
+R3
 
 ## Estimate
-files 9; src 0; layers 0
+files 15; src 0; layers 0
 
 ## Request Summary
 The history study (`/mnt/data2/tmp-u24/delivery-routes/history_report.md`, sha256 1c49e7cad907…) shows that post-merge escapes come mostly from the slow tier, the rpg gate, determinism checks and merge skew. #390 has collected 34 newly red slow tests since 10-07.
