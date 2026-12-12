@@ -47,7 +47,7 @@ flowchart LR
     InProcess --> Hub["QualityHub<br/>.on_envelope()"]
     Broker --> Hub
 
-    Hub --> Pillars["10 pillar scorers<br/><small>Cognition · Agency · Combat · Faction · Economy<br/>Progression · Social · Information · World Dynamics · Narrative</small>"]
+    Hub --> Pillars["11 pillar scorers<br/><small>Cognition · Agency · Combat · Faction · Economy<br/>Progression · Social · Information · World Dynamics · Narrative · Survival</small>"]
 
     Pillars --> Grades["Normalized scores<br/>→ letter grades"]
 
@@ -147,7 +147,7 @@ Do not hardcode them in scorers.
 
 ---
 
-## The 10 pillars
+## The 11 pillars
 
 | Pillar ID | What it measures | Key positive events | Key failure signals |
 |---|---|---|---|
@@ -161,6 +161,7 @@ Do not hardcode them in scorers.
 | `INFORMATION` | Knowledge discovery and propagation | `knowledge_discovered`, `strategic_goal_changed` | `knowledge_default_fallback`, `information_stasis` |
 | `WORLD_DYNAMICS` | Ecological and environmental change | `ecology_event`, `calamity_started`, `world_emergence_event` | `ecology_cadence_broken`, `world_stasis` |
 | `NARRATIVE` | Story milestones and chronicle events | `chronicle_entry_created`, `narrative_milestone`, `hero_death_unrecorded` | `zero_chronicle`, `zero_emergence` |
+| `SURVIVAL` | Hunger, meals and need deaths (graded, outside the overall score until anchored) | `meal_eaten` | `hunger_starving_entered`, `starving_ticks_milestone`, `body_died` (starvation, sleep, hazard) |
 
 ---
 
@@ -178,7 +179,7 @@ curl http://localhost:8000/api/v1/quality/status
 
 ### GET /api/v1/quality/pillars
 
-All 10 pillar summaries: normalized score, grade, event count, loop detection flag.
+All 11 pillar summaries: normalized score, grade, event count, loop detection flag.
 
 ```bash
 curl http://localhost:8000/api/v1/quality/pillars

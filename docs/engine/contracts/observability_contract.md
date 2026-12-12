@@ -42,3 +42,6 @@ The following signals must be exposed in a stable `RuntimeSnapshot`:
 ## 6. Stability of Surfaced State
 - **Naming**: Signal names in the snapshot are frozen.
 - **Meaning**: The units and derivation of signals must remain consistent across versions.
+
+## 7. Known Limits
+- **Observer ledgers are process-wide.** Building a second kernel in one process (today: the scenario restore route) resets the running kernel's observer counts and replaces its live and watch settings. As far as inspected this is observer state only, not simulation state. TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS.

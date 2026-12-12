@@ -467,3 +467,26 @@ def test_v9_counts_the_bodies_stuck_at_the_starving_line_without_a_meal_and_carr
 def test_a_tally_without_the_starving_section_emits_no_v9_row_not_a_zero(tmp_path):
     result = m.compute(_run(tmp_path, _ledger()))
     assert not [r for r in result["metrics"] if r["id"] == "V9"]
+
+
+# ------------------------------------------------------------------------------------------------ report-only rows (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS)
+def test_report_rows_read_adds_by_source_and_the_meal_counts_and_carry_no_verdict_fields(tmp_path):
+    starving = {"stuck_count": 0, "stuck_examples": [], "meals": {PEOPLE: 3}, "body_ticks": {PEOPLE: 4800, WOLF: 2400}}
+    rows = m.compute(_run(tmp_path, _ledger(adds={f"{PEOPLE}|BIRTH": 2, f"{WOLF}|unsourced": 1}, starving=starving)))["metrics"]
+    reports = {(r["id"], r["group"], r.get("key")): r["value"] for r in rows if r["class"] == "report"}
+    assert {k: v for k, v in reports.items() if k[0] == "R1.adds" and v} == {("R1.adds", PEOPLE, "BIRTH"): 2.0, ("R1.adds", WOLF, "unsourced"): 1.0}
+    assert (reports[("R2.meals", PEOPLE, None)], reports[("R2.body_days", PEOPLE, None)]) == (3.0, 2.0)  # 4800 body-ticks are 2 days
+    assert (reports[("R2.meals", WOLF, None)], reports[("R2.body_days", WOLF, None)]) == (0.0, 1.0)
+    assert not [r for r in rows if r["class"] == "report" and {"k", "floor", "violations"} & set(r)]
+
+
+def test_a_quiet_seed_and_a_busy_seed_carry_the_same_report_rows(tmp_path):
+    starving = {"stuck_count": 0, "stuck_examples": [], "meals": {}, "body_ticks": {}}
+    quiet = m.compute(_run(tmp_path, _ledger(starving=starving)))
+    busy = m.compute(_run(tmp_path, _ledger(adds={f"{PEOPLE}|BIRTH": 2}, starving={**starving, "meals": {WOLF: 1}, "body_ticks": {WOLF: 10}})))
+    assert _row_keys(quiet) == _row_keys(busy)
+
+
+def test_a_ledger_without_a_starving_section_has_no_meal_rows(tmp_path):
+    rows = m.compute(_run(tmp_path, _ledger()))["metrics"]
+    assert not [r for r in rows if r["id"].startswith("R2.")]

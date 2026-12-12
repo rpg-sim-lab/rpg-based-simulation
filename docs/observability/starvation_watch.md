@@ -28,3 +28,7 @@ V9 is **not yet in the gate config's `required_validity`**: adding it (with its 
 ## Milestones and events (PR B)
 
 `stuck_ticks` must be at least 4 (the settings file is refused below that: a quarter milestone needs room below K). The run ledger emits `starving_ticks_milestone` when a run reaches `ceil(K/4)` ticks and at each whole multiple of K. The hunger events (`meal_eaten`, `hunger_weakened_entered`, `hunger_starving_entered`) and `body_died` are read from every body in the state each tick (`src/observability/extraction/bodies.py`), including a body with no entity update (passive hunger accrual) and a body that just appeared at or above a line; `body_died` carries the cause from the one function the run ledger's death tally also uses. Follow-ups, not done here: re-entry around the starving line after a small meal emits a new "entered" event each time (bounded by meals); the watch settings are a module-level holder set at run start, so a direct `EventExtractor.extract` call outside a kernel run sees whatever the last run set (pass them explicitly later).
+
+## Report-only event reads
+
+The gate's metric module also emits `class: report` rows from the run ledger: `R1.adds` (entities added per kind group and spawn source, births among them) and, per group, `R2.meals` and `R2.body_days` (living body-ticks over 2400): meals per body-day is the first over the second. No drift band, no verdict, never recorded in a baseline; they are only in the per-seed JSON documents, not in the gate report; deaths by group and cause are the outcome row `O2.deaths`.

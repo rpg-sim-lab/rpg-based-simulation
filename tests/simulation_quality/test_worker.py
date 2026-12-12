@@ -123,7 +123,7 @@ def test_quality_worker_no_warning_when_events_were_consumed(monkeypatch, tmp_pa
 
 
 def test_quality_worker_hub_has_all_ten_pillars_represented(monkeypatch, tmp_path):
-    """TCK-20260804-OBSISO-WORKER-PARITY-HOTFIX: broker-mode hub must score all 10 pillars,
+    """TCK-20260804-OBSISO-WORKER-PARITY-HOTFIX: broker-mode hub must score every pillar,
     not the AgencyScorer/CombatScorer-only pair worker.py previously hardcoded."""
     from src.simulation_quality.pillars import PillarId
     from src.simulation_quality.worker import QualityWorker
@@ -182,5 +182,5 @@ def test_quality_worker_health_payload_includes_per_pillar_event_counts(monkeypa
     assert data["pillar_event_counts"]["AGENCY"] == 1
     assert set(data["pillar_event_counts"].keys()) == {
         "COGNITION", "AGENCY", "COMBAT", "FACTION", "ECONOMY",
-        "PROGRESSION", "SOCIAL", "INFORMATION", "WORLD", "NARRATIVE",
+        "PROGRESSION", "SOCIAL", "INFORMATION", "WORLD", "NARRATIVE", "SURVIVAL",
     }

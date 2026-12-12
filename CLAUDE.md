@@ -169,6 +169,8 @@ tags: []
 ## Tier           (hotfix | standard | epic)
 ## Type           (bug | feature | refactor | chore | repair)
 ## Priority       (P0 | P1 | P2 | P3)
+## Route          (R0 | R1 | R2 | R3)
+## Estimate       (files <n>; src <band>; layers <n>)
 ## Request Summary
 ## Scope
 ## Out of Scope
@@ -188,7 +190,7 @@ tags: []
 ## Completion Summary
 ```
 
-`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from 2026-12-07, epic exempt.
+`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from 2026-12-07, epic exempt. `## Route` and `## Estimate` are required on tickets dated 2026-12-14 or later, epic exempt; the close check reports and never blocks.
 
 Frontmatter block is required as the first element. Fill `layer` and `tags` based on scope; leave `tags: []` if uncertain.
 

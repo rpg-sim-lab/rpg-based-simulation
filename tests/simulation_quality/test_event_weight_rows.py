@@ -8,6 +8,7 @@ from __future__ import annotations
 import glob
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import yaml
 
@@ -18,6 +19,7 @@ import pytest
 from src.simulation_quality import quality_hub
 from src.simulation_quality.pillars import PillarId
 from src.simulation_quality.scorers import build_all_scorers, scorer_rule_keys
+from src.simulation_quality.scorers.table import TableScorer
 from src.simulation_quality.weights import ScoringWeights
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,7 +68,9 @@ def _listened() -> dict[str, set[str]]:
 
 def test_rows_hold_todays_numbers_verbatim():
     legacy = yaml.safe_load(LEGACY.read_text(encoding="utf-8"))
-    assert _weights().pillar_rules == legacy
+    rules = dict(_weights().pillar_rules)
+    assert rules.pop("SURVIVAL")  # added after step 1 (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS); it has no legacy numbers
+    assert rules == legacy
     assert sum(len(v) for v in legacy.values()) == 150
 
 
@@ -110,13 +114,27 @@ def test_no_emitter_events_are_exactly_the_listened_events_nothing_emits():
     assert set(weights.no_emitter_events) == listened - _emitted_event_types() - set(weights.context_events)
 
 
+def _rules_the_table_scorer_scores(scorer: TableScorer) -> set[str]:
+    """The rule names a table scorer's records carry when each of its rows is fed its own events with a payload its condition accepts."""
+    scored: set[str] = set()
+    for row in _weights().rows:
+        if row.pillar != scorer.PILLAR_ID.value:
+            continue
+        payload = {row.when.payload: row.when.values[0]} if row.when else {}
+        for event in row.events:
+            record = scorer.score(SimpleNamespace(event_type=event, tick=1, event_id=event, entity_id=1, payload=payload), None)  # type: ignore[arg-type]
+            scored |= set(record.tags) if record else set()
+    return scored
+
+
 def test_unread_rows_are_exactly_the_rows_no_scorer_reads():
     """Read from each scorer class's syntax tree (self.weights["key"]), not by text search; a scorer reading a key by a non-constant expression fails here."""
     read: dict[str, set[str]] = {}
     for scorer in build_all_scorers(_weights()):
         keys, dynamic = scorer_rule_keys(type(scorer))
         assert dynamic == 0, f"{type(scorer).__name__} reads a weight by a non-constant key; the unread check cannot see it"
-        read[scorer.PILLAR_ID.value] = set(keys)
+        # a hand scorer reads the keys its source names; the table scorer names none, so its rows are read off what it actually scores
+        read[scorer.PILLAR_ID.value] = _rules_the_table_scorer_scores(scorer) if isinstance(scorer, TableScorer) else set(keys)
     for row in _weights().rows:
         assert (row.rule in read[row.pillar]) != row.unread, (row.pillar, row.rule)
 
@@ -142,11 +160,11 @@ def test_both_weight_sets_agree_through_for_pillar_for_every_rule():
     new, old = _weights(), ScoringWeights.load(str(LEGACY), str(CFG / "grade_thresholds.yaml"), str(CFG / "detection_params.yaml"), "default")
     count = 0
     for pillar in PillarId:
-        for rule, value in old.pillar_rules[pillar.value].items():
+        for rule, value in old.pillar_rules.get(pillar.value, {}).items():  # SURVIVAL has no legacy section
             assert new.for_pillar(pillar)[rule] == value, (pillar.value, rule)
             count += 1
     assert count == 150
-    assert {p: set(r) for p, r in new.pillar_rules.items()} == {p: set(r) for p, r in old.pillar_rules.items()}
+    assert {p: set(r) for p, r in new.pillar_rules.items() if p != "SURVIVAL"} == {p: set(r) for p, r in old.pillar_rules.items()}
 
 
 def _load_text(tmp_path, text):

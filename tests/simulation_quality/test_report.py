@@ -276,7 +276,7 @@ def test_overall_excludes_no_data_pillars_and_counts_both(scoring_weights):
     expected = sum(report.pillars[p.value].normalized_score * scoring_weights.pillar_weight(p.value) for p in scored) / weight_sum
     assert report.overall_status == "ok" and report.overall_reason is None
     assert report.overall_score == pytest.approx(expected)
-    assert (report.pillars_scored, report.pillars_no_data) == (6, 4)
+    assert (report.pillars_scored, report.pillars_no_data) == (6, 5)
 
 
 def test_overall_is_no_data_below_half_the_pillars_scored(scoring_weights):
@@ -285,7 +285,7 @@ def test_overall_is_no_data_below_half_the_pillars_scored(scoring_weights):
     report = QualityReportBuilder.build(accs, current_tick=100, run_id="r", weights=scoring_weights)
     assert (report.overall_status, report.overall_score, report.overall_grade, report.overall_reason) == (
         "no-data", None, None, "too_few_pillars_scored")
-    assert (report.pillars_scored, report.pillars_no_data) == (4, 6)
+    assert (report.pillars_scored, report.pillars_no_data) == (4, 7)
 
 
 def test_every_pillar_key_is_present_and_the_bytes_are_stable(scoring_weights):
