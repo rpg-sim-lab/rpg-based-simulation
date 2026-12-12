@@ -45,6 +45,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 - §12.4 (packs, herds, territory), milestones 2 and 3, and any rule work not listed in §12.3 (owner ruling only).
 
 ## Acceptance Criteria
+- (Split 2026-12-12: hazard tolerance moved to TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE; what follows applies here to the activity period and the sleep fixes only.)
 - Both are declared in content and read by decisions, with no name branch and no day/night branch: changing a kind's period is a data change only.
 - A run compares each species' actual timeline with the prediction sheet, and the differences are explained.
 - A test pins one kind active by night and one by day.
