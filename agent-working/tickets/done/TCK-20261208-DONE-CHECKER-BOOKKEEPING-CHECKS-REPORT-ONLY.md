@@ -161,6 +161,7 @@ Planner rulings on plan 304840b37 (R1-R6):
 | `docs/ai/system_overview.md` l.143-144 (found at close) | "returning `FINALIZE_INCOMPLETE` instead of `DONE` if the migration didn't actually land" | "... if the ticket move or registry entry didn't land (artifact migration and the working_log row only report)" |
 
 ## Test Summary
+Result: 81 test files, 1539 passed, 1 skipped, 1 xfailed, 0 failed; mypy gate 0 new errors.
 Run on head 3c790f62a, host slot from rpg-planner, 2026-12-12 22:38-22:43Z, pytest 9.2.0, mypy 2.4.1.
 - 81 test files, one at a time: 1539 passed, 1 skipped (`tests/docs/test_doc_integrity.py`), 1 xfailed (`tests/docs/test_doc_path_existence.py`), 0 failed. Neither file is changed here. The list holds every `git grep` hit for the changed modules, `tests/agent_orchestration*/`, `tests/docs/` and the done-checker card's tests.
 - ruff: the four changed source files have the same findings, by rule and count, as on main. New test functions add only annotation and docstring findings of the kind the test files already carry.
@@ -182,4 +183,5 @@ Run on head 3c790f62a, host slot from rpg-planner, 2026-12-12 22:38-22:43Z, pyte
 - `tests/tools/test_post_native_run_check.py`
 
 ## Completion Summary
-The five bookkeeping checks now report `WARN` and no longer fail a close; their gate-ledger rows record the real result. Every other condition still blocks, and implement-ticket.js is unchanged. A native run that lacks a working_log row or migrated artifacts now passes `post_native_run_check`, which prints the warnings. Open: the false lines in CLAUDE.md, delivery_process.md and the other files above need their owners' edits.
+The five bookkeeping checks now report `WARN` and no longer fail a close; their gate-ledger rows record the real result. Every other condition still blocks, and implement-ticket.js is unchanged. A native run that lacks a working_log row or migrated artifacts now passes `post_native_run_check`, which prints the warnings. 
+Known gap: CLAUDE.md, delivery_process.md and a few other docs still say these checks block; the lines are listed in the ticket.
