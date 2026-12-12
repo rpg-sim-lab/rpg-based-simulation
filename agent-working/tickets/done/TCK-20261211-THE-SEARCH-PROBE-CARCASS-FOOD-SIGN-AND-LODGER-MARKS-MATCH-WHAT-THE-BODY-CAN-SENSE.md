@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE
-phase: open
+phase: done
 date: 2026-12-11
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The search probe measures distance the way the sense gate does, a carcass shows food only when it holds food, and a lodged body marks no searched cells
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -100,3 +100,4 @@ State diff of the two moved worlds (all four dumps matched the measure's final_h
 src/engine/known_places.py, src/engine/search_cells.py, three test files, docs/mechanics/04_strategic_cognition.md, docs/parity_ledger/strategic_cognition.yaml, the follow-up ticket.
 
 ## Completion Summary
+Done 2026-12-12. Fixed: a carcass shows food only when it holds a food item; a lodged body writes no proximity or arrival search mark; a future-dated refusal locks nothing and is replaced by a fresh one; with_refusals reads the settings passed. Not reproduced, pinned by tests: item 1 for centre marks, 5a, 5c. So the criterion "each of the three fixes has a test that fails on the old code" applies to items 2 and 3 only; item 1 had no fix. mechanisms.yaml (known_places) needed no change. Item 4 (perf of the candidate scan) is a flag only. Two older defects: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.
