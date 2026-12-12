@@ -193,7 +193,7 @@ def test_a_rested_starving_body_searches_over_the_ordinary_goals_and_a_sleepless
 
 def test_a_night_miss_reads_night_and_a_day_miss_stays_unexplained(monkeypatch):
     monkeypatch.setattr(kp, "get_perception_gate", lambda: _DimGate(S.search_night_reach_tiles))
-    node = ResourceNodeState(id=9, resource_type="berry_thicket", position=(55.0, 55.0), remaining_charges=3, max_charges=3, yields_item="berries")
+    node = ResourceNodeState(id=9, kind="berry_thicket", position=(55.0, 55.0), yields_item="wild_berries", remaining_charges=4, max_charges=8, required_ticks=8)
     kind = V2EntityBuilder(1).kind("small_plant_eater").location(52.0, 52.0).build()
     cell = sc.cell_of((55.0, 55.0), S.search_cell_tiles)
     night_tick = 3000 - (S.search_cell_forget_ticks - S.search_night_mark_forget_ticks)
