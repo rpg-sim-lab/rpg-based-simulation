@@ -172,3 +172,38 @@ def test_a_real_run_records_a_collapse_and_the_ledger_leaves_the_state_hash_unch
     assert {"sleep_started", "body_collapsed"} <= live_events
     assert not {"sleep_started", "body_collapsed"} & silent_events
     assert live_hash == silent_hash
+
+
+def test_the_kernel_facade_hands_out_the_engine_s_own_sleep_tests_not_copies():
+    from src.engine import need_pull, sleep_debt
+    from src.engine.kernel import Kernel
+
+    asleep, rested, hungry, flag = Kernel.sleep_rules()
+    assert asleep is sleep_debt.is_asleep and rested is sleep_debt.is_rested_enough and hungry is need_pull.hunger_is_pressing and flag == sleep_debt.COLLAPSE_FLAG
+
+
+def test_a_real_run_with_a_sleeper_writes_exactly_one_tally():
+    import json
+    import shutil
+    from pathlib import Path
+
+    from src.core.species import occupation_of
+    from tests.integration.observability.test_gate_validity_checks_fire_through_the_real_kernel import SEED, WORLD, _set_entities
+    from tools.test_architecture.rpg_gate_run import build_kernel
+
+    run_dir = Path("data") / "runs" / "sleep_ledger_one_tally"
+    kernel = build_kernel(WORLD, SEED, run_dir.name)
+    try:
+        worker = next(e for e in kernel.state.entities.values() if occupation_of(e) == "worker" and e.combat.alive)
+        tired = replace(worker, biological=replace(worker.biological, hunger=0.0, sleep_debt=SLEEP_DEBT.collapse_line + 1.0))
+        _set_entities(kernel, {**kernel.state.entities, worker.id: tired})
+        for _ in range(40):
+            kernel.tick_once()
+    finally:
+        kernel.shutdown()
+    try:
+        events = [json.loads(line) for line in (run_dir / "simulation_events.jsonl").read_text(encoding="utf-8").splitlines()]
+        tallies = [e for e in events if e["event_type"] == SLEEP_TALLY_EVENT]
+        assert len(tallies) == 1 and tallies[0]["payload"]["sleep_ticks"]
+    finally:
+        shutil.rmtree(run_dir, ignore_errors=True)
