@@ -8055,6 +8055,21 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS.md
+  ticket_id: TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS
+  title: The graded SURVIVAL pillar scores hunger, meals and need deaths, and the
+    gate and reports read the event data
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - config/simulation_quality/, src/simulation_quality/, src/observability/rpg_gate_metrics.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/inprogress/TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH.md
   ticket_id: TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH
   title: The ticket format lists Route and Estimate, and R0 and R1 work takes the
@@ -8079,6 +8094,18 @@
   date: '2026-12-12'
   related_code_areas:
   - src/engine/known_places.py, src/engine/search_cells.py, src/domain/core_actions.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS.md
+  ticket_id: TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS
+  title: A scenario restore wipes the running engine's observer ledgers and watch
+    settings
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/, src/engine/kernel.py, src/api/routes/scenarios.py
   artifact_files: []
   tags: []
 - type: ticket
@@ -12570,6 +12597,20 @@
   - agent-working/stored_artifacts/TCK-20261117-THE-LABEL-READERS-READ-OCCUPATION-NOT-KIND/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.md
+  ticket_id: TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN
+  title: Two tests in tests/unit/observability fail only late in one long `-n 1` process
+    and pass alone; find the cause before calling it a state leak
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas:
+  - tests/unit/observability/test_death_ledger.py, tests/unit/observability/test_live_anomaly_worker.py
+  - src/observability/ (the death ledger and the live anomaly worker)
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING.md
   ticket_id: TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING
   title: A subject blocked by an obstacle longer than one step has no memory of its
@@ -12787,19 +12828,6 @@
   date: '2026-11-17'
   related_code_areas:
   - tests/unit/worldassembly/test_corpus_diversity.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.md
-  ticket_id: TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN
-  title: Two tests in tests/unit/observability fail only late in one long `-n 1` process
-    and pass alone; find the cause before calling it a state leak
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas:
-  - tests/unit/observability/test_death_ledger.py, tests/unit/observability/test_live_anomaly_worker.py
-  - src/observability/ (the death ledger and the live anomaly worker)
   artifact_files: []
   tags: []
 - type: ticket
