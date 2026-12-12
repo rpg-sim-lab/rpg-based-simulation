@@ -26,6 +26,12 @@ bug
 ## Priority
 P2
 
+## Route
+R1
+
+## Estimate
+files 2; src 0; layers 0
+
 ## Request Summary
 Found by agent-working-implementer-u24 while planning TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE (investigation at 138c08a01); confirmed in source and filed by agent-working-planner-u24 on 2026-12-12. In the 7 days to 2026-12-12, 10403 of 15199 `tool_use` blocks (68%) were on a request's later lines.
 

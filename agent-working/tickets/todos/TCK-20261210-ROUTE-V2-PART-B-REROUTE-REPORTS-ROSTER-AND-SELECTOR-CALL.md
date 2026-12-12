@@ -12,7 +12,7 @@ tags: [delivery, process-improvement]
 # TCK-20261210-ROUTE-V2-PART-B-REROUTE-REPORTS-ROSTER-AND-SELECTOR-CALL
 
 ## Title
-Router v2 part B: re-route advisory, per-route reports, roster globs and the selector call (deferred)
+Router v2 part B: re-route advisory, per-route reports, roster globs and the selector call
 
 ## Status
 OPEN
@@ -24,9 +24,17 @@ standard
 feature
 
 ## Priority
-P3
+P2
+
+## Route
+R1
+
+## Estimate
+files 10; src 0; layers 0
 
 ## Request Summary
+**No longer deferred:** owner #1093 7647520657 (2026-12-12) finishes the delivery-route epic now. The deferral text below is the history.
+
 This is split out of TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY, from its plan at da9ecd6a1 on 2026-12-10. That ticket keeps part A: the fields, route_consistent (advisory), staging by route, and the owner's trigger set. Filed by agent-working-planner-u24 on 2026-12-10.
 
 **Why it is deferred.** The plan estimates v2 saves about 0.3–0.6 h per median PR. That is about 1% of the 57 h median wall time, and it comes from local work only. The waiting buckets are idle 23 h, owner wait 12.6 h and measurement 5.6 h (timing v2, /mnt/data2/tmp-u24/process_timing/out_v2.txt). This part is about 590 lines (plan estimate) for a share of that saving. It waits until part A has run for 2–4 weeks, or until the owner asks for it.
@@ -63,6 +71,7 @@ None.
 - .claude/workflows/implement-ticket.js (owner ask first)
 
 ## Assumptions / Open Questions
+- Selector output (testing-planner ec88a8287, not yet merged): the `full-path:` prefix is gone and every route gains a `gap ...` line. Parse by line prefix and pass unknown prefixes through.
 - Whether part B is worth building at all is an owner priority question; it has been raised with lead-planner-u24.
 
 ## Durable state, lifecycle and clocks

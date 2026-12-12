@@ -26,6 +26,12 @@ refactor
 ## Priority
 P2
 
+## Route
+R2
+
+## Estimate
+files 8; src 0; layers 0
+
 ## Request Summary
 Owner answer Q3, #1045 7506452892 (ask 7506417623): "Yes (Recommended)". Five bookkeeping close checks go report-only instead of blocking:
 - the working-log row checks;
@@ -94,6 +100,8 @@ None.
 
 ## Assumptions / Open Questions
 - `record_hand_orchestrated_closure.py` refuses a second working-log row on its own. That guard is not one of the five and stays.
+- The line numbers above are from before #1094 changed the file: find each condition by name.
+- Owner #1093 7647520657 puts this in the delivery-route epic. Under the 12-10 rules the planner decides a test-expectation change in AC5 and notes it in the ticket and PR.
 - If a consumer must change in implement-ticket.js to keep working, that edit comes back as an owner ask with exact text before it is made.
 
 ## Durable state, lifecycle and clocks
