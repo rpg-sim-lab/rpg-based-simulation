@@ -8085,6 +8085,18 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.md
+  ticket_id: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT
+  title: A wounded starving body will not eat what it carries while an idle enemy
+    is in sight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/tactical_rest.py, src/engine/tactical_threat.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
   ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
   title: A meat-only eater sees food on a carcass that holds no meat, and an off-centre
