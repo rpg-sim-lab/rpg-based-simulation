@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from collections.abc import Sequence
 from enum import Enum
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, ValidationError
@@ -44,6 +44,7 @@ class PillarEntry(BaseModel):
     min_events: StrictInt = Field(ge=1)
     scorer: Literal["hand", "table"]
     overall_weight: StrictFloat = Field(default=1.0, ge=0.0)  # 0: graded but outside the overall score and its data rule
+    reference_volume: Optional[StrictFloat] = Field(default=None, gt=0.0)  # expected positive weight per tick of the baseline rows; None: never scaled
 
 
 def validate_pillar_table(entries: Sequence[Any], source: str) -> tuple[PillarEntry, ...]:

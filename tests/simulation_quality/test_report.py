@@ -1,4 +1,7 @@
 from __future__ import annotations
+
+import math
+
 import pytest
 
 from src.simulation_quality.pillar_accumulator import PillarAccumulator
@@ -144,9 +147,9 @@ def _make_acc_with_last_event_at(
     last_tick: int,
     raw_total: float,
 ) -> PillarAccumulator:
-    """Build an accumulator with exactly the minimum event count, summing to raw_total, the last at last_tick."""
+    """Build an accumulator with at least the minimum event count, summing to raw_total, the last at last_tick; no record is above the per-event cap."""
     acc = PillarAccumulator(pillar, weights=scoring_weights)
-    n = PILLAR_MIN_EVENTS[pillar]
+    n = max(PILLAR_MIN_EVENTS[pillar], math.ceil(abs(raw_total) / scoring_weights.caps.event))
     for i in range(n):
         acc.add(_make_record_at_tick(f"e{i}", pillar, tick=last_tick, delta=raw_total / n))
     return acc
