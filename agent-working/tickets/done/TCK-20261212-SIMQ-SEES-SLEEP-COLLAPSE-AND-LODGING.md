@@ -105,6 +105,8 @@ On e7053a15f (before the facade move and the review fixes): parity schema check 
 - src/engine/sleep_debt.py (`sleep_rules`), src/engine/kernel.py (facade line)
 - config/simulation_quality/scoring_weights.yaml, docs/event_ledger/entity.yaml
 - tests/unit/observability/test_sleep_ledger.py (new)
+- tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py (one OBSERVER entry, approved by rpg-planner: the ledger reads the building a body is already lodged in)
+- docs/performance/wall_clock_inventory.{md,json} (regenerated)
 
 ## Completion Summary
 

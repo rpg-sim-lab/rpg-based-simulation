@@ -8186,6 +8186,20 @@
   - calibration
   - corpus
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW.md
+  ticket_id: TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW
+  title: SimQ gates a tired body with a bed in reach, and shows the share of sleep
+    inside its kind's clock window
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/sleep_ledger.py, src/engine/lodging.py, src/engine/service_admission.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
   ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
   title: A starving body that knows no food widens its search as hunger rises and

@@ -125,21 +125,21 @@ class SleepLedger:
         _, is_rested_enough, hunger_is_pressing, _ = rules
         eid = entity.id
         if not entity.combat.alive:
-            ended_by = "died"
+            cause = "died"
         elif before.combat.last_hit_tick == current.tick - 2:   # the prior body's hit, one tick before the decision tick (current.tick - 1)
-            ended_by = "hit"
+            cause = "hit"
         elif is_rested_enough(entity.biological.sleep_debt):
-            ended_by = "rested"
+            cause = "rested"
         elif hunger_is_pressing(before.biological.hunger):
-            ended_by = "hunger"
+            cause = "hunger"
         else:
-            ended_by = "other"
-        cls._bump(f"wakes|{species}|{ended_by}")
+            cause = "other"
+        cls._bump(f"wakes|{species}|{cause}")
         start = cls._open.pop(eid, None)
         ticks = current.tick - start[0] if start is not None else None   # None: asleep when first seen, so its length is unknown
         if ticks is not None and start is not None:
             cls._keep_longest(eid, species, ticks, start[1])
-        return cls._event("sleep_ended", current.tick, eid, {"debt": entity.biological.sleep_debt, "ticks": ticks, "ended_by": ended_by})
+        return cls._event("sleep_ended", current.tick, eid, {"debt": entity.biological.sleep_debt, "ticks": ticks, "ended_by": cause})
 
     @classmethod
     def _keep_longest(cls, eid: int, species: str, ticks: int, start_time: int) -> None:
