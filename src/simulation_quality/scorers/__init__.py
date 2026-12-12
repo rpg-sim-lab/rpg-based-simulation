@@ -83,5 +83,8 @@ def build_all_scorers(weights: "ScoringWeights", pillar_table: Optional[Sequence
             scorers.append(hand_classes[pid](weights))
         else:
             raise KeyError(f"pillars.yaml: pillar {pid} says 'hand' but has no hand-written scorer class registered")
+    conditional = sorted(f"{row.pillar}.{row.rule}" for row in weights.rows if row.when is not None and kind.get(row.pillar) != "table")
+    if conditional:
+        raise ValueError(f"'when' is read only by the table scorer; hand-scored rows carry it: {conditional}")
     _check_rule_keys(scorers, weights)
     return scorers

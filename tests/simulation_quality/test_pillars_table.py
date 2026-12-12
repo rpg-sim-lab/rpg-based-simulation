@@ -24,7 +24,8 @@ CFG = Path(__file__).resolve().parents[2] / "config" / "simulation_quality"
 MAIN_ORDER = ["AgencyScorer", "CognitionScorer", "CombatScorer", "EconomyScorer", "FactionScorer", "InformationScorer",
               "NarrativeScorer", "ProgressionScorer", "SocialScorer", "WorldDynamicsScorer"]
 NAMES = {"COGNITION": "Cognition", "AGENCY": "Agency & Action", "COMBAT": "Combat", "FACTION": "Faction & Military", "ECONOMY": "Economy",
-         "PROGRESSION": "Progression", "SOCIAL": "Social", "INFORMATION": "Information & Belief", "WORLD": "World Dynamics", "NARRATIVE": "Narrative"}
+         "PROGRESSION": "Progression", "SOCIAL": "Social", "INFORMATION": "Information & Belief", "WORLD": "World Dynamics", "NARRATIVE": "Narrative",
+         "SURVIVAL": "Survival & Need"}
 
 
 def _config_copy(tmp_path: Path, rows_text: str | None = None) -> Path:
@@ -63,7 +64,7 @@ def test_the_table_holds_the_metadata_and_min_events_the_code_held_before():
 
 def test_the_hand_scorers_are_built_in_mains_order_not_the_files(tmp_path):
     scorers = build_all_scorers(_load(CFG))
-    assert [type(s).__name__ for s in scorers] == MAIN_ORDER  # unsorted: the order fixes the persisted score-record order for a shared event
+    assert [type(s).__name__ for s in scorers] == MAIN_ORDER + ["TableScorer"]  # SURVIVAL, a table pillar, after them; unsorted: the order fixes the persisted score-record order for a shared event
     assert [e["id"] for e in yaml.safe_load((CFG / "pillars.yaml").read_text(encoding="utf-8"))["pillars"]] != [s.PILLAR_ID.value for s in scorers]
 
 
