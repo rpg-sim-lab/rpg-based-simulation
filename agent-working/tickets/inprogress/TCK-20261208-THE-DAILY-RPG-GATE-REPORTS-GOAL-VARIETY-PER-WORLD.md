@@ -15,7 +15,7 @@ tags: [testing, cognition]
 The daily RPG gate reports goal variety and cognition metrics per world, and posts only when they change
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -26,6 +26,12 @@ feature
 ## Priority
 P2
 
+## Route
+R2
+
+## Estimate
+files 12; src 0; layers 0
+
 ## Request Summary
 Delivery routes adopted by the owner (#1045 7506452892): effort moves into detection. `rpg-gate-report.yml` already runs daily (cron "23 5"): 3 worlds × 5 seeds × 5000 ticks, one shard per world, invariant checks V1..V8, 13–30 min wall. It does not report what bodies are doing.
 
@@ -34,7 +40,7 @@ Delivery routes adopted by the owner (#1045 7506452892): effort moves into detec
 Lead plan, accepted: one measured dispatch first, under its own S9, before the change is committed.
 
 ## Scope
-1. Turn on replay output for ONE seed per world in the shard (the lowest seed), then run `cognition_metrics` on it inside the shard.
+1. Replay output is already on in the gate's runs (see Implementation Notes): keep the runs (`--keep-runs`) and run `cognition_metrics` on the lowest seed's replay inside the shard.
 2. The aggregate job diffs each world's `cognition_metrics.json` against a stored baseline json. It posts a comment only when a number changes, through the existing `rpg_gate_issue` path.
 3. Report only. The diff is information, never a red, until rpg-planner and the owner set bands from measured spread.
 4. Before committing: one `workflow_dispatch` on a branch with replay on, under a short S9. Record the measured extra wall and billed minutes.
@@ -46,7 +52,7 @@ Lead plan, accepted: one measured dispatch first, under its own S9, before the c
 
 ## Acceptance Criteria
 - [ ] AC1: the measured dispatch run id, its extra wall and billed minutes, and the S9 id are recorded here. Estimate before measuring: +5–10 min wall a day, about 15–25 billed min.
-- [ ] AC2: with replay on, the gate verdicts are unchanged for the same sha (same validity results as a replay-off run).
+- [ ] AC2: with the change, the gate verdicts are unchanged: the dispatch's validity results match main's scheduled run of the same simulation code.
 - [ ] AC3: the aggregate posts only on a changed number (tested with fixture jsons) and never fails the job on a diff.
 - [ ] AC4: rpg-planner has reviewed the stored baseline's provenance (which run and sha).
 
@@ -83,6 +89,13 @@ Reuse the daily gate run. Add a replay on one seed and the existing metrics tool
 Revert the workflow change. The gate runs as before.
 
 ## Implementation Notes
+- Taken 2026-12-12 on testing-planner's dispatch, under the owner's exemption from the no-todo-pickup rule (#1093 7647520657). Plan and the two rewordings above approved by testing-planner the same day.
+- Rule change since filing (owner 12-10, #1045 7580614369): #1045 is closed, so the run and its decision are recorded in this ticket; "S9 id" means these notes. testing-planner decides the `workflow_dispatch`.
+- Source read, confirmed by the dispatch: the gate child builds its Kernel without `no_replay`, and the NORMAL policy allows replay, so every gate run already writes `data/runs/<run_id>/chunk_*.json`; the harness deletes the directory afterwards.
+- `rpg_gate_harness.py` and `rpg_gate_run.py` are in `harness_hash`, so neither is edited (an edit would make every gate baseline stale).
+- No end state is passed to `cognition_metrics`, so beliefs, known facts and the within-kind spread read "not available".
+- The metrics have their own artifact (`rpg-gate-cognition-<world>`); the existing shard artifact is unchanged and no run directory is uploaded.
+- A comment is posted when the numbers differ from the last posted set (from the baseline while nothing was posted), so a return to the baseline is reported. Nothing is posted for a partial set or when the gate has no open issue.
 
 ## Test Summary
 

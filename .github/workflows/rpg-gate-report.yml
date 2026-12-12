@@ -122,13 +122,29 @@ jobs:
           python -m tools.test_architecture.rpg_gate_harness \
             --config tests/simulation_quality/rpg_gate/config.yaml \
             --out gate-docs --only-world "${{ matrix.world }}" \
-            --workers 2 --timeout 3000 --sha "$(git rev-parse HEAD)"
+            --workers 2 --timeout 3000 --sha "$(git rev-parse HEAD)" --keep-runs
       - name: Upload documents
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: rpg-gate-docs-${{ matrix.world }}
           path: gate-docs/
+          retention-days: 30
+      # TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD: report only, from the lowest seed's replay (kept by --keep-runs
+      # above; the runner is thrown away, so the run directories are never uploaded). The metrics have their own artifact.
+      - name: Goal variety of the lowest seed (report only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          python -m tools.test_architecture.rpg_gate_cognition shard \
+            --config tests/simulation_quality/rpg_gate/config.yaml --world "${{ matrix.world }}" --out gate-cognition
+      - name: Upload goal variety
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        with:
+          name: rpg-gate-cognition-${{ matrix.world }}
+          path: gate-cognition/
           retention-days: 30
 
   report:
@@ -218,6 +234,30 @@ jobs:
           python -m tools.test_architecture.rpg_gate_issue \
             --report report/rpg-gate-report.json \
             --repo "${REPOSITORY}" --run-id "${RUN_ID}" --sha "${HEAD_SHA}"
+      # Goal variety: the diff against the stored baselines, in the summary for every run; a comment on the rolling issue only for
+      # main's scheduled runs and only when a number changes. Never red (rpg_gate_cognition exits 0; continue-on-error besides).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        with:
+          pattern: rpg-gate-cognition-*
+          path: gate-cognition
+          merge-multiple: true
+      - name: Goal variety diff (report only)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          HEAD_SHA: ${{ github.sha }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          SCHEDULED_ON_MAIN: ${{ github.event_name == 'schedule' && github.ref_name == 'main' }}
+        run: |
+          comment=""
+          if [ "$SCHEDULED_ON_MAIN" = "true" ]; then comment="--comment"; fi
+          python -m tools.test_architecture.rpg_gate_cognition diff \
+            --config tests/simulation_quality/rpg_gate/config.yaml --metrics gate-cognition \
+            --repo "${REPOSITORY}" --run-id "${RUN_ID}" --sha "${HEAD_SHA}" $comment >> "$GITHUB_STEP_SUMMARY"
       # The job's verdict, after the uploads and the issue: red only for an unowned or expired fail, or an unstable metric (rpg_gate_report.verdict).
       - name: Verdict
         run: |
