@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API
-phase: open
+phase: done
 date: 2026-12-09
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The route test-scope selector reads its venv from config, uses a public impact_report API, and states its r3 and value-change rules plainly
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -25,6 +25,12 @@ repair
 
 ## Priority
 P2
+
+## Route
+R1
+
+## Estimate
+files 5; src 0; layers 0
 
 ## Request Summary
 These are the four non-blocking follow-ups from lead-planner-u24's review of #1086 (PR comment 7539545227, head 7e721969e), which shipped TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE. The lead asked for them as one ticket.
@@ -40,11 +46,11 @@ These are the four non-blocking follow-ups from lead-planner-u24's review of #10
 - CI (`test.yml`).
 
 ## Acceptance Criteria
-- [ ] AC1: no host path in route_scope.py. The interpreter comes from env/config, and a test shows the gap line when it is missing.
-- [ ] AC2: route_scope imports no `_`-prefixed name from impact_report, and a test pins the public API.
-- [ ] AC3: the r3 header and the new KNOWN_GAPS line read as above, with the unit tests updated.
-- [ ] AC4: `tests/unit/tools/test_route_scope.py`, `tests/unit/tools/test_impact_report.py` and the r1 scope of the branch pass at `-n 1` in a host gap, and the selector's path output for the S2a archive is unchanged (diffed).
-- [ ] AC5: agent-working-planner-u24 is told if any output line changes (router fields ticket).
+- [x] AC1: no host path in route_scope.py. The interpreter comes from env/config, and a test shows the gap line when it is missing.
+- [x] AC2: route_scope imports no `_`-prefixed name from impact_report, and a test pins the public API.
+- [x] AC3: the r3 header and the new KNOWN_GAPS line read as above, with the unit tests updated.
+- [x] AC4: `tests/unit/tools/test_route_scope.py`, `tests/unit/tools/test_impact_report.py` and the r1 scope of the branch pass at `-n 1` in a host gap, and the selector's path output for the S2a archive is unchanged (diffed).
+- [x] AC5: agent-working-planner-u24 is told if any output line changes (router fields ticket).
 
 ## Related Tickets
 - TCK-20261208-THE-IMPACT-REPORT-PRINTS-THE-LOCAL-TEST-SCOPE-FOR-EACH-ROUTE (parent, #1086)
@@ -68,7 +74,7 @@ None.
 None.
 
 ## Problem
-The selector hard-codes one host's venv path, relies on another module's private helpers, and has two lines of wording that mislead about r3 and value changes.
+The selector hard-codes one host's venv path (tools/test_architecture/route_scope.py:70 before this change), relies on another module's private helpers, and has two lines of wording that mislead about r3 and value changes.
 
 ## Approach
 Move the venv default to env/config, expose a public API in impact_report, and fix the two lines of wording.
@@ -83,7 +89,19 @@ Revert the change. The selector goes back to the #1086 behaviour.
 - Public names in `impact_report`: `module_of`, `owners_of`, `ImportIndex` (renamed) and `lane_covers` (new, over `core_rpg_report`'s private one).
 
 ## Test Summary
+Proof on ec88a8287, 2026-12-12, script /mnt/data2/rpg-measure/route-selector-venv-config/run_proof.sh (sha256 484efad475805bc59fbd00fa5b1c389ad1632c2f127dad70a6a651dad6dc7d6b), testing-planner OK, rpg-planner host GO, `-n 1`, out .../proof_ec88a8287/summary.txt. venv-ci-lock mypy 2.4.1 and pytest 9.2.0 match uv.lock.
+- Selector, impact-report and lane tests: 80 passed.
+- S2a archive, merge-base selector against this one, routes r1, r2, r3 and r3 with --value-change: the only differences are the new `gap` line on every route and the new r3 header. No selected test changes.
+- The branch's own r1 scope, every command as printed: all rc 0 except two with one cause, the branch registry not yet regenerated after the ticket moved (`generate_registry --check`, and the one test that runs it: 1 failed, 1150 passed, 10 skipped). Regenerated at close; the check is in sync.
+- mypy gate 0 new errors; structure and import contracts rc 0; code health OK (its new and worse rows are report-only duplicates under src/observability/, not touched here).
+- Cleanup: the run's 39 data/runs directories (5.4M) removed by id; list in .../data_runs_ids_new.txt.
+AC5: testing-planner told agent-working-planner-u24 of both line changes (2026-12-12).
+
 
 ## Files Changed
+- tools/test_architecture/route_scope.py, route_scope.yaml (new), impact_report.py
+- tests/unit/tools/test_route_scope.py
+
 
 ## Completion Summary
+The selector reads its interpreter from the environment or route_scope.yaml, uses only public impact_report names, and states the r3 and value-change rules plainly.
