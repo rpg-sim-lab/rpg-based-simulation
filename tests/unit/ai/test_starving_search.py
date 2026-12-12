@@ -237,9 +237,10 @@ def test_an_orc_at_the_line_can_search_in_the_dark_and_one_below_cannot(hunger, 
     assert search_probe(_state(orc, world_time=NIGHT_WORLD_TIME), orc, S) == probe
 
 
-@pytest.mark.parametrize("kind", ["orc", "wolf"])
-def test_the_strain_changes_only_a_body_without_night_vision(kind):
-    signals = kp._signals(S, kp.CLASS_NODE, True)
+# The wolf reads a building: it gives off no scent, so vision alone decides the confidence (a food node's scent would hide any change to the wolf's sight).
+@pytest.mark.parametrize("kind, place_class", [("orc", kp.CLASS_NODE), ("wolf", kp.CLASS_BUILDING)])
+def test_the_strain_changes_only_a_body_without_night_vision(kind, place_class):
+    signals = kp._signals(S, place_class, True)
     ctx = {"distance": S.search_night_reach_tiles, "reach": S.search_night_reach_tiles, "night": True}
     seen = {}
     for hunger in (LINE - 1.0, LINE):

@@ -6,7 +6,7 @@ by ``KnownPlacesPhase`` only). Kind-neutral: no kind, role or name is read.
 
 * A cell's target is its centre snapped to the nearest standable tile INSIDE the search area (``static_obstruction`` is None); a cell with no such tile counts as swept at read time, with no mark written.
 * The area: a homed body (a leash and a home) searches the cells whose target is inside its range; with the range searched out and pressing hunger (``entity_hunger_is_pressing``, the escalation onset; owner Q-S1) it widens by
-  ``search_region_rings_max`` rings of regions. An unhomed body searches the region that holds it (a body in no region starts from the nearest region by the same gap), then widens the same way. Rings are searched in order: ring N+1 only once ring N is swept.
+  ``search_region_rings_max`` rings of regions, plus ``extra_rings(hunger)`` for a starving body (not one with a leash). An unhomed body searches the region that holds it (a body in no region starts from the nearest region by the same gap), then widens the same way. Rings are searched in order: ring N+1 only once ring N is swept.
 * A ring is GAP-BASED (owner #1045 7518315598 / 7521688023; designer ruling a47ed5b3): the next ring is every region not yet in the area whose GAP to a region of the current ring is at most ``search_ring_gap_tiles``. The gap between two rectangles
   is ``max(dx, dy)`` of the distances between their inclusive bounds, 0 when they touch or overlap. Candidates sort by region id. (``adjacent`` is kept as a pure helper; the ring no longer reads it.)
 * A mark older than ``search_cell_forget_ticks`` counts as unswept again.

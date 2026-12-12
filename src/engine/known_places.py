@@ -212,7 +212,7 @@ def non_searchable_pairs(subject: Any, settings: PerceptionSettings) -> Tuple[Tu
 
 def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_classes: Tuple[str, ...] = ()) -> str:
     """The perception probe (designer rulings, S2a night ruling and iv): ``PROBE_OK`` when every SEARCHABLE class of the body's diet is perceived at side + mark under the live conditions (the current night flag), ``PROBE_TOO_DARK``
-    when a searchable class passes by day but fails now (the typed SEARCH close TOO_DARK; it reopens at dawn or for a body with night vision or smell), and ``PROBE_NONE_SEARCHABLE`` when no class is searchable or the body has no
+    when a searchable class passes by day but fails now (the typed SEARCH close TOO_DARK; it reopens at dawn or for a body with night vision or smell), ``PROBE_NIGHT`` when at night a body at or past ``search_night_hunger_line`` perceives every such class at ``search_night_reach_tiles``, and ``PROBE_NONE_SEARCHABLE`` when no class is searchable or the body has no
     kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG."""
     species = species_of(subject)
     gate = get_perception_gate()
