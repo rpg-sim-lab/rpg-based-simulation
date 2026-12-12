@@ -15,7 +15,7 @@ tags: [testing, regression]
 A new unowned slow red becomes a ticket draft routed to its domain owner, and the triage planner may file a 14-day known-red entry
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ feature
 
 ## Priority
 P1
+
+## Route
+R1
+
+## Estimate
+files 9; src 0; layers 0
 
 ## Request Summary
 The history study (`/mnt/data2/tmp-u24/delivery-routes/history_report.md`, sha256 1c49e7cad907…) shows that post-merge escapes come mostly from the slow tier, the rpg gate, determinism checks and merge skew. #390 has collected 34 newly red slow tests since 10-07.
@@ -95,6 +101,11 @@ The report states each new red with its commit range. A tool drafts the ticket a
 Revert the report and the tools. Triage goes back to reading #390 by hand.
 
 ## Implementation Notes
+- Taken 2026-12-12 on testing-planner's dispatch, under the owner's exemption from the no-todo-pickup rule (#1093 7647520657). Plan approved by testing-planner the same day.
+- Rule changes since filing (owner 12-10, #1045 7580614369): #1045 is closed, so "record on #1045" means this ticket's notes. AC5: the `regression_policy.md` text (§13.6) goes in the PR and is quoted in Review notes; the owner's merge approves it. "Extensions are owner asks" stays.
+- Deviation from the Assumptions line, approved: "last green" comes from the tracker's state block (the sha of the last run that measured the step), not from an Actions API walk. A skipped run never touches the issue, so it cannot count as green. Unknown for a state without a sha and for an id unmeasured in the previous run.
+- A new tracker (the last one closed all green) still posts the blocks, reading the newest closed tracker's state.
+- `known_reds.py` lint now accepts `glob.escape`'s forms (`[[]`, `[*]`, `[?]`), so an entry for a parametrized id matches that id only; any other `[` is still rejected.
 
 ## Test Summary
 
