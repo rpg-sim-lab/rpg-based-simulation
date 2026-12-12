@@ -58,6 +58,7 @@ Source: rpg-designer M1 items 2-6 rule text (main-checkout .claude/handover/draf
 
 ## Implementation Notes
 - Phase 3.
+- 2026-12-12: the designer's day/night change list rules "remove". Confirmed by reading: "sleep" and "eating" are neither GoalKind nor ProjectKind values. The third boost, "exploration", is NOT dead: it is `ProjectKind.EXPLORATION` and reaches young bodies through `apply_role_based_biasing` (called from `src/systems/strategic_systems/intelligence.py`); only the GoalKind caller never matches it, so it stays.
 - Binding M1 rule: new species reads use species_of(), label reads use occupation_of(); never read `kind`.
 
 ## Test Summary
