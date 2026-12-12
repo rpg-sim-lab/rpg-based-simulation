@@ -36,7 +36,6 @@ def _tired():
 def test_readers_agree_one_day_later(t):
     ent = _tired()
     assert RoutineService.evaluate_biological_needs(ent, t) == RoutineService.evaluate_biological_needs(ent, t + TICKS_PER_DAY)
-    assert RoutineService.get_routine_utility_boost(ent, "sleep", t) == RoutineService.get_routine_utility_boost(ent, "sleep", t + 2 * TICKS_PER_DAY)
     state = AuthoritativeState(tick=1, seed=42, entities={1: ent}, world_time=t)
     later = replace(state, world_time=t + 3 * TICKS_PER_DAY)
     assert SleepScorer().score(ent, state) == SleepScorer().score(ent, later)

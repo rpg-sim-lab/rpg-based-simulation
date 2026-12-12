@@ -105,22 +105,8 @@ class RoutineService:
         Returns a utility boost for routine-related projects.
         VERIFIED v2: routine_goal_biasing
         """
-        age = entity.lifecycle.age_ticks
-        max_age = entity.lifecycle.max_age_ticks
-        is_elder = age > max_age * 0.7
-        is_young = age < max_age * 0.2
+        is_young = entity.lifecycle.age_ticks < entity.lifecycle.max_age_ticks * 0.2
 
-        if project_kind == "sleep":
-            boost = (entity.biological.sleep_debt / 10.0) # 0 to 10
-            if is_night(world_time):
-                boost *= 2.0
-            if is_elder:
-                boost *= 1.5 # Elders need more rest
-            return boost
-        
-        if project_kind == "eating":
-            return (entity.biological.hunger / 10.0) # 0 to 10
-            
         if project_kind == "exploration" and is_young:
             return 5.0 # Young entities are curious
             

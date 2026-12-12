@@ -64,21 +64,18 @@ def test_sleep_bias_at_night():
     assert concerns_night[0].urgency == pytest.approx(0.6)
 
 def test_routine_utility_boost():
-    """Verify that routine-related projects get utility boosts."""
+    """A need gets no routine boost at any hour (no GoalKind is called "sleep" or "eating"); a young body keeps its exploration boost."""
     from src.core.builder import V2EntityBuilder
     ent = (V2EntityBuilder(1)
         .kind("human")
         .location(0.0, 0.0)
         .biological(hunger=50.0, sleep_debt=40.0)
         .build())
-    
-    # Hunger boost: 50.0 / 10.0 = 5.0
-    boost_eat = RoutineService.get_routine_utility_boost(ent, "eating", 1200)
-    assert boost_eat == pytest.approx(5.0)
-    
-    # Sleep boost at night: (40.0 / 10.0) * 2.0 = 8.0
-    boost_sleep = RoutineService.get_routine_utility_boost(ent, "sleep", 2200)
-    assert boost_sleep == pytest.approx(8.0)
+
+    for world_time in (1200, 2200):
+        assert RoutineService.get_routine_utility_boost(ent, "eating", world_time) == 0.0
+        assert RoutineService.get_routine_utility_boost(ent, "sleep", world_time) == 0.0
+        assert RoutineService.get_routine_utility_boost(ent, "exploration", world_time) == pytest.approx(5.0)
 
 def test_pipeline_integrates_biological_concerns():
     """Verify that the AuthoritativeApplyPipeline adds biological concerns."""
