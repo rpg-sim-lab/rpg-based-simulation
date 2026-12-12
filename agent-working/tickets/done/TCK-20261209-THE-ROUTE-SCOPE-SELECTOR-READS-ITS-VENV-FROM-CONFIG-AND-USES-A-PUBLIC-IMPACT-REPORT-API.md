@@ -77,7 +77,7 @@ None.
 The selector hard-codes one host's venv path (tools/test_architecture/route_scope.py:70 before this change), relies on another module's private helpers, and has two lines of wording that mislead about r3 and value changes.
 
 ## Approach
-Move the venv default to env/config, expose a public API in impact_report, and fix the two lines of wording.
+Take the venv from the environment or an untracked per-host file, expose a public API in impact_report, and fix the two lines of wording.
 Covers: the interpreter named by the env variable, by the config file, or by neither (the gap line), on any host.
 
 ## Revert Path
@@ -86,7 +86,9 @@ Revert the change. The selector goes back to the #1086 behaviour.
 ## Implementation Notes
 - Taken 2026-12-12 on testing-planner's dispatch, under the owner's exemption from the no-todo-pickup rule (#1093 7647520657).
 - Rule change since filing (owner 12-10, #1045 7580614369): #1045 is closed; run, push and pin decisions are recorded in this ticket, so "record on #1045" and "S9 id" mean this ticket's notes.
-- The default interpreter moved to `tools/test_architecture/route_scope.yaml` (not `config/`, which the selector treats as a value change). The venv rebuild command moved with it.
+- Owner flag on #1106 (relayed by testing-planner, 2026-12-12; merge held): a tracked `route_scope.yaml` still carried a host path, so another host or CI would silently lose the gate commands and tests/codebase. No tracked file names a host path now; `route_scope.yaml` is deleted. The interpreter is `ROUTE_SCOPE_PYTHON`, else `selector_python` in the untracked `~/.config/rpg-sim/route_scope.yaml`, else none.
+- How a host sets it: build the venv with `UV_PROJECT_ENVIRONMENT=<venv dir> uv sync --locked --no-install-project`, then either export `ROUTE_SCOPE_PYTHON=<venv dir>/bin/python` or write `selector_python: <venv dir>/bin/python` to `~/.config/rpg-sim/route_scope.yaml`. Done on this host; the selector prints the gate commands from it (checked by running it).
+- Gap line, before: `gap selector venv not built: T commands and tests/codebase not runnable`; after: the same followed by `; set ROUTE_SCOPE_PYTHON, or selector_python in ~/.config/rpg-sim/route_scope.yaml`.
 - Public names in `impact_report`: `module_of`, `owners_of`, `ImportIndex` (renamed) and `lane_covers` (new, over `core_rpg_report`'s private one).
 
 ## Test Summary
@@ -95,14 +97,15 @@ Proof on ec88a8287, 2026-12-12, script /mnt/data2/rpg-measure/route-selector-ven
 - S2a archive, merge-base selector against this one, routes r1, r2, r3 and r3 with --value-change: the only differences are the new `gap` line on every route and the new r3 header. No selected test changes.
 - The branch's own r1 scope, every command as printed: all rc 0 except two with one cause, the branch registry not yet regenerated after the ticket moved (`generate_registry --check`, and the one test that runs it: 1 failed, 1150 passed, 10 skipped). Regenerated at close; the check is in sync.
 - mypy gate 0 new errors; structure and import contracts rc 0; code health OK (its new and worse rows are report-only duplicates under src/observability/, not touched here).
+- - After this proof the config source changed (owner flag, see Implementation Notes): the selector and its tests were not run locally under pytest again; CI's lanes are the proof for that change.
 - Cleanup: the run's 39 data/runs directories (5.4M) removed by id; list in .../data_runs_ids_new.txt.
 AC5: testing-planner told agent-working-planner-u24 of both line changes (2026-12-12).
 
 
 ## Files Changed
-- tools/test_architecture/route_scope.py, route_scope.yaml (new), impact_report.py
+- tools/test_architecture/route_scope.py, impact_report.py
 - tests/unit/tools/test_route_scope.py
 
 
 ## Completion Summary
-The selector reads its interpreter from the environment or route_scope.yaml, uses only public impact_report names, and states the r3 and value-change rules plainly.
+The selector reads its interpreter from the environment or an untracked per-host file, uses only public impact_report names, and states the r3 and value-change rules plainly.

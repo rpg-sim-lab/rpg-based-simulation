@@ -65,12 +65,18 @@ GENERATOR_CHECKS = (
     "python3 tools/mechanism_registry/generate_mechanism_priority_view.py --check",
     "python3 -m tools.sessions.generate_agents --check",  # imports `tools.*`: does not run as a script
 )
-# Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. The env variable names
-# its interpreter; without it the config file does.
+# Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. Build it, and rebuild it
+# after a uv.lock change: `UV_PROJECT_ENVIRONMENT=<venv dir> uv sync --locked --no-install-project` (it keeps the lint
+# group, which the health checks need). Where it is differs per host, so no tracked file names it: the env variable does,
+# else an untracked file in the home directory, so every worktree on a host sees it.
 SELECTOR_PYTHON_ENV = "ROUTE_SCOPE_PYTHON"
-SELECTOR_CONFIG = Path(__file__).with_name("route_scope.yaml")
+SELECTOR_CONFIG_SHOWN = "~/.config/rpg-sim/route_scope.yaml"
+SELECTOR_CONFIG = Path(SELECTOR_CONFIG_SHOWN).expanduser()
 SELECTOR_CONFIG_KEY = "selector_python"
-NO_SELECTOR_VENV = "selector venv not built: T commands and tests/codebase not runnable"
+NO_SELECTOR_VENV = (
+    "selector venv not built: T commands and tests/codebase not runnable; "
+    f"set {SELECTOR_PYTHON_ENV}, or {SELECTOR_CONFIG_KEY} in {SELECTOR_CONFIG_SHOWN}"
+)
 # mypy_gate prints nothing on a pass; its summary file is what proves it ran. The others print their summary.
 EXTRA_GATE_FLAGS = {"codebase.gates.mypy_gate": " --summary-out <out-dir>/mypy_gate.summary.md"}
 
