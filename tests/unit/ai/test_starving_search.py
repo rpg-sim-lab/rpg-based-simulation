@@ -18,7 +18,8 @@ from src.core.updates import StateUpdate
 from src.engine import known_places as kp
 from src.engine import search_cells as sc
 from src.engine.known_places import PROBE_NIGHT, PROBE_OK, PROBE_TOO_DARK, KnownPlacesPhase, place_due, search_probe
-from src.world.perception.gate import PerceptionSettingsError, get_perception_gate, validate_perception_settings
+from src.engine.behavior_consumers import get_perception_gate
+from src.world.perception.gate import PerceptionSettingsError, validate_perception_settings
 from tests.helpers.clock import DAY_WORLD_TIME
 
 S = perception_settings()

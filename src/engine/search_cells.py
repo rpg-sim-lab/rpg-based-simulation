@@ -84,22 +84,29 @@ def _start_region(state: Any, *points: Tuple[float, float]) -> Optional[Any]:
     return min(state.regions.values(), key=lambda r: (_point_gap(points[-1], r), r.id))
 
 
+def _within_gap(state: Any, found: Dict[str, Any], frontier: List[Any], gap: int) -> Dict[str, Any]:
+    """The regions not yet found that lie within ``gap`` tiles of the frontier."""
+    return {r.id: r for r in sorted(state.regions.values(), key=lambda r: r.id) if r.id not in found and any(region_gap(r, f) <= gap for f in frontier)}
+
+
+def _nearest_remaining(state: Any, found: Dict[str, Any], edge: List[Any]) -> Dict[str, Any]:
+    """The not-yet-found region(s) at the smallest gap from ``edge``, or none when every region is found."""
+    rest = [(min(region_gap(r, f) for f in edge), r) for r in state.regions.values() if r.id not in found]
+    if not rest:
+        return {}
+    nearest = min(g for g, _ in rest)
+    return {r.id: r for g, r in rest if g == nearest}
+
+
 def _ring_regions(state: Any, start: Iterable[Any], rings: int, gap: int, reach_from: Optional[int] = None) -> List[Any]:
     """``start`` widened by ``rings`` rings: each ring adds the regions within ``gap`` tiles of the previous ring. From ring index ``reach_from`` on (the hunger rings), a ring that would add none takes the
     nearest remaining region(s) by the same gap instead, so a starving body's search still moves outward across wide empty land. Sorted by id."""
     found: Dict[str, Any] = {r.id: r for r in start}
     frontier = list(found.values())
     for ring in range(rings):
-        nxt: Dict[str, Any] = {}
-        for region in sorted(state.regions.values(), key=lambda r: r.id):
-            if region.id not in found and any(region_gap(region, f) <= gap for f in frontier):
-                nxt[region.id] = region
+        nxt = _within_gap(state, found, frontier, gap)
         if not nxt and reach_from is not None and ring >= reach_from:
-            edge = frontier or list(found.values())
-            rest = [(min(region_gap(r, f) for f in edge), r) for r in state.regions.values() if r.id not in found]
-            if rest:
-                nearest = min(g for g, _ in rest)
-                nxt = {r.id: r for g, r in rest if g == nearest}
+            nxt = _nearest_remaining(state, found, frontier or list(found.values()))
         found.update(nxt)
         frontier = list(nxt.values())
     return [found[k] for k in sorted(found)]

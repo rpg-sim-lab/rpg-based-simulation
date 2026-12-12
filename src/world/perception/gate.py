@@ -73,6 +73,15 @@ def _level(val: Optional[str]) -> float:
     return _LEVEL_TO_FLOAT.get(val.lower().replace("-", "_"), 0.0)
 
 
+def _night_vision_drop(source: Any, settings: PerceptionSettings) -> int:
+    """The ladder rungs vision drops at night for a body without night sight. A starving body strains its eyes (owner 2026-12-11; rpg-designer 2026-12-12): from the night line it loses fewer rungs, for
+    everything it looks at. Read off its hunger each time."""
+    biological = getattr(source, "biological", None)
+    if biological is not None and float(biological.hunger) >= settings.search_night_hunger_line:
+        return settings.starving_night_vision_steps
+    return settings.night_vision_steps
+
+
 def _add_touch(signals_used: List[str], max_score: float, reach: Optional[float]) -> float:
     """Touch (PERC-02): a body within TOUCH_REACH tiles is felt. Appends the channel and returns the confidence score: contact alone is certain (1.0),
     while a pair already perceived by a scored channel keeps that channel's score. No `reach` (the caller measured none) means no touch."""
@@ -227,10 +236,7 @@ class PerceptionGate:
         sense_strengths, profile_source, night_vision = self._load_sense_strengths(source_entity)
         if bool(ctx.get("night", False)) and not night_vision:
             sense_strengths = dict(sense_strengths)
-            # A starving body strains its eyes (owner 2026-12-11; rpg-designer 2026-12-12): from the night line it loses fewer rungs, for everything it looks at. Read off its hunger each time.
-            biological = getattr(source_entity, "biological", None)
-            strained = biological is not None and float(biological.hunger) >= settings.search_night_hunger_line
-            sense_strengths["vision"] = _lower_level(sense_strengths.get("vision"), settings.starving_night_vision_steps if strained else settings.night_vision_steps) or "none"
+            sense_strengths["vision"] = _lower_level(sense_strengths.get("vision"), _night_vision_drop(source_entity, settings)) or "none"
 
         # Extract target signals
         signals = _extract_signals(target_signals)
