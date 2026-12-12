@@ -8174,6 +8174,21 @@
   - determinism
   - observability
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE.md
+  ticket_id: TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE
+  title: 'A read-only token report: tokens per merged PR line, per seat and per stage,
+    from the local session transcripts'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/agent-monitoring/
+  - /mnt/data2/tmp-u24/process_timing/process_timing.py (wall-time sibling)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
   ticket_id: TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT
   title: The REGISTRY regen commit after a merge finished by `git commit` has one
