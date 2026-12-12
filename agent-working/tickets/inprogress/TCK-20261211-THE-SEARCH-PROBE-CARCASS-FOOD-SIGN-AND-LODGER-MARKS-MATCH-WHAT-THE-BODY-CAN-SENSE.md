@@ -94,6 +94,7 @@ Outcome by item (2026-12-12):
 ## Test Summary
 On src/tests of b7245810: mypy 0 new, import contracts 17 kept, code health rc 0, unit ai 194, unit engine 2033, architecture 273. On e9c7189ba: world 739, integration 1159, mechanic_scenarios 240; the other unit families had 4 failures that passed on rerun (2 venv not on PATH in my script, 2 DuckDB out of memory once). Control arm (old reviewed src, new test file): exactly the future-refusal test fails.
 Gate worlds (crowded_frontier, frontier_living_world, urban_political, seed 42, 5000 ticks), main 6eea61b4c against b7245810: per-world tables identical (hunger rows, S2a rows, F2 0); final state hash moved in the first two, same in urban_political.
+State diff of the two moved worlds (all four dumps matched the measure's final_hash): only `swept_cells` differs, all cell (5,3): crowded_frontier entities 2 and 8 (mark tick 4979->4989, 4753->4763), frontier_living_world entity 12 (mark 3929 absent on the head) and entity 21 (1940->2086). Cause by elimination from the source diff: the lodger early return in `marks_for`; lodging at those ticks was not observed. The carcass-sign fix leaves no trace in either final state. The full dump did not expand `collections.deque` or `RoutePlanStore` (same counts on both arms); the canonical dump, which is what is hashed, is unaffected.
 
 ## Files Changed
 src/engine/known_places.py, src/engine/search_cells.py, three test files, docs/mechanics/04_strategic_cognition.md, docs/parity_ledger/strategic_cognition.yaml, the follow-up ticket.
