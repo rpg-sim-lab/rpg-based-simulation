@@ -5884,6 +5884,16 @@
   - security
   - mcp
 - type: doc
+  path: docs/plans/agent_infrastructure/per_stage_delivery_routes.md
+  title: 'Proposal: per-stage delivery routes (evidence, approvals, idle)'
+  status: active
+  layer: ai
+  authority: P2
+  audience: developer
+  tags:
+  - delivery
+  - process-improvement
+- type: doc
   path: docs/plans/agent_infrastructure/plans_tracking.md
   title: Plans Tracking — Quick Overview
   status: active
@@ -8045,6 +8055,36 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.md
+  ticket_id: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT
+  title: A wounded starving body will not eat what it carries while an idle enemy
+    is in sight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/tactical_rest.py, src/engine/tactical_threat.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL.md
+  ticket_id: TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL
+  title: Calibration builds its own list of ten scorers, so no calibration run scores
+    SURVIVAL; and its two INFO events can be shed
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - tools/calibrate_simq.py, src/simulation_quality/scorers/__init__.py, tests/simulation_quality/test_calibrate_simq.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - bug
+  - calibration
+- type: ticket
   path: agent-working/tickets/done/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS.md
   ticket_id: TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS
   title: The graded SURVIVAL pillar scores hunger, meals and need deaths, and the
@@ -8059,6 +8099,21 @@
   - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/plan.md
   - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/test_plan.md
   tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH.md
+  ticket_id: TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH
+  title: The ticket format lists Route and Estimate, and R0 and R1 work takes the
+    short path
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-12'
+  related_code_areas:
+  - CLAUDE.md
+  - tools/ticket_field_values.py (read only)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
   ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
@@ -8207,6 +8262,24 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE.md
+  ticket_id: TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE
+  title: 'A read-only token report: tokens per merged PR line, per seat and per stage,
+    from the local session transcripts'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/agent-monitoring/
+  - /mnt/data2/tmp-u24/process_timing/process_timing.py (wall-time sibling)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE/plan.md
+  - agent-working/stored_artifacts/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT.md
   ticket_id: TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT
   title: The two known-place readers take a typed subject, say only their contract,
@@ -8326,7 +8399,7 @@
   - corpus
   - calibration
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
+  path: agent-working/tickets/done/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
   ticket_id: TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API
   title: The route test-scope selector reads its venv from config, uses a public impact_report
     API, and states its r3 and value-change rules plainly
