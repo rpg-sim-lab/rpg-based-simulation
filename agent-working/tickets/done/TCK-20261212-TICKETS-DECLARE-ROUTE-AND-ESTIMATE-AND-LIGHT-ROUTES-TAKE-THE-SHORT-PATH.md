@@ -80,6 +80,8 @@ The close check expects route fields from 2026-12-14, but the ticket format does
 ## Approach
 List the fields in the ticket format and write the owner-approved short path for R0 and R1.
 
+Covers: every ticket dated 2026-12-14 or later and every R0 or R1 dispatch, not one ticket (line written at close).
+
 ## Revert Path
 Revert the commit.
 

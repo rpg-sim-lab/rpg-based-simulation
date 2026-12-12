@@ -90,6 +90,8 @@ Nothing measures where tokens go per ticket, seat or stage, so process changes c
 ## Approach
 Generalise the lead's trace into a tested, read-only report keyed by PR, seat, stage and trigger.
 
+Covers: any seat, merged PR and time window on this host, taken from the transcripts and PR data, with no per-seat or per-PR case (line written at close).
+
 ## Revert Path
 Delete the module and its test.
 
