@@ -281,13 +281,16 @@ def _by_kind(kinds: Dict[int, str], per_body: Dict[int, Counter]) -> Dict[str, A
 
 
 def reflex_counts(trace: Path) -> Dict[str, Any]:
-    """Firings by reflex id from one ``reflex_trace.jsonl``; ``records_dropped`` comes from the summary file beside it ("unknown" without one)."""
+    """Firings by reflex id from one ``reflex_trace.jsonl``; ``records_dropped`` comes from the summary file beside it ("unknown" without one).
+    The writer creates the trace file on the first record only, so a missing file beside a summary with ``records_written`` 0 is a measured zero."""
     counts: Counter = Counter()
+    summary = trace.with_name("reflex_trace_summary.json")
     try:
-        with trace.open(encoding="utf-8") as fh:
-            counts.update(str(json.loads(line)["reflex"]) for line in fh if line.strip())
-        summary = trace.with_name("reflex_trace_summary.json")
-        dropped = json.loads(summary.read_text(encoding="utf-8"))["records_dropped"] if summary.exists() else "unknown"
+        told = json.loads(summary.read_text(encoding="utf-8")) if summary.exists() else {}
+        dropped = told["records_dropped"] if told else "unknown"
+        if trace.exists() or told.get("records_written") != 0:
+            with trace.open(encoding="utf-8") as fh:
+                counts.update(str(json.loads(line)["reflex"]) for line in fh if line.strip())
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ReplayError(f"unreadable reflex trace {trace.name}: {exc!r}") from exc
     return {"records": sum(counts.values()), "by_reflex": dict(_ranked(counts)), "records_dropped": dropped, "share": REFLEX_NO_SHARE}

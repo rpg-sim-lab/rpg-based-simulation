@@ -196,9 +196,6 @@ rows:
   - {pillar: NARRATIVE, rule: quest_retry_loop, weight: -6.0, events: [], unread: true}
   - {pillar: NARRATIVE, rule: hero_death_unrecorded, weight: -1.0, events: [hero_death_unrecorded]}
 
-# Event types the code emits that no pillar scores today. Each is recorded for the event-data checks and gets a row when its behaviour ticket lands
-# (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR). "Emitted" = a literal event_type, a typed event class default,
-# or a name the QualityHub translation tables produce (quality_hub.py: _TRANSLATE_SIMPLE, the _translate_* functions, _LAW_ID_TO_EVENT_TYPE).
   # ---- SURVIVAL ----
   # Category-valued numbers (routine 1, minor_fault -2, fault -8); the weights ticket's step 2 turns them into categories. Not tuned.
   - {pillar: SURVIVAL, rule: meal_taken, weight: 1.0, events: [meal_eaten]}
@@ -207,6 +204,9 @@ rows:
   - {pillar: SURVIVAL, rule: stuck_starving, weight: -8.0, events: [starving_ticks_milestone]}
   - {pillar: SURVIVAL, rule: need_death, weight: -8.0, events: [body_died], when: {payload: cause, in: [STARVATION, SLEEP_DEPRIVATION, HAZARD]}}
 
+# Event types the code emits that no pillar scores today. Each is recorded for the event-data checks and gets a row when its behaviour ticket lands
+# (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR). "Emitted" = a literal event_type, a typed event class default,
+# or a name the QualityHub translation tables produce (quality_hub.py: _TRANSLATE_SIMPLE, the _translate_* functions, _LAW_ID_TO_EVENT_TYPE).
 unscored_events:
   attribute_changed: vitals record, no pillar reads it
   belief_contradiction: lead record; its resolution (lead_contradiction_resolved) is scored

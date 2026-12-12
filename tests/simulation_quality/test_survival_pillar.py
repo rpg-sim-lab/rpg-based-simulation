@@ -1,12 +1,18 @@
 """The SURVIVAL pillar and the row condition ``when`` (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS)."""
 from __future__ import annotations
 
+import asyncio
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from src.observability.events import ObservabilityEventEnvelope
+from src.observability.extraction import bodies
+from src.observability.extraction.bodies import body_events
+from src.observability.starvation_watch import WatchSettings
+from src.simulation_quality.api import routes
 from src.simulation_quality.pillars import PillarId
 from src.simulation_quality.quality_hub import QualityHub
 from src.simulation_quality.scorers import build_all_scorers
@@ -86,6 +92,7 @@ def _config_with_rows(tmp_path: Path, rows: str) -> Path:
     ("{payload: casue, in: [STARVATION]}", "unknown payload field"),
     ("{payload: cause, in: []}", "at least 1"),
     ("{payload: cause, in: [STARVATION], extra: 1}", "Extra inputs"),
+    ("{payload: cause, values: [STARVATION]}", "Field required"),
 ])
 def test_a_bad_condition_is_refused_at_load(tmp_path, condition, message):
     rows = f"  - {{pillar: SURVIVAL, rule: r, weight: -1.0, events: [body_died], when: {condition}}}\n"
@@ -102,3 +109,41 @@ def test_a_condition_on_a_hand_scored_pillar_is_refused_at_build(tmp_path):
     (target / "scoring_weights.yaml").write_text(changed, encoding="utf-8")
     with pytest.raises(ValueError, match="read only by the table scorer"):
         build_all_scorers(_weights(target))
+
+
+def test_a_zero_weight_pillar_raises_no_alert_and_a_weighted_one_still_does(monkeypatch):
+    weights = _weights()
+    hub = QualityHub(build_all_scorers(weights), weights, persistence=SimpleNamespace(write=lambda record: None))
+    hub._tick = 10
+    for n in range(20):
+        hub.on_envelope(SimpleNamespace(event_type="starving_ticks_milestone", tick=n + 1, event_id=f"s{n}", entity_id=n, payload={}))
+        hub._accumulators[PillarId.COMBAT].add(SimpleNamespace(event_id=f"c{n}", tick=n + 1, delta=-9.0, tags=("x",)))
+    survival = hub.get_quality_report().pillars["SURVIVAL"]
+    assert survival.grade == "F" and survival.loop_detected  # it would alert on both counts
+    monkeypatch.setattr(routes, "get_quality_hub", lambda: hub)
+    assert [a["pillar_id"] for a in asyncio.run(routes.get_quality_alerts())["alerts"]] == ["COMBAT"]
+
+
+def _real_events(prior, current, results=()):
+    """The real extractor's events for two states, as the envelopes the hub receives."""
+    update = SimpleNamespace(entity_updates={1: SimpleNamespace(intent_results=list(results))} if results else {})
+    ctx = SimpleNamespace(tick=7, update=update, prior_state=SimpleNamespace(entities=prior, tick=6), current_state=SimpleNamespace(entities=current, tick=7))
+    return [ObservabilityEventEnvelope.from_simulation_event(event) for event in body_events(ctx)]
+
+
+def test_the_extractors_own_meal_and_death_events_score(monkeypatch):
+    def body(hunger=50.0, alive=True, reason=None):
+        life = SimpleNamespace(passive_death_cause=None, death_reason=reason, death_record=None)
+        return SimpleNamespace(kind="orc", combat=SimpleNamespace(alive=alive, hp=10), biological=SimpleNamespace(hunger=hunger), lifecycle=life)
+
+    monkeypatch.setattr(bodies, "kind_group", lambda e: "orcs")
+    monkeypatch.setattr("src.observability.extraction.hunger.kind_group", lambda e: "orcs")
+    monkeypatch.setattr("src.observability.extraction.hunger.current_watch", lambda: WatchSettings(stuck_ticks=8, meal_min_drop=1.0))
+    weights = _weights()
+    hub = QualityHub(build_all_scorers(weights), weights, persistence=SimpleNamespace(write=lambda record: None))
+    envelopes = _real_events({1: body(hunger=60.0)}, {1: body(hunger=20.0)}) + _real_events({1: body()}, {1: body(alive=False, reason="STARVATION")})
+    assert [e.event_type for e in envelopes] == ["meal_eaten", "body_died"]
+    for envelope in envelopes:
+        hub.on_envelope(envelope)
+    survival = hub.get_quality_report().pillars["SURVIVAL"]
+    assert (survival.event_count, survival.raw_score) == (2, -7.0)

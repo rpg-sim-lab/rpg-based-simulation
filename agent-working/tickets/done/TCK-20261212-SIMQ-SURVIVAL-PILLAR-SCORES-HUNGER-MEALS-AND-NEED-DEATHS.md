@@ -94,4 +94,7 @@ Dev check on the uncommitted worktree (/mnt/data2/rpg-measure/simq-survival-devc
 - tickets/todos/TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS
 
 ## Completion Summary
+The report rows exist only in the per-seed JSON documents, not in the gate report. `meal_eaten` and `body_died` being INFO (dropped under PRESSURE/DEGRADED) is recorded on the parent ticket as must-settle before the anchor change.
+Review fixes (fresh-eyes review of 8dd18b379): a traced run with no firing reads a measured zero; a zero-weight pillar raises no alert; `when` takes `in` only; the add-a-pillar step no longer says to write a profile weight; real extractor events and the report-row exclusion are tested.
+
 SURVIVAL is a graded table pillar with overall weight 0 (no grade anchors yet); rows may filter by death cause; the gate writes report-only rows; the cognition metrics count reflex firings. Older gate baselines read stale (the metric module is in the harness hash; V9 had already done that) and stale never turns the gate job red (rpg_gate_report.py verdict, inspected; unit gate tests green). Not done: grade anchors and weight 1.0 (next change), V9 required, shelter pressure rows.

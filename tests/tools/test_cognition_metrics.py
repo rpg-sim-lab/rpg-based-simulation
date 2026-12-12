@@ -253,3 +253,13 @@ def test_an_unreadable_reflex_trace_exits_2(tmp_path, capsys):
     bad.write_text("not json\n", encoding="utf-8")
     assert cm.main(["--replay", str(FIX), "--out", str(tmp_path / "out"), "--reflex-trace", str(bad)]) == 2
     assert "unreadable reflex trace" in capsys.readouterr().err
+
+
+def test_a_traced_run_where_nothing_fired_is_a_measured_zero_and_a_missing_trace_is_not(tmp_path):
+    trace = tmp_path / "reflex_trace.jsonl"  # never created: the writer opens it on the first record
+    summary = tmp_path / "reflex_trace_summary.json"
+    summary.write_text(json.dumps({"records_written": 0, "records_dropped": 0}), encoding="utf-8")
+    assert cm.reflex_counts(trace) == {"records": 0, "by_reflex": {}, "records_dropped": 0, "share": cm.REFLEX_NO_SHARE}
+    assert cm.main(["--replay", str(FIX), "--out", str(tmp_path / "out"), "--reflex-trace", str(trace)]) == 0
+    summary.write_text(json.dumps({"records_written": 4, "records_dropped": 0}), encoding="utf-8")
+    assert cm.main(["--replay", str(FIX), "--out", str(tmp_path / "out2"), "--reflex-trace", str(trace)]) == 2  # records were written and the file is gone

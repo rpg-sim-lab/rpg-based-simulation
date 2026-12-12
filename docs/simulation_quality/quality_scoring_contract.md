@@ -347,7 +347,7 @@ overall_score = sum(pillar_normalized_score × pillar_weight for each pillar)
 
 A pillar's weight is the `QualityProfile`'s (scenario-specific), else its `overall_weight` in
 `pillars.yaml`, else 1.0. A zero-weight pillar (today: SURVIVAL) counts on neither side: not in the
-sums, and not in the "at least half the pillars have data" rule. A combat-focused world scenario can double the Combat pillar weight.
+sums, and not in the "at least half the pillars have data" rule. It raises no alert (`GET /api/v1/quality/alerts`). A combat-focused world scenario can double the Combat pillar weight.
 
 ### 4.7 Loop and Stagnation Detection
 
@@ -1153,7 +1153,7 @@ Pillars are data (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WIT
 1. Add the entry to `config/simulation_quality/pillars.yaml` (read with the weights file, from the same directory; every field required and typed except `overall_weight` (default 1.0), `min_events` an integer of at least 1): `id`, `name`, `description`, `phase_anchors`, `d01_tier`, `min_events`, and `scorer: table`. A table pillar may have only event-listing rows (no state rules) and at least one.
 2. Add its rows to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `weight`, `events`): the generic `TableScorer` scores an event as the sum of the rows that list it. A row may add `when: {payload: cause, in: [..]}` to score only those causes; an unknown field or value is refused at load, `when` on a hand-scored pillar is refused at build, and an event no row matches counts toward neither score nor `min_events`.
 3. Add one `PillarId` member in `pillars.py` (the loader and `tests/simulation_quality/test_pillars_table.py` name a missing one; the hub, report, persistence and API iterate the enum).
-4. Add the pillar's default weight (1.0) to `config/simulation_quality/profiles/default.yaml`.
+4. A pillar weighs 1.0 in the overall score unless its `pillars.yaml` entry sets `overall_weight`; do not add it to a profile unless that scenario needs another weight (a profile entry overrides `overall_weight`).
 5. Add a scenario to the Scenario Registry (§6) and a test per rule.
 6. Only if the pillar needs a stateful rule (a time gate, a once-per-run penalty, a streak): write a hand scorer in `src/simulation_quality/scorers/` extending `PillarScorer` (no numeric literals: `self.weights["rule_key"]`), register its class in `build_all_scorers`, and set `scorer: hand`.
 

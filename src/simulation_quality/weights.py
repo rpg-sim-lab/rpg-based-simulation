@@ -29,7 +29,7 @@ CONDITION_VALUES: dict[str, frozenset[str]] = {"cause": frozenset(c.value for c 
 class RowCondition(BaseModel):
     """``when: {payload: <field>, in: [..]}``: the row scores only an event whose payload field holds one of the listed values."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
     payload: str
     values: tuple[str, ...] = Field(alias="in", min_length=1)

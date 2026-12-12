@@ -11,9 +11,10 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.observability.events import ObservabilityEventEnvelope
 from src.simulation_quality.pillars import PillarId
 from src.simulation_quality.scorers import build_all_scorers
-from tests.integration.observability.test_gate_validity_checks_fire_through_the_real_kernel import _set_entities, run_gate_metrics, run_gate_row_set
+from tests.integration.observability.test_gate_validity_checks_fire_through_the_real_kernel import _seed_hungry_worker_beside_an_inn, _set_entities, run_gate_metrics, run_gate_row_set
 from tests.simulation_quality.test_survival_pillar import _weights
 
 pytestmark = pytest.mark.integration
@@ -80,3 +81,18 @@ def test_the_event_data_reads_and_the_survival_pillar_see_a_real_run(monkeypatch
                                     for n, e in enumerate(events)) if record is not None]
     assert "starving_ticks_milestone" in {record.event_type for record in scored}
     assert sum(record.delta for record in scored) < 0
+
+
+def test_a_real_meal_is_counted_and_scores_in_survival():
+    """A starving worker that knows a food thicket eats in a real run: the meal is in ``R2.meals`` and its real event scores in SURVIVAL."""
+    events: list = []
+
+    def prepare(kernel) -> None:
+        _seed_hungry_worker_beside_an_inn(kernel)
+        kernel._event_listeners.append(events.extend)
+
+    metrics = run_gate_metrics("gate_survival_meal", 40, prepare)
+    assert sum(r["value"] for r in metrics if r["class"] == "report" and r["id"] == "R2.meals") > 0
+    scorer = next(s for s in build_all_scorers(_weights()) if s.PILLAR_ID == PillarId.SURVIVAL)
+    meals = [scorer.score(ObservabilityEventEnvelope.from_simulation_event(e), None) for e in events if e.event_type == "meal_eaten"]
+    assert meals and all(record.delta == 1.0 for record in meals)

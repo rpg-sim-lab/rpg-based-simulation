@@ -31,4 +31,4 @@ V9 is **not yet in the gate config's `required_validity`**: adding it (with its 
 
 ## Report-only event reads
 
-The gate's metric module also emits `class: report` rows from the run ledger: `R1.adds` (entities added per kind group and spawn source, births among them) and, per group, `R2.meals` and `R2.body_days` (living body-ticks over 2400): meals per body-day is the first over the second. No drift band, no verdict, never recorded in a baseline; deaths by group and cause are the outcome row `O2.deaths`.
+The gate's metric module also emits `class: report` rows from the run ledger: `R1.adds` (entities added per kind group and spawn source, births among them) and, per group, `R2.meals` and `R2.body_days` (living body-ticks over 2400): meals per body-day is the first over the second. No drift band, no verdict, never recorded in a baseline; they are only in the per-seed JSON documents, not in the gate report; deaths by group and cause are the outcome row `O2.deaths`.

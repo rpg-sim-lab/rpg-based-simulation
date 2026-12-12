@@ -220,6 +220,10 @@ class QualityHub:
         normalized = snap["raw_score"] / max(1, tick)
         return _assign_grade(normalized, self._weights.grade_thresholds)
 
+    def overall_weight(self, pillar_id: str) -> float:
+        """The pillar's weight in the overall score (0: graded and reported, outside the overall score and the alerts)."""
+        return self._weights.pillar_weight(pillar_id)
+
     def get_quality_report(self) -> QualityReport:
         with self._lock:
             tick = self._tick
