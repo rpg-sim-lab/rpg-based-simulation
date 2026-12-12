@@ -8055,6 +8055,53 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.md
+  ticket_id: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT
+  title: A wounded starving body will not eat what it carries while an idle enemy
+    is in sight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/tactical_rest.py, src/engine/tactical_threat.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL.md
+  ticket_id: TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL
+  title: Calibration builds its own list of ten scorers, so no calibration run scores
+    SURVIVAL; and its two INFO events can be shed
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - tools/calibrate_simq.py, src/simulation_quality/scorers/__init__.py, tests/simulation_quality/test_calibrate_simq.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - bug
+  - calibration
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING.md
+  ticket_id: TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING
+  title: SimQ sees when bodies sleep, collapse, lodge and are refused a bed
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/, src/engine/lodging.py, src/engine/sleep_debt.py, src/simulation_quality/,
+    config/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/test_plan.md
+  tags:
+  - simulation-quality
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS.md
   ticket_id: TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS
   title: The graded SURVIVAL pillar scores hunger, meals and need deaths, and the
@@ -8097,6 +8144,18 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST.md
+  ticket_id: TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST
+  title: A night search mark is backdated, so the starvation watch does not count
+    it and a full mark map evicts it first
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/search_cells.py, src/observability/run_ledger.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS.md
   ticket_id: TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS
   title: A scenario restore wipes the running engine's observer ledgers and watch
@@ -8107,6 +8166,54 @@
   related_code_areas:
   - src/observability/, src/engine/kernel.py, src/api/routes/scenarios.py
   artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL.md
+  ticket_id: TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL
+  title: 'One combined SimQ re-anchor: all 81 run keys and all 11 pillars, SURVIVAL
+    included, measured once on one sha after the pending hunger and meal changes'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-12'
+  related_code_areas:
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_reanchor.py, simq_pillar_compare.py, simq_audit_rows.py,
+    slow_known_reds.yaml
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/simulation_quality/test_grade_regression.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - calibration
+  - corpus
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW.md
+  ticket_id: TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW
+  title: SimQ gates a tired body with a bed in reach, and shows the share of sleep
+    inside its kind's clock window
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/sleep_ledger.py, src/engine/lodging.py, src/engine/service_admission.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - observability
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
+  ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
+  title: A starving body that knows no food widens its search as hunger rises and
+    may search at night with worse sight; find out why max hunger never kills
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/engine/search_cells.py, src/engine/known_places.py, src/ai/goals/opening_steps.py,
+    src/engine/starvation.py, data/content/perception/perception_settings.yaml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
@@ -8123,6 +8230,21 @@
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/plan.md
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
+  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
+  title: SimQ event weights become one data row per event with category defaults,
+    per-pillar rate normalisation, a contribution cap and a missing-row check
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES.md
@@ -8178,18 +8300,6 @@
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/investigation.md
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/plan.md
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/test_plan.md
-  tags: []
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
-  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
-  title: SimQ event weights become one data row per event with category defaults,
-    per-pillar rate normalisation, a contribution cap and a missing-row check
-  tier: standard
-  ticket_type: refactor
-  date: '2026-12-11'
-  related_code_areas:
-  - src/simulation_quality/, src/observability/, config/simulation_quality/
-  artifact_files: []
   tags: []
 - type: ticket
   path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER.md
@@ -8356,6 +8466,26 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
+  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
+  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
+    and the triage planner may file a 14-day known-red entry
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/test_architecture/slow_regression_report.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/known_reds.py
+  - .github/workflows/slow-regression.yml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/test_plan.md
+  tags:
+  - testing
+  - regression
+- type: ticket
   path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
   ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
   title: Tickets declare their route, estimate and escape source, and the close checks
@@ -8464,23 +8594,6 @@
   tags:
   - testing
   - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
-  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
-  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
-    and the triage planner may file a 14-day known-red entry
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/test_architecture/slow_regression_report.py
-  - tools/test_architecture/slow_known_reds.yaml
-  - tools/test_architecture/known_reds.py
-  - .github/workflows/slow-regression.yml
-  artifact_files: []
-  tags:
-  - testing
-  - regression
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
   ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
