@@ -84,15 +84,22 @@ def _start_region(state: Any, *points: Tuple[float, float]) -> Optional[Any]:
     return min(state.regions.values(), key=lambda r: (_point_gap(points[-1], r), r.id))
 
 
-def _ring_regions(state: Any, start: Iterable[Any], rings: int, gap: int) -> List[Any]:
-    """``start`` widened by ``rings`` rings: each ring adds the regions within ``gap`` tiles of the previous ring. Sorted by id."""
+def _ring_regions(state: Any, start: Iterable[Any], rings: int, gap: int, reach_from: Optional[int] = None) -> List[Any]:
+    """``start`` widened by ``rings`` rings: each ring adds the regions within ``gap`` tiles of the previous ring. From ring index ``reach_from`` on (the hunger rings), a ring that would add none takes the
+    nearest remaining region(s) by the same gap instead, so a starving body's search still moves outward across wide empty land. Sorted by id."""
     found: Dict[str, Any] = {r.id: r for r in start}
     frontier = list(found.values())
-    for _ in range(rings):
+    for ring in range(rings):
         nxt: Dict[str, Any] = {}
         for region in sorted(state.regions.values(), key=lambda r: r.id):
             if region.id not in found and any(region_gap(region, f) <= gap for f in frontier):
                 nxt[region.id] = region
+        if not nxt and reach_from is not None and ring >= reach_from:
+            edge = frontier or list(found.values())
+            rest = [(min(region_gap(r, f) for f in edge), r) for r in state.regions.values() if r.id not in found]
+            if rest:
+                nearest = min(g for g, _ in rest)
+                nxt = {r.id: r for g, r in rest if g == nearest}
         found.update(nxt)
         frontier = list(nxt.values())
     return [found[k] for k in sorted(found)]
@@ -160,12 +167,12 @@ def _area_regions(state: Any, entity: Any, settings: PerceptionSettings) -> List
     nav = entity.navigation
     here = (float(nav.position[0]), float(nav.position[1]))
     region = _start_region(state, (float(nav.home_position[0]), float(nav.home_position[1])), here) if _homed(entity) else _start_region(state, here)
-    return [] if region is None else _ring_regions(state, [region], _total_rings(entity, settings), settings.search_ring_gap_tiles)
+    return [] if region is None else _ring_regions(state, [region], _total_rings(entity, settings), settings.search_ring_gap_tiles, settings.search_region_rings_max)
 
 
 def _region_tier(state: Any, region: Any, rings: int, total: int, settings: PerceptionSettings) -> Tuple[Set[Cell], Any]:
-    wide = _ring_regions(state, [region], rings, settings.search_ring_gap_tiles)
-    union = _ring_regions(state, [region], total, settings.search_ring_gap_tiles)
+    wide = _ring_regions(state, [region], rings, settings.search_ring_gap_tiles, settings.search_region_rings_max)
+    union = _ring_regions(state, [region], total, settings.search_ring_gap_tiles, settings.search_region_rings_max)
 
     def in_area(tile: Any) -> bool:
         return _in_regions(wide, tile)
@@ -370,7 +377,7 @@ def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable
 
 
 def with_marks(spatial: SpatialMemory, marks: Dict[Cell, int], now: int, settings: PerceptionSettings) -> SpatialMemory:
-    """``spatial`` with ``marks`` written, expired marks pruned and the bound ``search_cells_max`` kept (the oldest tick goes first, ties by the smaller cell). Returns ``spatial`` itself when nothing changes."""
+    """``spatial`` with ``marks`` written, expired marks pruned and the bound ``search_cells_max`` kept (the oldest tick goes first, ties by the smaller cell; a mark written now is never the one dropped, or a backdated night mark would be lost in its own write). Returns ``spatial`` itself when nothing changes."""
     if not marks:
         return spatial
     merged: Dict[Cell, int] = dict(spatial.swept_cells)
@@ -384,6 +391,6 @@ def with_marks(spatial: SpatialMemory, marks: Dict[Cell, int], now: int, setting
     forget = settings.search_cell_forget_ticks
     merged = {c: t for c, t in merged.items() if int(now) - int(t) < forget}
     if len(merged) > settings.search_cells_max:
-        keep = sorted(merged, key=lambda c: (merged[c], c))[len(merged) - settings.search_cells_max:]   # ascending (tick, cell): the front is evicted
+        keep = sorted(merged, key=lambda c: (c in marks, merged[c], c))[len(merged) - settings.search_cells_max:]   # ascending (tick, cell): the front is evicted
         merged = {c: merged[c] for c in keep}
     return replace(spatial, swept_cells=merged)

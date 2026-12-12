@@ -50,8 +50,9 @@ class PerceptionSettings:
     search_widen_rings_cap: int  # most extra rings
     search_night_hunger_line: float  # hunger from which a body may search in the dark with reduced sight
     search_night_reach_tiles: float  # the reach its classes must still be perceived at
-    search_night_utility_factor: float  # scales the hunger pull of a night search
+    search_night_utility_factor: float  # scales the escalation part of a night search's pull
     search_night_mark_forget_ticks: int  # life of a mark written under a night search
+    starving_night_vision_steps: int  # night vision drop of a body at or past the night line
 
     @property
     def undeclared_visibility(self) -> str:
@@ -75,4 +76,5 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         int(record.search_region_rings_max), int(record.search_ring_gap_tiles), int(record.search_stall_ticks), int(record.search_stuck_ticks), int(record.search_look_wait_cells), int(record.place_recheck_ticks),
         float(record.search_widen_hunger_onset), float(record.search_widen_hunger_step), int(record.search_widen_rings_cap), float(record.search_night_hunger_line),
         float(record.search_night_reach_tiles), float(record.search_night_utility_factor), int(record.search_night_mark_forget_ticks),
+        int(record.starving_night_vision_steps),
     )

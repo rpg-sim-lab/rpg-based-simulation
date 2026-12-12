@@ -187,12 +187,12 @@ PROBE_NONE_SEARCHABLE = "none_searchable"
 PROBE_NIGHT = "night"
 
 
-def _class_perceived(gate: Any, subject: Any, settings: PerceptionSettings, place_class: str, night: bool, within: Optional[float] = None) -> bool:
+def _class_perceived(subject: Any, settings: PerceptionSettings, place_class: str, night: bool, within: Optional[float] = None) -> bool:
     """One live-gate call: does the body perceive a place of ``place_class`` at distance ``search_cell_tiles + search_mark_tiles`` (the worst case of a mark: the far corner of a cell marked from the mark distance)?
     A gate error is not perception (PERC-02): logged, never swallowed silently, and counted as not perceived."""
     reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles) if within is None else float(within)
     try:
-        return bool(gate.can_perceive(subject, _signals(settings, place_class, place_class == CLASS_NODE), {"distance": reach, "reach": reach, "night": night}).perceived)
+        return bool(get_perception_gate().can_perceive(subject, _signals(settings, place_class, place_class == CLASS_NODE), {"distance": reach, "reach": reach, "night": night}).perceived)
     except Exception:  # noqa: BLE001 - see the docstring
         logger.error("place perception probe gate error: entity %s toward class %s", subject.id, place_class, exc_info=True)
         return False
@@ -201,8 +201,7 @@ def _class_perceived(gate: Any, subject: Any, settings: PerceptionSettings, plac
 def searchable_classes(subject: Any, settings: PerceptionSettings) -> Tuple[str, ...]:
     """The food place classes of the body's own diet that it can SEARCH for (designer ruling iv): the gate perceives the class at ``search_cell_tiles + search_mark_tiles`` with ``night=False``. A class the body's senses never
     reach at that distance by day (a smell-low kind and a carcass) is not searchable: the search is not asked to find it, and a miss of it is not a defect. A body with no kind has none. Read-only, no RNG."""
-    gate = get_perception_gate()
-    return tuple(cls for cls in _diet_place_classes(subject) if _class_perceived(gate, subject, settings, cls, False))
+    return tuple(cls for cls in _diet_place_classes(subject) if _class_perceived(subject, settings, cls, False))
 
 
 def non_searchable_pairs(subject: Any, settings: PerceptionSettings) -> Tuple[Tuple[str, str], ...]:
@@ -221,12 +220,12 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_c
     searchable = searchable_classes(subject, settings)
     # S2b-i (rpg-planner rule: a hungry body's food search is never weaker because it also looks for work): the extra classes of an EARN search count ONLY for a body whose diet leaves nothing searchable; any body with a searchable diet class is probed on its diet alone, so the night rule below is exactly the food search's.
     if not searchable:
-        searchable = tuple(cls for cls in extra_classes if _class_perceived(gate, subject, settings, cls, False))
+        searchable = tuple(cls for cls in extra_classes if _class_perceived(subject, settings, cls, False))
     if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
-    if is_night(state.world_time) and not all(_class_perceived(gate, subject, settings, cls, True) for cls in searchable):
+    if is_night(state.world_time) and not all(_class_perceived(subject, settings, cls, True) for cls in searchable):
         # Owner 2026-12-11: at ``search_night_hunger_line`` a body may search on with reduced sight, when it can still perceive each class at ``search_night_reach_tiles``.
-        if float(subject.biological.hunger) >= settings.search_night_hunger_line and all(_class_perceived(gate, subject, settings, cls, True, settings.search_night_reach_tiles) for cls in searchable):
+        if float(subject.biological.hunger) >= settings.search_night_hunger_line and all(_class_perceived(subject, settings, cls, True, settings.search_night_reach_tiles) for cls in searchable):
             return PROBE_NIGHT
         return PROBE_TOO_DARK
     return PROBE_OK

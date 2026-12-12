@@ -149,6 +149,9 @@ def validate_perception_settings(settings: PerceptionSettings) -> None:
     if settings.place_recheck_ticks < 2 * settings.known_place_refresh_ticks:
         raise PerceptionSettingsError(
             f"place_recheck_ticks {settings.place_recheck_ticks} must be at least twice known_place_refresh_ticks {settings.known_place_refresh_ticks}: a re-sight refresh must not outlast half of the window a refusal is held for")
+    if settings.starving_night_vision_steps > settings.night_vision_steps:
+        raise PerceptionSettingsError(
+            f"starving_night_vision_steps {settings.starving_night_vision_steps} must not exceed night_vision_steps {settings.night_vision_steps}: straining the eyes never sees worse")
     if settings.search_night_reach_tiles > settings.search_cell_tiles + settings.search_mark_tiles:
         raise PerceptionSettingsError(
             f"search_night_reach_tiles {settings.search_night_reach_tiles} must not exceed search_cell_tiles + search_mark_tiles: a night search is a reduced one")
@@ -224,7 +227,10 @@ class PerceptionGate:
         sense_strengths, profile_source, night_vision = self._load_sense_strengths(source_entity)
         if bool(ctx.get("night", False)) and not night_vision:
             sense_strengths = dict(sense_strengths)
-            sense_strengths["vision"] = _lower_level(sense_strengths.get("vision"), settings.night_vision_steps) or "none"
+            # A starving body strains its eyes (owner 2026-12-11; rpg-designer 2026-12-12): from the night line it loses fewer rungs, for everything it looks at. Read off its hunger each time.
+            biological = getattr(source_entity, "biological", None)
+            strained = biological is not None and float(biological.hunger) >= settings.search_night_hunger_line
+            sense_strengths["vision"] = _lower_level(sense_strengths.get("vision"), settings.starving_night_vision_steps if strained else settings.night_vision_steps) or "none"
 
         # Extract target signals
         signals = _extract_signals(target_signals)

@@ -9,16 +9,16 @@ import pytest
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import TOO_DARK, opening_steps
-from src.ai.goals.scorers import EatScorer
+from src.ai.goals.scorers import EatScorer, SleepScorer
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, RegionState
+from src.core.state import AuthoritativeState, RegionState, ResourceNodeState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus, SEARCH_TARGET_ID
 from src.core.updates import StateUpdate
 from src.engine import known_places as kp
 from src.engine import search_cells as sc
 from src.engine.known_places import PROBE_NIGHT, PROBE_OK, PROBE_TOO_DARK, KnownPlacesPhase, place_due, search_probe
-from src.world.perception.gate import PerceptionSettingsError, validate_perception_settings
+from src.world.perception.gate import PerceptionSettingsError, get_perception_gate, validate_perception_settings
 from tests.helpers.clock import DAY_WORLD_TIME
 
 S = perception_settings()
@@ -139,7 +139,7 @@ def test_the_search_step_opens_at_night_for_a_starving_body_and_its_pull_is_scal
     assert _search(body, day).night is False
     lit, dark = EatScorer().score(body, day), EatScorer().score(body, night)
     assert dark.kind is GoalKind.HUNGER and dark.need_access is NeedAccess.NO_KNOWN_WAY
-    assert dark.utility == pytest.approx(lit.utility * S.search_night_utility_factor)
+    assert dark.utility == pytest.approx(100.0 + S.search_night_utility_factor * (lit.utility - 100.0))   # raw + factor x (pull - raw)
 
 
 def test_a_dim_sighted_body_below_the_line_holds_with_too_dark(monkeypatch):
@@ -172,8 +172,80 @@ def test_a_night_mark_lives_only_the_night_life_and_a_miss_under_it_is_night_not
     assert kp.is_night_mark(fresh, cell, tick + S.place_perception_every_ticks, S) is False
 
 
-@pytest.mark.parametrize("bad", [dict(search_night_mark_forget_ticks=S.search_cell_forget_ticks - 2 * S.place_perception_every_ticks), dict(search_night_reach_tiles=S.search_cell_tiles + S.search_mark_tiles + 1)])
+@pytest.mark.parametrize("bad", [dict(starving_night_vision_steps=S.night_vision_steps + 1), dict(search_night_mark_forget_ticks=S.search_cell_forget_ticks - 2 * S.place_perception_every_ticks), dict(search_night_reach_tiles=S.search_cell_tiles + S.search_mark_tiles + 1)])
 def test_the_load_check_refuses_night_values_that_break_a_mark(bad):
     validate_perception_settings(S)
     with pytest.raises(PerceptionSettingsError):
         validate_perception_settings(replace(S, **bad))
+
+
+@pytest.mark.parametrize("sleep_debt, sleep_wins", [(20.0, False), (90.0, True)])
+def test_a_rested_starving_body_searches_over_the_ordinary_goals_and_a_sleepless_one_sleeps(monkeypatch, sleep_debt, sleep_wins):
+    """The ordering the night factor is for (rpg-designer 2026-12-12). The ordinary-goal ceilings are those `need_pull` documents: region_stabilization 100, resolve_blocker 103.8, town_return 134.8."""
+    monkeypatch.setattr(kp, "get_perception_gate", lambda: _DimGate(S.search_night_reach_tiles))
+    body = _wolf(LINE, sleep_debt=sleep_debt)
+    night = _state(body, world_time=NIGHT_WORLD_TIME)
+    search, sleep = EatScorer().score(body, night), SleepScorer().score(body, night)
+    assert search.utility > max(100.0, 103.8, 134.8)
+    assert (sleep.utility > search.utility) is sleep_wins
+
+
+def test_a_night_miss_reads_night_and_a_day_miss_stays_unexplained(monkeypatch):
+    monkeypatch.setattr(kp, "get_perception_gate", lambda: _DimGate(S.search_night_reach_tiles))
+    node = ResourceNodeState(id=9, resource_type="berry_thicket", position=(55.0, 55.0), remaining_charges=3, max_charges=3, yields_item="berries")
+    kind = V2EntityBuilder(1).kind("small_plant_eater").location(52.0, 52.0).build()
+    cell = sc.cell_of((55.0, 55.0), S.search_cell_tiles)
+    night_tick = 3000 - (S.search_cell_forget_ticks - S.search_night_mark_forget_ticks)
+    for written, reason in ((night_tick, "night"), (2995, "unexplained")):
+        body = replace(kind, cognition=replace(kind.cognition, memory=replace(kind.cognition.memory, spatial=replace(kind.cognition.memory.spatial, swept_cells={cell: written}))))
+        state = replace(_state(body, tick=3000), resource_nodes={9: node})
+        assert kp.missed_in_swept_cell(state, body, S, cell) == (("node:9", reason),)
+
+
+def test_a_full_mark_map_keeps_the_mark_written_now_even_when_it_is_the_oldest():
+    spatial = _wolf(100.0).cognition.memory.spatial
+    spatial = replace(spatial, swept_cells={(i, 0): 2900 + i for i in range(S.search_cells_max)})
+    out = sc.with_marks(spatial, {(3, 3): 900}, 3000, S)
+    assert out.swept_cells[(3, 3)] == 900 and len(out.swept_cells) == S.search_cells_max
+
+
+def test_a_hunger_ring_with_no_region_in_reach_takes_the_nearest_remaining_one():
+    """The crowded_frontier stronghold: the nearest region is farther than search_ring_gap_tiles, so widening must still reach it (rpg-planner 2026-12-12)."""
+    far = S.search_ring_gap_tiles + 30
+    regions = {"home": RegionState(id="home", name="home", bounds=(0, 0, 39, 39), kind="WILDERNESS"),
+               "near": RegionState(id="near", name="near", bounds=(40 + far, 0, 79 + far, 39), kind="WILDERNESS"),
+               "farther": RegionState(id="farther", name="farther", bounds=(200 + far, 0, 239 + far, 39), kind="WILDERNESS")}
+    calm, starving = _wolf(0.0, pos=(20.0, 20.0)), _wolf(100.0, pos=(20.0, 20.0))
+
+    def reached(body, tile):
+        return any(allowed(tile) for _, allowed in sc.area_tiers(_state(body, regions=regions), body, S))
+
+    assert not reached(calm, (45 + far, 5))   # below the onset nothing changes
+    assert reached(starving, (45 + far, 5)) and reached(starving, (205 + far, 5))
+    tiers = sc.area_tiers(_state(starving, regions=regions), starving, S)
+    first = next(i for i, (_, allowed) in enumerate(tiers) if allowed((45 + far, 5)))
+    assert first < next(i for i, (_, allowed) in enumerate(tiers) if allowed((205 + far, 5)))   # near before far
+
+
+# --- a starving body strains its eyes (the real gate) ---
+
+@pytest.mark.parametrize("hunger, probe", [(LINE, PROBE_NIGHT), (LINE - 1.0, PROBE_TOO_DARK)])
+def test_an_orc_at_the_line_can_search_in_the_dark_and_one_below_cannot(hunger, probe):
+    orc = V2EntityBuilder(1).kind("orc").location(52.0, 52.0).build()
+    orc = replace(orc, biological=replace(orc.biological, hunger=hunger))
+    assert search_probe(_state(orc, world_time=NIGHT_WORLD_TIME), orc, S) == probe
+
+
+@pytest.mark.parametrize("kind", ["orc", "wolf"])
+def test_the_strain_changes_only_a_body_without_night_vision(kind):
+    signals = kp._signals(S, kp.CLASS_NODE, True)
+    ctx = {"distance": S.search_night_reach_tiles, "reach": S.search_night_reach_tiles, "night": True}
+    seen = {}
+    for hunger in (LINE - 1.0, LINE):
+        body = V2EntityBuilder(1).kind(kind).location(52.0, 52.0).build()
+        body = replace(body, biological=replace(body.biological, hunger=hunger))
+        seen[hunger] = get_perception_gate().can_perceive(body, signals, ctx)
+    if kind == "orc":
+        assert not seen[LINE - 1.0].perceived and seen[LINE].perceived
+    else:
+        assert seen[LINE - 1.0].confidence == seen[LINE].confidence
