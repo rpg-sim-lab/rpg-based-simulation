@@ -305,7 +305,7 @@ class RecoverScorer(GoalScorer):
         
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        if _bed_is_a_way(entity, state, best_bldg):
+        if best_bldg and _bed_is_a_way(entity, state, best_bldg):
             return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 
         here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
