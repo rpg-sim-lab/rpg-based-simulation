@@ -81,10 +81,3 @@ def is_asleep(entity: Any) -> bool:
 def debt_change_per_tick(accrual_rate: float, asleep: bool) -> float:
     """The change in sleep debt per tick: +the kind's accrual rate awake, -rest_factor x that rate asleep."""
     return -SLEEP_DEBT.rest_factor * accrual_rate if asleep else accrual_rate
-
-
-def sleep_rules() -> tuple[Any, ...]:
-    """``(is_asleep, is_rested_enough, hunger_is_pressing, COLLAPSE_FLAG)``: the engine's own sleep tests, handed to observability through ``Kernel.sleep_rules`` (read-only,
-    TCK-20260627-P2G-KERNEL-FACADE)."""
-    from src.engine.need_pull import hunger_is_pressing  # noqa: PLC0415  (a module-top edit would collide with the day/night change to this file's imports)
-    return is_asleep, is_rested_enough, hunger_is_pressing, COLLAPSE_FLAG

@@ -214,12 +214,6 @@ rows:
 # (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR). "Emitted" = a literal event_type, a typed event class default,
 # or a name the QualityHub translation tables produce (quality_hub.py: _TRANSLATE_SIMPLE, the _translate_* functions, _LAW_ID_TO_EVENT_TYPE).
 unscored_events:
-  body_collapsed: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
-  left_lodging: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
-  lodged: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
-  rest_refused: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
-  sleep_ended: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
-  sleep_started: counted by the sleep ledger, not scored yet (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING)
   attribute_changed: vitals record, no pillar reads it
   belief_contradiction: lead record; its resolution (lead_contradiction_resolved) is scored
   biological_state_changed: need pressure (hunger, sleep debt, rest) on the vitals path, off in LIGHT; SURVIVAL scores the hunger events instead

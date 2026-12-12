@@ -26,7 +26,6 @@ from src.engine.cache_registry import CacheRegistry, CacheBudgetPolicy
 from src.engine.cadence import should_run
 from src.engine.checkpoint import CANONICAL_MEMO_AUDIT_PERIOD, CanonicalFragmentMemo, CanonicalHashScheduler
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
-from src.engine.sleep_debt import sleep_rules as _sleep_rules
 from src.engine.starvation import STARVING_LINE
 
 if TYPE_CHECKING:
@@ -1328,9 +1327,6 @@ class Kernel:
         """
         from src.engine.world_index import WorldIndexService
         return WorldIndexService.get_indexes(state, dirty)
-
-    # the sleep ledger's read-only view of the engine's sleep tests (src/engine/sleep_debt.py)
-    sleep_rules = staticmethod(_sleep_rules)
 
     @staticmethod
     def get_building_region(state: Any, building_id: int) -> Any:

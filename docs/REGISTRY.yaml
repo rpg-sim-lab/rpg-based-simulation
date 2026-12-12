@@ -8085,23 +8085,6 @@
   - bug
   - calibration
 - type: ticket
-  path: agent-working/tickets/done/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING.md
-  ticket_id: TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING
-  title: SimQ sees when bodies sleep, collapse, lodge and are refused a bed
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-12'
-  related_code_areas:
-  - src/observability/, src/engine/lodging.py, src/engine/sleep_debt.py, src/simulation_quality/,
-    config/simulation_quality/
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/investigation.md
-  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/plan.md
-  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/test_plan.md
-  tags:
-  - simulation-quality
-  - observability
-- type: ticket
   path: agent-working/tickets/done/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS.md
   ticket_id: TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS
   title: The graded SURVIVAL pillar scores hunger, meals and need deaths, and the
@@ -8185,20 +8168,6 @@
   - simulation-quality
   - calibration
   - corpus
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW.md
-  ticket_id: TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW
-  title: SimQ gates a tired body with a bed in reach, and shows the share of sleep
-    inside its kind's clock window
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-12'
-  related_code_areas:
-  - src/observability/sleep_ledger.py, src/engine/lodging.py, src/engine/service_admission.py
-  artifact_files: []
-  tags:
-  - simulation-quality
-  - observability
 - type: ticket
   path: agent-working/tickets/done/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
   ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT

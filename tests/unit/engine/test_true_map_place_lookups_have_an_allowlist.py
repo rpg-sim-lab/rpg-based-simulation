@@ -156,7 +156,6 @@ ALLOWLIST = {
     ('src/observability/rpg_gate_metrics.py', '_final_meat', 'corpses'): 'OBSERVER',
     ('src/observability/run_ledger.py', 'RunLedger._count_meat', 'corpses'): 'OBSERVER',
     ('src/observability/run_ledger.py', 'RunLedger._items_that_left', 'corpses'): 'OBSERVER',
-    ('src/observability/sleep_ledger.py', 'SleepLedger._lodging', 'buildings'): 'OBSERVER',
     ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'S3_LEADS',
     ('src/observability/warehouse/provenance_lookup.py', 'ProvenanceLookupService._resolve_id_key', 'buildings'): 'OBSERVER',
     ('src/observability/warehouse/provenance_lookup.py', 'ProvenanceLookupService.get_building_origin', 'buildings'): 'OBSERVER',
