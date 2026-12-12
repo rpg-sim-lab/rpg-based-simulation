@@ -8112,7 +8112,7 @@
   path: agent-working/tickets/todos/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL.md
   ticket_id: TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL
   title: 'One combined SimQ re-anchor: all 81 run keys and all 11 pillars, SURVIVAL
-    included, measured once on one sha after the pending hunger, meal and weight changes'
+    included, measured once on one sha after the pending hunger and meal changes'
   tier: standard
   ticket_type: repair
   date: '2026-12-12'

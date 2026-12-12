@@ -203,10 +203,10 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
         "urban_political_seed123_1000t_social_economy",
         # urban_political_seed123_1000t_social_economy: known-red entry removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES,
         # owner #1045 7551489695 / 7554399831): no yaml entry may quietly re-own it; a new red is triaged to a ticket and any entry needs its own owner exemption.
-        # frontier_extended_seed42_200t_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
-        # (owner #1045 7441616188 Q1, exemption Q2 (b)).
-        # urban_political_seed42_1000t_social exempt: owned broken under TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
-        # (owner #1045 7410894649 B5 (ii), exemption #1045 7411265419); any other exemption is its own owner ask.
+        "frontier_extended_seed42_200t_narrative",
+        "urban_political_seed42_1000t_social",
+        # The two above: known-red entries retired 2026-12-12 (rpg-planner's ruling; both passed every nightly that ran them
+        # from db574c48b to 6eea61b4c). A new red is triaged to a ticket, like any other.
         # unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
         # (owner #1045 7436251301 item 5, exemption #1045 7436468808 Q1).
         # simq_routing_test_seed42_1000t_cognition exempt: owned broken under TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS
@@ -226,7 +226,6 @@ CORPUS_GUARDS_RE_OWNED_AS_BROKEN = (
     # urban_political_seed123_1000t_social_economy removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7551489695 / 7554399831): its
     # known-red entry was removed after the S2a re-anchor; it is guarded by the no-owner test above. The test keeps its name (history compares by test id).
     ("generated_frontier_3_42_seed123_200t_combat_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
-    ("frontier_extended_seed42_200t_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
     ("frontier_extended_seed123_200t_combat_progression_narrative", "TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK"),
 )
 
