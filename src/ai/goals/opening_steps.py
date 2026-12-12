@@ -75,7 +75,7 @@ class OpeningStep:
     ticks_at_target: float = 0.0  # ticks the subject spends at the target before it can meet the need (a shift of work)
     onward_pos: Optional[Tuple[float, float]] = None  # where it goes next to meet the need (the meal after the shift), if the step is not the last leg
     purpose: str = ""  # SEARCH only (S2b-i, rpg-planner condition 1): WHY it opened, "food" or "earn" (a body that keeps coin looks for a place to hire or buy), so the trace and a reviewer can tell them apart
-    night: bool = False  # SEARCH only: it opened in the dark at the night line, with reduced sight (the hunger scorer scales its pull)
+    night: bool = False  # SEARCH only: it opened in the dark at the night line, at a reduced reach (the hunger scorer scales its pull)
 
 
 def _has_room_for(entity: EntityState, item_id: str) -> bool:
@@ -260,7 +260,7 @@ def _search_step(entity: EntityState, state: AuthoritativeState, earlier: List[O
     if probe == PROBE_NONE_SEARCHABLE:
         return OpeningStep(OpeningStepKind.SEARCH, False, NO_SEARCHABLE_FOOD)   # nothing in its diet can be searched for: the body holds (a named observer row for a body with no kind or sense profile)
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
-    night = probe == PROBE_NIGHT   # starving in the dark: it searches with reduced sight, and the brain weighs that against rest
+    night = probe == PROBE_NIGHT   # starving in the dark: it searches at a reduced reach, and the brain weighs that against rest
     # RULE 0: a body that KNOWS a place in a settlement region (the places S1's settlement_region_types declares) but no food building there walks first to the nearest such known place, where food ways are found.
     settlement = _nearest_known_settlement_place(state, entity, (px, py))
     if settlement is not None:

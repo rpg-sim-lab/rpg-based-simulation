@@ -224,7 +224,7 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_c
     if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
     if is_night(state.world_time) and not all(_class_perceived(subject, settings, cls, True) for cls in searchable):
-        # Owner 2026-12-11: at ``search_night_hunger_line`` a body may search on with reduced sight, when it can still perceive each class at ``search_night_reach_tiles``.
+        # Owner 2026-12-11: at ``search_night_hunger_line`` a body may search on at a reduced reach, when it can still perceive each class at ``search_night_reach_tiles``.
         if float(subject.biological.hunger) >= settings.search_night_hunger_line and all(_class_perceived(subject, settings, cls, True, settings.search_night_reach_tiles) for cls in searchable):
             return PROBE_NIGHT
         return PROBE_TOO_DARK

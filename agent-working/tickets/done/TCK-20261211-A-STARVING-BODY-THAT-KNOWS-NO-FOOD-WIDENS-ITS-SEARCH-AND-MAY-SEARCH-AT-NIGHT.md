@@ -107,6 +107,8 @@ Changes to the plan (2026-12-12), from a fresh-eyes review of fd136b38f and the 
 - `search_cells_max` 64 to 128, which changes every searching body; a mark written now is never the one evicted.
 - Limit kept: a homed body with a leash does not use the extra rings.
 
+**Reversed after close (2026-12-12, owner NO, #1093 7651419538):** the better night sight from the starving line (`starving_night_vision_steps`) is removed from code, data, tests and docs; only a kind's natural night vision changes night sight. Wider hunger rings, the nearest region for an empty ring and the night search at the reduced reach stay. Every later mention of the strain or of that key, and the gate-world results on a36d7eec, describe the removed version. Night gap (worked out from the species, sense and signal data, not run): only `small_plant_eater` passes the night probe at the reduced reach and fails it at the normal one (it smells a food node). Human, orc, elf, dwarf and lizardfolk see a building at that reach but not a food node, so they still close TOO_DARK at night; wolf, goblin, spider and troll have night sight and never need it. The night gap for those humanoid kinds, the stronghold orcs included, stays open.
+
 ## Test Summary
 - New `tests/unit/ai/test_starving_search.py` (21 tests). One-file run on 83a2ef39f: 21 passed; with the night-sight guard removed from `gate.py` the wolf case fails.
 - On 8038e8db: mypy 0 new, import contracts 17/0, code health rc 0, unit ai 214 passed and 1 failed (re-run green on a36d7eec, test only), engine 2033, world 739, architecture 273.

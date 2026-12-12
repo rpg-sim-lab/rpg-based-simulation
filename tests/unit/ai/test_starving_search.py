@@ -1,4 +1,4 @@
-"""A starving body that knows no food widens its search as hunger rises and may search at night with reduced sight (TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT; owner decisions 2026-12-11). The values are data
+"""A starving body that knows no food widens its search as hunger rises and may search at night at a reduced reach (TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT; owner decisions 2026-12-11). The values are data
 (planner defaults, not measured), so the tests read them from the settings and build their cases around them."""
 from __future__ import annotations
 
@@ -18,7 +18,6 @@ from src.core.updates import StateUpdate
 from src.engine import known_places as kp
 from src.engine import search_cells as sc
 from src.engine.known_places import PROBE_NIGHT, PROBE_OK, PROBE_TOO_DARK, KnownPlacesPhase, place_due, search_probe
-from src.engine.behavior_consumers import get_perception_gate
 from src.world.perception.gate import PerceptionSettingsError, validate_perception_settings
 from tests.helpers.clock import DAY_WORLD_TIME
 
@@ -173,7 +172,7 @@ def test_a_night_mark_lives_only_the_night_life_and_a_miss_under_it_is_night_not
     assert kp.is_night_mark(fresh, cell, tick + S.place_perception_every_ticks, S) is False
 
 
-@pytest.mark.parametrize("bad", [dict(starving_night_vision_steps=S.night_vision_steps + 1), dict(search_night_mark_forget_ticks=S.search_cell_forget_ticks - 2 * S.place_perception_every_ticks), dict(search_night_reach_tiles=S.search_cell_tiles + S.search_mark_tiles + 1)])
+@pytest.mark.parametrize("bad", [dict(search_night_mark_forget_ticks=S.search_cell_forget_ticks - 2 * S.place_perception_every_ticks), dict(search_night_reach_tiles=S.search_cell_tiles + S.search_mark_tiles + 1)])
 def test_the_load_check_refuses_night_values_that_break_a_mark(bad):
     validate_perception_settings(S)
     with pytest.raises(PerceptionSettingsError):
@@ -227,27 +226,3 @@ def test_a_hunger_ring_with_no_region_in_reach_takes_the_nearest_remaining_one()
     first = next(i for i, (_, allowed) in enumerate(tiers) if allowed((45 + far, 5)))
     assert first < next(i for i, (_, allowed) in enumerate(tiers) if allowed((205 + far, 5)))   # near before far
 
-
-# --- a starving body strains its eyes (the real gate) ---
-
-@pytest.mark.parametrize("hunger, probe", [(LINE, PROBE_NIGHT), (LINE - 1.0, PROBE_TOO_DARK)])
-def test_an_orc_at_the_line_can_search_in_the_dark_and_one_below_cannot(hunger, probe):
-    orc = V2EntityBuilder(1).kind("orc").location(52.0, 52.0).build()
-    orc = replace(orc, biological=replace(orc.biological, hunger=hunger))
-    assert search_probe(_state(orc, world_time=NIGHT_WORLD_TIME), orc, S) == probe
-
-
-# The wolf reads a building: it gives off no scent, so vision alone decides the confidence (a food node's scent would hide any change to the wolf's sight).
-@pytest.mark.parametrize("kind, place_class", [("orc", kp.CLASS_NODE), ("wolf", kp.CLASS_BUILDING)])
-def test_the_strain_changes_only_a_body_without_night_vision(kind, place_class):
-    signals = kp._signals(S, place_class, True)
-    ctx = {"distance": S.search_night_reach_tiles, "reach": S.search_night_reach_tiles, "night": True}
-    seen = {}
-    for hunger in (LINE - 1.0, LINE):
-        body = V2EntityBuilder(1).kind(kind).location(52.0, 52.0).build()
-        body = replace(body, biological=replace(body.biological, hunger=hunger))
-        seen[hunger] = get_perception_gate().can_perceive(body, signals, ctx)
-    if kind == "orc":
-        assert not seen[LINE - 1.0].perceived and seen[LINE].perceived
-    else:
-        assert seen[LINE - 1.0].confidence == seen[LINE].confidence
