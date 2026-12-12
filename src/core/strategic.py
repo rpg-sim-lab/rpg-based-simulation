@@ -33,7 +33,7 @@ SEEK_WORK_TARGET_ID = "town_center"
 SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, designer Q5): a need project on it is pre-empted by any step that opens a known way
 
 
-REST_HERE_TARGET_ID = "rest_here"  # the sleep goal's target when no bed is a way: the body's own tile. The rest step reads it as "no walk" and it is re-pointed to a bed once one is open.
+REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open.
 
 
 class ProjectEnd(str, Enum):

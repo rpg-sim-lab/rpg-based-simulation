@@ -3350,9 +3350,9 @@
   text: TOWN_RETURN/RECOVER/RESOLVE_BLOCKER's reach_location objectives now resolve
     a real navigable position via a target_position fallback in TacticalDecisionSystem._resolve_target_position();
     previously these projects won the goal competition but the entity never actually
-    navigated anywhere, since target_id values like "town_center" (TownScorer/RecoverScorer's
-    no-inn fallback) or a blocker id (ResolveBlockerScorer) were never int-castable
-    or a coordinate string.
+    navigated anywhere, since target_id values like "town_center" (TownScorer), "rest_here"
+    (RecoverScorer and SleepScorer with no bed, divergence 2.268) or a blocker id (ResolveBlockerScorer)
+    were never int-castable or a coordinate string.
   status: divergent
   priority: P2
   legacy_evidence: null
@@ -4932,7 +4932,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/ai/goals/scorers.py (_bed_is_a_way, RecoverScorer), src/ai/goals/live_record_route.py'
+  v2_evidence: 'src/ai/goals/scorers.py (_bed_is_a_way, RecoverScorer), src/ai/goals/live_record_route.py (retarget, resume, make-current and orphan paths; bed re-point)'
   proof_type: regression
   test_path: tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.268.
