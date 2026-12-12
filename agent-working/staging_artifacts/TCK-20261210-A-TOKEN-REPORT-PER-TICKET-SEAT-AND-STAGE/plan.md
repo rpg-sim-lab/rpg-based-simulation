@@ -27,10 +27,12 @@ One module, `tools/agent-monitoring/token_report.py`, stdlib only, read-only (wr
 ## Attribution
 4. Relay turn: trigger is peer_message and every tool used is a message tool (SendMessage, ListAgents,
    ReadNotifications, ToolSearch) or none. Tool names are read from all lines of a message.
-5. Stage (printed as a heuristic): relay first; else the last signal in the turn: `S9` -> test, `S10` -> close,
-   or a tool call: edit under src/, tools/, tests/ -> implement; pytest/ruff/mypy -> test; git commit/push,
-   pr_render, record_hand_orchestrated_closure -> close; gh pr view/diff, record_review -> review; edit of a
-   ticket, staging artifact or docs/plans -> plan; else unstaged.
+5. Stage (printed as a heuristic): relay first; else the turn's last tool call that signals a stage: edit under
+   src/, tools/, tests/ -> implement; pytest/ruff/mypy -> test; git commit/push, pr_render,
+   record_hand_orchestrated_closure -> close; gh pr view/diff, record_review -> review; edit of a ticket,
+   staging artifact or docs/plans -> plan. Only a turn with no tool signal takes its last S-step mention
+   (`S9` -> test, `S10` -> close); else unstaged. A Bash call signals only when the program runs (matched where a
+   command starts): `grep pytest` or `pgrep -f pytest` is not a test. Of 3753 calls that named one, 1015 ran it.
 6. PR: (a) message `gitBranch` equals a selected PR's head branch and its time is at or before the merge;
    else (b) the turn names the PR (`#N`, `PR N`, `pull/N`), its head branch, or a ticket id of that PR
    (ids from the PR's `tickets/done/` files and body). Several PRs named: the tokens are split evenly, so PR
@@ -54,8 +56,20 @@ One module, `tools/agent-monitoring/token_report.py`, stdlib only, read-only (wr
 ## Scope guard
 No change to `real_token_usage.py`, `generate_retro.py`, any seat's behaviour, or any hook.
 
+## Changes after approval (accepted by the planner, 2026-12-12)
+- R1: a PR row counts every message attributed to it in any transcript present, with no lower time bound;
+  the output says PR rows are not a subset of the window total and prints the oldest transcript timestamp.
+  Replaces the "one day before the PR was opened" bound in step 9.
+- R2: a PR's ticket ids come from its `tickets/done/` files only, not its body (step 6).
+- R3: `gh pr list` has an explicit limit (500) and the output says when it is hit.
+- The list query does not ask for `files` (with it, it failed: every time at 500, sometimes at 200); files
+  come from one `gh pr view` per listed PR (step 7).
+- The unattributed share is of the window's tokens, not of all history.
+- Stage: tool calls decide, S-steps only as fallback (step 5). Measured before the change: 1757M of the
+  2070M tokens staged "test" over 7 days came from an S9 mention.
+
 ## Open questions for the planner (default in brackets)
-- Q1. Stage: bare phase words (plan, test, close) appear in most turns, so step 5 uses S-steps plus tool
+- Q1 (answered: see the change above). Stage: bare phase words (plan, test, close) appear in most turns, so step 5 uses S-steps plus tool
   signals in place of "phase words". [as step 5]
 - Q2. Several PRs named in one turn. [split evenly]
 - Q3. The `real_token_usage.py` tool-block defect. [separate follow-up ticket, not this PR]

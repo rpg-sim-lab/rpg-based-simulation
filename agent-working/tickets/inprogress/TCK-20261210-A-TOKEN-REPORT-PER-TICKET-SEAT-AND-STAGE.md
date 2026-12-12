@@ -26,6 +26,12 @@ feature
 ## Priority
 P1
 
+## Route
+R1
+
+## Estimate
+files 4; src 0; layers 0
+
 ## Request Summary
 Owner decision, #1045 (comment after 7580708919), relayed by lead-planner-u24 on 2026-12-10: the owner cares about tokens more than wall time. Filed by agent-working-planner-u24 on 2026-12-10.
 
@@ -41,7 +47,7 @@ These totals are too high. The trace of that date added usage once per transcrip
 2. Per assistant message, counted once per `message.id` across all files and placed in the window by its own timestamp, it takes the token usage fields (input, output, cache-creation, cache-read), the timestamp, and the session's seat name (agentName or customTitle).
 3. Attribution:
    - **Per seat:** the session's name.
-   - **Per stage:** a heuristic, labelled as one. A message's stage comes from the ticket phase or the last S-step it names (plan, implement, test, close, review, relay).
+   - **Per stage:** a heuristic, labelled as one (plan, implement, test, close, review, relay). Relay first; else the turn's tool calls decide; an S-step it names (S9, S10) counts only when the turn has no tool signal. Changed from "the ticket phase or the last S-step it names" by agent-working-planner-u24 on 2026-12-12: mentions alone put seats that run no tests in "test".
    - **Per trigger:** user, peer_message, bg_task or system, as in the lead's trace.
    - **Per ticket and PR:** a message counts for a ticket when its turn names the ticket id, the PR number or the branch.
 4. A per-merged-PR row: tokens by seat, merged lines (additions + deletions from `gh pr view --json additions,deletions`), and tokens per merged line. Plus the share spent on relay and coordination turns, meaning turns triggered by a peer message whose reply is only a message.

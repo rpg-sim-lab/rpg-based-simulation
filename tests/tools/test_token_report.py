@@ -151,6 +151,37 @@ def test_stage_reads_tools_from_every_line_and_marks_relay(root: Path) -> None:
     assert stages == {"m1": "implement", "m2": "relay", "m3": "unstaged", "m4": "test", "m5": "unstaged"}
 
 
+def test_a_tool_call_beats_an_s_step_mention(tmp_path: Path) -> None:
+    """An S9 or S10 mention sets the stage only where no tool call does."""
+    _write(tmp_path, "ddd.jsonl", [
+        _user(3, "human", "run it under S9"),
+        _assistant(3, "a", 1, tool=("Edit", {"file_path": "/repo/src/x.py"})),
+        _user(3, "human", "the S9 approval"),
+        _user(4, "human", "please do S10"),
+        _assistant(4, "b", 1),
+    ])
+    scan = _scan(tmp_path)
+    assert {key: m.turn.stage for key, m in scan.messages.items()} == {"a": "implement", "b": "close"}
+
+
+@pytest.mark.parametrize(("command", "stage"), [
+    ("pytest tests/tools -q", "test"),
+    ("cd /w && $V/ruff check x.py", "test"),
+    ("MYPY_CACHE_DIR=/c $V/python -m codebase.gates.mypy_gate", "test"),
+    ("$PY -B -m pytest -q", "test"),
+    ("grep -rn pytest tests/", None),
+    ('pgrep -f "[p]ytest"', None),
+    ("echo ruff mypy", None),
+    ("git add -A && git commit -qm x", "close"),
+    ("python3 tools/delivery/pr_render.py --check", "close"),
+    ("grep -n 'git push' docs/x.md", None),
+    ("gh pr view 1 --json files", "review"),
+])
+def test_only_a_program_that_runs_signals_a_stage(command: str, stage: Optional[str]) -> None:
+    """A word inside a command is not a tool call."""
+    assert tr._tool_signal("Bash", {"command": command}) == stage
+
+
 def test_pr_shares_by_branch_then_by_mention(root: Path) -> None:
     """Branch until the merge, else the names in the turn."""
     scan = _scan(root)

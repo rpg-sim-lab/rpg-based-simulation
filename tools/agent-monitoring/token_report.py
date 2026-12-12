@@ -14,8 +14,9 @@ Each assistant message is counted once per `message.id` across all files (one me
 several lines that repeat its usage). Stage and PR attribution are heuristics:
 - A turn starts at a user row that opens one (peer message, typed prompt, task notification,
   scheduled wake). A peer message that arrives inside a running turn does not change its trigger.
-- Stage: relay first (a peer-triggered turn whose only tools are message tools), else the last signal
-  in the turn: the S-step `S9` (test) or `S10` (close), or a tool call.
+- Stage: relay first (a peer-triggered turn whose only tools are message tools), else the turn's last
+  tool call that signals a stage. Only a turn with no such call takes its last S-step mention, `S9`
+  (test) or `S10` (close): seats mention these far more often than they run them.
 - PR: the message's git branch is a PR's head branch and it is no later than the merge; else the turn
   names the PR number, its head branch or one of its done tickets. Several PRs: tokens split evenly.
 """
@@ -63,9 +64,27 @@ _DONE_TICKET_RE = re.compile(re.escape(posix(TICKETS / "done")) + r"/(?:[^/]+/)*
 _TICKET_RE = re.compile(r"TCK-\d{8}-[A-Z0-9]+(?:-[A-Z0-9]+)*")
 _PR_NUMBER_RE = re.compile(r"(?:#|\bPRs?[ -]?|pull/)(\d+)\b")
 _S_STEP_RE = re.compile(r"\bS(9|10)\b")
-_CLOSE_RE = re.compile(r"\bgit (?:commit|push)\b|\bpr_render\b|record_hand_orchestrated_closure")
-_REVIEW_RE = re.compile(r"\bgh pr (?:view|diff)\b|record_review")
-_TEST_RE = re.compile(r"\b(?:pytest|ruff|mypy|mypy_gate)\b")
+# A stage signal is a program that runs, not a word in a command: `grep pytest` or `pgrep -f pytest` runs
+# no test. So each pattern is anchored where a command can start.
+_COMMAND_START = (
+    r"(?:^|[\n;&|(])\s*(?:(?:then|do)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:(?:nice|time|env|timeout\s+\S+)\s+)*"
+)
+_PYTHON_SCRIPT = r"(?:\S*(?:python[0-9.]*|\$\{?PY\}?)\s+(?:-\S+\s+)*)?(?:\S*/)?"
+
+
+def _command_re(*programs: str) -> "re.Pattern[str]":
+    return re.compile(_COMMAND_START + "(?:" + "|".join(programs) + r")(?![\w-])")
+
+
+_CLOSE_RE = _command_re(
+    r"git\s+(?:-C\s+\S+\s+)?(?:commit|push)",
+    _PYTHON_SCRIPT + r"(?:pr_render|record_hand_orchestrated_closure)(?:\.py)?",
+)
+_REVIEW_RE = _command_re(r"gh\s+pr\s+(?:view|diff)", _PYTHON_SCRIPT + r"record_review(?:\.py)?")
+_TEST_RE = _command_re(
+    r"(?:\S*/)?(?:pytest|ruff|mypy)",
+    r"\S+\s+(?:-\S+\s+)*-m\s+(?:pytest|ruff|mypy|codebase\.gates\.mypy_gate)",
+)
 
 Usage = Tuple[int, int, int, int]
 ZERO: Usage = (0, 0, 0, 0)
@@ -92,7 +111,8 @@ class Turn:
     is_sub: bool
     trigger: str
     tools: Set[str] = field(default_factory=set)
-    signal: Optional[str] = None
+    tool_stage: Optional[str] = None
+    step_stage: Optional[str] = None
     prs: Set[int] = field(default_factory=set)
 
     @property
@@ -105,7 +125,7 @@ class Turn:
         """Heuristic stage label."""
         if self.is_relay:
             return "relay"
-        return self.signal or "unstaged"
+        return self.tool_stage or self.step_stage or "unstaged"
 
 
 @dataclass
@@ -203,7 +223,7 @@ def _tool_signal(name: str, tool_input: Dict[str, Any]) -> Optional[str]:
 def _note_text(turn: Turn, text: str, matcher: Matcher) -> None:
     steps = _S_STEP_RE.findall(text)
     if steps:
-        turn.signal = "test" if steps[-1] == "9" else "close"
+        turn.step_stage = "test" if steps[-1] == "9" else "close"
     turn.prs |= matcher.find(text)
 
 
@@ -276,7 +296,7 @@ def _apply_assistant(row: Dict[str, Any], turn: Turn, matcher: Matcher) -> None:
             tool_input = raw_input if isinstance(raw_input, dict) else {}
             turn.tools.add(name)
             _note_text(turn, json.dumps(tool_input), matcher)
-            turn.signal = _tool_signal(name, tool_input) or turn.signal
+            turn.tool_stage = _tool_signal(name, tool_input) or turn.tool_stage
         elif block.get("type") == "text":
             _note_text(turn, str(block.get("text", "")), matcher)
 
@@ -487,6 +507,11 @@ def _window_sections(scan: Scan, since: float, until: float) -> List[str]:
     lines += _grouped("Per trigger", "trigger", window, lambda m: m.turn.trigger)
     lines += ["", "A peer message that arrives inside a running turn does not change that turn's trigger."]
     lines += _grouped("Per stage (heuristic)", "stage", window, lambda m: m.turn.stage)
+    lines += [
+        "",
+        "Stage is a heuristic: relay first, else the turn's last tool call that signals a stage; an `S9` or "
+        "`S10` mention counts only in a turn with no such call.",
+    ]
 
     kinds: Dict[Tuple[str, str, str], List[float]] = defaultdict(_bucket)
     turns: Dict[Tuple[str, str, str], Set[int]] = defaultdict(set)
