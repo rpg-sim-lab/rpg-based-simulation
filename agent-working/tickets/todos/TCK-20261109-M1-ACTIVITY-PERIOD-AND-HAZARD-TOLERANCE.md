@@ -37,6 +37,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 1. Declare the activity period per kind and the hazard tolerance per body in content.
 2. Wire their readers.
 3. **Shape of the activity period (owner, 2026-12-12, #1093 7651559173):** day and night are a factor on scores. The kinds' active periods (SURV-08, Q5(a), 2026-11-17) become per-kind numbers in data, read by one shared formula that replaces the flat +30 night sleep bias (src/ai/goals/scorers.py). No day/night branch and no branch per kind or period in decision logic. rpg-designer shapes the formula so that the cognition milestone's scored proposals can reuse it (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
+4. **Prediction sheet before any code (owner, 2026-12-12, #1093 7651596373), for sleep, food and time of day, all kinds:** one table of the numbers (need growth, action costs and recoveries from current data, plus the proposed per-kind factors); per species the expected action chain over at least one full day, with rough ticks and crossover points; the standard scenes (calm day, hungry at night, wounded with an idle enemy in view, attacked while starving, knows no food); the paper checks (nobody starves in the calm case, no flip-flopping near a crossover, species differ visibly, time is left for goals beyond survival); and what paper cannot show. The owner sees it before code starts. The full sheet for all goals belongs to the cognition milestone.
 - Rule work before code (§12.3, "How the path runs"): the catalog text and kernel spec come first. Owner-level choices go to the owner as questions with options and a recommendation when the milestone starts. The forward design's proposed recommendations are not rulings.
 - Measured as its own step, once at fold against its parent (decision 76), on the cumulative watch that restarts at v1.1, with the §12.5 per-step stop rules. Those rules and the watch are not trimmed without an owner ruling (#715 6731822583). The measurement tier is stated at dispatch under the standing depth rule (#715 6731764470). It is never below the floor (#715 6731822583): the paired default tier plus every world where an affected known entry lives. A hash-equal check alone proves only an observability change. Decision 76 (§12.3) sets a behaviour step at 3 worlds x 5 seeds x 5000 ticks per arm, and going below it needs an owner ruling.
 
@@ -45,6 +46,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 
 ## Acceptance Criteria
 - Both are declared in content and read by decisions, with no name branch and no day/night branch: changing a kind's period is a data change only.
+- A run compares each species' actual timeline with the prediction sheet, and the differences are explained.
 - A test pins one kind active by night and one by day.
 - Tests for the new behaviour, plus the parity ledger and Bible updates in the same change.
 
