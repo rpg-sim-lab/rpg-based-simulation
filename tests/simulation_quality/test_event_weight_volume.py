@@ -23,7 +23,8 @@ CFG = ROOT / "config" / "simulation_quality"
 SAMPLE = Path(__file__).parent / "fixtures" / "weight_replay_sample.jsonl"  # scored records of the 81-key runs at 55f37f799, before this change
 
 
-# The normalized scores main's formula (raw / max(tick // 4, last event tick), no cap, no scaling) gave the sample at tick 2000, computed once before this change.
+# The normalized scores of the sample at tick 2000 as main 780e5d07b gives them: its own ScoringWeights, PillarAccumulator and QualityReportBuilder over the sample, run
+# once from an archive of that commit (no cap and no scaling exist there).
 OLD_NORMALIZED = {
     "AGENCY": 0.056,
     "COGNITION": 0.0065252854812398045,
@@ -32,7 +33,7 @@ OLD_NORMALIZED = {
     "FACTION": -0.184,
     "INFORMATION": 0.376,
     "NARRATIVE": 0.08,
-    "PROGRESSION": 0.07598039215686274,
+    "PROGRESSION": 0.125,
     "SOCIAL": 0.122,
     "SURVIVAL": -0.023145712782745922,
     "WORLD": 0.08876560332871013,
