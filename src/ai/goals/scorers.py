@@ -147,7 +147,7 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
     travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
     scored = _hunger_escalated_unless_threatened(entity, state, utility, pull)
-    if step.night:   # searching in the dark is worth less than by day, so a body with a high sleep debt rests and a rested starving one searches on
+    if step.night:   # worth less than a day search: a body with a high sleep debt rests only in its rest hours and near the collapse line, else it searches on
         scored = utility + perception_settings().search_night_utility_factor * (scored - utility)   # only the escalation part is scaled
     return GoalScore(
         kind=GoalKind.HUNGER, utility=scored, escalation=scored - utility, target_id=step.target_id,

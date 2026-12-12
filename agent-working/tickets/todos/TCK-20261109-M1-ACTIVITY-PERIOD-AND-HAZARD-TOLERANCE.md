@@ -75,7 +75,9 @@ content schemas, src/strategy/, hazard handling
 - `test_personality_goal_modifiers.py::test_life_stage_multipliers` debt 50 -> 80 (the +30 night addition is gone).
 - `test_expanded_goals.py` two town-return tests debt 90 -> 10 (a body with no bed now chooses to rest at 90).
 - `test_sleep_ledger.py` rested wake debt 10 -> 4, plus a row pinning that 10 is not rested.
-- `test_starving_search.py` sleepless row debt 90 -> 95; a row at 90 pins the new choice, search (rpg-planner default, rpg-designer asked; sleep passes the 140 night search from about 93.5).
+- `test_starving_search.py` night search against sleep (rpg-designer accepted the new order, 2026-12-13): the wolf rows 20 (searches) and 90 (sleeps) become human 20 searches, 90 searches, 96 sleeps and wolf 97 searches, compared after the modifier chain.
+
+**Known limit:** a starving body in its active hours does not choose sleep, it collapses. On main it collapsed too, because the bedless sleep goal had no target (both by reading, not run).
 
 **Assertions changed (rpg-planner ruling 2026-12-13):** `test_service_admission` [ATOMIC-False] expects `rest_here` at the body's own tile, was no target; `test_project_capacity` expects a fatigue project at `rest_here`, was `town_return` (test renamed); the registry pins 414 -> 418 and 277 -> 281.
 
