@@ -8449,6 +8449,22 @@
   - testing
   - delivery
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
+  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
+  title: The daily RPG gate reports goal variety and cognition metrics per world,
+    and posts only when they change
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - .github/workflows/rpg-gate-report.yml
+  - tools/test_architecture/rpg_gate_harness.py
+  - tools/rpg_measure/cognition_metrics.py
+  artifact_files: []
+  tags:
+  - testing
+  - cognition
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
   ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
   title: A new unowned slow red becomes a ticket draft routed to its domain owner,
@@ -8499,22 +8515,6 @@
   artifact_files: []
   tags:
   - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
-  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
-  title: The daily RPG gate reports goal variety and cognition metrics per world,
-    and posts only when they change
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - .github/workflows/rpg-gate-report.yml
-  - tools/test_architecture/rpg_gate_harness.py
-  - tools/rpg_measure/cognition_metrics.py
-  artifact_files: []
-  tags:
-  - testing
-  - cognition
 - type: ticket
   path: agent-working/tickets/done/TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS.md
   ticket_id: TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS
