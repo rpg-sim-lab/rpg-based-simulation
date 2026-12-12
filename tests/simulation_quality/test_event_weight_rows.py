@@ -66,12 +66,22 @@ def _listened() -> dict[str, set[str]]:
     return {s.PILLAR_ID.value: set(s.EVENT_TYPES) for s in build_all_scorers(_weights())}
 
 
+# Rows no scorer read, deleted with step 4 (the legacy fixture still holds their numbers).
+DELETED_UNREAD = {
+    ("COMBAT", "combat_unresolved"), ("FACTION", "war_without_conflict"), ("ECONOMY", "ecology_cycling"),
+    ("ECONOMY", "ecology_broken"), ("ECONOMY", "gold_frozen"), ("ECONOMY", "monetary_paralysis"), ("ECONOMY", "ecology_cadence_broken"),
+    ("SOCIAL", "social_structure_static"), ("SOCIAL", "social_isolation"), ("WORLD", "trauma_accumulation_broken"), ("NARRATIVE", "milestone_war"),
+    ("NARRATIVE", "milestone_boss_kill"), ("NARRATIVE", "milestone_sovereignty"), ("NARRATIVE", "emergence_dormant"), ("NARRATIVE", "quest_retry_loop"),
+}
+
+
 def test_rows_hold_todays_numbers_verbatim():
     legacy = yaml.safe_load(LEGACY.read_text(encoding="utf-8"))
     rules = dict(_weights().pillar_rules)
     assert rules.pop("SURVIVAL")  # added after step 1 (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS); it has no legacy numbers
-    assert rules == legacy
-    assert sum(len(v) for v in legacy.values()) == 150
+    expected = {pillar: {rule: w for rule, w in section.items() if (pillar, rule) not in DELETED_UNREAD} for pillar, section in legacy.items()}
+    assert rules == expected
+    assert sum(len(v) for v in legacy.values()) == 150 and sum(len(v) for v in expected.values()) == 150 - len(DELETED_UNREAD)
 
 
 def test_every_row_names_a_known_pillar_and_listened_events():
@@ -80,6 +90,16 @@ def test_every_row_names_a_known_pillar_and_listened_events():
     for row in weights.rows:
         assert row.pillar in pillars, row
         assert set(row.events) <= listened[row.pillar], (row.pillar, row.rule, set(row.events) - listened[row.pillar])
+
+
+SURVIVAL_BASELINE = {("SURVIVAL", rule) for rule in ("meal_taken", "hunger_weakened", "hunger_starving", "stuck_starving", "need_death")}
+
+
+def test_the_baseline_rows_are_the_legacy_rows_and_the_survival_rows_and_no_others():
+    """A new row declares a rate; it cannot slip into the reference volumes as ``baseline: true``."""
+    old = ScoringWeights.load(str(LEGACY), str(CFG / "grade_thresholds.yaml"), str(CFG / "detection_params.yaml"), "default")
+    legacy = {(pillar, rule) for pillar, rules in old.pillar_rules.items() for rule in rules}
+    assert {(row.pillar, row.rule) for row in _weights().rows if row.baseline} == (legacy - DELETED_UNREAD) | SURVIVAL_BASELINE
 
 
 def test_every_emitted_event_type_has_a_row_or_a_reason():
@@ -161,10 +181,13 @@ def test_both_weight_sets_agree_through_for_pillar_for_every_rule():
     count = 0
     for pillar in PillarId:
         for rule, value in old.pillar_rules.get(pillar.value, {}).items():  # SURVIVAL has no legacy section
+            if (pillar.value, rule) in DELETED_UNREAD:
+                continue
             assert new.for_pillar(pillar)[rule] == value, (pillar.value, rule)
             count += 1
-    assert count == 150
-    assert {p: set(r) for p, r in new.pillar_rules.items() if p != "SURVIVAL"} == {p: set(r) for p, r in old.pillar_rules.items()}
+    assert count == 150 - len(DELETED_UNREAD)
+    kept = {p: {rule for rule in r if (p, rule) not in DELETED_UNREAD} for p, r in old.pillar_rules.items()}
+    assert {p: set(r) for p, r in new.pillar_rules.items() if p != "SURVIVAL"} == {p: r for p, r in kept.items() if r}
 
 
 def _load_text(tmp_path, text):

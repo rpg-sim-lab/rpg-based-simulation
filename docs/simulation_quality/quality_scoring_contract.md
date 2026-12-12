@@ -278,7 +278,7 @@ simulation behavior.
 floor_tick      = max(1, current_tick // 4)
 effective_denom = max(floor_tick, last_event_tick)  if last_event_tick > 0
                   else current_tick
-normalized_score = raw_score / effective_denom
+normalized_score = (positive_score * V0 / V + negative_score) / effective_denom   # §7.2.1; equals raw_score / effective_denom while no row has been added
 
 # last_event_tick: tick of the most recent scored event for this pillar
 #                  (tracked by PillarAccumulator; 0 if no events ever fired)
@@ -422,7 +422,6 @@ ECONOMY:
   trade_active: +3.0
   gold_flow: +1.0
   scarcity_active: +1.0
-  ecology_cycling: +2.0          # note: ecology_cycle event also scored in WORLD
   conservation_valid: +1.0
   zero_harvest_after_tick: -20.0
   zero_crafting_after_tick: -15.0
@@ -676,7 +675,6 @@ PP-33 (`lifecycle` — death finalization), PP-11 (`military_conflict` — facti
 | Population attrition exceeds 50% by tick 100 | −20 | `attrition_spiral` |
 | Population attrition exceeds 90% by tick 200 | −50 | `extinction_degenerate` |
 | Zero combat events in a world with hostile faction or spawn config, by tick 200 | −15 | `combat_dormant` |
-| Combat events emitted with zero lifecycle resolution events (unresolved combat) | −8 per occurrence | `combat_unresolved` |
 | Hard law violation in combat pipeline | −30 | `combat_hard_law` |
 
 **Loop signal:** `attrition` appearing without `combat_resolved` at >80% of combat window
@@ -773,7 +771,6 @@ PP-10 (`diplomatic_transitions`), PP-11 (`military_conflict`), PP-23 (`world_eme
 | Zero diplomatic transitions in a 2+ faction world over 200 ticks | −20 | `diplomacy_dormant` |
 | Single faction controls >80% of territory by tick 500 | −15 | `faction_monopoly` |
 | Single faction controls 100% of territory | −40 | `faction_conquest_degenerate` |
-| War declared but zero military conflict events follow within 50 ticks | −10 | `war_without_conflict` |
 | Faction extinct within 50 ticks of run start | −8 | `faction_early_extinction` |
 | All factions remain NEUTRAL for entire run | −25 | `all_factions_neutral` |
 | Tension oscillates between same two values without crossing threshold, >5 cycles | −5 | `tension_oscillation` |
@@ -813,20 +810,15 @@ PP-20 (`town_resolution`), WD-05 (node cooldown/recharge), WD-10 (`resource ecol
 | Gold changes hands (non-zero gold delta on any entity) | +1 | `gold_flow` |
 | Quest reward dispensed | +3 | `quest_economy_coupling` |
 | Resource node depleted (charges → 0; scarcity is real) | +1 | `scarcity_active` |
-| Resource node regenerated after depletion (ecology cycle complete) | +2 | `ecology_cycling` |
 | Conservation law verification passes (transfer balanced) | +1 | `conservation_valid` |
 | Gold sink fired on inflation pressure | +2 | `inflation_controlled` |
 | Paid information transaction | +2 | `knowledge_economy_active` |
 | Zero harvesting events after tick 100 | −20 | `zero_harvest` |
 | Zero crafting events after tick 200 | −15 | `zero_crafting` |
 | Zero trade events after tick 300 | −15 | `zero_trade` |
-| All resource nodes permanently depleted with zero ecology fires | −25 | `ecology_broken` |
 | Conservation law violation | −50 | `conservation_violated` |
-| Gold flat (no delta) for single entity over 500 ticks while entity is alive | −5 | `gold_frozen` |
-| Zero gold flow population-wide for 100 ticks | −10 | `monetary_paralysis` |
-| Zero ecology cadence fires despite depleted nodes | −10 | `ecology_cadence_broken` |
 
-**Loop signal:** `zero_harvest` present and `ecology_cycling` absent across full run
+**Loop signal:** `zero_harvest` present across full run
 → `loop_detected:resource_loop_dead`
 
 **Traceability path:**
@@ -910,9 +902,7 @@ PP-36 (`expired_offers`), PP-18 (`interaction_enforcement` — trade/talk social
 | Contract offer expired without acceptance | −1 | `offer_dead` |
 | Contract lapsed (obligor missed milestone) | −3 | `contract_broken` |
 | Zero cooperation events in multi-class world after tick 100 | −15 | `cooperation_dormant` |
-| Zero group membership changes in 300 ticks | −8 | `social_structure_static` |
 | All entities with reputation = 0 at tick 200 | −10 | `reputation_flat` |
-| Entity with zero social interactions for entire run | −2 per isolated entity | `social_isolation` |
 
 **Loop signal:** `offer_dead` at >80% of contract events in window
 → `loop_detected:contract_offer_dead_loop`
@@ -956,13 +946,15 @@ than a belief being updated by one already in flight).
 | Entity pays for information (paid transaction) | +3 | `knowledge_economy_active` |
 | Paid information changes entity's goal within 5 ticks | +5 | `info_has_impact` |
 | Lead contradiction resolved (entity replanned from conflicting intel) | +4 | `intel_complexity` |
-| Two entities in same region diverge on route choice due to belief difference | +6 | `subjective_divergence` |
+| One body holds a vague or exhausted lead while working on a project that is not about information (counted once per episode) | +30 | `subjective_divergence` |
 | Lead certainty decayed to zero on an active lead | −2 | `knowledge_rot` |
 | Belief unchanged after information response received | −1 | `belief_pipeline_deaf` |
 | Zero paid information transactions in world with info NPCs after tick 200 | −10 | `knowledge_economy_dormant` |
 | Zero belief updates population-wide for 100 ticks | −15 | `belief_system_silent` |
 | All entities sharing identical lead certainty distributions at tick 200 | −20 | `omniscience_collapse` |
 | Entity purchases same lead tip > 3 times in 100 ticks with no certainty gain | −5 | `paid_info_memory_failure` |
+
+**Limits of `subjective_divergence`** (`decision_diverged_by_belief`): no second body, region or route is compared. An episode restarts each time a body re-enters the state, so one stale lead may count again after each project change (inferred; the event carries no lead id). On the 81 anchor runs at 55f37f799 this one event carried about 96% of INFORMATION's positive volume.
 
 **Loop signal:** `knowledge_rot` at >70% of information events in window
 → `loop_detected:knowledge_rot_loop`
@@ -1025,7 +1017,6 @@ WD-14 (`camp lifecycle`), WD-15 (`demographics`)
 | Regional trauma monotonically increasing with no hazard_level effect | −5 | `trauma_hazard_broken` |
 | Zero demographic events in world with demographic config | −8 | `demographics_dormant` |
 | Boss spawn cadence never fires despite threat threshold exceeded | −6 | `boss_spawn_blocked` |
-| World trauma everywhere = 0 despite significant combat activity | −8 | `trauma_accumulation_broken` |
 
 **Loop signal:** `trauma_hazard_broken` present for >100 ticks
 → `loop_detected:trauma_feedback_broken`
@@ -1062,20 +1053,12 @@ narrative milestones forming?
 | Quest failed (entity unable to complete) | −2 | `quest_failed` |
 | Chronicle entry created (NarrativeLedger receives milestone) | +4 | `history_forming` |
 | World emergence event fires (threshold-triggered narrative event) | +6 | `emergence_active` |
-| Narrative milestone: first faction war declaration | +8 | `milestone_war` |
-| Narrative milestone: first boss kill | +8 | `milestone_boss_kill` |
-| Narrative milestone: first region sovereignty transfer | +6 | `milestone_sovereignty` |
 | Scenario objective progressed | +4 | `scenario_advancing` |
 | Scenario objective completed | +15 | `scenario_resolved` |
 | Scenario stalled (no progress for N ticks; N configurable per scenario) | −10 | `scenario_stalled` |
 | Zero quest starts after tick 200 (world has quest definitions) | −20 | `quest_system_dormant` |
 | Zero chronicle entries after tick 300 | −15 | `history_silent` |
-| Zero world emergence events in 500 ticks | −10 | `emergence_dormant` |
-| Same quest repeatedly failed and restarted by same entity > 3 cycles | −6 | `quest_retry_loop` |
 | Hero-class entity death with zero chronicle entry | −1 per hero | `hero_death_unrecorded` |
-
-**Loop signal:** `quest_retry_loop` at >60% of quest events in window
-→ `loop_detected:quest_retry_loop`
 
 **Traceability path:**
 ```
@@ -1153,7 +1136,7 @@ When adding a new scorer rule or new pillar, consult this registry first:
 Pillars are data (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b):
 
 1. Add the entry to `config/simulation_quality/pillars.yaml` (read with the weights file, from the same directory; every field required and typed except `overall_weight` (default 1.0), `min_events` an integer of at least 1): `id`, `name`, `description`, `phase_anchors`, `d01_tier`, `min_events`, and `scorer: table`. A table pillar may have only event-listing rows (no state rules) and at least one.
-2. Add its rows to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `weight`, `events`): the generic `TableScorer` scores an event as the sum of the rows that list it. A row may add `when: {payload: cause, in: [..]}` to score only those causes; an unknown field or value is refused at load, `when` on a hand-scored pillar is refused at build, and an event no row matches counts toward neither score nor `min_events`.
+2. Add its rows to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `category` or `weight`, `events`, and `rate` on a positive row; see §7.2): the generic `TableScorer` scores an event as the sum of the rows that list it. A row may add `when: {payload: cause, in: [..]}` to score only those causes; an unknown field or value is refused at load, `when` on a hand-scored pillar is refused at build, and an event no row matches counts toward neither score nor `min_events`.
 3. Add one `PillarId` member in `pillars.py` (the loader and `tests/simulation_quality/test_pillars_table.py` name a missing one; the hub, report, persistence and API iterate the enum).
 4. A pillar weighs 1.0 in the overall score unless its `pillars.yaml` entry sets `overall_weight`; do not add it to a profile unless that scenario needs another weight (a profile entry overrides `overall_weight`).
 5. Add a scenario to the Scenario Registry (§6) and a test per rule.
@@ -1166,8 +1149,9 @@ the same delta sign for the same condition. Consult §6 Scenario Registry for ov
 
 1. Check §6: does the scenario already exist? If yes, is there already a rule for it in this pillar?
 2. If no conflict:
-   a. Add the rule's delta key and default value to `config/simulation_quality/scoring_weights.yaml`
-      under the relevant pillar section
+   a. Add one row to `config/simulation_quality/scoring_weights.yaml`: `pillar`, `rule`, `events`, a `category` (its default number is
+      the weight) or an own `weight` where no category fits, and on a positive row `rate`, the expected firings per 100 ticks in a healthy
+      world (the loader refuses a positive row without it; `baseline: true` marks only the rows the reference volumes were read from)
    b. Add the conditional logic to `scorer.py` using `self.weights["new_rule_key"]`
       — **no numeric literals**. This resolves to *this scorer's own pillar's* declared
       value (via the `PILLAR_ID`-bound `PillarWeightsView` set up in `__init__` — see
@@ -1177,6 +1161,29 @@ the same delta sign for the same condition. Consult §6 Scenario Registry for ov
 4. If the scenario is new: add a row to §6 Scenario Registry
 5. Add a unit test for the new rule (inject a `ScoringWeights` fixture)
 6. If the rule involves a new event_type: add the event_type to the pillar's "Event types scored" list in §5
+
+### 7.2.1 Reference volumes and caps
+
+A pillar's score is `(positive × V0 / V + negative) / max(tick // 4, last event tick)` (§4.4). `V0` is `reference_volume` in `pillars.yaml`: the expected positive weight per
+tick of the baseline rows (the median over the anchor keys with data, 55f37f799). `V` is `V0` plus `rate / 100 × weight` for every positive row
+added since. With no added row `V = V0` and nothing is scaled. A new row that fires at its declared rate leaves its pillar's score about where
+it was. One event is bounded by `caps.event` (40), or `caps.violation` (50) on a row of category `violation`; no score moved in the 81 anchor
+runs; a single XP grant of 90 or more now scores at most 40.
+
+**Limits.** Scaling does not fix the standing imbalance between pillars (SOCIAL reads S on most keys). A pillar with a small `V0` (SURVIVAL
+0.004, FACTION 0.010) can lose much of its old rows' worth to one new row on runs where the new event never fires: when added rows take `V`
+above `2 × V0` the loader logs the pillar, and that change needs its own re-anchor. A declared `rate` is not checked against measured runs.
+
+**Rows that cannot fire.** A kept row that cannot fire carries a comment saying why. `attrition_spiral`, `extinction_degenerate` and `persistent_structure` listen to events with no producer, which `no_emitter_events` lists and `test_event_weight_rows.py` checks. `natural_lifecycle` is **not** listed there: the event shaper names `demographic_mortality`, but nothing fills the update field it reads, so only the row's comment shows it.
+
+**Where the cap can bind in play.** `xp_active` is 5 x max(1, xp // 10), so one XP grant of 90 or more passes the event cap of 40, and this can lower PROGRESSION: quest rewards carry 80 to 200 XP (1.5 times that when well rested), so a 120 XP grant scored 60 and now scores 40. It bound on no event of the 81 anchor runs. Accepted: the cap is what the owner asked for.
+
+**Also never firing:** `species_evolution` (`entity_evolved` needs `kind_set`, which nothing writes) and `pillar_trait_milestone` (`pillar_trait_unlocked` needs `breakthroughs_add`, which nothing fills). Both rows are above the cap, so a producer would score them 40. `extinction_degenerate` is in the `violation` category, so its -50 is not cut.
+
+**Deleted rows.** 15 rows no scorer read are gone: `combat_unresolved`, `war_without_conflict`, ECONOMY's `ecology_cycling` and `ecology_broken`, `gold_frozen`, `monetary_paralysis`, `ecology_cadence_broken`, `social_structure_static`, `social_isolation`, `trauma_accumulation_broken`, `milestone_war`, `milestone_boss_kill`, `milestone_sovereignty`, `emergence_dormant`, `quest_retry_loop`.
+
+- A record's sign is that of its summed delta, so the penalty part of a mixed record is scaled with the rest.
+- Stored records keep the uncapped delta, so they need not sum to `raw_score`.
 
 ### 7.3 Conflict Detection Rules
 

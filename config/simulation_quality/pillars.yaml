@@ -9,6 +9,7 @@ pillars:
     phase_anchors: ["PP-03", "PP-04", "PP-30"]
     d01_tier: "Tier 1 (23/25)"
     min_events: 3
+    reference_volume: 0.045
     scorer: hand
   - id: AGENCY
     name: "Agency & Action"
@@ -16,6 +17,7 @@ pillars:
     phase_anchors: ["PP-12", "PP-13", "PP-14", "PP-15", "PP-30"]
     d01_tier: "Tier 1 (24/25)"
     min_events: 3
+    reference_volume: 0.035
     scorer: hand
   - id: COMBAT
     name: "Combat"
@@ -23,6 +25,7 @@ pillars:
     phase_anchors: ["PP-16", "PP-31", "PP-33"]
     d01_tier: "Tier 2 (17/25)"
     min_events: 3
+    reference_volume: 0.25
     scorer: hand
   - id: FACTION
     name: "Faction & Military"
@@ -30,6 +33,7 @@ pillars:
     phase_anchors: ["PP-08", "PP-09", "PP-10", "PP-11", "PP-23"]
     d01_tier: "Tier 2 (20/25)"
     min_events: 3
+    reference_volume: 0.01
     scorer: hand
   - id: ECONOMY
     name: "Economy"
@@ -37,6 +41,7 @@ pillars:
     phase_anchors: ["PP-07", "PP-21", "PP-24", "PP-25", "PP-26", "PP-27", "WD-05", "WD-10"]
     d01_tier: "Tier 1 (22/25)"
     min_events: 3
+    reference_volume: 0.3
     scorer: hand
   - id: PROGRESSION
     name: "Progression"
@@ -44,6 +49,7 @@ pillars:
     phase_anchors: ["PP-24", "PP-28", "PP-29", "PP-31"]
     d01_tier: "Tier 2 (19/25)"
     min_events: 3
+    reference_volume: 0.82
     scorer: hand
   - id: SOCIAL
     name: "Social"
@@ -51,6 +57,7 @@ pillars:
     phase_anchors: ["PP-05", "PP-34", "PP-35", "PP-36"]
     d01_tier: "Tier 2 (16/25)"
     min_events: 3
+    reference_volume: 24.1
     scorer: hand
   - id: INFORMATION
     name: "Information & Belief"
@@ -58,6 +65,7 @@ pillars:
     phase_anchors: ["PP-04", "PP-26", "PP-30"]
     d01_tier: "Tier 2 (18/25)"
     min_events: 3
+    reference_volume: 3.35
     scorer: hand
   - id: WORLD
     name: "World Dynamics"
@@ -65,6 +73,7 @@ pillars:
     phase_anchors: ["PP-20", "PP-22", "WD-01", "WD-15"]
     d01_tier: "Tier 1 (22/25)"
     min_events: 3
+    reference_volume: 0.15
     scorer: hand
   - id: NARRATIVE
     name: "Narrative"
@@ -72,6 +81,7 @@ pillars:
     phase_anchors: ["PP-23", "PP-24", "PP-33"]
     d01_tier: "Tier 2 (10/25 partial)"
     min_events: 3
+    reference_volume: 0.52
     scorer: hand
   # TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS. overall_weight 0 until its grade anchors exist (the anchor change sets 1.0).
   - id: SURVIVAL
@@ -80,5 +90,6 @@ pillars:
     phase_anchors: []
     d01_tier: "n/a"
     min_events: 3
+    reference_volume: 0.004
     scorer: table
     overall_weight: 0.0

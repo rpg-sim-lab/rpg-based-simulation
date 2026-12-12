@@ -102,7 +102,7 @@ def test_a_bad_condition_is_refused_at_load(tmp_path, condition, message):
 
 def test_a_condition_on_a_hand_scored_pillar_is_refused_at_build(tmp_path):
     real = (CFG / "scoring_weights.yaml").read_text(encoding="utf-8")
-    changed = real.replace("rule: belief_active, weight: 2.0, events: [belief_updated]}", "rule: belief_active, weight: 2.0, events: [belief_updated], when: {payload: cause, in: [HAZARD]}}")
+    changed = real.replace("rule: belief_active, category: routine, events: [belief_updated], baseline: true}", "rule: belief_active, category: routine, events: [belief_updated], baseline: true, when: {payload: cause, in: [HAZARD]}}")
     assert changed != real
     target = tmp_path / "simulation_quality"
     shutil.copytree(CFG, target)

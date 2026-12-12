@@ -125,7 +125,7 @@ Grades are assigned per pillar using the **normalized score** computed as:
 ```
 floor_tick       = max(1, current_tick // 4)
 effective_denom  = max(floor_tick, last_event_tick)  # if any events fired
-normalized_score = raw_score / effective_denom
+normalized_score = (positive_score * V0 / V + negative_score) / effective_denom   # V = V0 until a row is added (contract §7.2.1)
 ```
 
 This formula (introduced TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY) prevents tick-dilution artifacts:
@@ -368,7 +368,6 @@ COMBAT:
   attrition_spiral: -20.0
   extinction_degenerate: -50.0
   combat_dormant: -15.0
-  combat_unresolved: -8.0
   combat_hard_law: -30.0
 ```
 
@@ -435,7 +434,8 @@ Payload-conditional remaps (`_TRANSLATE_CONDITIONAL`):
 
 1. Find the relevant pillar scorer in `src/simulation_quality/scorers/` (e.g. `combat.py`).
 2. Add the event type to the scorer's `EVENT_TYPES` class attribute.
-3. Add the score delta to `config/simulation_quality/scoring_weights.yaml` under the pillar.
+3. Add one row to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `events`, a `category` or an own `weight`, and `rate`
+   on a positive row). See the contract §7.2 and §7.2.1 for what `rate` does and when a change needs a re-anchor.
 4. In the scorer's `score()` method, handle the new event type and return a `ScoreRecord`.
 5. If the engine emits the event under a different name, add a translation entry in
    `quality_hub.py` (`_TRANSLATE_SIMPLE` or `_TRANSLATE_CONDITIONAL`).
