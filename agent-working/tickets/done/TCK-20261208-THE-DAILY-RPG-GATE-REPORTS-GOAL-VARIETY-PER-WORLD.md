@@ -103,9 +103,10 @@ Revert the workflow change. The gate runs as before.
 
 ## Test Summary
 
+Final: pass. `run_cognition_rerun.sh` (sha 757e08e4) at `95e56392d`, rc 0, rpg GO 06:16: `test_rpg_gate_cognition.py` 14 passed, mypy 0 new errors, code health OK. CI run `49039252896` matches main's gate on every validity row (AC2); its job is red for the same known rows as main.
+
 Dispatch decision: testing-planner, 2026-12-13 (branch push and dispatch of `rpg-gate-report.yml`; no PR before the baseline commit).
 
-- Final local result: `run_cognition_rerun.sh` (sha 757e08e4) at `95e56392d`, rc 0, rpg GO 06:16: `test_rpg_gate_cognition.py` 14 passed, mypy 0 new errors, code health OK.
 - First run, `run_scope.sh` (sha 585cfaea) r2 at `1ad4e6acf`, not a pass: 4 tests failed at setup (the `_tree` helper wrote into a folder it never made). Fixed by one `mkdir`; no expectation changed. Every other step of that run passed.
 - AC1: run `49039252896` at `95e56392d`. Added steps: goal variety 12, 3 and 2 s on the three shards, upload 1 s each, diff under 1 s; about 20 s, under the +5-10 min estimate; at most +1 billed minute per job by rounding. Job totals are not comparable with the control (1507 s, 45 billed min against 3093 s, 77): the control reran its fail rows (report job 1627 s against 31 s).
 - AC2: control run `49025027723` (main, `f737a204d`, the main merged into the branch). Harness hash `7e04d52c1b68` in both; 18 gate documents equal apart from `sha`; verdict (red in both), counts (106 pass, 17 fail, 280 stale), reasons and run errors equal; 403 finding rows equal, 123 of them validity rows, apart from the `not_rerun` note the dispatch's 17 fail rows carry because main's report already held them.
