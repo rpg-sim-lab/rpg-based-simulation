@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
-phase: open
+phase: done
 date: 2026-12-11
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 SimQ event weights become one data row per event with category defaults, per-pillar rate normalisation, a contribution cap and a missing-row check
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -51,6 +51,7 @@ Balance tuning of individual weights. Known places, search, work, shops, inns an
 - docs/simulation_quality/, docs/event_ledger/
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/
 - The audit's investigation.md (on landing)
 
 ## Related Code Areas
@@ -79,9 +80,29 @@ Steps 2-4 (2026-12-12, rpg-planner approved the formula): category defaults (63 
 ## Test Summary
 PR1b (#1100): pin ruling by rpg-planner 2026-12-11 (12-10 rules): scope_files 413 to 414 for src/simulation_quality/scorers/table.py; unbound_files 276 to 277 (no SimQ scoring entry in registries/mechanisms.yaml to bind it; candidates stay 67). Checked with the one test file locally (14 passed).
 
+Steps 2-4 (2026-12-12, host runs on rpg-planner's GO): on 67d7d0b46 mypy gate, parity schema check and code-health passed; tests/architecture and tests/simulation_quality 900 passed, 1 failed (a stored literal computed with event ids deduped across pillars; 0.076 written, 0.125 right); the other test files naming a changed module 202 passed; negative control on main's src and config 13 failed, 1 passed. On 2343cdc97 all 11 literals equal what main 780e5d07b's own code gives, and tests/simulation_quality 628 passed, 64 skipped. An earlier run on 4840e89a1: test_corpus_diversity's 5 slow grade failures are the same 5 as on main.
+
 ## Files Changed
+- config/simulation_quality/pillars.yaml
+- config/simulation_quality/scoring_weights.yaml
+- docs/guides/simulation_quality.md
+- docs/parity_ledger/infrastructure.yaml
+- docs/simulation_quality/quality_scoring_contract.md
+- src/simulation_quality/pillar_accumulator.py
+- src/simulation_quality/pillars.py
+- src/simulation_quality/quality_hub.py
+- src/simulation_quality/quality_report.py
+- src/simulation_quality/scorers/information.py
+- src/simulation_quality/weights.py
+- tests/simulation_quality/fixtures/weight_replay_sample.jsonl
+- tests/simulation_quality/test_event_weight_rows.py
+- tests/simulation_quality/test_event_weight_volume.py
+- tests/simulation_quality/test_report.py
+- tests/simulation_quality/test_survival_pillar.py
+- tests/simulation_quality/test_weights.py
 
 ## Completion Summary
+Category defaults, per-event cap (40; 50 for violation rows), reference-volume scaling of a pillar's positive score, 15 unread rows deleted, INFORMATION text corrected. Against the acceptance criteria: no re-anchor was made because no score moved in the 81 anchor runs; rules that cannot fire were settled by reading, not by a run, and are kept with a comment; this PR adds no event, so no event-ledger entry. A single XP grant of 90 or more now scores at most 40. SOCIAL's imbalance is not addressed.
 
 ### Dead-rule list for the step 2 run-based settlement (added 12-11 from the #1102 review)
 - WORLD `natural_lifecycle` (events: demographic_mortality, weight +2.0): the event has no producer in a real run (nothing fills StateUpdate.entities_remove; bodies die in place), so the rule never scores. Settle from run evidence in step 2 (delete, or keep for a future remover), not on this text verdict.
