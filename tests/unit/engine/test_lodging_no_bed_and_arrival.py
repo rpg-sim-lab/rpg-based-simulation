@@ -308,7 +308,7 @@ def test_a_starving_resting_lodger_gets_the_same_decisions_as_the_same_subject_r
 
 def test_a_lodger_whose_held_rest_ends_on_tick_t_is_placed_outside_on_t_or_t_plus_1():
     """No tick is lost between the end of the held REST and the leave: the rest ends at the wake line, and the subject is off its bed the same tick or the next, never lodged and awake for longer."""
-    k = kernel([hero(1, REACH[0], debt=59.95, action="REST")], beds=1)
+    k = kernel([hero(1, REACH[0], debt=6.15, action="REST")], beds=1)  # about 12 ticks of rest above the wake line
     try:
         hist = run(k, 20)
         by_tick = {t: d[1] for t, d in hist}

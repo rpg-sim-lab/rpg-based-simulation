@@ -28,6 +28,8 @@ def test_each_blow_wakes_the_sleeper_on_the_following_tick_only(monkeypatch):
     sleeper = replace(sleeper, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "SLEEP", COLLAPSE_FLAG: True}))
     striker = (V2EntityBuilder(STRIKER).kind("wolf").location(11.0, 10.0).identity(faction=Faction.MONSTER_HORDE).combat(hp=100, max_hp=100, alive=True, readiness=100.0)
                .lifecycle(active=True).build())
+    # the blow is staged as the striker's own task: whether a wolf chooses to attack a sleeper is not what this test is about
+    striker = replace(striker, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": SLEEPER}))
     state = AuthoritativeState(tick=1, seed=42, entities={SLEEPER: sleeper, STRIKER: striker}, world_time=DAY_WORLD_TIME)
 
     asked, original = [], scheduler.is_interrupted

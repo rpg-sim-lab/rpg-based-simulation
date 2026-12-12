@@ -29,7 +29,7 @@ from src.core.species import species_of
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
 WORLD, SEED = "frontier_living_world", 42
-WINDOW = 700
+WINDOW = 1200  # a collapse from 98 ends below the rested debt (5) after about 930 ticks
 WALK_TO = (58.0, 30.0)
 
 
