@@ -1,0 +1,190 @@
+{
+ "bodies_with_no_goal_kind": 0,
+ "bodies_with_one_goal_kind": 4,
+ "by_kind": "not available (no --state)",
+ "class_share": {
+  "ambition": 0.0128,
+  "conflict": 0.0342,
+  "no current project": 0.0834,
+  "not yet seen": 0.0059,
+  "regional danger": 0.0906,
+  "social": 0.0103,
+  "survival": 0.42,
+  "town_return (mixed)": 0.1934,
+  "unblocking": 0.121,
+  "work": 0.0285
+ },
+ "classes_used": {
+  "goal:combat_engage": "conflict",
+  "goal:combat_retreat": "survival",
+  "goal:fatigue": "survival",
+  "goal:guild": "ambition",
+  "goal:harvesting": "work",
+  "goal:hunger": "survival",
+  "goal:occupation_change": "ambition",
+  "goal:recover": "survival",
+  "goal:region_stabilization": "regional danger",
+  "goal:resolve_blocker": "unblocking",
+  "goal:social": "social",
+  "goal:social_contract": "social",
+  "goal:town_return": "town_return (mixed)",
+  "goal:z_adventure_route": "roaming",
+  "project:career_change": "ambition",
+  "project:combat": "conflict",
+  "project:crafting": "work",
+  "project:exploration": "roaming",
+  "project:harvesting": "work",
+  "project:information": "roaming",
+  "project:information_seeking": "roaming",
+  "project:preparation": "work",
+  "project:quest": "ambition",
+  "project:recovery": "survival",
+  "project:social": "social",
+  "project:stabilize": "regional danger",
+  "project:training": "ambition",
+  "project:travel": "roaming"
+ },
+ "directives": {
+  "GROUP_OBJECTIVE": {
+   "records": 5367,
+   "unique_ids": 90
+  },
+  "avenge": {
+   "records": 1,
+   "unique_ids": 1
+  }
+ },
+ "distinct_goal_kinds_per_body": {
+  "1": 4,
+  "2": 11,
+  "3": 8,
+  "4": 8,
+  "6": 3,
+  "7": 5,
+  "8": 1
+ },
+ "goal_time_share": {
+  "(no current project)": 0.0834,
+  "(not yet seen)": 0.0059,
+  "combat_engage": 0.0342,
+  "combat_retreat": 0.0003,
+  "fatigue": 0.0283,
+  "guild": 0.0128,
+  "harvesting": 0.0285,
+  "hunger": 0.3877,
+  "reach_location": 0.002,
+  "recover": 0.0036,
+  "resolve_blocker": 0.121,
+  "social": 0.0082,
+  "stabilize": 0.0906,
+  "town_return": 0.1934
+ },
+ "kinds_without_project_key": [
+  "combat_engage",
+  "combat_retreat",
+  "fatigue",
+  "guild",
+  "hunger",
+  "reach_location",
+  "recover",
+  "resolve_blocker",
+  "town_return"
+ ],
+ "movement_purpose_share": {
+  "(none recorded)": 0.0025,
+  "(target cleared)": 0.0624,
+  "combat_engage": 0.0019,
+  "combat_retreat": 0.0003,
+  "fatigue": 0.0159,
+  "guild": 0.0124,
+  "harvesting": 0.0223,
+  "hunger": 0.3799,
+  "none": 0.0804,
+  "reach_location": 0.002,
+  "recover": 0.0032,
+  "resolve_blocker": 0.1285,
+  "social": 0.008,
+  "stabilize": 0.0887,
+  "town_return": 0.1916
+ },
+ "party_follow_share": {
+  "reach_location": 0.002
+ },
+ "project_use": {
+  "combat_engage": {
+   "created": 74,
+   "ever_current": 73,
+   "never_current_share": 0.0135
+  },
+  "combat_retreat": {
+   "created": 1,
+   "ever_current": 1,
+   "never_current_share": 0.0
+  },
+  "fatigue": {
+   "created": 12,
+   "ever_current": 12,
+   "never_current_share": 0.0
+  },
+  "guild": {
+   "created": 34,
+   "ever_current": 34,
+   "never_current_share": 0.0
+  },
+  "harvesting": {
+   "created": 14,
+   "ever_current": 14,
+   "never_current_share": 0.0
+  },
+  "hunger": {
+   "created": 72,
+   "ever_current": 72,
+   "never_current_share": 0.0
+  },
+  "quest": {
+   "created": 12,
+   "ever_current": 0,
+   "never_current_share": 1.0
+  },
+  "reach_location": {
+   "created": 1,
+   "ever_current": 1,
+   "never_current_share": 0.0
+  },
+  "recover": {
+   "created": 7,
+   "ever_current": 7,
+   "never_current_share": 0.0
+  },
+  "resolve_blocker": {
+   "created": 206,
+   "ever_current": 206,
+   "never_current_share": 0.0
+  },
+  "social": {
+   "created": 2,
+   "ever_current": 2,
+   "never_current_share": 0.0
+  },
+  "stabilize": {
+   "created": 15,
+   "ever_current": 15,
+   "never_current_share": 0.0
+  },
+  "town_return": {
+   "created": 35,
+   "ever_current": 35,
+   "never_current_share": 0.0
+  }
+ },
+ "reflexes": "not measured (no --reflex-trace; OBS_REFLEX_TRACE is off by default)",
+ "replay": {
+  "bodies_updated": 40,
+  "body_ticks": 99422,
+  "deaths": 23,
+  "first_tick": 0,
+  "last_tick": 4999
+ },
+ "state": "not available (no --state)",
+ "unclassified_kinds": []
+}

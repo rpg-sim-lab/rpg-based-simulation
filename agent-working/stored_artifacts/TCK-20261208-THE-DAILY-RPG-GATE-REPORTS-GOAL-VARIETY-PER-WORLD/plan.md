@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
 artifact_type: plan
-phase: open
+phase: done
 date: 2026-12-12
 tags: [testing, cognition]
 ---
