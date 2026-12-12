@@ -156,9 +156,6 @@ Planner rulings on plan 304840b37 (R1-R6):
 | `.claude/agents/investigator.md` l.159 | "while still hard-failing any sibling unconditional bullet" | "while still warning on any sibling ..." |
 | `docs/architecture/doc_updater_agent.md` l.36, l.44 | "This is the actual backstop"; "still hard-fail if untouched" | "This is the deterministic cross-check (report-only)"; "still warn if untouched" |
 | `docs/architecture/doc_updater_agent.md` l.166, l.171 | "the ticket blocks at `DOD_BLOCKED`"; "Verify's existing gate is what actually stops the ticket" | "the close reports WARN; it does not block"; "Verify reports it (WARN)" |
-| `docs/ai/workflows.md` l.88 (found at close, not in the plan) | "`check_docs_to_update_coverage` remains the actual backstop overall" | "... remains the deterministic cross-check (report-only)" |
-| `docs/ai/workflows.md` l.134 (found at close) | `FINALIZE_INCOMPLETE`: "`agent-working/stored_artifacts/` incomplete, `agent-working/staging_artifacts/` not cleaned, ticket not moved, or the working_log row is missing/duplicated" | "ticket not moved, or a stale registry; incomplete artifacts and a missing or duplicated working_log row only report (WARN)" |
-| `docs/ai/system_overview.md` l.143-144 (found at close) | "returning `FINALIZE_INCOMPLETE` instead of `DONE` if the migration didn't actually land" | "... if the ticket move or registry entry didn't land (artifact migration and the working_log row only report)" |
 
 ## Test Summary
 Result: 81 test files, 1539 passed, 1 skipped, 1 xfailed, 0 failed; mypy gate 0 new errors.
@@ -178,6 +175,8 @@ Run on head 3c790f62a, host slot from rpg-planner, 2026-12-12 22:38-22:43Z, pyte
 - `docs/agent-monitoring/schema.md`
 - `docs/ai/agents.md`
 - `docs/ai/ticket-lifecycle.md`
+- `docs/ai/workflows.md`
+- `docs/ai/system_overview.md`
 - `tests/tools/test_done_checker_report_only.py` (new)
 - `tests/tools/test_done_checker_static.py`
 - `tests/tools/test_post_native_run_check.py`
