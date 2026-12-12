@@ -5884,6 +5884,16 @@
   - security
   - mcp
 - type: doc
+  path: docs/plans/agent_infrastructure/per_stage_delivery_routes.md
+  title: 'Proposal: per-stage delivery routes (evidence, approvals, idle)'
+  status: active
+  layer: ai
+  authority: P2
+  audience: developer
+  tags:
+  - delivery
+  - process-improvement
+- type: doc
   path: docs/plans/agent_infrastructure/plans_tracking.md
   title: Plans Tracking — Quick Overview
   status: active
@@ -8044,6 +8054,21 @@
   - world
   - content
   last_verified: '2026-10-09'
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH.md
+  ticket_id: TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH
+  title: The ticket format lists Route and Estimate, and R0 and R1 work takes the
+    short path
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-12'
+  related_code_areas:
+  - CLAUDE.md
+  - tools/ticket_field_values.py (read only)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
   ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
