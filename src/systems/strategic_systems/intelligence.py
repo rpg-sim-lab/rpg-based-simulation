@@ -20,7 +20,7 @@ import logging
 from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
-from src.engine.sleep_debt import is_rested_enough
+from src.content.activity_settings import is_rested_enough
 
 logger = logging.getLogger(__name__)
 

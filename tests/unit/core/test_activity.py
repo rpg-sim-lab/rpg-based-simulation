@@ -32,11 +32,11 @@ def test_activity_is_one_at_the_peak_zero_in_deepest_rest_and_half_at_each_cross
 
 
 def test_strength_zero_is_exactly_one_at_every_hour():
-    assert all(time_factor(t, PEAK, 0.0, 1.0, 0.2, TWILIGHT) == 1.0 for t in range(TICKS_PER_DAY))
+    assert all(time_factor(t, PEAK, Rhythm(0.0, 1.0, 0.2), TWILIGHT) == 1.0 for t in range(TICKS_PER_DAY))
 
 
 def test_the_factor_never_exceeds_one_takes_the_two_values_at_the_ends_and_has_no_step():
-    values = [time_factor(t, PEAK, 1.0, 1.0, 0.2, TWILIGHT) for t in range(TICKS_PER_DAY + 1)]
+    values = [time_factor(t, PEAK, Rhythm(1.0, 1.0, 0.2), TWILIGHT) for t in range(TICKS_PER_DAY + 1)]
     assert max(values) <= 1.0
     assert values[PEAK] == pytest.approx(1.0) and values[DEEPEST] == pytest.approx(0.2)
     assert max(abs(b - a) for a, b in zip(values, values[1:])) < 0.01
@@ -44,7 +44,7 @@ def test_the_factor_never_exceeds_one_takes_the_two_values_at_the_ends_and_has_n
 
 def test_the_factor_repeats_every_day():
     for t in range(0, TICKS_PER_DAY, 37):
-        assert time_factor(t, PEAK, 1.0, 1.0, 0.2, TWILIGHT) == time_factor(t + 3 * TICKS_PER_DAY, PEAK, 1.0, 1.0, 0.2, TWILIGHT)
+        assert time_factor(t, PEAK, Rhythm(1.0, 1.0, 0.2), TWILIGHT) == time_factor(t + 3 * TICKS_PER_DAY, PEAK, Rhythm(1.0, 1.0, 0.2), TWILIGHT)
 
 
 def test_the_shipped_table_lists_every_goal_kind(settings):
@@ -54,7 +54,7 @@ def test_the_shipped_table_lists_every_goal_kind(settings):
 def test_at_the_active_peak_a_sleep_still_outranks_the_highest_blocker_goal_before_the_collapse_line(settings):
     # time of day turns the base down, never the pull a pressing debt adds: a body cannot be held awake to the collapse by a strong goal
     active, rest = settings.goals[GoalKind.FATIGUE.value]
-    factor = time_factor(PEAK, PEAK, 1.0, active, rest, settings.twilight_ticks)
+    factor = time_factor(PEAK, PEAK, Rhythm(1.0, active, rest), settings.twilight_ticks)
     debt = 95.0
     pull = sleep_pull(debt, debt, 0.05, 0.0) - debt
     assert debt < COLLAPSE_LINE and debt * factor + pull > BLOCKER_CEILING
@@ -66,7 +66,7 @@ def test_at_two_in_the_morning_a_human_is_at_rest_and_a_wolf_is_active_and_at_tw
 
     def factor(kind, goal, hour):
         species = repo.species[kind]
-        return time_factor(hour * TICKS_PER_HOUR, species.active_peak_hour * TICKS_PER_HOUR, species.rhythm_strength, *settings.goals[goal.value], settings.twilight_ticks)
+        return time_factor(hour * TICKS_PER_HOUR, species.active_peak_hour * TICKS_PER_HOUR, Rhythm(species.rhythm_strength, *settings.goals[goal.value]), settings.twilight_ticks)
 
     assert (factor("human", GoalKind.FATIGUE, 2), factor("wolf", GoalKind.FATIGUE, 2)) == pytest.approx((1.0, 0.6))
     assert (factor("human", GoalKind.HARVESTING, 2), factor("wolf", GoalKind.HARVESTING, 2)) == pytest.approx((0.2, 1.0))

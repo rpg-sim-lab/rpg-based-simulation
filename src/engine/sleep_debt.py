@@ -22,6 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from src.content.activity_settings import is_rested_enough, sleep_numbers  # noqa: F401  (is_rested_enough is defined in content so systems may use it)
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 
@@ -38,8 +39,6 @@ class SleepDebtTable:
     @property
     def wake_line(self) -> float:
         """Debt below which a sleeper is rested and its sleep ends (data: `activity_settings.yaml` sleep.rested_debt)."""
-        from src.content.activity_settings import sleep_numbers
-
         return sleep_numbers().rested_debt
 
 
@@ -57,11 +56,6 @@ def is_weakened(sleep_debt: float) -> bool:
 def must_collapse(sleep_debt: float) -> bool:
     """True from the collapse line (debt 98) upward."""
     return sleep_debt >= SLEEP_DEBT.collapse_line
-
-
-def is_rested_enough(sleep_debt: float) -> bool:
-    """True once the debt is below the wake line (the rested debt)."""
-    return sleep_debt < SLEEP_DEBT.wake_line
 
 
 def recovery_scale(sleep_debt: float) -> float:

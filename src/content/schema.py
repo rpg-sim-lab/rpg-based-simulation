@@ -513,6 +513,7 @@ class InterruptionSettingsDefinition(CatalogBaseDefinition):
 
     @model_validator(mode="after")
     def a_hit_has_a_strength(self) -> "InterruptionSettingsDefinition":
+        """A hit stimulus must carry its own strength."""
         if "hit" in self.stimuli and self.stimuli["hit"].strength is None:
             raise ValueError("the hit stimulus needs a strength: it is not a value read off the body")
         return self
@@ -534,6 +535,7 @@ class SleepNumbers(BaseModel):
 
     @model_validator(mode="after")
     def onset_below_full(self) -> "SleepNumbers":
+        """The escalation must start below where it is full."""
         if self.pull_onset >= self.pull_full:
             raise ValueError("pull_onset must be below pull_full")
         return self

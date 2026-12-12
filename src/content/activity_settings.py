@@ -39,6 +39,11 @@ def sleep_numbers(catalog: Optional[Any] = None) -> SleepNumbers:
     return _record(catalog).sleep
 
 
+def is_rested_enough(sleep_debt: float) -> bool:
+    """True once the debt is below the wake line (the rested debt): the one test for when a sleep ends."""
+    return sleep_debt < sleep_numbers().rested_debt
+
+
 def activity_settings(catalog: Optional[Any] = None) -> ActivitySettings:
     """The goal table from ``catalog`` (default: the warmed catalog). Every ``GoalKind`` must be listed."""
     record = _record(catalog)

@@ -5,6 +5,8 @@ trigonometry, no day/night branch, no kind name.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from src.core.calendar import TICKS_PER_DAY, time_of_day
 
 TICKS_PER_HOUR = TICKS_PER_DAY // 24
@@ -24,9 +26,17 @@ def activity_level(world_time: int, peak_tick: int, twilight_ticks: int) -> floa
     return 1.0 - _smoothstep(quarter - twilight_ticks, quarter + twilight_ticks, gap)
 
 
-def time_factor(world_time: int, peak_tick: int, strength: float, active_value: float, rest_value: float, twilight_ticks: int) -> float:
+@dataclass(frozen=True, slots=True)
+class Rhythm:
+    """One kind's rhythm on one goal: how strongly the kind follows the day, and the goal's value at the active peak and in deepest rest."""
+    strength: float
+    active_value: float
+    rest_value: float
+
+
+def time_factor(world_time: int, peak_tick: int, rhythm: Rhythm, twilight_ticks: int) -> float:
     """The multiplier time of day puts on a goal: exactly 1 at strength 0, else `strength` of the way from 1 to the goal's value for the kind's activity now."""
-    if strength <= 0.0:
+    if rhythm.strength <= 0.0:
         return 1.0
-    value = rest_value + (active_value - rest_value) * activity_level(world_time, peak_tick, twilight_ticks)
-    return 1.0 + strength * (value - 1.0)
+    value = rhythm.rest_value + (rhythm.active_value - rhythm.rest_value) * activity_level(world_time, peak_tick, twilight_ticks)
+    return 1.0 + rhythm.strength * (value - 1.0)

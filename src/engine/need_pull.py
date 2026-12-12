@@ -16,8 +16,9 @@ the subject will have ON ARRIVAL, not the need it has now. Pure functions: no st
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Optional, Tuple
+from typing import TYPE_CHECKING, Optional, Tuple
 
+from src.content.activity_settings import sleep_numbers
 from src.core.need_lines import (  # SLEEP_LINE is re-exported under its old name
     SLEEP_LINE,
     STARVING_LINE,
@@ -66,17 +67,14 @@ def step_travel_tiles(position: Tuple[float, float], target_pos: Tuple[float, fl
     return walk + ticks_at_target / TICKS_PER_TILE + onward
 
 
-def need_pull(raw_utility: float, need: float, rate: float, travel_tiles: float, line: float,
-              onset: float = ESCALATION_ONSET, full: float = ESCALATION_FULL) -> float:
+def _escalated(raw_utility: float, fraction: float, onset: float, full: float) -> float:
+    """`raw_utility` plus the SURV-07 escalation for a need at `fraction` of its line, between `onset` and `full`."""
+    return raw_utility + ESCALATION_AMPLITUDE * smoothstep(onset, full, fraction)
+
+
+def need_pull(raw_utility: float, need: float, rate: float, travel_tiles: float, line: float) -> float:
     """`raw_utility` (the need's utility today) plus the SURV-07 escalation for the need level on arrival."""
-    return raw_utility + ESCALATION_AMPLITUDE * smoothstep(onset, full, arrival_fraction(need, rate, travel_tiles, line))
-
-
-def _sleep_numbers() -> Any:
-    """Sleep's own onset and full are data (`activity_settings.yaml`); hunger and retreat keep the two constants above."""
-    from src.content.activity_settings import sleep_numbers
-
-    return sleep_numbers()
+    return _escalated(raw_utility, arrival_fraction(need, rate, travel_tiles, line), ESCALATION_ONSET, ESCALATION_FULL)
 
 
 def need_is_pressing(hunger: float, sleep_debt: float) -> bool:
@@ -88,7 +86,7 @@ def need_is_pressing(hunger: float, sleep_debt: float) -> bool:
     is arrival-adjusted: the wake only starts a re-decision, and that decision computes the SURV-07 pull for the need the subject
     will have on arrival. At the human hunger rate (0.05 a tick) even a 190-tile walk adds about 9.5, so waking at 57 still leaves
     the decision well before the line of 95."""
-    return hunger >= ESCALATION_ONSET * HUNGER_LINE or sleep_debt >= _sleep_numbers().pull_onset * SLEEP_LINE
+    return hunger >= ESCALATION_ONSET * HUNGER_LINE or sleep_debt >= sleep_numbers().pull_onset * SLEEP_LINE
 
 
 def entity_need_is_pressing(entity: "EntityState") -> bool:
@@ -108,8 +106,8 @@ def hunger_pull(raw_utility: float, hunger: float, hunger_rate: float, travel_ti
 
 def sleep_pull(raw_utility: float, sleep_debt: float, sleep_rate: float, travel_tiles: float) -> float:
     """The fatigue goal's utility with the SURV-07 escalation for the sleep debt the subject will have on arrival."""
-    numbers = _sleep_numbers()
-    return need_pull(raw_utility, sleep_debt, sleep_rate, travel_tiles, SLEEP_LINE, numbers.pull_onset, numbers.pull_full)
+    numbers = sleep_numbers()  # sleep's own onset and full are data (`activity_settings.yaml`); hunger and retreat keep the two constants above
+    return _escalated(raw_utility, arrival_fraction(sleep_debt, sleep_rate, travel_tiles, SLEEP_LINE), numbers.pull_onset, numbers.pull_full)
 
 
 def retreat_pull(raw_utility: float, hp_ratio: float) -> float:

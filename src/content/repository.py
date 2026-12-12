@@ -347,14 +347,7 @@ class CatalogRepository(ProfileLookups):
         self.spawn_tables: Dict[str, SpawnTableDefinition] = {}
         self.class_tables: Dict[str, ClassTableDefinition] = {}
         self.defaults: Dict[str, DefaultCompileProfile] = {}
-        self.blocker_settings: Dict[str, BlockerSettingsDefinition] = {}
-        self.navigation_experience_settings: Dict[str, NavigationExperienceSettingsDefinition] = {}
-        self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
-        self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
-        self.interruption_settings: Dict[str, InterruptionSettingsDefinition] = {}
-        self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
-        self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
-        self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
+        self._init_settings_indices()
         
         # Compatibility Projection
         self.legacy_enemy_projections: Dict[str, LegacyEnemyProjectionDefinition] = {}
@@ -364,6 +357,17 @@ class CatalogRepository(ProfileLookups):
         self._fingerprint: str = ""
         self._version: str = "2.0.0"
         self.last_report: Optional[CatalogLoadReport] = None
+
+    def _init_settings_indices(self) -> None:
+        """The indices of the one-record settings families (values that move a run, kept in data)."""
+        self.blocker_settings: Dict[str, BlockerSettingsDefinition] = {}
+        self.navigation_experience_settings: Dict[str, NavigationExperienceSettingsDefinition] = {}
+        self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
+        self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
+        self.interruption_settings: Dict[str, InterruptionSettingsDefinition] = {}
+        self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
+        self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
+        self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
 
     def _yaml_rel_paths(self) -> Iterator[str]:
         """The yaml files under the content directory, as paths relative to it with forward slashes."""
