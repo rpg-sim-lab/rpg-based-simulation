@@ -36,8 +36,8 @@ Spread mode (TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-
 It refuses anything short of 8 completed audit_mode runs with an ok pillar (nothing written, exit 2); every other pillar and key is copied untouched; the table (one row per
 target) records n, mean, sd, min, max, the tolerance the test applies, whether it covers 3 sd, whether the grade moved, the per-offset grades and the run ids.
 
-Combined mode (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): ``--combined --rows pair_rows.jsonl --spread-rows offsets.jsonl --rulings t.tsv ...``
-applies one rule to every pillar of every run key. Its rule, refusals and held rows are in ``simq_add_pillar``.
+Combined mode (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): ``--combined --sha SHA --rows pair_rows.jsonl --spread-rows offsets.jsonl
+--ruling table.tsv ruled_rows.jsonl ...`` applies one rule to every pillar of every run key. Its rule, refusals and held rows are in ``simq_combined_reanchor``.
 """
 
 from __future__ import annotations
@@ -389,31 +389,33 @@ def _main_spread(parser: argparse.ArgumentParser, args: argparse.Namespace) -> i
 
 
 def _main_combined(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
-    from tools.test_architecture import simq_add_pillar as ap  # noqa: PLC0415  (it imports this module)
+    from tools.test_architecture import simq_combined_reanchor as cr  # noqa: PLC0415  (it imports this module)
 
-    if args.only or args.exclude or args.prior_rows or args.score_overrides or args.ruling_table or args.pillar or not (args.rows and args.spread_rows):
-        parser.error("--combined takes --rows, --spread-rows, --fixture, --out, --table and optionally --rulings, --thresholds, --sha and --overall-table")
+    if args.only or args.exclude or args.prior_rows or args.score_overrides or args.ruling_table or args.pillar or not (args.rows and args.spread_rows and args.sha):
+        parser.error("--combined takes --sha, --rows, --spread-rows, --fixture, --out, --table and optionally --ruling (repeatable), --thresholds and --overall-table")
     fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
     try:
         pair_rows = load_rows(args.rows)
-        new, table = ap.combined(fixture, pair_rows, load_spread_rows(args.spread_rows), load_thresholds(args.thresholds), ap.load_rulings(args.rulings or []), sha=args.sha)
-    except (ReanchorRefused, ap.ra.ReanchorRefused) as exc:  # under ``python -m`` this module is ``__main__``, so the imported copy's class differs
+        rulings = [(cr.load_rulings(Path(table)), load_rows(Path(ruled))) for table, ruled in args.ruling or []]
+        new, table = cr.combined(fixture, pair_rows, load_spread_rows(args.spread_rows), load_thresholds(args.thresholds), rulings, args.sha)
+    except (ReanchorRefused, cr.ra.ReanchorRefused) as exc:  # under ``python -m`` this module is ``__main__``, so the imported copy's class differs
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
     args.out.write_text(dump_fixture(new), encoding="utf-8")
-    args.table.write_text(ap.tsv(ap.TABLE_COLUMNS, table), encoding="utf-8")
+    args.table.write_text(cr.tsv(cr.TABLE_COLUMNS, table), encoding="utf-8")
     if args.overall_table:
-        args.overall_table.write_text(ap.tsv(ap.OVERALL_COLUMNS, ap.overall_presence(new, "SURVIVAL", pair_rows)), encoding="utf-8")
-    counts = {change: sum(1 for row in table if row["change"] == change) for change in (ap.ADDED, ap.MOVED, ap.IN_BAND, ap.HELD)}
+        args.overall_table.write_text(cr.tsv(cr.OVERALL_COLUMNS, cr.overall_presence(new, "SURVIVAL", pair_rows)), encoding="utf-8")
+    changes = (cr.ADDED, cr.MOVED, cr.IN_BAND, cr.HELD, cr.HELD_SINCE_RULING)
+    counts = {change: sum(1 for row in table if row["change"] == change) for change in changes}
     print(f"wrote {args.out} ({len(table)} rows: {counts}; {sum(1 for row in table if row['seed_dependent'])} seed-dependent)")
     return 0
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--combined", action="store_true", help="one rule for every pillar of every key, from --rows (offset-0 pairs) and --spread-rows (k=1..8); see simq_add_pillar")
-    parser.add_argument("--rulings", action="append", type=Path, help="with --combined: a ruling table giving causes for moved rows (repeatable)")
-    parser.add_argument("--sha", help="with --combined: the head both inputs were measured on; recorded in the table")
+    parser.add_argument("--combined", action="store_true", help="one rule for every pillar of every key, from --rows (offset-0 pairs) and --spread-rows (k=1..8); see simq_combined_reanchor")
+    parser.add_argument("--ruling", action="append", nargs=2, metavar=("TABLE", "RULED_ROWS"), help="with --combined: a ruling table and the pair rows it was ruled on (repeatable)")
+    parser.add_argument("--sha", help="with --combined (required): the sha both inputs were measured on; every row must carry it")
     parser.add_argument("--overall-table", type=Path, help="with --combined: per key, whether there is an overall grade without and with SURVIVAL")
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--spread-rows", type=Path, help="rows.jsonl of the single-trial spread kit (8 offsets k=1..8 per key): re-anchor the --pillar rows to the 8-offset mean")

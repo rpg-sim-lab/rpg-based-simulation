@@ -6,12 +6,13 @@ import json
 
 import pytest
 
-from tools.test_architecture import simq_add_pillar as ap
+from tools.test_architecture import simq_combined_reanchor as ap
 from tools.test_architecture import simq_reanchor as ra
 
 THRESHOLDS = {"S": 2.0, "A": 0.5, "B": 0.0, "C": -0.5, "D": -1.0}
 FIXTURE = {"_note": "meta", "w_seed42_200t": {"COMBAT": {"grade": "A", "score": 1.0}}, "w_seed7_200t": {"COMBAT": {"grade": "A", "score": 1.0}}}
 KEY, OTHER = "w_seed7_200t", "w_seed42_200t"
+SHA = "a" * 40
 STEADY = (1.0, 1.01, 0.99, 1.0, 1.0, 1.02, 0.98, 1.0)
 
 
@@ -22,7 +23,7 @@ def _cell(score, status="ok", min_events=3):
 
 
 def _row(key, combat, survival, end="x", **over):
-    return {"key": key, "exit": 0, "audit_mode": True, "signals_zeroed": True, "run_id": "r", "end_state_hash": end,
+    return {"sha": SHA, "key": key, "exit": 0, "audit_mode": True, "signals_zeroed": True, "run_id": "r", "end_state_hash": end,
             "pillars": {"COMBAT": combat, "SURVIVAL": survival}, "overall": ["A", 1.0], **over}
 
 
@@ -37,8 +38,19 @@ def _rows(offset0=1.0, spread=STEADY, survival0=0.2, survival=(0.2,) * 8):
     return pairs, offsets
 
 
-def _run(pairs, offsets, causes=None, fixture=FIXTURE):
-    new, table = ap.combined(fixture, pairs, offsets, THRESHOLDS, causes or {})
+@pytest.fixture(autouse=True)
+def _committed_at_sha(monkeypatch):
+    monkeypatch.setattr(ap, "fixture_at_sha", lambda sha: copy.deepcopy(FIXTURE))
+
+
+def _ruled(causes, score):
+    """A ruling over ``causes``, made when both keys' offset-0 pillars read ``score``."""
+    return (causes, {key: {1: _row(key, _cell(score), _cell(score))} for key in (KEY, OTHER)})
+
+
+def _run(pairs, offsets, causes=None, fixture=FIXTURE, ruled_at=None):
+    rulings = [] if causes is None else [_ruled(causes, pairs[KEY][1]["pillars"]["COMBAT"]["norm"] if ruled_at is None else ruled_at)]
+    new, table = ap.combined(fixture, pairs, offsets, THRESHOLDS, rulings, SHA)
     return new, {(line["run_key"], line["pillar"]): line for line in table}
 
 
@@ -78,14 +90,48 @@ def test_a_moved_row_without_a_cause_keeps_its_anchor_and_a_cause_moves_it():
     assert (table[OTHER, "COMBAT"]["before_score"], table[OTHER, "COMBAT"]["after_score"]) == (1.0, pytest.approx(3.0))
 
 
-def test_offsets_that_end_in_one_state_are_shown_not_refused():
+def test_a_key_whose_offsets_end_in_one_state_takes_the_pair_value_and_says_so():
+    pairs, offsets = _rows(spread=(1.1,) * 8)
+    for row in offsets[KEY].values():
+        row["end_state_hash"] = "same"
+    new, table = _run(pairs, offsets)
+    assert new[KEY]["COMBAT"] == {"grade": "A", "score": 1.0} and table[KEY, "COMBAT"]["basis"] == ap.PAIR and table[KEY, "COMBAT"]["note"] == ap.ONE_END_STATE
+    assert new[OTHER]["COMBAT"]["score"] == pytest.approx(1.1)
+
+
+def test_no_key_with_more_than_one_end_state_refuses_the_write():
     pairs, offsets = _rows()
     for runs in offsets.values():
         for row in runs.values():
             row["end_state_hash"] = "same"
-    _, table = _run(pairs, offsets)
-    assert table[KEY, "COMBAT"]["distinct_end_states"] == 1
+    with pytest.raises(ra.ReanchorRefused, match="runtime seed did not work"):
+        _run(pairs, offsets)
 
+
+def test_a_ruling_on_another_value_does_not_cover_the_new_move():
+    pairs, offsets = _rows(offset0=3.0, spread=(3.0,) * 8)
+    new, table = _run(pairs, offsets, causes={(KEY, "COMBAT"): "S2a"}, ruled_at=2.0)
+    assert new[KEY]["COMBAT"] == FIXTURE[KEY]["COMBAT"] and table[KEY, "COMBAT"]["change"] == ap.HELD_SINCE_RULING
+    assert table[KEY, "COMBAT"]["cause"] == "moved since ruling: S2a" and table[OTHER, "COMBAT"]["change"] == ap.HELD
+
+
+def test_a_mean_that_leaves_the_band_is_a_move_even_when_offset0_passes():
+    pairs, offsets = _rows(offset0=1.18, spread=(1.35,) * 8)
+    new, table = _run(pairs, offsets)
+    assert table[KEY, "COMBAT"]["basis"] == ap.MEAN and table[KEY, "COMBAT"]["change"] == ap.HELD and new[KEY]["COMBAT"] == FIXTURE[KEY]["COMBAT"]
+    assert table[KEY, "COMBAT"]["pct_change"] == pytest.approx(35.0)
+
+
+def test_a_fixture_that_is_not_the_one_at_the_sha_is_refused():
+    moved = copy.deepcopy(FIXTURE)
+    moved[KEY]["COMBAT"]["score"] = 1.5
+    with pytest.raises(ra.ReanchorRefused, match="differs from the one committed"):
+        _run(*_rows(), fixture=moved)
+
+
+def test_the_written_note_states_the_combined_method():
+    new, _ = _run(*_rows())
+    assert new["_note"] == ap.COMBINED_NOTE
 
 @pytest.mark.parametrize("change, message", [
     (lambda f, p, o: p.pop(KEY), "needs 2 isolated audit_mode runs"),
@@ -96,23 +142,25 @@ def test_offsets_that_end_in_one_state_are_shown_not_refused():
     (lambda f, p, o: o[KEY][3]["pillars"].pop("SURVIVAL"), "has no SURVIVAL pillar"),
     (lambda f, p, o: f[KEY].update(ECONOMY={"grade": "A", "score": 1.0}), "has no ECONOMY pillar"),
     (lambda f, p, o: o[KEY][3].pop("end_state_hash"), "records no end_state_hash"),
-    (lambda f, p, o: (o[KEY][3].update(sha="aaa"), p[KEY][1].update(sha="bbb")), "different shas"),
+    (lambda f, p, o: o[KEY][3].update(sha="aaa"), "every row must carry sha"),
+    (lambda f, p, o: p[KEY][1].pop("sha"), "every row must carry sha"),
 ])
-def test_each_refusal(change, message):
+def test_each_refusal(change, message, monkeypatch):
     fixture = copy.deepcopy(FIXTURE)
     pairs, offsets = _rows()
     change(fixture, pairs, offsets)
+    monkeypatch.setattr(ap, "fixture_at_sha", lambda sha: copy.deepcopy(fixture))   # the sha check has its own test
     with pytest.raises(ra.ReanchorRefused, match=message):
-        ap.combined(fixture, pairs, offsets, THRESHOLDS, {})
+        ap.combined(fixture, pairs, offsets, THRESHOLDS, [], SHA)
 
 
 def test_only_accepted_rulings_give_a_cause(tmp_path):
     path = tmp_path / "r.tsv"
     path.write_text("run_key\tpillar\tcommit\truling\tbasis\nk\tCOMBAT\tabc\taccepted\twhy\nk\tWORLD\t\theld\tlater\n", encoding="utf-8")
-    assert ap.load_rulings([path]) == {("k", "COMBAT"): "why (abc)"}
+    assert ap.load_rulings(path) == {("k", "COMBAT"): "why (abc)"}
     path.write_text("run_key\tpillar\n", encoding="utf-8")
     with pytest.raises(ra.ReanchorRefused, match="lacks column"):
-        ap.load_rulings([path])
+        ap.load_rulings(path)
 
 
 def test_the_overall_table_shows_a_key_that_loses_its_overall_grade():
@@ -128,7 +176,8 @@ def test_the_cli_writes_the_fixture_and_the_table_and_returns_2_when_refused(tmp
     fixture.write_text(ra.dump_fixture(FIXTURE), encoding="utf-8")
     rows.write_text("".join(json.dumps({**row, "rep": rep}) + "\n" for runs in pairs.values() for rep, row in runs.items()), encoding="utf-8")
     spread.write_text("".join(json.dumps({**row, "k": k}) + "\n" for runs in offsets.values() for k, row in runs.items()), encoding="utf-8")
-    argv = ["--combined", "--rows", str(rows), "--spread-rows", str(spread), "--fixture", str(fixture), "--out", str(tmp_path / "new.json"), "--table", str(tmp_path / "t.tsv")]
+    argv = ["--combined", "--rows", str(rows), "--spread-rows", str(spread), "--fixture", str(fixture), "--out", str(tmp_path / "new.json"), "--table", str(tmp_path / "t.tsv"),
+            "--sha", SHA]
     assert ra.main(argv) == 0
     assert "SURVIVAL" in (tmp_path / "new.json").read_text(encoding="utf-8") and ap.HELD in (tmp_path / "t.tsv").read_text(encoding="utf-8")
     spread.write_text("", encoding="utf-8")
