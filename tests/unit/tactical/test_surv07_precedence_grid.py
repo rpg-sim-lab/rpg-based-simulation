@@ -3,7 +3,7 @@
 At every site that weighs a need past its escalation onset against another goal or act, the need wins unless a hostile ACTS on the subject (`need_yields` =
 `acting_threat_to`, memo row 88). One grid: {need pressing: yes / no} x {no hostile / perceived only / present, not acting / acting} x site -> winner.
 Each "no" row asserts today's behaviour, each pressing and not-acting row asserts that the need wins, each acting row asserts that the threat wins.
-Sites in this file: tactical.py presence skip (`if not hostiles:`, the hunger arrival); tactical_rest in-place rest and eat carried food, which keep the full AGENCY-07 terms (memo row 88, S1).
+Sites in this file: tactical.py presence skip (`if not hostiles:`, the hunger arrival); tactical_rest in-place rest and eat carried food, which keep the full AGENCY-07 terms (memo row 88, S1; eat carried only below the starving line, divergence 2.266).
 Later tickets add their own rows (low-hp retreat, town return, escalated switch, flee line).
 """
 from __future__ import annotations

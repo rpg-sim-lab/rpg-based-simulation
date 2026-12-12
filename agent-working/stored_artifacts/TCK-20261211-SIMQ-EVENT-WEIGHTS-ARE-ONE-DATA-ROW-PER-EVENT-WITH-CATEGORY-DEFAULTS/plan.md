@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
+artifact_type: plan
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
-phase: open
+phase: done
 date: 2026-12-11
 tags: []
 ---

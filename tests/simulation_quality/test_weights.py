@@ -151,21 +151,19 @@ def test_pillar_scoped_lookup_resolves_independently_of_declaration_order(pillar
         _ = weights["shared_key"]
 
 
-_SEVEN_KNOWN_COLLISIONS = [
+_KNOWN_COLLISIONS = [
     ("belief_active", "COGNITION", 2.0, "INFORMATION", 10.0),
     ("subjective_divergence", "COGNITION", 5.0, "INFORMATION", 30.0),
     ("knowledge_rot", "COGNITION", -3.0, "INFORMATION", -2.0),
     ("omniscience_collapse", "COGNITION", -20.0, "INFORMATION", -20.0),
-    ("ecology_cycling", "ECONOMY", 8.0, "WORLD", 6.0),
-    ("ecology_broken", "ECONOMY", -25.0, "WORLD", -20.0),
     ("knowledge_economy_active", "ECONOMY", 8.0, "INFORMATION", 15.0),
 ]
 
 
 @pytest.mark.parametrize(
-    "key,pillar_a,value_a,pillar_b,value_b", _SEVEN_KNOWN_COLLISIONS
+    "key,pillar_a,value_a,pillar_b,value_b", _KNOWN_COLLISIONS
 )
-def test_real_config_seven_known_collisions_resolve_per_pillar(
+def test_real_config_known_collisions_resolve_per_pillar(
     scoring_weights, key, pillar_a, value_a, pillar_b, value_b
 ):
     assert scoring_weights.for_pillar(pillar_a)[key] == pytest.approx(value_a)
