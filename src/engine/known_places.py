@@ -105,10 +105,10 @@ def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
 
 
 def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
-    """A carcass shows whether food shows: the kind's own declaration AND at least one item with quantity left on the body (any food counts; the diet is the reader's filter). It is open to any body.
-    Whether food shows, never how much."""
+    """A carcass shows whether food shows: the kind's own declaration AND at least one FOOD item with quantity left on the body (the same ``food_class`` test ``node_sign`` and the diet readers use; a gear-only carcass
+    shows no food). Which food it is is not recorded: the carcass reader checks the dead kind's meat and the subject's diet, never the items. It is open to any body. Whether food shows, never how much."""
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
-    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 for stack in corpse.items))
+    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 and food_class(stack.item_id) is not None for stack in corpse.items))
 
 
 def _signals(settings: PerceptionSettings, place_class: str, food: bool = False) -> Dict[str, str]:
@@ -628,13 +628,13 @@ def arrival_refusals(state: Any, subject: Any) -> Dict[str, Optional[int]]:
 
 
 def _same_door_inside_window(held: Optional[int], verdict: Optional[int], window: int) -> bool:
-    """True when the place already holds a refusal and the door refuses again inside ``window`` ticks of it (the held tick stays)."""
-    return verdict is not None and held is not None and verdict - held < window
+    """True when the place already holds a refusal and the door refuses again inside ``window`` ticks of it (the held tick stays). A held tick dated after the verdict is not inside the window: the fresh verdict is written."""
+    return verdict is not None and held is not None and 0 <= verdict - held < window
 
 
-def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]]) -> SpatialMemory:
+def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]], settings: Optional[PerceptionSettings] = None) -> SpatialMemory:
     """``spatial`` with each verdict written onto the known place of that id (a verdict for a place it does not know is ignored); the same ``spatial`` when nothing changes."""
-    window = perception_settings().place_recheck_ticks
+    window = (settings or perception_settings()).place_recheck_ticks
     # A refusal is kept while the same door refuses again inside the recheck window: a subject standing at a refusing door must not rewrite (and so dirty) its record every tick (found by the 200-tick extractor read: entity 15 gained
     # events every tick from tick 98); a renewed refusal past the window, or a verdict that clears it (None), is written.
     changed = {pid: replace(spatial.known_places[pid], refused_tick=v) for pid, v in verdicts.items()
@@ -646,7 +646,7 @@ def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]]) ->
 
 def _open_to_try(place: KnownPlace, tick: int, settings: PerceptionSettings) -> bool:
     """True when the place was not refused within ``place_recheck_ticks`` (a refusal older than the window is tried again)."""
-    return place.refused_tick is None or tick - place.refused_tick >= settings.place_recheck_ticks
+    return place.refused_tick is None or place.refused_tick > tick or tick - place.refused_tick >= settings.place_recheck_ticks   # a refusal dated after ``tick`` (a hand-built or loaded state) locks nothing
 
 
 def _nearest_known_building(state: Any, subject: Any, sign_test: Callable[[PlaceSign], bool], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
@@ -703,7 +703,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     gone = gone_places(state, e, settings, due)
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
-    new_spatial = with_refusals(new_spatial, arrival_refusals(state, e))   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears refused_tick)
+    new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears refused_tick)
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
     probe = due and hunger_project_active(e) and search_probe(state, e, settings) == PROBE_OK   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
