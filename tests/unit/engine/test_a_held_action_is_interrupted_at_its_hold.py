@@ -20,7 +20,7 @@ def settings():
 
 
 def _body(hunger, eid=1):
-    return SimpleNamespace(id=eid, biological=SimpleNamespace(hunger=hunger))
+    return SimpleNamespace(id=eid, biological=SimpleNamespace(hunger=hunger), combat=SimpleNamespace(last_hit_tick=None))
 
 
 def test_the_shipped_sleep_hold_and_hunger_interval_are_the_wake_there_was_before(settings):

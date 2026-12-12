@@ -4,7 +4,8 @@
 # fingerprint; read through the warmed catalog by src/content/interruption_settings.py. Applies to sleepers only so far.
 #
 # holds: how strong a stimulus must be to interrupt that action. sleep: a chosen sleep, a rest and a collapse alike.
-# stimuli: check_every_ticks is how often the stimulus is checked, staggered by entity id. hunger's strength is the hunger value itself.
+# stimuli: check_every_ticks is how often the stimulus is checked, staggered by entity id. hunger's strength is the hunger value itself; a hit's is the flat number here,
+# for a hit that took health on the tick just resolved (owner #1093 7652092887: being hit wakes a sleeper). A miss, a hit that takes nothing, a hazard drain or a hostile merely in view is no hit.
 - id: "interruption_settings"
   display_name: "Interruption settings"
   description: "What it takes to interrupt a held action"
@@ -13,3 +14,4 @@
     sleep: 57
   stimuli:
     hunger: {check_every_ticks: 10}
+    hit: {check_every_ticks: 1, strength: 100}

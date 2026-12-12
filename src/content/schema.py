@@ -511,6 +511,12 @@ class InterruptionSettingsDefinition(CatalogBaseDefinition):
     holds: Dict[str, float] = Field(..., description="held action -> the strength a stimulus needs to interrupt it")
     stimuli: Dict[str, StimulusSpec] = Field(..., description="stimulus name -> how it is checked")
 
+    @model_validator(mode="after")
+    def a_hit_has_a_strength(self) -> "InterruptionSettingsDefinition":
+        if "hit" in self.stimuli and self.stimuli["hit"].strength is None:
+            raise ValueError("the hit stimulus needs a strength: it is not a value read off the body")
+        return self
+
 
 class GoalRhythm(BaseModel):
     """One goal's multipliers by time of day; never above 1, so time of day only turns a goal down."""
