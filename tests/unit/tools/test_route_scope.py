@@ -1,5 +1,7 @@
 """`impact_report --route rN --format paths`: the local test scope per delivery route."""
 
+import ast
+import inspect
 import re
 from pathlib import Path
 
@@ -9,6 +11,13 @@ from tools.test_architecture import impact_report, route_scope
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PLAIN = "def test_x():\n    assert 1\n"
+
+
+@pytest.fixture(autouse=True)
+def _no_host_config(tmp_path, monkeypatch):
+    """No test reads this host's selector config or environment."""
+    monkeypatch.delenv(route_scope.SELECTOR_PYTHON_ENV, raising=False)
+    monkeypatch.setattr(route_scope, "SELECTOR_CONFIG", tmp_path / "absent.yaml")
 
 
 def _repo(tmp_path: Path, files: dict) -> Path:
@@ -188,7 +197,8 @@ def test_every_trigger_path_exists_on_the_tree():
 def test_r3_without_a_value_change_has_no_f_lines(tmp_path):
     out = route_scope.render_paths(_kernel_sample(tmp_path), ["src/engine/movement.py"], "r3")
     assert not any("F" in letters for letters in _tests_in(out).values())
-    assert "slow or extra_slow" not in out and not re.search(r"^full-path:", out, re.M)
+    assert "slow or extra_slow" not in out
+    assert "\n# r3 = r2 list (+ whole trees and the slow corpus file on a value change)\n" in out
 
 
 @pytest.mark.parametrize("changed,flag", [(["data/worlds/frontier_marches/world.yaml"], False),
@@ -211,15 +221,55 @@ def test_slow_corpus_command_names_the_changed_world():
     assert route_scope.slow_corpus_command(["src/a.py"]).endswith(route_scope.SLOW_CORPUS_FILE)
 
 
-def test_without_a_selector_venv_nothing_that_needs_it_is_printed_as_a_command(tmp_path, monkeypatch):
-    monkeypatch.delenv(route_scope.SELECTOR_PYTHON_ENV, raising=False)
-    monkeypatch.setattr(route_scope, "SELECTOR_PYTHON_DEFAULT", "")
+def test_without_a_selector_venv_nothing_that_needs_it_is_printed_and_the_gap_names_both_ways(tmp_path):
     root = _repo(_sample(tmp_path), {"tests/codebase/test_gate.py": ARTIFACT})
     out = route_scope.render_paths(root, ["src/engine/movement.py"], "r1")
     commands = [line for line in out.splitlines() if line.startswith("cmd ")]
     assert not [c for c in commands if "codebase" in c]
-    assert f"gap {route_scope.NO_SELECTOR_VENV}\n" in out
+    gap = next(line for line in out.splitlines() if line.startswith("gap selector venv not built"))
+    assert "ROUTE_SCOPE_PYTHON" in gap and "~/.config/rpg-sim/route_scope.yaml" in gap
     assert "tests/codebase/test_gate.py" in _tests_in(out)
+
+
+def test_the_env_variable_wins_over_the_config_file_and_the_file_is_used_without_it(tmp_path, monkeypatch):
+    root = _repo(tmp_path, {"env/bin/python": "", "file/bin/python": ""})
+    config = tmp_path / "route_scope.yaml"
+    config.write_text(f"{route_scope.SELECTOR_CONFIG_KEY}: {root / 'file/bin/python'}\n", encoding="utf-8")
+    monkeypatch.setattr(route_scope, "SELECTOR_CONFIG", config)
+    assert route_scope.selector_python() == str(root / "file/bin/python")
+    monkeypatch.setenv(route_scope.SELECTOR_PYTHON_ENV, str(root / "env/bin/python"))
+    assert route_scope.selector_python() == str(root / "env/bin/python")
+
+
+def test_a_config_file_naming_a_missing_interpreter_prints_the_gap_line(tmp_path, monkeypatch):
+    config = tmp_path / "route_scope.yaml"
+    config.write_text(f"{route_scope.SELECTOR_CONFIG_KEY}: {tmp_path / 'gone/bin/python'}\n", encoding="utf-8")
+    monkeypatch.setattr(route_scope, "SELECTOR_CONFIG", config)
+    out = route_scope.render_paths(_sample(tmp_path), ["src/engine/movement.py"], "r1")
+    assert f"gap {route_scope.NO_SELECTOR_VENV}\n" in out
+
+
+def test_no_tracked_selector_file_names_a_host_path():
+    folder = Path(route_scope.__file__).parent
+    for path in [*folder.glob("*.py"), *folder.glob("*.yaml")]:
+        text = path.read_text(encoding="utf-8")
+        assert "/mnt/" not in text and "/home/" not in text, path.name
+
+
+def test_the_selector_uses_only_public_impact_report_names():
+    used = {}
+    for node in ast.walk(ast.parse(inspect.getsource(route_scope))):
+        if isinstance(node, ast.Attribute):
+            base = ast.unparse(node.value)
+            if base in ("impact", "impact.report"):
+                used.setdefault(base, set()).add(node.attr)
+    assert used == {"impact": {"module_of", "owners_of", "ImportIndex", "lane_covers", "report"},
+                    "impact.report": {"parse_lanes"}}
+    parameters = {name: list(inspect.signature(getattr(impact_report, name)).parameters)
+                  for name in ("module_of", "owners_of", "ImportIndex", "lane_covers")}
+    assert parameters == {"module_of": ["rel_path"], "owners_of": ["module"], "ImportIndex": ["repo_root"],
+                          "lane_covers": ["lane", "rel_path"]}
+    assert callable(impact_report.ImportIndex.tests_importing)
 
 
 def test_with_a_selector_venv_gates_and_codebase_tests_run_in_it(tmp_path, monkeypatch):
