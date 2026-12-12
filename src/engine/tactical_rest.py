@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 from src.core.items import food_hunger_recovery
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.species import species_of
-from src.core.strategic import GoalKind, ProjectStatus
+from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
@@ -45,8 +45,8 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
     if project is None or project.status != ProjectStatus.ACTIVE or project.kind != GoalKind.FATIGUE:
         return False, None
     obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
-    if obj is None:
-        return True, None
+    if obj is None or obj.target == REST_HERE_TARGET_ID:
+        return True, None  # rest where the body stands: its recorded position is not a place to walk to
     target_position = getattr(obj, "target_position", None)
     if target_position is not None:
         return True, (float(target_position[0]), float(target_position[1]))

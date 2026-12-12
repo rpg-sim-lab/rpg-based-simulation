@@ -13,6 +13,7 @@ from src.ai.goals.base import OpeningStepKind
 from src.core.state import EntityState
 from src.core.strategic import (
     NEED_PROJECT_KINDS,
+    REST_HERE_TARGET_ID,
     SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
     BlockerState,
@@ -100,15 +101,28 @@ def repoint_search_to_known_way(entity: EntityState, existing: ProjectState, bes
     return repoint_to_consume(existing, kind_str, best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
 
 
+def repoint_rest_here_to_bed(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
+    """A sleep project resting where the body stands (`REST_HERE_TARGET_ID`) is re-pointed to a bed once the sleep goal names one: the SAME project (`repoint_to_consume`), never a second sleep
+    record. Otherwise None."""
+    if existing.id != entity.strategic.current_project_id or str(getattr(existing.kind, "value", existing.kind)) != "fatigue":
+        return None
+    active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
+    if active is None or getattr(active, "target", None) != REST_HERE_TARGET_ID:
+        return None
+    if best_candidate.target_id is None or best_candidate.target_id == REST_HERE_TARGET_ID:
+        return None
+    return repoint_to_consume(existing, "fatigue", best_candidate.target_id, best_candidate.target_pos, best_candidate.target_entity_id)
+
+
 def retarget_search_objective(entity: EntityState, existing: ProjectState, best_candidate: Any) -> Optional[StrategicUpdate]:
-    """The SEARCH and SEEK_WORK steps keep one constant ``target_id`` while their target POSITION moves (the next unswept cell, a known settlement place), so a need project on that objective matched the candidate and
+    """The SEARCH, SEEK_WORK and rest-here steps keep one constant ``target_id`` while their target POSITION moves (the next unswept cell, a known settlement place), so a need project on that objective matched the candidate and
     kept the position it was made with: the body reached it and stood there (designer ruling on the forage trace, S2a Q1). When the existing record is the CURRENT need project and its active objective is on
     ``SEARCH_TARGET_ID`` or ``SEEK_WORK_TARGET_ID`` and the candidate names that same target at a different position, return an update that re-points the SAME objective (same project id, same objective id,
     status unchanged) to the candidate's current ``target_pos``: a typed ``projects_add_or_update`` record, nothing free-form. Otherwise None (behaviour unchanged)."""
     if existing.id != entity.strategic.current_project_id or str(getattr(existing.kind, "value", existing.kind)) not in NEED_PROJECT_KINDS:
         return None
     active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
-    if active is None or getattr(active, "target", None) not in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID) or best_candidate.target_id != active.target:
+    if active is None or getattr(active, "target", None) not in (SEARCH_TARGET_ID, SEEK_WORK_TARGET_ID, REST_HERE_TARGET_ID) or best_candidate.target_id != active.target:
         return None
     new_pos = best_candidate.target_pos
     tp = getattr(active, "target_position", None)
@@ -130,7 +144,9 @@ def route_live_record(entity: EntityState, best_candidate: Any, resume: Callable
     existing = same_kind_record(strat.projects, best_candidate.kind, strat.current_project_id)
     matches = existing is not None and project_target_matches(existing, best_candidate.target_id, best_candidate.target_entity_id)
     if existing is not None and not matches:
-        return LiveRecordRoute(existing, matches, repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate))
+        update = (repoint_earn_to_consume(entity, state, existing, best_candidate) or repoint_search_to_known_way(entity, existing, best_candidate)
+                  or repoint_rest_here_to_bed(entity, existing, best_candidate))
+        return LiveRecordRoute(existing, matches, update)
     if existing is None or not matches:
         return LiveRecordRoute(existing, matches)
     if existing.id == strat.current_project_id:
