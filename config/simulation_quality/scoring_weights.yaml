@@ -1,129 +1,128 @@
-COGNITION:
-  belief_active: 2.0
-  subjective_divergence: 5.0  # reserved: no COGNITION event yields it since decision_divergence_detected became a warning (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)
-  knowledge_sharpening: 1.0
-  cognition_replan: 3.0
-  zero_knowledge_decision: -2.0
-  knowledge_rot: -3.0
-  goal_lock_no_cognition: -2.0
-  self_model_active: 1.0
-  belief_system_dormant: -15.0
-  omniscience_collapse: -20.0
-  acted_against_top_danger: -2.0  # per episode; provisional, pre-registered before the re-run (#1045 7438152935), not changed after a grade is seen
-
-AGENCY:
-  action_taken: 1.0
-  route_novelty: 3.0
-  commitment_complete: 4.0
-  project_done: 3.0
-  navigation_active: 1.0
-  defer_idle: -1.0
-  stasis_per_tick: -3.0
-  rejection_cascade: -5.0
-  rejection_cascade_sustained: -15.0
-  project_cycle: -2.0
-  entropy_reward: 2.0
-  population_stasis: -25.0
-
-COMBAT:
-  combat_active: 2.0
-  combat_resolved: 3.0
-  survival_tension: 2.0
-  tactical_variety: 1.0
-  attrition: -1.0
-  early_extinction: -10.0
-  attrition_spiral: -20.0
-  extinction_degenerate: -50.0
-  combat_dormant: -15.0
-  combat_unresolved: -8.0
-  combat_hard_law: -30.0
-
-FACTION:
-  diplomacy_active: 5.0
-  coalition_forming: 4.0
-  alliance_formed: 6.0
-  military_active: 3.0
-  territory_shifted: 6.0
-  economic_military_coupling: 2.0
-  tension_active: 2.0
-  diplomacy_dormant: -20.0
-  faction_monopoly: -15.0
-  faction_conquest_degenerate: -40.0
-  war_without_conflict: -10.0
-  faction_early_extinction: -8.0
-  all_factions_neutral: -25.0
-  tension_oscillation: -5.0
+# SimQ event weights: ONE ROW PER (pillar, rule). TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, step 1.
+# Step 1 is grade-neutral: every weight is today's number verbatim (tests/simulation_quality/test_event_weight_rows.py pins the 150 rows to the legacy numbers).
+# events: the event types whose handling reads this rule (empty: a gate or state rule that fires from scorer state, not from one event type).
+# unread: true marks a row no scorer reads today (dead weight; settled in step 2, see the ticket's plan.md section 4).
+# The old per-section history comments are kept as comments above each pillar.
+rows:
+  # ---- COGNITION ----
+  - {pillar: COGNITION, rule: belief_active, weight: 2.0, events: [belief_updated]}
+  - {pillar: COGNITION, rule: subjective_divergence, weight: 5.0, events: [], unread: true}  # reserved: no COGNITION event yields it since decision_divergence_detected became a warning (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)
+  - {pillar: COGNITION, rule: knowledge_sharpening, weight: 1.0, events: [lead_certainty_changed]}
+  - {pillar: COGNITION, rule: cognition_replan, weight: 3.0, events: [strategic_goal_changed]}
+  - {pillar: COGNITION, rule: zero_knowledge_decision, weight: -2.0, events: [knowledge_default_fallback]}
+  - {pillar: COGNITION, rule: knowledge_rot, weight: -3.0, events: [lead_certainty_changed]}
+  - {pillar: COGNITION, rule: goal_lock_no_cognition, weight: -2.0, events: [strategic_goal_changed]}
+  - {pillar: COGNITION, rule: self_model_active, weight: 1.0, events: [self_model_updated]}
+  - {pillar: COGNITION, rule: belief_system_dormant, weight: -15.0, events: [belief_updated]}
+  - {pillar: COGNITION, rule: omniscience_collapse, weight: -20.0, events: [decision_divergence_detected]}
+  - {pillar: COGNITION, rule: acted_against_top_danger, weight: -2.0, events: [decision_divergence_detected]}  # per episode; provisional, pre-registered before the re-run (#1045 7438152935), not changed after a grade is seen
+  # ---- AGENCY ----
+  - {pillar: AGENCY, rule: action_taken, weight: 1.0, events: [action_executed]}
+  - {pillar: AGENCY, rule: route_novelty, weight: 3.0, events: [route_family_first_use]}
+  - {pillar: AGENCY, rule: commitment_complete, weight: 4.0, events: [project_completed]}
+  - {pillar: AGENCY, rule: project_done, weight: 3.0, events: [project_completed]}
+  - {pillar: AGENCY, rule: navigation_active, weight: 1.0, events: [route_selected]}
+  - {pillar: AGENCY, rule: defer_idle, weight: -1.0, events: [defer_with_reason]}
+  - {pillar: AGENCY, rule: stasis_per_tick, weight: -3.0, events: [defer_with_reason]}
+  - {pillar: AGENCY, rule: rejection_cascade, weight: -5.0, events: [rejection_cascade_tick]}
+  - {pillar: AGENCY, rule: rejection_cascade_sustained, weight: -15.0, events: [rejection_cascade_tick]}
+  - {pillar: AGENCY, rule: project_cycle, weight: -2.0, events: [project_started]}
+  - {pillar: AGENCY, rule: entropy_reward, weight: 2.0, events: [route_family_first_use]}
+  - {pillar: AGENCY, rule: population_stasis, weight: -25.0, events: [defer_with_reason]}
+  # ---- COMBAT ----
+  - {pillar: COMBAT, rule: combat_active, weight: 2.0, events: [combat_initiated]}
+  - {pillar: COMBAT, rule: combat_resolved, weight: 3.0, events: [combat_resolved]}
+  - {pillar: COMBAT, rule: survival_tension, weight: 2.0, events: [near_death_survival]}
+  - {pillar: COMBAT, rule: tactical_variety, weight: 1.0, events: [combat_damage]}
+  - {pillar: COMBAT, rule: attrition, weight: -1.0, events: [entity_killed]}
+  - {pillar: COMBAT, rule: early_extinction, weight: -10.0, events: [entity_killed]}
+  - {pillar: COMBAT, rule: attrition_spiral, weight: -20.0, events: [attrition_threshold_crossed]}
+  - {pillar: COMBAT, rule: extinction_degenerate, weight: -50.0, events: [attrition_threshold_crossed]}
+  - {pillar: COMBAT, rule: combat_dormant, weight: -15.0, events: []}
+  - {pillar: COMBAT, rule: combat_unresolved, weight: -8.0, events: [], unread: true}
+  - {pillar: COMBAT, rule: combat_hard_law, weight: -30.0, events: [combat_hard_law_violation]}
+  # ---- FACTION ----
+  - {pillar: FACTION, rule: diplomacy_active, weight: 5.0, events: [diplomatic_transition]}
+  - {pillar: FACTION, rule: coalition_forming, weight: 4.0, events: [alliance_proposed]}
+  - {pillar: FACTION, rule: alliance_formed, weight: 6.0, events: [alliance_accepted]}
+  - {pillar: FACTION, rule: military_active, weight: 3.0, events: [military_conflict_resolved]}
+  - {pillar: FACTION, rule: territory_shifted, weight: 6.0, events: [territory_ownership_changed]}
+  - {pillar: FACTION, rule: economic_military_coupling, weight: 2.0, events: [resource_seized]}
+  - {pillar: FACTION, rule: tension_active, weight: 2.0, events: [faction_tension_delta]}
+  - {pillar: FACTION, rule: diplomacy_dormant, weight: -20.0, events: [diplomatic_transition]}
+  - {pillar: FACTION, rule: faction_monopoly, weight: -15.0, events: [territory_ownership_changed]}
+  - {pillar: FACTION, rule: faction_conquest_degenerate, weight: -40.0, events: [territory_ownership_changed]}
+  - {pillar: FACTION, rule: war_without_conflict, weight: -10.0, events: [], unread: true}
+  - {pillar: FACTION, rule: faction_early_extinction, weight: -8.0, events: [faction_extinct]}
+  - {pillar: FACTION, rule: all_factions_neutral, weight: -25.0, events: [faction_tension_delta]}
+  - {pillar: FACTION, rule: tension_oscillation, weight: -5.0, events: [faction_tension_delta]}
   # TCK-20260806-SIMQ-FACTION-LIFECYCLE-TRAJECTORY: trajectory-coherence signal.
-  faction_trajectory_stagnant: -8.0
-
-ECONOMY:
+  - {pillar: FACTION, rule: faction_trajectory_stagnant, weight: -8.0, events: [faction_trajectory_stagnant]}
+  # ---- ECONOMY ----
   # Positive per-event weights raised x4 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
   # richest observed anchor scenario (urban_political_seed123_1000t, 69 ECONOMY events,
   # raw_score=138.0, normalized_score=0.164) could never cross the A threshold (0.5) at
   # the pre-fix scale. M_ECONOMY = ceil((0.5 * 841) / 138) = 4. Gini-threshold mechanism
   # and negative/dormancy weights below are untouched.
-  harvest_active: 12.0
-  crafting_active: 16.0
-  trade_active: 12.0
-  gold_flow: 4.0
-  quest_economy_coupling: 12.0
-  scarcity_active: 4.0
-  ecology_cycling: 8.0
-  conservation_valid: 4.0
-  inflation_controlled: 8.0
-  knowledge_economy_active: 8.0
-  zero_harvest: -20.0
-  zero_crafting: -15.0
-  zero_trade: -15.0
-  ecology_broken: -25.0
-  conservation_violated: -50.0
-  gold_frozen: -5.0
-  monetary_paralysis: -10.0
-  ecology_cadence_broken: -10.0
-
-PROGRESSION:
+  - {pillar: ECONOMY, rule: harvest_active, weight: 12.0, events: [resource_harvested]}
+  - {pillar: ECONOMY, rule: crafting_active, weight: 16.0, events: [item_crafted]}
+  - {pillar: ECONOMY, rule: trade_active, weight: 12.0, events: [shop_transaction, trade_executed]}
+  - {pillar: ECONOMY, rule: gold_flow, weight: 4.0, events: [gold_transferred]}
+  - {pillar: ECONOMY, rule: quest_economy_coupling, weight: 12.0, events: [quest_reward_dispensed]}
+  - {pillar: ECONOMY, rule: scarcity_active, weight: 4.0, events: [resource_node_depleted]}
+  - {pillar: ECONOMY, rule: ecology_cycling, weight: 8.0, events: [], unread: true}
+  - {pillar: ECONOMY, rule: conservation_valid, weight: 4.0, events: [conservation_law_verified]}
+  - {pillar: ECONOMY, rule: inflation_controlled, weight: 8.0, events: [gold_sink_fired]}
+  - {pillar: ECONOMY, rule: knowledge_economy_active, weight: 8.0, events: [paid_info_transaction]}
+  - {pillar: ECONOMY, rule: zero_harvest, weight: -20.0, events: [resource_harvested]}
+  - {pillar: ECONOMY, rule: zero_crafting, weight: -15.0, events: [item_crafted]}
+  - {pillar: ECONOMY, rule: zero_trade, weight: -15.0, events: [shop_transaction, trade_executed]}
+  - {pillar: ECONOMY, rule: ecology_broken, weight: -25.0, events: [], unread: true}
+  - {pillar: ECONOMY, rule: conservation_violated, weight: -50.0, events: [conservation_law_violated]}
+  - {pillar: ECONOMY, rule: gold_frozen, weight: -5.0, events: [], unread: true}
+  - {pillar: ECONOMY, rule: monetary_paralysis, weight: -10.0, events: [], unread: true}
+  - {pillar: ECONOMY, rule: ecology_cadence_broken, weight: -10.0, events: [], unread: true}
+  # ---- PROGRESSION ----
   # Positive per-event weights raised x5 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
   # richest observed anchor scenario (generated_frontier_3_42_seed42_1000t, 44
   # PROGRESSION events, raw_score=121.0, normalized_score=0.122) could never cross the
   # A threshold (0.5) at the pre-fix scale. M_PROGRESSION = ceil((0.5 * 993) / 121) = 5.
   # xp_active's delta is weight * max(1, xp_amount // 10), so this raises every XP grant
   # proportionally, not just milestones. Negative/dormancy weights below are untouched.
-  xp_active: 5.0
-  level_milestone: 40.0
-  species_evolution: 50.0
-  skill_growth: 25.0
-  genetic_determinism_active: 10.0
-  pillar_trait_milestone: 75.0
-  soft_skill_evolution: 20.0
-  survival_experience: 15.0
-  progression_frozen: -10.0
-  skill_system_silent: -5.0
-  all_level_1: -30.0
-  xp_plateau: -8.0
-  trait_system_silent: -10.0
-  level_cap_reached: -1.0
+  - {pillar: PROGRESSION, rule: xp_active, weight: 5.0, events: [xp_granted]}
+  - {pillar: PROGRESSION, rule: level_milestone, weight: 40.0, events: [level_up]}
+  - {pillar: PROGRESSION, rule: species_evolution, weight: 50.0, events: [entity_evolved]}
+  - {pillar: PROGRESSION, rule: skill_growth, weight: 25.0, events: [skill_unlocked]}
+  - {pillar: PROGRESSION, rule: genetic_determinism_active, weight: 10.0, events: [trait_expressed]}
+  - {pillar: PROGRESSION, rule: pillar_trait_milestone, weight: 75.0, events: [pillar_trait_unlocked]}
+  - {pillar: PROGRESSION, rule: soft_skill_evolution, weight: 20.0, events: [progression_conversion_applied]}
+  - {pillar: PROGRESSION, rule: survival_experience, weight: 15.0, events: [near_death_survival]}
+  - {pillar: PROGRESSION, rule: progression_frozen, weight: -10.0, events: [progression_plateau_detected]}
+  - {pillar: PROGRESSION, rule: skill_system_silent, weight: -5.0, events: [progression_plateau_detected]}
+  - {pillar: PROGRESSION, rule: all_level_1, weight: -30.0, events: [level_up]}
+  - {pillar: PROGRESSION, rule: xp_plateau, weight: -8.0, events: [progression_plateau_detected]}
+  - {pillar: PROGRESSION, rule: trait_system_silent, weight: -10.0, events: [progression_plateau_detected]}
+  - {pillar: PROGRESSION, rule: level_cap_reached, weight: -1.0, events: [level_up]}
   # TCK-20260806-SIMQ-PROGRESSION-CAPABILITY-LIFECYCLE: capability-trend + life-arc coherence.
-  capability_growth_stalled: -10.0
-
-SOCIAL:
-  cooperation_active: 4.0
-  group_forming: 2.0
-  contract_honored: 3.0
-  contract_complete: 6.0
-  reputation_shifting: 2.0
-  relationship_depth: 2.0
-  group_enforcement: 1.0
-  negotiation_active: 2.0
-  offer_dead: -1.0
-  contract_broken: -3.0
-  cooperation_dormant: -15.0
-  social_structure_static: -8.0
-  reputation_flat: -10.0
-  social_isolation: -2.0
-  grief_urgency_triggered: 3.0
-  nemesis_relation_formed: 3.0
-
-INFORMATION:
+  - {pillar: PROGRESSION, rule: capability_growth_stalled, weight: -10.0, events: [capability_growth_stalled]}
+  # ---- SOCIAL ----
+  - {pillar: SOCIAL, rule: cooperation_active, weight: 4.0, events: [cooperation_event]}
+  - {pillar: SOCIAL, rule: group_forming, weight: 2.0, events: [group_joined]}
+  - {pillar: SOCIAL, rule: contract_honored, weight: 3.0, events: [contract_milestone_completed]}
+  - {pillar: SOCIAL, rule: contract_complete, weight: 6.0, events: [contract_completed]}
+  - {pillar: SOCIAL, rule: reputation_shifting, weight: 2.0, events: [reputation_delta]}
+  - {pillar: SOCIAL, rule: relationship_depth, weight: 2.0, events: [social_memory_created]}
+  - {pillar: SOCIAL, rule: group_enforcement, weight: 1.0, events: [group_expelled]}
+  - {pillar: SOCIAL, rule: negotiation_active, weight: 2.0, events: [contract_offer_accepted]}
+  - {pillar: SOCIAL, rule: offer_dead, weight: -1.0, events: [contract_expired_offer]}
+  - {pillar: SOCIAL, rule: contract_broken, weight: -3.0, events: [contract_lapsed]}
+  - {pillar: SOCIAL, rule: cooperation_dormant, weight: -15.0, events: [cooperation_event]}
+  - {pillar: SOCIAL, rule: social_structure_static, weight: -8.0, events: [], unread: true}
+  - {pillar: SOCIAL, rule: reputation_flat, weight: -10.0, events: [reputation_delta]}
+  - {pillar: SOCIAL, rule: social_isolation, weight: -2.0, events: [], unread: true}
+  - {pillar: SOCIAL, rule: grief_urgency_triggered, weight: 3.0, events: [grief_urgency_triggered]}
+  - {pillar: SOCIAL, rule: nemesis_relation_formed, weight: 3.0, events: [nemesis_relation_formed]}
+  # ---- INFORMATION ----
   # Positive per-event weights raised x5 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
   # richest pre-fix anchor scenario (unit_information_source, 1 event, raw_score=2.0,
   # normalized_score=0.04) would need a single-event weight of 25 to cross A on its own
@@ -137,64 +136,117 @@ INFORMATION:
   # the same order of magnitude as the other 3 pillars, non-degenerate. paid_information_
   # transaction's scoring ownership stays here (not EconomyScorer, per INFRA-245).
   # Negative/dormancy weights below are untouched.
-  belief_active: 10.0
-  intel_quality_up: 10.0
-  knowledge_economy_active: 15.0
-  info_has_impact: 25.0
-  intel_complexity: 20.0
-  subjective_divergence: 30.0
-  information_seeking_active: 10.0
-  knowledge_rot: -2.0
-  belief_pipeline_deaf: -1.0
-  knowledge_economy_dormant: -10.0
-  belief_system_silent: -15.0
-  omniscience_collapse: -20.0
-  paid_info_memory_failure: -5.0
-
-WORLD:
+  - {pillar: INFORMATION, rule: belief_active, weight: 10.0, events: [belief_assimilated]}
+  - {pillar: INFORMATION, rule: intel_quality_up, weight: 10.0, events: [lead_certainty_updated]}
+  - {pillar: INFORMATION, rule: knowledge_economy_active, weight: 15.0, events: [paid_information_transaction]}
+  - {pillar: INFORMATION, rule: info_has_impact, weight: 25.0, events: [paid_info_changed_goal]}
+  - {pillar: INFORMATION, rule: intel_complexity, weight: 20.0, events: [lead_contradiction_resolved]}
+  - {pillar: INFORMATION, rule: subjective_divergence, weight: 30.0, events: [decision_diverged_by_belief]}
+  - {pillar: INFORMATION, rule: information_seeking_active, weight: 10.0, events: [route_new_query]}
+  - {pillar: INFORMATION, rule: knowledge_rot, weight: -2.0, events: [lead_certainty_updated]}
+  - {pillar: INFORMATION, rule: belief_pipeline_deaf, weight: -1.0, events: [belief_stale]}
+  - {pillar: INFORMATION, rule: knowledge_economy_dormant, weight: -10.0, events: [paid_information_transaction]}
+  - {pillar: INFORMATION, rule: belief_system_silent, weight: -15.0, events: [belief_assimilated]}
+  - {pillar: INFORMATION, rule: omniscience_collapse, weight: -20.0, events: [decision_diverged_by_belief]}
+  - {pillar: INFORMATION, rule: paid_info_memory_failure, weight: -5.0, events: [decision_diverged_by_belief]}
+  # ---- WORLD ----
   # Positive per-event weights raised x2 (TCK-20260713-SIMQ-SCORE-CEILING-FIX): the
   # richest observed anchor scenario (frontier_marches_seed123_200t, 38 WORLD events,
   # raw_score=60.0, normalized_score=0.30) could never cross the A threshold (0.5) at
   # the pre-fix scale. M_WORLD = ceil((0.5 * 200) / 60) = 2. Negative/dormancy weights
   # below are untouched.
-  calamity_active: 16.0
-  boss_active: 12.0
-  raid_active: 8.0
-  world_evolving: 12.0
-  trauma_feedback: 4.0
-  political_change: 10.0
-  ecology_cycling: 6.0
-  world_repopulating: 4.0
-  demographics_active: 4.0
-  natural_lifecycle: 2.0
-  persistent_structure: 2.0
-  hazard_active: 2.0
-  infrastructure_damaged: 2.0
-  calamity_dormant: -8.0
-  world_depopulating: -10.0
-  world_static: -6.0
-  ecology_broken: -20.0
-  trauma_hazard_broken: -5.0
-  demographics_dormant: -8.0
-  boss_spawn_blocked: -6.0
-  trauma_accumulation_broken: -8.0
-  spawn_occupancy_violation: -30.0
-  world_hard_law: -30.0
+  - {pillar: WORLD, rule: calamity_active, weight: 16.0, events: [calamity_spawned]}
+  - {pillar: WORLD, rule: boss_active, weight: 12.0, events: [boss_spawned]}
+  - {pillar: WORLD, rule: raid_active, weight: 8.0, events: [raid_party_spawned]}
+  - {pillar: WORLD, rule: world_evolving, weight: 12.0, events: [region_transformed]}
+  - {pillar: WORLD, rule: trauma_feedback, weight: 4.0, events: [region_trauma_delta]}
+  - {pillar: WORLD, rule: political_change, weight: 10.0, events: [region_ownership_changed]}
+  - {pillar: WORLD, rule: ecology_cycling, weight: 6.0, events: [ecology_cycle_completed]}
+  - {pillar: WORLD, rule: world_repopulating, weight: 4.0, events: [spawn_cadence_fired]}
+  - {pillar: WORLD, rule: demographics_active, weight: 4.0, events: [demographic_birth]}
+  - {pillar: WORLD, rule: natural_lifecycle, weight: 2.0, events: [demographic_mortality]}
+  - {pillar: WORLD, rule: persistent_structure, weight: 2.0, events: [camp_constructed]}
+  - {pillar: WORLD, rule: hazard_active, weight: 2.0, events: [hazard_drain_applied]}
+  - {pillar: WORLD, rule: infrastructure_damaged, weight: 2.0, events: [building_sabotaged]}
+  - {pillar: WORLD, rule: calamity_dormant, weight: -8.0, events: [calamity_spawned]}
+  - {pillar: WORLD, rule: world_depopulating, weight: -10.0, events: [spawn_cadence_fired]}
+  - {pillar: WORLD, rule: world_static, weight: -6.0, events: [region_transformed]}
+  - {pillar: WORLD, rule: ecology_broken, weight: -20.0, events: [ecology_cycle_completed]}
+  - {pillar: WORLD, rule: trauma_hazard_broken, weight: -5.0, events: [region_trauma_delta]}
+  - {pillar: WORLD, rule: demographics_dormant, weight: -8.0, events: [demographic_birth]}
+  - {pillar: WORLD, rule: boss_spawn_blocked, weight: -6.0, events: [boss_spawned]}
+  - {pillar: WORLD, rule: trauma_accumulation_broken, weight: -8.0, events: [], unread: true}
+  - {pillar: WORLD, rule: spawn_occupancy_violation, weight: -30.0, events: [spawn_occupancy_violation]}
+  - {pillar: WORLD, rule: world_hard_law, weight: -30.0, events: [world_hard_law_violation]}
+  # ---- NARRATIVE ----
+  - {pillar: NARRATIVE, rule: quest_active, weight: 5.0, events: [quest_started]}
+  - {pillar: NARRATIVE, rule: quest_resolved, weight: 10.0, events: [quest_completed]}
+  - {pillar: NARRATIVE, rule: quest_failed, weight: -2.0, events: [quest_failed]}
+  - {pillar: NARRATIVE, rule: history_forming, weight: 4.0, events: [chronicle_entry_created, narrative_milestone]}
+  - {pillar: NARRATIVE, rule: emergence_active, weight: 6.0, events: [world_emergence_event]}
+  - {pillar: NARRATIVE, rule: milestone_war, weight: 8.0, events: [], unread: true}
+  - {pillar: NARRATIVE, rule: milestone_boss_kill, weight: 8.0, events: [], unread: true}
+  - {pillar: NARRATIVE, rule: milestone_sovereignty, weight: 6.0, events: [], unread: true}
+  - {pillar: NARRATIVE, rule: scenario_advancing, weight: 4.0, events: [scenario_objective_progressed]}
+  - {pillar: NARRATIVE, rule: scenario_resolved, weight: 15.0, events: [scenario_objective_completed]}
+  - {pillar: NARRATIVE, rule: scenario_stalled, weight: -10.0, events: [scenario_stalled]}
+  - {pillar: NARRATIVE, rule: quest_system_dormant, weight: -20.0, events: [quest_started]}
+  - {pillar: NARRATIVE, rule: history_silent, weight: -15.0, events: [chronicle_entry_created]}
+  - {pillar: NARRATIVE, rule: emergence_dormant, weight: -10.0, events: [], unread: true}
+  - {pillar: NARRATIVE, rule: quest_retry_loop, weight: -6.0, events: [], unread: true}
+  - {pillar: NARRATIVE, rule: hero_death_unrecorded, weight: -1.0, events: [hero_death_unrecorded]}
 
-NARRATIVE:
-  quest_active: 5.0
-  quest_resolved: 10.0
-  quest_failed: -2.0
-  history_forming: 4.0
-  emergence_active: 6.0
-  milestone_war: 8.0
-  milestone_boss_kill: 8.0
-  milestone_sovereignty: 6.0
-  scenario_advancing: 4.0
-  scenario_resolved: 15.0
-  scenario_stalled: -10.0
-  quest_system_dormant: -20.0
-  history_silent: -15.0
-  emergence_dormant: -10.0
-  quest_retry_loop: -6.0
-  hero_death_unrecorded: -1.0
+# Event types the code emits that no pillar scores today. Each is recorded for the event-data checks and gets a row when its behaviour ticket lands
+# (coverage audit 743c0a2a1: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR). "Emitted" = a literal event_type, a typed event class default,
+# or a name the QualityHub translation tables produce (quality_hub.py: _TRANSLATE_SIMPLE, the _translate_* functions, _LAW_ID_TO_EVENT_TYPE).
+unscored_events:
+  attribute_changed: vitals record, no pillar reads it
+  belief_contradiction: lead record; its resolution (lead_contradiction_resolved) is scored
+  biological_state_changed: need pressure (hunger, sleep debt, rest); the SURVIVAL pillar ticket scores it
+  blocker_removed: strategy record, no pillar reads it
+  combat_engagement_ended: combat record; combat_resolved is scored
+  combat_engagement_started: combat record; combat_initiated is scored
+  entity_death: lifecycle record; entity_killed and demographic_mortality are scored
+  entity_faction_changed: vitals record, no pillar reads it
+  entity_role_changed: vitals record, no pillar reads it
+  equipment_durability_changed: vitals record, no pillar reads it
+  item_equipped: vitals record, no pillar reads it
+  item_unequipped: vitals record, no pillar reads it
+  plan_revision: strategy record, no pillar reads it
+  recipe_learned: vitals record, no pillar reads it
+  resource_node_regenerated: economy record; resource_node_depleted and node_recharged are read
+  scar_gained: vitals record, no pillar reads it
+  skill_cooldown_started: vitals record, no pillar reads it
+  stamina_changed: vitals record, no pillar reads it
+  wound_healed: vitals record, no pillar reads it
+  wound_sustained: vitals record, no pillar reads it
+  movement: movement record (typed event class); no pillar reads it
+  clan_member_left: faction record (typed event class); no pillar reads it
+  clan_succession: faction record (typed event class); no pillar reads it
+  DEFLATION_RISK: economy monitor signal; no pillar reads it (economy scoring uses conservation and trade events)
+  INFLATION_SPIRAL: economy monitor signal; no pillar reads it
+  ECONOMIC_COLLAPSE: economy monitor signal; no pillar reads it
+  GOLD_HOARDING: economy monitor signal; no pillar reads it
+  GovernorModeChanged: run-control record, not a world behaviour
+  REFINED_UPDATE: run-control record, not a world behaviour
+  RUN_START: run-control record, not a world behaviour
+  TICK_END: run-control record, not a world behaviour
+  StrategicBlockerAdded: strategy record (blocker filed); no pillar reads it
+  StrategicBlockerResolved: strategy record; no pillar reads it
+  StrategicDetourLoopSuspected: strategy record; no pillar reads it
+  StrategicOverloadDetected: strategy record; no pillar reads it
+
+# Events a scorer listens to but scores no delta (it tracks them as context for another rule).
+context_events:
+  commitment_abandoned: no delta (agency.py)
+  contract_offer_created: tracked for context only (social.py)
+  node_recharged: scored through ecology_cycle_completed (world_dynamics.py)
+  project_abandoned: remembered for the project-cycle rule (agency.py)
+  threat_evolved: no score defined (world_dynamics.py)
+  war_declared: tracked for war_without_conflict (faction.py)
+
+# Events a scorer listens to that nothing emits, by a literal, a typed event default or a QualityHub translation (corrected by the PR #1099 review: the audit's
+# literal-only grep listed 13; 11 of them are produced by the translation tables). Step 2 settles each with a run: seen = keep, never seen = delete the rule.
+no_emitter_events:
+  - attrition_threshold_crossed
+  - camp_constructed
