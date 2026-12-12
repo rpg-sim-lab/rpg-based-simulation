@@ -18,6 +18,8 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
+import yaml
+
 from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix
 from tools.gate_checks.ci_workflow_test_coverage import file_is_fully_slow_marked
 from tools.test_architecture import impact_report as impact
@@ -63,12 +65,18 @@ GENERATOR_CHECKS = (
     "python3 tools/mechanism_registry/generate_mechanism_priority_view.py --check",
     "python3 -m tools.sessions.generate_agents --check",  # imports `tools.*`: does not run as a script
 )
-# Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. Rebuild it after a
-# uv.lock change: `UV_PROJECT_ENVIRONMENT=/mnt/data/venv-ci-lock uv sync --locked --no-install-project`.
-# It keeps the lint group (the health checks need ast-grep and the like); CI's test jobs add `--no-group lint`.
+# Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. Build it, and rebuild it
+# after a uv.lock change: `UV_PROJECT_ENVIRONMENT=<venv dir> uv sync --locked --no-install-project` (it keeps the lint
+# group, which the health checks need). Where it is differs per host, so no tracked file names it: the env variable does,
+# else an untracked file in the home directory, so every worktree on a host sees it.
 SELECTOR_PYTHON_ENV = "ROUTE_SCOPE_PYTHON"
-SELECTOR_PYTHON_DEFAULT = "/mnt/data/venv-ci-lock/bin/python"
-NO_SELECTOR_VENV = "selector venv not built: T commands and tests/codebase not runnable"
+SELECTOR_CONFIG_SHOWN = "~/.config/rpg-sim/route_scope.yaml"
+SELECTOR_CONFIG = Path(SELECTOR_CONFIG_SHOWN).expanduser()
+SELECTOR_CONFIG_KEY = "selector_python"
+NO_SELECTOR_VENV = (
+    "selector venv not built: T commands and tests/codebase not runnable; "
+    f"set {SELECTOR_PYTHON_ENV}, or {SELECTOR_CONFIG_KEY} in {SELECTOR_CONFIG_SHOWN}"
+)
 # mypy_gate prints nothing on a pass; its summary file is what proves it ran. The others print their summary.
 EXTRA_GATE_FLAGS = {"codebase.gates.mypy_gate": " --summary-out <out-dir>/mypy_gate.summary.md"}
 
@@ -90,6 +98,7 @@ KNOWN_GAPS = (
     "a repo-artifact test whose name does not say so, and that names no changed path, is not picked",
     "a source-reading test that neither walks, imports nor names the path is not picked",
     "bookkeeping paths do not trigger naming: monitoring data and docs/REGISTRY.yaml name nothing, tickets and staging artifacts only their own file",
+    "a value change is seen only under data/ and config/: tuned constants in src/ need --value-change from the router (or the seat)",
 )
 
 
@@ -167,10 +176,10 @@ def domain_dirs(root: Path, changed: Sequence[str]) -> Tuple[List[str], List[str
     dirs: Set[str] = set()
     uncovered: List[str] = []
     for path in changed:
-        module = impact._module_of(path)
+        module = impact.module_of(path)
         if module is None:
             continue
-        owners = impact._owners_of(module)
+        owners = impact.owners_of(module)
         found: Set[str] = set()
         for owner in owners:
             if owner in DOMAIN_TEST_DIRS:
@@ -187,9 +196,17 @@ def domain_dirs(root: Path, changed: Sequence[str]) -> Tuple[List[str], List[str
     return sorted(dirs), uncovered
 
 
+def _configured_python() -> str:
+    """The config file's interpreter path, or "" when the file or the key is absent."""
+    if not SELECTOR_CONFIG.is_file():
+        return ""
+    loaded = yaml.safe_load(SELECTOR_CONFIG.read_text(encoding="utf-8")) or {}
+    return str(loaded.get(SELECTOR_CONFIG_KEY) or "")
+
+
 def selector_python() -> Optional[str]:
     """The selector venv's interpreter, or None when no such file exists."""
-    path = os.environ.get(SELECTOR_PYTHON_ENV, SELECTOR_PYTHON_DEFAULT)
+    path = os.environ.get(SELECTOR_PYTHON_ENV, _configured_python())
     return path if path and Path(path).is_file() else None
 
 
@@ -219,7 +236,7 @@ def pytest_groups(root: Path, targets: Sequence[str]) -> List[Tuple[str, List[st
         if top == "tests/codebase":
             name = top
         else:
-            name = next((ln["lane"] for ln in lanes if impact.report._lane_covers(ln, target)), top)
+            name = next((ln["lane"] for ln in lanes if impact.lane_covers(ln, target)), top)
         groups.setdefault(name, []).append(target)
     return sorted(groups.items())
 
@@ -250,7 +267,7 @@ def select_tests(
 ) -> Tuple[Dict[str, Set[str]], List[str], Dict[str, Set[str]]]:
     """(test file -> set letters, notes, test file -> letters it has only by naming a changed path) for r1 to r3."""
     conditions = _conditions(route, changed)
-    index = impact._Index(root)
+    index = impact.ImportIndex(root)
     picked: Dict[str, Set[str]] = {}
     named: Dict[str, Set[str]] = {}
     patterns = path_name_patterns(changed)
@@ -324,7 +341,7 @@ def render_paths(root: Path, changed: Sequence[str], route: str, value_change: b
             conditions["F"] = "value change"
         targets = {**files, **trees}
         if route == "r3":
-            lines.append("# full-path: r3 is the r2 list; a value change adds whole trees and the slow corpus file")
+            lines.append("# r3 = r2 list (+ whole trees and the slow corpus file on a value change)")
         lines.append(f"# {len(files)} test file(s), {len(trees)} whole tree(s)")
         for letter, why in conditions.items():
             line = f"# set {letter}: {sum(letter in s for s in targets.values())} line(s); {why}"
