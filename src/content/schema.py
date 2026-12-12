@@ -237,6 +237,8 @@ class SpeciesDefinition(CatalogBaseDefinition):
     risen_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced RisenProfileDefinition ID; absent means no corpse rises as this kind")
     newborn_archetype: Optional[str] = Field(None, min_length=1, description="Optional, and applies only to a species with a reproduction_profile. Referenced EntityArchetypeDefinition ID whose body (stats, attributes, body model) a newborn of this species takes, with no role, occupation, equipment, inventory or job traits. Required when reproduction_profile is set, refused when it is not; absent otherwise. The archetype must belong to this species")
     sense_profile: str = Field(..., description="Referenced SenseProfileDefinition ID")
+    active_peak_hour: int = Field(..., ge=0, le=23, strict=True, description="The hour of the day at which this kind is most active (SURV-08); read through src.core.activity")
+    rhythm_strength: float = Field(..., ge=0.0, le=1.0, description="How much time of day moves this kind's goal scores; 0 = not at all")
     cognition_profile: str = Field(..., description="Referenced CognitionProfileDefinition ID")
     drive_profile: str = Field(..., description="Referenced DriveProfileDefinition ID")
     intelligence_tier: str = Field(..., description="Species cognitive-sophistication classification: 'high' or 'low', anchored via tool_user presence in natural_traits (see docs/mechanics species-tier note if authored) with explicitly justified exceptions.")
@@ -495,6 +497,19 @@ class EngagementSettingsDefinition(CatalogBaseDefinition):
     The values are range-checked here (integers >= 1); the hold is checked against the attack-interval constants at load by `src.engine.engagement_hold` (the schema layer cannot import the engine)."""
     engagement_hold_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a hit between two bodies that the pair still counts as engaged (the held stored step beside an adjacent hostile); an integer >= 1, at least the longest default attack interval")
     closing_recent_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a body's last move that its closing step still counts as an act (a hostile that closed and then stands still or sleeps stops acting on the subject); an integer >= 1")
+
+
+class GoalRhythm(BaseModel):
+    """One goal's multipliers by time of day; never above 1, so time of day only turns a goal down."""
+    model_config = ConfigDict(extra="forbid")
+    active: float = Field(..., ge=0.0, le=1.0, description="multiplier at the kind's active peak")
+    rest: float = Field(..., ge=0.0, le=1.0, description="multiplier in the kind's deepest rest")
+
+
+class ActivitySettingsDefinition(CatalogBaseDefinition):
+    """Schema for the time-of-day goal table: a one-record family, so its values are part of the catalog fingerprint. That every goal kind is listed is checked by `src.content.activity_settings`."""
+    twilight_ticks: int = Field(..., ge=1, le=600, strict=True, description="ticks each side of a crossing (a quarter day from the peak) over which a kind's activity changes")
+    goals: Dict[str, GoalRhythm] = Field(..., description="goal kind -> its multipliers")
 
 
 class PerceptionSettingsDefinition(CatalogBaseDefinition):
