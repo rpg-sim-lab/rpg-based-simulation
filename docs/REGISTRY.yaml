@@ -8086,6 +8086,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
+  ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
+  title: A starving body that knows no food widens its search as hunger rises and
+    may search at night with worse sight; find out why max hunger never kills
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/engine/search_cells.py, src/engine/known_places.py, src/ai/goals/opening_steps.py,
+    src/engine/starvation.py, data/content/perception/perception_settings.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
   ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
   title: SimQ event weights become one data row per event with category defaults,
