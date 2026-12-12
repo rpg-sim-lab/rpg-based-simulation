@@ -8,7 +8,10 @@ from src.content.repository import CatalogRepository
 from src.core.activity import TICKS_PER_HOUR, activity_level, time_factor
 from src.core.calendar import TICKS_PER_DAY
 from src.core.strategic import GoalKind
+from src.engine.need_pull import sleep_pull
+from src.engine.sleep_debt import COLLAPSE_LINE
 
+BLOCKER_CEILING = 103.8  # the strongest ordinary goal measured (resolve_blocker), as in test_need_pull
 TWILIGHT = 150
 PEAK = 15 * TICKS_PER_HOUR
 DEEPEST = (PEAK + TICKS_PER_DAY // 2) % TICKS_PER_DAY
@@ -46,6 +49,15 @@ def test_the_factor_repeats_every_day():
 
 def test_the_shipped_table_lists_every_goal_kind(settings):
     assert set(settings.goals) == {kind.value for kind in GoalKind}
+
+
+def test_at_the_active_peak_a_sleep_still_outranks_the_highest_blocker_goal_before_the_collapse_line(settings):
+    # time of day turns the base down, never the pull a pressing debt adds: a body cannot be held awake to the collapse by a strong goal
+    active, rest = settings.goals[GoalKind.FATIGUE.value]
+    factor = time_factor(PEAK, PEAK, 1.0, active, rest, settings.twilight_ticks)
+    debt = 95.0
+    pull = sleep_pull(debt, debt, 0.05, 0.0) - debt
+    assert debt < COLLAPSE_LINE and debt * factor + pull > BLOCKER_CEILING
 
 
 def test_a_table_missing_a_goal_kind_is_refused(settings):
