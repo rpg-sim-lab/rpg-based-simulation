@@ -70,6 +70,7 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 - Two night cases the factor design settles; neither was approved as a condition of its own (#1093 7651559173):
   - A body at hunger 95+ at night that can sense some of its food places but not all. Today one class it cannot sense closes the whole search, so only small_plant_eater gets the night search (worked out by hand from the sense data, not run).
   - A body that knows a settlement, or its home, and looks for food in the dark. Today the darkness check in `_search_step` blocks the walk to a known place as well as the search.
+- The general interruption rule (a stimulus strength against the held action's hold strength, both numbers in data; built for sleepers in TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE) absorbs the other wakes in src/engine/scheduler.py: a held shift under threat, a gatherer carrying food, a held move under a pressing need (`_is_need_woken`), and an adjacent unengaged hostile (`_is_woken`). Light and heavy sleepers are a number per kind.
 - A scene with two near-equal urgencies does not flip-flop: the action changes only past the switching margin.
 - The hunger and starvation guard rows (11-19 rule) and the B7 measures are reported against the A2 baseline.
 
