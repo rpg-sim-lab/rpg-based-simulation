@@ -2425,7 +2425,8 @@
 - id: TOWN-198
   text: 'A hungry subject holding food eats it, and the item is consumed together with the meal (SURV-06): core EAT
     with food in the bag removes one item and applies its recovery through a CARRIED_FOOD transfer, and a hungry
-    subject with food eats it in place when no present threat holds. EAT with nothing carried and no inn that serves
+    subject with food eats it in place when no present threat holds (at or past the starving line: when no hostile ACTS
+    on it, divergence 2.266). EAT with nothing carried and no inn that serves
     a subject holding the price ends with a typed failure (SOURCE_MISSING): no free relief (owner decision 73, divergence 2.218).'
   status: verified
   priority: P1
@@ -2433,7 +2434,7 @@
   v2_evidence: '`src/core/conservation.py` (`_carried_food_result`, the `CARRIED_FOOD` source),
     `src/engine/domain/core_actions.py` (`carried_meal`, `eat_update`), `src/engine/tactical_rest.py`
     (`in_place_survival_update`, `eat_carried_update`); `docs/mechanics/03_economic_laws.md` section 3;
-    `docs/guidelines/intentional_divergences.md` section 2.91'
+    `docs/guidelines/intentional_divergences.md` sections 2.91 and 2.266'
   proof_type: parity
   test_path: tests/unit/engine/test_biological_needs.py
   divergence_note: 'Intentional divergence 2.91: a subject that carries food eats its own item (30) instead of taking the free 40.'

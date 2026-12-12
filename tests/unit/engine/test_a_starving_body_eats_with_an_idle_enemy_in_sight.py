@@ -15,6 +15,7 @@ from src.core.constants import DAY_WORLD_TIME
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, CorpseState, ItemStack
 from src.engine.starvation import STARVING_LINE
+from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_rest import eat_at_corpse_in_place_update, eat_carried_update, in_danger
 
 TICK = 300
@@ -60,6 +61,21 @@ def test_the_idle_hostile_is_a_present_threat_to_the_wounded_body():
 def test_a_wounded_body_past_the_line_eats_with_an_idle_hostile_in_view(meal, hunger):
     update = meal(hunger, _hostile())
     assert update is not None and update.task.payload_set["action"] == "EAT"
+
+
+@PATHS
+def test_a_near_idle_hostile_does_not_stop_the_meal_either(meal):
+    """3 tiles away and not stepping: it is the closing step, not the distance, that makes a hostile act."""
+    update = meal(100.0, _hostile(at=(13.0, 10.0)))
+    assert update is not None and update.task.payload_set["action"] == "EAT"
+
+
+def test_the_tactical_decision_eats_with_an_idle_hostile_in_view():
+    """Through `evaluate_entity_intent`, for a body with no need or drive profile (no safety pressure): nothing ahead of the in-place step takes the tick."""
+    body, hostile = _body(100.0, berries=True), _hostile(at=(15.0, 10.0))
+    state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=TICK, seed=1, entities={1: body, 2: hostile})
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, body)
+    assert update.task is not None and update.task.payload_set["reason"] == "EAT_CARRIED"
 
 
 @PATHS
