@@ -83,7 +83,7 @@ content schemas, src/strategy/, hazard handling
 
 **Known limit:** a starving body in its active hours does not choose sleep, it collapses. On main it collapsed too, because the bedless sleep goal had no target (both by reading, not run).
 
-**Assertions changed (rpg-planner ruling 2026-12-13):** `test_service_admission` [ATOMIC-False] expects `rest_here` at the body's own tile, was no target; `test_project_capacity` expects a fatigue project at `rest_here`, was `town_return` (test renamed); the registry pins 414 -> 418 and 277 -> 281.
+**Assertions changed (rpg-planner ruling 2026-12-13):** `test_service_admission` [ATOMIC-False] expects `rest_here` at the body's own tile, was no target; `test_project_capacity` expects a fatigue project at `rest_here`, was `town_return` (test renamed); the registry pins 414 -> 418 and 277 -> 281. Then `unbound_files` 281 -> 278 (rpg-planner ruling 2026-12-13): the review fixes cite `core/activity.py`, `content/activity_settings.py` and `engine/interruption.py` in `registries/mechanisms.yaml`; they are true bindings, so the count goes down, which is what the pin tracks.
 
 - `test_activity.py` call shape `time_factor(..., Rhythm(...), ...)` and its import.
 
