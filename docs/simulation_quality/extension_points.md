@@ -142,7 +142,7 @@ health are each already owned by a dedicated system outside SimQ
 (`TCK-20260707-SIMQ-PILLAR-COMPLETENESS-DOC`).
 
 **Governing doc:** `docs/simulation_quality/quality_scoring_contract.md` §4 (Score Model), §5
-(the 10 pillars), §6 (Scenario Registry), §7 (Extensibility Protocol)
+(the 11 pillars), §6 (Scenario Registry), §7 (Extensibility Protocol)
 
 ---
 
