@@ -1190,6 +1190,8 @@ anchor runs.
 0.004, FACTION 0.010) can lose much of its old rows' worth to one new row on runs where the new event never fires: when added rows take `V`
 above `2 × V0` the loader logs the pillar, and that change needs its own re-anchor. A declared `rate` is not checked against measured runs.
 
+**Rows that cannot fire.** A kept row that cannot fire carries a comment saying why. `attrition_spiral`, `extinction_degenerate` and `persistent_structure` listen to events with no producer, which `no_emitter_events` lists and `test_event_weight_rows.py` checks. `natural_lifecycle` is **not** listed there: the event shaper names `demographic_mortality`, but nothing fills the update field it reads, so only the row's comment shows it.
+
 ### 7.3 Conflict Detection Rules
 
 Before adding any scoring rule, verify:
