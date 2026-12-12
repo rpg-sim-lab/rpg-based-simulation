@@ -114,6 +114,7 @@ Changes to the plan (2026-12-12), from a fresh-eyes review of fd136b38f and the 
 - On 8038e8db: mypy 0 new, import contracts 17/0, code health rc 0, unit ai 214 passed and 1 failed (re-run green on a36d7eec, test only), engine 2033, world 739, architecture 273.
 - On 824a10b5: integration 1159 and mechanic_scenarios 240. Two phase9_mining failures there were DuckDB out of memory on this host.
 - Gate worlds base 7870ac2bf against head a36d7eec, seed 42, 5000 ticks: see the stored investigation.md. Full suite: CI on the PR.
+- After the removal and the merge of #1109: gate worlds base 780e5d07b against head e7bb3d3d5, all cells valid (stored investigation.md). No local test run on the merged tree; CI on the PR is the test of it.
 - The one-mutant control covered the strain guard only; that guard is removed. All results above predate the removal.
 
 ## Files Changed
@@ -123,8 +124,8 @@ Changes to the plan (2026-12-12), from a fresh-eyes review of fd136b38f and the 
 - docs: Bible 04, `world_rules/knowledge-agency/perception.md`, `intentional_divergences.md`, strategic_cognition parity row, `starvation_watch.md`, `registries/mechanisms.yaml`
 
 ## Completion Summary
-A starving body's search now takes more rings of regions as hunger rises, and from the starving line a body may search at night at a reduced reach, scored below a day search; a body without night sight strains its eyes (one rung dropped, not two). Item 3 (max hunger never kills) is by design: death is about 6000 ticks after the starving line.
+A starving body's search now takes more rings of regions as hunger rises, and from the starving line a body may search at night at a reduced reach, scored below a day search; night sight is the kind's natural trait only. Item 3 (max hunger never kills) is by design: death is about 6000 ticks after the starving line.
 
-**Gate-world evidence superseded:** the head numbers measured on a36d7eec had the removed night sight on, so they do not describe this code and are not cited. The acceptance line "do not sit at 100 through nights" is **NOT met**, by owner decision (#1093 7651419538): the stronghold orcs' night gap stays open. What the wider rings do for them by day is not yet measured on this code.
+**Gate-world evidence superseded:** the head numbers measured on a36d7eec had the removed night sight on, so they do not describe this code and are not cited. The acceptance line "do not sit at 100 through nights" is **NOT met**, by owner decision (#1093 7651419538): the stronghold orcs' night gap stays open. Measured on this code (gate worlds, base 780e5d07b against head e7bb3d3d5, seed 42, 5000 ticks; one seed, so observations): all three leave the stronghold by day (ticks 3669 to 3728) and reach the goblin camp; orcs 34 and 37 eat there, orc 38 does not. Deaths crowded 19 to 23 (all four in combat), frontier 26 to 27 (one spider, hazard), urban unchanged; starvation deaths 0 on both sides.
 
-Known limits: orc 37 is still stuck; no forest or road bias; a leashed body gets no extra rings; the new settings are unmeasured defaults; `search_cells_max` 128 changes every searching body; night marks and the watch or eviction (TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST).
+Known limits: orc 38 still finds no food; no forest or road bias; a leashed body gets no extra rings; the new settings are unmeasured defaults; `search_cells_max` 128 changes every searching body; night marks and the watch or eviction (TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST).

@@ -41,3 +41,25 @@ Crowded 19 -> 23, frontier 26 -> 27, none base-only.
 
 ## Not explained
 The urban final hash moved while every night count is identical; no cause was traced. The night rule never opens a night search in frontier.
+
+## Measured (executed): base 780e5d07b, head e7bb3d3d5, seed 42, 5000 ticks
+The current code (night sight removed; #1109 eating fix on both sides). Three gate worlds, plain twin and spy run per cell, all hashes matched, no observer errors, F2 0. One seed: paths, not rates.
+
+| | crowded base -> head | frontier base -> head | urban |
+|---|---|---|---|
+| body-ticks at 95+ | 23404 -> 20430 | 25937 -> 25856 | 2369 -> 2369 |
+| night ticks at 95+, sleeping | 0 -> 0 | 0 -> 0 | 0 -> 0 |
+| night ticks at 95+, searching | 6252 -> 4173 | 5041 -> 4960 | 0 -> 0 |
+| search closed too dark | 5700 -> 4172 | 0 -> 0 | 0 -> 0 |
+| meals | 82 -> 88 | 94 -> 94 | 52 -> 52 |
+| stuck bodies (V9) | 7 -> 6 | 10 -> 10 | 1 -> 1 |
+| deaths | 19 -> 23 | 26 -> 27 | 20 -> 20 |
+| starvation deaths | 0 -> 0 | 0 -> 0 | 0 -> 0 |
+| final hash | 5ad541a2 -> abb89f63 | f4db8374 -> 26868acd | 1a0d3c7d, same |
+
+Orcs 34, 37, 38 (crowded), ticks 3000 to 4200: all start in the stronghold on both sides. Base: none leaves it, farthest 48 to 56 tiles. Head: they leave at 3728, 3669, 3684 and reach the goblin camp 134 to 158 tiles away (38 also crosses bandit_road). Orc 34 eats at 4117 and 4137; orc 37 eats at 4584; orc 38 never eats and ends at hp 9. Base orcs end the run at hp 73.
+
+Weakened body-days per living body (day 1, day 2), base -> head: crowded orc 3.00, 0.25 -> 2.63, 0.08; goblin 2.82, 0.24 -> 2.33, 0.07; human unchanged. Frontier spider day 2 0.23 -> 0.20. Living at day 2 (crowded): goblin 4 -> 2, human 14 -> 13, orc 3 -> 2.
+
+Extra deaths: crowded, all four on day 1 (ticks 2400 to 4799), all in combat: 2 goblins, 1 human, orc 34 (dead between 4501 and 4550). These files record no killer or victim id. Orc 34 targets goblin 30 at 4150 and goblin 28 at 4175 inside the camp, and all three orcs lose hp there from about 4050, so an orc raid on the camp is consistent with the run but not proven for the goblin and human deaths. Frontier: one more spider dies to a hazard.
+
