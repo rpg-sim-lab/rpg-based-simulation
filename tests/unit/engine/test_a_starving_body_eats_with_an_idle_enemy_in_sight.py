@@ -11,12 +11,12 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.constants import DAY_WORLD_TIME
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, CorpseState, ItemStack
 from src.engine.starvation import STARVING_LINE
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_rest import eat_at_corpse_in_place_update, eat_carried_update, in_danger
+from tests.helpers.clock import DAY_WORLD_TIME
 
 TICK = 300
 JUST_UNDER_THE_LINE = STARVING_LINE - 0.01
