@@ -21,6 +21,8 @@ By design. `starvation.py` death_ticks 6000: a full-health body dies about 6000 
 Rulings: an empty hunger ring takes the nearest remaining region(s); from the night line such a body drops `starving_night_vision_steps` (1) instead of 2 rungs; night pull is raw + 0.75 x (pull - raw); `search_cells_max` 64 to 128.
 
 ## Measured (executed): base 7870ac2bf, head a36d7eec, seed 42, 5000 ticks
+**SUPERSEDED (2026-12-12, #1093 7651419538):** head a36d7eec had the better night sight from the starving line, since removed. Do not cite these head numbers for the current code.
+
 | night ticks at or above the starving line | crowded base -> head | frontier base -> head | urban |
 |---|---|---|---|
 | sleep | 0 -> 9 | 0 -> 0 | 0 -> 0 |

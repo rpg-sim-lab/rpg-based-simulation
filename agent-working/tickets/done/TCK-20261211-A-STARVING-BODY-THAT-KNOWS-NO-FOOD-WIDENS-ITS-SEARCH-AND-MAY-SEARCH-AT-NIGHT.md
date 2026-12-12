@@ -114,7 +114,7 @@ Changes to the plan (2026-12-12), from a fresh-eyes review of fd136b38f and the 
 - On 8038e8db: mypy 0 new, import contracts 17/0, code health rc 0, unit ai 214 passed and 1 failed (re-run green on a36d7eec, test only), engine 2033, world 739, architecture 273.
 - On 824a10b5: integration 1159 and mechanic_scenarios 240. Two phase9_mining failures there were DuckDB out of memory on this host.
 - Gate worlds base 7870ac2bf against head a36d7eec, seed 42, 5000 ticks: see the stored investigation.md. Full suite: CI on the PR.
-- The one-mutant control covers the strain guard only.
+- The one-mutant control covered the strain guard only; that guard is removed. All results above predate the removal.
 
 ## Files Changed
 - src: `engine/search_cells.py`, `engine/known_places.py`, `ai/goals/opening_steps.py`, `ai/goals/scorers.py`, `world/perception/gate.py`, `content/perception_settings.py`, `content/schema.py`
@@ -125,6 +125,6 @@ Changes to the plan (2026-12-12), from a fresh-eyes review of fd136b38f and the 
 ## Completion Summary
 A starving body's search now takes more rings of regions as hunger rises, and from the starving line a body may search at night at a reduced reach, scored below a day search; a body without night sight strains its eyes (one rung dropped, not two). Item 3 (max hunger never kills) is by design: death is about 6000 ticks after the starving line.
 
-In crowded_frontier the orcs now move at night, and starving ticks fall 23404 to 19725 (stuck bodies 7 to 5). Deaths rise 19 to 23 there and 26 to 27 in frontier; none is starvation (causes in investigation.md). In frontier the night rule changes nothing.
+**Gate-world evidence superseded:** the head numbers measured on a36d7eec had the removed night sight on, so they do not describe this code and are not cited. The acceptance line "do not sit at 100 through nights" is **NOT met**, by owner decision (#1093 7651419538): the stronghold orcs' night gap stays open. What the wider rings do for them by day is not yet measured on this code.
 
 Known limits: orc 37 is still stuck; no forest or road bias; a leashed body gets no extra rings; the new settings are unmeasured defaults; `search_cells_max` 128 changes every searching body; night marks and the watch or eviction (TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST).
