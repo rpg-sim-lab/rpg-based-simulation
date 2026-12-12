@@ -1,0 +1,709 @@
+"""Where tokens go, per seat, stage, trigger and merged PR, from this host's Claude Code transcripts.
+
+TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE. A sibling of `real_token_usage.py`, which
+reports by day, model, session, branch and tool but keeps no turn, so it cannot say what started a
+request or which PR it served.
+
+Boundaries:
+- Read-only. Writes to stdout only; never to a transcript or to the repo.
+- Counts only. Message text is matched for PR, branch and ticket references inside the scan and then
+  dropped; no record keeps it. The output holds numbers, seat names, fixed labels and PR numbers.
+- This host only. Seats on another host leave no transcript here.
+
+Each assistant message is counted once per `message.id` across all files (one message is written as
+several lines that repeat its usage). Stage and PR attribution are heuristics:
+- A turn starts at a user row that opens one (peer message, typed prompt, task notification,
+  scheduled wake). A peer message that arrives inside a running turn does not change its trigger.
+- Stage: relay first (a peer-triggered turn whose only tools are message tools), else the turn's last
+  tool call that signals a stage. Only a turn with no such call takes its last S-step mention, `S9`
+  (test) or `S10` (close), labelled `(mention only)`: seats mention these far more often than they
+  run them.
+- PR: the message's git branch is a PR's head branch and it is no later than the merge; else the turn
+  names the PR number, its head branch or one of its done tickets. Several PRs: tokens split evenly.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import statistics
+import subprocess
+import sys
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from agent_working_paths import TICKETS, posix, resolve_legacy_citation  # noqa: E402
+from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, iter_transcript_files  # noqa: E402
+
+USAGE_KEYS = (
+    "cache_read_input_tokens",
+    "cache_creation_input_tokens",
+    "input_tokens",
+    "output_tokens",
+)
+USAGE_HEADERS = ("cache read", "cache write", "input", "output")
+MESSAGE_TOOLS = frozenset({"SendMessage", "ListAgents", "ReadNotifications", "ToolSearch"})
+MAIN_BRANCHES = frozenset({"main", "master", "HEAD"})
+# `files` is not asked for in the list: with it GitHub's query failed (at 500 every time, at 200 sometimes).
+PR_LIMIT = 500
+GH_FILE_CAP = 100
+TRIGGERS = {
+    "peer": "peer_message",
+    "human": "user",
+    "task_notification": "bg_task",
+    "task-notification": "bg_task",
+    "scheduled": "system",
+    "system": "system",
+}
+_DONE_TICKET_RE = re.compile(re.escape(posix(TICKETS / "done")) + r"/(?:[^/]+/)*(TCK-[A-Z0-9-]+)\.md$")
+_TICKET_RE = re.compile(r"TCK-\d{8}-[A-Z0-9]+(?:-[A-Z0-9]+)*")
+_PR_NUMBER_RE = re.compile(r"(?:#|\bPRs?[ -]?|pull/)(\d+)\b")
+_S_STEP_RE = re.compile(r"\bS(9|10)\b")
+# A stage signal is a program that runs, not a word in a command: `grep pytest` or `pgrep -f pytest` runs
+# no test. So each pattern is anchored where a command can start.
+_COMMAND_START = (
+    r"(?:^|[\n;&|(])\s*(?:(?:then|do)\s+)?(?:[A-Za-z_]\w*=\S*\s+)*(?:(?:nice|time|env|timeout\s+\S+)\s+)*"
+)
+_PYTHON_SCRIPT = r"(?:\S*(?:python[0-9.]*|\$\{?PY\}?)\s+(?:-\S+\s+)*)?(?:\S*/)?"
+
+
+def _command_re(*programs: str) -> "re.Pattern[str]":
+    return re.compile(_COMMAND_START + "(?:" + "|".join(programs) + r")(?![\w-])")
+
+
+_CLOSE_RE = _command_re(
+    r"git\s+(?:-C\s+\S+\s+)?(?:commit|push)",
+    _PYTHON_SCRIPT + r"(?:pr_render|record_hand_orchestrated_closure)(?:\.py)?",
+)
+_REVIEW_RE = _command_re(r"gh\s+pr\s+(?:view|diff)", _PYTHON_SCRIPT + r"record_review(?:\.py)?")
+_TEST_RE = _command_re(
+    r"(?:\S*/)?(?:pytest|ruff|mypy)",
+    r"\S+\s+(?:-\S+\s+)*-m\s+(?:pytest|ruff|mypy|codebase\.gates\.mypy_gate)",
+)
+
+Usage = Tuple[int, int, int, int]
+ZERO: Usage = (0, 0, 0, 0)
+
+
+@dataclass(frozen=True)
+class PullRequest:
+    """One merged PR, as far as attribution needs it."""
+
+    number: int
+    branch: str
+    lines: int
+    created: Optional[float]
+    merged: float
+    tickets: Tuple[str, ...] = ()
+    files_capped: bool = False
+
+
+@dataclass
+class Turn:
+    """What one turn was: who, what started it, what it did and which PRs it named."""
+
+    seat_key: Tuple[str, str]
+    is_sub: bool
+    trigger: str
+    tools: Set[str] = field(default_factory=set)
+    tool_stage: Optional[str] = None
+    step_stage: Optional[str] = None
+    prs: Set[int] = field(default_factory=set)
+
+    @property
+    def is_relay(self) -> bool:
+        """Peer-triggered, and nothing but message tools."""
+        return self.trigger == "peer_message" and self.tools <= MESSAGE_TOOLS
+
+    @property
+    def stage(self) -> str:
+        """Heuristic stage label."""
+        if self.is_relay:
+            return "relay"
+        if self.tool_stage:
+            return self.tool_stage
+        return f"{self.step_stage} (mention only)" if self.step_stage else "unstaged"
+
+
+@dataclass
+class Message:
+    """One assistant message, counted once."""
+
+    timestamp: float
+    usage: Usage
+    branch: Optional[str]
+    turn: Turn
+
+
+@dataclass
+class Scan:
+    """Everything read from the transcripts: numbers, names and labels, no text."""
+
+    messages: Dict[str, Message] = field(default_factory=dict)
+    seats: Dict[Tuple[str, str], str] = field(default_factory=dict)
+    line_usage: List[Tuple[float, Usage]] = field(default_factory=list)
+    oldest: Optional[float] = None
+    files: int = 0
+    bad_lines: int = 0
+
+    def seat(self, turn: Turn) -> str:
+        """The turn's session name, else the start of its session id."""
+        return self.seats.get(turn.seat_key) or turn.seat_key[1][:8]
+
+
+class Matcher:
+    """Finds which of the selected PRs a piece of text names. Holds no text."""
+
+    def __init__(self, prs: Sequence[PullRequest]) -> None:
+        self.numbers = {pr.number for pr in prs}
+        self.by_ticket: Dict[str, Set[int]] = defaultdict(set)
+        self.by_branch: Dict[str, Set[int]] = defaultdict(set)
+        for pr in prs:
+            for ticket in pr.tickets:
+                self.by_ticket[ticket].add(pr.number)
+            if pr.branch and pr.branch not in MAIN_BRANCHES:
+                self.by_branch[pr.branch].add(pr.number)
+        names = sorted(self.by_branch, key=len, reverse=True)
+        self.branch_re = (
+            re.compile(r"(?<![\w-])(" + "|".join(map(re.escape, names)) + r")(?![\w-])")
+            if names
+            else None
+        )
+
+    def find(self, text: str) -> Set[int]:
+        """Numbers of the selected PRs that the text names."""
+        found = {int(n) for n in _PR_NUMBER_RE.findall(text) if int(n) in self.numbers}
+        for ticket in _TICKET_RE.findall(text):
+            found |= self.by_ticket.get(ticket, set())
+        if self.branch_re:
+            for branch in self.branch_re.findall(text):
+                found |= self.by_branch[branch]
+        return found
+
+
+def parse_time(value: Any) -> Optional[float]:
+    """Epoch seconds of an ISO timestamp; a naive one is read as UTC."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed.timestamp()
+
+
+def _count(value: Any) -> int:
+    return value if isinstance(value, int) else 0
+
+
+def _tool_signal(name: str, tool_input: Dict[str, Any]) -> Optional[str]:
+    if name in ("Edit", "Write", "NotebookEdit"):
+        path = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+        if any(part in path for part in ("/tickets/", "/staging_artifacts/", "/docs/plans/")):
+            return "plan"
+        if any(part in path for part in ("/src/", "/tools/", "/tests/")):
+            return "implement"
+        return None
+    if name == "Bash":
+        command = str(tool_input.get("command") or "")
+        if _CLOSE_RE.search(command):
+            return "close"
+        if _REVIEW_RE.search(command):
+            return "review"
+        if _TEST_RE.search(command):
+            return "test"
+    return None
+
+
+def _note_text(turn: Turn, text: str, matcher: Matcher) -> None:
+    steps = _S_STEP_RE.findall(text)
+    if steps:
+        turn.step_stage = "test" if steps[-1] == "9" else "close"
+    turn.prs |= matcher.find(text)
+
+
+def _opening_trigger(row: Dict[str, Any], text: str) -> Optional[str]:
+    """The trigger this user row opens a turn with, or None if it stays in the current turn."""
+    origin = row.get("turnOrigin")
+    if not isinstance(origin, str):
+        raw = row.get("origin")
+        origin = raw.get("kind") if isinstance(raw, dict) else None
+    if isinstance(origin, str) and origin in TRIGGERS:
+        return TRIGGERS[origin]
+    if "<cross-session-message" in text:
+        return "peer_message"
+    if "<task-notification" in text:
+        return "bg_task"
+    return None
+
+
+def _read_rows(path: Path, scan: Scan) -> Iterable[Dict[str, Any]]:
+    try:
+        handle = path.open(encoding="utf-8", errors="replace")
+    except OSError:
+        return
+    scan.files += 1
+    with handle:
+        for line in handle:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                row = None
+            if isinstance(row, dict):
+                yield row
+            else:
+                scan.bad_lines += 1
+
+
+def _message(row: Dict[str, Any]) -> Dict[str, Any]:
+    message = row.get("message")
+    return message if isinstance(message, dict) else {}
+
+
+def _blocks(row: Dict[str, Any]) -> List[Dict[str, Any]]:
+    content = _message(row).get("content")
+    return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
+
+
+def _apply_user(row: Dict[str, Any], turn: Turn, matcher: Matcher) -> Turn:
+    """The turn that is running after this user row."""
+    blocks = _blocks(row)
+    if any(b.get("type") == "tool_result" for b in blocks):
+        return turn
+    if row.get("isCompactSummary") or row.get("isVisibleInTranscriptOnly"):
+        return turn
+    content = _message(row).get("content")
+    text = content if isinstance(content, str) else " ".join(str(b.get("text", "")) for b in blocks)
+    trigger = _opening_trigger(row, text)
+    if trigger:
+        turn = Turn(seat_key=turn.seat_key, is_sub=turn.is_sub, trigger=trigger)
+    elif row.get("isMeta"):
+        return turn
+    _note_text(turn, text, matcher)
+    return turn
+
+
+def _apply_assistant(row: Dict[str, Any], turn: Turn, matcher: Matcher) -> None:
+    for block in _blocks(row):
+        if block.get("type") == "tool_use":
+            name = str(block.get("name") or "?")
+            raw_input = block.get("input")
+            tool_input = raw_input if isinstance(raw_input, dict) else {}
+            turn.tools.add(name)
+            _note_text(turn, json.dumps(tool_input), matcher)
+            turn.tool_stage = _tool_signal(name, tool_input) or turn.tool_stage
+        elif block.get("type") == "text":
+            _note_text(turn, str(block.get("text", "")), matcher)
+
+
+def _record_usage(row: Dict[str, Any], stamp: Optional[float], turn: Turn, scan: Scan, fallback_id: str) -> None:
+    usage = _message(row).get("usage")
+    if not isinstance(usage, dict) or stamp is None:
+        return
+    cache_read, cache_write, fresh, out = (_count(usage.get(k)) for k in USAGE_KEYS)
+    values: Usage = (cache_read, cache_write, fresh, out)
+    scan.line_usage.append((stamp, values))
+    message_id = str(_message(row).get("id") or row.get("requestId") or fallback_id)
+    if message_id not in scan.messages:
+        scan.messages[message_id] = Message(stamp, values, row.get("gitBranch"), turn)
+
+
+def _note_seat(row: Dict[str, Any], turn: Turn, scan: Scan) -> None:
+    name = row.get("agentName") or row.get("customTitle")
+    if name and not turn.is_sub:
+        scan.seats[turn.seat_key] = str(name)[:40]
+
+
+def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan) -> None:
+    """Adds one transcript file's messages, turns and seat name to the scan."""
+    try:
+        parts = path.relative_to(root).parts
+    except ValueError:
+        parts = path.parts
+    project = parts[0] if len(parts) > 1 else ""
+    session = parts[1].removesuffix(".jsonl") if len(parts) > 1 else path.stem
+    is_sub = "subagents" in parts
+    turn = Turn(seat_key=(project, session), is_sub=is_sub, trigger="user")
+    for row in _read_rows(path, scan):
+        kind = row.get("type")
+        stamp = parse_time(row.get("timestamp"))
+        if stamp is not None and (scan.oldest is None or stamp < scan.oldest):
+            scan.oldest = stamp
+        if kind in ("agent-name", "custom-title"):
+            _note_seat(row, turn, scan)
+        elif stamp is not None and stamp > until:
+            continue
+        elif kind == "user":
+            turn = _apply_user(row, turn, matcher)
+        elif kind == "attachment":
+            attachment = row.get("attachment")
+            if isinstance(attachment, dict) and attachment.get("type") == "queued_command":
+                _note_text(turn, str(attachment.get("prompt") or ""), matcher)
+        elif kind == "assistant":
+            _apply_assistant(row, turn, matcher)
+            _record_usage(row, stamp, turn, scan, f"{path}:{stamp}")
+
+
+def scan_transcripts(root: Path, matcher: Matcher, until: float) -> Scan:
+    """Reads every transcript file under `root`, in path order."""
+    scan = Scan()
+    for path in sorted(iter_transcript_files(root)):
+        scan_file(path, root, matcher, until, scan)
+    return scan
+
+
+def pull_requests_from_json(rows: Iterable[Dict[str, Any]]) -> List[PullRequest]:
+    """Merged PRs from `gh pr list --json` rows."""
+    prs = []
+    for row in rows:
+        merged = parse_time(row.get("mergedAt"))
+        number = row.get("number")
+        if merged is None or not isinstance(number, int):
+            continue
+        files = row.get("files") or []
+        tickets = []
+        for entry in files:
+            match = _DONE_TICKET_RE.match(resolve_legacy_citation(str(entry.get("path", ""))))
+            if match:
+                tickets.append(match.group(1))
+        prs.append(PullRequest(
+            number=number,
+            branch=str(row.get("headRefName") or ""),
+            lines=_count(row.get("additions")) + _count(row.get("deletions")),
+            created=parse_time(row.get("createdAt")),
+            merged=merged,
+            tickets=tuple(tickets),
+            files_capped=len(files) >= GH_FILE_CAP,
+        ))
+    return prs
+
+
+Runner = Callable[..., "subprocess.CompletedProcess[str]"]
+
+
+def _gh_json(command: List[str], run: Runner) -> Tuple[Any, str]:
+    try:
+        done = run(command, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as error:
+        return None, f"gh did not run ({type(error).__name__})"
+    if done.returncode != 0:
+        return None, f"gh exited {done.returncode}"
+    try:
+        return json.loads(done.stdout), ""
+    except ValueError:
+        return None, "gh output is not JSON"
+
+
+def fetch_pull_requests(run: Runner = subprocess.run) -> Tuple[Optional[List[Dict[str, Any]]], str]:
+    """The merged PR rows from `gh`, without their files, or None with the reason."""
+    rows, problem = _gh_json([
+        "gh", "pr", "list", "--state", "merged", "--limit", str(PR_LIMIT),
+        "--json", "number,additions,deletions,headRefName,createdAt,mergedAt",
+    ], run)
+    if not problem and not isinstance(rows, list):
+        problem = "gh output is not a list"
+    return (None, problem) if problem else (rows, "")
+
+
+def add_files(rows: Sequence[Dict[str, Any]], numbers: Set[int], run: Runner = subprocess.run) -> List[int]:
+    """Puts each selected PR's changed files on its row; returns the PRs whose files could not be read."""
+    failed = []
+    for row in rows:
+        if row.get("number") not in numbers:
+            continue
+        found, problem = _gh_json(["gh", "pr", "view", str(row["number"]), "--json", "files"], run)
+        if problem or not isinstance(found, dict):
+            failed.append(row["number"])
+        else:
+            row["files"] = found.get("files") or []
+    return failed
+
+
+def pr_shares(message: Message, by_branch: Dict[str, List[PullRequest]]) -> Dict[int, float]:
+    """Which PRs this message counts for, and what share of it each gets."""
+    candidates = [pr for pr in by_branch.get(message.branch or "", []) if message.timestamp <= pr.merged]
+    if candidates:
+        return {min(candidates, key=lambda pr: pr.merged).number: 1.0}
+    named = sorted(message.turn.prs)
+    return {number: 1.0 / len(named) for number in named}
+
+
+def _add(into: List[float], usage: Usage, weight: float = 1.0) -> None:
+    for index, value in enumerate(usage):
+        into[index] += value * weight
+
+
+def _bucket() -> List[float]:
+    return [0.0, 0.0, 0.0, 0.0]
+
+
+def seat_kind(seat: str) -> str:
+    """Implementer seats against every other seat."""
+    return "implementer" if "implementer" in seat else "coordination"
+
+
+def _number(value: float) -> str:
+    return f"{value:,.0f}"
+
+
+def _table(title: str, header: Sequence[str], rows: Iterable[Sequence[str]]) -> List[str]:
+    lines = ["", f"## {title}", "", "| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    lines.extend("| " + " | ".join(row) + " |" for row in rows)
+    return lines
+
+
+def _grouped(title: str, label: str, messages: Sequence[Message], key: Callable[[Message], str]) -> List[str]:
+    groups: Dict[str, List[float]] = defaultdict(_bucket)
+    calls: Dict[str, int] = defaultdict(int)
+    for message in messages:
+        name = key(message)
+        _add(groups[name], message.usage)
+        calls[name] += 1
+    ordered = sorted(groups.items(), key=lambda kv: (-sum(kv[1]), kv[0]))
+    return _table(
+        title,
+        [label, "messages", *USAGE_HEADERS, "total"],
+        [[name, _number(calls[name]), *map(_number, values), _number(sum(values))] for name, values in ordered],
+    )
+
+
+def _day(timestamp: Optional[float]) -> str:
+    if timestamp is None:
+        return "none"
+    return dt.datetime.fromtimestamp(timestamp, dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
+
+def _window_sections(scan: Scan, since: float, until: float) -> List[str]:
+    window = [m for m in scan.messages.values() if since <= m.timestamp <= until]
+    total, per_line = _bucket(), _bucket()
+    for message in window:
+        _add(total, message.usage)
+    for stamp, usage in scan.line_usage:
+        if since <= stamp <= until:
+            _add(per_line, usage)
+    lines = [
+        "# Token report (this host's transcripts)",
+        "",
+        f"Window: {_day(since)} to {_day(until)}, by message timestamp. Files read: {scan.files}; "
+        f"unreadable lines: {scan.bad_lines}; oldest transcript timestamp: {_day(scan.oldest)}.",
+        f"Messages (one per message id): {_number(len(window))}. "
+        + "; ".join(f"{h}: {_number(v)}" for h, v in zip(USAGE_HEADERS, total)) + ".",
+    ]
+    if total[0]:
+        lines.append(
+            f"Counted once per transcript line instead, cache read would be {_number(per_line[0])} "
+            f"({per_line[0] / total[0]:.2f}x) and all four fields {_number(sum(per_line))} "
+            f"({sum(per_line) / sum(total):.2f}x)."
+        )
+    lines += _grouped("Per seat", "seat", window, lambda m: scan.seat(m.turn))
+    lines += _grouped("Seat kind", "kind", window, lambda m: seat_kind(scan.seat(m.turn)))
+    lines += _grouped("Main session or subagent", "where", window,
+                      lambda m: "subagent" if m.turn.is_sub else "main")
+    lines += _grouped("Per trigger", "trigger", window, lambda m: m.turn.trigger)
+    lines += ["", "A peer message that arrives inside a running turn does not change that turn's trigger."]
+    lines += _grouped("Per stage (heuristic)", "stage", window, lambda m: m.turn.stage)
+    lines += [
+        "",
+        "Stage is a heuristic: relay first, else the turn's last tool call that signals a stage; an `S9` or "
+        "`S10` mention counts only in a turn with no such call, and is labelled `(mention only)`.",
+    ]
+
+    kinds: Dict[Tuple[str, str, str], List[float]] = defaultdict(_bucket)
+    turns: Dict[Tuple[str, str, str], Set[int]] = defaultdict(set)
+    for message in window:
+        kind = (scan.seat(message.turn), message.turn.trigger, message.turn.stage)
+        _add(kinds[kind], message.usage)
+        turns[kind].add(id(message.turn))
+    top = sorted(kinds.items(), key=lambda kv: (-sum(kv[1]), kv[0]))[:10]
+    lines += _table(
+        "Top 10 turn kinds",
+        ["seat", "trigger", "stage", "turns", "total tokens"],
+        [[*kind, _number(len(turns[kind])), _number(sum(values))] for kind, values in top],
+    )
+    return lines
+
+
+@dataclass
+class Attribution:
+    """Tokens per PR over every message read, with what was left over."""
+
+    totals: Dict[int, List[float]] = field(default_factory=lambda: defaultdict(_bucket))
+    relay: Dict[int, float] = field(default_factory=lambda: defaultdict(float))
+    seats: Dict[int, Dict[str, float]] = field(default_factory=lambda: defaultdict(lambda: defaultdict(float)))
+    everything: float = 0.0
+    attributed: float = 0.0
+
+
+def attribute(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float]) -> Attribution:
+    """Splits each message's tokens over the PRs it counts for.
+
+    PR totals take every message up to the window's end; `everything` and `attributed` take the window
+    only, so the unattributed share is not inflated by history belonging to PRs that are not listed.
+    """
+    since, until = window
+    by_branch: Dict[str, List[PullRequest]] = defaultdict(list)
+    for pr in prs:
+        if pr.branch and pr.branch not in MAIN_BRANCHES:
+            by_branch[pr.branch].append(pr)
+    result = Attribution()
+    for message in scan.messages.values():
+        if message.timestamp > until:
+            continue
+        tokens = sum(message.usage)
+        shares = pr_shares(message, by_branch)
+        for number, share in shares.items():
+            _add(result.totals[number], message.usage, share)
+            result.seats[number][scan.seat(message.turn)] += tokens * share
+            if message.turn.is_relay:
+                result.relay[number] += tokens * share
+        if message.timestamp >= since:
+            result.everything += tokens
+            result.attributed += tokens if shares else 0
+    return result
+
+
+def _pr_sections(scan: Scan, prs: Sequence[PullRequest], window: Tuple[float, float]) -> List[str]:
+    until = window[1]
+    found = attribute(scan, prs, window)
+    totals, relay, seats = found.totals, found.relay, found.seats
+    everything, attributed = found.everything, found.attributed
+    ordered = sorted(prs, key=lambda pr: pr.number)
+    rows: List[List[str]] = []
+    measured: List[Tuple[float, int, float, float]] = []
+    for pr in ordered:
+        total = sum(totals[pr.number])
+        ratio = total / pr.lines if pr.lines else 0.0
+        relay_share = relay[pr.number] / total if total else 0.0
+        if total and pr.lines:
+            measured.append((total, pr.lines, ratio, relay_share))
+        partial = scan.oldest is None or (pr.created is not None and pr.created < scan.oldest)
+        notes = ", ".join(
+            note for note, on in (("partial", partial), ("ticket list capped", pr.files_capped)) if on
+        )
+        rows.append([
+            f"#{pr.number}", *map(_number, totals[pr.number]), _number(total), _number(pr.lines),
+            _number(ratio), f"{relay_share:.0%}", notes,
+        ])
+    lines = [
+        "",
+        f"PR rows count every message attributed to the PR in any transcript present up to {_day(until)}. "
+        "They are not a subset of the window total. `partial`: the PR was opened before the oldest "
+        "transcript timestamp.",
+    ]
+    lines += _table(
+        "Per merged PR (heuristic)",
+        ["PR", *USAGE_HEADERS, "total", "lines", "tokens per line", "relay share", "notes"],
+        rows,
+    )
+    lines += ["", "Lines are GitHub's additions plus deletions, monitoring shard rows included."]
+    if measured:
+        total_median, lines_median, ratio_median, relay_median = (
+            statistics.median(column) for column in zip(*measured)
+        )
+        lines.append(
+            f"Medians over {len(measured)} PRs with tokens: total {_number(total_median)}, lines "
+            f"{_number(lines_median)}, tokens per line {_number(ratio_median)}, relay share {relay_median:.0%}."
+        )
+    if everything:
+        lines.append(f"Attributed to no listed PR: {(everything - attributed) / everything:.0%} of the window's tokens.")
+    lines += _table(
+        "Tokens by seat, per PR",
+        ["PR", "seats"],
+        [[
+            f"#{pr.number}",
+            "; ".join(f"{s} {_number(v)}" for s, v in sorted(seats[pr.number].items(), key=lambda kv: (-kv[1], kv[0]))),
+        ] for pr in ordered],
+    )
+    return lines
+
+
+def render(scan: Scan, prs: Optional[Sequence[PullRequest]], window: Tuple[float, float],
+           pr_problem: str = "", notes: Sequence[str] = ()) -> str:
+    """The whole report as markdown."""
+    since, until = window
+    if not scan.messages:
+        return "Token report unavailable: no transcript messages found on this machine."
+    lines = _window_sections(scan, since, until)
+    if notes:
+        lines += ["", *notes]
+    if prs is None:
+        lines += ["", "## Per merged PR", "", f"Unavailable: {pr_problem}."]
+    else:
+        lines += _pr_sections(scan, prs, window)
+    return "\n".join(lines)
+
+
+def _load_rows(pr_data: Optional[str]) -> Tuple[Optional[List[Dict[str, Any]]], str]:
+    if not pr_data:
+        return fetch_pull_requests()
+    try:
+        return json.loads(Path(pr_data).read_text(encoding="utf-8")), ""
+    except (OSError, ValueError) as error:
+        return None, f"--pr-data not readable ({type(error).__name__})"
+
+
+def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
+            window: Tuple[float, float]) -> Tuple[List[PullRequest], List[str]]:
+    """The PRs to list, and what the reader should know about the list."""
+    since, until = window
+    listed = pull_requests_from_json(rows)
+    notes: List[str] = []
+    if len(rows) >= PR_LIMIT and not args.pr_data:
+        oldest_listed = min((pr.merged for pr in listed), default=None)
+        notes.append(f"The PR list hit its limit of {PR_LIMIT}; PRs merged before {_day(oldest_listed)} may be missing.")
+    if args.prs:
+        selected = [pr for pr in listed if pr.number in set(args.prs)]
+        missing = sorted(set(args.prs) - {pr.number for pr in selected})
+        if missing:
+            notes.append("Not found among merged PRs: " + ", ".join(f"#{n}" for n in missing) + ".")
+    else:
+        selected = [pr for pr in listed if since <= pr.merged <= until]
+    if not args.pr_data:
+        numbers = {pr.number for pr in selected}
+        failed = add_files(rows, numbers)
+        selected = [pr for pr in pull_requests_from_json(rows) if pr.number in numbers]
+        if failed:
+            notes.append("Files not read, so no ticket ids, for: " + ", ".join(f"#{n}" for n in failed) + ".")
+    return selected, notes
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """Command line entry."""
+    parser = argparse.ArgumentParser(description="Tokens per seat, stage, trigger and merged PR. Read-only.")
+    parser.add_argument("--days", type=float, default=7.0, help="Window for totals and for which PRs are listed.")
+    parser.add_argument("--until", default=None, help="ISO time the window ends at. Default: now.")
+    parser.add_argument("--prs", type=int, nargs="+", default=None, help="List these merged PRs instead.")
+    parser.add_argument("--root", default=None, help="Override the transcript root.")
+    parser.add_argument("--pr-data", default=None, help="JSON file in `gh pr list --json` form, instead of gh.")
+    args = parser.parse_args(argv)
+
+    until = dt.datetime.now(dt.timezone.utc).timestamp()
+    if args.until is not None:
+        parsed = parse_time(args.until)
+        if parsed is None:
+            parser.error("--until is not an ISO time")
+        until = parsed
+    since = until - args.days * 86400
+    root = Path(args.root) if args.root else DEFAULT_TRANSCRIPT_ROOT
+
+    rows, problem = _load_rows(args.pr_data)
+    selected: Optional[List[PullRequest]] = None
+    notes: List[str] = []
+    if rows is not None:
+        selected, notes = _select(rows, args, (since, until))
+
+    scan = scan_transcripts(root, Matcher(selected or []), until)
+    print(render(scan, selected, (since, until), problem, notes))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
