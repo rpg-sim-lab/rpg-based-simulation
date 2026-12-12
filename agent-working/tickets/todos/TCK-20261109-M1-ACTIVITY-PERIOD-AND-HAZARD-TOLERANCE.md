@@ -36,6 +36,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 ## Scope
 1. Declare the activity period per kind and the hazard tolerance per body in content.
 2. Wire their readers.
+3. **Shape of the activity period (owner, 2026-12-12, #1093 7651559173):** day and night are a factor on scores. The kinds' active periods (SURV-08, Q5(a), 2026-11-17) become per-kind numbers in data, read by one shared formula that replaces the flat +30 night sleep bias (src/ai/goals/scorers.py). No day/night branch and no branch per kind or period in decision logic. rpg-designer shapes the formula so that the cognition milestone's scored proposals can reuse it (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
 - Rule work before code (§12.3, "How the path runs"): the catalog text and kernel spec come first. Owner-level choices go to the owner as questions with options and a recommendation when the milestone starts. The forward design's proposed recommendations are not rulings.
 - Measured as its own step, once at fold against its parent (decision 76), on the cumulative watch that restarts at v1.1, with the §12.5 per-step stop rules. Those rules and the watch are not trimmed without an owner ruling (#715 6731822583). The measurement tier is stated at dispatch under the standing depth rule (#715 6731764470). It is never below the floor (#715 6731822583): the paired default tier plus every world where an affected known entry lives. A hash-equal check alone proves only an observability change. Decision 76 (§12.3) sets a behaviour step at 3 worlds x 5 seeds x 5000 ticks per arm, and going below it needs an owner ruling.
 
@@ -43,12 +44,13 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 - §12.4 (packs, herds, territory), milestones 2 and 3, and any rule work not listed in §12.3 (owner ruling only).
 
 ## Acceptance Criteria
-- Both are declared in content and read by decisions, with no name branch.
+- Both are declared in content and read by decisions, with no name branch and no day/night branch: changing a kind's period is a data change only.
 - A test pins one kind active by night and one by day.
 - Tests for the new behaviour, plus the parity ledger and Bible updates in the same change.
 
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
+- TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (reuses the formula)
 
 ## Related Docs
 - docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (the kernel spec + this item's own-job counts; owner answers Q1-Q10, #715 6937049127)

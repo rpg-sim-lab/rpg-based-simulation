@@ -38,6 +38,7 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 - Danger competes with eating instead of vetoing it.
 - Safeguards: a switching margin or minimum commitment against flip-flopping; physical limits stay hard rules.
 - It builds on the reflex inventory (#1096).
+- **Day and night are a factor on scores** (owner, 2026-12-12, #1093 7651559173): one shared formula with per-kind numbers in data. No "if day / else night" logic and no per-species condition in decisions.
 - During M1, no new reflex conditions are added unless something is seriously broken. The starving-body eating fix (7651230714) still ships; this design replaces its condition.
 
 ## Scope
@@ -66,6 +67,9 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 - The wounded starving worker is a kernel scene and a test (found 2026-12-12; frontier_living_world seed 42, hp 2, hunger 100, food in its pack, an idle hostile 12 tiles away in view). It eats because eating outscores an idle danger, not because of a starving-line condition. With the hostile acting on it, the outcome follows from the scores and the trace shows both proposals. Source: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.
 - The same scene with a body whose profile makes `safety_pressure` high (above 0.75; catalog spawns, risen, newborns) also ends in the meal. The M1 fix does not cover it: `safety_retreat_warranted` (src/engine/tactical.py) runs before the eat steps and still reads every present-threat term (found by reading, 2026-12-12 review of ebe778f96; not run).
 - A starving day-active body in the dark that knows no food sleeps, then searches at dawn: a goal with no step it can take never beats one that has a step. On #1107's runs such bodies slept 0 to 9 ticks and stood awake; likely cause (inferred by rpg-designer, not traced): hunger with no open step keeps its raw utility and no target. The design also covers planning ahead of dusk (the dark hours count in the hunger pull, as walking time does now). The night sight rule gets no hunger exception (owner, 2026-12-12, #1093 7651419538).
+- Two night cases the factor design settles; neither was approved as a condition of its own (#1093 7651559173):
+  - A body at hunger 95+ at night that can sense some of its food places but not all. Today one class it cannot sense closes the whole search, so only small_plant_eater gets the night search (worked out by hand from the sense data, not run).
+  - A body that knows a settlement, or its home, and looks for food in the dark. Today the darkness check in `_search_step` blocks the walk to a known place as well as the search.
 - A scene with two near-equal urgencies does not flip-flop: the action changes only past the switching margin.
 - The hunger and starvation guard rows (11-19 rule) and the B7 measures are reported against the A2 baseline.
 
