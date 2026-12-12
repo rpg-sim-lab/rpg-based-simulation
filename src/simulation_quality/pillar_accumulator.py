@@ -51,7 +51,7 @@ class PillarAccumulator:
             self.last_event_tick = max(self.last_event_tick, record.tick)
             delta = record.delta
             if self._weights is not None:
-                delta = self._weights.capped(self.pillar_id.value, record.tags[0] if record.tags else None, delta)
+                delta = self._weights.capped(self.pillar_id.value, record.tags, delta)
             self.raw_score += delta
             self.positive_score += max(delta, 0.0)
             self.event_count += 1

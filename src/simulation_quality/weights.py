@@ -3,7 +3,7 @@ import logging
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Optional, Sequence, Union
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -183,11 +183,11 @@ class ScoringWeights(BaseModel):
             logger.warning("SimQ pillar %s: rows added since its reference volume take it past %sx; that change needs its own re-anchor", pillar, VOLUME_LIMIT)
         return instance
 
-    def capped(self, pillar_id: str, rule: Optional[str], delta: float) -> float:
-        """``delta`` bounded to the cap of the row ``(pillar_id, rule)``: the violation cap for a violation row, else the event cap."""
+    def capped(self, pillar_id: str, rules: Sequence[str], delta: float) -> float:
+        """``delta`` bounded to the cap of the event that fired ``rules`` in ``pillar_id``: the violation cap if any of them is a violation row, else the event cap."""
         if self.caps is None:
             return delta
-        limit = self.caps.violation if (pillar_id, rule) in self._violation_rows else self.caps.event
+        limit = self.caps.violation if any((pillar_id, rule) in self._violation_rows for rule in rules) else self.caps.event
         return max(-limit, min(limit, delta))
 
     def _reference_and_current_volume(self, pillar_id: str) -> Optional[tuple[float, float]]:
@@ -196,9 +196,9 @@ class ScoringWeights(BaseModel):
         if entry is None or entry.reference_volume is None:
             return None
         added = sum(
-            (row.rate or 0.0) / 100.0 * self.capped(pillar_id, row.rule, row.weight)
+            (row.rate or 0.0) / 100.0 * self.capped(pillar_id, (row.rule,), row.weight)
             for row in self.rows
-            if row.pillar == pillar_id and not row.baseline and row.weight > 0
+            if row.pillar == pillar_id and not row.baseline and not row.unread and row.weight > 0
         )
         return entry.reference_volume, entry.reference_volume + added
 
@@ -302,8 +302,8 @@ def _with_category_weight(row: dict[str, Any], categories: Mapping[str, float]) 
         raise ValueError(f"{where}: needs a weight or a category")
     else:
         filled = {**row, "weight": categories[category]}
-    if categories and float(filled["weight"]) > 0 and not filled.get("baseline") and filled.get("rate") is None:
-        raise ValueError(f"{where}: a positive row added to the file needs 'rate' (expected firings per 100 ticks)")
+    if categories and float(filled["weight"]) > 0 and not filled.get("baseline") and not float(filled.get("rate") or 0.0) > 0:
+        raise ValueError(f"{where}: a positive row added to the file needs 'rate' above 0 (expected firings per 100 ticks)")
     return filled
 
 

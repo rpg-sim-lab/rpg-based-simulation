@@ -1,5 +1,6 @@
 # SimQ event weights: ONE ROW PER (pillar, rule). TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, step 1.
-# Step 1 is grade-neutral: every weight is today's number verbatim (tests/simulation_quality/test_event_weight_rows.py pins the 150 rows to the legacy numbers).
+# Step 1 is grade-neutral: every weight is today's number verbatim (tests/simulation_quality/test_event_weight_rows.py pins the kept legacy rows to the legacy numbers).
+# 140 rows: the 150 legacy rows less 15 no scorer read, plus 5 SURVIVAL rows.
 # events: the event types whose handling reads this rule (empty: a gate or state rule that fires from scorer state, not from one event type).
 # The old per-section history comments are kept as comments above each pillar.
 # A row's number is its own `weight`, else its category's. No existing number changed when the categories came in.
@@ -53,7 +54,7 @@ rows:
   - {pillar: COMBAT, rule: early_extinction, category: fault, events: [entity_killed], baseline: true}
   # No producer for attrition_threshold_crossed (read 2026-12-12; the event shaper calls it dead code): the two rows below cannot fire. Kept as fault guards.
   - {pillar: COMBAT, rule: attrition_spiral, weight: -20.0, events: [attrition_threshold_crossed], baseline: true}
-  - {pillar: COMBAT, rule: extinction_degenerate, weight: -50.0, events: [attrition_threshold_crossed], baseline: true}
+  - {pillar: COMBAT, rule: extinction_degenerate, category: violation, weight: -50.0, events: [attrition_threshold_crossed], baseline: true}
   - {pillar: COMBAT, rule: combat_dormant, category: dormancy, events: [], baseline: true}
   - {pillar: COMBAT, rule: combat_hard_law, category: violation, events: [combat_hard_law_violation], baseline: true}
   # ---- FACTION ----
@@ -100,9 +101,11 @@ rows:
   # proportionally, not just milestones. Negative/dormancy weights below are untouched.
   - {pillar: PROGRESSION, rule: xp_active, weight: 5.0, events: [xp_granted], baseline: true}
   - {pillar: PROGRESSION, rule: level_milestone, category: landmark, events: [level_up], baseline: true}
+  # Cannot fire (read 2026-12-12): entity_evolved needs EntityUpdate.kind_set, which nothing writes. Above the cap: a producer would score it 40.
   - {pillar: PROGRESSION, rule: species_evolution, weight: 50.0, events: [entity_evolved], baseline: true}
   - {pillar: PROGRESSION, rule: skill_growth, weight: 25.0, events: [skill_unlocked], baseline: true}
   - {pillar: PROGRESSION, rule: genetic_determinism_active, category: significant, events: [trait_expressed], baseline: true}
+  # Cannot fire (read 2026-12-12): pillar_trait_unlocked needs breakthroughs_add, which nothing fills. Above the cap: a producer would score it 40.
   - {pillar: PROGRESSION, rule: pillar_trait_milestone, weight: 75.0, events: [pillar_trait_unlocked], baseline: true}
   - {pillar: PROGRESSION, rule: soft_skill_evolution, category: milestone, events: [progression_conversion_applied], baseline: true}
   - {pillar: PROGRESSION, rule: survival_experience, weight: 15.0, events: [near_death_survival], baseline: true}
@@ -200,7 +203,7 @@ rows:
   - {pillar: NARRATIVE, rule: hero_death_unrecorded, weight: -1.0, events: [hero_death_unrecorded], baseline: true}
 
   # ---- SURVIVAL ----
-  # Category-valued numbers (routine 1, minor_fault -2, fault -8); the weights ticket's step 2 turns them into categories. Not tuned.
+  # hunger_weakened and hunger_starving take the minor_fault category (-2); meal_taken, stuck_starving and need_death keep their own numbers. Not tuned.
   - {pillar: SURVIVAL, rule: meal_taken, weight: 1.0, events: [meal_eaten], baseline: true}
   - {pillar: SURVIVAL, rule: hunger_weakened, category: minor_fault, events: [hunger_weakened_entered], baseline: true}
   - {pillar: SURVIVAL, rule: hunger_starving, category: minor_fault, events: [hunger_starving_entered], baseline: true}

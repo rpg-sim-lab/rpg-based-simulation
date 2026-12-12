@@ -125,7 +125,7 @@ Grades are assigned per pillar using the **normalized score** computed as:
 ```
 floor_tick       = max(1, current_tick // 4)
 effective_denom  = max(floor_tick, last_event_tick)  # if any events fired
-normalized_score = raw_score / effective_denom
+normalized_score = (positive_score * V0 / V + negative_score) / effective_denom   # V = V0 until a row is added (contract §7.2.1)
 ```
 
 This formula (introduced TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY) prevents tick-dilution artifacts:
@@ -368,7 +368,6 @@ COMBAT:
   attrition_spiral: -20.0
   extinction_degenerate: -50.0
   combat_dormant: -15.0
-  combat_unresolved: -8.0
   combat_hard_law: -30.0
 ```
 
