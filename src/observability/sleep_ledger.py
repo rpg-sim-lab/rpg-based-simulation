@@ -1,0 +1,182 @@
+"""Sleep, collapse, lodging and rest refusals of one run: typed events per transition and per-kind counts read from the state.
+
+TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING, slice 1. Read-only: nothing here reaches the state. The counts are taken from the state, not from the events, so an
+observability mode that sheds INFO events cannot lose them; the closing tally is a WARNING event, which no mode samples.
+
+- asleep is ``sleep_debt.is_asleep`` (a sleep, a rest in place or a rest at a bed), reported by action and place;
+- ``ended_by``, first match: died, hit (the typed hit record on the tick just resolved; a hit does not wake a sleeper before the day/night change, so it reads 0 until
+  then), rested (debt below the wake line), hunger (hunger pressing, the one thing that wakes a sleeper today), other;
+- a death while asleep is a body that died and was asleep on the prior tick;
+- the main sleep of a body's day is its longest sleep that started that day;
+- a rest refusal is counted from the typed ``NO_BED_FREE`` on the body's update. A claim refused at settlement (the bed went to another claimant the same tick) carries no
+  typed reason, so it is not counted.
+"""
+from __future__ import annotations
+
+import time
+from typing import Any, Dict, List, Optional, Tuple
+
+from src.ai.goals.kind_group import kind_group
+from src.core.calendar import TICKS_PER_DAY
+from src.core.enums import ReasonCode
+from src.core.state import AuthoritativeState
+from src.engine.need_pull import hunger_is_pressing
+from src.engine.sleep_debt import COLLAPSE_FLAG, is_asleep, is_rested_enough
+from src.observability.events import SimulationEvent
+
+SLEEP_TALLY_EVENT = "sleep_ledger_tally"
+_SOURCE = "sleep_ledger"
+_HOURS = 24
+
+
+def _collapsed(entity: Any) -> bool:
+    return bool(is_asleep(entity) and entity.task.payload.get(COLLAPSE_FLAG))
+
+
+def _place(entity: Any) -> str:
+    return "bed" if entity.navigation.lodged_in is not None else "ground"
+
+
+class SleepLedger:
+    """Per-run counters; every key is ``group|...`` with the group from ``kind_group``."""
+
+    _live: bool = False
+    _last_tick: Optional[int] = None
+    _open: Dict[int, Tuple[int, int, str]] = {}  # entity id -> (start tick, start world time, group) of the sleep it is in (bounded: one per sleeping body)
+    _main: Dict[Tuple[int, int], Tuple[int, int, str]] = {}  # (entity id, day) -> (ticks, start world time, group) of the longest sleep that started that day
+    _sleep_ticks: Dict[str, int] = {}  # group|action|place
+    _counts: Dict[str, int] = {}  # measure|group or measure|group|detail
+
+    @classmethod
+    def reset_run_state(cls) -> None:
+        """Forget every body and counter at run start (and in test teardown)."""
+        cls._live = False
+        cls._last_tick = None
+        cls._open = {}
+        cls._main = {}
+        cls._sleep_ticks = {}
+        cls._counts = {}
+
+    @classmethod
+    def configure(cls, live: bool) -> None:
+        """Whether the profile has an observability budget at all (False: the ledger stays silent)."""
+        cls._live = live
+
+    @classmethod
+    def observe(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[SimulationEvent]:
+        """Count one tick and return its transition events."""
+        if not cls._live:
+            return []
+        cls._last_tick = current.tick
+        updates = getattr(update, "entity_updates", None) or {}
+        events: List[SimulationEvent] = []
+        for eid, entity in current.entities.items():
+            before = prior.entities.get(eid)
+            if before is None or not before.combat.alive:
+                continue
+            events.extend(cls._body(eid, entity, updates.get(eid), prior, current))
+        return events
+
+    @classmethod
+    def _body(cls, eid: int, entity: Any, upd: Any, prior: AuthoritativeState, current: AuthoritativeState) -> List[SimulationEvent]:
+        before = prior.entities[eid]
+        group = kind_group(entity)
+        events: List[SimulationEvent] = []
+        alive = entity.combat.alive
+        was, now = is_asleep(before), alive and is_asleep(entity)
+        nav = getattr(upd, "navigation", None)
+        if nav is not None and nav.failure_reason == ReasonCode.NO_BED_FREE.value:
+            cls._bump(f"rest_refused|{group}|{ReasonCode.NO_BED_FREE.value}")
+            events.append(cls._event("rest_refused", current.tick, eid, {"reason": ReasonCode.NO_BED_FREE.value}))
+        events.extend(cls._lodging(eid, group, before, entity, current))
+        if not alive:
+            cls._bump(f"deaths|{group}")
+            if was:
+                cls._bump(f"deaths_asleep|{group}")
+        if now:
+            action = str(entity.task.payload.get("action"))
+            key = f"{group}|{action}|{_place(entity)}"
+            cls._sleep_ticks[key] = cls._sleep_ticks.get(key, 0) + 1
+        if now and not was:
+            cls._open[eid] = (current.tick, current.world_time, group)
+            events.append(cls._event("sleep_started", current.tick, eid, {"action": entity.task.payload.get("action"), "place": _place(entity), "debt": entity.biological.sleep_debt}))
+        if now and _collapsed(entity) and not _collapsed(before):
+            cls._bump(f"collapses|{group}")
+            events.append(cls._event("body_collapsed", current.tick, eid, {"debt": entity.biological.sleep_debt}))
+        if was and not now:
+            events.append(cls._ended(eid, group, entity, prior, current))
+        return events
+
+    @classmethod
+    def _ended(cls, eid: int, group: str, entity: Any, prior: AuthoritativeState, current: AuthoritativeState) -> SimulationEvent:
+        if not entity.combat.alive:
+            ended_by = "died"
+        elif entity.combat.last_hit_tick == prior.tick:
+            ended_by = "hit"
+        elif is_rested_enough(entity.biological.sleep_debt):
+            ended_by = "rested"
+        elif hunger_is_pressing(entity.biological.hunger):
+            ended_by = "hunger"
+        else:
+            ended_by = "other"
+        cls._bump(f"wakes|{group}|{ended_by}")
+        start = cls._open.pop(eid, None)
+        ticks = current.tick - start[0] if start is not None else 0
+        if start is not None:
+            cls._keep_longest(eid, group, ticks, start[1])
+        return cls._event("sleep_ended", current.tick, eid, {"debt": entity.biological.sleep_debt, "ticks": ticks, "ended_by": ended_by})
+
+    @classmethod
+    def _keep_longest(cls, eid: int, group: str, ticks: int, start_time: int) -> None:
+        key = (eid, start_time // TICKS_PER_DAY)
+        if key not in cls._main or ticks > cls._main[key][0]:
+            cls._main[key] = (ticks, start_time, group)
+
+    @classmethod
+    def _lodging(cls, eid: int, group: str, before: Any, entity: Any, current: AuthoritativeState) -> List[SimulationEvent]:
+        was, now = before.navigation.lodged_in, entity.navigation.lodged_in
+        if was == now:
+            return []
+        name, building_id = ("lodged", now) if now is not None else ("left_lodging", was)
+        building = current.buildings.get(building_id)
+        cls._bump(f"{name}|{group}")
+        payload = {"building_id": building_id, "building_kind": getattr(building, "kind", None)}
+        if name == "lodged":  # two literal calls: the emitted-event scan reads the names
+            return [cls._event("lodged", current.tick, eid, payload)]
+        return [cls._event("left_lodging", current.tick, eid, payload)]
+
+    @classmethod
+    def _bump(cls, key: str) -> None:
+        cls._counts[key] = cls._counts.get(key, 0) + 1
+
+    @classmethod
+    def closing_event(cls, event_counts: Dict[str, int]) -> Optional[SimulationEvent]:
+        """The tally, for a run in which the ledger observed a tick."""
+        return cls.tally_event() if cls._last_tick is not None else None
+
+    @classmethod
+    def tally_event(cls) -> SimulationEvent:
+        """Every counter with sorted keys, so two runs of one seed write the same bytes. A sleep still open at the end counts toward its day's longest."""
+        main = dict(cls._main)
+        for eid, (start_tick, start_time, group) in cls._open.items():
+            key = (eid, start_time // TICKS_PER_DAY)
+            ticks = (cls._last_tick or start_tick) - start_tick
+            if key not in main or ticks > main[key][0]:
+                main[key] = (ticks, start_time, group)
+        longest: Dict[str, int] = {}
+        hours: Dict[str, int] = {}
+        for ticks, start_time, group in main.values():
+            longest[group] = max(longest.get(group, 0), ticks)
+            key = f"{group}|{(start_time % TICKS_PER_DAY) * _HOURS // TICKS_PER_DAY}"
+            hours[key] = hours.get(key, 0) + 1
+        payload: Dict[str, Any] = {
+            "sleep_ticks": dict(sorted(cls._sleep_ticks.items())), "counts": dict(sorted(cls._counts.items())),
+            "longest_sleep_per_body_day": dict(sorted(longest.items())), "main_sleep_start_hour": dict(sorted(hours.items())),
+        }
+        return SimulationEvent(event_type=SLEEP_TALLY_EVENT, event_category="lifecycle", tick=cls._last_tick or 0, entity_id=None, severity="WARNING",
+                               source_system=_SOURCE, message="", payload=payload, timestamp=time.time())
+
+    @staticmethod
+    def _event(event_type: str, tick: int, entity_id: int, payload: Dict[str, Any]) -> SimulationEvent:
+        return SimulationEvent(event_type=event_type, event_category="lifecycle", tick=tick, entity_id=entity_id, severity="INFO",
+                               source_system=_SOURCE, message="", payload=payload, timestamp=time.time())

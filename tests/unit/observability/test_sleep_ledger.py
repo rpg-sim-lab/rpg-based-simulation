@@ -1,0 +1,135 @@
+"""The sleep ledger reads sleep, collapse, lodging and rest refusals from the state and never writes it (TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING, slice 1).
+
+Sleeps are driven through the real apply path; the wake lines are the engine's own table, never retyped here.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+from types import SimpleNamespace
+
+import pytest
+
+import src.core.registries  # noqa: F401
+from src.ai.goals.kind_group import kind_group
+from src.core.builder import V2EntityBuilder
+from src.core.calendar import TICKS_PER_DAY
+from src.core.enums import ReasonCode
+from src.core.state import AuthoritativeState, TaskComponent
+from src.core.updates import StateUpdate
+from src.engine.apply import ApplyPath
+from src.engine.sleep_debt import COLLAPSE_FLAG, SLEEP_DEBT
+from src.observability.sleep_ledger import SLEEP_TALLY_EVENT, SleepLedger
+
+WHO = 1
+
+
+@pytest.fixture(autouse=True)
+def _clean():
+    SleepLedger.reset_run_state()
+    SleepLedger.configure(True)
+    yield
+    SleepLedger.reset_run_state()
+
+
+def _body(debt=70.0, action=None, collapse=False, hunger=0.0, alive=True, lodged_in=None, hit_tick=None):
+    e = (V2EntityBuilder(WHO).kind("hero").location(10.0, 10.0).biological(hunger=hunger, sleep_debt=debt)
+         .combat(hp=100, max_hp=100, readiness=100.0, alive=alive).lifecycle(active=True, age_ticks=0, max_age_ticks=100_000).build())
+    if action:
+        e = replace(e, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": action, **({COLLAPSE_FLAG: True} if collapse else {})}))
+    if lodged_in is not None:
+        e = replace(e, navigation=replace(e.navigation, lodged_in=lodged_in))
+    if hit_tick is not None:
+        e = replace(e, combat=replace(e.combat, last_hit_tick=hit_tick))
+    return e
+
+
+def _state(entity, tick=10):
+    return AuthoritativeState(tick=tick, seed=1, entities={WHO: entity})
+
+
+def _step(before, after, tick=10, update=None):
+    return SleepLedger.observe(_state(before, tick), _state(after, tick + 1), update or SimpleNamespace(entity_updates={}))
+
+
+def _counts():
+    return SleepLedger.tally_event().payload["counts"]
+
+
+def _group():
+    return kind_group(_body())
+
+
+def test_a_sleep_driven_by_the_apply_path_starts_once_and_ends_rested_with_its_length():
+    state = _state(_body(debt=SLEEP_DEBT.collapse_line), tick=0)
+    asleep = _state(_body(debt=SLEEP_DEBT.collapse_line, action="SLEEP", collapse=True), tick=0)
+    started = [e.event_type for e in SleepLedger.observe(state, asleep, SimpleNamespace(entity_updates={}))]
+    assert started == ["sleep_started", "body_collapsed"]
+    state, later = asleep, []
+    while state.entities[WHO].biological.sleep_debt >= SLEEP_DEBT.wake_line:
+        cur = ApplyPath.apply_generation(state, StateUpdate())
+        later += SleepLedger.observe(state, cur, SimpleNamespace(entity_updates={}))
+        state = cur
+    awake = replace(state, tick=state.tick + 1, entities={WHO: replace(state.entities[WHO], task=TaskComponent())})
+    ended = SleepLedger.observe(state, awake, SimpleNamespace(entity_updates={}))
+    assert later == [] and [e.event_type for e in ended] == ["sleep_ended"]
+    assert ended[0].payload["ended_by"] == "rested" and ended[0].payload["ticks"] == awake.tick
+    tally = SleepLedger.tally_event().payload
+    assert tally["counts"] == {f"collapses|{_group()}": 1, f"wakes|{_group()}|rested": 1}
+    assert tally["sleep_ticks"] == {f"{_group()}|SLEEP|ground": state.tick + 1}
+    assert tally["longest_sleep_per_body_day"] == {_group(): awake.tick}
+
+
+@pytest.mark.parametrize("after, ended_by", [
+    (dict(hit_tick=10, hunger=99.0, debt=10.0), "hit"),
+    (dict(debt=10.0, hunger=99.0), "rested"),
+    (dict(debt=90.0, hunger=99.0), "hunger"),
+    (dict(debt=90.0), "other"),
+    (dict(debt=90.0, hit_tick=3), "other"),   # an older hit is not what ended it
+])
+def test_what_ended_a_sleep_is_the_first_cause_that_holds(after, ended_by):
+    _step(_body(action="SLEEP"), _body(**after), tick=10)
+    assert _counts()[f"wakes|{_group()}|{ended_by}"] == 1
+
+
+def test_a_body_that_dies_asleep_is_counted_as_a_death_while_asleep_and_an_awake_death_is_not():
+    events = _step(_body(action="REST"), _body(action="REST", alive=False))
+    assert [e.payload["ended_by"] for e in events] == ["died"]
+    assert _counts()[f"deaths_asleep|{_group()}"] == 1 and _counts()[f"deaths|{_group()}"] == 1
+    _step(_body(), _body(alive=False))
+    assert _counts()[f"deaths_asleep|{_group()}"] == 1 and _counts()[f"deaths|{_group()}"] == 2
+    _step(_body(alive=False), _body(alive=False))
+    assert _counts()[f"deaths|{_group()}"] == 2   # a corpse is not a second death
+
+
+def test_lodging_and_a_refused_rest_are_each_one_event_and_one_count():
+    events = _step(_body(), _body(action="REST", lodged_in=4))
+    assert [e.event_type for e in events] == ["lodged", "sleep_started"] and events[1].payload["place"] == "bed"
+    refusal = SimpleNamespace(entity_updates={WHO: SimpleNamespace(navigation=SimpleNamespace(failure_reason=ReasonCode.NO_BED_FREE.value))})
+    assert [e.event_type for e in _step(_body(), _body(), update=refusal)] == ["rest_refused"]
+    assert [e.event_type for e in _step(_body(lodged_in=4), _body())] == ["left_lodging"]
+    counts = _counts()
+    assert counts[f"lodged|{_group()}"] == counts[f"left_lodging|{_group()}"] == 1
+    assert counts[f"rest_refused|{_group()}|{ReasonCode.NO_BED_FREE.value}"] == 1
+
+
+def test_the_main_sleep_of_a_day_is_its_longest_and_the_tally_reports_the_hour_it_started():
+    awake, asleep = _body(debt=10.0), _body(action="SLEEP")
+    for start, end in ((100, 130), (600, 900)):
+        SleepLedger.observe(_state(awake, start - 1), _state(asleep, start), SimpleNamespace(entity_updates={}))
+        SleepLedger.observe(_state(asleep, end - 1), _state(awake, end), SimpleNamespace(entity_updates={}))
+    tally = SleepLedger.tally_event().payload
+    assert tally["longest_sleep_per_body_day"] == {_group(): 300}
+    world_time = _state(asleep, 600).world_time
+    assert tally["main_sleep_start_hour"] == {f"{_group()}|{(world_time % TICKS_PER_DAY) * 24 // TICKS_PER_DAY}": 1}
+
+
+def test_the_observer_leaves_the_state_as_it_was_and_reset_forgets_the_run():
+    before, after = _state(_body()), _state(_body(action="SLEEP"), 11)
+    kept = (before.entities[WHO], after.entities[WHO])
+    SleepLedger.observe(before, after, SimpleNamespace(entity_updates={}))
+    assert (before.entities[WHO], after.entities[WHO]) == kept
+    assert SleepLedger.closing_event({}).event_type == SLEEP_TALLY_EVENT and SleepLedger.closing_event({}).severity == "WARNING"
+    SleepLedger.reset_run_state()
+    assert SleepLedger.closing_event({}) is None
+    SleepLedger.configure(False)
+    assert SleepLedger.observe(before, after, SimpleNamespace(entity_updates={})) == []

@@ -21,8 +21,8 @@
   mutation_source: "EntityUpdate.navigation (NavigationUpdate)"
   status: partial
   evidence: "src/observability/event_extractor.py:221 (position only)"
-  event_types: ["movement"]
-  notes: "position observed via movement event. Congestion counters and region ID changes on NavigationUpdate have no corresponding event — confirmed via grep, no match beyond .navigation.position."
+  event_types: ["movement", "lodged", "left_lodging", "rest_refused"]
+  notes: "position observed via movement event. Congestion counters and region ID changes on NavigationUpdate have no corresponding event — confirmed via grep, no match beyond .navigation.position. TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING: lodged_in changes and a NO_BED_FREE rest refusal are events of the sleep ledger. A claim refused at settlement carries no typed reason and is not seen."
 
 - id: ENTITY-003
   mutation_source: "EntityUpdate.combat (CombatUpdate)"
@@ -110,10 +110,10 @@
 
 - id: ENTITY-015
   mutation_source: "EntityUpdate.task (TaskUpdate)"
-  status: silent
+  status: partial
   evidence: "grep -n \"\\.task\\.\\|work_kind\" src/observability/event_extractor.py -- 0 matches. grep -rn \"work_kind_set=\" src/ -- 24 hits, overwhelmingly src/engine/tactical.py, src/engine/executor.py, src/engine/worker_logic.py (every acting entity, nearly every tick, set to ENTITY_MOVE/ENTITY_ACT)"
-  event_types: []
-  notes: "CONFIRMED, not just plausible: investigated by TCK-20260808-ENTITY-IDENTITY-ROLE-FACTION-OBSERVABILITY-GAP and verdicted deliberately_uncovered (docs/simulation_quality/event_type_coverage.md Summary table, new category distinct from unscored_intentional). work_kind_set is per-tick action-scheduling plumbing (which verb runs next), not persistent narrative state — an event would be movement-class volume with zero narrative content. This is now a documented deliberate skip, not an unaddressed gap."
+  event_types: ["sleep_started", "sleep_ended", "body_collapsed"]
+  notes: "CONFIRMED, not just plausible: investigated by TCK-20260808-ENTITY-IDENTITY-ROLE-FACTION-OBSERVABILITY-GAP and verdicted deliberately_uncovered (docs/simulation_quality/event_type_coverage.md Summary table, new category distinct from unscored_intentional). work_kind_set is per-tick action-scheduling plumbing (which verb runs next), not persistent narrative state — an event would be movement-class volume with zero narrative content. This is now a documented deliberate skip, not an unaddressed gap. TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING: src/observability/sleep_ledger.py reads sleep and collapse from the held task (a transition event each, and per-kind counts in sleep_ledger_tally). sleep_ended.ended_by reads hit from combat.last_hit_tick; a hit does not wake a sleeper before the day/night change, so it stays 0 until then. Other task changes still have no event."
 
 - id: ENTITY-016
   mutation_source: "EntityUpdate.strategic (StrategicUpdate)"

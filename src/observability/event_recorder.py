@@ -11,6 +11,7 @@ from src.observability.event_shapers import FactionShaper, ProgressionShaper, So
 from src.observability.events import SimulationEvent
 from src.observability.death_ledger import DeathLedger
 from src.observability.run_ledger import RunLedger
+from src.observability.sleep_ledger import SleepLedger
 from src.observability.starvation_record import StarvationRecorder
 from src.observability.starvation_watch import load_watch_settings, set_current_watch
 from src.config.optimization_profiles import SubsystemBudget, SubsystemPressureReport, DEFAULT_OBSERVABILITY_BUDGET
@@ -401,7 +402,7 @@ class EventRecorder:
             self._file_handle = None
 
 
-EventRecorder.closing_event_sources.extend([StarvationRecorder.closing_event, RunLedger.closing_event, DeathLedger.closing_event])
+EventRecorder.closing_event_sources.extend([StarvationRecorder.closing_event, RunLedger.closing_event, DeathLedger.closing_event, SleepLedger.closing_event])
 
 
 def reset_run_state(strategic_cadence: int, escalated_hunger: float, cadence_gate: Callable[[int, Optional[int], int], bool], live: bool = True,
@@ -412,9 +413,11 @@ def reset_run_state(strategic_cadence: int, escalated_hunger: float, cadence_gat
     StarvationRecorder.reset_run_state()
     StarvationRecorder.configure(strategic_cadence, escalated_hunger, cadence_gate, live)
     RunLedger.reset_run_state()
+    SleepLedger.reset_run_state()
     watch = load_watch_settings()
     set_current_watch(watch)
     RunLedger.configure(live, watch)
+    SleepLedger.configure(live)
     DeathLedger.reset_run_state()
     DeathLedger.configure(starving_line, live)
     StrategyShaper.reset_run_state()
@@ -428,4 +431,5 @@ def extract_events(prior: AuthoritativeState, current: AuthoritativeState, updat
     events = EventExtractor.extract(prior, current, update, mode)
     if mode != _RunObservabilityMode.OFF:
         events = events + StarvationRecorder.observe(prior, current, update) + RunLedger.observe(prior, current, update) + DeathLedger.observe(prior, current, update)
+        events = events + SleepLedger.observe(prior, current, update)
     return events
