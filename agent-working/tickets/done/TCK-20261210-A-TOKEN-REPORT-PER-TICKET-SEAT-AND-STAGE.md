@@ -47,7 +47,7 @@ These totals are too high. The trace of that date added usage once per transcrip
 2. Per assistant message, counted once per `message.id` across all files and placed in the window by its own timestamp, it takes the token usage fields (input, output, cache-creation, cache-read), the timestamp, and the session's seat name (agentName or customTitle).
 3. Attribution:
    - **Per seat:** the session's name.
-   - **Per stage:** a heuristic, labelled as one (plan, implement, test, close, review, relay). Relay first; else the turn's tool calls decide; an S-step it names (S9, S10) counts only when the turn has no tool signal. Changed from "the ticket phase or the last S-step it names" by agent-working-planner-u24 on 2026-12-12: mentions alone put seats that run no tests in "test".
+   - **Per stage:** a heuristic, labelled as one (plan, implement, test, close, review, relay). Relay first; else the turn's tool calls decide; an S-step it names (S9, S10) counts only when the turn has no tool signal, and is labelled `(mention only)`. Changed from "the ticket phase or the last S-step it names" by agent-working-planner-u24 on 2026-12-12: mentions alone put seats that run no tests in "test".
    - **Per trigger:** user, peer_message, bg_task or system, as in the lead's trace.
    - **Per ticket and PR:** a message counts for a ticket when its turn names the ticket id, the PR number or the branch.
 4. A per-merged-PR row: tokens by seat, merged lines (additions + deletions from `gh pr view --json additions,deletions`), and tokens per merged line. Plus the share spent on relay and coordination turns, meaning turns triggered by a peer message whose reply is only a message.
@@ -125,4 +125,4 @@ The per-trigger split differs, and this is expected: the report reads the turn's
 ## Completion Summary
 The report gives tokens per seat, seat kind, trigger, stage and merged PR, with tokens per merged line and the relay share, and prints no message text. AC1, AC3 and AC4 are covered by the tests and the run above; AC2 by the table.
 
-Limits: the stage is a heuristic, and turns with no tool signal that mention S9 or S10 still move coordination tokens into `test` and `close`. A peer message that arrives inside a running turn does not change that turn's trigger. PR rows cover all transcripts present, so they are not a subset of the window total. The report reads only this host's transcripts.
+Limits: the stage is a heuristic, and a turn with no tool signal that mentions S9 or S10 is shown as `test (mention only)` or `close (mention only)`, which is not evidence of test or close work. A peer message that arrives inside a running turn does not change that turn's trigger. PR rows cover all transcripts present, so they are not a subset of the window total. The report reads only this host's transcripts.

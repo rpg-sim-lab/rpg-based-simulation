@@ -103,7 +103,7 @@ prints a route line at info level. A failure prints `Route: unknown (<reason>)` 
 `python3 tools/delivery/route_select.py [--base origin/main] [--json] [--expect R1]` (`--expect` exits 3 when the
 computed route is heavier).
 
-**Report-only.** Nothing blocks on the route, and tier still picks the pipeline. A ticket declares `## Route` and
+**Report-only.** Nothing blocks on the route, and tier still picks the pipeline; the short path below changes only the messages between seats. A ticket declares `## Route` and
 `## Estimate` (and optionally `## Escape Of`); the done checker reports a declared route lighter than the computed one
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.

@@ -31,7 +31,7 @@ One module, `tools/agent-monitoring/token_report.py`, stdlib only, read-only (wr
    src/, tools/, tests/ -> implement; pytest/ruff/mypy -> test; git commit/push, pr_render,
    record_hand_orchestrated_closure -> close; gh pr view/diff, record_review -> review; edit of a ticket,
    staging artifact or docs/plans -> plan. Only a turn with no tool signal takes its last S-step mention
-   (`S9` -> test, `S10` -> close); else unstaged. A Bash call signals only when the program runs (matched where a
+   (`S9` -> test, `S10` -> close), labelled `(mention only)`; else unstaged. A Bash call signals only when the program runs (matched where a
    command starts): `grep pytest` or `pgrep -f pytest` is not a test. Over all transcripts on 2026-12-12, 2301 of 4237 Bash calls that
    named one matched as a run.
 6. PR: (a) message `gitBranch` equals a selected PR's head branch and its time is at or before the merge;

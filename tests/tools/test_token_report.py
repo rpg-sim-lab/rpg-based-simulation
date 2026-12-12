@@ -152,16 +152,19 @@ def test_stage_reads_tools_from_every_line_and_marks_relay(root: Path) -> None:
 
 
 def test_a_tool_call_beats_an_s_step_mention(tmp_path: Path) -> None:
-    """An S9 or S10 mention sets the stage only where no tool call does."""
+    """An S9 or S10 mention sets the stage only where no tool call does, under its own label."""
     _write(tmp_path, "ddd.jsonl", [
         _user(3, "human", "run it under S9"),
         _assistant(3, "a", 1, tool=("Edit", {"file_path": "/repo/src/x.py"})),
         _user(3, "human", "the S9 approval"),
         _user(4, "human", "please do S10"),
         _assistant(4, "b", 1),
+        _user(5, "human", "the S9 approval"),
+        _assistant(5, "c", 1),
     ])
     scan = _scan(tmp_path)
-    assert {key: m.turn.stage for key, m in scan.messages.items()} == {"a": "implement", "b": "close"}
+    assert {key: m.turn.stage for key, m in scan.messages.items()} == {
+        "a": "implement", "b": "close (mention only)", "c": "test (mention only)"}
 
 
 @pytest.mark.parametrize(("command", "stage"), [

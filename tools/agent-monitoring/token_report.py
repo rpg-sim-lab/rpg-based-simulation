@@ -16,7 +16,8 @@ several lines that repeat its usage). Stage and PR attribution are heuristics:
   scheduled wake). A peer message that arrives inside a running turn does not change its trigger.
 - Stage: relay first (a peer-triggered turn whose only tools are message tools), else the turn's last
   tool call that signals a stage. Only a turn with no such call takes its last S-step mention, `S9`
-  (test) or `S10` (close): seats mention these far more often than they run them.
+  (test) or `S10` (close), labelled `(mention only)`: seats mention these far more often than they
+  run them.
 - PR: the message's git branch is a PR's head branch and it is no later than the merge; else the turn
   names the PR number, its head branch or one of its done tickets. Several PRs: tokens split evenly.
 """
@@ -125,7 +126,9 @@ class Turn:
         """Heuristic stage label."""
         if self.is_relay:
             return "relay"
-        return self.tool_stage or self.step_stage or "unstaged"
+        if self.tool_stage:
+            return self.tool_stage
+        return f"{self.step_stage} (mention only)" if self.step_stage else "unstaged"
 
 
 @dataclass
@@ -510,7 +513,7 @@ def _window_sections(scan: Scan, since: float, until: float) -> List[str]:
     lines += [
         "",
         "Stage is a heuristic: relay first, else the turn's last tool call that signals a stage; an `S9` or "
-        "`S10` mention counts only in a turn with no such call.",
+        "`S10` mention counts only in a turn with no such call, and is labelled `(mention only)`.",
     ]
 
     kinds: Dict[Tuple[str, str, str], List[float]] = defaultdict(_bucket)
