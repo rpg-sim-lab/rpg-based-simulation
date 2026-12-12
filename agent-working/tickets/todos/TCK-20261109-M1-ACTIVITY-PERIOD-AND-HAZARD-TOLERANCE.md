@@ -53,6 +53,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 ## Related Tickets
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (reuses the formula)
+- TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE (prerequisite: without it the factor hardly reaches bodies that have no payable bed)
 
 ## Related Docs
 - docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (the kernel spec + this item's own-job counts; owner answers Q1-Q10, #715 6937049127)

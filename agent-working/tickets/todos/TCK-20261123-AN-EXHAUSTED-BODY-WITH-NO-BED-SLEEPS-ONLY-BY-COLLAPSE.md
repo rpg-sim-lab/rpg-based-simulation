@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Request Summary
 Found by rpg-designer's h3 trace read (freemeal_pre/trace_h3_designer_read/READ.md, kit v7, 13844fee8 urban_political s42; executed reads):
@@ -60,12 +60,14 @@ Found by rpg-designer's h3 trace read (freemeal_pre/trace_h3_designer_read/READ.
 - src/ai/goals/ (the fatigue goal); the tactical collapse sleep; the bed admission
 
 ## Assumptions / Open Questions
-- Order: the backlog, after T1.
+- Order: before the code of TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE (rpg-planner, 2026-12-12; was: the backlog, after T1). Raised from P2 to P1 for that reason.
 
 ## Durable state, lifecycle and clocks
 To be filled at scope.
 
 ## Implementation Notes
+- 2026-12-12, cause (rpg-designer; rpg-planner read the same lines on origin/main eb424007a): `SleepScorer` (src/ai/goals/scorers.py) returns no target when no payable bed is in reach, and the goal competition (src/systems/strategic_systems/intelligence.py) skips every candidate with neither a target id nor a position. So no fatigue project is made, and `rest_in_place_update` (src/engine/tactical_rest.py) needs one. Bible 04 and SURV-06 say such a body rests where it stands, so this is a code defect. Trace at da38ebb3 (frontier_living_world s42, 2000 ticks, read by rpg-designer): a sleep goal with no target ranked first 513 times in 3175 choices, on 29 bodies, and won 0 times; all 78 sleep wins had a bed.
+- The day/night score factor (TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE) has almost no effect on bodies without a payable bed until this is fixed, so it is that ticket's prerequisite. The prediction sheet shows the factor with and without the fix.
 
 ## Test Summary
 
