@@ -61,7 +61,7 @@ def _earn_objective(state: Any, objective: Any, candidate_target_id: Any) -> boo
 def _consume_way_open(entity: EntityState, state: Any, best_candidate: Any) -> bool:
     """True when the candidate IS the direct way to meet the need, open now and ADMITTED to this subject (the one admission rule, which carries the coin trait): hunger: a candidate that
     names its target with no opening step while `work_shift.meal_in_reach` holds (the INN_MEAL way's own test, the one the arrival also reads); fatigue: a candidate that carries a target
-    (SleepScorer targets only a bed `admits_at(entity, inn, "REST", state)` delivers to this subject: a paid bed, or a free home's, as the scorer reads it)."""
+    (SleepScorer targets a bed `admits_at(entity, inn, "REST", state)` delivers to this subject, a paid bed or a free home's, or with no such bed the body's own tile, `rest_here`, divergence 2.267)."""
     if best_candidate.target_id is None:
         return False
     if str(getattr(best_candidate.kind, "value", best_candidate.kind)) == "hunger":

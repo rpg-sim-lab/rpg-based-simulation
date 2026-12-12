@@ -77,6 +77,10 @@ content schemas, src/strategy/, hazard handling
 - `test_sleep_ledger.py` rested wake debt 10 -> 4, plus a row pinning that 10 is not rested.
 - `test_starving_search.py` night search against sleep (rpg-designer accepted the new order, 2026-12-13): the wolf rows 20 (searches) and 90 (sleeps) become human 20 searches, 90 searches, 96 sleeps and wolf 97 searches, compared after the modifier chain.
 
+**Review fix, the walk-or-rest line (rpg-planner, 2026-12-13):** `tactical_rest` compared with `ESCALATION_FULL` (0.85), where sleep's escalation now starts, so a sleep that won on its escalation always lay down in the open. It now uses `sleep_numbers().pull_full`. Inputs moved in `test_rest_in_place.py`, assertions unchanged: far inn debt 75 -> 89, near inn 84 -> 97.6, the tactical pass 80 -> 90, per-kind rates 76 -> 91, never-tires 76 -> 91. Added: a tired body walks to a bed it reaches before the collapse line; a blow gets a sleeper below 98 up (real kernel).
+
+**Re-recorded fixture (rpg-planner ruling, 2026-12-13, intended change):** `event_extractor_characterization/kernel_runs.jsonl`, 125 of 400 rows, all in `lifecycle_full_coverage_world:42`. Commit c96e28e78 switches `rhythm_strength` on for twelve kinds, so at world time 52 an orc with peak hour 15 is in deepest rest: guild and region_stabilization score at 0.2 and recover (1.0) wins. Orc 29 goes 'guild' -> 'recover' at call 51; first event change at call 75.
+
 **Known limit:** a starving body in its active hours does not choose sleep, it collapses. On main it collapsed too, because the bedless sleep goal had no target (both by reading, not run).
 
 **Assertions changed (rpg-planner ruling 2026-12-13):** `test_service_admission` [ATOMIC-False] expects `rest_here` at the body's own tile, was no target; `test_project_capacity` expects a fatigue project at `rest_here`, was `town_return` (test renamed); the registry pins 414 -> 418 and 277 -> 281.

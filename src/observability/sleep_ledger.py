@@ -5,8 +5,8 @@ event does not change them. The closing tally is a WARNING event written wheneve
 still drop it, so an ABSENT tally means unknown, never "nothing happened".
 
 - asleep is the engine's ``sleep_debt.is_asleep``, read through the Kernel facade (a sleep, a rest in place or a rest at a bed), reported by action and place;
-- ``ended_by``, first match: died; hit (the PRIOR body's ``last_hit_tick`` is ``prior.tick - 1``: the day/night change wakes a body on the tick after the hit, and until it lands
-  a body hit the tick before it wakes for another reason may also read ``hit``); rested (debt below the wake line); hunger (the PRIOR body's hunger was pressing: the wake is
+- ``ended_by``, first match: died; hit (the PRIOR body's ``last_hit_tick`` is ``prior.tick - 1``: a hit that took health wakes a sleeper on the tick after it, divergence 2.267);
+  rested (debt below the wake line); hunger (the PRIOR body's hunger was pressing: the wake is
   decided on it, and the meal of the same tick takes it down); other;
 - a death while asleep is a body that died and was asleep on the prior tick;
 - the main sleep of a body's day is its longest sleep that started that day.

@@ -7,13 +7,14 @@ World Rule SURV-06: every kind with a rest need can rest in place, sleeping roug
 without a building), wherever it is not in danger; a bed (an inn or a home) only makes rest better, and rest never requires a
 building. The dispatch carries the reason `REST_IN_PLACE` so a rest in place stays distinguishable from rest at the inn. World Rule SURV-07: a pressing need is acted on
 in time. So an entity whose fatigue project would reach the inn only after its sleep debt has crossed
-`ESCALATION_FULL` of the consequence line, or whose fatigue project has no inn to walk to, rests where it stands, provided
+sleep's full line (`sleep_numbers().pull_full`, the collapse line), or whose fatigue project has no inn to walk to, rests where it stands, provided
 no present threat to it holds (`present_threat_terms`, AGENCY-07's predicate, is the "in danger" test).
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 
+from src.content.activity_settings import sleep_numbers
 from src.core.items import food_hunger_recovery
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.species import species_of
@@ -22,7 +23,7 @@ from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
-from src.engine.need_pull import ESCALATION_FULL, SLEEP_LINE, arrival_fraction
+from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
 from src.engine.sleep_debt import SLEEP_DEBT, is_rested_enough
 from src.engine.starvation import STARVING_LINE
@@ -34,8 +35,6 @@ if TYPE_CHECKING:
 
 # The buildings whose service a REST uses (`town_resolution.SERVICE_KINDS["REST"]`): a bed.
 BED_KINDS = frozenset({"inn", "home"})
-
-# A fatigue project's goal only exists above this sleep debt (SleepScorer's own early exit), and a project completes below it.
 
 
 def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[bool, Optional[Tuple[float, float]]]:
@@ -89,7 +88,7 @@ def rest_in_place_update(
         if service_tile(state, (int(px), int(py)), BED_KINDS) is not None:
             return None  # within reach of a bed: the building branch dispatches the rest
         travel = abs(px - target[0]) + abs(py - target[1])
-        if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < ESCALATION_FULL:
+        if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < sleep_numbers().pull_full:
             return None  # the bed is reachable in time: keep walking to it
     return EntityUpdate(
         entity_id=entity.id,
