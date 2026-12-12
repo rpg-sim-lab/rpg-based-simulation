@@ -106,7 +106,7 @@ def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
 
 def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
     """A carcass shows whether food shows: the kind's own declaration AND at least one FOOD item with quantity left on the body (the same ``food_class`` test ``node_sign`` and the diet readers use; a gear-only carcass
-    shows no food; the diet is still the reader's filter). It is open to any body. Whether food shows, never how much."""
+    shows no food). Which food it is is not recorded: the carcass reader checks the dead kind's meat and the subject's diet, never the items. It is open to any body. Whether food shows, never how much."""
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
     return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 and food_class(stack.item_id) is not None for stack in corpse.items))
 
@@ -628,8 +628,8 @@ def arrival_refusals(state: Any, subject: Any) -> Dict[str, Optional[int]]:
 
 
 def _same_door_inside_window(held: Optional[int], verdict: Optional[int], window: int) -> bool:
-    """True when the place already holds a refusal and the door refuses again inside ``window`` ticks of it (the held tick stays)."""
-    return verdict is not None and held is not None and verdict - held < window
+    """True when the place already holds a refusal and the door refuses again inside ``window`` ticks of it (the held tick stays). A held tick dated after the verdict is not inside the window: the fresh verdict is written."""
+    return verdict is not None and held is not None and 0 <= verdict - held < window
 
 
 def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]], settings: Optional[PerceptionSettings] = None) -> SpatialMemory:

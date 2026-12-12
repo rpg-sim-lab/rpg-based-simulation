@@ -25,7 +25,7 @@ def test_a_carcass_shows_food_only_while_an_item_with_quantity_is_left():
     assert carcass_sign(SETTINGS, _corpse(1, [ItemStack("raw_meat", 2)])).food_visible
     assert not carcass_sign(SETTINGS, _corpse(2, [])).food_visible
     assert not carcass_sign(SETTINGS, _corpse(3, [ItemStack("raw_meat", 0)])).food_visible
-    assert carcass_sign(SETTINGS, _corpse(4, [ItemStack("raw_meat", 0), ItemStack("bread", 1)])).food_visible   # any FOOD item left counts; the diet is the reader's filter
+    assert carcass_sign(SETTINGS, _corpse(4, [ItemStack("raw_meat", 0), ItemStack("bread", 1)])).food_visible   # any FOOD item left counts, whichever food it is
 
 
 def test_a_carcass_with_only_non_food_items_shows_no_food():

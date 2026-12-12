@@ -548,11 +548,23 @@ def test_a_lodged_body_on_a_hunger_project_writes_no_proximity_mark(monkeypatch)
     assert KnownPlacesPhase.apply(free, StateUpdate()).entity_updates[1].cognition_bundle_set.memory.spatial.swept_cells == {(3, 3): tick}
 
 
+def test_a_lodged_body_on_the_town_centre_writes_no_arrival_mark():
+    """Review item 3, the arrival marks: a body lodged in a town inn stands on the town centre; it arrived nowhere and sweeps nothing."""
+    body = _body((25.0, 25.0))
+    lodged = replace(body, navigation=replace(body.navigation, lodged_in=1))
+    state = _day_state([])
+    assert (float(state.town_center[0]), float(state.town_center[1])) == (25.0, 25.0)
+    assert sc.marks_for(state, lodged, lodged.cognition.memory.spatial, (), S, (), perceived_now=False) == {}
+    assert sc.marks_for(state, body, body.cognition.memory.spatial, (), S, (), perceived_now=False) != {}   # not vacuous
+
+
 def test_a_refusal_dated_in_the_future_does_not_lock_a_place():
     """Review item 5b: a refused_tick later than the state's tick (a hand-built or loaded state) kept the place locked past the window."""
     place = kp.KnownPlace("building:9", "shop", (1.0, 1.0), 1, kp.PlaceSign(open=True), refused_tick=5000)
     assert kp._open_to_try(place, 100, S) is True
     assert kp._open_to_try(replace(place, refused_tick=100), 100, S) is False   # a refusal this tick still locks
+    spatial = SpatialMemory(known_places={"building:9": place})
+    assert kp.with_refusals(spatial, {"building:9": 100}, S).known_places["building:9"].refused_tick == 100   # the door refusing NOW replaces the future date, so it locks
 
 
 def test_with_refusals_reads_the_settings_it_is_given():
