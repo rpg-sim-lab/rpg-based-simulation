@@ -30,7 +30,9 @@ class PillarAccumulator:
             weights.detection.loop_threshold if weights is not None else loop_threshold
         )
 
+        self._weights = weights
         self.raw_score: float = 0.0
+        self.positive_score: float = 0.0
         self.event_count: int = 0
         self.negative_count: int = 0
         self.worst_events: list[ScoreRecord] = []
@@ -47,7 +49,11 @@ class PillarAccumulator:
                 return False
             self._seen_event_ids.add(record.event_id)
             self.last_event_tick = max(self.last_event_tick, record.tick)
-            self.raw_score += record.delta
+            delta = record.delta
+            if self._weights is not None:
+                delta = self._weights.capped(self.pillar_id.value, record.tags[0] if record.tags else None, delta)
+            self.raw_score += delta
+            self.positive_score += max(delta, 0.0)
             self.event_count += 1
             if record.delta < 0:
                 self.negative_count += 1
@@ -76,6 +82,7 @@ class PillarAccumulator:
             return {
                 "pillar_id": self.pillar_id.value,
                 "raw_score": self.raw_score,
+                "positive_score": self.positive_score,
                 "event_count": self.event_count,
                 "negative_count": self.negative_count,
                 "last_event_tick": self.last_event_tick,

@@ -66,12 +66,22 @@ def _listened() -> dict[str, set[str]]:
     return {s.PILLAR_ID.value: set(s.EVENT_TYPES) for s in build_all_scorers(_weights())}
 
 
+# Rows no scorer read, deleted with step 4 (the legacy fixture still holds their numbers).
+DELETED_UNREAD = {
+    ("COGNITION", "subjective_divergence"), ("COMBAT", "combat_unresolved"), ("FACTION", "war_without_conflict"), ("ECONOMY", "ecology_cycling"),
+    ("ECONOMY", "ecology_broken"), ("ECONOMY", "gold_frozen"), ("ECONOMY", "monetary_paralysis"), ("ECONOMY", "ecology_cadence_broken"),
+    ("SOCIAL", "social_structure_static"), ("SOCIAL", "social_isolation"), ("WORLD", "trauma_accumulation_broken"), ("NARRATIVE", "milestone_war"),
+    ("NARRATIVE", "milestone_boss_kill"), ("NARRATIVE", "milestone_sovereignty"), ("NARRATIVE", "emergence_dormant"), ("NARRATIVE", "quest_retry_loop"),
+}
+
+
 def test_rows_hold_todays_numbers_verbatim():
     legacy = yaml.safe_load(LEGACY.read_text(encoding="utf-8"))
     rules = dict(_weights().pillar_rules)
     assert rules.pop("SURVIVAL")  # added after step 1 (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS); it has no legacy numbers
-    assert rules == legacy
-    assert sum(len(v) for v in legacy.values()) == 150
+    expected = {pillar: {rule: w for rule, w in section.items() if (pillar, rule) not in DELETED_UNREAD} for pillar, section in legacy.items()}
+    assert rules == expected
+    assert sum(len(v) for v in legacy.values()) == 150 and sum(len(v) for v in expected.values()) == 150 - len(DELETED_UNREAD)
 
 
 def test_every_row_names_a_known_pillar_and_listened_events():

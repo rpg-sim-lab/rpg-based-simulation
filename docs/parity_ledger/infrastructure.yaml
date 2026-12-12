@@ -3106,7 +3106,7 @@
     (or `self.weights["rule_key"]` from inside a `PillarScorer` subclass, which resolves
     through that scorer''s own `PILLAR_ID`-bound `PillarWeightsView`), never another
     pillar''s value for a reused rule-key name. A bare top-level `ScoringWeights["rule_key"]`
-    lookup raises `KeyError` for any of the 7 rule keys declared in more than one
+    lookup raises `KeyError` for any rule key declared in more than one
     pillar section, instead of silently returning whichever pillar happened to be
     declared later in `scoring_weights.yaml`. (TCK-20260714-SIMQ-WEIGHTS-PILLAR-COLLISION)
 
@@ -3121,7 +3121,7 @@
 
     '
   proof_type: regression
-  test_path: tests/simulation_quality/test_weights.py::test_real_config_seven_known_collisions_resolve_per_pillar
+  test_path: tests/simulation_quality/test_weights.py::test_real_config_known_collisions_resolve_per_pillar
   divergence_note: null
   support_boundary: null
 - id: INFRA-235
@@ -3320,11 +3320,11 @@
   support_boundary: null
 - id: INFRA-240
   text: "CognitionScorer covers all contract \xA75 COGNITION rules: belief_active,\
-    \ subjective_divergence, knowledge_sharpening, cognition_replan, self_model_active,\
+    \ knowledge_sharpening, cognition_replan, self_model_active,\
     \ zero_knowledge_decision, knowledge_rot, goal_lock_no_cognition, belief_system_dormant,\
     \ omniscience_collapse, acted_against_top_danger. decision_divergence_detected\
     \ is scored as the warning acted_against_top_danger, not subjective_divergence,\
-    \ which is reserved (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)."
+    \ whose unread COGNITION row was deleted (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS)."
   status: verified
   priority: P1
   legacy_evidence: null
@@ -3445,7 +3445,9 @@
   divergence_note: null
   support_boundary: null
 - id: INFRA-245
-  text: "InformationScorer covers all contract \xA75 INFORMATION & BELIEF rules: belief_active,\
+  text: "InformationScorer covers all contract \xA75 INFORMATION & BELIEF rules (subjective_divergence\
+    \ scores one body holding a vague or exhausted lead on a non-information project,\
+    \ once per episode): belief_active,\
     \ intel_quality_up/intel_complexity, knowledge_economy_active/dormant, info_has_impact,\
     \ belief_pipeline_deaf, subjective_divergence, omniscience_collapse, paid_info_memory_failure,\
     \ information_seeking_active. paid_information_transaction scored here (not in\
@@ -4671,7 +4673,7 @@
   proof_type: regression
   test_path: tests/simulation_quality/test_grade_regression.py::test_grade_anchor_file_exists_and_valid;
     tests/simulation_quality/test_grade_regression.py::test_grade_anchors_entry_count_unchanged;
-    tests/simulation_quality/test_weights.py::test_real_config_seven_known_collisions_resolve_per_pillar
+    tests/simulation_quality/test_weights.py::test_real_config_known_collisions_resolve_per_pillar
   divergence_note: null
   support_boundary: "This entry documents corpus-scan validation coverage for the\
     \ INFRA-271 fix only; it does not supersede, rewrite, or modify INFRA-271's own\
@@ -4683,7 +4685,7 @@
     \ via grep before writing). Full original test_path preserved verbatim below for\
     \ disclosure:\n\ntests/simulation_quality/test_grade_regression.py::test_grade_anchor_file_exists_and_valid;\
     \ tests/simulation_quality/test_grade_regression.py::test_grade_anchors_entry_count_unchanged;\
-    \ tests/simulation_quality/test_weights.py::test_real_config_seven_known_collisions_resolve_per_pillar;\
+    \ tests/simulation_quality/test_weights.py::test_real_config_known_collisions_resolve_per_pillar;\
     \ tests/unit/worldassembly/test_corpus_diversity.py -m slow --resource-budget\
     \ large -k \"grade_stability\" (14/14 pass, the authoritative multi-trial regression\
     \ protection for the 14 anchors closed by TCK-20260715-SIMQ-ANCHOR-LOAD-SENSITIVITY-SWEEP).\

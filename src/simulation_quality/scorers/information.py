@@ -141,7 +141,7 @@ class InformationScorer(PillarScorer):
                 )
             return _rec(
                 self.weights["subjective_divergence"],
-                "two entities diverged on route choice due to belief difference",
+                "one body holds a vague or exhausted lead while working on a project that is not about information",
                 ("subjective_divergence",),
             )
 

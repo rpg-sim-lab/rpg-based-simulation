@@ -435,7 +435,8 @@ Payload-conditional remaps (`_TRANSLATE_CONDITIONAL`):
 
 1. Find the relevant pillar scorer in `src/simulation_quality/scorers/` (e.g. `combat.py`).
 2. Add the event type to the scorer's `EVENT_TYPES` class attribute.
-3. Add the score delta to `config/simulation_quality/scoring_weights.yaml` under the pillar.
+3. Add one row to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `events`, a `category` or an own `weight`, and `rate`
+   on a positive row). See the contract §7.2 and §7.2.1 for what `rate` does and when a change needs a re-anchor.
 4. In the scorer's `score()` method, handle the new event type and return a `ScoreRecord`.
 5. If the engine emits the event under a different name, add a translation entry in
    `quality_hub.py` (`_TRANSLATE_SIMPLE` or `_TRANSLATE_CONDITIONAL`).

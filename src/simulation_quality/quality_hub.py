@@ -217,7 +217,10 @@ class QualityHub:
         with self._lock:
             tick = self._tick
         snap = self._accumulators[pillar].snapshot()
-        normalized = snap["raw_score"] / max(1, tick)
+        positive = snap["positive_score"]
+        factor = self._weights.positive_factor(pillar.value)
+        score = snap["raw_score"] if factor == 1.0 else positive * factor + (snap["raw_score"] - positive)
+        normalized = score / max(1, tick)
         return _assign_grade(normalized, self._weights.grade_thresholds)
 
     def overall_weight(self, pillar_id: str) -> float:

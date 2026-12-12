@@ -584,7 +584,6 @@ decisions — or are they behaving as effectively omniscient agents with flat di
 | Signal | Delta | Tag |
 |---|---|---|
 | Belief updated from event (entity changes known state) | +2 | `belief_active` |
-| Two entities in same region diverge on route choice due to belief difference (reserved: no COGNITION event yields it since TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK) | +5 | `subjective_divergence` |
 | Lead certainty increased from new information | +1 | `knowledge_sharpening` |
 | Strategic goal changed by re-scoring (not by external event) | +3 | `cognition_replan` |
 | Entity makes decision on zero knowledge (default fallback path fired) | −2 | `zero_knowledge_decision` |
@@ -956,13 +955,15 @@ than a belief being updated by one already in flight).
 | Entity pays for information (paid transaction) | +3 | `knowledge_economy_active` |
 | Paid information changes entity's goal within 5 ticks | +5 | `info_has_impact` |
 | Lead contradiction resolved (entity replanned from conflicting intel) | +4 | `intel_complexity` |
-| Two entities in same region diverge on route choice due to belief difference | +6 | `subjective_divergence` |
+| One body holds a vague or exhausted lead while working on a project that is not about information (counted once per episode) | +30 | `subjective_divergence` |
 | Lead certainty decayed to zero on an active lead | −2 | `knowledge_rot` |
 | Belief unchanged after information response received | −1 | `belief_pipeline_deaf` |
 | Zero paid information transactions in world with info NPCs after tick 200 | −10 | `knowledge_economy_dormant` |
 | Zero belief updates population-wide for 100 ticks | −15 | `belief_system_silent` |
 | All entities sharing identical lead certainty distributions at tick 200 | −20 | `omniscience_collapse` |
 | Entity purchases same lead tip > 3 times in 100 ticks with no certainty gain | −5 | `paid_info_memory_failure` |
+
+**Limits of `subjective_divergence`** (`decision_diverged_by_belief`): no second body, region or route is compared. An episode restarts each time a body re-enters the state, so one stale lead may count again after each project change (inferred; the event carries no lead id). On the 81 anchor runs at 55f37f799 this one event carried about 96% of INFORMATION's positive volume.
 
 **Loop signal:** `knowledge_rot` at >70% of information events in window
 → `loop_detected:knowledge_rot_loop`
@@ -1151,7 +1152,7 @@ When adding a new scorer rule or new pillar, consult this registry first:
 Pillars are data (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b):
 
 1. Add the entry to `config/simulation_quality/pillars.yaml` (read with the weights file, from the same directory; every field required and typed except `overall_weight` (default 1.0), `min_events` an integer of at least 1): `id`, `name`, `description`, `phase_anchors`, `d01_tier`, `min_events`, and `scorer: table`. A table pillar may have only event-listing rows (no state rules) and at least one.
-2. Add its rows to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `weight`, `events`): the generic `TableScorer` scores an event as the sum of the rows that list it. A row may add `when: {payload: cause, in: [..]}` to score only those causes; an unknown field or value is refused at load, `when` on a hand-scored pillar is refused at build, and an event no row matches counts toward neither score nor `min_events`.
+2. Add its rows to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `category` or `weight`, `events`, and `rate` on a positive row; see §7.2): the generic `TableScorer` scores an event as the sum of the rows that list it. A row may add `when: {payload: cause, in: [..]}` to score only those causes; an unknown field or value is refused at load, `when` on a hand-scored pillar is refused at build, and an event no row matches counts toward neither score nor `min_events`.
 3. Add one `PillarId` member in `pillars.py` (the loader and `tests/simulation_quality/test_pillars_table.py` name a missing one; the hub, report, persistence and API iterate the enum).
 4. A pillar weighs 1.0 in the overall score unless its `pillars.yaml` entry sets `overall_weight`; do not add it to a profile unless that scenario needs another weight (a profile entry overrides `overall_weight`).
 5. Add a scenario to the Scenario Registry (§6) and a test per rule.
@@ -1164,8 +1165,9 @@ the same delta sign for the same condition. Consult §6 Scenario Registry for ov
 
 1. Check §6: does the scenario already exist? If yes, is there already a rule for it in this pillar?
 2. If no conflict:
-   a. Add the rule's delta key and default value to `config/simulation_quality/scoring_weights.yaml`
-      under the relevant pillar section
+   a. Add one row to `config/simulation_quality/scoring_weights.yaml`: `pillar`, `rule`, `events`, a `category` (its default number is
+      the weight) or an own `weight` where no category fits, and on a positive row `rate`, the expected firings per 100 ticks in a healthy
+      world (the loader refuses a positive row without it; `baseline: true` marks only the rows the reference volumes were read from)
    b. Add the conditional logic to `scorer.py` using `self.weights["new_rule_key"]`
       — **no numeric literals**. This resolves to *this scorer's own pillar's* declared
       value (via the `PILLAR_ID`-bound `PillarWeightsView` set up in `__init__` — see
@@ -1175,6 +1177,18 @@ the same delta sign for the same condition. Consult §6 Scenario Registry for ov
 4. If the scenario is new: add a row to §6 Scenario Registry
 5. Add a unit test for the new rule (inject a `ScoringWeights` fixture)
 6. If the rule involves a new event_type: add the event_type to the pillar's "Event types scored" list in §5
+
+### 7.2.1 Reference volumes and caps
+
+A pillar's score is `(positive × V0 / V + negative) / ticks`. `V0` is `reference_volume` in `pillars.yaml`: the expected positive weight per
+tick of the baseline rows (the median over the anchor keys with data, 55f37f799). `V` is `V0` plus `rate / 100 × weight` for every positive row
+added since. With no added row `V = V0` and nothing is scaled. A new row that fires at its declared rate leaves its pillar's score about where
+it was. One event is bounded by `caps.event` (40), or `caps.violation` (50) on a row of category `violation`; both bind on no event of the
+anchor runs.
+
+**Limits.** Scaling does not fix the standing imbalance between pillars (SOCIAL reads S on most keys). A pillar with a small `V0` (SURVIVAL
+0.004, FACTION 0.010) can lose much of its old rows' worth to one new row on runs where the new event never fires: when added rows take `V`
+above `2 × V0` the loader logs the pillar, and that change needs its own re-anchor. A declared `rate` is not checked against measured runs.
 
 ### 7.3 Conflict Detection Rules
 
@@ -1190,9 +1204,8 @@ INFORMATION for SQ-16 and is noted as secondary in ECONOMY for SQ-16). In this c
 exactly one pillar owns the primary score; the secondary is documentary only.
 
 This primary/secondary dual-pillar design (SQ-15, SQ-08/SQ-16/SQ-18) requires each pillar
-to read its *own* declared delta for the shared rule key — e.g. COGNITION's secondary
-`subjective_divergence` (5.0) is deliberately a smaller magnitude than INFORMATION's
-primary (30.0). Before `TCK-20260714-SIMQ-WEIGHTS-PILLAR-COLLISION`'s pillar-scoped
+to read its *own* declared delta for a shared rule key — e.g. `belief_active` is 2.0 in
+COGNITION and 10.0 in INFORMATION. Before `TCK-20260714-SIMQ-WEIGHTS-PILLAR-COLLISION`'s pillar-scoped
 lookup fix, the shared flat-index mechanism silently collapsed every such pair to
 whichever pillar was declared later in `scoring_weights.yaml`, so the secondary pillar's
 scorer was actually reading the primary's value (or vice versa) instead of its own — the
