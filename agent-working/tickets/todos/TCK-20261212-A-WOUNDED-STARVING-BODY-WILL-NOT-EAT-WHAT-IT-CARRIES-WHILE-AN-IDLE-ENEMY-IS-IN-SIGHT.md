@@ -43,6 +43,7 @@ rpg-designer's choice (relayed by rpg-planner, 2026-12-12; the owner is being as
 - Only at hunger >= `STARVING_LINE` (95): eat-carried and eat-at-corpse yield to `need_yields` (a hostile ACTING on the body) instead of `in_danger` (any present-threat term).
 - Its own small PR, merged before #1107, which then merges main.
 - Failing-first test: a unit test of a wounded body past the line, holding food, with an idle hostile in view. The held test `test_a_real_meal_is_counted_and_scores_in_survival` (#1104) is the proof on #1107 after it merges main, unedited: on main alone it passes, because main's worker sees no hostile, so it cannot fail first here.
+- Two controls with it (rpg-planner, 2026-12-12): the same body under `STARVING_LINE` still does not eat, and with a hostile acting on it it still does not eat.
 
 ## Out of Scope
 - Rest in place, and the fatigue arrival.
