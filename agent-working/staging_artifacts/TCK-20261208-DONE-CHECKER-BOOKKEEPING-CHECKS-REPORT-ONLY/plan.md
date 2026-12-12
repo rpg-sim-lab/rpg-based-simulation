@@ -57,3 +57,6 @@ CLAUDE.md "After Work" says the CLI "exits non-zero on any failure, including `w
 
 ## Unresolved Questions
 None.
+
+## Planner rulings (verdict on 304840b37)
+D4 and D5 approved. R1: the D4 write adds nothing to stdout and a failed write leaves results unchanged (tested). R2: a downgraded row's reason reaches sub_reasons (tested). R3: two backstop tests instead of a rename. R4: derive_outcomes effect accepted and written in the docstring and schema.md. R5: no edit to investigator.md, doc-updater.md or docs/architecture/doc_updater_agent.md; false lines listed in the ticket. R6: the card's tests and mirrors are in the Run list.

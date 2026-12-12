@@ -16,23 +16,47 @@ def test_missing_ticket_fails_without_running_checkers():
     assert lines[0].startswith("FAIL ticket_location")
 
 
-def test_done_ticket_without_working_log_row_fails_naming_the_check(tmp_path):
-    # A done ticket whose run never appended a working_log row: the Finalize gate must fail, whatever
-    # a native run's agent reported. Run against the real repo with a ticket id that has no row.
-    ticket = REPO / TICKETS / "done" / "TCK-99990101-BACKSTOP-FIXTURE.md"
-    ticket.write_text(
-        "---\nstatus: historical\nlayer: ai\nauthority: P1\naudience: agent\n"
-        "ticket_id: TCK-99990101-BACKSTOP-FIXTURE\nphase: done\ndate: 2026-10-01\ntags: []\n---\n\n"
-        "# TCK-99990101-BACKSTOP-FIXTURE\n\n## Status\nDONE\n\n## Tier\nhotfix\n\n## Priority\nP3\n",
-        encoding="utf-8",
-    )
-    try:
-        lines = []
-        assert pnr.run("TCK-99990101-BACKSTOP-FIXTURE", out=lines.append) == 1
-        assert "FAIL done_checker_static" in lines
-        assert lines[-1].startswith("RESULT: FAIL") and "done_checker_static" in lines[-1]
-    finally:
-        ticket.unlink()
+_STUBBED_FINALIZE = """
+import sys
+sys.path.insert(0, {tools!r})
+sys.path.append({repo!r})
+from gate_checks import done_checker_static as d
+d.check_ticket_finalized = lambda *a, **k: ("PASS", "stub")
+d.check_migration_complete = lambda *a, **k: ("PASS", "stub")
+d.check_registry_entry_regenerated = lambda *a, **k: ({registry!r}, "stub registry")
+d.run_advisory_checks = lambda *a, **k: []
+sys.exit(d.main(["--ticket-id", {ticket!r}, "--tier", "hotfix", "--part", "finalize", "--no-record"]))
+"""
+
+
+def _run_backstop_with_no_working_log_row(tmp_path, monkeypatch, registry):
+    """The real backstop over the real CLI and the real working_log check, in a scratch repo with a done ticket and
+    no working_log row; the other three finalize checks are stubbed."""
+    ticket_id = "TCK-99990101-BACKSTOP-FIXTURE"
+    ticket = tmp_path / TICKETS / "done" / f"{ticket_id}.md"
+    ticket.parent.mkdir(parents=True)
+    ticket.write_text("x", encoding="utf-8")
+    (tmp_path / TICKETS / "working_log.csv").write_text(
+        "timestamp,ticket_id,title,status,summary,artifacts_path\n", encoding="utf-8")
+    script = _STUBBED_FINALIZE.format(tools=str(REPO / "tools"), repo=str(REPO), registry=registry, ticket=ticket_id)
+    monkeypatch.setattr(pnr, "build_checks", lambda *a, **k: [("done_checker_static", [sys.executable, "-c", script])])
+    lines = []
+    return pnr.run(ticket_id, repo=tmp_path, out=lines.append, record=False), lines
+
+
+def test_done_ticket_without_working_log_row_warns_by_name_and_passes(tmp_path, monkeypatch):
+    rc, lines = _run_backstop_with_no_working_log_row(tmp_path, monkeypatch, "PASS")
+    assert rc == 0, lines
+    assert "PASS done_checker_static" in lines
+    assert any("working_log_exactly_one_row: WARN " in line for line in lines), lines
+
+
+def test_still_blocking_condition_fails_the_backstop_by_name(tmp_path, monkeypatch):
+    rc, lines = _run_backstop_with_no_working_log_row(tmp_path, monkeypatch, "FAIL")
+    assert rc == 1, lines
+    assert "FAIL done_checker_static" in lines
+    assert any("registry_entry_regenerated: FAIL " in line for line in lines), lines
+    assert lines[-1].startswith("RESULT: FAIL") and "done_checker_static" in lines[-1]
 
 
 def test_cli_exit_code_is_nonzero_on_failure():

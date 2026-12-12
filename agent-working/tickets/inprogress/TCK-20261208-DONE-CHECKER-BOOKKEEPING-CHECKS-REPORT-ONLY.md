@@ -117,6 +117,26 @@ Change the five conditions' status from FAIL to a reported WARN in done_checker_
 Revert the PR; the five conditions block again.
 
 ## Implementation Notes
+Planner rulings on plan 304840b37 (R1-R6):
+- The downgrade is in the two aggregates only; `check_*` functions and their direct callers are unchanged.
+- Each aggregate writes its own `*:done_checker_static.report_only` row, so the pipeline keeps the real result with no implement-ticket.js edit. The done-checker card writes `PASS` with `WARN (report-only): ...`.
+- `WARN` is now a valid ledger sub-result. Before, a precheck whose `data_runs_clean` said `WARN` had its whole row rejected and dropped.
+- `post_native_run_check.py` no longer fails a native run for a missing working_log row or unmigrated artifacts (AC1), and now prints the checker's WARN lines.
+- Test-expectation changes (planner, AC5): five `FAIL` to `WARN` in `tests/tools/test_done_checker_static.py`; the working-log backstop test in `tests/tools/test_post_native_run_check.py` became two tests.
+
+Consumers (Scope 3): see the table in this ticket's `plan.md`.
+
+### Lines that are now false and were not edited (planner R5, owner route via the lead)
+| Where | Line says | Proposed |
+|---|---|---|
+| `CLAUDE.md` "After Work" (l.111) | "exits non-zero on any failure, including `working_log_exactly_one_row`" | "exits non-zero on any FAIL; the working-log row, docs-coverage, staging-artifacts and migration checks only report (WARN)" |
+| `docs/guides/delivery_process.md` l.123 | "an attributed `src/` change fails it and names which" | "... warns on it and names which" |
+| `docs/guides/delivery_process.md` l.165 | "`run_static_precheck()`'s PASS/FAIL/NA list" | "... PASS/WARN/FAIL/NA list" |
+| `.claude/agents/doc-updater.md` l.100 | "will block the ticket if it never gets fixed" | "will warn at close if it never gets fixed" |
+| `.claude/agents/investigator.md` l.113 | "and fails with `git status shows no changes ...`" | "and warns with ..." |
+| `.claude/agents/investigator.md` l.159 | "while still hard-failing any sibling unconditional bullet" | "while still warning on any sibling ..." |
+| `docs/architecture/doc_updater_agent.md` l.36, l.44 | "This is the actual backstop"; "still hard-fail if untouched" | "This is the deterministic cross-check (report-only)"; "still warn if untouched" |
+| `docs/architecture/doc_updater_agent.md` l.166, l.171 | "the ticket blocks at `DOD_BLOCKED`"; "Verify's existing gate is what actually stops the ticket" | "the close reports WARN; it does not block"; "Verify reports it (WARN)" |
 
 ## Test Summary
 
