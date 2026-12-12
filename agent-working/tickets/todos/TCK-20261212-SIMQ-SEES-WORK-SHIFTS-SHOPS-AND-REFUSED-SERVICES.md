@@ -80,6 +80,7 @@ Events and counts, the exercising scene, then any scoring row.
 Revert the slice PR.
 
 ## Implementation Notes
+- 2026-12-12 (lane B, read): a bed claim refused at settlement (`lodging._refused`: another claimant got the bed on the same tick) writes no typed reason, so TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING counts only the NO_BED_FREE refusals at first execution. Give `_refused` the typed reason here (one engine line).
 
 ## Test Summary
 
