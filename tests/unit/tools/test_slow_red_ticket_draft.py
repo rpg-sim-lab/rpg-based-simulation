@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tools.agent_working_paths import TICKETS, posix
 from tools.test_architecture import slow_new_red, slow_red_ticket_draft as draft
 from tools.test_architecture.known_reds import lint_known_reds, load_known_reds, owner_of
 
@@ -34,7 +35,7 @@ def _saved_comment(tmp_path, *blocks):
 @pytest.mark.parametrize("last_green", ["c" * 40, None])
 def test_the_draft_passes_the_ticket_validators_and_names_the_owner(tmp_path, capsys, last_green):
     comment = _saved_comment(tmp_path, _block(last_green=last_green))
-    out_dir = tmp_path / "agent-working" / "tickets" / "todos"
+    out_dir = tmp_path / posix(TICKETS) / "todos"
     out_dir.mkdir(parents=True)
     assert draft.main(["draft", "--comment-file", str(comment), "--out-dir", str(out_dir), "--today", "2026-12-12"]) == 0
     path = Path(capsys.readouterr().out.strip())

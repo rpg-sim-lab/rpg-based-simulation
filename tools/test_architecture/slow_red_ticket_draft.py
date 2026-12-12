@@ -117,7 +117,7 @@ Route and estimate are the draft's defaults; the filer corrects them.
 The known-red entry that cites this ticket expires {ENTRY_DAYS} days after it is filed.
 
 ## Problem
-`{test_id}` fails in the slow suite from `{first_red}`.
+N/A: the cause is not read yet, so there is no line to cite. `{test_id}` fails in the slow suite from `{first_red}`.
 
 ## Approach
 Read the range and the message, then fix or re-anchor.

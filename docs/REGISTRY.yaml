@@ -8379,7 +8379,7 @@
   - testing
   - delivery
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
+  path: agent-working/tickets/inprogress/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
   ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
   title: A new unowned slow red becomes a ticket draft routed to its domain owner,
     and the triage planner may file a 14-day known-red entry

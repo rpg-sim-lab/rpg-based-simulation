@@ -108,6 +108,7 @@ Revert the report and the tools. Triage goes back to reading #390 by hand.
 - `known_reds.py` lint now accepts `glob.escape`'s forms (`[[]`, `[*]`, `[?]`), so an entry for a parametrized id matches that id only; any other `[` is still rejected.
 
 ## Test Summary
+- Run 1, route r3, head 8771f42d1: host GO from rpg-planner (forwarded by testing-planner) 2026-12-12; script sha 585cfaea; started 19:25; venv mypy 2.4.1 / pytest 9.2.0. Not a pass: `generate_registry --check` drift (ticket moved, registry not regenerated) and 5 red tests (registry drift; hardcoded `'tickets'` in the new test; the draft's `## Problem` had no `N/A:` reason, 2 cases; one report test still expected one comment where an unowned red now gets two). mypy 0 new, import contracts 17 kept, no skipped command. All fixed after the run; needs a new run.
 
 ## Files Changed
 
