@@ -8151,6 +8151,24 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL.md
+  ticket_id: TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL
+  title: 'One combined SimQ re-anchor: all 81 run keys and all 11 pillars, SURVIVAL
+    included, measured once on one sha after the pending hunger and meal changes'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-12'
+  related_code_areas:
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_reanchor.py, simq_pillar_compare.py, simq_audit_rows.py,
+    slow_known_reds.yaml
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/simulation_quality/test_grade_regression.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - calibration
+  - corpus
+- type: ticket
   path: agent-working/tickets/done/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
   ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
   title: A starving body that knows no food widens its search as hunger rises and
@@ -8181,6 +8199,21 @@
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/plan.md
   - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
+  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
+  title: SimQ event weights become one data row per event with category defaults,
+    per-pillar rate normalisation, a contribution cap and a missing-row check
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES.md
@@ -8236,18 +8269,6 @@
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/investigation.md
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/plan.md
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/test_plan.md
-  tags: []
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
-  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
-  title: SimQ event weights become one data row per event with category defaults,
-    per-pillar rate normalisation, a contribution cap and a missing-row check
-  tier: standard
-  ticket_type: refactor
-  date: '2026-12-11'
-  related_code_areas:
-  - src/simulation_quality/, src/observability/, config/simulation_quality/
-  artifact_files: []
   tags: []
 - type: ticket
   path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER.md
@@ -8414,6 +8435,26 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
+  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
+  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
+    and the triage planner may file a 14-day known-red entry
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/test_architecture/slow_regression_report.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/known_reds.py
+  - .github/workflows/slow-regression.yml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/test_plan.md
+  tags:
+  - testing
+  - regression
+- type: ticket
   path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
   ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
   title: Tickets declare their route, estimate and escape source, and the close checks
@@ -8506,23 +8547,6 @@
   tags:
   - testing
   - delivery
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
-  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
-  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
-    and the triage planner may file a 14-day known-red entry
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/test_architecture/slow_regression_report.py
-  - tools/test_architecture/slow_known_reds.yaml
-  - tools/test_architecture/known_reds.py
-  - .github/workflows/slow-regression.yml
-  artifact_files: []
-  tags:
-  - testing
-  - regression
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
   ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
