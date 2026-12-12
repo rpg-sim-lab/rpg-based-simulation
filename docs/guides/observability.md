@@ -122,6 +122,8 @@ modifier passes) is a separate, opt-in record: set `OBS_GOAL_CHOICE_TRACE=1` and
 off in every observability mode by default. Contract:
 [`docs/observability/goal_choice_trace_contract.md`](../observability/goal_choice_trace_contract.md).
 
+Every action a fixed rule sets before the goal competition (a reflex: flee, rest, eat, guard, kite, attack and the rest of the tactical pass's fixed order) has its own opt-in record: set `OBS_REFLEX_TRACE=1` and read `data/runs/<run_id>/reflex_trace.jsonl` (off in every mode by default; a separate flag because it writes a record per brain decision). Contract: the "Reflex records" section of [`docs/observability/goal_choice_trace_contract.md`](../observability/goal_choice_trace_contract.md).
+
 ---
 
 ## Hard-law monitor

@@ -2250,6 +2250,14 @@
   audience: agent
   tags: []
 - type: doc
+  path: docs/observability/starvation_watch.md
+  title: Starvation watch (gate row V9)
+  status: active
+  layer: observability
+  authority: P1
+  audience: developer
+  tags: []
+- type: doc
   path: docs/optimization_audit_ledger.md
   title: Optimization Audit Ledger
   status: active
@@ -8037,6 +8045,113 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
+  ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
+  title: A meat-only eater sees food on a carcass that holds no meat, and an off-centre
+    search mark's far corner is past the probe's distance
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/known_places.py, src/engine/search_cells.py, src/domain/core_actions.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
+  ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
+  title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ
+    events and pillar that see it, or mark it as a gap'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/extraction/, src/observability/event_shapers.py,
+    config/simulation_quality/, tests/unit/worldassembly/test_corpus_diversity.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES.md
+  ticket_id: TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES
+  title: Births carry their source and parents, deaths their typed cause, and meals
+    and hunger stages are events (not yet scored)
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/observability/{lifecycle_payloads,run_ledger,event_shapers,starvation_watch,event_recorder}.py,
+    src/observability/extraction/{hunger,lifecycle,entity}.py, src/core/need_lines.py,
+    src/engine/starvation.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL.md
+  ticket_id: TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL
+  title: Gate row V9 flags a living body held at the starving line for more than K
+    ticks without a meal, with the run ledger's starving tally
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/observability/run_ledger.py, rpg_gate_metrics.py, starvation_watch.py, event_recorder.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE.md
+  ticket_id: TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE
+  title: SimQ pillar metadata and the scorer kind come from a data table; a pillar
+    can be added without scorer code
+  tier: hotfix
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/pillars.py, weights.py, scorers/__init__.py, scorers/table.py,
+    quality_report.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE.md
+  ticket_id: TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE
+  title: The search probe measures distance the way the sense gate does, a carcass
+    shows food only when it holds food, and a lodged body marks no searched cells
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-11'
+  related_code_areas:
+  - src/engine/known_places.py, src/world/perception/gate.py, src/engine/corpse_goods.py,
+    src/engine/search_cells.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
+  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
+  title: SimQ event weights become one data row per event with category defaults,
+    per-pillar rate normalisation, a contribution cap and a missing-row check
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER.md
+  ticket_id: TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER
+  title: SimQ sees births, deaths by cause, meals, and a living body stuck at max
+    hunger
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT.md
   ticket_id: TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT
   title: The two known-place readers take a typed subject, say only their contract,
@@ -8052,6 +8167,41 @@
   - agent-working/stored_artifacts/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES.md
+  ticket_id: TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES
+  title: Subjects find work, shops and the town from their own known places, not the
+    true map (M1 item 4, slice S2b)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py (nearest_town_tile, about :397 and
+    :674), src/systems/strategic_systems/redirection.py:138, src/core/cognition.py
+    (the readers), src/engine/known_places.py, the SEEK_WORK step in src/ai/goals/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/plan.md
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS.md
+  ticket_id: TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS
+  title: The lifecycle-score run helper restores the observability mode it sets, so
+    a test that drives it no longer turns later tests' child processes from LIGHT
+    to NORMAL
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/entity_lifecycle_score.py
+  - tools/simq_long_run_observation.py
+  - tests/tools/test_simq_long_run_observation.py
+  - tests/unit/observability/test_event_extractor_characterization.py
+  artifact_files: []
+  tags:
+  - determinism
+  - observability
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
   ticket_id: TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT
   title: The REGISTRY regen commit after a merge finished by `git commit` has one
@@ -8066,6 +8216,39 @@
   tags:
   - delivery
   - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
+  ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
+  title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
+    S9/S10/S7 record block
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-09'
+  related_code_areas:
+  - default_run_command
+  - tools/delivery/route_select.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/investigation.md
+  - agent-working/stored_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/plan.md
+  - agent-working/stored_artifacts/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED.md
+  ticket_id: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED
+  title: Every action that bypasses goal scoring is listed and traced
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-09'
+  related_code_areas:
+  - src/engine/tactical.py and its helper modules; src/observability/cognition/; src/core/active_goal_choice_trace.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/plan.md
+  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/test_plan.md
+  tags:
+  - cognition
 - type: ticket
   path: agent-working/tickets/done/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN.md
   ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
@@ -8088,21 +8271,6 @@
   - corpus
   - calibration
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK.md
-  ticket_id: TCK-20261209-A-SCRIPT-PRINTS-THE-RUN-AND-PUSH-RECORD-BLOCK
-  title: A read-only script prints the verified head, tree and script facts as a ready-to-paste
-    S9/S10/S7 record block
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-09'
-  related_code_areas:
-  - default_run_command
-  - tools/delivery/route_select.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
   ticket_id: TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API
   title: The route test-scope selector reads its venv from config, uses a public impact_report
@@ -8117,6 +8285,28 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
+  ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
+  title: Tickets declare their route, estimate and escape source, and the close checks
+    the declared route against the computed one
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/ticket_field_values.py
+  - tools/gate_checks/done_checker_static.py
+  - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
+  - tools/agent-monitoring/path_report.py
+  - registries/session_roles.yaml, .claude/agents/ role cards (regenerated)
+  - .claude/workflows/implement-ticket.js (owner ask first)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY.md
   ticket_id: TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY
@@ -8136,6 +8326,24 @@
   tags:
   - delivery
   - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
+  ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
+  title: The event-extractor characterization tests and one agent_orchestration test
+    fail only in a long `-n 1` process and pass alone; find the cause
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-08'
+  related_code_areas:
+  - tests/unit/observability/test_event_extractor_characterization.py
+  - tests/agent_orchestration/
+  - src/observability/ (event extractor mode)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/test_plan.md
+  tags:
+  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
   ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
@@ -8188,25 +8396,6 @@
   - testing
   - regression
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
-  ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
-  title: Tickets declare their route, estimate and escape source, and the close checks
-    the declared route against the computed one
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/ticket_field_values.py
-  - tools/gate_checks/done_checker_static.py
-  - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
-  - tools/agent-monitoring/path_report.py
-  - registries/session_roles.yaml, .claude/agents/ role cards (regenerated)
-  - .claude/workflows/implement-ticket.js (owner ask first)
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
   ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
   title: Five bookkeeping close checks report instead of blocking, and their outcomes
@@ -8256,21 +8445,6 @@
   tags:
   - testing
   - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
-  ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
-  title: The event-extractor characterization tests and one agent_orchestration test
-    fail only in a long `-n 1` process and pass alone; find the cause
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-08'
-  related_code_areas:
-  - tests/unit/observability/test_event_extractor_characterization.py
-  - tests/agent_orchestration/
-  - src/observability/ (event extractor mode)
-  artifact_files: []
-  tags:
-  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS.md
   ticket_id: TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS

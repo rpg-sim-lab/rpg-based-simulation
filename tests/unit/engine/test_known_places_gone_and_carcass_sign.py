@@ -25,7 +25,14 @@ def test_a_carcass_shows_food_only_while_an_item_with_quantity_is_left():
     assert carcass_sign(SETTINGS, _corpse(1, [ItemStack("raw_meat", 2)])).food_visible
     assert not carcass_sign(SETTINGS, _corpse(2, [])).food_visible
     assert not carcass_sign(SETTINGS, _corpse(3, [ItemStack("raw_meat", 0)])).food_visible
-    assert carcass_sign(SETTINGS, _corpse(4, [ItemStack("raw_meat", 0), ItemStack("herb", 1)])).food_visible   # any item left counts; the diet is the reader's filter
+    assert carcass_sign(SETTINGS, _corpse(4, [ItemStack("raw_meat", 0), ItemStack("bread", 1)])).food_visible   # any FOOD item left counts, whichever food it is
+
+
+def test_a_carcass_with_only_non_food_items_shows_no_food():
+    """Review item 2 (TCK-20261211-THE-SEARCH-PROBE-...): corpse_goods turns every non-coin, non-meat stack into a ground item, so a gear-only carcass must not advertise food (the node_sign food check)."""
+    assert not carcass_sign(SETTINGS, _corpse(5, [ItemStack("iron_sword", 1)])).food_visible
+    assert not carcass_sign(SETTINGS, _corpse(6, [ItemStack("iron_sword", 1), ItemStack("raw_meat", 0)])).food_visible
+    assert carcass_sign(SETTINGS, _corpse(7, [ItemStack("iron_sword", 1), ItemStack("raw_meat", 2)])).food_visible
 
 
 def test_a_remembered_carcass_that_decayed_is_forgotten_when_the_subject_stands_on_its_tile():

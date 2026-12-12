@@ -330,7 +330,9 @@ def test_wider_scope_numbers_pinned():
     # 408 -> 409 on 2026-12-07 (TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES, owner #1045 7468968297): +src/engine/known_places.py (the known-places writer)
     # 409 -> 410 on 2026-12-07 (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP, owner #1045 7485776470, from the check's own output): +src/core/active_goal_choice_trace.py (the goal-choice trace's run-scoped slot; constants and a set/get pair, no class)
     # 410 -> 411 on 2026-12-09 (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7547680688, from the check's own output): +src/engine/search_cells.py (the SEARCH cell rule: candidate cells, tiers and look gating)
-    assert wider["scope_files"] == 411
+    # 411 -> 413 on 2026-12-10 (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED, owner #1045 7574512073, from the check's own output): +src/core/reflex_id.py (the typed reflex ids) and +src/engine/tactical_reflex.py (note_reflex), both bound under `tactical_decision`
+    # 413 -> 414 on 2026-12-11 (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS, PR1b, rpg-planner ruling, from the check's own output): +src/simulation_quality/scorers/table.py (the generic table-driven SimQ scorer; a new SimQ scorer file)
+    assert wider["scope_files"] == 414
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -414,7 +416,9 @@ def test_wider_scope_numbers_pinned():
     # 276 -> 277 on 2026-12-02 (TCK-20261201-M1-PLACES-SLICE-0-SPECIES-HOME-RANGE-AND-A-HOME-POSITION-AT-PLACEMENT; owner #1045 7335331972, ask m1close/slice0_unbound_pin_owner_ask.md 0b230bfe): +src/content/home_range.py, unbound until Item 6 stage R1 binds it
     # 277 -> 278 on 2026-12-07 (TCK-20261207-EVERY-GOAL-CHOICE-IS-TRACED-WITH-ITS-RUNNERS-UP, owner #1045 7485776470): +src/core/active_goal_choice_trace.py, a pure helper left unbound (option A)
     # 278 -> 279 on 2026-12-09 (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7551489695, from the check's own output): +src/engine/search_cells.py (the SEARCH cell rule), unbound until a mechanism names it
-    assert wider["unbound_files"] == 279
+    # 279 -> 276 on 2026-12-10 (TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED, owner #1045 7574512073, from the check's own output): src/engine/sleep_debt.py, src/engine/tactical_avoid.py and src/engine/tactical_rest.py are now cited by `tactical_decision`
+    # 276 -> 277 on 2026-12-11 (the same ticket, PR1b, rpg-planner ruling, from the check's own output): src/simulation_quality/scorers/table.py is unbound: registries/mechanisms.yaml has no SimQ scoring entry to bind it under; it adds no unbound candidate (candidates stay 67)
+    assert wider["unbound_files"] == 277
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

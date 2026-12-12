@@ -24,6 +24,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.content.home_range import keeps_a_home
 from src.content.perception_settings import PerceptionSettings, perception_settings
+from src.core.arrival import has_arrived
 from src.core.calendar import is_night
 from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.cognition; re-exported here)
     CLASS_BUILDING,
@@ -104,10 +105,10 @@ def node_sign(node: Any, settings: PerceptionSettings) -> PlaceSign:
 
 
 def carcass_sign(settings: PerceptionSettings, corpse: Any) -> PlaceSign:
-    """A carcass shows whether food shows: the kind's own declaration AND at least one item with quantity left on the body (any food counts; the diet is the reader's filter). It is open to any body.
-    Whether food shows, never how much."""
+    """A carcass shows whether food shows: the kind's own declaration AND at least one FOOD item with quantity left on the body (the same ``food_class`` test ``node_sign`` and the diet readers use; a gear-only carcass
+    shows no food). Which food it is is not recorded: the carcass reader checks the dead kind's meat and the subject's diet, never the items. It is open to any body. Whether food shows, never how much."""
     declared = settings.place_signals[CLASS_CARCASS]["food_visible"]
-    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 for stack in corpse.items))
+    return PlaceSign(open=True, food_visible=bool(declared) and any(stack.quantity > 0 and food_class(stack.item_id) is not None for stack in corpse.items))
 
 
 def _signals(settings: PerceptionSettings, place_class: str, food: bool = False) -> Dict[str, str]:
@@ -209,7 +210,7 @@ def non_searchable_pairs(subject: Any, settings: PerceptionSettings) -> Tuple[Tu
     return tuple((species_of(subject), cls) for cls in _diet_place_classes(subject) if cls not in found)
 
 
-def search_probe(state: Any, subject: Any, settings: PerceptionSettings) -> str:
+def search_probe(state: Any, subject: Any, settings: PerceptionSettings, extra_classes: Tuple[str, ...] = ()) -> str:
     """The perception probe (designer rulings, S2a night ruling and iv): ``PROBE_OK`` when every SEARCHABLE class of the body's diet is perceived at side + mark under the live conditions (the current night flag), ``PROBE_TOO_DARK``
     when a searchable class passes by day but fails now (the typed SEARCH close TOO_DARK; it reopens at dawn or for a body with night vision or smell), and ``PROBE_NONE_SEARCHABLE`` when no class is searchable or the body has no
     kind or no sense profile (it reads baseline senses; owner ask 7539311262 holds what SEARCH does then: for now it neither marks nor closes). One live-gate call per class; read-only, no RNG."""
@@ -217,6 +218,9 @@ def search_probe(state: Any, subject: Any, settings: PerceptionSettings) -> str:
     gate = get_perception_gate()
     unprofiled_before = gate.unprofiled_counts.get(species, 0)
     searchable = searchable_classes(subject, settings)
+    # S2b-i (rpg-planner rule: a hungry body's food search is never weaker because it also looks for work): the extra classes of an EARN search count ONLY for a body whose diet leaves nothing searchable; any body with a searchable diet class is probed on its diet alone, so the night rule below is exactly the food search's.
+    if not searchable:
+        searchable = tuple(cls for cls in extra_classes if _class_perceived(gate, subject, settings, cls, False))
     if not species or not searchable or gate.unprofiled_counts.get(species, 0) > unprofiled_before:
         return PROBE_NONE_SEARCHABLE
     if is_night(state.world_time) and not all(_class_perceived(gate, subject, settings, cls, True) for cls in searchable):
@@ -395,6 +399,8 @@ def _write_if_due(merged: Dict[str, KnownPlace], place: KnownPlace, refresh_tick
     old = merged.get(place.place_id)
     if old is not None and place.place_kind == unknown_carcass and old.place_kind != unknown_carcass:
         place = replace(place, place_kind=old.place_kind)
+    if old is not None and place.refused_tick is None and old.refused_tick is not None:
+        place = replace(place, refused_tick=old.refused_tick)   # S2b-i: a re-sight never forgets a refusal; only an arrival's verdict (``with_refusals``) sets or clears it
     if old == place:
         return False
     if old is not None and replace(place, last_seen_tick=old.last_seen_tick) == old and place.last_seen_tick - old.last_seen_tick < refresh_ticks:
@@ -552,7 +558,7 @@ def _place_usable(state: Any, subject: Any, place: KnownPlace, place_class: str,
     if place_class == CLASS_CARCASS:
         return _usable_carcass(subject, place)
     if place_class == CLASS_BUILDING:
-        return _usable_building(subject, place)
+        return _usable_building(subject, place) if food_only else True   # food_only=False: the caller's own ``accept`` is the usability (S2b-i: hiring and buying places)
     return True
 
 
@@ -575,6 +581,92 @@ def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[
         if best_key is None or key < best_key:
             best, best_key = place, key
     return best
+
+
+def _refused_at_the_door(state: Any, subject: Any, building: Any) -> bool:
+    """True when ARRIVING at ``building`` shows it cannot hire or buy from ``subject``'s KIND now (M1 item 4 S2b-i; spec 6, "the purse and pay are read only on arrival"): it does not serve the subject (owner decision 43), or it neither buys (a
+    functional shop whose purse holds a coin) nor pays a wage (``shift_payable``). The verdict judges the BUILDING and the subject's kind, never the goods the subject holds at that moment: a body that has just sold everything must not
+    mark the shop refused for the whole window (the gatherer's sale loop). A building that is neither (an inn for a meal, a bed) is never refused here: its own admission rules run at its own arrival action."""
+    from src.engine.serves import serves  # noqa: PLC0415  # lazy: work_shift (which imports this module) is imported below for the same reason
+    from src.engine.work_shift import shift_payable  # noqa: PLC0415
+    if not serves(state, subject, building):
+        return True
+    can_buy = building.kind == "shop" and building.functional and int(building.inventory.gold) > 0
+    can_work = offers_work(building) and shift_payable(state, building)
+    return not (can_buy or can_work)   # a hiring shop is judged on BOTH ways: it refuses only when it would neither buy nor pay a wage
+
+
+def _earn_door(state: Any, subject: Any) -> Optional[Any]:
+    """The building the subject's current HUNGER project is walking to, when it is a shop or offers a shift and the subject has ARRIVED at it (the one arrival predicate, ``has_arrived``, that ``tactical_objective`` uses to dispatch
+    the arrival action), else None. The objective's target is read as the resolver reads it: a resource node id wins over a building id. A subject that keeps no coin earns nothing at a door and is never judged."""
+    if subject.navigation.lodged_in is not None or not keeps_coin(subject):
+        return None
+    strategic = subject.strategic
+    project = strategic.projects.get(strategic.current_project_id or "")
+    if project is None or str(getattr(project.kind, "value", project.kind)).lower() != "hunger":
+        return None
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    try:
+        target = int(objective.target) if objective is not None else None
+    except (TypeError, ValueError):
+        return None
+    if target is None or target in state.resource_nodes:
+        return None
+    building = state.buildings.get(target)
+    if building is None or not (building.kind == "shop" or offers_work(building)):
+        return None
+    return building if has_arrived(subject.navigation.position, building.position) else None
+
+
+def arrival_refusals(state: Any, subject: Any) -> Dict[str, Optional[int]]:
+    """The verdict of the ONE building the subject has arrived at on its earn errand (``_earn_door``): ``place_id -> tick`` when the door refused it, ``place_id -> None`` when it did not (this clears an older refusal: the place can pay
+    now). A subject only passing a shop or an employer, a subject that keeps no coin, and a subject whose project is not walking to that building get no verdict. Read-only, no RNG, indexed lookups."""
+    building = _earn_door(state, subject)
+    if building is None:
+        return {}
+    return {f"building:{building.id}": int(state.tick) if _refused_at_the_door(state, subject, building) else None}
+
+
+def _same_door_inside_window(held: Optional[int], verdict: Optional[int], window: int) -> bool:
+    """True when the place already holds a refusal and the door refuses again inside ``window`` ticks of it (the held tick stays). A held tick dated after the verdict is not inside the window: the fresh verdict is written."""
+    return verdict is not None and held is not None and 0 <= verdict - held < window
+
+
+def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]], settings: Optional[PerceptionSettings] = None) -> SpatialMemory:
+    """``spatial`` with each verdict written onto the known place of that id (a verdict for a place it does not know is ignored); the same ``spatial`` when nothing changes."""
+    window = (settings or perception_settings()).place_recheck_ticks
+    # A refusal is kept while the same door refuses again inside the recheck window: a subject standing at a refusing door must not rewrite (and so dirty) its record every tick (found by the 200-tick extractor read: entity 15 gained
+    # events every tick from tick 98); a renewed refusal past the window, or a verdict that clears it (None), is written.
+    changed = {pid: replace(spatial.known_places[pid], refused_tick=v) for pid, v in verdicts.items()
+               if pid in spatial.known_places and spatial.known_places[pid].refused_tick != v and not _same_door_inside_window(spatial.known_places[pid].refused_tick, v, window)}
+    if not changed:
+        return spatial
+    return replace(spatial, known_places={**spatial.known_places, **changed})
+
+
+def _open_to_try(place: KnownPlace, tick: int, settings: PerceptionSettings) -> bool:
+    """True when the place was not refused within ``place_recheck_ticks`` (a refusal older than the window is tried again)."""
+    return place.refused_tick is None or place.refused_tick > tick or tick - place.refused_tick >= settings.place_recheck_ticks   # a refusal dated after ``tick`` (a hand-built or loaded state) locks nothing
+
+
+def _nearest_known_building(state: Any, subject: Any, sign_test: Callable[[PlaceSign], bool], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest known building whose sign passes ``sign_test``, open, not refused within the window and (when given) ``reachable``, for a subject that keeps coin (Manhattan from its position, ties by ``place_id``). By properties of
+    the sign only: the purse, the pay and whether the faction serves it are read at the door (``arrival_refusals``). ``reachable`` (the caller's leash and shift tests) filters the candidates BEFORE the nearest is chosen, so the
+    nearest reachable place wins and a nearer unreachable one never hides it (monotone in the leash)."""
+    if not keeps_coin(subject):
+        return None
+    settings, tick = perception_settings(), int(state.tick)
+    return known_place_of(state, subject, CLASS_BUILDING, accept=lambda p: p.seen_state.open and sign_test(p.seen_state) and _open_to_try(p, tick, settings) and (reachable is None or reachable(p)), food_only=False)
+
+
+def known_work_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest building the subject knows that showed it offers a shift (M1 item 4 S2b-i, KNOW-05): by the sign only, never the purse. None when it knows none, or each was refused within the recheck window or fails ``reachable``."""
+    return _nearest_known_building(state, subject, lambda sign: sign.work_offered, reachable)
+
+
+def known_sale_place(state: Any, subject: Any, reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
+    """The nearest building the subject knows that showed it serves SELL, a shop that buys (S2b-i). By the sign only; whether it would buy THIS subject's goods is read at the door. ``reachable`` as for ``known_work_place``."""
+    return _nearest_known_building(state, subject, lambda sign: "SELL" in sign.serves, reachable)
 
 
 def known_nodes_view(state: Any, subject: Any) -> Dict[int, Any]:
@@ -611,6 +703,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     gone = gone_places(state, e, settings, due)
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
+    new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears refused_tick)
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
     probe = due and hunger_project_active(e) and search_probe(state, e, settings) == PROBE_OK   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)

@@ -57,6 +57,8 @@ from ticket_field_values import (  # noqa: E402
     check_ticket_field_values,
     check_lifecycle_section,
     check_pr_fields,
+    check_route_fields_present,
+    ROUTE_VALUES,
     TIER_VALUES,
     WORKFLOW_STATUS_VALUES,
 )
@@ -79,6 +81,35 @@ if _REPO_ROOT_STR not in sys.path:
 from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix  # noqa: E402
 
 REQUIRED_ARTIFACT_FILES = ("plan.md", "investigation.md", "test_plan.md")
+
+# TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY: the staging artifacts a ticket must carry follow its declared route, not
+# its tier. R0 and R1 need none; R2 needs the plan and the test plan (the investigation is folded into the plan); R3 needs all
+# three. A ticket with no `## Route` falls back to its tier (hotfix none, otherwise all three), as before.
+ROUTE_ARTIFACT_FILES = {"R0": (), "R1": (), "R2": ("plan.md", "test_plan.md"), "R3": REQUIRED_ARTIFACT_FILES}
+ROUTE_RANK = {"R0": 0, "R1": 1, "R2": 2, "R3": 3}
+
+
+def declared_route(ticket_id: str, tickets_root: Path = TICKETS) -> str:
+    """The ticket's `## Route` (read from inprogress/ first, then done/), or "" when it has none or the value is not a route."""
+    for subdirectory in ("inprogress", "done"):
+        path = tickets_root / subdirectory / f"{ticket_id}.md"
+        if path.exists():
+            value = parse_body_section(_strip_frontmatter(path.read_text(encoding="utf-8")), "Route").strip()
+            return value if value in ROUTE_VALUES else ""
+    return ""
+
+
+def staging_files_required(ticket_id: str, tier: str, tickets_root: Path = TICKETS) -> tuple:
+    """The staging files the ticket must carry, by its declared route, else by tier. An empty tuple means none."""
+    route = declared_route(ticket_id, tickets_root)
+    if route:
+        return ROUTE_ARTIFACT_FILES[route]
+    return () if tier == "hotfix" else REQUIRED_ARTIFACT_FILES
+
+
+def _no_staging_reason(ticket_id: str, tier: str, tickets_root: Path = TICKETS) -> str:
+    route = declared_route(ticket_id, tickets_root)
+    return f"route {route}" if route else f"{tier} tier"
 
 
 def _files_complete(directory: Path, filenames) -> tuple[bool, list[str]]:
@@ -233,8 +264,9 @@ def _status_for_row(row: list) -> str:
 def check_staging_artifacts_complete(
     ticket_id: str, tier: str, base_dir: Path = STAGING_ARTIFACTS
 ) -> tuple[str, str]:
-    if tier == "hotfix":
-        return ("NA", "hotfix tier — staging artifacts not required")
+    required = staging_files_required(ticket_id, tier)
+    if not required:
+        return ("NA", f"{_no_staging_reason(ticket_id, tier)} — staging artifacts not required")
 
     # A valid `## Disposition` closure implements nothing, so it has no staging artifacts; the
     # Finalize-side migration check already accepts it, and this pre-check must agree with it.
@@ -243,7 +275,7 @@ def check_staging_artifacts_complete(
         return ("NA", f"valid ## Disposition closure — staging artifacts not required ({disposition_result[1]})")
 
     directory = base_dir / ticket_id
-    ok, problems = _files_complete(directory, REQUIRED_ARTIFACT_FILES)
+    ok, problems = _files_complete(directory, required)
     if ok:
         return ("PASS", f"All required files present and non-empty in {directory}")
     return ("FAIL", f"Missing or empty file(s) in {directory}: {', '.join(problems)}")
@@ -471,10 +503,10 @@ def check_frontmatter_valid(
         ticket_fm = extract_frontmatter(ticket_path.read_text(encoding="utf-8")) or {}
         ticket_errors += check_ticket_location_consistency(ticket_path, ticket_fm)
 
-    if tier == "hotfix" and not staging_dir.exists():
+    if not staging_files_required(ticket_id, tier) and not staging_dir.exists():
         if ticket_errors:
             return ("FAIL", "; ".join(ticket_errors))
-        return ("NA", "hotfix tier — no staging artifacts to validate")
+        return ("NA", f"{_no_staging_reason(ticket_id, tier)} — no staging artifacts to validate")
 
     # agent-working/staging_artifacts/ paths do not auto-detect as `artifact` content type (only
     # agent-working/stored_artifacts/ does) — must pass content_type_override explicitly or this silently
@@ -538,6 +570,68 @@ def check_ticket_pr_fields(ticket_id: str, ticket_path: Path = None) -> tuple[st
         return ("NA", f"skipped: {ticket_path} does not exist")
     try:
         status, evidence = check_pr_fields(ticket_path)
+    except Exception as exc:  # noqa: BLE001 - advisory: report the error, never raise into the close
+        return ("WARN", f"errored: {type(exc).__name__}: {exc}")
+    return {"PASS": ("OK", f"ran: {evidence}"), "NA": ("NA", f"skipped: {evidence}")}.get(status, ("WARN", f"ran, REPORTED not failed (advisory): {evidence}"))
+
+
+def _find_ticket(ticket_id: str, ticket_path: Path = None) -> Path:
+    if ticket_path is None:
+        ticket_path = TICKETS / "inprogress" / f"{ticket_id}.md"
+        if not ticket_path.exists():
+            ticket_path = TICKETS / "done" / f"{ticket_id}.md"
+    return ticket_path
+
+
+def check_ticket_route_fields(ticket_id: str, ticket_path: Path = None) -> tuple[str, str]:
+    """Advisory adapter for `check_route_fields_present` (tools/ticket_field_values.py): OK/WARN/NA, never failing. A ticket dated
+    on or after `ROUTE_FIELDS_REQUIRED_FROM` without `## Route` or `## Estimate` is REPORTED (WARN) and never changes the close
+    verdict (TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY, planner ruling: advisory until the ticket template carries them)."""
+    ticket_path = _find_ticket(ticket_id, ticket_path)
+    if not ticket_path.exists():
+        return ("NA", f"skipped: {ticket_path} does not exist")
+    try:
+        status, evidence = check_route_fields_present(ticket_path)
+    except Exception as exc:  # noqa: BLE001 - advisory: report the error, never raise into the close
+        return ("WARN", f"errored: {type(exc).__name__}: {exc}")
+    return {"PASS": ("OK", f"ran: {evidence}"), "NA": ("NA", f"skipped: {evidence}")}.get(status, ("WARN", f"ran, REPORTED not failed (advisory): {evidence}"))
+
+
+def check_route_consistent(ticket_path: Path, compute_route) -> tuple[str, str]:
+    """The declared `## Route` must be at least the computed route. `compute_route()` returns `(route, lower_bound)`; `lower_bound`
+    is True when a trigger could not be read, so the computed route is only a floor. Returns ("PASS"|"FAIL"|"NA"|"UNKNOWN", why):
+    NA without a declared route; FAIL for a route that is not R0-R3 or lighter than the computed one (even a floor proves that);
+    UNKNOWN when the declaration is not lighter than a floor, because the missing trigger might ask for more."""
+    body = _strip_frontmatter(ticket_path.read_text(encoding="utf-8"))
+    declared = parse_body_section(body, "Route").strip()
+    if not declared:
+        return ("NA", "no ## Route declared")
+    if declared not in ROUTE_VALUES:
+        return ("FAIL", f"## Route = {declared!r} is not one of {sorted(ROUTE_VALUES)}")
+    computed, lower_bound = compute_route()
+    if ROUTE_RANK[declared] < ROUTE_RANK[computed]:
+        return ("FAIL", f"declared {declared} is lighter than the computed route {'at least ' if lower_bound else ''}{computed}")
+    if lower_bound:
+        return ("UNKNOWN", f"declared {declared}; the computed route is only a lower bound (at least {computed}) because a trigger could not be read")
+    return ("PASS", f"declared {declared} covers the computed route {computed}")
+
+
+def _computed_route() -> tuple[str, bool]:
+    from tools.delivery import route_select  # lazy: only this check needs the router
+
+    result = route_select.compute()
+    return result.route, bool(result.unknown)
+
+
+def check_ticket_route_consistent(ticket_id: str, ticket_path: Path = None, compute_route=_computed_route) -> tuple[str, str]:
+    """Advisory adapter for `check_route_consistent`: OK/WARN/NA, never failing (planner ruling 2026-12-10: blocking is v3). A declared
+    route lighter than the one `tools/delivery/route_select.py` computes for the ticket's commits (merge base with origin/main to
+    HEAD) is REPORTED (WARN); NA without a declared route or ticket; WARN with `errored:` when the router itself raised."""
+    ticket_path = _find_ticket(ticket_id, ticket_path)
+    if not ticket_path.exists():
+        return ("NA", f"skipped: {ticket_path} does not exist")
+    try:
+        status, evidence = check_route_consistent(ticket_path, compute_route)
     except Exception as exc:  # noqa: BLE001 - advisory: report the error, never raise into the close
         return ("WARN", f"errored: {type(exc).__name__}: {exc}")
     return {"PASS": ("OK", f"ran: {evidence}"), "NA": ("NA", f"skipped: {evidence}")}.get(status, ("WARN", f"ran, REPORTED not failed (advisory): {evidence}"))
@@ -1195,8 +1289,9 @@ def check_migration_complete(
     disposition_result = _disposition_migration_result(ticket_id)
     if disposition_result is not None:
         return disposition_result
-    if tier == "hotfix":
-        return ("NA", "hotfix tier — no migration expected")
+    required = staging_files_required(ticket_id, tier)
+    if not required:
+        return ("NA", f"{_no_staging_reason(ticket_id, tier)} — no migration expected")
     if tier == "epic":
         # TCK-20260921-NESTED-EPIC-FOLDER-REGISTRY-VISIBILITY-GAP: CLAUDE.md's own literal text
         # groups epic with standard ("Standard/epic only: Create agent-working/staging_artifacts/{ticket_id}/"),
@@ -1215,7 +1310,7 @@ def check_migration_complete(
     if stored_dir is None:
         stored_dir = STORED_ARTIFACTS / f"{ticket_id}"
 
-    ok, problems = _files_complete(stored_dir, REQUIRED_ARTIFACT_FILES)
+    ok, problems = _files_complete(stored_dir, required)
     if not ok:
         return _fail(f"Missing or empty file(s) in {stored_dir}: {', '.join(problems)}", "stored_artifacts_missing")
     if staging_dir.exists():
@@ -1522,6 +1617,8 @@ def run_advisory_checks(ticket_id: str, tier: str) -> list[dict]:
         ("evidence_runner_pinned", check_evidence_runner(ticket_id, tier)),
         ("ticket_lifecycle_section", check_ticket_lifecycle_section(ticket_id)),
         ("ticket_pr_fields", check_ticket_pr_fields(ticket_id)),
+        ("ticket_route_fields", check_ticket_route_fields(ticket_id)),
+        ("route_consistent", check_ticket_route_consistent(ticket_id)),
     )
     return [
         {"condition": name, "status": status, "evidence": evidence}

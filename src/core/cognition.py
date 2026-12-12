@@ -309,11 +309,15 @@ class KnownPlace:
     position: Tuple[float, float]
     last_seen_tick: int
     seen_state: PlaceSign = field(default_factory=PlaceSign)
+    refused_tick: Optional[int] = None   # M1 item 4 S2b-i: the tick an ARRIVAL found this place unable to hire or buy from the subject (its purse or pay, read at the door); None = no refusal remembered
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        """The record as plain data, in a fixed key order."""
-        return {"place_id": self.place_id, "place_kind": self.place_kind, "position": list(self.position), "last_seen_tick": self.last_seen_tick,
-                "seen_state": self.seen_state.to_canonical_dict()}
+        """The record as plain data, in a fixed key order. ``refused_tick`` joins only once a refusal is remembered, so a body with none keeps the digest it had (the ``known_places`` / ``swept_cells`` precedent)."""
+        data: Dict[str, Any] = {"place_id": self.place_id, "place_kind": self.place_kind, "position": list(self.position), "last_seen_tick": self.last_seen_tick,
+                                "seen_state": self.seen_state.to_canonical_dict()}
+        if self.refused_tick is not None:
+            data["refused_tick"] = int(self.refused_tick)
+        return data
 
 
 @dataclass(frozen=True, slots=True)

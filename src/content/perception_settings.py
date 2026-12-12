@@ -44,6 +44,7 @@ class PerceptionSettings:
     search_stall_ticks: int  # SLOW_SEARCH (info): ticks without a new mark
     search_stuck_ticks: int  # STUCK (hard bar): ticks without a new mark while unswept cells remain
     search_look_wait_cells: int  # a look target in a farther tier opens after this many unexpired marks in the nearer tiers (or all their cells swept)
+    place_recheck_ticks: int  # S2b-i: a place whose arrival refused the subject is not chosen again for this many ticks
 
     @property
     def undeclared_visibility(self) -> str:
@@ -64,5 +65,5 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         int(record.place_perception_every_ticks), int(record.known_places_per_kind),
         MappingProxyType({kind: MappingProxyType(dict(sig)) for kind, sig in record.place_signals.items()}),
         float(record.home_food_radius_tiles), int(record.known_place_refresh_ticks), int(record.search_cell_tiles), float(record.search_mark_tiles), int(record.search_cell_forget_ticks), int(record.search_cells_max),
-        int(record.search_region_rings_max), int(record.search_ring_gap_tiles), int(record.search_stall_ticks), int(record.search_stuck_ticks), int(record.search_look_wait_cells),
+        int(record.search_region_rings_max), int(record.search_ring_gap_tiles), int(record.search_stall_ticks), int(record.search_stuck_ticks), int(record.search_look_wait_cells), int(record.place_recheck_ticks),
     )
