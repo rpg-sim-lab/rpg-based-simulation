@@ -8109,6 +8109,24 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL.md
+  ticket_id: TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL
+  title: 'One combined SimQ re-anchor: all 81 run keys and all 11 pillars, SURVIVAL
+    included, measured once on one sha after the pending hunger, meal and weight changes'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-12'
+  related_code_areas:
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_reanchor.py, simq_pillar_compare.py, simq_audit_rows.py,
+    slow_known_reds.yaml
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/simulation_quality/test_grade_regression.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - calibration
+  - corpus
+- type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
   ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
   title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ

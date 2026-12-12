@@ -112,11 +112,12 @@ def test_seeded_new_failure_yields_a_new_comment_with_the_test_id():
     previous = {MAPPED: "slow tests"}
     client = FakeClient([_issue_with(previous)])
     result = _run(client, {**previous, "tests.unit.x::test_seeded": "slow tests"})
-    assert len(client.comments) == 2  # the NEW line, then the unowned id's ticket block
-    text = client.comments[0][1]
-    assert text.startswith("NEW: ") and "tests.unit.x::test_seeded" in text
+    assert len(client.comments) == 2  # the NEW line, and the unowned id's ticket block in a comment of its own
+    [text] = [t for _, t in client.comments if t.startswith("NEW: ")]
+    assert "tests.unit.x::test_seeded" in text
     assert "111" in text and "a" * 40 in text
-    assert [b["test_id"] for b in slow_new_red.parse_blocks(client.comments[1][1])] == ["tests.unit.x::test_seeded"]
+    [blocks] = [t for _, t in client.comments if slow_new_red.MARKER in t]
+    assert [b["test_id"] for b in slow_new_red.parse_blocks(blocks)] == ["tests.unit.x::test_seeded"]
     assert result.exit_code == 1  # that new id matches no entry: UNOWNED
 
 

@@ -106,6 +106,8 @@ Revert the report and the tools. Triage goes back to reading #390 by hand.
 - Deviation from the Assumptions line, approved: "last green" comes from the tracker's state block (the sha of the last run that measured the step), not from an Actions API walk. A skipped run never touches the issue, so it cannot count as green. Unknown for a state without a sha and for an id unmeasured in the previous run.
 - A new tracker (the last one closed all green) still posts the blocks, reading the newest closed tracker's state.
 - `known_reds.py` lint now accepts `glob.escape`'s forms (`[[]`, `[*]`, `[?]`), so an entry for a parametrized id matches that id only; any other `[` is still rejected.
+- Intended change (testing-planner approved, 2026-12-12): an unowned new red posts two comments, the `NEW: ` line and its ticket block; `test_seeded_new_failure_yields_a_new_comment_with_the_test_id` now expects exactly those two.
+- Deleted 2026-12-12 on testing-planner's decision: run 1's basetemps `pt_13`..`pt_27` under `testing-slow-red-draft_8771f42d1` (du 1.1G, no symlinks out of the folder; `.out`, `summary.txt`, `changed.txt`, `scope.out` kept). `df /mnt/data2` after: 8.6G free.
 
 ## Test Summary
 - Run 1, route r3, head 8771f42d1: host GO from rpg-planner (forwarded by testing-planner) 2026-12-12; script sha 585cfaea; started 19:25; venv mypy 2.4.1 / pytest 9.2.0. Not a pass: `generate_registry --check` drift (ticket moved, registry not regenerated) and 5 red tests (registry drift; hardcoded `'tickets'` in the new test; the draft's `## Problem` had no `N/A:` reason, 2 cases; one report test still expected one comment where an unowned red now gets two). mypy 0 new, import contracts 17 kept, no skipped command. All fixed after the run; needs a new run.

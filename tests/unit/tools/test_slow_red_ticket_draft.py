@@ -44,7 +44,8 @@ def test_the_draft_passes_the_ticket_validators_and_names_the_owner(tmp_path, ca
     assert validate_frontmatter.validate_file(path, None, validate_frontmatter.load_registry()) == []
     assert [r["status"] for r in ticket_field_values.check_ticket_field_values(path)] == ["PASS"]
     for check in (ticket_field_values.check_lifecycle_section, ticket_field_values.check_pr_fields):
-        assert check(path)[0] == "PASS"
+        status, reason = check(path)
+        assert status == "PASS", reason
     assert "Owner: " in text and ("compare https://" in text) is bool(last_green)
 
 
