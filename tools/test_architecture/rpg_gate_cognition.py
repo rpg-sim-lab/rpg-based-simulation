@@ -3,8 +3,12 @@
 TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD. The gate's runs already write replay chunks under
 `data/runs/<run_id>`; the harness deletes them unless `--keep-runs`. `shard` runs `tools.rpg_measure.cognition_metrics`
 (called, never changed) on the lowest seed's replay. It is given no end state, so beliefs, known facts and the within-kind
-spread read "not available". `diff` compares each world with a stored baseline and, with `--comment`, posts on the gate's
-open rolling issue when the numbers differ from the last posted set (from the baseline while nothing was posted).
+spread read "not available". `diff` compares each world with a stored baseline and, with `--comment`, posts when the set
+differs from the last posted one (from the baseline while nothing was posted). A world with no data is part of the set, so
+it is posted once when it stops producing data and once when it comes back. Nothing is posted while any world has no baseline.
+
+The posts live on a rolling issue of this tool's own (label `rpg-gate-cognition`), created on the first post and never closed
+here: the gate's tracker is closed whenever the gate has nothing to track, which would drop a change.
 
 It sets no band and never fails the job: every command exits 0.
 
@@ -25,14 +29,17 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from tools.test_architecture.rpg_gate_baseline import load_config
 from tools.test_architecture.rpg_gate_harness import RUNS_DIR
-from tools.test_architecture.rpg_gate_issue import LABEL, select_tracker
-from tools.test_architecture.slow_regression_report import GhClient
+from tools.test_architecture.slow_regression_report import BOT_LOGIN, GhClient, TrackerError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_DIR = Path(__file__).with_name("rpg_gate_cognition_baseline")
 METRICS_FILE = "cognition_metrics.json"
 NO_DATA_FILE = "no_data.json"
 MAX_CHANGES_PER_WORLD = 30
+LABEL = "rpg-gate-cognition"
+LABEL_DESCRIPTION = "rpg gate: goal variety changes (report only)"
+TRACKER_MARKER = "<!-- rpg-gate-cognition-tracker -->"
+TITLE = "rpg gate: goal variety and cognition changes on main"
 DIGEST_RE = re.compile(r"<!-- rpg-gate-cognition-digest ([0-9a-f]{64}) -->")
 
 
@@ -122,22 +129,34 @@ def render(current: Dict[str, Optional[dict]], baseline: Dict[str, Optional[dict
     return "\n".join(lines) + "\n"
 
 
-def post_decision(current: Dict[str, Optional[dict]], baseline: Dict[str, Optional[dict]], comments: Sequence[str]) -> bool:
-    """True when the numbers differ from the last posted set, or from the baseline while nothing was posted."""
-    if any(v is None for v in current.values()) or any(v is None for v in baseline.values()):
-        return False  # a partial set would read as a change
-    posted = [m.group(1) for text in comments for m in DIGEST_RE.finditer(text)]
-    return digest(current) != (posted[-1] if posted else digest(baseline))
+def post_decision(current: Dict[str, Optional[dict]], baseline: Dict[str, Optional[dict]], posted: Sequence[str]) -> bool:
+    """True when the set differs from the last posted one in ``posted`` texts, or from the baseline while none was posted.
+    A world with no data is ``None`` in the set."""
+    if any(v is None for v in baseline.values()):
+        return False  # nothing to compare a world with
+    digests = [m.group(1) for text in posted for m in DIGEST_RE.finditer(text)]
+    return digest(current) != (digests[-1] if digests else digest(baseline))
+
+
+def select_issue(issues: Sequence[dict]) -> Optional[dict]:
+    marked = [i for i in issues if i.get("user_login") == BOT_LOGIN and LABEL in (i.get("labels") or []) and TRACKER_MARKER in (i.get("body") or "")]
+    if len(marked) > 1:
+        raise TrackerError("more than one open goal variety issue carries the marker: " + ", ".join(f"#{i['number']}" for i in marked))
+    return marked[0] if marked else None
 
 
 def post(client, text: str, current: Dict[str, Optional[dict]], baseline: Dict[str, Optional[dict]],
          run_id: str, sha: str) -> str:
-    issue = select_tracker(client.list_issues())
-    if issue is None:
-        return "no open tracker issue: not posted"
-    if not post_decision(current, baseline, client.list_comment_bodies(issue["number"])):
+    """The first post is the new issue's body; each later one is a comment. The digests in them are the posting history."""
+    issue = select_issue(client.list_issues())
+    history = [issue["body"], *client.list_comment_bodies(issue["number"])] if issue else []
+    if not post_decision(current, baseline, history):
         return "nothing new to post"
-    client.comment(issue["number"], f"<!-- rpg-gate-cognition-digest {digest(current)} -->\n{text}\nRun {run_id}, head `{sha}`.")
+    entry = f"<!-- rpg-gate-cognition-digest {digest(current)} -->\n{text}\nRun {run_id}, head `{sha}`."
+    if issue is None:
+        client.create_issue(TITLE, f"{TRACKER_MARKER}\n{entry}")
+        return "created the goal variety issue with the changed numbers"
+    client.comment(issue["number"], entry)
     return "posted the changed numbers"
 
 
@@ -169,7 +188,7 @@ def main(argv: Optional[Sequence[str]] = None, client_factory=None) -> int:
         text = render(current, baseline, reasons)
         print(text)
         if args.comment:
-            client = (client_factory or (lambda repo: GhClient(repo, LABEL, "rpg gate report: items to look at")))(args.repo)
+            client = (client_factory or (lambda repo: GhClient(repo, LABEL, LABEL_DESCRIPTION)))(args.repo)
             print(post(client, text, current, baseline, args.run_id, args.sha), file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 - report only: a broken metric or a GitHub error is a warning, never a red job
         print(f"::warning title=rpg_gate_cognition::{type(exc).__name__}: {exc}", file=sys.stderr)

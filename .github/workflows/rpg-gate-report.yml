@@ -234,7 +234,7 @@ jobs:
           python -m tools.test_architecture.rpg_gate_issue \
             --report report/rpg-gate-report.json \
             --repo "${REPOSITORY}" --run-id "${RUN_ID}" --sha "${HEAD_SHA}"
-      # Goal variety: the diff against the stored baselines, in the summary for every run; a comment on the rolling issue only for
+      # Goal variety: the diff against the stored baselines, in the summary for every run; a post on its own rolling issue only for
       # main's scheduled runs and only when a number changes. Never red (rpg_gate_cognition exits 0; continue-on-error besides).
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: ${{ !cancelled() }}

@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from tools.test_architecture import rpg_gate_cognition as cog
-from tools.test_architecture.rpg_gate_issue import LABEL, TRACKER_MARKER
 from tools.test_architecture.slow_regression_report import BOT_LOGIN
 
 WORLDS = ("w_a", "w_b")
@@ -14,18 +13,24 @@ BASE = {"w_a": {"goal_time_share": {"hunger": 0.2}, "directives": ["avenge"]}, "
 
 
 class Client:
-    def __init__(self, comments=(), tracker=True):
-        self.comments, self.tracker = list(comments), tracker
+    def __init__(self):
+        self.issues, self.comments = [], []
 
     def list_issues(self):
-        issue = {"number": 3, "user_login": BOT_LOGIN, "labels": [LABEL], "body": TRACKER_MARKER}
-        return [issue] if self.tracker else []
+        return self.issues
+
+    def create_issue(self, title, body):
+        self.issues.append({"number": 3, "user_login": BOT_LOGIN, "labels": [cog.LABEL], "body": body})
 
     def list_comment_bodies(self, number):
         return self.comments
 
     def comment(self, number, text):
         self.comments.append(text)
+
+    @property
+    def posts(self):
+        return [issue["body"] for issue in self.issues] + self.comments
 
 
 def _tree(tmp_path: Path, current: dict, baseline: dict = BASE):
@@ -49,18 +54,18 @@ def _run(tmp_path, current, client, baseline=BASE):
     return cog.main([*args, "--comment", "--repo", "o/r", "--run-id", "1", "--sha", "a" * 40], client_factory=lambda repo: client)
 
 
-def test_the_baseline_numbers_are_not_posted(tmp_path, capsys):
+def test_the_baseline_numbers_are_not_posted_and_no_issue_is_created(tmp_path, capsys):
     client = Client()
     assert _run(tmp_path, BASE, client) == 0
-    assert client.comments == [] and "same as the baseline" in capsys.readouterr().out
+    assert client.posts == [] and "same as the baseline" in capsys.readouterr().out
 
 
-def test_a_change_is_posted_once_and_names_the_number(tmp_path):
+def test_the_first_change_creates_the_own_issue_and_is_posted_once(tmp_path):
     client = Client()
     assert _run(tmp_path / "one", _changed(0.5), client) == 0
     assert _run(tmp_path / "two", _changed(0.5), client) == 0
-    assert len(client.comments) == 1
-    assert "`goal_time_share.hunger`: 0.2 -> 0.5" in client.comments[0]
+    assert len(client.issues) == 1 and client.comments == []
+    assert cog.TRACKER_MARKER in client.posts[0] and "`goal_time_share.hunger`: 0.2 -> 0.5" in client.posts[0]
 
 
 def test_a_return_to_the_baseline_is_posted_after_a_posted_change(tmp_path):
@@ -68,18 +73,29 @@ def test_a_return_to_the_baseline_is_posted_after_a_posted_change(tmp_path):
     _run(tmp_path / "one", _changed(0.5), client)
     _run(tmp_path / "two", BASE, client)
     _run(tmp_path / "three", BASE, client)
-    assert len(client.comments) == 2 and "same as the baseline" in client.comments[1]
+    assert len(client.posts) == 2 and "same as the baseline" in client.comments[0]
 
 
-@pytest.mark.parametrize("current,baseline,tracker", [
-    ({"w_a": _changed(0.5)["w_a"]}, BASE, True),  # one world has no data
-    (_changed(0.5), {"w_a": BASE["w_a"]}, True),  # one world has no stored baseline
-    (_changed(0.5), BASE, False),  # no open tracker issue
-])
-def test_a_partial_set_or_no_open_issue_posts_nothing(tmp_path, current, baseline, tracker):
-    client = Client(tracker=tracker)
-    assert _run(tmp_path, current, client, baseline) == 0
-    assert client.comments == []
+def test_a_world_without_data_is_posted_once_when_it_stops_and_once_when_it_comes_back(tmp_path):
+    client = Client()
+    partial = {"w_b": BASE["w_b"]}
+    for name, current in (("one", partial), ("two", partial), ("three", BASE), ("four", BASE)):
+        _run(tmp_path / name, current, client)
+    assert len(client.posts) == 2
+    assert "**w_a**: no data" in client.posts[0] and "**w_a**: same as the baseline" in client.posts[1]
+
+
+def test_a_world_without_data_does_not_mute_a_change_in_the_other(tmp_path):
+    client = Client()
+    _run(tmp_path / "one", {"w_b": BASE["w_b"]}, client)
+    _run(tmp_path / "two", {"w_b": {"goal_time_share": {"hunger": 0.9}}}, client)
+    assert len(client.posts) == 2 and "`goal_time_share.hunger`: 0.3 -> 0.9" in client.posts[1]
+
+
+def test_a_world_without_a_stored_baseline_posts_nothing(tmp_path):
+    client = Client()
+    assert _run(tmp_path, _changed(0.5), client, {"w_a": BASE["w_a"]}) == 0
+    assert client.posts == []
 
 
 def test_a_broken_input_or_a_github_error_is_a_warning_and_exit_zero(tmp_path, capsys):

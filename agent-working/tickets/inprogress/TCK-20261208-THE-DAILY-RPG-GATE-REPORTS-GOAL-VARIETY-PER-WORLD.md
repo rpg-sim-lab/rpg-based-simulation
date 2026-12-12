@@ -95,7 +95,8 @@ Revert the workflow change. The gate runs as before.
 - `rpg_gate_harness.py` and `rpg_gate_run.py` are in `harness_hash`, so neither is edited (an edit would make every gate baseline stale).
 - No end state is passed to `cognition_metrics`, so beliefs, known facts and the within-kind spread read "not available".
 - The metrics have their own artifact (`rpg-gate-cognition-<world>`); the existing shard artifact is unchanged and no run directory is uploaded.
-- A comment is posted when the numbers differ from the last posted set (from the baseline while nothing was posted), so a return to the baseline is reported. Nothing is posted for a partial set or when the gate has no open issue.
+- A post is made when the set differs from the last posted one (from the baseline while nothing was posted), so a return to the baseline is reported. A world with no data is part of the set: posted once when it stops and once when it comes back. Nothing is posted while any world has no baseline.
+- This replaces scope 2's "existing `rpg_gate_issue` path" (testing-planner, 2026-12-12): the gate's tracker is closed whenever the gate has nothing to track (#669), which would drop a change. The posts go to a rolling issue of their own (label `rpg-gate-cognition`), created on the first post and never closed by the tool.
 
 ## Test Summary
 
