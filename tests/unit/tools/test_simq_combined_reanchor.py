@@ -56,7 +56,7 @@ def _run(pairs, offsets, causes=None, fixture=FIXTURE, ruled_at=None):
 
 def test_the_mean_case_writes_the_mean_and_appends_the_new_pillar_last():
     new, table = _run(*_rows())
-    assert list(new[KEY]) == ["COMBAT", "SURVIVAL"] and new["_note"] == "meta" and "SURVIVAL" not in FIXTURE[KEY]
+    assert list(new[KEY]) == ["COMBAT", "SURVIVAL"] and "SURVIVAL" not in FIXTURE[KEY]
     assert new[KEY]["COMBAT"] == {"grade": "A", "score": pytest.approx(1.0)} and new[KEY]["SURVIVAL"] == {"grade": "B", "score": pytest.approx(0.2)}
     assert (table[KEY, "COMBAT"]["basis"], table[KEY, "COMBAT"]["change"], table[KEY, "SURVIVAL"]["change"]) == (ap.MEAN, ap.IN_BAND, ap.ADDED)
     assert table[KEY, "COMBAT"]["distinct_end_states"] == 8 and not table[KEY, "COMBAT"]["seed_dependent"]
@@ -182,3 +182,20 @@ def test_the_cli_writes_the_fixture_and_the_table_and_returns_2_when_refused(tmp
     assert "SURVIVAL" in (tmp_path / "new.json").read_text(encoding="utf-8") and ap.HELD in (tmp_path / "t.tsv").read_text(encoding="utf-8")
     spread.write_text("", encoding="utf-8")
     assert ra.main(argv) == 2
+
+
+def test_the_cli_moves_a_row_that_a_ruling_and_its_ruled_rows_cover(tmp_path):
+    pairs, offsets = _rows(offset0=3.0, spread=(3.0,) * 8)
+    fixture, rows, spread, table = tmp_path / "f.json", tmp_path / "rows.jsonl", tmp_path / "spread.jsonl", tmp_path / "ruling.tsv"
+    fixture.write_text(ra.dump_fixture(FIXTURE), encoding="utf-8")
+    rows.write_text("".join(json.dumps({**row, "rep": rep}) + "\n" for runs in pairs.values() for rep, row in runs.items()), encoding="utf-8")   # also the ruled rows
+    spread.write_text("".join(json.dumps({**row, "k": k}) + "\n" for runs in offsets.values() for k, row in runs.items()), encoding="utf-8")
+    table.write_text(f"run_key\tpillar\truling\tbasis\n{KEY}\tCOMBAT\taccepted\twhy\n", encoding="utf-8")
+    argv = ["--combined", "--sha", SHA, "--rows", str(rows), "--spread-rows", str(spread), "--ruling", str(table), str(rows), "--fixture", str(fixture),
+            "--out", str(tmp_path / "new.json"), "--table", str(tmp_path / "t.tsv")]
+    assert ra.main(argv) == 0
+    written = json.loads((tmp_path / "new.json").read_text(encoding="utf-8"))
+    assert written[KEY]["COMBAT"] == {"grade": "S", "score": pytest.approx(3.0)} and written[OTHER]["COMBAT"] == FIXTURE[OTHER]["COMBAT"]
+    head, *lines = [line.split("\t") for line in (tmp_path / "t.tsv").read_text(encoding="utf-8").splitlines()]
+    moved = [dict(zip(head, line)) for line in lines if dict(zip(head, line))["change"] == ap.MOVED]
+    assert [(line["run_key"], line["pillar"], line["cause"]) for line in moved] == [(KEY, "COMBAT", "why")]

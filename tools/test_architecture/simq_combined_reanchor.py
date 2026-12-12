@@ -31,6 +31,7 @@ from tools.test_architecture.simq_pillar_compare import NO_DATA, OK, SCORE_ABS_F
 MEAN, ALL_NO_DATA, PAIR = "mean", "no_data", "pair"
 ADDED, MOVED, IN_BAND, HELD, HELD_SINCE_RULING = "added", "moved", "in_band", "held_no_cause", "held_moved_since_ruling"
 ONE_END_STATE = "offsets identical"
+IN_BAND_CAUSE = "in band: offset 0 and the 8-offset mean both pass against the old anchor; re-measured with the combined method"
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_PATH = "tests/simulation_quality/fixtures/grade_anchors.json"
 COMBINED_NOTE = (
@@ -188,7 +189,7 @@ def _one_key(
         if before is None:
             change = ADDED
         elif compare_pillar(pillar, before, paired).ok and compare_pillar(pillar, before, after).ok:
-            change = IN_BAND
+            change, cause = IN_BAND, IN_BAND_CAUSE
         else:
             cause, stale = _cause_of(run_key, pillar, paired, rulings)
             change = MOVED if cause else HELD_SINCE_RULING if stale else HELD

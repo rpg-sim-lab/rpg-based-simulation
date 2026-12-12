@@ -66,8 +66,7 @@ disagree, this page holds until the testing planner and that domain's planner ag
    A partial re-anchor (`simq_reanchor --only <run_key>`, repeatable) re-pins only the named keys, each from its own full pair of audit_mode runs under the same checks, with no
    override. The keys not named keep their committed bytes and have no table row; rows for them are never spliced in from an earlier measurement, because that mixes shas in one
    provenance table. The PR names the sha the named keys were measured on (and that it was a git archive of a branch commit, when so) and the moved rows.
-   A combined re-anchor (`simq_reanchor --combined`) re-measures every key and pillar on one sha from the offset-0 pair and 8 runtime-seed offsets: the mean where the offsets
-   agree with the pair within the tolerance, else the pair's value. Every input row carries that sha and the fixture must be the one committed at it. A row that leaves its band,
+   A combined re-anchor (`simq_reanchor --combined`) re-measures every key and pillar on one sha from the offset-0 pair and 8 runtime-seed offsets. The anchor is the mean when all 8 offsets have data, the tolerance covers 3 sd and the pair passes against the mean; it is no-data when all 9 readings are; otherwise it is the pair's own value. Every input row carries that sha and the fixture must be the one committed at it. A row that leaves its band,
    by the offset-0 run or by the new anchor, needs a cause: a written ruling together with the rows it was made on, which the new value must still match. Without one the row
    keeps its committed anchor and is listed with an owner. In-band rows are refreshed under one written group ruling.
 8. **Validity is absolute.** Rows that check a law (0 violations, conservation, a contract bound) are never normalised by a re-record, and no
