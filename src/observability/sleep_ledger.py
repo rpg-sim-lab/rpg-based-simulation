@@ -169,8 +169,8 @@ class SleepLedger:
         hours: Dict[str, int] = {}
         for ticks, start_time, species in main.values():
             longest[species] = max(longest.get(species, 0), ticks)
-            key = f"{species}|{(start_time % TICKS_PER_DAY) * _HOURS // TICKS_PER_DAY}"
-            hours[key] = hours.get(key, 0) + 1
+            hour_key = f"{species}|{(start_time % TICKS_PER_DAY) * _HOURS // TICKS_PER_DAY}"
+            hours[hour_key] = hours.get(hour_key, 0) + 1
         payload: Dict[str, Any] = {
             "sleep_ticks": dict(sorted(cls._sleep_ticks.items())), "counts": dict(sorted(cls._counts.items())),
             "longest_sleep_per_body_day": dict(sorted(longest.items())), "main_sleep_start_hour": dict(sorted(hours.items())),
