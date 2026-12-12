@@ -84,6 +84,7 @@ class RunLedger:
     _meals: Dict[str, int] = {}  # group -> meals (a hunger drop of meal_min_drop, or any drop with an accepted transfer)
     _starving_ticks: Dict[str, int] = {}  # group -> entity-ticks at or above the starving line
     _longest_streak: Dict[str, int] = {}  # group -> the longest run of consecutive ticks at the starving line without a meal
+    _body_ticks: Dict[str, int] = {}  # group -> living entity-ticks (the denominator of meals per body-day)
 
     @classmethod
     def reset_run_state(cls) -> None:
@@ -116,6 +117,7 @@ class RunLedger:
         cls._meals = {}
         cls._starving_ticks = {}
         cls._longest_streak = {}
+        cls._body_ticks = {}
 
     @classmethod
     def configure(cls, live: bool, watch: Optional[WatchSettings] = None) -> None:
@@ -359,6 +361,7 @@ class RunLedger:
         if not entity.combat.alive:
             cls._end_streak(eid, "died")
             return None
+        cls._body_ticks[kind_group(entity)] = cls._body_ticks.get(kind_group(entity), 0) + 1
         if prior_ent is not None and is_meal(prior_ent.biological.hunger, entity.biological.hunger, results, watch.meal_min_drop):
             cls._meals[kind_group(entity)] = cls._meals.get(kind_group(entity), 0) + 1
             cls._end_streak(eid, "meal")
@@ -461,6 +464,7 @@ class RunLedger:
             payload["starving"] = {
                 "stuck_ticks": cls._watch.stuck_ticks, "meal_min_drop": cls._watch.meal_min_drop, "stuck_count": len(cls._stuck_bodies), "stuck_examples": stuck[:MAX_EXAMPLES],
                 "starving_ticks": dict(sorted(cls._starving_ticks.items())), "meals": dict(sorted(cls._meals.items())), "longest_streak": dict(sorted(cls._longest_streak.items())),
+                "body_ticks": dict(sorted(cls._body_ticks.items())),
             }
         return cls._event(LEDGER_TALLY_EVENT, cls._last_tick, payload)
 

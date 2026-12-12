@@ -36,6 +36,10 @@ class RecordingClient:
 
     def create_issue(self, title, body):
         self.calls.append(["create_issue", title, body])
+        return 9
+
+    def latest_closed_body(self):
+        return None
 
     def update_issue(self, number, title, body):
         self.calls.append(["update_issue", number, title, body])

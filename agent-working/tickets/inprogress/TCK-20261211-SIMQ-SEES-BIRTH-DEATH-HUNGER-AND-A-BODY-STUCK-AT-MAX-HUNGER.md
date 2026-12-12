@@ -79,6 +79,8 @@ PR A rulings (rpg-planner): K stays in config/simulation_quality/ (an observer s
 Fresh-eyes triage (rpg-planner, on ca4a45f9), all fixed: (1) a flagged episode is immutable: each flagged run has its own record, never rewritten by a later run (stuck_count stays per body); (2) a tiny drop is a meal only with an accepted FOOD transfer (EAT_SOURCES: CARRIED_FOOD, CORPSE_FOOD, TOWN_SERVICE, NODE), and only food transfers count as tried; (3) a body missing from the state closes its run as gone; (4) meal_min_drop must be finite and above 0 (NaN and inf refused with the path); (5) search_marks renamed remembered_swept_cells, doc fixed. Kit v4 on 685f473e: mypy 0 new, code-health OK, unit_observability 1597 passed with the 2 pre-existing duckdb reds, gate and integration 155 passed, simulation_quality 593, architecture 273.
 Branch log: PR1b merged (#1100); local branch simq-pillars-table deleted on rpg-planner's instruction after checking no non-shard diff against origin/main (tip ddb18c895) and carrying its monitoring shards; this work is on simq-survival-signals off origin/main 1b5df95e0.
 
+MUST SETTLE before the SURVIVAL anchor change (fresh-eyes review of 8dd18b379, rpg-planner triage 2026-12-12): `meal_eaten` and `body_died` are severity INFO, so under PRESSURE or DEGRADED observability the pillar keeps its hunger penalties and loses meals and deaths.
+
 ## Test Summary
 
 ## Files Changed
