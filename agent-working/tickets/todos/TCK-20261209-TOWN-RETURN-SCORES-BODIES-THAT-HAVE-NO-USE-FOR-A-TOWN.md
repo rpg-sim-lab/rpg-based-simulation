@@ -92,6 +92,7 @@ A property gate in TownScorer, by the designer's rule, with tests per property.
 Revert the single scorer commit.
 
 ## Implementation Notes
+- The same class of fault, added 2026-12-13: `GuildNeedScorer` sends an orc to a human village's guild building, on main too (two orcs walk there at ticks 25-26, crowded_frontier seed 42, 600-tick trace). Retreat also names the town centre for every kind. Recover no longer does (TCK-20261117).
 
 ## Test Summary
 
