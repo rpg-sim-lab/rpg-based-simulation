@@ -34,6 +34,7 @@ class Client:
 
 
 def _tree(tmp_path: Path, current: dict, baseline: dict = BASE):
+    tmp_path.mkdir(exist_ok=True)
     config = tmp_path / "config.yaml"
     config.write_text("worlds: [w_a, w_b]\nseeds: [43, 42]\nticks: 10\nstale_after_days: 30\n", encoding="utf-8")
     for world, metrics in current.items():
