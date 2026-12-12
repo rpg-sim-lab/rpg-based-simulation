@@ -103,7 +103,8 @@ def test_a_hostile_merely_seen_is_not_a_threat_so_the_subject_still_rests():
 
 def test_no_fatigue_project_or_little_sleep_debt_means_no_rest():
     assert rest_in_place_update(_state(_hero(with_project=False, sleep_debt=90.0)), _hero(with_project=False, sleep_debt=90.0), []) is None
-    assert rest_in_place_update(_state(_hero(sleep_debt=10.0)), _hero(sleep_debt=10.0), []) is None
+    assert rest_in_place_update(_state(_hero(sleep_debt=4.0)), _hero(sleep_debt=4.0), []) is None  # rested: a sleep ends below debt 5
+    assert _action(rest_in_place_update(_state(_hero(sleep_debt=10.0)), _hero(sleep_debt=10.0), [])) == "REST"  # already on a sleep project: rests to the end
     other = _hero(sleep_debt=90.0, project_kind=GoalKind.HARVESTING)
     assert rest_in_place_update(_state(other), other, []) is None
 

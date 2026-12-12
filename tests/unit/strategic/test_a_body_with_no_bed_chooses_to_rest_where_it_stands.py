@@ -29,6 +29,13 @@ def test_with_no_bed_the_sleep_goal_points_at_the_bodys_own_tile():
     assert (score.target_id, score.target_pos) == (REST_HERE_TARGET_ID, (10.0, 10.0))
 
 
+def test_a_new_sleep_is_still_not_proposed_below_debt_20_but_a_chosen_one_is_until_rested():
+    fresh = V2EntityBuilder(2).kind("hero").location(10.0, 10.0).biological(sleep_debt=15.0).lifecycle(active=True).build()
+    assert SleepScorer().score(fresh, _state(fresh)).target_id is None
+    chosen = _sleeper(debt=15.0)
+    assert SleepScorer().score(chosen, _state(chosen)).target_id == REST_HERE_TARGET_ID
+
+
 def test_the_rest_step_rests_there_and_does_not_walk_to_the_recorded_tile():
     body = _sleeper()  # debt 60: far below the walk-to-a-bed threshold, and the recorded tile is elsewhere
     update = rest_in_place_update(_state(body), body, [])

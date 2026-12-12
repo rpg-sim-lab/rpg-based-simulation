@@ -101,7 +101,7 @@ def test_lodging_resolves_the_arrival_objective_keeps_the_project_active_and_the
 
 
 def test_a_lodged_subjects_fatigue_project_with_a_resolved_objective_completes_through_its_own_debt_test():
-    """Q-B (a)/(c): the project stays ACTIVE with its objective RESOLVED; the existing completion test (sleep debt below 20, `StrategicIntelligenceSystem.evaluate_strategic_intent`)
+    """Q-B (a)/(c): the project stays ACTIVE with its objective RESOLVED; the existing completion test (sleep debt below the rested debt, `StrategicIntelligenceSystem.evaluate_strategic_intent`)
     still ends it, and while the need is not met it is left alone (not replanned, no new objective). The rest/leave/re-rest cycle at the wake line is main's, not F3's."""
     from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
     k = kernel([hero(1, REACH[0], debt=95.0)], beds=1)
@@ -110,7 +110,9 @@ def test_a_lodged_subjects_fatigue_project_with_a_resolved_objective_completes_t
         st = k._state
         e = st.entities[1]
         assert e.strategic.projects["p1"].status == ProjectStatus.ACTIVE
-        rested = replace(e, biological=replace(e.biological, sleep_debt=15.0))
+        nearly = StrategicIntelligenceSystem.evaluate_strategic_intent(st, replace(e, biological=replace(e.biological, sleep_debt=15.0)), force=True)
+        assert not [p for p in nearly.projects_add_or_update if p.id == "p1" and p.status == ProjectStatus.COMPLETED]  # not rested yet
+        rested = replace(e, biological=replace(e.biological, sleep_debt=4.0))
         done = StrategicIntelligenceSystem.evaluate_strategic_intent(st, rested, force=True)
         assert [p.status for p in done.projects_add_or_update if p.id == "p1"] == [ProjectStatus.COMPLETED] and done.current_project_id_set == ""
         tired = StrategicIntelligenceSystem.evaluate_strategic_intent(st, e, force=True)
