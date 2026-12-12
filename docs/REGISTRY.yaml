@@ -8085,6 +8085,23 @@
   - bug
   - calibration
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING.md
+  ticket_id: TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING
+  title: SimQ sees when bodies sleep, collapse, lodge and are refused a bed
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/, src/engine/lodging.py, src/engine/sleep_debt.py, src/simulation_quality/,
+    config/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/test_plan.md
+  tags:
+  - simulation-quality
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS.md
   ticket_id: TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS
   title: The graded SURVIVAL pillar scores hunger, meals and need deaths, and the
@@ -8114,20 +8131,6 @@
   tags:
   - delivery
   - process-improvement
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING.md
-  ticket_id: TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING
-  title: SimQ sees when bodies sleep, collapse, lodge and are refused a bed
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-12'
-  related_code_areas:
-  - src/observability/, src/engine/lodging.py, src/engine/sleep_debt.py, src/simulation_quality/,
-    config/simulation_quality/
-  artifact_files: []
-  tags:
-  - simulation-quality
-  - observability
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
   ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
