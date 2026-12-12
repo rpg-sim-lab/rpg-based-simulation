@@ -71,7 +71,7 @@ None.
 - .claude/workflows/implement-ticket.js (owner ask first)
 
 ## Assumptions / Open Questions
-- Selector output (testing-planner ec88a8287, not yet merged): the `full-path:` prefix is gone and every route gains a `gap ...` line. Parse by line prefix and pass unknown prefixes through.
+- Selector output (merged as #1106; its interpreter comes from `ROUTE_SCOPE_PYTHON` or the untracked `~/.config/rpg-sim/route_scope.yaml`, never a tracked path): the `full-path:` prefix is gone and every route gains a `gap ...` line. Parse by line prefix and pass unknown prefixes through.
 - Whether part B is worth building at all is an owner priority question; it has been raised with lead-planner-u24.
 
 ## Durable state, lifecycle and clocks
