@@ -30,7 +30,7 @@ P1
 R2
 
 ## Estimate
-files 10; src 4; layers 2
+files 10; src 150-400; layers 2
 
 ## Request Summary
 From the SimQ audit (row 5, known places and search: GAP in the run, inspected). The search counts live in tests/helpers/search_observer.py and one-off kits. Owner decisions #1093 7608097334 and 7608108357: SimQ covers all critical M1 RPG logic, including event-data evidence beyond grades. Filed by rpg-planner.

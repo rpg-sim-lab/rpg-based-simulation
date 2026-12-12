@@ -30,7 +30,7 @@ P2
 R3
 
 ## Estimate
-files 10; src 4; layers 3
+files 10; src 150-400; layers 3
 
 ## Request Summary
 Split from TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE (rpg-planner, 2026-12-12): that PR carries only the activity period and the sleep fixes. Roadmap §12.3 milestone 1: "hazard tolerance per body". rpg-designer (2026-12-12): it fits as a per-body multiplier in data (0, 0.5 or 1 on hazard damage), without the time-of-day curve, and needs its own small table.

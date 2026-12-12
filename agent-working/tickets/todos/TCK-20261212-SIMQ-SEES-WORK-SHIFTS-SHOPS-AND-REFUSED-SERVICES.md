@@ -30,7 +30,7 @@ P2
 R2
 
 ## Estimate
-files 10; src 4; layers 2
+files 10; src 150-400; layers 2
 
 ## Request Summary
 From the SimQ audit (row 6, work, shops and door refusals: PARTIAL, inspected). No event is written when a building refuses a service, and ECONOMY reads `gold_transferred`, for which the audit found no literal emitter. P2 because economy depth comes after the RPG core (owner 11-24). Owner decisions #1093 7608097334 and 7608108357: SimQ covers all critical M1 RPG logic, including event-data evidence beyond grades. Filed by rpg-planner.

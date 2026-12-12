@@ -30,7 +30,7 @@ P1
 R2
 
 ## Estimate
-files 10; src 4; layers 2
+files 10; src 150-400; layers 2
 
 ## Request Summary
 From the SimQ audit (row 7, inns and lodging: GAP, inspected) and lane A's day/night plan (no scorer found for sleep or collapse, by reading). The day/night change makes sleep the biggest part of a body's day, and only a one-off kit can see it. Owner decisions #1093 7608097334 and 7608108357: SimQ covers all critical M1 RPG logic, including event-data evidence beyond grades. Filed by rpg-planner.

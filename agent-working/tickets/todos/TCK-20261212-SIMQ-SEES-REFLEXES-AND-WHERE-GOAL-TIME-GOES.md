@@ -30,7 +30,7 @@ P1
 R2
 
 ## Estimate
-files 10; src 4; layers 2
+files 10; src 150-400; layers 2
 
 ## Request Summary
 From the SimQ audit (rows 8 and 10: reflexes GAP, strategy PARTIAL, inspected). The reflex and goal traces exist behind flags that are off by default, and the owner's finding that goal time is survival and roaming with almost no ambition (12-07) came from a hand analysis. The cognition milestone needs this baseline. Owner decisions #1093 7608097334 and 7608108357: SimQ covers all critical M1 RPG logic, including event-data evidence beyond grades. Filed by rpg-planner.
