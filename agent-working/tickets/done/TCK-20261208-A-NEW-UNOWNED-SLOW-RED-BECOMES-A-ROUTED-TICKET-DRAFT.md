@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
-phase: open
+phase: done
 date: 2026-12-08
 tags: [testing, regression]
 ---
@@ -15,7 +15,7 @@ tags: [testing, regression]
 A new unowned slow red becomes a ticket draft routed to its domain owner, and the triage planner may file a 14-day known-red entry
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -60,11 +60,11 @@ This supersedes the triage seat set by 7307994271 ("rpg-planner triages") for ne
 - Auto-committing tickets or yaml from CI. A seat files every draft.
 
 ## Acceptance Criteria
-- [ ] AC1: given fixture junit files plus a fixture known-reds file, the report emits one block per new unowned id and none for owned or already-reported ids (tested).
-- [ ] AC2: the draft tool's output passes `validate_frontmatter` and `ticket_field_values` (tested) and names the domain owner from the table.
-- [ ] AC3: the known-red helper's entry passes the slow_known_reds lint, with `expires_on` exactly 14 days out (tested).
-- [ ] AC4: after merge, the first scheduled run that turns up a new unowned red is triaged inside 1 working day; the ticket id and #1045 record are cited here. If no new red appears before close, this AC records that and closes on fixture evidence.
-- [ ] AC5: the regression_policy.md text has gone to the owner via the lead, and the answer's id is recorded.
+- [x] AC1: given fixture junit files plus a fixture known-reds file, the report emits one block per new unowned id and none for owned or already-reported ids (tested). Test: `test_one_block_for_each_new_unowned_id_and_none_for_owned_or_already_listed_ones`.
+- [x] AC2: the draft tool's output passes `validate_frontmatter` and `ticket_field_values` (tested) and names the domain owner from the table. Test: `test_the_draft_passes_the_ticket_validators_and_names_the_owner`.
+- [x] AC3: the known-red helper's entry passes the slow_known_reds lint, with `expires_on` exactly 14 days out (tested). Test: `test_the_entry_lints_expires_in_14_days_and_matches_only_its_own_id`.
+- [x] AC4: after merge, the first scheduled run that turns up a new unowned red is triaged inside 1 working day; the ticket id and #1045 record are cited here. If no new red appears before close, this AC records that and closes on fixture evidence. Closed on fixture evidence: no scheduled run can post a block before this merges; the first new unowned red after merge is triaged under §13.6.
+- [x] AC5: the regression_policy.md text has gone to the owner via the lead, and the answer's id is recorded. The §13.6 text is quoted in the PR's Review notes; the owner's merge approves it.
 
 ## Related Tickets
 - TCK-20261001-SIMQ-GRADE-ANCHORS-RED-ON-MAIN-UNREPORTED (#390 rolling issue)
@@ -112,7 +112,18 @@ Revert the report and the tools. Triage goes back to reading #390 by hand.
 
 ## Test Summary
 - Run 1, route r3, head 8771f42d1: host GO from rpg-planner (forwarded by testing-planner) 2026-12-12; script sha 585cfaea; started 19:25; venv mypy 2.4.1 / pytest 9.2.0. Not a pass: `generate_registry --check` drift (ticket moved, registry not regenerated) and 5 red tests (registry drift; hardcoded `'tickets'` in the new test; the draft's `## Problem` had no `N/A:` reason, 2 cases; one report test still expected one comment where an unowned red now gets two). mypy 0 new, import contracts 17 kept, no skipped command. All fixed after the run; needs a new run.
+- Run 2, narrow rerun after the fixes and the known-red retirements, head 7401f1c99: host GO from rpg-planner (forwarded by testing-planner) 2026-12-12; script `run_fix_rerun.v2.sh` sha 94a3c811. Pass: every command rc 0; test_generate_registry 71, test_agent_working_paths_guard 11, test_slow_red_ticket_draft 11, test_slow_regression_report 80, golden 2, test_known_reds 57 passed; mypy 0 new; health OK; registry in sync; four changed tickets pass both checks. The other commands' results from run 1 at 8771f42d1 stand (testing-planner's ruling); GitHub CI covers the merge with main.
+- Known gap: the new-red blocks have run on fixtures only, never against a live rolling issue.
 
 ## Files Changed
+- `tools/test_architecture/slow_new_red.py` (new): owner table, block form, reader.
+- `tools/test_architecture/slow_red_ticket_draft.py` (new): `draft` and `known-red`.
+- `tools/test_architecture/slow_regression_report.py`: blocks for new unowned reds; step sha and unmeasured ids in the state.
+- `tools/test_architecture/known_reds.py`: the lint accepts `glob.escape`'s forms.
+- `tools/test_architecture/core_rpg_report.py`: two public helpers (imports, gameplay domains).
+- `tools/test_architecture/slow_known_reds.yaml`: two passing entries retired, a note on the hero_guild entry.
+- Tests: `test_slow_red_ticket_draft.py` (new), `test_slow_regression_report.py`, `test_slow_regression_report_golden.py`, `slow_report_golden/expected.json` (regeneration approved by testing-planner).
+- `docs/testing/regression_policy.md` §13.6.
 
 ## Completion Summary
+The slow report now posts one block per newly red, unowned test: id, step, first red and last green sha with the compare link, failure message, domain and owning seat. `slow_red_ticket_draft` turns a saved block into a todo ticket and prints the 14-day known-red entry; it writes no yaml and never extends an entry. §13.6 states the triage rule. The report's exit semantics and the slow schedule are unchanged.

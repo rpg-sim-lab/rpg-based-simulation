@@ -8374,6 +8374,26 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
+  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
+  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
+    and the triage planner may file a 14-day known-red entry
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/test_architecture/slow_regression_report.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/known_reds.py
+  - .github/workflows/slow-regression.yml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/test_plan.md
+  tags:
+  - testing
+  - regression
+- type: ticket
   path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
   ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
   title: Tickets declare their route, estimate and escape source, and the close checks
@@ -8466,23 +8486,6 @@
   tags:
   - testing
   - delivery
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
-  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
-  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
-    and the triage planner may file a 14-day known-red entry
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/test_architecture/slow_regression_report.py
-  - tools/test_architecture/slow_known_reds.yaml
-  - tools/test_architecture/known_reds.py
-  - .github/workflows/slow-regression.yml
-  artifact_files: []
-  tags:
-  - testing
-  - regression
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
   ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
