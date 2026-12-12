@@ -21,6 +21,7 @@ caps:  # the largest contribution of one event; binds on no event of the 81 anch
 rows:
   # ---- COGNITION ----
   - {pillar: COGNITION, rule: belief_active, category: routine, events: [belief_updated], baseline: true}
+  - {pillar: COGNITION, rule: subjective_divergence, weight: 5.0, events: [], unread: true, baseline: true}  # reserved: no COGNITION event yields it since decision_divergence_detected became a warning (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)
   - {pillar: COGNITION, rule: knowledge_sharpening, weight: 1.0, events: [lead_certainty_changed], baseline: true}
   - {pillar: COGNITION, rule: cognition_replan, weight: 3.0, events: [strategic_goal_changed], baseline: true}
   - {pillar: COGNITION, rule: zero_knowledge_decision, category: minor_fault, events: [knowledge_default_fallback], baseline: true}

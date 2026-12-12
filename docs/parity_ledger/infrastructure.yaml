@@ -3320,11 +3320,11 @@
   support_boundary: null
 - id: INFRA-240
   text: "CognitionScorer covers all contract \xA75 COGNITION rules: belief_active,\
-    \ knowledge_sharpening, cognition_replan, self_model_active,\
+    \ subjective_divergence, knowledge_sharpening, cognition_replan, self_model_active,\
     \ zero_knowledge_decision, knowledge_rot, goal_lock_no_cognition, belief_system_dormant,\
     \ omniscience_collapse, acted_against_top_danger. decision_divergence_detected\
     \ is scored as the warning acted_against_top_danger, not subjective_divergence,\
-    \ whose unread COGNITION row was deleted (TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS)."
+    \ which is reserved (TCK-20261117-THE-COGNITION-SCORER-COUNTS-ONE-STALE-DIVERGENCE-ONCE-PER-TICK)."
   status: verified
   priority: P1
   legacy_evidence: null
