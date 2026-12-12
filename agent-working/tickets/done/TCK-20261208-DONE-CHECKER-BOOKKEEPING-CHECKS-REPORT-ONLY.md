@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
-phase: open
+phase: done
 date: 2026-12-08
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 Five bookkeeping close checks report instead of blocking, and their outcomes still go to the gate ledger
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -90,7 +90,7 @@ The change is made to the gate semantics, not by editing artifacts, and outcomes
 - .claude/agents/done-checker.md
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY/ (plan.md, test_plan.md; route R2, no investigation.md)
 
 ## Related Code Areas
 - tools/gate_checks/done_checker_static.py
@@ -124,7 +124,26 @@ Planner rulings on plan 304840b37 (R1-R6):
 - `post_native_run_check.py` no longer fails a native run for a missing working_log row or unmigrated artifacts (AC1), and now prints the checker's WARN lines.
 - Test-expectation changes (planner, AC5): five `FAIL` to `WARN` in `tests/tools/test_done_checker_static.py`; the working-log backstop test in `tests/tools/test_post_native_run_check.py` became two tests.
 
-Consumers (Scope 3): see the table in this ticket's `plan.md`.
+### Consumers (Scope 3)
+
+| Consumer | Disposition |
+|---|---|
+| `done_checker_static.main` (CLI, exit code, ledger rows, `_render_results`) | changes: D1, D2 |
+| `.claude/agents/done-checker.md` | changes: D5, WARN in the status list. Condition count unchanged |
+| implement-ticket.js Verify (prompt, `DONE_SCHEMA`, `classifyChecklistFailure`) | unchanged: reads the agent's checklist; D5 keeps it in schema |
+| implement-ticket.js Finalize (`finalizeFailures`) | unchanged: filters `FAIL`, so a WARN no longer returns FINALIZE_INCOMPLETE; ledger covered by D4 |
+| implement-ticket.js Document-Update doc-staleness gate | unchanged: a separate gate, still blocks |
+| `gate_cli.py finalize_selfcheck` | unchanged: prints the aggregate as JSON |
+| `post_native_run_check.py` | **behaviour changes**: it reads the CLI exit code, so a native run with no working_log row, or unmigrated artifacts, now passes the backstop. It now also prints the checker's WARN lines, and its docstring is updated |
+| `classify_checklist_failure` | unchanged: FAIL only |
+| `post_close_check.py` (conditions 2, 3, 5, 8) | unchanged: calls `check_*` directly and is report-only; condition 8 lists blocking rows only |
+| `done_checker_audit.py` | unchanged: reads stored_artifacts itself, no condition results |
+| `gate_ledger.py` | changes: D3 |
+| `gate_verdicts.py`, `validate.py` | changes: D2 (validate.py follows `validate_record`) |
+| `generate_retro.py` Gates section | unchanged: counts verdicts and blocks |
+| `backstop_adjudicate` | unchanged: skips blocking rows; a WARN no longer fails the backstop |
+| agent_replay/defect_detectors, artifact_requirements_extractor, gate_policy_extractor, monitoring_consolidation | unchanged: constants, comments or own detection, no statuses |
+| investigator.md, doc-updater.md | not edited (keep-off list); false lines in the table below |
 
 ### Lines that are now false and were not edited (planner R5, owner route via the lead)
 | Where | Line says | Proposed |
@@ -137,9 +156,30 @@ Consumers (Scope 3): see the table in this ticket's `plan.md`.
 | `.claude/agents/investigator.md` l.159 | "while still hard-failing any sibling unconditional bullet" | "while still warning on any sibling ..." |
 | `docs/architecture/doc_updater_agent.md` l.36, l.44 | "This is the actual backstop"; "still hard-fail if untouched" | "This is the deterministic cross-check (report-only)"; "still warn if untouched" |
 | `docs/architecture/doc_updater_agent.md` l.166, l.171 | "the ticket blocks at `DOD_BLOCKED`"; "Verify's existing gate is what actually stops the ticket" | "the close reports WARN; it does not block"; "Verify reports it (WARN)" |
+| `docs/ai/workflows.md` l.88 (found at close, not in the plan) | "`check_docs_to_update_coverage` remains the actual backstop overall" | "... remains the deterministic cross-check (report-only)" |
+| `docs/ai/workflows.md` l.134 (found at close) | `FINALIZE_INCOMPLETE`: "`agent-working/stored_artifacts/` incomplete, `agent-working/staging_artifacts/` not cleaned, ticket not moved, or the working_log row is missing/duplicated" | "ticket not moved, or a stale registry; incomplete artifacts and a missing or duplicated working_log row only report (WARN)" |
+| `docs/ai/system_overview.md` l.143-144 (found at close) | "returning `FINALIZE_INCOMPLETE` instead of `DONE` if the migration didn't actually land" | "... if the ticket move or registry entry didn't land (artifact migration and the working_log row only report)" |
 
 ## Test Summary
+Run on head 3c790f62a, host slot from rpg-planner, 2026-12-12 22:38-22:43Z, pytest 9.2.0, mypy 2.4.1.
+- 81 test files, one at a time: 1539 passed, 1 skipped (`tests/docs/test_doc_integrity.py`), 1 xfailed (`tests/docs/test_doc_path_existence.py`), 0 failed. Neither file is changed here. The list holds every `git grep` hit for the changed modules, `tests/agent_orchestration*/`, `tests/docs/` and the done-checker card's tests.
+- ruff: the four changed source files have the same findings, by rule and count, as on main. New test functions add only annotation and docstring findings of the kind the test files already carry.
+- mypy gate: 0 new errors (baseline 1332).
+- `generate_registry.py --check`: in sync.
+- AC1: `test_done_checker_report_only.py` (one case per check). AC2: blocking-condition cases there and in `test_post_native_run_check.py`. AC3: the ledger row is read back there.
 
 ## Files Changed
+- `tools/gate_checks/done_checker_static.py`
+- `tools/gate_checks/post_native_run_check.py`
+- `tools/agent-monitoring/gate_verdicts.py`
+- `tools/agent-monitoring/gate_ledger.py`
+- `.claude/agents/done-checker.md`
+- `docs/agent-monitoring/schema.md`
+- `docs/ai/agents.md`
+- `docs/ai/ticket-lifecycle.md`
+- `tests/tools/test_done_checker_report_only.py` (new)
+- `tests/tools/test_done_checker_static.py`
+- `tests/tools/test_post_native_run_check.py`
 
 ## Completion Summary
+The five bookkeeping checks now report `WARN` and no longer fail a close; their gate-ledger rows record the real result. Every other condition still blocks, and implement-ticket.js is unchanged. A native run that lacks a working_log row or migrated artifacts now passes `post_native_run_check`, which prints the warnings. Open: the false lines in CLAUDE.md, delivery_process.md and the other files above need their owners' edits.
