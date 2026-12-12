@@ -78,7 +78,7 @@ Filed by rpg-planner.
 - Whether "roam toward forests, roads, towns" needs world-region tags the body can know. Settle it in the plan.
 
 ## Durable state, lifecycle and clocks
-Possibly the sweep bound per body; it must be typed if it persists.
+No new field: the extra rings are read from hunger each time, and a night mark is a `SpatialMemory.swept_cells` entry stored with an earlier tick so it expires sooner.
 
 ## Problem
 A body that knows no food idles at max hunger through nights and never widens its search.
