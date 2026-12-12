@@ -8055,6 +8055,21 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.md
+  ticket_id: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT
+  title: A wounded starving body will not eat what it carries while an idle enemy
+    is in sight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/tactical_rest.py, src/engine/tactical_threat.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS.md
   ticket_id: TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS
   title: The graded SURVIVAL pillar scores hunger, meals and need deaths, and the
@@ -8084,18 +8099,6 @@
   tags:
   - delivery
   - process-improvement
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.md
-  ticket_id: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT
-  title: A wounded starving body will not eat what it carries while an idle enemy
-    is in sight
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-12'
-  related_code_areas:
-  - src/engine/tactical_rest.py, src/engine/tactical_threat.py
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
   ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE

@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
@@ -8,6 +8,8 @@ artifact_type: investigation
 date: 2026-12-12
 tags: []
 ---
+
+*Written during implementation, after the source edit and before any test run.*
 
 # Investigation
 
