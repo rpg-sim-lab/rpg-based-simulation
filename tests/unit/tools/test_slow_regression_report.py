@@ -207,10 +207,6 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
         "urban_political_seed42_1000t_social",
         # The two above: known-red entries retired 2026-12-12 (rpg-planner's ruling; both passed every nightly that ran them
         # from db574c48b to 6eea61b4c). A new red is triaged to a ticket, like any other.
-        # unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
-        # (owner #1045 7436251301 item 5, exemption #1045 7436468808 Q1).
-        # simq_routing_test_seed42_1000t_cognition exempt: owned broken under TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS
-        # (owner #1045 7436251301 item 3, exemption #1045 7436468808 Q1, owner moved #1045 7441663650).
     ],
 )
 def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor(anchor):
@@ -222,21 +218,23 @@ def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanch
     assert owner is None or owner["kind"] == "flaky"
 
 
-CORPUS_GUARDS_RE_OWNED_AS_BROKEN = (
-    # urban_political_seed123_1000t_social_economy removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7551489695 / 7554399831): its
-    # known-red entry was removed after the S2a re-anchor; it is guarded by the no-owner test above. The test keeps its name (history compares by test id).
-    ("generated_frontier_3_42_seed123_200t_combat_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
-    ("frontier_extended_seed123_200t_combat_progression_narrative", "TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK"),
+# Retired at the combined re-anchor (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL, rpg-planner): all eight passed on the re-anchored head.
+RETIRED_AT_THE_COMBINED_REANCHOR = (
+    "hero_guild_routing_seed42_1000t_cognition",
+    "urban_political_selfmodel_probe_seed42_200t_social_world",
+    "generated_frontier_3_42_seed123_200t_combat_narrative",
+    "frontier_extended_seed123_200t_combat_progression_narrative",
+    "simq_routing_test_seed42_500t_cognition",
+    "simq_routing_test_seed42_1000t_cognition",
+    "urban_political_seed123_500t_cognition",
+    "unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative",
 )
 
 
-@pytest.mark.parametrize("guard, ticket", CORPUS_GUARDS_RE_OWNED_AS_BROKEN)
-def test_real_file_owns_each_four_corpus_guard_as_broken_under_its_real_owning_ticket(guard, ticket):
-    # TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN: the 2026-11-23 flaky filing misread gate skips as passes; owner #1045 7441616188 Q2 (a).
+@pytest.mark.parametrize("guard", RETIRED_AT_THE_COMBINED_REANCHOR)
+def test_real_file_no_longer_owns_a_corpus_guard_retired_at_the_combined_reanchor(guard):
     known = srr.load_known_reds(REAL_KNOWN_REDS)
-    owner = srr.owner_of(f"{CORPUS}{guard}_grade_stability", known)
-    assert owner is not None and owner["kind"] == "broken" and owner["owner"] == "rpg-planner"
-    assert owner["ticket"] == ticket and owner["expires_on"] == "2026-12-31"
+    assert srr.owner_of(f"{CORPUS}{guard}_grade_stability", known) is None
 
 
 HELD_V1_KEYS = {
@@ -251,20 +249,6 @@ def test_real_file_no_longer_owns_a_held_v1_anchor_band_key(test_name, key):
     # Retired at their 2026-11-29 expiry (TCK-20261123-RETIRE-THE-HELD-ROW-ENTRIES-THAT-OWN-ONLY-SKIPPED-ANCHOR-BAND-TESTS): these tests never run in the slow job.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
     assert srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[{key}]", known) is None
-
-
-def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id():
-    known = srr.load_known_reds(REAL_KNOWN_REDS)
-    test_id = f"{CORPUS}hero_guild_routing_seed42_1000t_cognition_grade_stability"
-    entry = srr.owner_of(test_id, known)
-    assert entry is not None and entry["match"] == test_id and entry["kind"] == "broken"
-    assert entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS" and str(entry["expires_on"]) == "2026-12-31"  # #1045 7436473131; owner moved #1045 7453327418 row 6 (owner #1045 7457466703)
-    # the other two former catch-all keys read re-anchored COGNITION rows; they are owned broken under the concern-lifecycle ticket, not the
-    # held-row ticket (#1045 7436251301 item 3, pin #1045 7436468808 Q2; owner moved #1045 7441663650)
-    for other in ("simq_routing_test_seed42_500t", "simq_routing_test_seed42_1000t"):
-        other_entry = srr.owner_of(f"{CORPUS}{other}_cognition_grade_stability", known)
-        assert other_entry is not None and other_entry["kind"] == "broken"
-        assert other_entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS"
 
 
 def test_real_file_no_longer_owns_the_arena_tests_whose_gold_assertions_were_fixed():

@@ -97,6 +97,7 @@ Owner answers, #715 6985558474 (lead-planner, 2026-11-19), the recommended optio
   Later slices: AGGRESSIVE (strikes first by nature) and GUARDS / TERRITORIAL, which need territory or motive data. Order: Step A → this slice 1 → Step B → TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM.
 
 Phase 1 (rule text) is accepted; see the owner answers under Assumptions. The code step has not started.
+- 2026-12-10 status (rpg-planner): HELD, not orphaned. Phase 1 (rule text, CONFLICT-05) landed in #1047; the code step is not dispatched and has no branch. It waits on rpg-planner's M1 order, behind M1 item 4 slices S2b and S3. Raised by agent-working-planner-u24 as a possible orphan.
 ### Species relations entries removed by the code step (Q8)
 
 `data/content/social/species_relations.yaml`: the ten entries naming wolf, spider, troll, undead or dragonkin on either side are REMOVED in the code step's change (not ignored); the 14 people-people entries stay; a load-time check refuses any future entry naming a non-people kind. People-kind = a species with the trait `keeps_coin_and_trades` (2.103), so goblin, orc and lizardfolk entries stay. Current effect of each (relation.py:246-249, step 3.5, upgrade-only, and only through `faction_hostile` and attack legality, the two paths that pass species):

@@ -83,7 +83,7 @@ pillars:
     min_events: 3
     reference_volume: 0.52
     scorer: hand
-  # TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS. overall_weight 0 until its grade anchors exist (the anchor change sets 1.0).
+  # TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS. It counts in the overall score since its grade anchors exist.
   - id: SURVIVAL
     name: "Survival & Need"
     description: "Hunger, meals, time stuck at the starving line, deaths from need or hazard"
@@ -92,4 +92,4 @@ pillars:
     min_events: 3
     reference_volume: 0.004
     scorer: table
-    overall_weight: 0.0
+    overall_weight: 1.0

@@ -35,6 +35,9 @@ Spread mode (TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-
 (run key, pillar) anchors to the mean of the 8 runtime-seed offsets (k = 1..8) of the single-trial spread kit, with the grade read off the MEAN under the hub's own thresholds.
 It refuses anything short of 8 completed audit_mode runs with an ok pillar (nothing written, exit 2); every other pillar and key is copied untouched; the table (one row per
 target) records n, mean, sd, min, max, the tolerance the test applies, whether it covers 3 sd, whether the grade moved, the per-offset grades and the run ids.
+
+Combined mode (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): ``--combined --sha SHA --rows pair_rows.jsonl --spread-rows offsets.jsonl
+--ruling table.tsv ruled_rows.jsonl ...`` applies one rule to every pillar of every run key. Its rule, refusals and held rows are in ``simq_combined_reanchor``.
 """
 
 from __future__ import annotations
@@ -385,8 +388,35 @@ def _main_spread(parser: argparse.ArgumentParser, args: argparse.Namespace) -> i
     return 0
 
 
+def _main_combined(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    from tools.test_architecture import simq_combined_reanchor as cr  # noqa: PLC0415  (it imports this module)
+
+    if args.only or args.exclude or args.prior_rows or args.score_overrides or args.ruling_table or args.pillar or not (args.rows and args.spread_rows and args.sha):
+        parser.error("--combined takes --sha, --rows, --spread-rows, --fixture, --out, --table and optionally --ruling (repeatable), --thresholds and --overall-table")
+    fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
+    try:
+        pair_rows = load_rows(args.rows)
+        rulings = [(cr.load_rulings(Path(table)), load_rows(Path(ruled))) for table, ruled in args.ruling or []]
+        new, table = cr.combined(fixture, pair_rows, load_spread_rows(args.spread_rows), load_thresholds(args.thresholds), rulings, args.sha)
+    except (ReanchorRefused, cr.ra.ReanchorRefused) as exc:  # under ``python -m`` this module is ``__main__``, so the imported copy's class differs
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 2
+    args.out.write_text(dump_fixture(new), encoding="utf-8")
+    args.table.write_text(cr.tsv(cr.TABLE_COLUMNS, table), encoding="utf-8")
+    if args.overall_table:
+        args.overall_table.write_text(cr.tsv(cr.OVERALL_COLUMNS, cr.overall_presence(new, "SURVIVAL", pair_rows)), encoding="utf-8")
+    changes = (cr.ADDED, cr.MOVED, cr.IN_BAND, cr.HELD, cr.HELD_SINCE_RULING)
+    counts = {change: sum(1 for row in table if row["change"] == change) for change in changes}
+    print(f"wrote {args.out} ({len(table)} rows: {counts}; {sum(1 for row in table if row['seed_dependent'])} seed-dependent)")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--combined", action="store_true", help="one rule for every pillar of every key, from --rows (offset-0 pairs) and --spread-rows (k=1..8); see simq_combined_reanchor")
+    parser.add_argument("--ruling", action="append", nargs=2, metavar=("TABLE", "RULED_ROWS"), help="with --combined: a ruling table and the pair rows it was ruled on (repeatable)")
+    parser.add_argument("--sha", help="with --combined (required): the sha both inputs were measured on; every row must carry it")
+    parser.add_argument("--overall-table", type=Path, help="with --combined: per key, whether there is an overall grade without and with SURVIVAL")
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--spread-rows", type=Path, help="rows.jsonl of the single-trial spread kit (8 offsets k=1..8 per key): re-anchor the --pillar rows to the 8-offset mean")
     parser.add_argument("--pillar", action="append", metavar="RUN_KEY:PILLAR", help="with --spread-rows: a (run key, pillar) anchor to set to its mean (repeatable); nothing else moves")
@@ -400,6 +430,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--score-overrides", type=Path, help="JSON [[run_key, pillar, abs_floor], ...]: the COMMITTED per-row tolerance widenings, so in_band_before is judged the way the committed anchor was")
     parser.add_argument("--ruling-table", type=Path, help="write the table for the owner's ruling (needs --prior-rows): the rows the owner rules on, in two groups (changed since the ruling, unchanged since it)")
     args = parser.parse_args(argv)
+    if args.combined:
+        return _main_combined(parser, args)
     if args.spread_rows is not None:
         return _main_spread(parser, args)
     if args.rows is None:

@@ -1,0 +1,110 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL
+phase: open
+date: 2026-12-13
+tags: []
+---
+
+# TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL
+
+## Title
+Eighty-nine bodies in the gate worlds stay at maximum hunger for more than 1,500 ticks without a meal
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 4; src none in the trace stage; layers 1
+
+## Request Summary
+Filed by rpg-planner on 2026-12-13 from testing-planner's finding on the daily gate (issue #1097, run 49025027723, head f737a204d, 5,000 ticks).
+Gate row V9 (a living body at hunger 95 or more for over K = 1,500 ticks with no meal) fails in 14 of the 15 world and seed cells: 89 bodies.
+V9 was added by #1101 and has no owning ticket. #1107 (a starving body widens its search) was meant to bring it to 0 in crowded_frontier; it did not.
+
+The issue prints at most 5 bodies per cell, so 53 of the 89 are listed (read from the issue, nothing executed):
+
+| Kind | Listed | Never had an accepted meal transfer |
+|---|---|---|
+| human | 21 | 19 |
+| wolf | 10 | 10 |
+| orc | 9 | 9 |
+| spider | 8 | 8 |
+| goblin | 4 | 3 |
+| small_plant_eater | 1 | 1 |
+
+Two shapes stand out, both unproven as to cause:
+1. Humans, in all three worlds: hungry from about tick 1,900 and still waiting at tick 5,000, with 0 to 6 searched cells remembered. They neither eat nor search.
+2. Orcs, spiders and some wolves: 16 to 79 searched cells remembered. They search and find nothing.
+Most are still alive at the end: 3,100 ticks at maximum hunger does not kill them.
+
+## Scope
+1. Trace first, no src change. On the head that holds the day/night PR and the recover fix (TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE), list every V9 body, not only five per cell.
+2. For each listed human and one body of each other kind, report the project and step held while starving, which ways to eat were open, why each was not taken, and why starvation damage did not end the wait.
+3. Group the bodies by cause. Each cause becomes a fix ticket here or is linked to an open one.
+4. Say whether V9's K and the starving damage agree with SURV-02 (staged starvation).
+
+## Out of Scope
+- Changing K, the starving line or the damage rate to make the row pass.
+- The V3 rows (TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS).
+
+## Acceptance Criteria
+- Every V9 body on the traced head has a cause read from an executed trace.
+- Each cause is owned by a ticket.
+- V9 becomes a required gate row once the count is 0 or every remaining body is owned.
+
+## Related Tickets
+- TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER (V9 and its ruling: optional until 0)
+- TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT (#1107)
+- TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT (the wolves)
+- TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS
+
+## Related Docs
+- docs/world_rules/life-body/survival-needs.md
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- none yet
+
+## Related Code Areas
+- src/engine/starvation.py
+- src/ai/goals/scorers.py
+- config/simulation_quality/starvation_watch.yaml
+
+## Assumptions / Open Questions
+- The issue text was read, the run was not repeated. Bodies beyond the five shown per cell are not known.
+
+## Durable state, lifecycle and clocks
+None in the trace stage.
+
+## Problem
+Many bodies stay at maximum hunger for most of a run without eating, so hunger neither drives them to food nor ends them.
+
+## Approach
+Trace by body first, group by cause, then fix per cause.
+
+## Revert Path
+The trace stage changes no source.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

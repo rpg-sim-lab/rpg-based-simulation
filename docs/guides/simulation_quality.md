@@ -161,7 +161,7 @@ Do not hardcode them in scorers.
 | `INFORMATION` | Knowledge discovery and propagation | `knowledge_discovered`, `strategic_goal_changed` | `knowledge_default_fallback`, `information_stasis` |
 | `WORLD_DYNAMICS` | Ecological and environmental change | `ecology_event`, `calamity_started`, `world_emergence_event` | `ecology_cadence_broken`, `world_stasis` |
 | `NARRATIVE` | Story milestones and chronicle events | `chronicle_entry_created`, `narrative_milestone`, `hero_death_unrecorded` | `zero_chronicle`, `zero_emergence` |
-| `SURVIVAL` | Hunger, meals and need deaths (graded, outside the overall score until anchored) | `meal_eaten` | `hunger_starving_entered`, `starving_ticks_milestone`, `body_died` (starvation, sleep, hazard) |
+| `SURVIVAL` | Hunger, meals and need deaths (graded and counted in the overall score) | `meal_eaten` | `hunger_starving_entered`, `starving_ticks_milestone`, `body_died` (starvation, sleep, hazard) |
 
 ---
 
