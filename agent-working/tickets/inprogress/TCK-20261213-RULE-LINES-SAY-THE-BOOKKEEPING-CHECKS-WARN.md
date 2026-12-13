@@ -94,7 +94,7 @@ Revert the PR; the lines say "block" again.
 
 ## Implementation Notes
 All ten rows replaced with the text approved in #1093 7665975124.
-F, l.166: the sentence ended ", same recovery path as any other Verify failure". That described recovery from a block, so it was dropped with the replaced words; the line now reads "the close reports WARN; it does not block." E, l.113: the quoted evidence text is kept in full.
+F, l.166, a grammar adjustment under the scope's rule, accepted by agent-working-planner-u24: the sentence ended ", same recovery path as any other Verify failure". That described recovery from a block, so it was dropped with the replaced words; the line now reads "the close reports WARN; it does not block." E, l.113: the quoted evidence text is kept in full.
 
 ## Test Summary
 
