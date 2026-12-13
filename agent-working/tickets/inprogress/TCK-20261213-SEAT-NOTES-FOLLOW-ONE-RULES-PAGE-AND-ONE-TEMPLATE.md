@@ -107,7 +107,7 @@ Revert the PR; notes go back to free form.
 
 ## Implementation Notes
 Built 2026-12-13 (untested until a host slot):
-- `agent-working/lead/rules_in_force.md` is the lead's seed, copied byte for byte (sha256 ff8cf2f477e7e2e308d9a042905f850bcb61ec482e53168cfd037baa5fad7b1c): 38 rows. `seat_notes.py rules --fetch` passed: every id is a comment of its issue. The seed has no frontmatter and was not edited; the lead keeps the file.
+- `agent-working/lead/rules_in_force.md` is the lead's seed, copied byte for byte (sha256 ff8cf2f477e7e2e308d9a042905f850bcb61ec482e53168cfd037baa5fad7b1c): 38 rows. `seat_notes.py rules --fetch` passed: every id is a comment of its issue. Replaced by the lead's seed v2 (frontmatter, title, purpose note; same 38 rows), copied byte for byte: sha256 113e257972428996c1f0145d38a6f3c178917b491641ee026dc402af70327735; validate_frontmatter and `rules` pass. The lead keeps the file.
 - The owner approved the reset-guide text below (#1093 7674030577). It is applied only after SEAT-CARDS has merged.
 - AC3, live `seat_notes.py check` on this host's notes:
 

@@ -1,3 +1,15 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+tags: [ai, process-improvement, governance]
+---
+
+# Owner rules in force
+
+Maintained only by the lead seat. One row per standing owner rule, with the owner comment that made it. A replaced rule stays as a row marked `SUPERSEDED BY` the newer row. One-off ticket decisions are not listed; read them on their issue.
+
 | id | rule | date | status |
 |---|---|---|---|
 | #715 6553765401 | S5: a seat may take the lead's recommended option on a routine ask, logged first | 2026-11-01 | SUPERSEDED BY #1045 7580614369 |
