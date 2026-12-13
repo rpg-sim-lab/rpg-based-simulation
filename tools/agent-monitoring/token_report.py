@@ -662,7 +662,9 @@ def _cell(row: Optional[Dict[str, Any]], key: str, percent: bool) -> str:
 
 def seat_cost_sections(data: Dict[str, Any]) -> List[str]:
     """The per-seat cost table as markdown lines."""
-    windows = data["windows"]
+    # The order comes from `cut`, not from the dict: a `--json` file has sorted keys, "after" before "before".
+    labels = ("window",) if data["cut"] is None else ("before", "after")
+    windows = {label: data["windows"][label] for label in labels}
     names = sorted({name for w in windows.values() for name in w["seats"]},
                    key=lambda n: (n == OTHER_SESSIONS, n))
     rows = [[name, *(" / ".join(_cell(w["seats"].get(name), key, pct) for w in windows.values())
