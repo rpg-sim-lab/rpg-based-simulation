@@ -8099,6 +8099,21 @@
   - agent-monitoring
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS.md
+  ticket_id: TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS
+  title: 'The reset guide and CLAUDE.md say: over 250k, reset at the next non-critical
+    stop and take nothing new; send heavy reads to subagents'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/card.py, tools/sessions/generate_agents.py
+  - docs/guidelines/session_roles/functions/*.md
+  - .claude/agents/session-*.md (generated)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT.md
   ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
   title: A sleeping body does not change its project until it wakes
