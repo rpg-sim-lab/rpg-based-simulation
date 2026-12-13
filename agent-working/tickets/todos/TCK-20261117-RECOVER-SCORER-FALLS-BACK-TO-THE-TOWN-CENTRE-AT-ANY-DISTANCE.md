@@ -66,6 +66,7 @@ No utility, factor or threshold changes; no kind, faction or day/night branch (S
 - **Cause, traced** (`orc_trace_v1`, crowded_frontier seed 42, 600 ticks, on the day/night head): orcs #34 and #38 are held at their stronghold on base by region_stabilization (100); at night it scores 20, recover (22 and 20.8, at stamina 0.44-0.47) wins and targets the one inn, in the human village 178 tiles away. Two other orcs walk there on base too (guild, then recover), so the fault is older than day/night.
 - **What keeps them home is distance, not admission:** orcs, goblins, elves, dwarves, lizardfolk and humans all carry `keeps_coin_and_trades`, so the inn refuses them only for gold under 10 or no free bed.
 - **Known effect, accepted by rpg-planner:** a hurt villager more than 30 tiles from the inn now stays where it is; read in stage 2 (human deaths and where they happen).
+- **A rested wake ends the fatigue project** (rpg-planner 2026-12-13, same rest path; found by `orc_nap_v1` on stage 2's crowded head cells): with the rested debt 5 as both the line that ends a rest and the line a held fatigue project rests from, the strategic pass could miss the gap, and orc #35 (seed 45) rested 3 or 4 ticks every 10, 226 times. `_rested_sleep_ends_fatigue` (`pipeline_phases/actions.py`) completes the project on the tick the sleep ends rested; STRAT-371.
 - Binding M1 rule: new species reads use species_of(), label reads use occupation_of(); never read `kind`.
 
 ## Test Summary

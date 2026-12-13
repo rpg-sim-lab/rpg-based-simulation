@@ -5,10 +5,12 @@ from typing import TYPE_CHECKING, Optional
 
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
+from src.core.strategic import GoalKind, ProjectStatus
 from src.core.updates import (
     EntityUpdate,
     NavigationUpdate,
     RejectionEvent,
+    StrategicUpdate,
 )
 from src.core.state import EntityState, _readonly_mapping
 from src.engine.domain_logic import SimulationDomainLogic
@@ -108,6 +110,21 @@ def _collapse_hold_ends(update: EntityUpdate, entity: EntityState, action: str) 
     if action in SLEEP_ACTIONS and update.task is not None and update.task.payload_set == {}:
         return _hold_ends_with_task(update, entity)
     return update
+
+
+def _rested_sleep_ends_fatigue(update: EntityUpdate, entity: EntityState, action: str, outcome: str) -> EntityUpdate:
+    """``update`` completing the current fatigue project when this tick ends its sleep because the body is rested; any other update is returned unchanged.
+
+    The strategic pass completes it too, but only when it finds the debt below the wake line, and a held fatigue project rests again from that same line:
+    a body whose pass never fell between waking and reaching the line again rested a few ticks, rose and rested again for as long as the project held."""
+    if action not in SLEEP_ACTIONS or outcome != "SUCCESS" or not is_rested_enough(entity.biological.sleep_debt):
+        return update
+    strat = entity.strategic
+    project = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
+    if project is None or project.kind != GoalKind.FATIGUE or project.status != ProjectStatus.ACTIVE:
+        return update
+    done = StrategicUpdate(projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)], current_project_id_set="", current_objective_id_set="")
+    return replace(update, strategic=update.strategic.merge(done) if update.strategic else done)
 
 
 def _killing_blow(action: str, outcome: str, actor_id: int, action_updates: dict) -> bool:
@@ -365,6 +382,7 @@ class ActionRoutingPhase:
                 merged = existing_upd.merge(action_upd)
                 if action_eid == eid:
                     merged = replace(merged, task=annotated_task)
+                    merged = _rested_sleep_ends_fatigue(merged, working_entity, action, outcome)
                     merged = _collapse_hold_ends(_hold_in_place(merged) if killing else merged, working_entity, action)  # a collapse's HOLD ends with its sleep (a kill's task ends in the kill tick itself)
                 refined_entity_updates[action_eid] = merged
                 # Update sliding entities for later actors

@@ -13,7 +13,10 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
+from src.engine.apply import ApplyPath
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+from src.engine.pipeline_phases.actions import ActionRoutingPhase
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_rest import rest_in_place_update
 
@@ -165,3 +168,43 @@ def test_a_building_that_serves_no_bed_does_not_count_as_reach():
         },
     )
     assert _action(rest_in_place_update(market, hero, [])) == "REST"
+
+
+# A rest that ends rested completes the fatigue project in the same tick. The project used to complete only when the 10-tick strategic pass found the debt below the wake line, which is also the line
+# from which a held fatigue project rests again, so a body could rest a few ticks, rise, and rest again for hours (orc_nap, crowded_frontier seed 45: 226 such rests, one every 10 ticks).
+def _held_sleep(sleep_debt, action="REST", project_kind=GoalKind.FATIGUE):
+    hero = _hero(sleep_debt=sleep_debt, target="rest_here", project_kind=project_kind)
+    payload = {"action": action}
+    hero = replace(hero, task=replace(hero.task, work_kind="ENTITY_ACT", payload=payload))
+    state = _state(hero)
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set=dict(payload)))})
+    routed = ActionRoutingPhase.route(state, update)
+    return ApplyPath._apply_entity_update(hero, routed.entity_updates[1])
+
+
+@pytest.mark.parametrize("action", ["REST", "SLEEP"])
+def test_a_sleep_that_ends_rested_completes_the_fatigue_project(action):
+    after = _held_sleep(sleep_debt=4.85, action=action)
+    assert after.task.payload == {}
+    assert after.strategic.projects["p1"].status == ProjectStatus.COMPLETED
+    assert after.strategic.current_project_id == ""
+
+
+def test_after_a_rested_wake_a_debt_back_over_the_wake_line_starts_no_new_rest():
+    after = _held_sleep(sleep_debt=4.85)
+    risen = replace(after, biological=replace(after.biological, sleep_debt=5.15))  # seven ticks awake
+    assert rest_in_place_update(_state(risen), risen, []) is None
+
+
+def test_a_sleep_not_yet_rested_is_held_and_its_project_stays():
+    after = _held_sleep(sleep_debt=5.15)
+    assert after.task.payload.get("action") == "REST"
+    assert after.strategic.projects["p1"].status == ProjectStatus.ACTIVE
+    assert after.strategic.current_project_id == "p1"
+
+
+def test_a_sleep_that_ends_rested_leaves_another_kind_of_project_alone():
+    after = _held_sleep(sleep_debt=4.85, project_kind=GoalKind.HUNGER)
+    assert after.strategic.projects["p1"].status == ProjectStatus.ACTIVE
+    assert after.strategic.current_project_id == "p1"
+
