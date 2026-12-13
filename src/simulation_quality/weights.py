@@ -1,8 +1,9 @@
 from __future__ import annotations
+import logging
 import os
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Optional, Union
+from typing import Any, Optional, Sequence, Union
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -19,7 +20,20 @@ class DetectionParams(BaseModel):
     time_gates: dict[str, int]
 
 
-ROW_FILE_KEYS = frozenset({"rows", "unscored_events", "context_events", "no_emitter_events"})
+ROW_FILE_KEYS = frozenset({"rows", "categories", "caps", "unscored_events", "context_events", "no_emitter_events"})
+VIOLATION_CATEGORY = "violation"  # its events are bounded by ``caps.violation`` instead of ``caps.event``
+VOLUME_LIMIT = 2.0  # a pillar whose added rows take its expected positive volume past this multiple of its reference needs a re-anchor
+
+logger = logging.getLogger(__name__)
+
+
+class ScoreCaps(BaseModel):
+    """The largest contribution one event can make, as a magnitude."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    event: float = Field(gt=0)
+    violation: float = Field(gt=0)
 
 
 # The payload fields a row may filter on, each with the values it may name. A new field is added here with its closed set of values.
@@ -55,7 +69,10 @@ class WeightRow(BaseModel):
 
     pillar: str
     rule: str
-    weight: float
+    weight: float  # the row's own number, else its category's (filled at load)
+    category: Optional[str] = None
+    rate: Optional[float] = Field(default=None, ge=0.0)  # expected firings per 100 ticks; required on a positive row added after the reference volumes
+    baseline: bool = False  # part of the row set the pillars' reference volumes were read from
     events: tuple[str, ...] = ()
     unread: bool = False
     when: Optional[RowCondition] = None  # read by the TableScorer only; refused on a hand-scored pillar at build
@@ -73,6 +90,7 @@ class ScoringWeights(BaseModel):
 
     pillar_rules: dict[str, dict[str, float]]
     rows: tuple[WeightRow, ...] = ()
+    caps: Optional[ScoreCaps] = None  # None for a legacy-format weights object: no cap
     unscored_events: dict[str, str] = Field(default_factory=dict)
     context_events: dict[str, str] = Field(default_factory=dict)
     no_emitter_events: tuple[str, ...] = ()
@@ -82,6 +100,8 @@ class ScoringWeights(BaseModel):
     _pillar_weights: dict[str, float] = {}
     _flat_rules: dict[str, float] = {}
     _ambiguous_keys: set[str] = set()
+    _violation_rows: frozenset[tuple[str, Optional[str]]] = frozenset()  # (pillar, rule) of the violation category; built once, ``capped`` runs per scored event
+    _positive_factors: dict[str, float] = {}  # V0 / V per pillar with a reference volume, built once
 
     @model_validator(mode="after")
     def _build_flat_index(self) -> "ScoringWeights":
@@ -94,6 +114,9 @@ class ScoringWeights(BaseModel):
         ambiguous = {key for key, pillars in seen_in.items() if len(pillars) > 1}
         object.__setattr__(self, "_flat_rules", flat)
         object.__setattr__(self, "_ambiguous_keys", ambiguous)
+        object.__setattr__(self, "_violation_rows", frozenset((r.pillar, r.rule) for r in self.rows if r.category == VIOLATION_CATEGORY))
+        volumes = {entry.id: self._reference_and_current_volume(entry.id) for entry in self.pillar_table}
+        object.__setattr__(self, "_positive_factors", {pillar: v[0] / v[1] for pillar, v in volumes.items() if v is not None})
         return self
 
     def for_pillar(self, pillar_id: Union[str, PillarId]) -> "PillarWeightsView":
@@ -156,7 +179,41 @@ class ScoringWeights(BaseModel):
         profile_weights = cls._load_profile_weights(weights_path, profile)
         object.__setattr__(instance, "_pillar_weights", profile_weights)
 
+        for pillar in instance.pillars_over_volume_limit():
+            logger.warning("SimQ pillar %s: rows added since its reference volume take it past %sx; that change needs its own re-anchor", pillar, VOLUME_LIMIT)
         return instance
+
+    def capped(self, pillar_id: str, rules: Sequence[str], delta: float) -> float:
+        """``delta`` bounded to the cap of the event that fired ``rules`` in ``pillar_id``: the violation cap if any of them is a violation row, else the event cap."""
+        if self.caps is None:
+            return delta
+        limit = self.caps.violation if any((pillar_id, rule) in self._violation_rows for rule in rules) else self.caps.event
+        return max(-limit, min(limit, delta))
+
+    def _reference_and_current_volume(self, pillar_id: str) -> Optional[tuple[float, float]]:
+        """``(V0, V)``: the pillar's reference volume (expected positive weight per tick) and that volume with the rows added since; None without a reference."""
+        entry = next((e for e in self.pillar_table if e.id == pillar_id), None)
+        if entry is None or entry.reference_volume is None:
+            return None
+        added = sum(
+            (row.rate or 0.0) / 100.0 * self.capped(pillar_id, (row.rule,), row.weight)
+            for row in self.rows
+            if row.pillar == pillar_id and not row.baseline and not row.unread and row.weight > 0
+        )
+        return entry.reference_volume, entry.reference_volume + added
+
+    def positive_factor(self, pillar_id: str) -> float:
+        """``V0 / V``: what a pillar's positive contributions are multiplied by, so a new row does not inflate the pillar. 1.0 while no row was added."""
+        return self._positive_factors.get(pillar_id, 1.0)
+
+    def pillars_over_volume_limit(self) -> list[str]:
+        """Pillars whose added rows take ``V`` above ``VOLUME_LIMIT`` times ``V0``."""
+        found = []
+        for entry in self.pillar_table:
+            volumes = self._reference_and_current_volume(entry.id)
+            if volumes is not None and volumes[1] > VOLUME_LIMIT * volumes[0]:
+                found.append(entry.id)
+        return found
 
     @staticmethod
     def _load_profile_weights(weights_path: str, profile: str) -> dict[str, float]:
@@ -224,7 +281,30 @@ def _read_rows(raw: dict[str, Any]) -> tuple[WeightRow, ...]:
         )
     if not raw["rows"]:
         raise ValueError("scoring_weights.yaml: 'rows' is empty or null; a rows-format file needs at least one row")
-    return tuple(WeightRow(**row) for row in raw["rows"])
+    categories = {str(k): float(v) for k, v in (raw.get("categories") or {}).items()}
+    rows = []
+    for row in raw["rows"]:
+        rows.append(WeightRow(**_with_category_weight(row, categories)))
+    return tuple(rows)
+
+
+def _with_category_weight(row: dict[str, Any], categories: Mapping[str, float]) -> dict[str, Any]:
+    """The row with its weight filled from its category; refuses an unknown category, a weight that only repeats the default, and an added positive row without a rate."""
+    where = f"scoring_weights.yaml: row pillar '{row.get('pillar')}' rule '{row.get('rule')}'"
+    category = row.get("category")
+    if category is not None and category not in categories:
+        raise ValueError(f"{where}: unknown category '{category}' (known: {sorted(categories)})")
+    if "weight" in row:
+        if category is not None and float(row["weight"]) == categories[category]:
+            raise ValueError(f"{where}: weight {row['weight']} repeats its category's default; drop it")
+        filled = dict(row)
+    elif category is None:
+        raise ValueError(f"{where}: needs a weight or a category")
+    else:
+        filled = {**row, "weight": categories[category]}
+    if categories and float(filled["weight"]) > 0 and not filled.get("baseline") and not float(filled.get("rate") or 0.0) > 0:
+        raise ValueError(f"{where}: a positive row added to the file needs 'rate' above 0 (expected firings per 100 ticks)")
+    return filled
 
 
 def _rules_from_rows(rows: tuple[WeightRow, ...]) -> dict[str, dict[str, float]]:
@@ -258,6 +338,7 @@ def _read_row_lists(weights_path: str) -> dict[str, Any]:
     if "rows" not in raw:
         return {}
     return {
+        "caps": ScoreCaps(**raw["caps"]) if raw.get("caps") else None,
         "unscored_events": {str(k): str(v) for k, v in (raw.get("unscored_events") or {}).items()},
         "context_events": {str(k): str(v) for k, v in (raw.get("context_events") or {}).items()},
         "no_emitter_events": tuple(str(e) for e in (raw.get("no_emitter_events") or ())),

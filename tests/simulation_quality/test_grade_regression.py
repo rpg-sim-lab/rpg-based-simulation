@@ -57,6 +57,7 @@ from typing import Any
 
 import pytest
 
+from src.simulation_quality.pillars import PillarId
 from tools.test_architecture.simq_pillar_compare import BAND, SCORE, compare_report, parse_anchor, parse_report_pillar
 from tools.test_architecture.simq_run_record import load_sidecar
 
@@ -488,7 +489,7 @@ def test_information_intent_execution_fires_through_kernel_tick_once() -> None:
 def test_grade_anchor_file_exists_and_valid(grade_anchors: dict) -> None:
     """grade_anchors.json must exist and contain at least all fast anchor run keys.
 
-    Each entry must have exactly 10 pillars, each an anchor of exactly one of two shapes
+    Each entry must have exactly the eleven pillars of ``PillarId``, each an anchor of exactly one of two shapes
     (``simq_pillar_compare.parse_anchor``): ``{"grade", "score"}`` (``"status": "ok"`` allowed) with grade in GRADE_ORDER and a numeric
     normalized_score, or ``{"status": "no-data", "reason": "below_min_events", "min_events": k}`` with no grade or score.
     """
@@ -499,9 +500,7 @@ def test_grade_anchor_file_exists_and_valid(grade_anchors: dict) -> None:
 
     for run_key in MINIMUM_FAST_ANCHORS:
         entry = grade_anchors[run_key]
-        assert len(entry) == 10, (
-            f"{run_key}: expected 10 pillars, got {len(entry)}: {list(entry.keys())}"
-        )
+        assert set(entry) == {p.value for p in PillarId}, f"{run_key}: expected the pillars of PillarId, got {list(entry.keys())}"
         for pillar, value in entry.items():
             parse_anchor(f"{run_key}/{pillar}", value)  # exactly one of the two anchor shapes (ok {grade, score}, or no-data {status, reason, min_events}); raises otherwise
 

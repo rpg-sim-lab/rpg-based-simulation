@@ -35,6 +35,11 @@ Two V3 fail rows are unowned on main (copied verbatim from gate run 46657586458 
 
 Churn: V3 cells come and go between main's runs (#669, 11-29 to 11-30: crowded_frontier/43, /44, /45, /46 and urban_political/42 appeared and resolved). The same cell names a different body on a different head, for example crowded_frontier/44 goblin 30 at t4330 on bb1e4a661. TCK-20261129-A-CROWDED-FRONTIER-GOBLIN-STARVES-WITH-FORAGE-INN-MEAL-AND-SCAVENGE-UNTRIED closed as NOT REPRODUCING (no cause read), and it says such a row may return.
 
+Three more rows of the same kind, added by rpg-planner on 2026-12-13 (issue #1097, run 49025027723, head f737a204d; no cause read):
+- crowded_frontier/46: goblin 24 starves at t4498 with FORAGE untried.
+- frontier_living_world/44: wolf 48 starves at t4981 with HUNT_EAT_RAW and SCAVENGE untried (probably TCK-20261122-A-STARVING-PREDATOR-HAS-NO-FALLBACK-WAY-TO-EAT; unproven).
+- frontier_living_world/46: goblin 27 starves at t2297 with BUY, FORAGE, INN_MEAL, SCAVENGE and WORK_SHIFT untried.
+
 ## Scope
 1. Starts after #1044 merges, alongside the slow-suite triage. Each run needs its own short S9 (lead-planner-u24) and rpg-planner's HOST GO.
 2. Read-only traces on main's head at that time, one per row, answered by fields from the last meal to death: the project, objective and step held; which ways were open per tick (ways.py's filtered list); and, for INN_MEAL, the walk target (K5's mechanism).

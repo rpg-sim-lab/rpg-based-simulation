@@ -35,7 +35,9 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 
 ## Scope
 1. Not startable until per-subject records exist.
-2. When it starts: refusal reads only a held record or a visible mark.
+2. When it starts: refusal reads only a record the place holds against the person (stole, attacked or left unpaid there) or a visible mark such as a wanted notice.
+3. It covers meals, beds and repairs through the one shared admission path, at the choice and at delivery (folded in 2026-12-13 from TCK-20261207-A-PLACE-SELLS-MEALS-BEDS-AND-REPAIRS-WITHOUT-CHECKING-WHO-IS-BUYING).
+4. It replaces the faction check that selling and work shifts still make (`serves.py:46`), which decision 68 rejects: today an orc may buy a bed in a town but not earn the money for it there (rpg-designer, 2026-12-13).
 - Rule work before code (§12.3, "How the path runs"): the catalog text and kernel spec come first. Owner-level choices go to the owner as questions with options and a recommendation when the milestone starts. The forward design's proposed recommendations are not rulings.
 - Measured as its own step, once at fold against its parent (decision 76), on the cumulative watch that restarts at v1.1, with the §12.5 per-step stop rules. Those rules and the watch are not trimmed without an owner ruling (#715 6731822583). The measurement tier is stated at dispatch under the standing depth rule (#715 6731764470). It is never below the floor (#715 6731822583): the paired default tier plus every world where an affected known entry lives. A hash-equal check alone proves only an observability change. Decision 76 (§12.3) sets a behaviour step at 3 worlds x 5 seeds x 5000 ticks per arm, and going below it needs an owner ruling.
 
@@ -44,10 +46,13 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 
 ## Acceptance Criteria
 - No refusal reads a faction label.
-- A stranger is served.
+- A stranger is served, whatever its faction, for meals, beds, repairs, selling and work shifts.
+- A person who attacked or stole there is refused, with a test for each service.
+- The v1 disclosure N8 row is closed.
 - Tests for the new behaviour, plus the parity ledger and Bible updates in the same change.
 
 ## Related Tickets
+- TCK-20261207-A-PLACE-SELLS-MEALS-BEDS-AND-REPAIRS-WITHOUT-CHECKING-WHO-IS-BUYING (folded into this one; closes with it)
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 - TCK-20261029-SHARED-ADMISSION-IGNORES-KEEPS-COIN-SO-A-NON-COIN-SUBJECT-IS-SENT-TO-A-SERVICE-THAT-REFUSES-IT
 

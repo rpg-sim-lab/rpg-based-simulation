@@ -78,6 +78,7 @@ Owner ruling #715 6941107808 (rule a): a Phase 1 PR re-pins only what its OWN ch
   - frontier_extended s123 200t: COMBAT 0.2323 and PROGRESSION 0.5879 (anchors 0.2914 and 0.4241).
   The hero_guild_routing and simq_routing rows listed above are not red at these heads. Phase 3 re-anchors against values read fresh at that time, not against this list.
 - Filed by rpg-planner. The test-tree owner (testing-planner) is told on its restart, through the lead.
+- 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. The corpus diversity tests it concerns passed in the slow readers where they ran. Closing this ticket is rpg-planner's call.
 
 ## Test Summary
 

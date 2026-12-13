@@ -31,6 +31,8 @@ W1 of TCK-20261207-FULL-FEATURED-WORLD-TRACK-AFTER-M1, after M1. rpg-designer dr
 
 Authority: owner answers #1045 7471392508 to the cognition brief 7471390157 (brief file /mnt/data2/rpg-measure/lead-u24/cognition/cognition_next_stage_brief.md, sha256 a27765b7...d33b), the widening 7471418804, and the filing plan 7471420001 + addendum 7471428948, OK'd by lead-planner-u24 at 7471427457. Filed by rpg-planner on 2026-12-07.
 
+Moved 2026-12-09 (owner direction, #1045 7539452891): this verdict pass is folded into TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS, the first item of the cognition milestone, which widens it to dead paths. Close this ticket into that one when the new ticket opens.
+
 ## Scope
 1. A per-flag table: evidence from A3, the recorded reason, the proposed verdict, and the follow-up ticket.
 2. The owner's verdicts are recorded on the approvals issue.
