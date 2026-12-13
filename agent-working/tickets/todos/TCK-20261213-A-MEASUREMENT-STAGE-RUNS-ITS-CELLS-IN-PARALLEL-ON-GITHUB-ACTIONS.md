@@ -81,7 +81,7 @@ None. Feasibility draft in the main checkout's .claude/handover/drafts (see Requ
 - /mnt/data2/rpg-measure/day-night/ (host kit, the source of the port)
 
 ## Assumptions / Open Questions
-- Owner of the new workflow file: `registries/session_roles.yaml` has no entry for it; `rpg-gate-report.yml` belongs to testing. The lead registers the new file to rpg-planner (route by domain: RPG measurement), or names the seat.
+- Owner of the new workflow file: the rpg domain (lead-planner-u24 ruling, 2026-12-13). In this ticket's own PR, add `.github/workflows/rpg-measure-stage.yml` to `domains.rpg.owns` in `registries/session_roles.yaml` next to `tools/rpg_measure/**`, with a comment naming this ticket, and run `tools/sessions/validate.py`. testing keeps `rpg-gate-report.yml`; tell testing-planner when steps shared with it change.
 - Runner minutes and artifact storage limits for about 40 cells per stage: checked in the calibration dispatch.
 
 ## Durable state, lifecycle and clocks
