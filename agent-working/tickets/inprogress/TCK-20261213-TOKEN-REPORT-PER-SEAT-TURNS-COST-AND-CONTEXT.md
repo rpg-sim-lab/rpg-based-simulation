@@ -15,7 +15,7 @@ tags: [agent-monitoring, process-improvement]
 The token report shows per seat: turns woken by peer messages, cost per turn and context size, and compares two windows
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
