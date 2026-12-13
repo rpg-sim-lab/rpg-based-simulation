@@ -94,7 +94,7 @@ Revert the PR.
 Rulings by agent-working-planner-u24 on plan d4865913d (2026-12-13):
 - Scope 2's "same module" is changed: the hook entry point is `tools/sessions/seat_hook.py`, so it keeps a neutral name when seat notes part D shares it.
 - Scope 2's "deduplicated per session" is changed with AC2: the warning re-arms when the context drops below the limit.
-- The settings block includes `SessionStart` (matcher `startup|clear|compact`), a no-op until part D, so the owner gets one ask.
+- The settings block holds only `UserPromptSubmit` and `PostToolUse`. An earlier version also carried a `SessionStart` entry for seat notes part D; that check goes in the already-wired `session_start_hook.py` instead (agent-working-planner-u24 ruling on the SEAT-NOTES plan 7b7cf969a, 2026-12-13).
 
 Built 2026-12-13 (agent-working-implementer-u24):
 - One `PostToolUse` call, timed five times as the settings command (`/bin/sh -c`, `python3` = /usr/bin/python3 3.12, on a real transcript): 87 to 125 ms. Under the 200 ms line, so no throttle. The existing hooks use `python3` too.
@@ -109,9 +109,6 @@ Owner ask for `.claude/settings.json` (not applied by this PR; appended to the e
 ],
 "PostToolUse": [
   {"matcher": "*", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
-],
-"SessionStart": [
-  {"matcher": "startup|clear|compact", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
 ]
 ```
 

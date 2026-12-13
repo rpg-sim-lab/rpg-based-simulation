@@ -43,9 +43,6 @@ Appended to the existing `hooks.UserPromptSubmit`, `hooks.PostToolUse` and `hook
 ],
 "PostToolUse": [
   {"matcher": "*", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
-],
-"SessionStart": [
-  {"matcher": "startup|clear|compact", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
 ]
 ```
 
@@ -59,6 +56,11 @@ The hook does nothing until this is applied. No `PostToolUse` throttle: the read
 4. The `SessionStart` block is in the owner ask now (matcher `startup|clear|compact`), a no-op until part D.
 
 The "session state root" is `<git common dir>/session-roles` (here `/mnt/data/Working/rpg-based-simulation/.git/session-roles`); it lies inside `.git`, so git never tracks it.
+
+## Later ruling (2026-12-13, on the SEAT-NOTES plan 7b7cf969a)
+
+Seat notes part D goes in `session_start_hook.py`, so `seat_hook.py` gets no `SessionStart` check and the owner ask holds only
+`UserPromptSubmit` and `PostToolUse`. This replaces ruling 4 and the `SessionStart` mentions above.
 
 ## Order
 

@@ -23,7 +23,7 @@ All on fixture transcripts under `tmp_path`; no test reads `~/.claude` or writes
 | 5 | review | ticket text and message | the block in plan.md | present in the ticket, sent to the planner | read the ticket |
 | 6 | unit | existing tests | tests/tools | no regression | the list below |
 
-Also tested: a payload with `agent_id` is silent; the printed `hookEventName` equals the payload's event; an event with no check prints nothing, `SessionStart` among them; the seat_hook command line from the plan runs as written in a subprocess.
+Also tested: a payload with `agent_id` is silent; the printed `hookEventName` equals the payload's event; an event with no check prints nothing; the seat_hook command line from the plan runs as written in a subprocess.
 
 ## Run list
 

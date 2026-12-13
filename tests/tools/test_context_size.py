@@ -127,7 +127,7 @@ def test_warns_once_per_crossing_and_rearms_below_the_limit(repo):
 
 
 @pytest.mark.parametrize("change", [
-    {"agent_id": "sub-1"}, {"hook_event_name": "SessionStart"}, {"hook_event_name": "Stop"},
+    {"agent_id": "sub-1"}, {"hook_event_name": "Stop"},
     {"transcript_path": "/nonexistent/t.jsonl"}, {"transcript_path": None}, {"session_id": ""},
 ])
 def test_silent_and_writes_nothing(repo, change):
@@ -149,7 +149,7 @@ def _plan_command() -> str:
     block = ticket.read_text().split("```json\n", 1)[1].split("\n```", 1)[0]
     settings = json.loads("{" + block + "}")
     (command,) = {hook["command"] for groups in settings.values() for group in groups for hook in group["hooks"]}
-    assert set(settings) == {"UserPromptSubmit", "PostToolUse", "SessionStart"}
+    assert set(settings) == {"UserPromptSubmit", "PostToolUse"}
     return command
 
 
