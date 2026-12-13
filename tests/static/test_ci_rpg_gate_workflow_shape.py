@@ -137,3 +137,20 @@ def test_report_job_gains_only_actions_read_and_fetches_main_report_before_evalu
     assert "tools.test_architecture.rpg_gate_main_report fetch" in steps[fetch]["run"] and "||" in steps[fetch]["run"]  # a crash still leaves a fallback record
     assert steps[fetch]["env"]["GH_TOKEN"] == "${{ github.token }}"
     assert "--main-baseline main-baseline.json" in steps[evaluate]["run"]
+
+
+def test_goal_variety_is_report_only_reads_the_kept_runs_and_uploads_no_run_directory():
+    """TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD."""
+    shard = _steps("shard")
+    assert "--keep-runs" in _run_text("shard")
+    uploads = [s["with"]["path"] for s in shard if "upload-artifact" in s.get("uses", "")]
+    assert uploads == ["gate-docs/", "gate-cognition/"]
+    for job in ("shard", "report"):
+        for step in _steps(job):
+            if "rpg_gate_cognition" in step.get("run", "") or "cognition" in str(step.get("with", {})):
+                assert step["continue-on-error"] is True, step
+    diff = next(s for s in _steps("report") if "rpg_gate_cognition diff" in s.get("run", ""))
+    assert diff["env"]["SCHEDULED_ON_MAIN"] == "${{ github.event_name == 'schedule' && github.ref_name == 'main' }}"
+    assert 'comment="--comment"' in diff["run"]
+    names = [s.get("name", "") for s in _steps("report")]
+    assert names.index("Update the rolling issue") < names.index(diff["name"]) < names.index("Verdict")
