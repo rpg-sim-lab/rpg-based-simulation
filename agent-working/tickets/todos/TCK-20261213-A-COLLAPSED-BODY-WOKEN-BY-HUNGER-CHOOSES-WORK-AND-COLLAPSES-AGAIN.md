@@ -66,7 +66,12 @@ None. Rows: /mnt/data2/rpg-measure/day-night/orc_nap_v1/report_s46.out (local ev
 - src/engine/tactical.py (collapse line), the wake scheduler, work and food scorers
 
 ## Assumptions / Open Questions
-- Whether WORK here is the 2.151 paid-work path for a broke hungry subject.
+- Code read by rpg-implementer-2 (2026-12-13, at 063d9d105, nothing run; draft in the main checkout at `.claude/handover/drafts/rpg-implementer-2-collapse-wake/investigation.md`):
+  - The cycle is 30 ticks asleep, then 200 on a shift, not a collapse every 30 ticks.
+  - The body is woken at `scheduler.py:75-85`, and it is re-collapsed until debt < 98 (`tactical.py:233`).
+  - At the wake nothing is scored. The project is hunger, so rest-in-place is not offered, and arriving at a hiring building gives WORK (`building_arrival.py:56-66`): the 2.151 paid-work path.
+  - `shift_takeable` has no sleep-debt term, and a held shift runs no brain, so a shift started at debt 97 cannot end below 98.
+- Open: a wage of 6 covers a meal of 5, yet no meal follows any shift. Settling it needs a read-only spy on s46 (purse, workplace id, known inns).
 
 ## Durable state, lifecycle and clocks
 No new durable state expected.
