@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""The rules-in-force page's format and a report on stale seat notes (TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE).
+
+    python3 tools/sessions/seat_notes.py check            # report only, always exit 0
+    python3 tools/sessions/seat_notes.py rules [--fetch]  # format of the rules page; exit 1 on a bad row
+
+A handover note is stale when it has no `Reconciled against:` line naming a `rules_in_force <sha|date>`, when that
+version is older than the last change to the page, or when it cites a superseded rule's comment id on a line that does
+not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
+`--fetch` asks GitHub for each comment id; it is run by hand, never by a test or a hook.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from tools.agent_working_paths import AGENT_WORKING_ROOT  # noqa: E402
+from tools.handover_home import handover_base  # noqa: E402
+from tools.sessions.roster import Roster, handover_rel, load_roster  # noqa: E402
+
+RULES_REL = AGENT_WORKING_ROOT / "lead" / "rules_in_force.md"
+GUIDE_REL = Path("docs/guidelines/session_roles/handover_notes.md")
+_HEADER = ["id", "rule", "date", "status"]
+_ID = re.compile(r"^#(\d+) (\d+)$")
+_SUPERSEDED = re.compile(r"^SUPERSEDED BY (#\d+ \d+)$")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_RECONCILED = re.compile(r"^[\s>*_-]*reconciled against\b(.*)$", re.IGNORECASE | re.MULTILINE)
+_VERSION = re.compile(r"rules_in_force[\s:=`]+(\d{4}-\d{2}-\d{2}|[0-9a-f]{7,40})\b")
+
+
+@dataclass(frozen=True)
+class Rule:
+    """One row of the rules page."""
+
+    ref: str  # `#<issue> <comment id>`
+    text: str
+    date: str
+    status: str
+
+    @property
+    def superseded(self) -> bool:
+        """True when another row replaced this one."""
+        return bool(_SUPERSEDED.match(self.status))
+
+
+@dataclass(frozen=True)
+class Page:
+    """The rules page and its last change on the ref it was read from."""
+
+    rules: tuple[Rule, ...]
+    change_sha: str | None
+    change_date: str | None
+
+
+def _row_errors(rule: Rule, earlier: list[Rule]) -> list[str]:
+    checks = (
+        (not _ID.match(rule.ref), f"id {rule.ref!r} is not `#<issue> <comment id>`"),
+        (any(rule.ref == other.ref for other in earlier), f"id {rule.ref!r} appears twice"),
+        (not rule.text, "empty rule"),
+        (not _DATE.match(rule.date), f"date {rule.date!r} is not YYYY-MM-DD"),
+        (rule.status != "IN FORCE" and not rule.superseded,
+         f"status {rule.status!r} is not `IN FORCE` or `SUPERSEDED BY #<issue> <id>`"),
+    )
+    return [why for bad, why in checks if bad]
+
+
+def parse_rules(text: str) -> tuple[list[Rule], list[str]]:
+    """(rows, format errors) of the page's `| id | rule | date | status |` table."""
+    rules: list[Rule] = []
+    errors: list[str] = []
+    in_table = False
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line.startswith("|"):
+            in_table = False
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if cells == _HEADER:
+            in_table = True
+            continue
+        if not in_table or all(set(cell) <= {"-", ":"} for cell in cells):
+            continue
+        if len(cells) != len(_HEADER):
+            errors.append(f"line {number}: {len(cells)} cells, expected {len(_HEADER)}")
+            continue
+        rule = Rule(*cells)
+        errors += [f"line {number}: {why}" for why in _row_errors(rule, rules)]
+        rules.append(rule)
+    refs = {rule.ref for rule in rules}
+    for rule in rules:
+        match = _SUPERSEDED.match(rule.status)
+        if match and match.group(1) not in refs:
+            errors.append(f"{rule.ref}: replaced by {match.group(1)}, which is not a row")
+    if not any(line.startswith("|") and [c.strip() for c in line.strip().strip("|").split("|")] == _HEADER
+               for line in text.splitlines()):
+        errors.append("no `| id | rule | date | status |` table")
+    return rules, errors
+
+
+def _git(root: Path, *args: str) -> str | None:
+    out = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=10)
+    return out.stdout if out.returncode == 0 else None
+
+
+def load_page(root: Path) -> Page | None:
+    """The page on `origin/main`; the working file when `origin/main` has none; None when neither exists."""
+    path = RULES_REL.as_posix()
+    text = _git(root, "show", f"origin/main:{path}")
+    ref = "origin/main"
+    if text is None:
+        file = Path(root) / RULES_REL
+        if not file.is_file():
+            return None
+        text, ref = file.read_text(encoding="utf-8"), "HEAD"
+    last = (_git(root, "log", "-1", "--format=%H %cs", ref, "--", path) or "").split()
+    sha, date = (last[0], last[1]) if len(last) == 2 else (None, None)
+    return Page(tuple(parse_rules(text)[0]), sha, date)
+
+
+def note_flags(note: str, page: Page | None, root: Path) -> list[str]:
+    """Why a note is stale; empty when it is not."""
+    line = _RECONCILED.search(note)
+    if not line:
+        return ["no `Reconciled against:` line"]
+    if page is None:
+        return []
+    flags: list[str] = []
+    version = _VERSION.search(line.group(1))
+    if not version:
+        flags.append("the `Reconciled against:` line names no rules_in_force <sha|date>")
+    elif page.change_sha:
+        seen = version.group(1)
+        older = (seen < (page.change_date or "") if _DATE.match(seen)
+                 else _git(root, "merge-base", "--is-ancestor", page.change_sha, seen) is None)
+        if older:
+            flags.append(f"reconciled against rules_in_force {seen}, older than its change of {page.change_date} "
+                         f"({page.change_sha[:9]})")
+    for rule in page.rules:
+        match = _ID.match(rule.ref)
+        if not rule.superseded or not match:
+            continue
+        cited = re.compile(rf"(?<!\d){match.group(2)}(?!\d)")
+        if any(cited.search(row) and "supersed" not in row.lower() for row in note.splitlines()):
+            flags.append(f"cites {rule.ref}, {rule.status}")
+    return flags
+
+
+def seat_notes(root: Path, roster: Roster | None = None) -> list[tuple[str, Path]]:
+    """(seat, note path) of every roster role and instance that has a note in the main checkout. History and draft files
+    are no seat's note."""
+    roster = roster or load_roster()
+    base = handover_base(root)
+    found = []
+    for role in roster.roles:
+        for number in range(1, max(role.max_sessions, 1) + 1):
+            seat = role.role if number == 1 else f"{role.role}-{number}"
+            path = base / handover_rel(role, seat)
+            if path.is_file():
+                found.append((seat, path))
+    return found
+
+
+def start_lines(rel_note: str, root: Path) -> str:
+    """What SessionStart adds for a seat that has a note: reread both, then this note's flags; "" when it has none."""
+    path = handover_base(root) / rel_note
+    if not path.is_file():
+        return ""
+    lines = [f"seat-notes: reread {rel_note} and {RULES_REL.as_posix()} before your next step (template: {GUIDE_REL.as_posix()})."]
+    for flag in note_flags(path.read_text(encoding="utf-8", errors="replace"), load_page(root), root):
+        lines.append(f"seat-notes: your note is stale: {flag}")
+    return "\n".join(lines)
+
+
+def _missing_comments(rules: list[Rule]) -> list[str]:
+    errors = []
+    for rule in rules:
+        match = _ID.match(rule.ref)
+        if not match:
+            continue
+        issue, comment = match.groups()
+        out = subprocess.run(["gh", "api", f"repos/{{owner}}/{{repo}}/issues/comments/{comment}", "-q", ".issue_url"],
+                             capture_output=True, text=True, timeout=30)
+        found = out.stdout.strip()
+        if out.returncode != 0 or not found.endswith(f"/issues/{issue}"):
+            errors.append(f"{rule.ref}: not a comment of issue {issue} ({found or out.stderr.strip()[:120]})")
+        else:
+            print(f"fetched {rule.ref}")
+    return errors
+
+
+def main(argv: list[str] | None = None) -> int:
+    """The CLI: `check` reports and exits 0; `rules` exits 1 on a bad page."""
+    ap = argparse.ArgumentParser(description="Rules-in-force page format and stale seat notes.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check")
+    sub.add_parser("rules").add_argument("--fetch", action="store_true")
+    a = ap.parse_args(argv)
+    root = _REPO_ROOT
+    if a.cmd == "rules":
+        file = root / RULES_REL
+        if not file.is_file():
+            print(f"{RULES_REL.as_posix()}: missing")
+            return 1
+        rules, errors = parse_rules(file.read_text(encoding="utf-8"))
+        if a.fetch:
+            errors += _missing_comments(rules)
+        print("\n".join(errors) if errors else f"OK: {len(rules)} rule(s)")
+        return 1 if errors else 0
+    try:
+        page = load_page(root)
+        for seat, path in seat_notes(root):
+            flags = note_flags(path.read_text(encoding="utf-8", errors="replace"), page, root)
+            print(f"{seat}: {'; '.join(flags) if flags else 'ok'}")
+    except Exception as exc:  # noqa: BLE001 - report only
+        print(f"seat-notes: could not check ({type(exc).__name__}: {exc})", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

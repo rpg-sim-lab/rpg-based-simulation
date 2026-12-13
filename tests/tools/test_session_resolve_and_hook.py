@@ -158,6 +158,24 @@ def test_resolved_role_gets_its_card_and_only_its_own_handover(world):
     assert "SECRET-OTHER-NOTE" not in out and f"Handover {OTHER}" not in out
 
 
+@pytest.mark.parametrize(("source", "told"), [("startup", True), ("clear", True), ("compact", True), ("resume", False)])
+def test_a_seat_with_a_note_is_told_to_reread_it_and_the_rules_page(world, source, told):
+    out = _ctx(world, _payload(world["repo"], source=source))
+    assert ("seat-notes: reread .claude/handover/" in out) is told
+    assert ("seat-notes: your note is stale: no `Reconciled against:` line" in out) is told
+
+
+def test_a_broken_stale_note_check_still_returns_the_card(world, monkeypatch):
+    from tools.sessions import seat_notes
+
+    def boom(*_args):
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(seat_notes, "start_lines", boom)
+    out = _ctx(world, _payload(world["repo"], source="compact"))
+    assert "Your handover note" in out and "seat-notes:" not in out
+
+
 def test_an_instance_gets_its_own_handover_note_not_the_roles(world):
     """TCK-20261009-PER-INSTANCE-HANDOVER-NOTE: rpg-implementer-3 reads rpg-implementer-3.md."""
     root, repo, _ = world

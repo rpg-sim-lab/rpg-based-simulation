@@ -106,6 +106,31 @@ One lead-owned rules page, one note template with a reconciled-against line, def
 Revert the PR; notes go back to free form.
 
 ## Implementation Notes
+Built 2026-12-13 (untested until a host slot):
+- `agent-working/lead/rules_in_force.md` is the lead's seed, copied byte for byte (sha256 ff8cf2f477e7e2e308d9a042905f850bcb61ec482e53168cfd037baa5fad7b1c): 38 rows. `seat_notes.py rules --fetch` passed: every id is a comment of its issue. The seed has no frontmatter and was not edited; the lead keeps the file.
+- The owner approved the reset-guide text below (#1093 7674030577). It is applied only after SEAT-CARDS has merged.
+- AC3, live `seat_notes.py check` on this host's notes:
+
+```
+rpg-designer: the `Reconciled against:` line names no rules_in_force <sha|date>
+rpg-planner: no `Reconciled against:` line
+rpg-implementer: no `Reconciled against:` line
+rpg-implementer-2: no `Reconciled against:` line
+rpg-implementer-3: no `Reconciled against:` line
+rpg-implementer-4: no `Reconciled against:` line
+agent-working-implementer: no `Reconciled against:` line
+testing-planner: no `Reconciled against:` line
+testing-implementer: no `Reconciled against:` line
+lead-planner-u24: no `Reconciled against:` line
+architecture-planner-u24: no `Reconciled against:` line
+architecture-implementer-u24: no `Reconciled against:` line
+platform-planner-u24: no `Reconciled against:` line
+platform-implementer-u24: no `Reconciled against:` line
+agent-working-designer-u24: no `Reconciled against:` line
+agent-working-planner-u24: no `Reconciled against:` line
+agent-working-implementer-u24: no `Reconciled against:` line
+```
+
 Plan 7b7cf969a approved by agent-working-planner-u24 on 2026-12-13: part D in `session_start_hook.py`; no card line; the reset-guide edit is owner text (below); the lead is asked for the rules-page seed rows. The branch is on `origin/main`, not stacked.
 
 ### Owner text: `docs/guides/agent_session_reset_boundaries.md` (not applied)
@@ -131,5 +156,8 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 ## Test Summary
 
 ## Files Changed
+- tools/sessions/seat_notes.py (new), tools/sessions/session_start_hook.py
+- agent-working/lead/rules_in_force.md (new, lead's rows), docs/guidelines/session_roles/handover_notes.md (new)
+- tests/tools/test_seat_notes.py (new), tests/tools/test_session_resolve_and_hook.py
 
 ## Completion Summary
