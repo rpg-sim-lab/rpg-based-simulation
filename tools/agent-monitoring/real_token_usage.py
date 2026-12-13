@@ -58,6 +58,11 @@ _CONTEXT_BUCKETS = [
 ]
 
 
+def context_of(usage: dict) -> int:
+    """The context one request held, from its `message.usage`: input + cache write + cache read (never output)."""
+    return sum(int(usage.get(key) or 0) for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+
+
 @dataclass(frozen=True)
 class RequestRecord:
     """One real API request, deduplicated. No conversation content -- only usage/metadata."""
@@ -78,7 +83,8 @@ class RequestRecord:
 
     @property
     def context_tokens(self) -> int:
-        return self.in_tokens + self.cache_write + self.cache_read
+        return context_of({"input_tokens": self.in_tokens, "cache_creation_input_tokens": self.cache_write,
+                           "cache_read_input_tokens": self.cache_read})
 
 
 def iter_transcript_files(
