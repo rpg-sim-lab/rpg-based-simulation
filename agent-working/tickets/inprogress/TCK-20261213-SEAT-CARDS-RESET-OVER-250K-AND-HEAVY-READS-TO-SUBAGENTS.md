@@ -120,6 +120,9 @@ New bullet in "After Work", directly after the "Before proposing `/clear`" bulle
 
 ## Test Summary
 
+- Static checks 2026-12-14 (no Python changed): frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
+- pytest: not run on the host; GitHub CI on the draft PR is the test run (owner, #1093 7678196033).
+
 ## Files Changed
 - CLAUDE.md, docs/guides/agent_session_reset_boundaries.md
 
