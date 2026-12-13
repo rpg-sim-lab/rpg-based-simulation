@@ -95,8 +95,9 @@ Revert the PR.
 - The first test run failed one test: a `--json` file read back listed "after" before "before", so the table cells swapped. The order now comes from the cut (0d570fba8).
 
 ## Test Summary
-Result: pass. Run 1 on 92d836438: 63 test files, 1628 passed, 1 failed, 1 skipped, 1 xfailed; ruff clean on the changed Python files; mypy_gate 0 new errors (baseline 1332); registry in sync. The failure was `test_json_file_holds_the_table_numbers`, fixed in code.
-Run 2 on fbf475781 (the fix, plus a merge of origin/main): test_token_report 30 passed, test_generate_retro 196 passed (both files that name the module), test_generate_registry 71 passed; ruff, mypy_gate (0 new) and registry clean.
+Result: pass. Final run on fbf475781: every file naming the module plus the registry tests pass (30, 196, 71), ruff clean, mypy_gate 0 new (baseline 1332). The 63-file run before it (92d836438) had one failure, fixed in code.
+Run 1, 92d836438: 1628 passed, 1 failed (`test_json_file_holds_the_table_numbers`), 1 skipped, 1 xfailed; registry in sync.
+Run 2, fbf475781 (the fix plus a merge of origin/main): test_token_report 30 passed, test_generate_retro 196 passed, test_generate_registry 71 passed; registry in sync.
 
 ## Files Changed
 - tools/agent-monitoring/token_report.py
