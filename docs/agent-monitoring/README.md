@@ -211,7 +211,8 @@ Batch B's two advisory-hook tickets.
 `python3 tools/agent-monitoring/token_report.py [--days N] [--until ISO] [--prs 1083 1084]` reads this host's
 Claude Code transcripts and prints where tokens went: per seat, per trigger, per stage and per merged PR, with
 tokens per merged line. It counts each assistant message once per `message.id` and places it in the window by
-its own timestamp (a file's modification time is not the window). It writes nothing and prints no message text.
+its own timestamp (a file's modification time is not the window). It prints no message text and writes nothing
+except the file `--json` names.
 
 - Stage and PR attribution are heuristics; the module docstring states the rules.
 - `--days` bounds the header and the seat, trigger and stage tables. A PR row counts every message attributed
@@ -219,6 +220,12 @@ its own timestamp (a file's modification time is not the window). It writes noth
 - Only this host's transcripts are counted. A PR row marked `partial` was opened before the oldest one.
 - PR metadata comes from `gh pr list`; `--pr-data FILE` supplies the same JSON offline.
 - `real_token_usage.py` (day, model, session, branch, tool) is the other view of the same files.
+- The per-seat cost table counts main-session turns: turns a peer message started and their share, tokens per
+  turn, the context at the end of each turn (median, p90, max; turns at or above 250,000) and subagent tokens.
+  Context is the turn's last assistant message: input, cache read and cache write tokens. Only roster seats are
+  named; other sessions are one `(other sessions)` row.
+- `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
+  `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
 
 ## Recording coverage for a hand-orchestrated closure
 
