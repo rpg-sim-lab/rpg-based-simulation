@@ -96,6 +96,11 @@ Rulings by agent-working-planner-u24 on plan d4865913d (2026-12-13):
 - Scope 2's "deduplicated per session" is changed with AC2: the warning re-arms when the context drops below the limit.
 - The settings block includes `SessionStart` (matcher `startup|clear|compact`), a no-op until part D, so the owner gets one ask.
 
+Built 2026-12-13 (agent-working-implementer-u24):
+- One `PostToolUse` call, timed five times as the settings command (`/bin/sh -c`, `python3` = /usr/bin/python3 3.12, on a real transcript): 87 to 125 ms. Under the 200 ms line, so no throttle. The existing hooks use `python3` too.
+- Outside the plan: `context_over` is added to `week_close.py::MAIN_CHECKOUT_APPEND_ONLY_KINDS`. A seat in the main checkout writes the bare weekly file, which no PR carries.
+- Which event a peer-message wake fires was not needed: the hook runs on `PostToolUse` as well as `UserPromptSubmit`.
+
 Owner ask for `.claude/settings.json` (not applied by this PR; appended to the existing arrays):
 
 ```json
@@ -113,5 +118,9 @@ Owner ask for `.claude/settings.json` (not applied by this PR; appended to the e
 ## Test Summary
 
 ## Files Changed
+- tools/sessions/context_size.py (new), tools/sessions/seat_hook.py (new)
+- tools/agent-monitoring/real_token_usage.py (`context_of`), tools/agent-monitoring/week_close.py (swept kind)
+- tests/tools/test_context_size.py (new)
+- docs/agent-monitoring/README.md, docs/agent-monitoring/schema.md
 
 ## Completion Summary
