@@ -8055,6 +8055,19 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET.md
+  ticket_id: TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET
+  title: The 14 V9 gate cells red on main are owned by their hunger ticket until 2026-12-27,
+    and any other V9 cell stays red
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/test_architecture/rpg_gate_known.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/inprogress/TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN.md
   ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
   title: Rule and doc lines say the five bookkeeping close checks warn, not block
