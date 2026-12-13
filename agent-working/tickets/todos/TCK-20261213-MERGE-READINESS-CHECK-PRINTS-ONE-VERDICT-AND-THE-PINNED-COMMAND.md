@@ -78,7 +78,7 @@ N/A: agent tooling only; no simulation state.
 Each merge costs several manual checks and messages between seats.
 
 ## Approach
-One read-only script built from verify_record and pr_status.
+One read-only script built from verify_record and pr_status. Plan by agent-working-planner-u24 (owner go 12-13 21:10 via the lead, #1093): staging_artifacts plan.md and test_plan.md. The lead's checklist adds three checks to Scope: ahead/behind (information only), no session URL in the body (`pr_body_lint.find_attribution`), and owner-text files touched (`classify.is_governing_path`; information only, named in the verdict line). The script also gets an `--own-diff-hash BASE HEAD` mode, which the REGISTRY-RESYNC ticket reuses.
 
 ## Revert Path
 Revert the PR.

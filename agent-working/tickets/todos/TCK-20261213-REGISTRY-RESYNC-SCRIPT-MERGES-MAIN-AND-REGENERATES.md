@@ -76,7 +76,26 @@ N/A: agent tooling only; no simulation state.
 The REGISTRY resync is repeated by hand several times a day.
 
 ## Approach
-A small script with one printed verdict.
+A small script with one printed verdict. Plan by agent-working-planner-u24, 12-13; owner go 12-13 21:10 via the lead, #1093. The script runs after MERGE-READINESS lands and reuses that ticket's own-diff hash.
+- `tools/delivery/resync_main.sh [--push]`, `set -euo pipefail`. Exit 0 = done or already up to date; 1 = stopped; 2 = usage.
+- Refuses to run on `main`, on a detached HEAD, or on a dirty tree. If only monitoring shards are dirty, it prints the commit command to run first and does not commit them itself.
+- `old_main=$(git rev-parse origin/main)`, then `before=$(python3 tools/delivery/merge_ready.py --own-diff-hash $old_main HEAD)`, then `git fetch -q origin main`.
+- If HEAD already contains origin/main, it prints "up to date" and exits 0.
+- `git -c merge.registry-regen.driver= merge --no-ff --no-commit origin/main` (never a rebase).
+  - If the unmerged paths are exactly `docs/REGISTRY.yaml`: continue.
+  - Any other unmerged path: `git merge --abort`, print the paths, exit 1.
+- In both the clean and the registry-only case, before committing: run `python3 tools/generate_registry.py`, `git add docs/REGISTRY.yaml`, then `generate_registry.py --check`, which must exit 0 (else abort, exit 1). Then `git commit --no-edit`. The result is one merge commit with two parents, and no separate regen commit, so this path avoids the one-parent problem in TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT. The post-commit hook then finds the registry in sync.
+- It prints the branch, the old head, the new head, the main sha merged in, and `own diff: <before> -> <after> UNCHANGED|CHANGED`. `after` is the own-diff hash against the new origin/main.
+- `--push` runs `git push origin HEAD:refs/heads/<branch>`: a plain push, never forced, used only when the seat's planner has said go (12-10 rule). Without the flag it prints that push command.
+- The header comment says TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2 would make the script unneeded.
+- Tests (`tests/tools/test_delivery_resync_main.py`, scratch repos as in tests/tools/test_post_commit_registry_regen.py: a bare origin, a clone and a stub generate_registry.py):
+  - a registry-only conflict resolves into one two-parent merge commit and `--check` passes;
+  - any other conflict exits 1 with no MERGE_HEAD and HEAD unchanged;
+  - a registry-only change prints UNCHANGED;
+  - an own-file change on main touching the branch's file prints CHANGED only if the own diff changes;
+  - dirty, main and detached each refuse;
+  - up to date;
+  - `--push` reaches the bare origin.
 
 ## Revert Path
 Revert the PR.

@@ -7,3 +7,10 @@
 {"ts":"2026-12-10T04:39:23.246624Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"CLAUDE.md","basis":"path","attempt":true}
 {"ts":"2026-12-10T04:39:39.776846Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
 {"ts":"2026-12-10T06:34:36.631256Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
+{"ts":"2026-12-13T14:19:13.663570Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".github/workflows/pr-body-lint.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-13T14:19:19.920762Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"registries/session_authority.yaml","basis":"mention","attempt":true}
+{"ts":"2026-12-13T14:19:23.098661Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"tools/sessions/classify.py","basis":"mention","attempt":true}
+{"ts":"2026-12-13T14:19:23.098661Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"tools/hooks/registry_post_merge_regen.sh","basis":"mention","attempt":true}
+{"ts":"2026-12-13T14:19:26.507380Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"tools/hooks/registry_post_merge_regen.sh","basis":"mention","attempt":true}
+{"ts":"2026-12-13T14:19:29.967280Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"tools/hooks/post-commit-reindex.sh","basis":"mention","attempt":true}
+{"ts":"2026-12-13T14:19:33.675827Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"tools/hooks/post-commit-reindex.sh","basis":"mention","attempt":true}
