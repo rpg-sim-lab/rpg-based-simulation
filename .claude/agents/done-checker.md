@@ -42,7 +42,7 @@ python3 -c "import sys; sys.path.insert(0,'.'); from tools.gate_checks.done_chec
 ```
 
 Substitute `<ticket_id>`, `<tier>`, and `<start_ts>` with this run's actual values. The script returns
-a JSON list of `{"condition": <name>, "status": "PASS"|"FAIL"|"NA", "evidence": <str>}` objects, mapping
+a JSON list of `{"condition": <name>, "status": "PASS"|"FAIL"|"NA"|"WARN", "evidence": <str>}` objects, mapping
 to the checklist below:
 
 | script `condition` | checklist # |
@@ -61,6 +61,13 @@ valid values" for those two fields is no longer a judgment call, it's a cited sc
 Type` (bug/feature/refactor/chore/repair) has no equivalent canonical enum or static check as of
 this ticket — still pure LLM judgment for that one field.
 
+**Report-only checks.** `working_log_no_row_yet`, `staging_artifacts_complete` and
+`docs_to_update_coverage` report and do not block: the script says `WARN` where it would have failed.
+The checklist has no `WARN`, so for a script `WARN` on one of these three write checklist status `PASS`
+with evidence starting `WARN (report-only): <the script's evidence>`. Never add it to `failing_items`,
+and never re-judge that finding (checklist 4, 6, 7) to `FAIL` by hand. Say in `summary` that it warned.
+The script records the real result in the gate ledger.
+
 **Step 0c — Advisories (report only, never a condition).** For every ticket, also
 run `python3 -c "import sys; sys.path.insert(0,'.'); from tools.gate_checks.done_checker_static import run_advisory_checks; import json; print(json.dumps(run_advisory_checks('<ticket_id>', '<tier>')))"`.
 It returns `test_plan_proof_fields` (standard tickets only; `NA` otherwise) and `cited_evidence_tracked`, each with status `OK`/`WARN`/`NA`. A `cited_evidence_tracked` `WARN` names a cited evidence path that is gitignored or untracked. A `test_plan_proof_fields` `WARN` lists the mandatory
@@ -71,7 +78,7 @@ CLOSE, and stays out of `verified_by`'s pass/fail accounting. The Proof Plan is 
 test-architecture pilot.
 
 Use the script's `status`/`evidence` verbatim for these 6 conditions in the checklist table (except
-condition 10 if Step 0a already set it `FAIL`). Conditions 1, 2, 5, 6, 8, 9, 11 remain pure LLM
+condition 10 if Step 0a already set it `FAIL`, and a report-only `WARN`, written as above). Conditions 1, 2, 5, 6, 8, 9, 11 remain pure LLM
 judgment calls — the script does not touch them. Condition 13 stays pre-marked PASS per its own rule
 below.
 

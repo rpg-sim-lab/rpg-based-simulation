@@ -189,11 +189,12 @@ after the format was tightened by `TCK-20260802-DOC-COVERAGE-CHECK`):**
 
 This isn't just style — `done-checker`'s `docs_to_update_coverage` static check (Verify phase,
 below) machine-parses this exact section via `_DOCS_BULLET_RE`, which only reads the leading
-backtick-wrapped path on a bulleted line and never reads the reasoning text after it. A required
+backtick-wrapped path on a bulleted line and never reads the reasoning text after it. The check is
+report-only (`WARN`, never blocks), so "fails" below means it warns. A required
 doc written as a non-bullet paragraph, or an un-backticked path, fails that check as a format
 regression rather than a clean "nothing required" case — and, symmetrically, an *excluded* doc
 mistakenly written in Format 1's bullet shape is indistinguishable from a required one to the
-parser and fails Verify with a spurious `git status shows no changes to these path(s)` error (the
+parser and raises a spurious `git status shows no changes to these path(s)` warning (the
 false positive this ticket's investigator.md fix now guards against).
 
 **A third, distinct case (added by `TCK-20260829-DOC-COVERAGE-CONDITIONAL-BULLET-BLIND-DOD-BLOCKED`):**
@@ -207,7 +208,7 @@ implementation, condition not met" (case-insensitive, whitespace-tolerant —
 `(path, body)`). `_parse_docs_to_update` excludes any bullet carrying the marker from
 `required_docs`; `_parse_resolved_not_applicable_docs` returns the complement for PASS evidence.
 `check_docs_to_update_coverage` then PASSes the resolved bullet without requiring its doc be
-touched, while still hard-failing any *sibling* unconditional bullet in the same section — the
+touched, while still flagging any *sibling* unconditional bullet in the same section — the
 exemption never leaks across bullets. This differs from Format 2 in *when* the exclusion decision
 was made: Format 2 is decided and written as plain prose at investigation time; this marker is
 added to an already-correctly-written Format 1 bullet after an implementation-time choice resolves
@@ -355,7 +356,7 @@ remaining general folders. `docs/parity_ledger/` stays `parity-updater`'s exclus
 every ticket whose only `docs/` change comes from doc-updater would trip `DOC_STALENESS_BLOCKED`
 before doc-updater ever got a chance to run. A `blocker` in the agent's own output (genuine
 ambiguity it could not resolve) is reported via a `failed`-status event only — the pipeline
-continues regardless. Verify's `check_docs_to_update_coverage` remains the actual backstop,
+continues regardless. Verify's `check_docs_to_update_coverage` (report-only) remains the deterministic cross-check,
 independently re-deriving ground truth from `investigation.md`/the ticket's own body-section text
 and real `git status` rather than trusting doc-updater's self-report. Its forward-direction half
 still returns no usable signal for hotfix tier (`investigation.md` genuinely does not exist for
@@ -524,7 +525,8 @@ result is folded into condition 10's evidence; leftovers are a `WARN`, not a `FA
 **Step 0b:** Before judging conditions 3, 4, 6, 7, 10 (if not already marked `FAIL` by Step 0a), 12
 by hand, `done-checker` runs
 `tools/gate_checks/done_checker_static.py::run_static_precheck(ticket_id, tier, start_ts)` and
-cites its PASS/FAIL/NA + evidence output verbatim for those conditions, then self-reports a
+cites its PASS/FAIL/NA + evidence output verbatim for those conditions (a report-only check's `WARN`
+is written as `PASS` with evidence `WARN (report-only): ...`), then self-reports a
 `verified_by` field listing which condition(s) came from which script(s) vs. pure judgment.
 `run_static_precheck` aggregates 7 checks as of `TCK-20260802-DOC-COVERAGE-CHECK`: the 5 originally
 named above, `ticket_field_values_valid` (added by `TCK-20260718-TIER-PRIORITY-CANONICAL-ENUM` —
@@ -597,8 +599,9 @@ pre-check, `tools/gate_checks/mechanics_auditor_static.py::verify_entry_test_pat
    confirm steps 2-4 above actually landed, aggregating 4 checks (as of
    `TCK-20260709-REGISTRY-REGEN-ON-CLOSE`, up from 3): `agent-working/stored_artifacts/` complete,
    `agent-working/staging_artifacts/` gone, ticket in `agent-working/tickets/done/`, exactly one `working_log.csv` row, and
-   `docs/REGISTRY.yaml` regenerated with the closing ticket's entry landed in it. Any discrepancy
-   (or unparseable script output) returns `FINALIZE_INCOMPLETE` with `failing_items` instead of
+   `docs/REGISTRY.yaml` regenerated with the closing ticket's entry landed in it. The stored-artifacts,
+   staging-gone and working-log conditions are report-only (`WARN`, recorded in the gate ledger); a
+   `FAIL` of the other two (or unparseable script output) returns `FINALIZE_INCOMPLETE` with `failing_items` instead of
    falling through to `DONE`.
 7. **Write agent monitoring records** (`writeMonitoring`): appends one run entry to `agent-working/agent-monitoring/data/YYYY-Www/runs.jsonl` and one event per phase to `agent-working/agent-monitoring/data/YYYY-Www/events.jsonl` — status is `DONE` if the self-check passed, `FINALIZE_INCOMPLETE` otherwise. This step is non-fatal — if the write fails, it logs a WARNING and the workflow still returns its computed status.
 8. **Refresh the knowledge-search index** (added by `TCK-20260802-DOC-UPDATE-DISCIPLINE`, runs

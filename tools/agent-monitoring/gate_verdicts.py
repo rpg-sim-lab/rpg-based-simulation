@@ -40,7 +40,14 @@ from tools.agent_working_paths import AGENT_ORCHESTRATION  # noqa: E402
 
 KIND = "gate_verdicts"
 EXECUTION_MODES = ("pipeline", "workflow", "hand")
-SUB_RESULT_VALUES = ("PASS", "FAIL", "NA")
+# WARN: the condition reported and did not block (TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY). It is
+# not a PASS; on a REPORT_ONLY_CONDITIONS name it is a would-be FAIL.
+SUB_RESULT_VALUES = ("PASS", "FAIL", "NA", "WARN")
+# done_checker_static.py's bookkeeping close checks that report instead of blocking (owner, #1045 7506452892).
+REPORT_ONLY_CONDITIONS = frozenset({
+    "working_log_no_row_yet", "working_log_exactly_one_row", "docs_to_update_coverage",
+    "staging_artifacts_complete", "migration_complete",
+})
 ENV_NO_RECORD = "GATE_VERDICT_NO_RECORD"
 ENV_EXECUTION_MODE = "GATE_VERDICT_EXECUTION_MODE"
 ROW_KIND_OUTCOME = "outcome"

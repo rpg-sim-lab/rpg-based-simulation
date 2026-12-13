@@ -184,7 +184,9 @@ call. Pre-Implement: fix the plan, then re-run with `ticket_id`. Post-Implement
 **Step 0 — static pre-check:** Before judging conditions 3, 4, 7, 10, and 12 by hand, the agent runs
 `tools/gate_checks/done_checker_static.py`'s `run_static_precheck(ticket_id, tier, start_ts)` (via
 `python3 -c "..."`) and cites its PASS/FAIL/NA + evidence output verbatim for those conditions
-instead of re-deriving them by hand. The agent self-reports which conditions came from the script
+instead of re-deriving them by hand. The bookkeeping checks among them (working-log row, staging
+artifacts, docs coverage) say `WARN` instead of `FAIL` and do not block; the agent writes `PASS` with
+evidence `WARN (report-only): ...`. The agent self-reports which conditions came from the script
 vs. pure judgment in a `verified_by` field.
 
 As of `TCK-20260718-TIER-PRIORITY-CANONICAL-ENUM`, the static pre-check aggregates **6** checks,
