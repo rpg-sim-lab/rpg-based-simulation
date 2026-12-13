@@ -1,0 +1,115 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
+phase: open
+date: 2026-12-09
+tags: [cognition]
+---
+
+# TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
+
+## Title
+Cognition design item: every action is a scored, traceable brain decision with per-kind data, so flee vs hunger and similar trade-offs are reasoned and can be balanced
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Request Summary
+Owner direction, 2026-12-09 (#1045 7548260204): "every action from any entity must come from a reasonable thinking center (basically their brain), so that we can balancing out things in the future, imagine a scenario where an entity have extreme dangerous place, they must flee first although they are very hungry".
+
+Owner timing (#1045 7548291017): "Inventory now, rework in cognition". This is the rework, a design item of the cognition milestone after M1, beside design topics B1-B7 (docs/plans/systemic_world/cognition_milestone_design.md). The inventory comes first: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED.
+
+Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
+
+**Owner design decision, 2026-12-12 (#1093 7651336050): scored proposals are the core of the milestone.**
+- Each need, goal or reflex proposes an action with an urgency on one shared scale held in data; the best score wins.
+- Danger competes with eating instead of vetoing it.
+- Safeguards: a switching margin or minimum commitment against flip-flopping; physical limits stay hard rules.
+- It builds on the reflex inventory (#1096).
+- **Day and night are a factor on scores** (owner, 2026-12-12, #1093 7651559173): one shared formula with per-kind numbers in data. No "if day / else night" logic and no per-species condition in decisions.
+- During M1, no new reflex conditions are added unless something is seriously broken. The starving-body eating fix (7651230714) still ships; this design replaces its condition.
+
+## Scope
+1. **Design first (rpg-designer, design-only)**, as a new topic in the cognition design doc. It covers:
+   - the shared urgency scale (decided, see above): its range, its data file, and how each proposer maps onto it;
+   - the switching margin or minimum commitment, held in data;
+   - how each inventoried reflex becomes a scored candidate in the brain (one arbitration, not a fixed pre-list);
+   - the trade-off rule between danger and needs: extreme danger can outweigh extreme hunger, and the reverse; reasoned, not ordered;
+   - per-kind data for the weights and thresholds (no kind list in code; kinds by properties, owner 11-22);
+   - what stays a hard law (for example a body that cannot move), if anything, and why;
+   - the cost bound (owner 12-08: about 90% at 1x beats 99% at 3-5x);
+   - the trace (every decision with its runners-up, building on #1084);
+   - the works/doesn't signal and the measures against the A2 baseline.
+   The owner approves the design before code.
+2. Build in slices behind a default-OFF flag (design §15.6). Each slice has Bible 04, parity, divergence and mechanisms.yaml rows in the same change.
+3. Constants such as EAT_CARRIED_MIN_HUNGER and REST_MIN_SLEEP_DEBT move to data where the design keeps them.
+
+## Out of Scope
+- The inventory and trace (the M1 ticket).
+- Balance tuning beyond the design's defaults.
+
+## Acceptance Criteria
+- An owner-approved design topic exists in the cognition design doc.
+- With the flag ON, no action path bypasses the brain's arbitration, except the design's named hard laws: the inventory check is re-run and shows 0.
+- Kernel scenes show the trade-off both ways: a very hungry body in extreme danger flees, and a starving body at low danger eats. These are tests.
+- The wounded starving worker is a kernel scene and a test (found 2026-12-12; frontier_living_world seed 42, hp 2, hunger 100, food in its pack, an idle hostile 12 tiles away in view). It eats because eating outscores an idle danger, not because of a starving-line condition. With the hostile acting on it, the outcome follows from the scores and the trace shows both proposals. Source: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.
+- The same scene with a body whose profile makes `safety_pressure` high (above 0.75; catalog spawns, risen, newborns) also ends in the meal. The M1 fix does not cover it: `safety_retreat_warranted` (src/engine/tactical.py) runs before the eat steps and still reads every present-threat term (found by reading, 2026-12-12 review of ebe778f96; not run).
+- A starving day-active body in the dark that knows no food sleeps, then searches at dawn: resting where it stands is a proposal like any other and needs no building as its target. Today a goal with no target is skipped in the goal competition (src/systems/strategic_systems/intelligence.py), and the sleep goal names no target when no bed is in reach, so such a body sleeps only by collapsing (TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE; read in the code, and in the goal-choice trace at da38ebb3). The design also covers planning ahead of dusk (the dark hours count in the hunger pull, as walking time does now). The night sight rule gets no hunger exception (owner, 2026-12-12, #1093 7651419538).
+- Two night cases the factor design settles; neither was approved as a condition of its own (#1093 7651559173):
+  - A body at hunger 95+ at night that can sense some of its food places but not all. Today one class it cannot sense closes the whole search, so only small_plant_eater gets the night search (worked out by hand from the sense data, not run).
+  - A body that knows a settlement, or its home, and looks for food in the dark. Today the darkness check in `_search_step` blocks the walk to a known place as well as the search.
+- The general interruption rule (a stimulus strength against the held action's hold strength, both numbers in data; built for sleepers in TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE) absorbs the other wakes in src/engine/scheduler.py: a held shift under threat, a gatherer carrying food, a held move under a pressing need (`_is_need_woken`), and an adjacent unengaged hostile (`_is_woken`). Light and heavy sleepers are a number per kind.
+- A scene with two near-equal urgencies does not flip-flop: the action changes only past the switching margin.
+- The hunger and starvation guard rows (11-19 rule) and the B7 measures are reported against the A2 baseline.
+
+## Related Tickets
+- TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (the inventory, first)
+- TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT (the M1 fix whose condition this replaces)
+- TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1 (parent)
+- TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP (related: needs pre-empting plans)
+
+## Related Docs
+- docs/plans/systemic_world/cognition_milestone_design.md
+- docs/mechanics/04_strategic_cognition.md
+
+## Related Stored Artifacts
+- none yet
+
+## Related Code Areas
+- src/engine/tactical.py, src/engine/tactical_rest.py, src/engine/tactical_avoid.py, src/ai/goals/
+
+## Assumptions / Open Questions
+- The order inside the cognition build (before or after C2) is set when the design is approved.
+- Runs need an S9 and pushes an S10. Test-expectation and value changes are owner asks.
+
+## Durable state, lifecycle and clocks
+Per the design; none is expected beyond the existing project and trace records.
+
+## Problem
+A fixed reflex list decides some actions before the brain, the same for every kind, so trade-offs cannot be reasoned or balanced.
+
+## Approach
+Design topic, then owner approval, then slices behind a flag.
+
+## Revert Path
+The flag OFF, or revert the slice commits.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

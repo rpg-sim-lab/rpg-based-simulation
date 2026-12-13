@@ -47,6 +47,8 @@ The fight-XP-caused urban s42 1000t SOCIAL red (TCK-20261202-SLOW-URBAN-POLITICA
 
 ## Acceptance Criteria
 1. Each of the 4 is either re-anchored under an owner answer, or green from a fix.
+   - 2026-12-09 (owner U7, #1045 7551489695; bundle 7551144470 + 7551153815): three of them are re-anchored to the S2a head's values on branch m1-known-places-carcass-usability, and their slow_known_reds.yaml entries are removed in the S2a PR #1087 (opened 2026-12-09, head 0eeb228c4). The three are test_urban_political_seed123_1000t_social_economy_grade_stability, test_urban_political_seed42_200t_social_grade_stability and test_frontier_living_world_seed123_200t_combat_narrative_grade_stability.
+   - Risk named by testing-planner: urban s123 1000t SOCIAL is seed-sensitive (in band on 2 of 8 offsets in AC2). If a scheduled slow run flips it before testing's AC5 lands, it is an unowned red; it is triaged to testing's AC5, which re-anchors it second, to the 8-seed mean.
 2. Its known-red entry is removed before 2026-12-31.
 3. The urban contract-volume drop is recorded as observed (the r5 table under Implementation Notes, by body, executed); its cause is not attributed and no trace is wanted (u24 rpg-planner, #1045 7453327418: recruit-contract volume is economy and social depth, outside the RPG-core-first order, and urban s42 200t passes at the escorts head 4b2170703). If the drop shows up again on a later main, a new ticket is filed.
 
@@ -92,6 +94,8 @@ Executed read, observed, cause not attributed (corpus pass r5, GO #1045 74527604
 All contracts are of kind recruit (offers 130/96, accepts 73/56, milestones 183/138, completed 46/45, expired 50/37 PRE/T). By body (offers + accepts + milestones): 17 bodies lose volume, 6 gain, 0 unchanged, net -96. The largest fall is entity 21 (a WARRIOR: offers 30 -> 3, accepts 25 -> 1, milestones 68 -> 3, delta -116), then entity 20 (-29); the largest gains are entities 19, 30 and 18 (+43, +39, +34). The full per-body table (25 rows) is in contract_volume.md. This names no cause: an event's entity_id is the body the event is logged on, the other party of a contract is not in the payload, and the table shows no body timeline that states a cause.
 
 At the escorts head 4b2170703 (gate re-run, GO #1045 7452941874, seal /data/vboxuser/gate-rerun/out/SHA256SUMS sha256 caafc350436153e911853e881fd8a6d9b4f4996bf2e584c2117aa287616d2555), the urban s42 200t SOCIAL test (test_urban_political_seed42_200t_social_grade_stability) passes on its one trial (it failed at d9e144669 with SOCIAL 29.29 vs anchor 37.3). One trial per arm: this is not a retirement.
+
+- 2026-12-10 (rpg-planner): test_frontier_living_world_seed123_200t_combat_narrative_grade_stability's COMBAT anchor moves a second time, 0.3333 (S2a, #1087) to 0.3473, the 8-offset mean on main cbe8613c4 (B on all 8), in testing's AC5 branch fe4d7b947 (packet #1045 7577488028, AC6 review OK 7577506486). Its grade is unchanged.
 
 ## Test Summary
 
