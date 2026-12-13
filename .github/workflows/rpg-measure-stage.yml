@@ -1,0 +1,174 @@
+name: RPG measurement stage (off-host)
+
+# TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS. Manual only (`workflow_dispatch`), never a required check, nothing waits on it.
+# One job per (arm, world, seed) cell, each a plain twin then the spy run, on GitHub-hosted runners instead of the shared development host (a day/night stage takes
+# about 13 h there, one cell at a time). A stage never mixes host and runner cells (tools/rpg_measure/README.md).
+#   - plan: refuses a sha no repo branch holds, validates the inputs and builds the matrix (the kit's stage_plan.py);
+#   - cell: extracts the arm's tree (`git archive`, as the host runs do) and the kit, `uv sync --frozen` from the tree's own lock, runs the kit's run_cell.sh;
+#   - table: refuses a partial stage (the table would leave a missing cell out without saying so), then runs the day/night table. The hashes and the table are
+#     printed to the log as well, because the development host cannot download artifacts.
+# The measurement kit is not on main: it lives on an evidence branch and is taken by commit sha (input `kit_sha`, directory tools/rpg_measure/measurement_stage_ci).
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: "Full 40-hex sha of the base arm"
+        required: true
+      head_sha:
+        description: "Full 40-hex sha of the head arm (empty: base arm only)"
+        required: false
+        default: ""
+      kit_sha:
+        description: "Full 40-hex sha of the kit commit"
+        required: true
+      worlds:
+        description: "Comma-separated, from crowded_frontier, frontier_living_world, urban_political"
+        required: true
+      seeds:
+        description: "Comma-separated seeds"
+        required: true
+      ticks:
+        description: "Ticks per run: one number, or one per world in the worlds' order"
+        required: true
+
+concurrency:
+  group: rpg-measure-stage-${{ inputs.base_sha }}-${{ inputs.head_sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  KIT_PATH: tools/rpg_measure/measurement_stage_ci
+  BASE_SHA: ${{ inputs.base_sha }}
+  HEAD_SHA: ${{ inputs.head_sha }}
+  KIT_SHA: ${{ inputs.kit_sha }}
+  WORLDS: ${{ inputs.worlds }}
+  SEEDS: ${{ inputs.seeds }}
+  TICKS: ${{ inputs.ticks }}
+
+jobs:
+  plan:
+    name: "Plan the cells"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # The same refusal as paired-arms.yml: the jobs run code from the dispatched shas, so each must be on a branch of this repo.
+      - name: Refuse a commit that no repo branch contains
+        run: |
+          shas=(BASE_SHA KIT_SHA)
+          if [ -n "${HEAD_SHA}" ]; then shas+=(HEAD_SHA); fi
+          for name in "${shas[@]}"; do
+            [[ "${!name}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::${name} must be a full 40-character lowercase hex sha"; exit 1; }
+          done
+          unshallow=()
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then unshallow=(--unshallow); fi
+          git fetch --no-tags --filter=blob:none "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*'
+          for name in "${shas[@]}"; do
+            sha="${!name}"
+            git cat-file -e "${sha}^{commit}" 2>/dev/null || { echo "::error::${name} (${sha}) is not a commit on any repo branch"; exit 1; }
+            [ -n "$(git branch -r --contains "${sha}")" ] || { echo "::error::${name} (${sha}) is not contained in any repo branch"; exit 1; }
+          done
+      - name: Plan
+        id: plan
+        run: |
+          git archive "${KIT_SHA}" "${KIT_PATH}" | tar -x -C "${RUNNER_TEMP}"
+          python3 -I -B "${RUNNER_TEMP}/${KIT_PATH}/stage_plan.py" plan > plan.txt
+          cat plan.txt
+          cat plan.txt >> "$GITHUB_OUTPUT"
+
+  cell:
+    name: "Cell (${{ matrix.arm }} ${{ matrix.world }} seed ${{ matrix.seed }})"
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      ARM: ${{ matrix.arm }}
+      SHA: ${{ matrix.sha }}
+      WORLD: ${{ matrix.world }}
+      SEED: ${{ matrix.seed }}
+      CELL_TICKS: ${{ matrix.ticks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # The patch version is the host venv's, so that a hash difference is not a Python difference.
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.11.21", python-version: "3.13.14", enable-cache: true }
+      - name: Extract the arm tree and the kit
+        run: |
+          git fetch --no-tags --depth=1 origin "${SHA}" "${KIT_SHA}"
+          mkdir -p "${RUNNER_TEMP}/tree"
+          git archive "${SHA}" | tar -x -C "${RUNNER_TEMP}/tree"
+          git archive "${KIT_SHA}" "${KIT_PATH}" | tar -x -C "${RUNNER_TEMP}"
+      - name: Sync the environment from the tree's own lock
+        run: |
+          cd "${RUNNER_TEMP}/tree"
+          uv sync --frozen --no-install-project --no-group lint
+      - name: Run the cell (plain, then spy)
+        run: |
+          PY="${RUNNER_TEMP}/tree/.venv/bin/python" bash "${RUNNER_TEMP}/${KIT_PATH}/run_cell.sh" \
+            "${RUNNER_TEMP}/tree" "${ARM}" "${SHA}" "${WORLD}" "${SEED}" "${CELL_TICKS}" out
+      - name: Upload the cell files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: measure-cell-${{ matrix.arm }}-${{ matrix.world }}-s${{ matrix.seed }}
+          path: out/
+          retention-days: 30
+
+  table:
+    name: "Table"
+    needs: [plan, cell]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.11.21", python-version: "3.13.14" }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: measure-cell-*
+          path: stage
+          merge-multiple: true
+      - name: Check every planned cell, then run the table
+        run: |
+          git fetch --no-tags --depth=1 origin "${KIT_SHA}"
+          git archive "${KIT_SHA}" "${KIT_PATH}" | tar -x -C "${RUNNER_TEMP}"
+          kit="${RUNNER_TEMP}/${KIT_PATH}"
+          uv run --no-project python -I -B "${kit}/stage_plan.py" verify stage
+          read -r -a seeds <<< "${SEEDS//,/ }"
+          rc=0
+          uv run --no-project python -I -B "${kit}/day_night_table_v5.py" stage "${seeds[@]}" > table.out 2>&1 || rc=$?
+          echo "::group::table.out"; cat table.out; echo "::endgroup::"
+          echo "table.out sha256 $(sha256sum table.out | cut -d' ' -f1)"
+          exit "${rc}"
+      - name: Step summary
+        if: always()
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          {
+            echo "### Measurement stage: ran on GitHub Actions, run ${RUN_ID}"
+            echo "- base \`${BASE_SHA}\`, head \`${HEAD_SHA:-none}\`, kit \`${KIT_SHA}\`"
+            echo "- worlds ${WORLDS}; seeds ${SEEDS}; ticks ${TICKS}"
+            echo "- never compare or pool these cells with host cells, except in the calibration of this route"
+            if [ -f table.out ]; then echo "- table.out sha256 $(sha256sum table.out | cut -d' ' -f1)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the table
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: measure-table
+          path: table.out
+          if-no-files-found: ignore
+          retention-days: 30

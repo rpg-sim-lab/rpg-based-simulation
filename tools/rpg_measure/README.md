@@ -11,6 +11,14 @@ tags: []
 Tools for the paired-arm and own-job measurements the RPG track runs on frozen trees: `paired.py` (paired arms), `arm_child.py` (one arm, one run), `env_digest.py`
 (the installed-distributions digest of the running interpreter), `stats.py`, and `kit_preflight.py` (below).
 
+## Where a measurement stage runs (TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS)
+
+A stage runs either on the development host or on GitHub Actions (`.github/workflows/rpg-measure-stage.yml`, manual dispatch, one job per cell). **A stage never mixes host and
+CI cells, and its stage header names where it runs** (`host`, or `GitHub Actions run <id>`). Cells of the two places are compared only to calibrate the route: the same cell run on
+both must give the same `final_hash`, with the Python patch version and the `uv.lock` hash recorded for both; a mismatch stops the route and is reported.
+
+The CI kit is not on main: it lives on the evidence branch `evidence/measurement-stage-ci-kit` (directory `tools/rpg_measure/measurement_stage_ci`) and each dispatch names its commit sha.
+
 ## Kit preflight (TCK-20261118-A-DIAGNOSTIC-KIT-PREFLIGHT-CHECKS-EACH-KIT-ON-BOTH-FROZEN-TREES-BEFORE-ITS-RUN)
 
 Every measurement kit (spy, probe, runner, summarizer) is proven on BOTH frozen trees before its S9 run, by a short fixture run, and the table goes in the S9 packet.
