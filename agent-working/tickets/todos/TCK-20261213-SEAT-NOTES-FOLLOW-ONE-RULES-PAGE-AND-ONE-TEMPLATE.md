@@ -47,7 +47,8 @@ B. **Handover template** in a tracked guide (handover notes themselves stay git-
    - NEXT;
    - seat-specific rules, plus a link to A;
    - lessons;
-   - a pointer to the history archive.
+   - a pointer to the history archive;
+   - this fixed line: "After any auto-compaction or reset, reread this note and rules_in_force.md before the next step." (Lead 12-13, inside current scope: auto-compaction summaries drop exact ids and carry superseded rules forward, so a compacted seat behaves like a cleanly reset one.)
 C. **Status words**, defined once in that guide:
    - decision: proposed / owner-approved / rejected / superseded;
    - work: not started / in progress / done-unverified / verified;
