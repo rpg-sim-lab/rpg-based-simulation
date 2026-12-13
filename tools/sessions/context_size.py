@@ -110,10 +110,10 @@ def _toplevel(cwd: str) -> Path:
 def _append_row(payload: dict, session_id: str, tokens: int, limit: int, state_root: Path) -> None:
     """One `context_over` row in the session's own checkout. A write that fails never costs the warning."""
     try:
-        from writer import write_line
+        from writer import write_line  # noqa: PLC0415 - only on a crossing
 
-        from tools.agent_working_paths import AGENT_MONITORING
-        from tools.sessions.guard import find_session_instance
+        from tools.agent_working_paths import AGENT_MONITORING  # noqa: PLC0415 - only on a crossing
+        from tools.sessions.guard import find_session_instance  # noqa: PLC0415 - only on a crossing
 
         now = datetime.now(timezone.utc)
         record = {"ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "session_id": session_id,
