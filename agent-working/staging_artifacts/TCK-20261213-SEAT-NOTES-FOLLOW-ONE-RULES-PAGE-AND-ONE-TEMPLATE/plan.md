@@ -10,8 +10,9 @@ tags: [process-improvement]
 
 # Plan
 
-**Stacked** on `agent-working-seat-context-check` (its PR merges first). If ruling 1 goes as recommended, this branch
-needs nothing from that one and can be moved onto `origin/main`.
+Not stacked: the branch is on `origin/main`.
+
+**Approved** by agent-working-planner-u24 on 2026-12-13 (on 7b7cf969a): ruling 1 (b), ruling 2 (b), ruling 3 owner text (in the ticket), seed rows asked of the lead.
 
 ## Files
 

@@ -54,7 +54,7 @@ C. **Status words**, defined once in that guide:
    - work: not started / in progress / done-unverified / verified;
    - message: sent / received.
    "Received" never means approved.
-D. **Report-only check** in tools/sessions/ (the implementer picks the name).
+D. (Ruling 2026-12-13: the SessionStart lines go in `tools/sessions/session_start_hook.py`, which is already wired and already injects the note; no new settings entry.) **Report-only check** in tools/sessions/ (the implementer picks the name).
    - It flags a note that has no "Reconciled against" line, or is older than the newest change to rules_in_force.md, or cites a rule id marked SUPERSEDED.
    - It prints per seat and exits 0.
    - It may share the entry point of TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING.
@@ -70,7 +70,7 @@ E. **Rollout:** each seat rewrites its note to the template at its next reset, t
 
 ## Acceptance Criteria
 1. rules_in_force.md exists. Every row cites a fetchable comment id, and every superseded row names its replacement. The format check passes.
-2. The guide holds the template and the status words. The cards point to it, and CLAUDE.md points to it if the owner approves the text.
+2. The guide holds the template and the status words. The SessionStart lines name it, and CLAUDE.md points to it if the owner approves the text. No card line (ruling 2026-12-13; the owner declined a card budget raise, #1093 7673971988).
 3. The check runs over the current `.claude/handover/*.md`. Before its rewrite it flags rpg-designer.md; after the rewrite it does not (or a fixture copy shows both).
 4. Tests for the check, using fixtures: a missing line, an old note, and a superseded id.
 5. RPG keeps the host first: any pytest waits for rpg-planner's slot.
@@ -106,6 +106,27 @@ One lead-owned rules page, one note template with a reconciled-against line, def
 Revert the PR; notes go back to free form.
 
 ## Implementation Notes
+Plan 7b7cf969a approved by agent-working-planner-u24 on 2026-12-13: part D in `session_start_hook.py`; no card line; the reset-guide edit is owner text (below); the lead is asked for the rules-page seed rows. The branch is on `origin/main`, not stacked.
+
+### Owner text: `docs/guides/agent_session_reset_boundaries.md` (not applied)
+Based on the guide as it stands after SEAT-CARDS (branch `agent-working-seat-cards`). Replace everything from the heading
+`## Handover note format` up to, not including, `## Reachability` with the block below. "After a card-changing merge" is
+unchanged text; today it sits inside the template's code fence, and this moves it out.
+
+````markdown
+## Handover note format
+
+One file per **role name**, not `cwd` — several sessions share the main checkout. The template and the status words are
+in `docs/guidelines/session_roles/handover_notes.md`; write the note to it. Standing rules are not restated in a note:
+`CLAUDE.md`, memory and `agent-working/lead/rules_in_force.md` hold them.
+
+## After a card-changing merge
+
+A role card changes in a running seat only at relaunch or `/clear`. After a merge that changes a card source, an
+amended decision, or `registries/session_decisions.yaml`, lead runs `python3 -m tools.sessions.card_citation_check`,
+and relaunches or clears the seats it names. The PR body already lists the cards (`docs/guides/delivery_process.md`,
+"Decisions named on role cards"); the seat ids are in the check's output.
+````
 
 ## Test Summary
 
