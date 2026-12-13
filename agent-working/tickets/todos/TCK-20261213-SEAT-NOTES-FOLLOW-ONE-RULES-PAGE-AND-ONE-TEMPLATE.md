@@ -58,7 +58,8 @@ D. **Report-only check** in tools/sessions/ (the implementer picks the name).
    - It flags a note that has no "Reconciled against" line, or is older than the newest change to rules_in_force.md, or cites a rule id marked SUPERSEDED.
    - It prints per seat and exits 0.
    - It may share the entry point of TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING.
-   - A SessionStart hook entry is an owner ask: settings.json text via lead-planner-u24.
+   - It has a SessionStart entry point that fires on the sources startup, clear and compact. It prints the seat's handover note path and the rules_in_force.md path with "reread both before your next step", then the stale-note report. (Owner yes relayed by the lead 12-13; #1093 comment id to be cited once logged. Why: a compacted seat runs from its summary and never opens its note, so the template line in B is only the backup.)
+   - The settings.json hook wiring stays an owner ask: when the script is ready, the exact hook block goes to lead-planner-u24.
 E. **Rollout:** each seat rewrites its note to the template at its next reset, the lead's own note included.
    - The seat cards get a pointer. If the SEAT-CARDS ticket is still open, it rides there; otherwise it goes here.
    - Any CLAUDE.md line is owner text via lead-planner-u24.
