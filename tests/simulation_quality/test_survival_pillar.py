@@ -53,26 +53,45 @@ def test_any_other_death_counts_toward_neither_the_score_nor_the_no_data_floor(p
     assert survival.event_count == 0 and survival.raw_score == 0 and survival.status == "no-data"
 
 
-@pytest.mark.parametrize("scored_pillars", [4, 5])
-def test_survival_counts_in_the_overall_data_rule(scored_pillars):
+def _weights_with_survival_at(tmp_path: Path, weight: float) -> ScoringWeights:
+    """A copy of the shipped tables with SURVIVAL's overall weight (the only explicit one) set to ``weight``."""
+    config = tmp_path / "simulation_quality"
+    shutil.copytree(CFG, config)
+    table = (config / "pillars.yaml").read_text(encoding="utf-8")
+    assert table.count("overall_weight: 1.0") == 1
+    (config / "pillars.yaml").write_text(table.replace("overall_weight: 1.0", f"overall_weight: {weight}"), encoding="utf-8")
+    return _weights(config)
+
+
+def _overall(weights: ScoringWeights, others: int, with_survival: bool):
+    """(score, grade, status) with ``others`` non-SURVIVAL pillars holding data, and a SURVIVAL full of events or empty."""
+    hub = QualityHub(build_all_scorers(weights), weights, persistence=SimpleNamespace(write=lambda record: None))
+    hub._tick = 100
+    for pillar in [p for p in PillarId if p != PillarId.SURVIVAL][:others]:
+        for n in range(3):
+            hub._accumulators[pillar].add(SimpleNamespace(event_id=f"{pillar}-{n}", tick=10, delta=1.0, tags=()))
+    if with_survival:
+        for n in range(5):
+            hub.on_envelope(SimpleNamespace(event_type="starving_ticks_milestone", tick=50 + n, event_id=f"s{n}", entity_id=n, payload={}))
+    report = hub.get_quality_report()
+    assert report.pillars["SURVIVAL"].event_count == (5 if with_survival else 0)
+    return report.overall_score, report.overall_grade, report.overall_status
+
+
+@pytest.mark.parametrize("others", [4, 5])
+def test_survival_counts_in_the_overall_data_rule(others):
     """11 weighted pillars: an overall needs 6 with data, and SURVIVAL is one of them."""
     weights = _weights()
+    assert _overall(weights, others, with_survival=False)[2] != "ok"
+    assert (_overall(weights, others, with_survival=True)[2] == "ok") is (others == 5)
 
-    def overall(with_survival: bool):
-        hub = QualityHub(build_all_scorers(weights), weights, persistence=SimpleNamespace(write=lambda record: None))
-        hub._tick = 100
-        for pillar in list(PillarId)[:scored_pillars]:
-            for n in range(3):
-                hub._accumulators[pillar].add(SimpleNamespace(event_id=f"{pillar}-{n}", tick=10, delta=1.0, tags=()))
-        if with_survival:
-            for n in range(5):
-                hub.on_envelope(SimpleNamespace(event_type="starving_ticks_milestone", tick=50 + n, event_id=f"s{n}", entity_id=n, payload={}))
-        report = hub.get_quality_report()
-        assert report.pillars["SURVIVAL"].event_count == (5 if with_survival else 0)
-        return report.overall_score, report.overall_grade, report.overall_status
 
-    assert overall(False)[2] != "ok"
-    assert (overall(True)[2] == "ok") is (scored_pillars == 5)
+@pytest.mark.parametrize("others", [4, 5])
+def test_a_zero_weight_pillar_moves_neither_the_overall_score_nor_the_data_rule(tmp_path, others):
+    """4 of 10 weighted pillars with data: no overall; 5: an overall. A zero-weight pillar full of events must move neither case."""
+    weights = _weights_with_survival_at(tmp_path, 0.0)
+    assert _overall(weights, others, with_survival=False) == _overall(weights, others, with_survival=True)
+    assert (_overall(weights, others, with_survival=True)[2] == "ok") is (others == 5)
 
 
 def test_the_table_gives_every_pillar_the_same_overall_weight():
@@ -111,8 +130,10 @@ def test_a_condition_on_a_hand_scored_pillar_is_refused_at_build(tmp_path):
         build_all_scorers(_weights(target))
 
 
-def test_a_zero_weight_pillar_raises_no_alert_and_a_weighted_one_still_does(monkeypatch):
-    weights = _weights()
+@pytest.mark.parametrize("survival_weight, alerts", [(0.0, ["COMBAT"]), (1.0, ["COMBAT", "SURVIVAL"])])
+def test_a_zero_weight_pillar_raises_no_alert_and_a_weighted_one_still_does(monkeypatch, tmp_path, survival_weight, alerts):
+    """1.0 is the shipped table; 0.0 is a copy of it with SURVIVAL taken out of the overall score."""
+    weights = _weights_with_survival_at(tmp_path, survival_weight)
     hub = QualityHub(build_all_scorers(weights), weights, persistence=SimpleNamespace(write=lambda record: None))
     hub._tick = 10
     for n in range(20):
@@ -121,7 +142,7 @@ def test_a_zero_weight_pillar_raises_no_alert_and_a_weighted_one_still_does(monk
     survival = hub.get_quality_report().pillars["SURVIVAL"]
     assert survival.grade == "F" and survival.loop_detected  # it would alert on both counts
     monkeypatch.setattr(routes, "get_quality_hub", lambda: hub)
-    assert [a["pillar_id"] for a in asyncio.run(routes.get_quality_alerts())["alerts"]] == ["COMBAT"]
+    assert [a["pillar_id"] for a in asyncio.run(routes.get_quality_alerts())["alerts"]] == alerts
 
 
 def _real_events(prior, current, results=()):
