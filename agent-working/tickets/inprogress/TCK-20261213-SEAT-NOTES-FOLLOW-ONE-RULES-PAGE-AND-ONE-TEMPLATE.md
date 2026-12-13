@@ -155,6 +155,11 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 
 ## Test Summary
 
+- Static checks 2026-12-14: ruff clean on `seat_notes.py` (test files have style findings, outside the src-only gate); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
+- Live: `seat_notes.py rules --fetch` found all 38 rule ids; `check` ran over the current notes.
+- pytest: not run on the host; GitHub CI on the draft PR is the test run (owner, #1093 7678196033).
+- Known gap: the owner-approved reset-guide text is not applied yet; it waits for SEAT-CARDS to merge (#1093 7674030577).
+
 ## Files Changed
 - tools/sessions/seat_notes.py (new), tools/sessions/session_start_hook.py
 - agent-working/lead/rules_in_force.md (new, lead's rows), docs/guidelines/session_roles/handover_notes.md (new)
