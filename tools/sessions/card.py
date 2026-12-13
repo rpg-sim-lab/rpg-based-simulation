@@ -4,7 +4,7 @@ Read-only. The injected text of a template is its `## Card` section; everything 
 rationale and is never injected. Ownership, routes, handover and authority are generated from the
 manifest and the authority file, so no template restates them (define once).
 
-Budget (plan section 5, step 3): about 456 tokens (lowered from 460 to 456 by TCK-20261021-ROLE-CARD-FOLDS-SCATTERED-OWNED-FILES-TO-A-COUNT, owner confirms on the PR: worst card 446 after the fold + 10; raised from 440 to 460 by the owner via agent-working-planner-u24, 2026-10-22, TCK-20261022-APPROVALS-NOTIFY-BOTH-LEADS-BEFORE-ACTING; earlier: 415 to 440 by the owner via lead-planner, 2026-10-21, TCK-20261021-SESSION-ROLES-OWN-OBSERVABILITY-DOCS-AND-UNOWNED-ROOTS; precedent 400->415 on 2026-10-20, TCK-20261019-SESSION-ROLES-OWN-UNOWNED-SEMGREP-PATHS). No tokenizer is installed in this repo, so the
+Budget (plan section 5, step 3): about 503 tokens (raised from 456 by TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS: the over-250k reset line and the heavy-reads line on every function card, worst card 503, no margin; the designer-brief and cross-session-message text dropped from the cards on 2026-10-16 and 10-18 stays dropped, owner confirms on the PR; before that lowered from 460 to 456 by TCK-20261021-ROLE-CARD-FOLDS-SCATTERED-OWNED-FILES-TO-A-COUNT, owner confirms on the PR: worst card 446 after the fold + 10; raised from 440 to 460 by the owner via agent-working-planner-u24, 2026-10-22, TCK-20261022-APPROVALS-NOTIFY-BOTH-LEADS-BEFORE-ACTING; earlier: 415 to 440 by the owner via lead-planner, 2026-10-21, TCK-20261021-SESSION-ROLES-OWN-OBSERVABILITY-DOCS-AND-UNOWNED-ROOTS; precedent 400->415 on 2026-10-20, TCK-20261019-SESSION-ROLES-OWN-UNOWNED-SEMGREP-PATHS). No tokenizer is installed in this repo, so the
 measure is a deliberately conservative estimate, `ceil(len(text) / 3.5)`: path-heavy text tokenizes
 at roughly 3 to 4 characters per token, so this over-counts prose and is about right for globs.
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from tools.sessions.roster import REPO_ROOT, Authority, Role, Roster
 
-CARD_BUDGET_TOKENS = 456
+CARD_BUDGET_TOKENS = 503
 CHARS_PER_TOKEN = 3.5
 TEMPLATE_DIR = Path("docs/guidelines/session_roles")
 
