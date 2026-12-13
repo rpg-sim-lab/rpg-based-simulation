@@ -1,0 +1,24 @@
+{
+ "kit": "starvation/population spy kit v2",
+ "citation": "owner hunger rule, #715 6999218200 (bar values fixed by rpg-designer; the kit holds them, src does not)",
+ "ticks_per_day": 2400,
+ "weakened_line": 85.0,
+ "starving_line": 95.0,
+ "flag_day_fraction": 0.10,
+ "collapse_fraction": 0.5,
+ "near_fraction": 0.6,
+ "starvation_share": 0.5,
+ "min_group_size": 5,
+ "row_cap": 400,
+ "notes": {
+  "ticks_per_day": "src/core/calendar.py TICKS_PER_DAY; the spy checks the equality at run time (bar config_matches_engine)",
+  "weakened_line": "src/engine/starvation.py WEAKENED_LINE; checked at run time",
+  "starving_line": "src/engine/starvation.py STARVING_LINE; checked at run time",
+  "flag_day_fraction": "REPORTED day FLAG: a species-day FLAGs when its starvation deaths are STRICTLY more than this fraction of the species' start-of-day living count",
+  "collapse_fraction": "COLLAPSE (a): end living <= this fraction of the species' t0 count (<=, births counted in the end count); with (b) starvation_share",
+  "near_fraction": "NEAR: end living STRICTLY below this fraction of t0, and (b) starvation_share; drives the s43/s44 escalation",
+  "starvation_share": "(b): STARVATION deaths >= this fraction of the species' deaths in the window (>=); COLLAPSE, EXTINCTION and NEAR all need it. A plain extinction without it is reported, never flagged",
+  "min_group_size": "a hunger-bearing species is ASSESSED when it has at least this many living members at t0; every species is listed",
+  "hunger_bearing": "a species is hunger-bearing when its need profile's hunger rate is > 0 (src.engine.biological_needs.need_rates(entity)[0]); having a diet is not the test (dragonkin declares hunger none)"
+ }
+}
