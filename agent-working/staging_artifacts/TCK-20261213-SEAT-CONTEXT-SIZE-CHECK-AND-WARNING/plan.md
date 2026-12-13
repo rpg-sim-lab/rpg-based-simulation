@@ -24,6 +24,7 @@ Code starts after #1118 is merged: it brings `CONTEXT_THRESHOLD`. Then merge ori
    - `CHECKS = {"UserPromptSubmit": (context_warning,), "PostToolUse": (context_warning,)}`. Part D adds its `SessionStart` check here.
 4. `context_warning(payload)` (in `context_size.py`):
    - Below the limit: nothing.
+   - Below the limit also removes this session's marker, which re-arms the warning.
    - At or over: create `<session state root>/context_over/<session_id>` with exclusive create. Only the call that creates it returns the text and appends the row, so parallel tool calls warn once.
    - Text: `context <n> >= 250k: reset at your next non-critical stop; take no new step or task before it`.
    - Row in `data/<week>/context_over.jsonl`: `ts, session_id, session_role, context, limit, event`. `session_role` from `guard.find_session_instance`, null if unbound.
@@ -34,7 +35,7 @@ Not changed: `.claude/settings.json`, `session_start_hook.py`, the lead's untrac
 
 ## settings.json block for the owner
 
-Appended to the existing `hooks.UserPromptSubmit` and `hooks.PostToolUse` arrays; nothing existing changes. It goes into the ticket and to agent-working-planner-u24 for the lead.
+Appended to the existing `hooks.UserPromptSubmit`, `hooks.PostToolUse` and `hooks.SessionStart` arrays; nothing existing changes. It goes into the ticket and to agent-working-planner-u24 for the lead. `SessionStart` prints nothing until seat notes part D adds its check.
 
 ```json
 "UserPromptSubmit": [
@@ -42,17 +43,22 @@ Appended to the existing `hooks.UserPromptSubmit` and `hooks.PostToolUse` arrays
 ],
 "PostToolUse": [
   {"matcher": "*", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
+],
+"SessionStart": [
+  {"matcher": "startup|clear|compact", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
 ]
 ```
 
 The hook does nothing until this is applied. No `PostToolUse` throttle: the read is a file tail. The implementation measures one call's wall time and records it; over 200 ms I come back with a throttle.
 
-## Choices for review
+## Rulings (agent-working-planner-u24 on d4865913d, 2026-12-13)
 
-1. **Separate `seat_hook.py`**, not a subcommand of `context_size.py` (ticket Scope 2 says "same module"). The settings command then keeps a neutral name when part D joins.
-2. **Once per session**, as AC2 says. After a compaction the same session can cross again without a second warning. Re-arming when the number drops below the limit is a few lines if you want it.
-3. **`--over` reads transcripts live**, not the shard, so it also lists seats whose hook never ran. No status-view change.
-4. **No `SessionStart` block in this owner ask.** Including it now (a no-op until part D) would spare the owner a second ask. My default is not to.
+1. Separate `seat_hook.py`: approved; Scope 2's "same module" changes so the hook keeps a neutral name.
+2. Re-arm, changing AC2: a check that reads below the limit removes the marker, so the next crossing warns again (a compacted seat that climbs back over must be told).
+3. `--over` reads transcripts live: approved.
+4. The `SessionStart` block is in the owner ask now (matcher `startup|clear|compact`), a no-op until part D.
+
+The "session state root" is `<git common dir>/session-roles` (here `/mnt/data/Working/rpg-based-simulation/.git/session-roles`); it lies inside `.git`, so git never tracks it.
 
 ## Order
 

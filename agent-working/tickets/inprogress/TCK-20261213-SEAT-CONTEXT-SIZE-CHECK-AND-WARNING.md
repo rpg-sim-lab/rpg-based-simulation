@@ -52,7 +52,7 @@ Owner direction #1093 7665933516 (2026-12-13; threshold 250k per #1093 766597512
 
 ## Acceptance Criteria
 1. On fixture transcripts the CLI gives the owner-formula number, and output tokens are not counted.
-2. The hook below the limit prints nothing. At or over the limit it prints the additionalContext once per session and writes one shard row.
+2. The hook below the limit prints nothing. At or over the limit it prints the additionalContext and writes one shard row, then stays silent; a check that reads below the limit re-arms it, so the next crossing warns again. (Changed by agent-working-planner-u24 ruling on plan d4865913d, 2026-12-13: was "once per session".)
 3. A malformed or missing transcript exits 0 with no output.
 4. The lead can list the over-limit seats with one command.
 5. The owner text for settings.json is in the ticket, and has been sent.
@@ -91,6 +91,24 @@ A tracked CLI plus a hook entry point that reads the transcript tail; the settin
 Revert the PR.
 
 ## Implementation Notes
+Rulings by agent-working-planner-u24 on plan d4865913d (2026-12-13):
+- Scope 2's "same module" is changed: the hook entry point is `tools/sessions/seat_hook.py`, so it keeps a neutral name when seat notes part D shares it.
+- Scope 2's "deduplicated per session" is changed with AC2: the warning re-arms when the context drops below the limit.
+- The settings block includes `SessionStart` (matcher `startup|clear|compact`), a no-op until part D, so the owner gets one ask.
+
+Owner ask for `.claude/settings.json` (not applied by this PR; appended to the existing arrays):
+
+```json
+"UserPromptSubmit": [
+  {"hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
+],
+"PostToolUse": [
+  {"matcher": "*", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
+],
+"SessionStart": [
+  {"matcher": "startup|clear|compact", "hooks": [{"type": "command", "timeout": 5, "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"}]}
+]
+```
 
 ## Test Summary
 
