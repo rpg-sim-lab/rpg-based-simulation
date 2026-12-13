@@ -8055,6 +8055,33 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN.md
+  ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
+  title: Rule and doc lines say the five bookkeeping close checks warn, not block
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT.md
+  ticket_id: TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT
+  title: 'The token report shows per seat: turns woken by peer messages, cost per
+    turn and context size, and compares two windows'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/agent-monitoring/token_report.py
+  - context_tokens
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT.md
   ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
   title: A sleeping body does not change its project until it wakes
