@@ -54,8 +54,8 @@ def test_any_other_death_counts_toward_neither_the_score_nor_the_no_data_floor(p
 
 
 @pytest.mark.parametrize("scored_pillars", [4, 5])
-def test_survival_events_change_nothing_in_the_overall_result(scored_pillars):
-    """4 of 10 weighted pillars with data: no overall; 5: an overall. A SURVIVAL full of events must move neither case."""
+def test_survival_counts_in_the_overall_data_rule(scored_pillars):
+    """11 weighted pillars: an overall needs 6 with data, and SURVIVAL is one of them."""
     weights = _weights()
 
     def overall(with_survival: bool):
@@ -71,13 +71,13 @@ def test_survival_events_change_nothing_in_the_overall_result(scored_pillars):
         assert report.pillars["SURVIVAL"].event_count == (5 if with_survival else 0)
         return report.overall_score, report.overall_grade, report.overall_status
 
-    assert overall(False) == overall(True)
+    assert overall(False)[2] != "ok"
     assert (overall(True)[2] == "ok") is (scored_pillars == 5)
 
 
-def test_the_table_gives_survival_no_overall_weight_and_every_other_pillar_one():
+def test_the_table_gives_every_pillar_the_same_overall_weight():
     weights = _weights()
-    assert {p.value: weights.pillar_weight(p.value) for p in PillarId} == {p.value: (0.0 if p == PillarId.SURVIVAL else 1.0) for p in PillarId}
+    assert {p.value: weights.pillar_weight(p.value) for p in PillarId} == {p.value: 1.0 for p in PillarId}
 
 
 def _config_with_rows(tmp_path: Path, rows: str) -> Path:
