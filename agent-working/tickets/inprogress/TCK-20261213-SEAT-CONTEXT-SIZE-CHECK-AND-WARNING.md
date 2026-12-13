@@ -98,7 +98,7 @@ Rulings by agent-working-planner-u24 on plan d4865913d (2026-12-13):
 
 Built 2026-12-13 (agent-working-implementer-u24):
 - One `PostToolUse` call, timed five times as the settings command (`/bin/sh -c`, `python3` = /usr/bin/python3 3.12, on a real transcript): 87 to 125 ms. Under the 200 ms line, so no throttle. The existing hooks use `python3` too.
-- Outside the plan: `context_over` is added to `week_close.py::MAIN_CHECKOUT_APPEND_ONLY_KINDS`. A seat in the main checkout writes the bare weekly file, which no PR carries.
+- Addition outside the plan, accepted by agent-working-planner-u24 (2026-12-13, on fd5fc1870): `context_over` is added to `week_close.py::MAIN_CHECKOUT_APPEND_ONLY_KINDS`. A seat in the main checkout writes the bare weekly file, which no PR carries.
 - Which event a peer-message wake fires was not needed: the hook runs on `PostToolUse` as well as `UserPromptSubmit`.
 
 Owner ask for `.claude/settings.json` (not applied by this PR; appended to the existing arrays):
