@@ -66,6 +66,7 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 ## Implementation Notes
 - 2026-12-12 (testing-planner, from a run on main eb424007a): hero_guild_routing s42 1000t COGNITION now has no data: 2 events, raw -4.0, loop_detected true. The known-red entry covers a score near 2.6891, so this is past its 20% limit. The same key at 500t fell from 220 events (#747) to 2. Dated by testing-planner from the nightly junit files: passes at S on 19043cc2b (12-05); C with 3 events from 096cd7414 (#1072, the COGNITION scorer counts a stale cause once per tick; the only commit in that window); no-data with 2 events from cbe8613c4 (#1087, S2a; also the only one). Ruling (rpg-planner): the fall is #1072's intended scorer correction, since the old S counted one stale cause every tick. Accepted; the anchor waits for the combined re-anchor. The known-red entry stays until then, with these dates.
 - Binding M1 rule: species reads via species_of(), label reads via occupation_of(); never read `kind`.
+- 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. Its four COGNITION known-red entries passed and are retired; the concern-lifecycle defect itself is not touched. Closing this ticket is rpg-planner's call.
 
 ## Test Summary
 
