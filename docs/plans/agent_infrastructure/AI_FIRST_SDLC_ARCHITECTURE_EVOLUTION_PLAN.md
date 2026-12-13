@@ -369,7 +369,7 @@ From owner decisions [Repo, DECIDED-OWNER]:
 - Implementers need no grant to push or open a PR on their own branch (10-06).
 - **Never use `bypassPermissions`** (handover rule; the ticket isn't committed).
 - Owner-only actions: merge, push to main, remote branch delete, worktree/data delete.
-- Token efficiency is preferred over speed; about 30% fewer tokens for about 50% more time is acceptable. There is a 250k context watch line and a 503-token card budget (460 at the first writing; changed by #754 and TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS).
+- Token efficiency is preferred over speed; about 30% fewer tokens for about 50% more time is acceptable. There is a 250k context watch line and a 456-token card budget (460 at the first writing; changed by #754).
 - Two hosts. Cross-host traffic goes lead-to-lead over Remote Control or through `for:<role>` issues.
 - Since this plan's first writing: approvals from u24 seats go through lead-planner-u24, logged on #715 first (#715 6459766303), and a lead may carry one citing that comment id (#772). This is a process workaround for the shared identity, not a fix.
 
