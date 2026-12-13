@@ -8775,6 +8775,25 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
+  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
+  title: The daily RPG gate reports goal variety and cognition metrics per world,
+    and posts only when they change
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - .github/workflows/rpg-gate-report.yml
+  - tools/test_architecture/rpg_gate_harness.py
+  - tools/rpg_measure/cognition_metrics.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/test_plan.md
+  tags:
+  - testing
+  - cognition
+- type: ticket
   path: agent-working/tickets/done/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
   ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
   title: The event-extractor characterization tests and one agent_orchestration test
@@ -8872,22 +8891,6 @@
   artifact_files: []
   tags:
   - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
-  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
-  title: The daily RPG gate reports goal variety and cognition metrics per world,
-    and posts only when they change
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - .github/workflows/rpg-gate-report.yml
-  - tools/test_architecture/rpg_gate_harness.py
-  - tools/rpg_measure/cognition_metrics.py
-  artifact_files: []
-  tags:
-  - testing
-  - cognition
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-THE-STATE-FINGERPRINT-DOES-NOT-SEE-SOCIAL-MEMORY-OR-BIOLOGY.md
   ticket_id: TCK-20261208-THE-STATE-FINGERPRINT-DOES-NOT-SEE-SOCIAL-MEMORY-OR-BIOLOGY
