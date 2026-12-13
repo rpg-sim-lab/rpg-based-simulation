@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
-phase: open
+phase: done
 date: 2026-12-13
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 Rule and doc lines say the five bookkeeping close checks warn, not block
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -97,7 +97,15 @@ All ten rows replaced with the text approved in #1093 7665975124.
 F, l.166, a grammar adjustment under the scope's rule, accepted by agent-working-planner-u24: the sentence ended ", same recovery path as any other Verify failure". That described recovery from a block, so it was dropped with the replaced words; the line now reads "the close reports WARN; it does not block." E, l.113: the quoted evidence text is kept in full.
 
 ## Test Summary
+Result: pass. Run on 92d836438 (the branch with these edits), 63 test files including every tests/ hit for the five file names, the agent card tests and tests/docs: the only failure was in test_token_report, which belongs to the other ticket on this branch and passed after its fix. The five files have not changed since that run.
+The diff was checked: only the ten replacements in the five files, and no other copy of the old wording.
 
 ## Files Changed
+- CLAUDE.md
+- docs/guides/delivery_process.md
+- .claude/agents/doc-updater.md
+- .claude/agents/investigator.md
+- docs/architecture/doc_updater_agent.md
 
 ## Completion Summary
+The ten lines now say the five bookkeeping close checks warn, in the text the owner approved (#1093 7665975124).

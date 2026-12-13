@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT
-phase: open
+phase: done
 date: 2026-12-13
 tags: [agent-monitoring, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [agent-monitoring, process-improvement]
 The token report shows per seat: turns woken by peer messages, cost per turn and context size, and compares two windows
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -67,7 +67,7 @@ Owner direction #1093 7665933516 (2026-12-13; threshold 250k per #1093 766597512
 - docs/agent-monitoring/ (README, schema.md)
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/
 
 ## Related Code Areas
 - tools/agent-monitoring/token_report.py
@@ -89,9 +89,20 @@ Extend token_report with a per-seat table, a two-window compare mode and JSON ou
 Revert the PR.
 
 ## Implementation Notes
+- The compare flag is `--compare-at`; a turn whose last message is at the cut belongs to "after". Both approved with the plan (74a4c4c3f).
+- The baseline window is the 7 days ending at the run (2026-12-13T04:41:56Z), not at the merge (Scope 4), because the run has to be in the PR. This host only.
+- Messages with zero usage (failed calls) are ignored. Not in the plan.
+- The first test run failed one test: a `--json` file read back listed "after" before "before", so the table cells swapped. The order now comes from the cut (0d570fba8).
 
 ## Test Summary
+Result: pass. Run 1 on 92d836438: 63 test files, 1628 passed, 1 failed, 1 skipped, 1 xfailed; ruff clean on the changed Python files; mypy_gate 0 new errors (baseline 1332); registry in sync. The failure was `test_json_file_holds_the_table_numbers`, fixed in code.
+Run 2 on fbf475781 (the fix, plus a merge of origin/main): test_token_report 30 passed, test_generate_retro 196 passed (both files that name the module), test_generate_registry 71 passed; ruff, mypy_gate (0 new) and registry clean.
 
 ## Files Changed
+- tools/agent-monitoring/token_report.py
+- tests/tools/test_token_report.py
+- docs/agent-monitoring/README.md
 
 ## Completion Summary
+The token report now prints a per-seat table (turns, peer-woken turns, tokens per turn, turn-end context, turns at or above 250k, subagent tokens), compares two windows with `--compare-at` and writes the same numbers with `--json`.
+Baseline: `seat_cost_baseline.jsonl` (sha256 6df09f0e170226d7cd41c186f0719f4bc505722c41b03b49a87fb7768b7cf90c) and `seat_cost_baseline.md` in stored artifacts. All seats: 4,161 turns, 88% woken by a peer message, median 753,593 tokens per turn, context median 231,355, 45% of turns ending at or above 250k.
