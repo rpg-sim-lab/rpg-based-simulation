@@ -114,6 +114,11 @@ Owner ask for `.claude/settings.json` (not applied by this PR; appended to the e
 
 ## Test Summary
 
+- Static checks 2026-12-14: ruff clean on the new tool files (test file has 36 style findings, outside the src-only gate); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
+- Live: hook wall time 87-125 ms over five calls, rc 0; `context_size.py` listed the live seats.
+- pytest: not run on the host; GitHub CI on the draft PR is the test run (owner, #1093 7678196033).
+- Known gap: the hooks are not wired; `.claude/settings.json` takes the ticket's settings block from the owner.
+
 ## Files Changed
 - tools/sessions/context_size.py (new), tools/sessions/seat_hook.py (new)
 - tools/agent-monitoring/real_token_usage.py (`context_of`), tools/agent-monitoring/week_close.py (swept kind)
