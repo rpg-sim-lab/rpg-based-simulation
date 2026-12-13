@@ -1,0 +1,265 @@
+run_key	pillar	verdict	commit	events_before	events_after	ruling	basis
+sandbox_world_seed42_200t	ECONOMY	score	cbe8613c4	11	6	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+sandbox_world_seed42_200t	SOCIAL	score	cbe8613c4	414	601	accepted	1: cause = cbe8613c4
+sandbox_world_seed137_200t	ECONOMY	lost-data	b602b8305	5	2	accepted	2: small count, b602b8305
+sandbox_world_seed999_200t	ECONOMY	lost-data	cbe8613c4	7	1	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+sandbox_world_seed999_200t	SOCIAL	score	cbe8613c4	289	339	accepted	1: cause = cbe8613c4
+sandbox_world_seed999_200t	NARRATIVE	score	cbe8613c4	9	6	accepted	1: cause = cbe8613c4
+simq_routing_test_seed42_500t	COMBAT	score	cb4f95015		20	unruled	4: already out at #747
+simq_routing_test_seed42_500t	ECONOMY	score	2df2a59a6	24	32	accepted	1: cause = 2df2a59a6
+simq_routing_test_seed42_500t	PROGRESSION	score	af27dfe22	39	39	accepted	1: cause = af27dfe22
+simq_routing_test_seed42_500t	INFORMATION	score	cb4f95015		46	unruled	4: already out at #747
+simq_routing_test_seed42_500t	WORLD	score	cbe8613c4	16	12	accepted	1: cause = cbe8613c4
+simq_routing_test_seed42_500t	NARRATIVE	score	b602b8305	46	52	accepted	1: cause = b602b8305
+sandbox_world_seed42_1000t	PROGRESSION	score			35	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+sandbox_world_seed42_1000t	SOCIAL	score			5415	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+sandbox_world_seed42_1000t	NARRATIVE	score			33	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+simq_routing_test_seed123_500t	COGNITION	lost-data	096cd7414	335	2	accepted	2: #1072 scorer correction
+simq_routing_test_seed123_500t	AGENCY	lost-data	cbe8613c4	5	0	accepted	2: small count, cbe8613c4
+simq_routing_test_seed123_500t	COMBAT	score	0a4fbfd55	20	15	accepted	1: cause = 0a4fbfd55
+simq_routing_test_seed123_500t	ECONOMY	score	b602b8305	33	32	accepted	1: cause = b602b8305
+simq_routing_test_seed123_500t	PROGRESSION	score	a0f5e471b	33	44	accepted	1: cause = a0f5e471b
+simq_routing_test_seed123_500t	INFORMATION	score	6d7b8f93c	105	112	accepted	1: cause = 6d7b8f93c
+simq_routing_test_seed456_500t	COMBAT	score	a6500f95e	49	60	accepted	1: cause = a6500f95e
+simq_routing_test_seed456_500t	ECONOMY	score	cbe8613c4	15	6	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+simq_routing_test_seed456_500t	PROGRESSION	score	346c2dc78	46	43	accepted	1: cause = 346c2dc78
+simq_routing_test_seed456_500t	INFORMATION	score	0a4fbfd55	57	85	accepted	1: cause = 0a4fbfd55
+simq_routing_test_seed456_500t	WORLD	score	fe604fff2	40	19	accepted	1: cause = fe604fff2
+simq_routing_test_seed456_500t	NARRATIVE	score	cbe8613c4	63	84	accepted	1: cause = cbe8613c4
+dungeon_crawl_seed456_500t	SOCIAL	score	0a4fbfd55	191	54	accepted	1: cause = 0a4fbfd55
+urban_political_seed42_500t	COMBAT	score	af27dfe22	54	72	accepted	1: cause = af27dfe22
+urban_political_seed42_500t	FACTION	lost-data	bc84b796b	4	2	accepted	2: small count, bc84b796b
+urban_political_seed42_500t	ECONOMY	score	cbe8613c4	35	27	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+urban_political_seed42_500t	PROGRESSION	band	af27dfe22	70	82	accepted	1: cause = af27dfe22
+urban_political_seed42_500t	NARRATIVE	score	d9e144669	132	141	accepted	1: cause = d9e144669
+urban_political_seed123_500t	FACTION	gained-data	cbe8613c4	2	5	accepted	1: cause = cbe8613c4
+urban_political_seed123_500t	ECONOMY	score	cbe8613c4	36	24	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+urban_political_seed123_500t	PROGRESSION	band	af27dfe22	65	64	accepted	1: cause = af27dfe22
+urban_political_seed123_500t	INFORMATION	score	cbe8613c4	72	107	accepted	1: cause = cbe8613c4
+urban_political_seed123_500t	NARRATIVE	score	a6500f95e	95	146	accepted	1: cause = a6500f95e
+urban_political_seed456_500t	COGNITION	lost-data	bc84b796b	3	2	accepted	2: #1072 scorer correction
+urban_political_seed456_500t	FACTION	lost-data	cbe8613c4	4	1	accepted	2: small count, cbe8613c4
+urban_political_seed456_500t	ECONOMY	score	d9e144669	26	20	accepted	1: cause = d9e144669
+urban_political_seed456_500t	PROGRESSION	score	cbe8613c4	74	54	accepted	1: cause = cbe8613c4
+urban_political_seed456_500t	SOCIAL	score	a6500f95e	4042	7678	accepted	1: cause = a6500f95e
+urban_political_seed456_500t	INFORMATION	score	cb4f95015		1396	unruled	4: already out at #747
+urban_political_seed456_500t	WORLD	score	d9e144669	40	14	accepted	1: cause = d9e144669
+dungeon_crawl_seed456_1000t	SOCIAL	score			54	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed42_1000t	COMBAT	score			89	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed42_1000t	PROGRESSION	band			98	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed42_1000t	NARRATIVE	score			213	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed456_1000t	COGNITION	band			3	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed456_1000t	FACTION	lost-data			1	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed456_1000t	ECONOMY	score			31	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed456_1000t	PROGRESSION	score			65	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed456_1000t	SOCIAL	score			9029	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed456_1000t	INFORMATION	score			168	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed456_1000t	NARRATIVE	score			113	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+dungeon_crawl_seed42_2000t	SOCIAL	score			503	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+dungeon_crawl_seed123_2000t	SOCIAL	score			1214	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+sandbox_world_seed42_2000t	COGNITION	gained-data			3	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+sandbox_world_seed42_2000t	FACTION	lost-data			0	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+sandbox_world_seed42_2000t	ECONOMY	score			150	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+sandbox_world_seed42_2000t	PROGRESSION	score			75	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+sandbox_world_seed42_2000t	SOCIAL	score			13711	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+frontier_extended_seed42_200t	COGNITION	gained-data	bc84b796b	2	5	accepted	1: cause = bc84b796b
+frontier_extended_seed42_200t	COMBAT	score	d9e144669	33	29	accepted	1: cause = d9e144669
+frontier_extended_seed42_200t	ECONOMY	score	b602b8305	24	19	accepted	1: cause = b602b8305
+frontier_extended_seed42_200t	PROGRESSION	score	a0f5e471b	12	19	accepted	1: cause = a0f5e471b
+frontier_extended_seed42_200t	INFORMATION	score	a6500f95e	21	26	accepted	1: cause = a6500f95e
+frontier_extended_seed123_200t	ECONOMY	score	cbe8613c4	18	12	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+frontier_extended_seed123_200t	PROGRESSION	score	7c8a8503a	26	21	accepted	1: cause = 7c8a8503a
+frontier_extended_seed123_200t	INFORMATION	score	001ba6538	30	40	accepted	1: cause = 001ba6538
+frontier_extended_seed456_200t	COGNITION	lost-data	bc84b796b	3	2	accepted	2: small count, bc84b796b
+frontier_extended_seed456_200t	ECONOMY	score	bc84b796b	21	20	accepted	1: cause = bc84b796b
+frontier_extended_seed456_200t	PROGRESSION	score	a0f5e471b	11	25	accepted	1: cause = a0f5e471b
+frontier_extended_seed456_200t	INFORMATION	score	a6500f95e	28	34	accepted	1: cause = a6500f95e
+frontier_extended_seed456_200t	NARRATIVE	score	cbe8613c4	75	70	accepted	1: cause = cbe8613c4
+frontier_living_world_seed42_200t	COGNITION	lost-data	a6500f95e	92	2	accepted	3: #1024; the 90 lost events are decision_divergence_detected, inflated until #1072
+frontier_living_world_seed42_200t	ECONOMY	score	0a4fbfd55	17	35	accepted	1: cause = 0a4fbfd55
+frontier_living_world_seed42_200t	PROGRESSION	score	af27dfe22	20	20	accepted	1: cause = af27dfe22
+frontier_living_world_seed42_200t	INFORMATION	score	cbe8613c4	31	35	accepted	1: cause = cbe8613c4
+frontier_living_world_seed42_200t	NARRATIVE	score	bc84b796b	55	82	accepted	1: cause = bc84b796b
+frontier_living_world_seed456_200t	COGNITION	lost-data	346c2dc78	3	2	accepted	2: small count, 346c2dc78
+frontier_living_world_seed456_200t	ECONOMY	score	cbe8613c4	22	15	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+frontier_living_world_seed456_200t	PROGRESSION	band	cbe8613c4	22	26	accepted	1: cause = cbe8613c4
+frontier_living_world_seed456_200t	SOCIAL	score	d9e144669	1983	3145	accepted	1: cause = d9e144669
+frontier_living_world_seed456_200t	INFORMATION	score	d9e144669	25	31	accepted	1: cause = d9e144669
+frontier_living_world_seed456_200t	WORLD	score	346c2dc78	42	25	accepted	1: cause = 346c2dc78
+frontier_living_world_seed456_200t	NARRATIVE	score	d9e144669	50	85	accepted	1: cause = d9e144669
+wilderness_survival_seed42_200t	ECONOMY	score	b602b8305	12	6	accepted	1: cause = b602b8305
+wilderness_survival_seed123_200t	ECONOMY	lost-data	b602b8305	4	2	accepted	2: small count, b602b8305
+wilderness_survival_seed123_200t	SOCIAL	score	cb4f95015		14	unruled	4: already out at #747
+highland_traverse_seed42_200t	SOCIAL	score	cbe8613c4	655	537	accepted	1: cause = cbe8613c4
+highland_traverse_seed123_200t	COGNITION	lost-data	cbe8613c4	3	2	accepted	2: small count, cbe8613c4
+highland_traverse_seed123_200t	SOCIAL	score	cbe8613c4	1337	401	accepted	1: cause = cbe8613c4
+highland_traverse_seed123_200t	WORLD	score	cbe8613c4	65	10	accepted	1: cause = cbe8613c4
+highland_traverse_seed123_200t	NARRATIVE	score	cbe8613c4	17	4	accepted	1: cause = cbe8613c4
+highland_traverse_seed456_200t	ECONOMY	lost-data	cbe8613c4	8	1	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+highland_traverse_seed456_200t	SOCIAL	score	b602b8305	902	707	accepted	1: cause = b602b8305
+highland_traverse_seed456_200t	NARRATIVE	score	cbe8613c4	8	4	accepted	1: cause = cbe8613c4
+swamp_border_world_seed42_200t	ECONOMY	lost-data	cbe8613c4	8	2	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+swamp_border_world_seed42_200t	INFORMATION	score	a6500f95e	30	33	accepted	1: cause = a6500f95e
+swamp_border_world_seed42_200t	NARRATIVE	score	cbe8613c4	10	15	accepted	1: cause = cbe8613c4
+swamp_border_world_seed123_200t	ECONOMY	lost-data	cbe8613c4	6	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+swamp_border_world_seed123_200t	NARRATIVE	score	6d7b8f93c	17	12	accepted	1: cause = 6d7b8f93c
+swamp_border_world_seed456_200t	ECONOMY	lost-data	cbe8613c4	6	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+swamp_border_world_seed456_200t	SOCIAL	score	cbe8613c4	900	710	accepted	1: cause = cbe8613c4
+unit_faction_tension_seed42_200t	ECONOMY	score	cbe8613c4	11	6	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_faction_tension_seed42_200t	SOCIAL	score	cbe8613c4	414	601	accepted	1: cause = cbe8613c4
+unit_faction_tension_seed123_200t	ECONOMY	lost-data	cbe8613c4	9	2	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_faction_tension_seed123_200t	SOCIAL	score	0a4fbfd55	786	933	accepted	1: cause = 0a4fbfd55
+unit_faction_tension_seed456_200t	ECONOMY	lost-data	cbe8613c4	5	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_faction_tension_seed456_200t	SOCIAL	score	0a4fbfd55	438	375	accepted	1: cause = 0a4fbfd55
+unit_faction_tension_seed456_200t	NARRATIVE	score	cbe8613c4	9	8	accepted	1: cause = cbe8613c4
+unit_information_source_seed42_200t	ECONOMY	score	b602b8305	11	6	accepted	1: cause = b602b8305
+unit_information_source_seed42_200t	NARRATIVE	score	0a4fbfd55	11	9	accepted	1: cause = 0a4fbfd55
+unit_information_source_seed123_200t	ECONOMY	lost-data	cbe8613c4	8	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_information_source_seed123_200t	NARRATIVE	score	b602b8305	9	9	accepted	1: cause = b602b8305
+unit_information_source_seed456_200t	AGENCY	score	0a4fbfd55	8	6	accepted	1: cause = 0a4fbfd55
+unit_information_source_seed456_200t	ECONOMY	lost-data	cbe8613c4	6	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_information_source_seed456_200t	NARRATIVE	score	b602b8305	9	9	accepted	1: cause = b602b8305
+unit_selfmodel_pilot_seed42_200t	AGENCY	score	fe604fff2	9	11	accepted	1: cause = fe604fff2
+unit_selfmodel_pilot_seed42_200t	ECONOMY	score	b602b8305	13	8	accepted	1: cause = b602b8305
+unit_selfmodel_pilot_seed123_200t	ECONOMY	lost-data	cbe8613c4	9	1	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_selfmodel_pilot_seed456_200t	ECONOMY	lost-data	cbe8613c4	8	1	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_selfmodel_pilot_seed456_200t	NARRATIVE	score	b602b8305	9	9	accepted	1: cause = b602b8305
+urban_political_selfmodel_probe_seed42_200t	COMBAT	score	bc84b796b	17	28	accepted	1: cause = bc84b796b
+urban_political_selfmodel_probe_seed42_200t	ECONOMY	score	a6500f95e	12	21	accepted	1: cause = a6500f95e
+urban_political_selfmodel_probe_seed42_200t	PROGRESSION	score	7c8a8503a	18	18	accepted	1: cause = 7c8a8503a
+urban_political_selfmodel_probe_seed42_200t	INFORMATION	score	d5680cfc2	136	225	accepted	1: cause = d5680cfc2
+urban_political_selfmodel_probe_seed42_200t	WORLD	score	b602b8305	14	13	accepted	1: cause = b602b8305
+urban_political_selfmodel_probe_seed42_200t	NARRATIVE	score	bc84b796b	34	61	accepted	1: cause = bc84b796b
+hero_guild_routing_seed42_500t	COGNITION	lost-data	cbe8613c4	3	2	accepted	2: #1072 scorer correction
+hero_guild_routing_seed42_500t	ECONOMY	score	2df2a59a6	24	27	accepted	1: cause = 2df2a59a6
+hero_guild_routing_seed42_500t	PROGRESSION	score	cb4f95015		34	unruled	4: already out at #747
+hero_guild_routing_seed42_500t	SOCIAL	score	cb4f95015		696	unruled	4: already out at #747
+hero_guild_routing_seed42_500t	INFORMATION	score	cb4f95015		33	unruled	4: already out at #747
+hero_guild_routing_seed42_500t	NARRATIVE	score	cbe8613c4	42	47	accepted	1: cause = cbe8613c4
+hero_guild_routing_seed123_500t	COGNITION	lost-data	096cd7414	248	2	accepted	2: #1072 scorer correction
+hero_guild_routing_seed123_500t	AGENCY	lost-data	cbe8613c4	3	0	accepted	2: small count, cbe8613c4
+hero_guild_routing_seed123_500t	ECONOMY	score	cbe8613c4	34	13	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+hero_guild_routing_seed123_500t	PROGRESSION	score	a0f5e471b	34	46	accepted	1: cause = a0f5e471b
+hero_guild_routing_seed123_500t	SOCIAL	score	a6500f95e	840	2466	accepted	1: cause = a6500f95e
+hero_guild_routing_seed123_500t	INFORMATION	score	b602b8305	104	110	accepted	1: cause = b602b8305
+hero_guild_routing_seed123_500t	NARRATIVE	score	a6500f95e	49	63	accepted	1: cause = a6500f95e
+hero_guild_routing_seed456_500t	COMBAT	score	cbe8613c4	80	54	accepted	1: cause = cbe8613c4
+hero_guild_routing_seed456_500t	FACTION	lost-data	6d7b8f93c	3	0	accepted	2: small count, 6d7b8f93c
+hero_guild_routing_seed456_500t	ECONOMY	score	fe604fff2	15	25	accepted	1: cause = fe604fff2
+hero_guild_routing_seed456_500t	PROGRESSION	score	a0f5e471b	49	74	accepted	1: cause = a0f5e471b
+hero_guild_routing_seed456_500t	INFORMATION	score	001ba6538	60	76	accepted	1: cause = 001ba6538
+crowded_frontier_seed42_200t	PROGRESSION	score	6d7b8f93c	17	16	accepted	1: cause = 6d7b8f93c
+crowded_frontier_seed42_200t	SOCIAL	score	cbe8613c4	3096	3428	accepted	1: cause = cbe8613c4
+crowded_frontier_seed42_200t	INFORMATION	score	bc84b796b	22	29	accepted	1: cause = bc84b796b
+crowded_frontier_seed42_200t	WORLD	score	d9e144669	23	10	accepted	1: cause = d9e144669
+crowded_frontier_seed42_200t	NARRATIVE	score	bc84b796b	98	121	accepted	1: cause = bc84b796b
+crowded_frontier_seed123_200t	COMBAT	score	d9e144669	27	43	accepted	1: cause = d9e144669
+crowded_frontier_seed123_200t	ECONOMY	score	cbe8613c4	18	14	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+crowded_frontier_seed123_200t	PROGRESSION	band	bc84b796b	18	28	accepted	1: cause = bc84b796b
+crowded_frontier_seed123_200t	SOCIAL	score	bc84b796b	2325	2480	accepted	1: cause = bc84b796b
+crowded_frontier_seed123_200t	INFORMATION	score	bc84b796b	26	42	accepted	1: cause = bc84b796b
+crowded_frontier_seed123_200t	NARRATIVE	score	d9e144669	63	69	accepted	1: cause = d9e144669
+crowded_frontier_seed456_200t	COMBAT	score	d9e144669	40	47	accepted	1: cause = d9e144669
+crowded_frontier_seed456_200t	ECONOMY	score	cbe8613c4	18	12	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+crowded_frontier_seed456_200t	PROGRESSION	band	bc84b796b	30	38	accepted	1: cause = bc84b796b
+crowded_frontier_seed456_200t	SOCIAL	score	bc84b796b	2999	3361	accepted	1: cause = bc84b796b
+crowded_frontier_seed456_200t	NARRATIVE	score	d9e144669	67	94	accepted	1: cause = d9e144669
+resource_dense_basin_seed42_200t	ECONOMY	lost-data	cbe8613c4	8	2	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+resource_dense_basin_seed42_200t	SOCIAL	score	0a4fbfd55	243	188	accepted	1: cause = 0a4fbfd55
+resource_dense_basin_seed42_200t	INFORMATION	score	cbe8613c4	34	44	accepted	1: cause = cbe8613c4
+resource_dense_basin_seed42_200t	NARRATIVE	score	cbe8613c4	7	8	accepted	1: cause = cbe8613c4
+resource_dense_basin_seed123_200t	ECONOMY	lost-data	cbe8613c4	8	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+resource_dense_basin_seed123_200t	SOCIAL	score	0a4fbfd55	591	842	accepted	1: cause = 0a4fbfd55
+resource_dense_basin_seed123_200t	NARRATIVE	score	cbe8613c4	10	10	accepted	1: cause = cbe8613c4
+resource_dense_basin_seed456_200t	ECONOMY	lost-data	cbe8613c4	6	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+resource_dense_basin_seed456_200t	INFORMATION	score	cbe8613c4	21	46	accepted	1: cause = cbe8613c4
+resource_dense_basin_seed456_200t	NARRATIVE	score	b602b8305	6	6	accepted	1: cause = b602b8305
+frontier_marches_seed42_200t	ECONOMY	score	bc84b796b	31	20	accepted	1: cause = bc84b796b
+frontier_marches_seed42_200t	PROGRESSION	score	a0f5e471b	21	38	accepted	1: cause = a0f5e471b
+frontier_marches_seed42_200t	INFORMATION	score	346c2dc78	47	28	accepted	1: cause = 346c2dc78
+frontier_marches_seed123_200t	COMBAT	score	cbe8613c4	54	68	accepted	1: cause = cbe8613c4
+frontier_marches_seed123_200t	FACTION	lost-data	d5680cfc2	3	0	accepted	2: small count, d5680cfc2
+frontier_marches_seed123_200t	ECONOMY	score	b602b8305	23	22	accepted	1: cause = b602b8305
+frontier_marches_seed123_200t	PROGRESSION	score	a6500f95e	20	14	accepted	1: cause = a6500f95e
+frontier_marches_seed123_200t	INFORMATION	score	346c2dc78	26	34	accepted	1: cause = 346c2dc78
+frontier_marches_seed456_200t	AGENCY	score	bc84b796b	0	3	accepted	1: cause = bc84b796b
+frontier_marches_seed456_200t	ECONOMY	score	0a4fbfd55	18	14	accepted	1: cause = 0a4fbfd55
+frontier_marches_seed456_200t	PROGRESSION	score	a0f5e471b	12	26	accepted	1: cause = a0f5e471b
+frontier_marches_seed456_200t	SOCIAL	score	bc84b796b	3553	4202	accepted	1: cause = bc84b796b
+frontier_marches_seed456_200t	INFORMATION	score	a6500f95e	30	28	accepted	1: cause = a6500f95e
+frontier_marches_seed456_200t	NARRATIVE	score	d9e144669	64	99	accepted	1: cause = d9e144669
+unit_selfmodel_pilot_seed42_1000t	ECONOMY	score			30	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+hero_guild_routing_seed42_1000t	COGNITION	lost-data			2	accepted	2: #1072, then #1087
+hero_guild_routing_seed42_1000t	COMBAT	score			20	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+hero_guild_routing_seed42_1000t	FACTION	lost-data			0	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+hero_guild_routing_seed42_1000t	ECONOMY	score			70	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+hero_guild_routing_seed42_1000t	PROGRESSION	score			44	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+hero_guild_routing_seed42_1000t	SOCIAL	score			1589	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+hero_guild_routing_seed42_1000t	INFORMATION	score			73	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+hero_guild_routing_seed42_1000t	NARRATIVE	score			52	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+simq_routing_test_seed42_1000t	FACTION	lost-data			0	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+simq_routing_test_seed42_1000t	ECONOMY	score			50	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+simq_routing_test_seed42_1000t	PROGRESSION	score			39	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+simq_routing_test_seed42_1000t	SOCIAL	score			5051	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+simq_routing_test_seed42_1000t	INFORMATION	score			125	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+simq_routing_test_seed42_1000t	NARRATIVE	score			56	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_faction_tension_seed42_1000t	PROGRESSION	score			35	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_faction_tension_seed42_1000t	SOCIAL	score			5415	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_faction_tension_seed42_1000t	NARRATIVE	score			33	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_faction_tension_seed42_2000t	FACTION	lost-data			0	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_faction_tension_seed42_2000t	ECONOMY	score			150	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_faction_tension_seed42_2000t	PROGRESSION	score			75	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_faction_tension_seed42_2000t	SOCIAL	score			13711	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed42_2000t	PROGRESSION	score			117	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed42_2000t	SOCIAL	score			20974	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed42_2000t	INFORMATION	score			122	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+urban_political_seed42_2000t	NARRATIVE	score			260	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+generated_frontier_3_42_seed42_200t	COGNITION	band	cbe8613c4	2	3	accepted	1: cause = cbe8613c4
+generated_frontier_3_42_seed42_200t	AGENCY	score	cb4f95015		3	unruled	4: already out at #747
+generated_frontier_3_42_seed42_200t	ECONOMY	score	cbe8613c4	33	26	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+generated_frontier_3_42_seed42_200t	PROGRESSION	score	af27dfe22	21	20	accepted	1: cause = af27dfe22
+generated_frontier_3_42_seed42_200t	SOCIAL	score	6d7b8f93c	2221	2286	accepted	1: cause = 6d7b8f93c
+generated_frontier_3_42_seed42_200t	INFORMATION	score	cbe8613c4	26	32	accepted	1: cause = cbe8613c4
+generated_frontier_3_42_seed42_200t	WORLD	score	cbe8613c4	33	22	accepted	1: cause = cbe8613c4
+generated_frontier_3_42_seed42_200t	NARRATIVE	score	bc84b796b	74	105	accepted	1: cause = bc84b796b
+generated_frontier_3_42_seed123_200t	ECONOMY	score	b602b8305	17	17	accepted	1: cause = b602b8305
+generated_frontier_3_42_seed123_200t	PROGRESSION	band	cbe8613c4	19	28	accepted	1: cause = cbe8613c4
+generated_frontier_3_42_seed123_200t	SOCIAL	score	cbe8613c4	2558	2735	accepted	1: cause = cbe8613c4
+generated_frontier_3_42_seed123_200t	INFORMATION	score	d9e144669	23	17	accepted	1: cause = d9e144669
+generated_frontier_3_42_seed123_200t	NARRATIVE	score	bc84b796b	48	73	accepted	1: cause = bc84b796b
+generated_frontier_3_42_seed456_200t	AGENCY	gained-data	d9e144669	0	3	accepted	1: cause = d9e144669
+generated_frontier_3_42_seed456_200t	COMBAT	score	bc84b796b	40	43	accepted	1: cause = bc84b796b
+generated_frontier_3_42_seed456_200t	ECONOMY	score	d9e144669	22	14	accepted	1: cause = d9e144669
+generated_frontier_3_42_seed456_200t	PROGRESSION	score	a0f5e471b	13	26	accepted	1: cause = a0f5e471b
+generated_frontier_3_42_seed456_200t	SOCIAL	score	6d7b8f93c	1238	1843	accepted	1: cause = 6d7b8f93c
+generated_frontier_3_42_seed456_200t	INFORMATION	score	bc84b796b	32	31	accepted	1: cause = bc84b796b
+generated_frontier_3_42_seed456_200t	WORLD	score	d9e144669	30	12	accepted	1: cause = d9e144669
+generated_frontier_3_42_seed456_200t	NARRATIVE	score	6d7b8f93c	58	72	accepted	1: cause = 6d7b8f93c
+generated_frontier_3_42_seed42_1000t	COGNITION	band			5	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+generated_frontier_3_42_seed42_1000t	COMBAT	score			95	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+generated_frontier_3_42_seed42_1000t	ECONOMY	score			78	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+generated_frontier_3_42_seed42_1000t	PROGRESSION	score			104	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+generated_frontier_3_42_seed42_1000t	SOCIAL	score			6397	unruled	4: long key; takes a shorter sibling's cause only if it moved the same way, else held
+unit_information_density_seed42_200t	ECONOMY	score	291c369c7	11	6	accepted	1: cause = 291c369c7
+unit_information_density_seed42_200t	NARRATIVE	score	0a4fbfd55	11	9	accepted	1: cause = 0a4fbfd55
+unit_information_density_seed123_200t	ECONOMY	lost-data	cbe8613c4	8	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_information_density_seed123_200t	NARRATIVE	score	291c369c7	9	9	accepted	1: cause = 291c369c7
+unit_information_density_seed456_200t	AGENCY	score	0a4fbfd55	8	6	accepted	1: cause = 0a4fbfd55
+unit_information_density_seed456_200t	ECONOMY	lost-data	cbe8613c4	6	0	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+unit_information_density_seed456_200t	NARRATIVE	score	291c369c7	9	9	accepted	1: cause = 291c369c7
+urban_political_selfmodel_execution_probe_seed42_200t	COMBAT	score	bc84b796b	17	28	accepted	1: cause = bc84b796b
+urban_political_selfmodel_execution_probe_seed42_200t	ECONOMY	score	a6500f95e	12	21	accepted	1: cause = a6500f95e
+urban_political_selfmodel_execution_probe_seed42_200t	PROGRESSION	score	7c8a8503a	18	18	accepted	1: cause = 7c8a8503a
+urban_political_selfmodel_execution_probe_seed42_200t	INFORMATION	score	cbe8613c4	33	42	accepted	1: cause = cbe8613c4
+urban_political_selfmodel_execution_probe_seed42_200t	WORLD	score	291c369c7	14	13	accepted	1: cause = 291c369c7
+urban_political_selfmodel_execution_probe_seed42_200t	NARRATIVE	score	bc84b796b	34	61	accepted	1: cause = bc84b796b
+quest_dense_frontier_seed42_200t	SOCIAL	lost-data	0a4fbfd55	49	0	accepted	3: #996 side effect; cooperation_event 49 to 0 (cause inferred)
+quest_dense_frontier_seed456_200t	SOCIAL	score	0a4fbfd55	329	56	accepted	3: #996 side effect, accepted on the same commit as s42, not read itself
+simq_scale_stress_seed42_seed42_200t	AGENCY	score	bc84b796b	0	3	accepted	1: cause = bc84b796b
+simq_scale_stress_seed42_seed42_200t	ECONOMY	score	291c369c7	30	26	accepted	1: cause = 291c369c7
+simq_scale_stress_seed42_seed42_200t	PROGRESSION	score	af27dfe22	24	23	accepted	1: cause = af27dfe22
+lifecycle_full_coverage_world_seed42_200t	AGENCY	score	cbe8613c4	6	9	accepted	1: cause = cbe8613c4
+lifecycle_full_coverage_world_seed42_200t	COMBAT	score	001ba6538	9	7	accepted	1: cause = 001ba6538
+lifecycle_full_coverage_world_seed42_200t	ECONOMY	band	cbe8613c4	10	4	accepted	3: S2a, fewer early harvests; intended direction, size not predicted
+lifecycle_full_coverage_world_seed42_200t	INFORMATION	score	6d7b8f93c	39	35	accepted	1: cause = 6d7b8f93c
+lifecycle_full_coverage_world_seed42_200t	NARRATIVE	score	6d7b8f93c	38	36	accepted	1: cause = 6d7b8f93c

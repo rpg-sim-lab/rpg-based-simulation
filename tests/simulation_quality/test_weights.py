@@ -72,8 +72,7 @@ def test_int_param_raises_on_missing_key(scoring_weights):
 
 def test_pillar_weight_default_profile_is_one(scoring_weights):
     for pillar in PillarId:
-        expected = 0.0 if pillar == PillarId.SURVIVAL else 1.0  # SURVIVAL is outside the overall score until its grade anchors exist
-        assert scoring_weights.pillar_weight(pillar.value) == pytest.approx(expected)
+        assert scoring_weights.pillar_weight(pillar.value) == pytest.approx(1.0)
 
 
 def test_detection_params_load(scoring_weights):

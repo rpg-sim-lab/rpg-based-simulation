@@ -27,6 +27,8 @@ feature
 P3
 
 ## Request Summary
+**Folded into TCK-20261109-M1-WHO-A-PLACE-REFUSES on 2026-12-13** (rpg-designer's suggestion, rpg-planner's decision). Do the work there; this ticket closes with it.
+
 Decision 68, option a. lead-planner-u24's review of FLW s42 (brief §2) found a hostile goblin warlord buying meals at the town inn. Building service checks the species (coin-keeping, trading), not the relationship. This is v1 disclosure N8 (raider 27, crowded s45). The D68 ruling promised a later ticket; none was filed, so this is it.
 
 **BLOCKED:** roadmap §12.5 holds "who a place refuses (decision 68)" on per-subject records (owner, 2026-10-23, #715 6356123802). Fix timing is the owner's.
@@ -35,7 +37,7 @@ Authority: owner answers #1045 7471392508 to the cognition brief 7471390157 (bri
 
 ## Scope
 Once per-subject records exist:
-1. The place refuses a buyer by the relationship mark it can see, never a faction label. Strangers are served (decision 68).
+1. The place refuses a buyer on a record it holds against that person or a visible mark such as a wanted notice, never a faction label. Strangers are served (decision 68).
 2. This covers meals, beds and repairs, through the one shared admission path.
 
 ## Out of Scope
@@ -43,7 +45,7 @@ Once per-subject records exist:
 - Anything before per-subject records land.
 
 ## Acceptance Criteria
-- A hostile with a visible enemy mark is refused, and a stranger is served, with a test for each service.
+- A person with a held record or a visible mark such as a wanted notice is refused, and a stranger is served, with a test for each service.
 - The v1 disclosure N8 row is closed.
 - Bible and parity are updated.
 
@@ -72,7 +74,7 @@ Reads per-subject relationship records (not yet existing).
 Hostiles use their enemies' town services.
 
 ## Approach
-Wait for per-subject records, then gate admission on the visible relationship mark.
+Wait for per-subject records, then gate admission on the held record or the visible mark.
 
 ## Revert Path
 Revert the commit.
