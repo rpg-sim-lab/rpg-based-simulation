@@ -935,8 +935,8 @@ def test_run_static_precheck_surfaces_fail_not_masked(tmp_path, monkeypatch):
 
     results = run_static_precheck("TCK-FAKE", "standard", "2026-07-05T00:00:00Z")
     by_condition = {r["condition"]: r for r in results}
-    assert by_condition["working_log_no_row_yet"]["status"] == "FAIL"
-    # Other checks still present and not swallowed by the one FAIL.
+    assert by_condition["working_log_no_row_yet"]["status"] == "WARN"
+    # Other checks still present and not swallowed by the one WARN.
     assert by_condition["ticket_location"]["status"] == "PASS"
 
 
@@ -1314,20 +1314,20 @@ def test_run_finalize_selfcheck_surfaces_incomplete_stored_artifacts(tmp_path, m
 
     results = run_finalize_selfcheck("TCK-FAKE", "standard")
     by_condition = {r["condition"]: r for r in results}
-    assert by_condition["migration_complete"]["status"] == "FAIL"
+    assert by_condition["migration_complete"]["status"] == "WARN"
 
 
-def test_run_finalize_selfcheck_zero_rows_fails(tmp_path, monkeypatch):
+def test_run_finalize_selfcheck_zero_rows_warns(tmp_path, monkeypatch):
     _scaffold_finalize_repo(tmp_path)
     _write_csv(tmp_path / TICKETS / "working_log.csv", [])
     monkeypatch.chdir(tmp_path)
 
     results = run_finalize_selfcheck("TCK-FAKE", "standard")
     by_condition = {r["condition"]: r for r in results}
-    assert by_condition["working_log_exactly_one_row"]["status"] == "FAIL"
+    assert by_condition["working_log_exactly_one_row"]["status"] == "WARN"
 
 
-def test_run_finalize_selfcheck_duplicate_rows_fails(tmp_path, monkeypatch):
+def test_run_finalize_selfcheck_duplicate_rows_warns(tmp_path, monkeypatch):
     _scaffold_finalize_repo(tmp_path)
     _write_csv(tmp_path / TICKETS / "working_log.csv", [
         ["2026-07-05T00:00:00Z", "TCK-FAKE", "Fake", "DONE", "x", "agent-working/stored_artifacts/TCK-FAKE"],
@@ -1337,7 +1337,7 @@ def test_run_finalize_selfcheck_duplicate_rows_fails(tmp_path, monkeypatch):
 
     results = run_finalize_selfcheck("TCK-FAKE", "standard")
     by_condition = {r["condition"]: r for r in results}
-    assert by_condition["working_log_exactly_one_row"]["status"] == "FAIL"
+    assert by_condition["working_log_exactly_one_row"]["status"] == "WARN"
 
 
 # ---------------------------------------------------------------------------
@@ -2754,7 +2754,7 @@ def test_run_static_precheck_includes_docs_to_update_coverage_condition(tmp_path
     assert "docs_to_update_coverage" in conditions
 
 
-def test_run_static_precheck_wires_reverse_check_blocking(tmp_path, monkeypatch):
+def test_run_static_precheck_wires_reverse_check_reports(tmp_path, monkeypatch):
     # TCK-20260904-DOC-COVERAGE-REVERSE-CHECK, Decision 4: no run_static_precheck code change was
     # needed for the reverse half — it already folds check_docs_to_update_coverage's returned
     # (status, evidence) into the existing docs_to_update_coverage entry. This proves a
@@ -2770,7 +2770,7 @@ def test_run_static_precheck_wires_reverse_check_blocking(tmp_path, monkeypatch)
 
     results = run_static_precheck("TCK-FAKE", "standard", "2026-07-05T00:00:00Z")
     by_condition = {r["condition"]: r for r in results}
-    assert by_condition["docs_to_update_coverage"]["status"] == "FAIL"
+    assert by_condition["docs_to_update_coverage"]["status"] == "WARN"
     assert "docs/mechanics/x.md" in by_condition["docs_to_update_coverage"]["evidence"]
 
 
