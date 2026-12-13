@@ -13,7 +13,8 @@ verifier for that subset:
   doesn't apply to this tier) and, since TCK-20260924-DONE-CHECKER-DATA-RUNS-CLEAN-NO-START-TS,
   `INDETERMINATE` (a condition that couldn't be measured at all) both exist alongside PASS/FAIL —
   every real consumer of this contract branches only on the literal string `"FAIL"`, never on an
-  assumption that only two values exist.
+  assumption that only two values exist. `WARN` is reported and never blocks; the bookkeeping checks in
+  `gate_verdicts.REPORT_ONLY_CONDITIONS` say it where they would FAIL (both aggregates).
 - Part B (`run_finalize_selfcheck`): the 4 post-Finalize conditions confirming Finalize's own
   migration actually landed (agent-working/stored_artifacts/ complete and agent-working/staging_artifacts/ gone, ticket moved
   to agent-working/tickets/done/, exactly one working_log row, and — as of TCK-20260709-REGISTRY-REGEN-ON-CLOSE
@@ -1130,10 +1131,46 @@ def check_temporal_week_consistency(
     return ("PASS", evidence)
 
 
-def run_static_precheck(ticket_id: str, tier: str, start_ts: str | None) -> list[dict]:
+def _report_only(row: dict) -> dict:
+    """A FAIL of a report-only condition becomes WARN; every other row is returned as it is. The `check_*` functions
+    still return FAIL, so detection and their direct callers (post_close_check.py) are unchanged."""
+    if row["condition"] in gate_verdicts.REPORT_ONLY_CONDITIONS and row["status"] == "FAIL":
+        return {**row, "status": "WARN", "evidence": f"REPORTED, not failed: {row['evidence']}"}
+    return row
+
+
+def _record_report_only(ticket_id: str, tier: str, part: str, results: list[dict]) -> None:
+    """One non-blocking ledger row for the would-be FAILs of an aggregate called outside `main()`: the pipeline's own
+    rows count only FAIL, and its precheck records nothing. Writes nothing to stdout (callers parse it as JSON) and
+    never changes `results` or raises."""
+    try:
+        found = [r for r in results if r["condition"] in gate_verdicts.REPORT_ONLY_CONDITIONS and r["status"] == "WARN"]
+        if not found:
+            return
+        prefix = "precheck" if part == "precheck" else "finalize"
+        gate_verdicts.record_gate_verdict(
+            gate_id=f"{'Verify' if part == 'precheck' else 'Finalize'}:done_checker_static.report_only",
+            gate_type="static_check",
+            phase="Verify" if part == "precheck" else "Finalize",
+            verdict="FAIL",
+            blocking=False,
+            ticket_id=ticket_id,
+            sub_results={f"{prefix}.{r['condition']}": r["status"] for r in found},
+            sub_reasons={f"{prefix}.{r['condition']}": r["reason"] for r in found if r.get("reason")} or None,
+            inputs_ref={"head_sha": gate_verdicts.head_sha(),
+                        "cmd_sha": gate_verdicts.sha256_hex(f"{ticket_id}|{tier}|{part}")},
+        )
+    except Exception as exc:  # noqa: BLE001 - monitoring must never fail a gate
+        print(f"WARNING: report-only finding not recorded: {type(exc).__name__}: {exc}", file=sys.stderr)
+
+
+def run_static_precheck(ticket_id: str, tier: str, start_ts: str | None, record_report_only: bool = True) -> list[dict]:
     """Aggregate all 8 Part A checks. Returns one dict per check, in this fixed order, matching
     `DONE_SCHEMA.checklist`'s own item shape so the agent can transcribe directly. Does not
     collapse to a single boolean — per-check detail must survive.
+
+    A report-only condition (`gate_verdicts.REPORT_ONLY_CONDITIONS`) says WARN where it would FAIL, and with
+    `record_report_only` the finding is written to the gate ledger.
     """
     checks = (
         ("staging_artifacts_complete", check_staging_artifacts_complete(ticket_id, tier)),
@@ -1145,10 +1182,13 @@ def run_static_precheck(ticket_id: str, tier: str, start_ts: str | None) -> list
         ("docs_to_update_coverage", check_docs_to_update_coverage(ticket_id, tier)),
         ("temporal_week_consistency", check_temporal_week_consistency()),
     )
-    return [
-        {"condition": name, "status": status, "evidence": evidence}
+    results = [
+        _report_only({"condition": name, "status": status, "evidence": evidence})
         for name, (status, evidence) in checks
     ]
+    if record_report_only:
+        _record_report_only(ticket_id, tier, "precheck", results)
+    return results
 
 
 def _frontmatter_has_unregistered_tags(
@@ -1626,7 +1666,9 @@ def run_advisory_checks(ticket_id: str, tier: str) -> list[dict]:
     ]
 
 
-def run_finalize_selfcheck(ticket_id: str, tier: str, regenerate_registry: bool = True) -> list[dict]:
+def run_finalize_selfcheck(
+    ticket_id: str, tier: str, regenerate_registry: bool = True, record_report_only: bool = True
+) -> list[dict]:
     """Aggregate all 4 Part B checks. Same return shape as `run_static_precheck`.
 
     `regenerate_registry` defaults to True: the formal pipeline's Finalize phase relies on this
@@ -1648,7 +1690,9 @@ def run_finalize_selfcheck(ticket_id: str, tier: str, regenerate_registry: bool 
         reason = getattr(result, "reason", None)
         if status == "FAIL" and reason:
             row["reason"] = reason  # optional: absent for PASS/NA and for any FAIL without a class
-        results.append(row)
+        results.append(_report_only(row))
+    if record_report_only:
+        _record_report_only(ticket_id, tier, "finalize", results)
     return results
 
 
@@ -1686,7 +1730,7 @@ def _resolve_tier(ticket_id: str, tier_override: str | None) -> str:
 
 
 def _render_results(label: str, results: list[dict]) -> bool:
-    """Print one readable line per condition; return True if any of them FAILed."""
+    """Print one readable line per condition; return True if any of them FAILed (WARN does not)."""
     any_fail = False
     for r in results:
         if r["status"] == "FAIL":
@@ -1698,8 +1742,8 @@ def _render_results(label: str, results: list[dict]) -> bool:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Run done-checker's deterministic static pre-checks by hand for a given "
-        "ticket. Prints one readable PASS/FAIL/NA line per condition and exits non-zero if any "
-        "condition FAILed."
+        "ticket. Prints one readable PASS/WARN/FAIL/NA line per condition and exits non-zero if any "
+        "condition FAILed; the report-only bookkeeping checks say WARN instead."
     )
     parser.add_argument("--ticket-id", default=None, help="Required unless --clean-data-runs is given.")
     parser.add_argument(
@@ -1779,11 +1823,13 @@ def main(argv=None) -> int:
     sub_results: dict[str, str] = {}
     sub_reasons: dict[str, str] = {}
     if part in ("precheck", "both"):
-        results = run_static_precheck(args.ticket_id, tier, args.start_ts)
+        results = run_static_precheck(args.ticket_id, tier, args.start_ts, record_report_only=False)
         parts["precheck"] = {"results": results, "fail": _render_results("precheck", results)}
         sub_results.update({f"precheck.{r['condition']}": r["status"] for r in results})
     if part in ("finalize", "both"):
-        results = run_finalize_selfcheck(args.ticket_id, tier, regenerate_registry=args.regenerate_registry)
+        results = run_finalize_selfcheck(
+            args.ticket_id, tier, regenerate_registry=args.regenerate_registry, record_report_only=False
+        )
         parts["finalize"] = {"results": results, "fail": _render_results("finalize", results)}
         sub_results.update({f"finalize.{r['condition']}": r["status"] for r in results})
         sub_reasons.update({f"finalize.{r['condition']}": r["reason"] for r in results if r.get("reason")})
@@ -1800,6 +1846,9 @@ def main(argv=None) -> int:
     for name, info in parts.items():
         post_close = name == "precheck" and post_close_precheck
         blocking = bool(info["fail"]) and not post_close
+        reported = any(
+            r["status"] == "WARN" and r["condition"] in gate_verdicts.REPORT_ONLY_CONDITIONS for r in info["results"]
+        )
         function = "run_static_precheck" if name == "precheck" else "run_finalize_selfcheck"
         inputs_ref = {"head_sha": head, "cmd_sha": gate_verdicts.sha256_hex(f"{args.ticket_id}|{tier}|{name}")}
         if post_close:
@@ -1809,7 +1858,7 @@ def main(argv=None) -> int:
             gate_id=gate_verdicts.gate_id_for("done_checker_static", function),
             gate_type="static_check",
             phase="Verify" if name == "precheck" else "Finalize",
-            verdict="FAIL" if info["fail"] else "PASS",
+            verdict="FAIL" if info["fail"] or reported else "PASS",
             blocking=blocking,
             ticket_id=args.ticket_id,
             sub_results={k: v for k, v in sub_results.items() if k.startswith(f"{name}.")},

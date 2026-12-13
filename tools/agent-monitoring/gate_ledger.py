@@ -114,7 +114,10 @@ def attested_without_verdict(rows: list[dict], week: str | None = None) -> list[
 def derive_outcomes(verdicts: list[dict]) -> dict[str, dict]:
     """`{gate_verdict_id: {"outcome", "followup_verdict_id"}}` for a blocking verdict whose next verdict on the
     same (ticket, gate) has a later pass (`fixed_and_rerun`, first passing one is the follow-up) or whose next verdict
-    is a block with the same inputs (`rerun_no_change`)."""
+    is a block with the same inputs (`rerun_no_change`).
+
+    Any non-blocking row is a pass here, a report-only one included: an earlier block reads `fixed_and_rerun` once its
+    condition only warns. That is not a repair, so a retro must not count it as one."""
     groups: dict[tuple, list[tuple[int, dict]]] = {}
     for index, row in enumerate(verdicts):
         if row.get("ticket_id") and row.get("gate_id"):
@@ -178,6 +181,15 @@ class PairedAttestedRow(ValueError):
     def __init__(self, attested_id: str, verdict_id: str):
         super().__init__(f"{attested_id} is an attested row paired with verdict {verdict_id}; record the outcome on {verdict_id}")
         self.verdict_id = verdict_id
+
+
+def report_only_findings(row: dict) -> list[str]:
+    """The conditions of one verdict row that reported a would-be FAIL without blocking, sorted."""
+    sub_results = row.get("sub_results")
+    if not isinstance(sub_results, dict):
+        return []
+    names = (key.split(".")[-1] for key, value in sub_results.items() if value == "WARN")
+    return sorted(n for n in names if n in gate_verdicts.REPORT_ONLY_CONDITIONS)
 
 
 def _known_verdict_ids(data_root: Path) -> set[str]:
@@ -394,8 +406,10 @@ def main(argv: list[str] | None = None) -> int:
             all_rows = load_rows(data_root)
             view = resolved_view(all_rows) + orphan_view(all_rows)
             for v in (unresolved(view) if args.unresolved else view):
+                found = report_only_findings(v)
                 print(f"{v['gate_verdict_id']}  {v.get('ticket_id') or '-'}  {v['gate_id']}  {v['verdict']}  "
-                      f"outcome={v['outcome'] or '-'}  adjudication={v['adjudication'] or '-'}")
+                      f"outcome={v['outcome'] or '-'}  adjudication={v['adjudication'] or '-'}"
+                      + (f"  report_only={','.join(found)}" if found else ""))
     except PairedAttestedRow as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
