@@ -382,8 +382,7 @@ class ActionRoutingPhase:
                 merged = existing_upd.merge(action_upd)
                 if action_eid == eid:
                     merged = replace(merged, task=annotated_task)
-                    merged = _rested_sleep_ends_fatigue(merged, working_entity, action, outcome)
-                    merged = _collapse_hold_ends(_hold_in_place(merged) if killing else merged, working_entity, action)  # a collapse's HOLD ends with its sleep (a kill's task ends in the kill tick itself)
+                    merged = _collapse_hold_ends(_hold_in_place(merged) if killing else _rested_sleep_ends_fatigue(merged, working_entity, action, outcome), working_entity, action)  # a collapse's HOLD ends with its sleep (a kill's task ends in the kill tick itself)
                 refined_entity_updates[action_eid] = merged
                 # Update sliding entities for later actors
                 if action_eid in working_entities:
