@@ -36,6 +36,7 @@ NOON = 1200  # daytime: the default world_time 0 is night, which changes what a 
 
 @pytest.fixture(scope="module", autouse=True)
 def catalog() -> Iterator[CatalogRepository]:
+    """The real content catalog, with behaviour consumers configured for this module."""
     repo = CatalogRepository("data/content")
     repo.load_all()
     behavior_consumers.configure_behavior_consumers(repo)
