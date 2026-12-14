@@ -23,6 +23,7 @@ for _p in (str(REAL_ROOT), str(REAL_ROOT / "tools" / "agent-monitoring")):
 
 from tools import graphify_shim  # noqa: E402
 from tools.sessions import manifest_diff as md  # noqa: E402
+from tools.sessions import seat_notes  # noqa: E402
 from tools.sessions import session_start_hook as hook  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 from tools.sessions.resolve import DISAGREE, RESOLVED, UNRESOLVED, Signals, resolve  # noqa: E402
@@ -159,20 +160,23 @@ def test_resolved_role_gets_its_card_and_only_its_own_handover(world):
 
 
 @pytest.mark.parametrize(("source", "told"), [("startup", True), ("clear", True), ("compact", True), ("resume", False)])
-def test_a_seat_with_a_note_is_told_to_reread_it_and_the_rules_page(world, source, told):
-    out = _ctx(world, _payload(world["repo"], source=source))
+def test_a_seat_with_a_note_is_told_to_reread_it_and_the_rules_page(
+        world: tuple[Path, Path, Path], source: str, told: bool) -> None:
+    """A resolved seat with a note is told to reread on startup, clear and compact, not on resume."""
+    out = _ctx(world, _payload(world[1], source=source, session_title=WRITER))  # resume resolves by title only
+    assert "SECRET-WRITER-NOTE" in out  # the role resolved, so a missing reread line is not vacuous
     assert ("seat-notes: reread .claude/handover/" in out) is told
     assert ("seat-notes: your note is stale: no `Reconciled against:` line" in out) is told
 
 
-def test_a_broken_stale_note_check_still_returns_the_card(world, monkeypatch):
-    from tools.sessions import seat_notes
-
-    def boom(*_args):
+def test_a_broken_stale_note_check_still_returns_the_card(
+        world: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failing check adds no line and costs neither the card nor the note."""
+    def boom(*_args: object) -> str:
         raise RuntimeError("broken")
 
     monkeypatch.setattr(seat_notes, "start_lines", boom)
-    out = _ctx(world, _payload(world["repo"], source="compact"))
+    out = _ctx(world, _payload(world[1], source="compact"))
     assert "Your handover note" in out and "seat-notes:" not in out
 
 

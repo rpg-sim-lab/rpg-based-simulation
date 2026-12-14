@@ -4,6 +4,7 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -24,7 +25,8 @@ PAGE = f"""# Rules in force
 INTERIM = f"# Handover\nReconciled against: #1093 owner decisions up to {NEW}, origin/main f18814fbc.\n"
 
 
-def test_a_good_page_parses_without_errors():
+def test_a_good_page_parses_without_errors() -> None:
+    """A valid page yields its rows and no error."""
     rules, errors = sn.parse_rules(PAGE)
     assert errors == [] and [rule.superseded for rule in rules] == [True, False]
 
@@ -38,13 +40,15 @@ def test_a_good_page_parses_without_errors():
     (f"#1093 {NEW} | planners", f"#715 {OLD} | planners", "appears twice"),
     ("| id | rule | date | status |", "| id | rule |", "no `| id | rule | date | status |` table"),
 ])
-def test_a_bad_row_is_reported(old, new, error):
+def test_a_bad_row_is_reported(old: str, new: str, error: str) -> None:
+    """Each way a row can be wrong is named."""
     assert PAGE.count(old) >= 1
     errors = sn.parse_rules(PAGE.replace(old, new, 1))[1]
     assert any(error in line for line in errors), errors
 
 
-def test_the_tracked_page_passes_the_format_check():
+def test_the_tracked_page_passes_the_format_check() -> None:
+    """The committed rules page is valid."""
     assert sn.parse_rules((REPO_ROOT / sn.RULES_REL).read_text(encoding="utf-8"))[1] == []
 
 
@@ -54,7 +58,7 @@ def _git(root: Path, *args: str) -> str:
 
 
 @pytest.fixture()
-def repo(tmp_path) -> dict:
+def repo(tmp_path: Path) -> dict[str, Any]:
     """A repository whose origin/main changed the rules page once after `before`."""
     root = tmp_path / "repo"
     (root / sn.RULES_REL).parent.mkdir(parents=True)
@@ -74,7 +78,8 @@ def _note(version: str, extra: str = "") -> str:
     return f"# Handover\nReconciled against: main abc1234, rules_in_force {version}, newest #1093 {NEW}\n{extra}"
 
 
-def test_flags(repo):
+def test_flags(repo: dict[str, Any]) -> None:
+    """Missing line, old version and superseded citation each flag a note."""
     root, page = repo["root"], sn.load_page(repo["root"])
     assert page.change_sha == repo["head"] and len(page.rules) == 2
     assert sn.note_flags(_note(repo["head"][:9]), page, root) == []
@@ -88,13 +93,15 @@ def test_flags(repo):
     assert sn.note_flags(_note(repo["head"], f"- {OLD} is superseded\n"), page, root) == []
 
 
-def test_the_interim_note_is_flagged_and_the_template_note_is_not(repo):
+def test_the_interim_note_is_flagged_and_the_template_note_is_not(repo: dict[str, Any]) -> None:
+    """A Reconciled line without a rules_in_force version is stale."""
     root, page = repo["root"], sn.load_page(repo["root"])
     assert sn.note_flags(INTERIM, page, root) == ["the `Reconciled against:` line names no rules_in_force <sha|date>"]
     assert sn.note_flags(_note(repo["head"]), page, root) == []
 
 
-def test_start_lines(repo):
+def test_start_lines(repo: dict[str, Any]) -> None:
+    """No note adds nothing; a note adds the reread line and its flags."""
     root, rel = repo["root"], ".claude/handover/seat.md"
     assert sn.start_lines(rel, root) == ""
     (root / ".claude" / "handover").mkdir(parents=True)
@@ -104,5 +111,6 @@ def test_start_lines(repo):
     assert second == "seat-notes: your note is stale: no `Reconciled against:` line"
 
 
-def test_check_reports_and_exits_zero(capsys):
+def test_check_reports_and_exits_zero() -> None:
+    """`check` is report-only."""
     assert sn.main(["check"]) == 0
