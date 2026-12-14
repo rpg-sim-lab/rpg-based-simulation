@@ -4947,3 +4947,15 @@
   test_path: tests/unit/engine/test_rest_in_place.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
   support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-372
+  text: A witness's impression of a fight carries the observation noise into its opponent memory, while a fresh look at an
+    opponent during an engagement decision carries no noise (docs/mechanics/04_strategic_cognition.md Section 13.9).
+  status: verified
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate passes state), service.py (the normal evaluate path passes none), perception.py (noise only when state is given)'
+  proof_type: regression
+  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py
+  divergence_note: null
+  support_boundary: 'Covers only where the noise applies. The fear-avoidance branch also applies it and is not tested here. STRAT-273 (Section 13 as a whole) is not re-assessed.'
+
