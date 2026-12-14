@@ -34,6 +34,7 @@ from src.observability.event_extractor import (
     _XP_PLATEAU_TICKS,
 )
 from src.observability.events import SimulationEvent, QuestEvent
+from src.observability.extraction.faction import tension_events
 from src.observability.extraction.strategy import cognition_update_events
 from src.core.quests import QuestState
 from src.core.strategic import ProjectStatus
@@ -530,6 +531,7 @@ class FactionShaper:
         # `mode` accepted for EventShaper protocol conformance only.
         events: List[SimulationEvent] = []
         seen_diplo_pairs: set = set()
+        tension_levels: dict = {}
 
         faction_upds = getattr(update, "faction_updates", None)
         if not isinstance(faction_upds, (list, tuple)):
@@ -599,13 +601,7 @@ class FactionShaper:
                         payload={"faction_id": fid, "region_id": region_id, "tick": tick},
                     ))
 
-            if getattr(upd, "tension_delta", 0.0) != 0.0:
-                events.append(SimulationEvent(
-                    event_type="faction_tension_delta", event_category="faction",
-                    tick=tick, entity_id=None, severity="INFO",
-                    source_system="event_shapers", message="",
-                    payload={"faction_id": fid, "delta": upd.tension_delta},
-                ))
+            events.extend(tension_events(prior_state, upd, tick, tension_levels, "event_shapers"))
 
             # faction_trajectory_stagnant (TCK-20260806-SIMQ-FACTION-LIFECYCLE-TRAJECTORY):
             # mirrors WORLD's own trauma_hazard_broken pattern -- a trend flat (territory
