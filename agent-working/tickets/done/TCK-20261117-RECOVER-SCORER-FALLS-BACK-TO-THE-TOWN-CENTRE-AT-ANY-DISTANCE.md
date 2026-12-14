@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Recover sends a body to an inn at any distance
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -54,13 +54,16 @@ No utility, factor or threshold changes; no kind, faction or day/night branch (S
 - docs/mechanics/ (the chapter for this subsystem)
 
 ## Related Stored Artifacts
-- none yet
+- agent-working/stored_artifacts/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE/
 
 ## Related Code Areas
 - as named in the Request Summary
 
 ## Assumptions / Open Questions
 - The line numbers are on main bb26e4e5f, from the designer's reading; re-check them before acting.
+
+## Durable state, lifecycle and clocks
+No new persisted state type: the records are the existing tasks, projects and objectives (`rest_here` is a new objective target string, `REST_HERE_TARGET_ID`). Clocks: time of day from the world tick; the interruption check every 10 ticks, a hit the next tick; a sleep ends below a debt of 5 and a new one starts from 20.
 
 ## Implementation Notes
 - **Cause, traced** (`orc_trace_v1`, crowded_frontier seed 42, 600 ticks, on the day/night head): orcs #34 and #38 are held at their stronghold on base by region_stabilization (100); at night it scores 20, recover (22 and 20.8, at stamina 0.44-0.47) wins and targets the one inn, in the human village 178 tiles away. Two other orcs walk there on base too (guild, then recover), so the fault is older than day/night.
@@ -69,8 +72,15 @@ No utility, factor or threshold changes; no kind, faction or day/night branch (S
 - **A rested wake ends the fatigue project** (rpg-planner 2026-12-13, same rest path; found by `orc_nap_v1` on stage 2's crowded head cells): with the rested debt 5 as both the line that ends a rest and the line a held fatigue project rests from, the strategic pass could miss the gap, and orc #35 (seed 45) rested 3 or 4 ticks every 10, 226 times. `_rested_sleep_ends_fatigue` (`pipeline_phases/actions.py`) completes the project on the tick the sleep ends rested; STRAT-371.
 - Binding M1 rule: new species reads use species_of(), label reads use occupation_of(); never read `kind`.
 
+- 2026-12-14 (close): Recover names an inn only when it admits the subject, is within bed reach and inside its range; otherwise the subject's own tile.
+
 ## Test Summary
+check_v5 on 91f09c1e4: mypy 0; code health OK (2 new, 2 worse, report-only); import contracts 17 kept, 0 broken; 23 test files naming actions.py or touched: 228 passed, 1 xfail; access audit 78; architecture 273. check_v4 on 5c16f75fe: unit engine 2063, core 442, strategic 1122, tactical 124, ai 212, observability 1391 passed, scenarios 240, guards 549; four DuckDB / pattern-mining tests fail in the full chunk and pass alone on head and main.
 
 ## Files Changed
+`src/ai/goals/scorers.py` (`RecoverScorer`), `src/ai/goals/live_record_route.py`, `src/engine/pipeline_phases/actions.py` (`_rested_sleep_ends_fatigue`), `src/engine/access_audit/declarations.py`; ch01, ch04, divergences 2.267 and 2.268, parity STRAT-370 and STRAT-371.
 
 ## Completion Summary
+- Recover names an inn only when it admits the subject, is within bed reach and inside its range; otherwise the subject's own tile.
+- Found while measuring it, and fixed here: a sleep that ended rested did not complete its fatigue project, so a body rested 3-4 ticks every 10 (one orc, 226 such rests). The tick a sleep ends rested now completes the current, active fatigue project (STRAT-371). On 91f09c1e4 (orc_nap_v3, seeds 44-46): rested sleeps under 20 ticks 0, sleep starts 10 ticks apart 0.
+- Not covered: a suspended fatigue project (divergence 2.267 limit 9, TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT). Recovering still never rests or completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES).
