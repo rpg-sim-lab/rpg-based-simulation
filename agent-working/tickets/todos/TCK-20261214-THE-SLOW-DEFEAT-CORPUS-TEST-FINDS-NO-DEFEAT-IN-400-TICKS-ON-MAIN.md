@@ -36,9 +36,11 @@ files 3; src 0-60; layers 2
 Lane B's check_v2 (/mnt/data2/rpg-measure/engage-rejected/check_v2/) re-ran tests/mechanic_scenarios/test_entity_death_authority_boundary.py::test_defeat_deaths_are_recorded_in_unscripted_corpus_play on a clean archive of main e84069e81: rc=1 (executed), "AssertionError: expected at least one terminal DEFEAT within 400 ticks of the corpus run" / assert [] (line 230). The test is @pytest.mark.slow, so main's push CI (green) does not run it. This fits #1127's finding that combat vanishes after the day/night change because hunts need prey within the 10-tile reach.
 
 ## Scope
-1. Find the first main commit where it fails (bisect over the slow test only; a queue ask) and name the cause.
+1. Date it first (lead): run the slow test at 22a3deb6d and at 5f3a0d0f1 (before and after #1123, the day/night change). Bisect further only if needed (a queue ask). Then choose between "test window" (the fragility in TCK-20261010) and "behaviour".
 2. If the cause is the intended day/night or hunt-reach behaviour: re-pin the test's corpus window or world so it still proves its law, which is that defeat deaths go through the authority boundary. Planner ruling plus a cite.
 3. If it is a defect: fix it, or route it to the owning ticket.
+
+4. Name the slow-lane gap: the S10 checks for a behaviour PR must include the slow tests in the domains it touches (here mechanic_scenarios); #1123 apparently missed this. Propose the rule to the lead for rules_in_force and the check kits.
 
 ## Out of Scope
 - The hunt-search design (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).
@@ -49,7 +51,7 @@ Lane B's check_v2 (/mnt/data2/rpg-measure/engage-rejected/check_v2/) re-ran test
 
 ## Related Tickets
 - TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE (#1127)
-- TCK-20261010-DEFEAT-CORPUS-TEST-WINDOW-DEPENDS-ON-PURSUIT-GEOMETRY (done; earlier window fix)
+- TCK-20261010-DEFEAT-CORPUS-TEST-WINDOW-DEPENDS-ON-PURSUIT-GEOMETRY (done; the same test went red when #474's intercept change moved one death, a window/geometry fragility)
 - TCK-20261008-DEFEAT-CORPUS-TEST-RUNS-AN-UNPINNED-KERNEL-AND-ITS-DEFEAT-COUNT-VARIES-ON-IDENTICAL-CODE (done)
 
 ## Related Docs
