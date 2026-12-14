@@ -4333,22 +4333,21 @@
     specified in docs/mechanics/04_strategic_cognition.md Section 13, completing and
     enabling the existing src/domains/combat_engagement/ domain rather than a new
     mechanism.
-  status: missing
+  status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: null
-  proof_type: null
-  test_path: null
-  divergence_note: 'Declared 2026-09-13 (TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER).
-    Most of the underlying machinery already exists in src/domains/combat_engagement/
-    (OpponentPerceptionService, CombatLearning, EngagementRiskEvaluator, CombatPosture)
-    but is gated behind ENABLE_COMBAT_ENGAGEMENT (default OFF) and has never run in
-    a real corpus profile. `status: missing` here means the LAW as specified in Section
-    13 (power-gap-driven observation error, the apparent-power/condition seam, salience-based
-    OpponentModel eviction, the witnessed-combat tier) is not yet implemented -- not
-    that no related code exists. See Section 13''s own Source citation for the real,
-    dormant code this entry tracks completion of.'
-  support_boundary: null
+  v2_evidence: 'Built by TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER (1e075b807, #190), which also turned ENABLE_COMBAT_ENGAGEMENT
+    ON by default (src/domains/optimization/feature_flags.py); the ledger entry was left missing until TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.
+    src/domains/combat_engagement/power.py (true_power, apparent_power: condition seam Section 13.2; gap_uncertainty: power-gap
+    driven error Section 13.3), perception.py (OpponentPerceptionService.estimate uses the gap), memory_store.py (store_opponent_model
+    evicts the lowest salience at the bound of 8, compute_salience: Section 13.6; storage cognition.memory.combat.opponent_stats).'
+  proof_type: parity
+  test_path: tests/unit/domains/combat_engagement/test_power.py; tests/unit/domains/combat_engagement/test_phase4_opponent_perception.py;
+    tests/unit/domains/combat_engagement/test_memory_store.py::test_eviction_is_by_lowest_salience_not_oldest
+  divergence_note: null
+  support_boundary: 'Covers Sections 13.2, 13.3 and 13.6 at unit level. The witnessed-combat tier (Section 13.7) is STRAT-373, and the noise
+    placement (Section 13.9) is STRAT-372. Section 13.6 names an engage, withdraw, engage-again acceptance test; none exists in tests/.
+    Re-assessed 2026-12-14 by reading code and tests (a read-only audit plus a planner spot-check); the tests were not run in that pass.'
   evidence_kind: null
 - id: STRAT-274
   text: The objective kind a goal scorer decides is the objective kind the winning
@@ -4958,4 +4957,18 @@
   test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py
   divergence_note: null
   support_boundary: 'Covers only where the noise applies. The fear-avoidance branch also applies it and is not tested here. STRAT-273 (Section 13 as a whole) is not re-assessed.'
-
+- id: STRAT-373
+  text: A witness to a real fight (within perception radius of a participant, Section 13.7) learns from it better than passive
+    observation and worse than personal combat (docs/mechanics/04_strategic_cognition.md Section 13.7).
+  status: missing
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/domains/combat_engagement/phase.py (_apply_witnessed_combat) finds the witnesses and writes an OpponentModel for
+    both participants, but the model is a plain passive OpponentPerceptionService.estimate (with the observation noise of STRAT-372)
+    and uses nothing from the fight; only its salience is raised (outcome_severity=0.3).'
+  proof_type: null
+  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py
+  divergence_note: 'Witness selection is built and tested; the "better than passive observation" half is missing: seeing a wolf kill
+    a guard teaches no more than seeing the wolf. Follow-up: TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW (held for
+    after M1, cognition milestone). Found by TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.'
+  support_boundary: null
