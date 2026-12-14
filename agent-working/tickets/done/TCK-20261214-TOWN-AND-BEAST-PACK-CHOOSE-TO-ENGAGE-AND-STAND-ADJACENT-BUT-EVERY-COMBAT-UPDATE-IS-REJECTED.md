@@ -112,6 +112,11 @@ A fix reverts as one commit; a finding is doc-only.
 - Latent defect found by that trace and fixed here (rpg-planner): the old `last_combat_posture`/target stayed on an actor with no attack target. The phase now clears it.
 - Owner decision #1093 7703729734 ("Check (c) on main first"): kit jitter_v2.sh asks whether the diagonal no-hit jitter seen in urban s42 200t already happens on main.
 - Pin: mechanism-registry `scope_files` 419 -> 420 for the new engine module (rpg-planner, owner #1045 7580614369); the module is bound under `combat_engagement`.
+- Owner decision #1093 7704607923 ("fix in this PR") rested on a wrong premise (that the new selector counts a diagonal neighbour as adjacent). Correction and decision #1093 7705100833 ("Merge #1133, then P1"): no movement fix here. The diagonal jitter is pre-existing code on main: earlier q24 (urban_political s42 200t, three head-only pairs, 0 hits), q27 (two-body repro, main = head) and q28 (spy, t10-60): one held ENTITY_MOVE pursuit runs about 190 ticks with no brain, tactical or reflex re-decision; the wake rule fires only for an orthogonal hostile; the give-up counters reset in a four-body cycle and never trip (causation inferred). This PR only shifts timing so these pairs enter the cycle (inferred). Follow-up: TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN.
+- Kernel characterization pin re-recorded (q29, ruled in 7705100833): only lifecycle_full_coverage_world s42 moves (all 200 rows); dungeon_crawl and the unit corpus are unchanged; hash seeds 0 and 12345 identical; the main dump reproduces main's pin with 0 differences. Moves, main -> head:
+  - default flags (3 ticks, first t151): body_died 2->1, gold_transaction 4->2.
+  - rollback flags off (all_off_normal, 21211 -> 25232 events, differs from t0): contract_milestone_completed 1981->5544, cooperation_event 1102->1346, biological_state_changed 4936->5256, movement 3265->3102, stamina_changed 4582->4467, contract_offer_created 26->90, contract_offer_accepted 17->61, contract_completed 13->26, reputation_delta 26->52, group_joined 14->26, resource_harvested 2->9, world_emergence_event 10->15, xp_granted 7->4, combat_damage 12->16, combat_kill 2->1, wound_sustained 4->0, body_died 2->1.
+  - The contract rise (milestone_completed 1981->5544, offers 26->90) is OBSERVED, UNTRACED.
 
 ## Test Summary
 - check_v4 (head ac92bb75f, affected directories): 4537 passed, 3 failed: the known slow defeat case (also on main), the hunting case and the predator fixture, both changed since. mypy green; code health OK (2 new, 2 worse, none from this change).
@@ -119,6 +124,8 @@ A fix reverts as one commit; a finding is doc-only.
 - Two unit cases added for the review gaps (rpg-planner): a recent hit between two townsfolk gives no posture (wild-only condition), and the nearer of two targets wins (nearest first).
 - check_v6 (head 556f5ff93): ruff clean; 7 passed; mutant `any_recent_hit` fails only the two-townsfolk case, mutant `no_order` only the nearer-of-two case.
 - SimQ anchor sample (q15, head 7444a3e72 vs base 739952240, 5 keys x 8 offsets): head cells 36 PASS, 19 OUT, 0 PARTIAL; 16 new against base, 41 moved. 3 pillar grade drops: urban_political s42 200t ECONOMY B->C; frontier_living_world s42 200t INFORMATION S->A and NARRATIVE S->A. rpg-planner ruled the 16 known changes (the sample is a readiness check, not a CI gate); the drops' traced cause is named in the PR body. Log: /mnt/data2/rpg-measure/lib/host_runs/q15/console.log.
+- q30 (head ec0e9bdd3, main 8701f6b36, final kit check_v10): 5868 passed, 4 failed, 2 xfailed, 1 xpassed (the non-strict hunting mark), 2 deselected (one extra_slow; the duckdb mining case, run alone: passes on head and main). Reds: the known slow defeat case (also red on main); test_duckdb_anomaly_summary_query (duckdb out of memory under the 3G cap), test_worker_lifecycle_in_process and test_pattern_mining_engine pass alone on head and main (memory pressure, inferred). ruff 228 rows on head, 231 on main, none new; health OK (2 new, 2 worse, report-only duplicates in files this PR does not touch); import contracts 17 kept, 0 broken; mypy executed, the baseline filter printed nothing, cache 28M written.
+- q31 SimQ anchor sample (head ec0e9bdd3 vs base 8701f6b36): cell for cell identical to q15: 36 PASS, 19 OUT, 16 new, 41 moved; the same 3 grade drops. Contract counts in the scored rows fall on 3 of 5 keys (observed, untraced; figures in the PR body).
 
 ## Files Changed
 - src/domains/combat_engagement/phase.py
@@ -126,6 +133,7 @@ A fix reverts as one commit; a finding is doc-only.
 - src/engine/pipeline.py
 - tests passing the selector to `apply()` (mechanical, no assertion change)
 - src/engine/access_audit/declarations.py
+- tests/fixtures/event_extractor_characterization/kernel_runs.jsonl (re-recorded)
 - agent-working/tickets/todos/TCK-20261116-A-HUNGRY-HUNTER-... (progress line)
 - agent-working/staging_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-... (investigation, plan, test_plan)
 - tests/mechanic_scenarios/test_hunting_kill_to_meat.py
@@ -134,4 +142,4 @@ A fix reverts as one commit; a finding is doc-only.
 - docs/mechanics/02_combat_laws.md, docs/guidelines/intentional_divergences.md (2.269), docs/parity_ledger/combat_movement.yaml (COMB-367), docs/simulation/domains/combat_engagement_contract.md
 
 ## Completion Summary
-Fixed: `CombatEngagementPhase` now chooses its target with the same test tactical targeting uses (`engine/hostility.relation`; legality is wider, divergence 2.269), so "engage" verdicts are no longer aimed at bodies nobody may attack, and such a body no longer hides a real enemy. The rejected rows were refused opportunity attacks; that a wild creature and the town do not fight is intended (decision 47). The re-anchor of the moved SimQ cells is TCK-20261214-ONE-RE-ANCHOR's, measured on main after this merges. Perf of the phase (69.1 -> 169.7 ms, 100 entities, one sample each) is a flag only.
+Fixed: `CombatEngagementPhase` now chooses its target with the same test tactical targeting uses (`engine/hostility.relation`; legality is wider, divergence 2.269), so "engage" verdicts are no longer aimed at bodies nobody may attack, and such a body no longer hides a real enemy. The rejected rows were refused opportunity attacks; that a wild creature and the town do not fight is intended (decision 47). The re-anchor of the moved SimQ cells is TCK-20261214-ONE-RE-ANCHOR's, measured on main after this merges. Perf of the phase (69.1 -> 169.7 ms, 100 entities, one sample each) is a flag only. Owner #1093 7705100833 ("Merge #1133, then P1"): the urban diagonal no-hit jitter is pre-existing pursuit code on main (q24, q27, q28) and is fixed in TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, not here. Contract completions fall on 3 of 5 sampled SimQ keys (observed, untraced; rpg-planner: no trace before readiness, the P1's sample compares the counts).
