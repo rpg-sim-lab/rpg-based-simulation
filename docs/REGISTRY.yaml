@@ -8126,18 +8126,6 @@
   - agent-monitoring
   - process-improvement
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS.md
-  ticket_id: TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS
-  title: A measurement stage runs its cells in parallel on GitHub Actions
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-13'
-  related_code_areas:
-  - .github/workflows/ (new workflow file)
-  - /mnt/data2/rpg-measure/day-night/ (host kit, the source of the port)
-  artifact_files: []
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN.md
   ticket_id: TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN
   title: A body that restarts the same goal, project or action many times without

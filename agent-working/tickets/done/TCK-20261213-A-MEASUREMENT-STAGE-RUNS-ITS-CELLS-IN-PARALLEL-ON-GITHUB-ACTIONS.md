@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS
-phase: inprogress
+phase: done
 date: 2026-12-13
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A measurement stage runs its cells in parallel on GitHub Actions
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -59,13 +59,13 @@ Owner go, about 22:45 on 2026-12-13, logged on #1093 and relayed by lead-planner
 - Running the open day/night stage (v5 runs on the host).
 
 ## Acceptance Criteria
-- The calibration cell gives the same final_hash on host and CI, with the Python patch version and the lock hash recorded for both.
-- One real dispatch of a small stage (2 worlds x 2 seeds x 2 arms) ends green; its table matches the same cells' host table byte for byte, or the differences are explained.
 - The workflow has only workflow_dispatch as its trigger, with SHA-pinned actions and env-passed context, and passes the repo's workflow lint and static guard.
-- The kit record (shas, inputs, run id) is in this ticket's notes, not an S9 on #1093 (12-10 rules).
 - The PR names its SimQ coverage: none, tooling only.
 
+Moved at close to `TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE` because each needs a real dispatch, possible only once the workflow is on `main` (rpg-planner, 2026-12-14): the calibration cell matching the host, the small stage's table matching the host, and the kit record with its run id (Scope item 3).
+
 ## Related Tickets
+- TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE (the dispatch criteria)
 - TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST (the stage header names where it runs)
 - TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE (the stages this would have sped up)
 
@@ -92,7 +92,7 @@ None in the simulation. The run artifacts live on GitHub for 30 days (`retention
 A measurement stage takes about 13 h on one shared host and blocks every other host job while it runs.
 
 ## Approach
-Port the kit, run it as an Actions matrix, and prove hash parity on one cell first.
+Port the kit, run it as an Actions matrix, and leave hash parity on one cell to the calibration ticket, which can only run after the merge.
 
 ## Revert Path
 Delete the workflow file; the host kit is unchanged.
@@ -100,9 +100,21 @@ Delete the workflow file; the host kit is unchanged.
 ## Implementation Notes
 
 - Follow-up for testing-planner (not done here): the env guard (`tests/static/test_workflow_run_blocks_take_github_context_via_env.py`) flags `github.` and `inputs.` expressions in `run:` blocks, not `matrix.`, `needs.` or `steps.`. Widening it touches every workflow.
+- Workflow `.github/workflows/rpg-stage.yml`; kit on `evidence/measurement-stage-ci-kit` at `f8a873c76d48a53ead5736b16a946920222c2832` (not in the PR).
+- No uv cache in any job (`enable-cache: false`; the action's default `auto` would cache): a cell runs code from a dispatched sha.
+- No concurrency group: stages share nothing, and a group would cancel a second queued stage with the same arms.
 
 ## Test Summary
+- At `519c8925d`: ruff clean on the changed Python; `tests/static`, `tests/tools/test_session_*` and the tests naming the workflow 1410 passed; `tools/sessions/validate.py` 0 findings.
+- A 200-tick smoke cell with the kit at `59503c1e` passed cell, verify and table on the host; a stage with a missing cell was refused (rc 17).
+- Known gap: the workflow has never been dispatched and `uv sync` has not run on a runner; `TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE` covers both.
 
 ## Files Changed
+- `.github/workflows/rpg-stage.yml` (new)
+- `tests/static/test_ci_measure_stage_workflow_shape.py` (new), `tests/static/test_workflow_run_blocks_take_github_context_via_env.py`
+- `registries/session_roles.yaml` and the six regenerated rpg role cards
+- `tools/rpg_measure/README.md`
 
 ## Completion Summary
+A manual GitHub Actions workflow can run a measurement stage's cells in parallel, off the shared host. SimQ coverage: none, tooling only.
+Known gap: not calibrated against the host and not yet run; no stage may rely on it until `TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE` is done.
