@@ -82,7 +82,8 @@ def test_a_sleep_driven_by_the_apply_path_starts_once_and_ends_rested_with_its_l
 @pytest.mark.parametrize("prior, after, ended_by", [   # the stimulus is on the prior body, the effect (waking, a meal) is in the same tick
     (dict(hit_tick=9, hunger=99.0), dict(debt=90.0), "hit"),                    # decision tick 10, hit at 9: the tick after the hit
     (dict(hit_tick=9), dict(debt=10.0), "hit"),
-    (dict(), dict(debt=10.0), "rested"),
+    (dict(), dict(debt=4.0), "rested"),
+    (dict(), dict(debt=10.0), "other"),                                       # still above the wake line: not rested
     (dict(hunger=99.0), dict(debt=90.0, hunger=40.0), "hunger"),              # the meal of the waking tick has taken the hunger down
     (dict(), dict(debt=90.0, hunger=99.0), "other"),                          # hunger that was not there when the wake was decided
     (dict(hit_tick=3), dict(debt=90.0), "other"),                             # an older hit is not what ended it

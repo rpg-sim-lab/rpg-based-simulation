@@ -38,7 +38,7 @@ def test_a_pressing_need_outranks_stabilization_and_blocker_goals_before_its_lin
     hunger = 0.75 * HUNGER_LINE
     assert hunger_pull(hunger, hunger, 0.1, 0.0) > BLOCKER_CEILING
     assert hunger < HUNGER_LINE
-    sleep_debt = 0.75 * SLEEP_LINE
+    sleep_debt = 0.925 * SLEEP_LINE  # sleep's own, later onset
     assert sleep_pull(sleep_debt, sleep_debt, 0.05, 0.0) > BLOCKER_CEILING
 
 

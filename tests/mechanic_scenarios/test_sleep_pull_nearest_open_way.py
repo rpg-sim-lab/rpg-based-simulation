@@ -11,6 +11,7 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
+from src.core.strategic import REST_HERE_TARGET_ID
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.service_prices import REST_PRICE_GOLD
@@ -53,6 +54,10 @@ def _run(gap):
     return rows
 
 
+def _rests_here(score, subject):
+    return score.target_id == REST_HERE_TARGET_ID and score.target_pos == tuple(float(v) for v in subject.navigation.position)
+
+
 def test_near_a_tired_subject_walks_to_a_bed_within_reach():
     rows = _run(SLEEP_DEBT.bed_reach / 2)
     assert min(r["dist"] for r in rows) < rows[0]["dist"] - 5.0, "it heads for the inn"
@@ -61,17 +66,18 @@ def test_near_a_tired_subject_walks_to_a_bed_within_reach():
 
 def test_far_the_sleep_goal_names_no_bed_beyond_reach_so_the_subject_rests_where_it_stands():
     """The goal itself (the scorer), not the walk: another goal (TownScorer's return to town, which also grows with sleep debt) can still walk a
-    far subject home, and that is a different pull. Here the sleep goal has no target when the inn is beyond reach or outside the subject's range."""
+    far subject home, and that is a different pull. Here the sleep goal points at the subject's own tile when the inn is beyond reach or outside the subject's range."""
     from src.ai.goals.scorers import SleepScorer
 
     near_state, sid, _ = _stage(SLEEP_DEBT.bed_reach / 2)
     far_state, fid, _ = _stage(SLEEP_DEBT.bed_reach * 3)
     assert SleepScorer().score(near_state.entities[sid], near_state).target_pos is not None
-    assert SleepScorer().score(far_state.entities[fid], far_state).target_pos is None, "no bed beyond reach: rest where it stands"
+    far = SleepScorer().score(far_state.entities[fid], far_state)
+    assert _rests_here(far, far_state.entities[fid]), "no bed beyond reach: rest where it stands"
     leashed = near_state.entities[sid]
     home = (leashed.navigation.position[0] - 100.0, leashed.navigation.position[1])
     leashed = replace(leashed, navigation=replace(leashed.navigation, home_position=home, leash_radius=5.0))
-    assert SleepScorer().score(leashed, near_state).target_pos is None, "a bed outside a leashed subject's range is not a way"
+    assert _rests_here(SleepScorer().score(leashed, near_state), leashed), "a bed outside a leashed subject's range is not a way"
     assert SleepScorer().score(leashed, near_state).utility > 0.0, "and the need still pulls (to rest in place)"
 
 
@@ -82,7 +88,7 @@ def test_a_bed_the_subject_cannot_pay_for_is_not_a_way_so_it_rests_where_it_stan
 
     state, sid, _ = _stage(SLEEP_DEBT.bed_reach / 2, gold=REST_PRICE_GOLD - 1)
     score = SleepScorer().score(state.entities[sid], state)
-    assert score.target_pos is None, "a bed it cannot pay for is not a way"
+    assert _rests_here(score, state.entities[sid]), "a bed it cannot pay for is not a way"
     assert score.utility > 0.0, "and the need still pulls (to rest where it stands)"
     paid_state, pid, _ = _stage(SLEEP_DEBT.bed_reach / 2)
     assert SleepScorer().score(paid_state.entities[pid], paid_state).target_pos is not None, "the same layout with the price in the purse names the bed"
