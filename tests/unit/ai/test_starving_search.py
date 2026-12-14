@@ -10,6 +10,7 @@ import src.core.registries  # noqa: F401
 from src.ai.goals.base import NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import TOO_DARK, opening_steps
 from src.ai.goals.scorers import EatScorer, SleepScorer
+from src.ai.score_modifiers import ScoreModifierSystem
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, RegionState, ResourceNodeState
@@ -179,13 +180,15 @@ def test_the_load_check_refuses_night_values_that_break_a_mark(bad):
         validate_perception_settings(replace(S, **bad))
 
 
-@pytest.mark.parametrize("sleep_debt, sleep_wins", [(20.0, False), (90.0, True)])
-def test_a_rested_starving_body_searches_over_the_ordinary_goals_and_a_sleepless_one_sleeps(monkeypatch, sleep_debt, sleep_wins):
-    """The ordering the night factor is for (rpg-designer 2026-12-12). The ordinary-goal ceilings are those `need_pull` documents: region_stabilization 100, resolve_blocker 103.8, town_return 134.8."""
+@pytest.mark.parametrize("kind, sleep_debt, sleep_wins", [("human", 20.0, False), ("human", 90.0, False), ("human", 96.0, True), ("wolf", 97.0, False)])
+def test_a_rested_starving_body_searches_over_the_ordinary_goals_and_a_sleepless_one_sleeps(monkeypatch, kind, sleep_debt, sleep_wins):
+    """The ordering of a night search and sleep (rpg-designer 2026-12-13): a body with a high sleep debt rests only in its rest hours (a human at night, not a wolf) and near the collapse line.
+    Scores are compared after the modifier chain, where the time of day acts. The ordinary-goal ceilings are those `need_pull` documents: region_stabilization 100, resolve_blocker 103.8, town_return 134.8."""
     monkeypatch.setattr(kp, "get_perception_gate", lambda: _DimGate(S.search_night_reach_tiles))
-    body = _wolf(LINE, sleep_debt=sleep_debt)
+    body = V2EntityBuilder(1).kind(kind).location(52.0, 52.0).build()
+    body = replace(body, biological=replace(body.biological, hunger=LINE, sleep_debt=sleep_debt))
     night = _state(body, world_time=NIGHT_WORLD_TIME)
-    search, sleep = EatScorer().score(body, night), SleepScorer().score(body, night)
+    search, sleep = ScoreModifierSystem.apply_modifiers(body, night, [EatScorer().score(body, night), SleepScorer().score(body, night)])
     assert search.utility > max(100.0, 103.8, 134.8)
     assert (sleep.utility > search.utility) is sleep_wins
 

@@ -36,16 +36,16 @@ def _tired():
 def test_readers_agree_one_day_later(t):
     ent = _tired()
     assert RoutineService.evaluate_biological_needs(ent, t) == RoutineService.evaluate_biological_needs(ent, t + TICKS_PER_DAY)
-    assert RoutineService.get_routine_utility_boost(ent, "sleep", t) == RoutineService.get_routine_utility_boost(ent, "sleep", t + 2 * TICKS_PER_DAY)
     state = AuthoritativeState(tick=1, seed=42, entities={1: ent}, world_time=t)
     later = replace(state, world_time=t + 3 * TICKS_PER_DAY)
     assert SleepScorer().score(ent, state) == SleepScorer().score(ent, later)
 
 
-def test_no_sleep_bias_at_midday_after_the_first_day():
-    ent = _tired()
-    assert not any(c.id == "concern_sleep" for c in RoutineService.evaluate_biological_needs(ent, TICKS_PER_DAY + 1200))
-    assert any(c.id == "concern_sleep" for c in RoutineService.evaluate_biological_needs(ent, TICKS_PER_DAY + 2000))
+def test_the_sleep_concern_is_the_same_at_midday_and_at_night_after_the_first_day():
+    for debt, raised in ((30.0, False), (50.0, True)):
+        ent = V2EntityBuilder(1).kind("HERO").location(0.0, 0.0).biological(sleep_debt=debt).build()
+        for hour_tick in (1200, 2000):
+            assert any(c.id == "concern_sleep" for c in RoutineService.evaluate_biological_needs(ent, TICKS_PER_DAY + hour_tick)) is raised
 
 
 def test_no_raw_night_literal_outside_calendar():

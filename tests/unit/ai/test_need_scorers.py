@@ -65,7 +65,7 @@ def test_a_pressing_hunger_outranks_the_highest_ordinary_goal_before_the_line():
 
 
 def test_a_pressing_sleep_debt_outranks_the_highest_ordinary_goal_before_the_line():
-    sleep_debt = 0.75 * SLEEP_LINE
+    sleep_debt = 0.925 * SLEEP_LINE  # sleep's own, later onset
     assert SleepScorer().score(_hero(sleep_debt=sleep_debt), _state((5.0, 0.0))).utility > BLOCKER_CEILING
 
 

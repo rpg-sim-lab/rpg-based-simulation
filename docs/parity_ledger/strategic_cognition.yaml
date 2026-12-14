@@ -3350,9 +3350,9 @@
   text: TOWN_RETURN/RECOVER/RESOLVE_BLOCKER's reach_location objectives now resolve
     a real navigable position via a target_position fallback in TacticalDecisionSystem._resolve_target_position();
     previously these projects won the goal competition but the entity never actually
-    navigated anywhere, since target_id values like "town_center" (TownScorer/RecoverScorer's
-    no-inn fallback) or a blocker id (ResolveBlockerScorer) were never int-castable
-    or a coordinate string.
+    navigated anywhere, since target_id values like "town_center" (TownScorer), "rest_here"
+    (RecoverScorer and SleepScorer with no bed, divergence 2.268) or a blocker id (ResolveBlockerScorer)
+    were never int-castable or a coordinate string.
   status: divergent
   priority: P2
   legacy_evidence: null
@@ -4502,11 +4502,12 @@
 - id: STRAT-280
   text: 'TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07
     (world rule SURV-07, Decision 24): the hunger and fatigue goals score the raw
-    need plus a smoothstep from 0.6 to 0.85 of the consequence line (up to +60) evaluated
+    need plus a smoothstep from 0.6 to 0.85 of the consequence line (sleep: 0.85 to 1.0,
+    data, divergence 2.267) (up to +60) evaluated
     on the level the subject will have on arrival at the inn, with the kind''s own
     need rate (SURV-05); the escalation gives way to a present threat (a perceived
     hostile plus AGENCY-07''s present_threat_terms; a wound alone is not one); a subject
-    that cannot reach a bed before its sleep debt reaches 0.85 of the line, or has
+    that cannot reach a bed before its sleep debt reaches sleep''s full line (1.0, divergence 2.267), or has
     none, dispatches REST with reason REST_IN_PLACE when no present threat holds.'
   status: verified
   priority: P1
@@ -4591,7 +4592,7 @@
   support_boundary: 'Paired against 7b1528861 (seeds 42-46): no drift in any world; extinction stop in crowded (guard, merchant), accepted by the owner (v1 disclosure N7). Flight rises on the frontier from live threats no longer crowded out of attention by corpses.'
 
 - id: STRAT-286
-  text: 'TCK-20261020-A-ESCALATED-NEED-IS-NEVER-REFUSED-FOR-CAPACITY (SURV-07, memo row 84 (2)): a hunger or sleep goal that wins scoring at or past its escalation onset (0.6 of its line) is admitted when project capacity is full (escalated_need_wins); one live hunger and one live sleep project (the current one, else the newest by created_tick) are outside both capacity trims (bandwidth trim and CapacityEnforcementPhase); every other live need project counts and is trimmed. Below the onset the cap applies as before.'
+  text: 'TCK-20261020-A-ESCALATED-NEED-IS-NEVER-REFUSED-FOR-CAPACITY (SURV-07, memo row 84 (2)): a hunger or sleep goal that wins scoring at or past its escalation onset (0.6 of its line for hunger, 0.85 for sleep) is admitted when project capacity is full (escalated_need_wins); one live hunger and one live sleep project (the current one, else the newest by created_tick) are outside both capacity trims (bandwidth trim and CapacityEnforcementPhase); every other live need project counts and is trimmed. Below the onset the cap applies as before.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4755,7 +4756,7 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.214.
   support_boundary: 'Unit rows only until the own-job counts (B1-B6, not vacuous) on the three gate worlds, s42, 5000 ticks are read. 100, 800 and 200 are BALANCE values. The material (resource) and social (suitable_partner) blockers are out of scope (own ticket).'
 - id: STRAT-351
-  text: 'TCK-20261115-THE-NIGHT-CHECK-READS-RAW-WORLD-TIME-SO-EVERY-TICK-AFTER-1800-IS-NIGHT (SURV-08 clock amendment, memo row 98 Q1, divergence 2.209): night is the night half of the time of day (world_time % 2400: ticks 1800-2399 and 0-599), so tick 2400+k is classified as tick k. The sleep bias (SleepScorer +30, routine sleep urgency +0.3, routine sleep boost x2) applies in the night half of every day; the old raw-clock rule agrees with this below t=3000, and from t=3000 it counted every tick as night.'
+  text: 'TCK-20261115-THE-NIGHT-CHECK-READS-RAW-WORLD-TIME-SO-EVERY-TICK-AFTER-1800-IS-NIGHT (SURV-08 clock amendment, memo row 98 Q1, divergence 2.209): night is the night half of the time of day (world_time % 2400: ticks 1800-2399 and 0-599), so tick 2400+k is classified as tick k. The sleep bias (SleepScorer +30, routine sleep urgency +0.3, routine sleep boost x2) applies in the night half of every day; the old raw-clock rule agrees with this below t=3000, and from t=3000 it counted every tick as night. Divergence 2.267 later removed the +30 and the x2 and made the routine sleep concern independent of the hour; the calendar rule stays.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4896,3 +4897,53 @@
   test_path: tests/unit/engine/test_reflex_trace_sites.py
   divergence_note: null
   support_boundary: 'Status stays missing until the tests have executed (flipped to verified at close with the executed evidence). The claim is that every reflex path is listed and traced, not that the order is right: the order, the constants and which kinds they apply to are the cognition rework.'
+- id: STRAT-367
+  text: 'TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE: time of day multiplies a goal score by a per-kind, per-goal factor never above 1, before the other modifiers; a pressing need''s addition is never reduced and the winner floor reads the score without the factor.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/activity.py, src/ai/score_modifiers.py, src/ai/goals/base.py (GoalScore.escalation, unfactored_utility), data/content/strategy/activity_settings.yaml, data/content/living/species.yaml'
+  proof_type: regression
+  test_path: tests/unit/core/test_activity.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-368
+  text: 'TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE: a held sleep is interrupted when a stimulus is at or above its hold: hunger (its value, every 10 ticks) or a hit that took health (100, the next tick), numbers in data.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/interruption.py, src/engine/scheduler.py (_is_need_woken), data/content/strategy/interruption_settings.yaml'
+  proof_type: regression
+  test_path: tests/unit/engine/test_a_hit_wakes_a_sleeper.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-369
+  text: 'TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE: with no bed to offer the sleep goal targets the body''s own tile and it rests there; an opened bed takes over the same project.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (SleepScorer), src/engine/tactical_rest.py, src/ai/goals/live_record_route.py'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_a_body_with_no_bed_chooses_to_rest_where_it_stands.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-370
+  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the recover goal targets an inn only when it admits the subject and is within bed reach; otherwise the subject''s own tile.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (_bed_is_a_way, RecoverScorer), src/ai/goals/live_record_route.py (retarget, resume, make-current and orphan paths; bed re-point)'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.268.
+  support_boundary: 'Recovering still emits no rest and never completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES).'
+- id: STRAT-371
+  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the tick a sleep ends because the body is rested completes its current fatigue project, so that project does not rest it again from the wake line (a suspended fatigue project is not covered).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/pipeline_phases/actions.py (_rested_sleep_ends_fatigue), src/systems/strategic_systems/intelligence.py (the strategic pass, backstop)'
+  proof_type: regression
+  test_path: tests/unit/engine/test_rest_in_place.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'

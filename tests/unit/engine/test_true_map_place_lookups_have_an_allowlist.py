@@ -26,7 +26,6 @@ ALLOWLIST = {
     ('src/ai/goals/scorers.py', 'GuildNeedScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'HarvestScorer.score', 'resource_nodes'): 'CHOSEN_TARGET',
     ('src/ai/goals/scorers.py', 'RecoverScorer.score', 'nearest_building'): S2B_II,
-    ('src/ai/goals/scorers.py', 'RecoverScorer.score', 'town_center'): S2B_II,
     ('src/ai/goals/scorers.py', 'ResolveBlockerScorer.score', 'town_center'): S2B_II,
     ('src/ai/goals/scorers.py', 'SleepScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'TownScorer.score', 'town_center'): S2B_II,
@@ -252,4 +251,4 @@ def test_every_reason_is_in_the_closed_set_and_the_follow_up_count_is_printed(ca
     remaining = sorted(k for k, r in ALLOWLIST.items() if r == S2B_II)
     print(f"F1 = {len(remaining)} (sites S2b-ii removes)")
     assert all(isinstance(k, tuple) and len(k) == 3 for k in ALLOWLIST)
-    assert len(remaining) == 15, "F1 must equal the number of sites the S2b-ii ticket removes (15 at S2b-i's close); it falls to 0 when S2b-ii closes"
+    assert len(remaining) == 14, "F1 must equal the number of sites the S2b-ii ticket removes (15 at S2b-i's close, 14 since recover stopped reading the town centre); it falls to 0 when S2b-ii closes"
