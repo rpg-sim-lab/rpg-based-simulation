@@ -8055,6 +8055,18 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT.md
+  ticket_id: TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT
+  title: Rested orcs wipe out the crowded_frontier human village in daylight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/engine/pipeline_phases/actions.py (the rested-sleep completion), the strategic
+    scorers for town_return, resolve_blocker and combat_engage
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN.md
   ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
   title: Rule and doc lines say the five bookkeeping close checks warn, not block
@@ -8099,6 +8111,39 @@
   - agent-monitoring
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN.md
+  ticket_id: TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN
+  title: A body that restarts the same goal, project or action many times without
+    progress is flagged in the run, with its entity id and tick
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - src/observability/hard_law_monitor.py (per-tick, stateless, dirty-set checks;
+    raises in strict modes)
+  - src/observability/starvation_watch.py, src/observability/run_ledger.py, src/observability/event_recorder.py
+    (the V9 pattern)
+  - src/observability/rpg_gate_metrics.py (gate rows V1-V9)
+  - src/core/strategic.py (ProjectStatus, ProjectEnd, ProjectState)
+  - src/engine/pipeline_phases/actions.py (where 4ff3da426 landed)
+  - config/simulation_quality/starvation_watch.yaml (settings file shape)
+  artifact_files: []
+  tags:
+  - observability
+  - simulation-quality
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN.md
+  ticket_id: TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN
+  title: A collapsed body woken by hunger chooses work and collapses again until it
+    dies
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/engine/tactical.py (collapse line), the wake scheduler, work and food scorers
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT.md
   ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
   title: A sleeping body does not change its project until it wakes
@@ -8109,6 +8154,34 @@
   - fused_strategic_pass
   - SleepScorer
   - movement_target
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST.md
+  ticket_id: TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST
+  title: Each behaviour claim in a measurement plan gets a mechanic outcome scenario
+    first; long multi-seed stages stay for whole-world outcomes
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tests/mechanic_scenarios/ (50 files today)
+  - tests/helpers/scenario.py, tests/helpers/entities.py, tests/helpers/world_build.py
+  - src/testing/scenario_runner.py
+  - tools/rpg_measure/README.md
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST.md
+  ticket_id: TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST
+  title: Each measurement plan states up front which stage is its last, and what result
+    ends it there
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/rpg_measure/README.md
   artifact_files: []
   tags: []
 - type: ticket
@@ -8137,6 +8210,18 @@
   - src/ai/goals/scorers.py
   - src/engine/tactical_rest.py
   - src/systems/strategic_systems/intelligence.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR.md
+  ticket_id: TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR
+  title: Rest pressure only falls and has no floor, so readers gated on it never fire
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/core/state.py, src/engine/patches.py, src/engine/core_actions.py, routine.py,
+    work_queue.py, perception.py
   artifact_files: []
   tags: []
 - type: ticket
