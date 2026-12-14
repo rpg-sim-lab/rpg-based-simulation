@@ -24,7 +24,7 @@ The kernel's RNG object is used only for the run id (`src/engine/kernel.py:154,1
 | Draw | Site | When it can run |
 |---|---|---|
 | wander point | `src/engine/tactical_destinations.py:92-94` | only the anti-stalemate breaker (`src/engine/tactical.py:473-478`, `stale_ticks > 10`, not adjacent) |
-| combat observation noise | `src/domains/combat_engagement/perception.py:97` | only the fear-avoidance branch (see below) |
+| combat observation noise | `src/domains/combat_engagement/perception.py:97` | a witness to a real fight (`phase.py:217`), and the fear-avoidance branch (see below) |
 | rising | `src/engine/risen.py:59,65` | a corpse whose profile can rise |
 | births: chance, litter, genetics, newborn personality | `src/world/births.py:75,178,214,246` | an eligible mother; `src/entities/archetype_factory.py:225,246` |
 | resource regrowth: whether and where | `src/world/ecology.py:122-129` | a region under its node target |
@@ -37,14 +37,25 @@ Not reached by the runtime seed: quest generation in `guild.py:121` (seeded `tic
 
 Movement, task choice, engagement decisions, damage and needs contain no draw of their own. They differ across k only through the sites above.
 
-## Side finding: the perception noise is off for normal decisions
+## Side finding: a fresh look at an opponent carries no noise
 `CombatEngagementDecisionService.evaluate` passes `state` to `OpponentPerceptionService.estimate` only in the fear-avoidance branch
-(`src/domains/combat_engagement/service.py:39`); the normal path (`:58`) omits it, and `estimate` adds the noise only when `state` is given. In the branch that does
-pass it the posture is fixed to AVOID. So the documented observation noise (Sec 13.9) does not reach a normal decision. Code read only; no behaviour change here.
-`tests/` coverage of this wiring is not checked yet.
+(`src/domains/combat_engagement/service.py:39`); the normal path (`:58`) omits it, and `estimate` adds the noise only when `state` is given. The noise does reach
+decisions another way: `src/domains/combat_engagement/phase.py:217` writes a noisy estimate into a witness's opponent memory, and `evaluate` blends that memory.
+(A first version of this note said the noise never reaches a normal decision; the draw counts showed it wrong.) Code read only; no behaviour change here.
+`tests/` coverage of this wiring is not checked.
 
 ## Already seen in the kept rows (5f3a0d0f1, 81 keys x k=1..8)
 End-state hashes (seed excluded): 57 keys have 8 distinct values, 10 keys have 1. `src/`, `data/`, `config/`, `uv.lock` are equal between 5f3a0d0f1 and c1cab82b8.
 
 ## Runtime evidence
-Host job q13 (asked): per-tick hashes and per-site draw counts for all 648 cells. Results go here.
+Host job q13, started by hand under rpg-planner's HOST GO, 2026-12-14, at 5f3a0d0f1: 648/648 cells rc 0, end-state hash equal to the kept row in 648/648.
+Outputs `/mnt/data2/rpg-measure/offset-traj/1214-153449/` (`summary.txt` c3668b2a; `cells_out/per_key.tsv` 3852812c, `per_cell.tsv` d19c350d, `draws.tsv` bda0685f).
+
+- Distinct body trajectories (positions, tasks, hp per tick) per key over 8 offsets: 1 for 52 keys, 2 for 5, 3 for 7, 4 for 7, 5 for 1, 6 for 6, 7 for 1, 8 for 2.
+- First differing tick is mostly late: 91 and later on the frontier keys, 601 on the sandbox and unit-faction 1000t/2000t keys, 1711 on the dungeon-crawl 2000t keys.
+  The earliest are `urban_political_seed123` 500t/1000t (21) and `frontier_living_world_seed123_200t` (23).
+- One body trajectory does not mean one pillar vector: `crowded_frontier_seed42_200t` has 1 and 8, `frontier_extended_seed456_200t` 1 and 7,
+  `simq_routing_test_seed456_500t` 1 and 6. Guild leads, resource regrowth and quests move with the seed without moving a body inside the horizon.
+- Seeded draws that ran with k: guild lead sample, ecology regrowth, births (litter, genetics, newborn personality), rising, combat observation noise.
+  Quest-generator draws are seeded `tick + entity id` and compile draws by the anchor, so neither moves with k.
+- `draws.tsv` label caveat: at births, ecology and risen, `other` after tick 0 is the generator's seed (`state.seed + state.tick`); the spy compared it one tick off.
