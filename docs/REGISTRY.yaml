@@ -8194,6 +8194,20 @@
   - agent-monitoring
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND.md
+  ticket_id: TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND
+  title: One script checks a PR is ready to merge and prints one verdict and the pinned
+    merge command
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/delivery/verify_record.py, tools/delivery/pr_status.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN.md
   ticket_id: TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN
   title: A body that restarts the same goal, project or action many times without
