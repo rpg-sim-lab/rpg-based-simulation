@@ -8168,6 +8168,18 @@
   - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
+  ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
+  title: A SimQ pillar stops flipping between a score and no score on two versus three
+    events (rethink the min_events=3 no-data line)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD.md
   ticket_id: TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD
   title: A bad name in interruption_settings fails on the first sleeper check, not
@@ -8210,18 +8222,6 @@
   tags:
   - strategy
   - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
-  ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
-  title: A SimQ pillar stops flipping between a score and no score on two versus three
-    events (rethink the min_events=3 no-data line)
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-14'
-  related_code_areas:
-  - src/simulation_quality/
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE.md
   ticket_id: TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE
