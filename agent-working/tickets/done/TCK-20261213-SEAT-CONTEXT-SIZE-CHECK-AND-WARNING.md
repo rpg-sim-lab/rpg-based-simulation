@@ -114,7 +114,7 @@ Owner ask for `.claude/settings.json` (not applied by this PR; appended to the e
 
 ## Test Summary
 
-- Static checks 2026-12-14: ruff clean on the new tool files (test file has 36 style findings, outside the src-only gate); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
+- Static checks 2026-12-14: ruff clean on the new tool files (the test file's 36 style findings are since fixed); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
 - Live: hook wall time 87-125 ms over five calls, rc 0; `context_size.py` listed the live seats.
 - pytest: GitHub CI green on #1120 at 7455047b4: 22 success, 5 skipped; the review follow-ups get their own run on #1120 before it is marked ready. (owner, #1093 7678196033). Not run on the host.
 - Known gap: the hooks are not wired; `.claude/settings.json` takes the ticket's settings block from the owner.
