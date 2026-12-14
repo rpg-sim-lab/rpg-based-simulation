@@ -155,9 +155,9 @@ subject's brain ahead of its cadence and the decision follows its own combat-eng
 tactical pass has always chosen).
 
 **Who gets a verdict (2.269).** The engagement phase appraises one body per actor per tick, judged by the test tactical targeting uses
-(`engine/hostility.relation`, decision 47): the nearest attack target (faction-hostile or prey) wins over any nearer
-danger, and only it gets a posture. With no attack target, the nearest wary-of or threatening body updates the actor's combat-risk belief and opponent
-memory, and gets no posture. With no such target, a wild pair with a recent hit counts as one. Legality is wider: it also permits a strike after a recent hit for any pair, and lets prey strike its hunter.
+(`engine/hostility.relation`, decision 47). In order: the nearest attack target (faction-hostile or prey) gets a posture; with none, a wild pair
+with a recent hit does; with neither, the nearest wary-of or threatening body updates the actor's combat-risk belief and opponent memory and gets
+no posture. Legality is wider: it also permits a strike after a recent hit for any pair, and lets prey strike its hunter.
 
 *   **Consumption**: A successful attack resets readiness by **-100.0** (a full reset). Movement
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it

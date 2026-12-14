@@ -108,10 +108,16 @@ A fix reverts as one commit; a finding is doc-only.
 - check_v4 perf (one sample each): `CombatEngagementPhase`, 100 entities, 69.1 ms main vs 169.7 ms head. Flag only.
 
 ## Test Summary
+- check_v4 (head ac92bb75f, affected directories): 4537 passed, 3 failed: the known slow defeat case (also on main), the hunting case and the predator fixture, both changed since. mypy green; code health OK (2 new, 2 worse, none from this change).
+- check_v5 (head 4b0fd2105): 9 passed + 1 xpassed (the non-strict hunting mark); main 4 passed + 1 xfailed; ruff 39 rows on head vs 41 on main, the one head-only row (a fixture docstring) fixed after the run.
+- Review gaps left as is: no unit case fails if the wild-only condition on the recent-hit fallback or the nearest-first order is dropped.
+- SimQ anchor sample: not run yet (host slot pending).
 
 ## Files Changed
 - src/domains/combat_engagement/phase.py
 - src/engine/access_audit/declarations.py
+- agent-working/tickets/todos/TCK-20261116-A-HUNGRY-HUNTER-... (progress line)
+- agent-working/staging_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-... (investigation, plan, test_plan)
 - tests/mechanic_scenarios/test_hunting_kill_to_meat.py
 - tests/integration/domains/combat_engagement/test_phase4_combat_engagement_phase.py
 - tests/unit/domains/combat_engagement/test_engagement_candidates.py
