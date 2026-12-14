@@ -8,6 +8,7 @@ Bounded overhead per tick via spatial filtering.
 """
 
 from __future__ import annotations
+
 from dataclasses import replace as dataclass_replace
 from typing import Dict, List, Optional, Tuple
 
@@ -15,11 +16,22 @@ from src.core.calendar import is_night
 from src.core.lodging_rules import is_lodged
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import RiskLevel
-from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
-from src.domains.combat_engagement.service import CombatEngagementDecisionService
+from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
+from src.domains.combat_engagement.memory_store import (
+    compute_salience,
+    store_opponent_model,
+)
 from src.domains.combat_engagement.resolver import PostureIntentResolver
 from src.domains.combat_engagement.schema import OpponentModel
-from src.domains.combat_engagement.memory_store import compute_salience, store_opponent_model
+from src.domains.combat_engagement.service import CombatEngagementDecisionService
+from src.engine.appraisal import Relation
+from src.engine.hostility import (
+    ATTACK_RELATIONS,
+    is_wild_creature,
+    recently_fought,
+    relation,
+    source_identity,
+)
 from src.systems.strategic_systems.belief import BeliefEntry
 
 
@@ -207,7 +219,9 @@ def _apply_witnessed_combat(
             if not (near_defender or near_attacker):
                 continue
 
-            from src.domains.combat_engagement.perception import OpponentPerceptionService
+            from src.domains.combat_engagement.perception import (
+                OpponentPerceptionService,
+            )
 
             for target in (defender, attacker):
                 subject_key = opponent_subject_key(target.id)
@@ -259,9 +273,6 @@ def _select_candidate(
     wins over any nearer danger. Failing one, the nearest WARY/THREATENING body is returned with False: it informs
     the risk belief and opponent memory and never gets a posture. Otherwise (None, False).
     """
-    from src.engine.appraisal import Relation
-    from src.engine.hostility import ATTACK_RELATIONS, is_wild_creature, recently_fought, relation, source_identity
-
     def dist_sq(other: EntityState) -> float:
         return ((other.navigation.position[0] - actor.navigation.position[0]) ** 2
                 + (other.navigation.position[1] - actor.navigation.position[1]) ** 2)

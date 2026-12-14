@@ -14,7 +14,11 @@ from src.core.builder import V2EntityBuilder
 from src.core.calendar import is_night
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState
-from src.domains.combat_engagement.phase import COMBAT_RISK_BELIEF_ID, CombatEngagementPhase, opponent_subject_key
+from src.domains.combat_engagement.phase import (
+    COMBAT_RISK_BELIEF_ID,
+    CombatEngagementPhase,
+    opponent_subject_key,
+)
 from src.engine import behavior_consumers
 from src.engine.appraisal import Relation
 from src.engine.hostility import relation
