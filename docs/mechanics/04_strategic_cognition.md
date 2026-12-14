@@ -2014,6 +2014,11 @@ term should be derived the same way — a stable key built from `(seed, tick, ob
 observed_id)` hashed and mapped into the error range, never a call to `DeterministicRNG` or any
 other seeded-but-stateful generator.
 
+**Where the noise applies**: a witness's impression of a fight carries the observation noise into its opponent memory
+(`src/domains/combat_engagement/phase.py:217`, `perception.py:97`), and later decisions blend that memory. A fresh look at an opponent during a decision
+(`CombatEngagementDecisionService.evaluate`, `service.py:58`) has the gap-driven uncertainty but no noise. This is intended (ruled 2026-12-14). The
+fear-avoidance branch (`service.py:39`) also applies the noise; its posture is fixed to `AVOID`.
+
 ### 13.10 What this does not yet do
 
 No deception mechanism exists — `apparent_power()` is condition-adjusted true power today, per
