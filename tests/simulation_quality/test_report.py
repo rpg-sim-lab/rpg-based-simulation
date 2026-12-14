@@ -265,8 +265,9 @@ def test_at_the_minimum_the_pillar_is_scored_as_before(scoring_weights):
     n = PILLAR_MIN_EVENTS[PillarId.PROGRESSION]
     below = QualityReportBuilder.build({PillarId.PROGRESSION: _acc_with_events(PillarId.PROGRESSION, scoring_weights, n - 1, 1.0)}, 200, "r", scoring_weights)
     at = QualityReportBuilder.build({PillarId.PROGRESSION: _acc_with_events(PillarId.PROGRESSION, scoring_weights, n, 1.0)}, 200, "r", scoring_weights)
+    above = QualityReportBuilder.build({PillarId.PROGRESSION: _acc_with_events(PillarId.PROGRESSION, scoring_weights, n + 1, 1.0)}, 200, "r", scoring_weights)
     assert below.pillars["PROGRESSION"].status == "no-data"
-    assert at.pillars["PROGRESSION"].status == "ok"
+    assert at.pillars["PROGRESSION"].status == "ok" and above.pillars["PROGRESSION"].status == "ok"
     assert at.pillars["PROGRESSION"].grade is not None and "reason" not in at.to_dict()["pillars"]["PROGRESSION"]
 
 
