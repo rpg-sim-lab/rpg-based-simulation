@@ -110,6 +110,8 @@ A fix reverts as one commit; a finding is doc-only.
 - CI on 286df05dc broke import contract "Registry layer order". The domain layer sits below the engine (`codebase/structure/importlinter.toml`), so the selector lives in `src/engine/engagement_candidates.py` and `pipeline.py` injects it into `CombatEngagementPhase.apply` (rpg-planner ruling; no `ignore_imports` row added). Behaviour unchanged.
 - Attribution run q20 (kit attribution_v1.sh, head 286df05dc vs base 739952240) reproduced the q15 pillar counts. rpg-planner accepted: the three drops are expected (base gave postures on unperceived bodies; the divergence drop is a reshuffle whose link is not proven). Possible pre-existing movement defect seen (pair jitters diagonally, never adjacent); the lead takes it to the owner (7702541342).
 - Latent defect found by that trace and fixed here (rpg-planner): the old `last_combat_posture`/target stayed on an actor with no attack target. The phase now clears it.
+- Owner decision #1093 7703729734 ("Check (c) on main first"): kit jitter_v2.sh asks whether the diagonal no-hit jitter seen in urban s42 200t already happens on main.
+- Pin: mechanism-registry `scope_files` 419 -> 420 for the new engine module (rpg-planner, owner #1045 7580614369); the module is bound under `combat_engagement`.
 
 ## Test Summary
 - check_v4 (head ac92bb75f, affected directories): 4537 passed, 3 failed: the known slow defeat case (also on main), the hunting case and the predator fixture, both changed since. mypy green; code health OK (2 new, 2 worse, none from this change).

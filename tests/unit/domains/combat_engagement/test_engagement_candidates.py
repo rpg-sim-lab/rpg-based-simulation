@@ -26,8 +26,8 @@ from src.domains.combat_engagement.phase import (
 )
 from src.engine import behavior_consumers
 from src.engine.appraisal import Relation
-from src.engine.hostility import relation
 from src.engine.engagement_candidates import select_engagement_candidate
+from src.engine.hostility import relation
 
 FACTION_OF = {"wolf": "wild_beast_pack", "human": "town_council", "goblin": "goblin_warband"}
 HUNGRY = 90.0
