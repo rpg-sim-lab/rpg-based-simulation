@@ -776,6 +776,8 @@ PP-10 (`diplomatic_transitions`), PP-11 (`military_conflict`), PP-23 (`world_eme
 | Tension oscillates between same two values without crossing threshold, >5 cycles | −5 | `tension_oscillation` |
 | Faction territory unchanged for 300+ ticks despite ongoing diplomatic activity for that faction (trajectory coherence, §7.6) | −8 | `faction_trajectory_stagnant` |
 
+**Limit (found 2026-12-14, `TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS`):** `tension_active`, `all_factions_neutral` and therefore `tension_oscillation` never score today: no emitter sets the `threshold_crossed` or `all_neutral` payload fields the scorer reads.
+
 **Loop signal:** `tension_oscillation` at >60% of window → `loop_detected:tension_oscillation`
 
 **Traceability path:**
