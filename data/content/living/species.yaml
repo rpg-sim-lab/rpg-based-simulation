@@ -9,6 +9,8 @@
   reproduction_profile: "humanoid_births"
   newborn_archetype: "village_worker"
   sense_profile: "normal_humanoid_senses"
+  active_peak_hour: 15
+  rhythm_strength: 1.0
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "cautious_commoner"
@@ -37,6 +39,8 @@
   reproduction_profile: "carnivore_births"
   newborn_archetype: "hungry_wolf"
   sense_profile: "predator_smell_senses"
+  active_peak_hour: 3
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
@@ -65,6 +69,8 @@
   reproduction_profile: "goblin_births"
   newborn_archetype: "goblin_raider"
   sense_profile: "goblin_alert_senses"
+  active_peak_hour: 3
+  rhythm_strength: 1.0
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
@@ -94,6 +100,8 @@
   reproduction_profile: "carnivore_births"
   newborn_archetype: "cave_spider"
   sense_profile: "spider_vibration_senses"
+  active_peak_hour: 3
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
@@ -122,6 +130,8 @@
   reproduction_profile: "humanoid_births"
   newborn_archetype: "orc_brute"
   sense_profile: "normal_humanoid_senses"
+  active_peak_hour: 15
+  rhythm_strength: 1.0
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
@@ -151,6 +161,8 @@
   reproduction_profile: "humanoid_births"
   newborn_archetype: "forest_ranger"
   sense_profile: "arcane_senses"
+  active_peak_hour: 15
+  rhythm_strength: 1.0
   cognition_profile: "arcane_scholar"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -178,6 +190,8 @@
   reproduction_profile: "humanoid_births"
   newborn_archetype: "dwarven_hunter"
   sense_profile: "normal_humanoid_senses"
+  active_peak_hour: 15
+  rhythm_strength: 1.0
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -202,6 +216,8 @@
   need_profile: "undead_purpose"
   risen_profile: "undead_rising"
   sense_profile: "undead_dread_senses"
+  active_peak_hour: 3
+  rhythm_strength: 1.0
   cognition_profile: "undead_fixated"
   intelligence_tier: "low"
   drive_profile: "undead_purpose_bound"
@@ -228,6 +244,8 @@
   reproduction_profile: "humanoid_births"
   newborn_archetype: "swamp_troll"
   sense_profile: "troll_senses"
+  active_peak_hour: 3
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
@@ -252,6 +270,8 @@
   reproduction_profile: "humanoid_births"
   newborn_archetype: "lizardfolk_scout"
   sense_profile: "normal_humanoid_senses"
+  active_peak_hour: 15
+  rhythm_strength: 1.0
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -276,6 +296,8 @@
   body_model: "winged_reptilian"
   need_profile: "elemental_stability"
   sense_profile: "arcane_senses"
+  active_peak_hour: 15
+  rhythm_strength: 1.0
   cognition_profile: "arcane_scholar"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
@@ -299,6 +321,8 @@
   body_model: "amorphous_body"
   need_profile: "elemental_stability"
   sense_profile: "normal_humanoid_senses"
+  active_peak_hour: 15
+  rhythm_strength: 0.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "territorial_predator"
@@ -321,6 +345,8 @@
   body_model: "spirit_body"
   need_profile: "spirit_anchor"
   sense_profile: "arcane_senses"
+  active_peak_hour: 15
+  rhythm_strength: 0.0
   cognition_profile: "arcane_scholar"
   intelligence_tier: "high"
   drive_profile: "ritual_fixated"
@@ -345,6 +371,8 @@
   reproduction_profile: "plant_eater_births"
   newborn_archetype: "wild_small_plant_eater"
   sense_profile: "keen_hearing_senses"
+  active_peak_hour: 15
+  rhythm_strength: 1.0
   cognition_profile: "instinctive_animal"
   intelligence_tier: "low"
   drive_profile: "cautious_forager"

@@ -48,6 +48,15 @@ class GoalScore:
     # `no_open_step` True when the subject has no step it can take (it stays honestly hungry; SURV-06's poverty outcome).
     opening_step: Optional[OpeningStepKind] = None
     no_open_step: bool = False
+    # The part of `utility` a pressing need added (SURV-07/08); the time-of-day factor never touches it.
+    escalation: float = 0.0
+    # Set only when the time-of-day factor changed `utility`: what the same modifiers give without it. The winner floor reads this.
+    unfactored_utility: Optional[float] = None
+
+    @property
+    def floor_utility(self) -> float:
+        """What the winner floor reads: time of day turns a goal down, it never removes it from the competition."""
+        return self.utility if self.unfactored_utility is None else self.unfactored_utility
 
 class GoalScorer(Protocol):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:

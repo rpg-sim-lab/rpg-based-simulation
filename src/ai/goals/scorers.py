@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
@@ -9,11 +9,10 @@ from src.ai.goals.ways import inn_in_reach
 from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
-from src.core.calendar import is_night
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import GoalKind, ObjectiveKind, has_project_capacity
+from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
@@ -24,14 +23,13 @@ from src.engine.need_pull import (
     step_travel_tiles,
 )
 from src.engine.service_admission import admits, admits_at
-from src.engine.sleep_debt import SLEEP_DEBT
+from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
 from src.engine.starvation import STARVING_LINE
 from src.engine.way_in_range import way_in_range
 
 
 def _held_harvest_score(entity: EntityState) -> Optional[GoalScore]:
     """The score of the harvest project the subject already holds (a continuation: still worth it by its OWN record of the node), or None when there is no such project or the node is no longer worth it."""
-    from src.core.strategic import ProjectStatus
     curr_proj_id = entity.strategic.current_project_id
     if curr_proj_id:
         proj = entity.strategic.projects.get(curr_proj_id)
@@ -99,33 +97,42 @@ def _hunger_escalated_unless_threatened(entity: EntityState, state: Authoritativ
     return _escalated_unless_threatened(entity, state, raw, escalated)
 
 
+def _has_sleep_project(entity: EntityState) -> bool:
+    strat = entity.strategic
+    project = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
+    return project is not None and project.kind == GoalKind.FATIGUE and project.status == ProjectStatus.ACTIVE
+
+
+def _bed_is_a_way(entity: EntityState, state: AuthoritativeState, bed: Optional[Any]) -> bool:
+    """A bed is a way to rest only when the inn would deliver it to this subject (the coin trait, the payment law, a free bed) and it is within bed reach and inside the subject's home range.
+    One rule for the sleep and recover goals; with no such bed the body rests where it stands (`REST_HERE_TARGET_ID`), which is always open."""
+    return (bed is not None and admits_at(entity, bed, "REST", state)
+            and _travel_tiles(entity, bed.position) <= SLEEP_DEBT.bed_reach and way_in_range(entity, bed.position))
+
+
 class SleepScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         bio = entity.biological
-        # Early exit: if sleep debt is low, don't bother searching
-        if bio.sleep_debt < 20.0:
+        # Early exit: a new sleep starts from 20; one already chosen is proposed until the body is rested
+        chosen = is_asleep(entity) or _has_sleep_project(entity)
+        if bio.sleep_debt < (SLEEP_DEBT.wake_line if chosen else 20.0):
             return GoalScore(kind=GoalKind.FATIGUE, utility=bio.sleep_debt)
 
         utility = bio.sleep_debt
-        
-        # Night bias
-        if is_night(state.world_time):
-            utility += 30.0
-            
+
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        # A bed is a way only within reach and inside the subject's range; otherwise it rests where it stands (no target), which is always open.
-        if best_bldg and not admits_at(entity, best_bldg, "REST", state):
-            best_bldg = None  # a bed the inn would not deliver to this subject (the payment law, or no bed free: F3) is not a way
-        if best_bldg and (_travel_tiles(entity, best_bldg.position) > SLEEP_DEBT.bed_reach or not way_in_range(entity, best_bldg.position)):
+        if not _bed_is_a_way(entity, state, best_bldg):
             best_bldg = None
         # SURV-07: the pull grows with the sleep debt the subject will have on arrival at the inn (no inn: no walk).
         rate = need_rates(entity)[1]
         if best_bldg:
-            utility = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, best_bldg.position)))
-            return GoalScore(kind=GoalKind.FATIGUE, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+            pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, _travel_tiles(entity, best_bldg.position)))
+            return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 
-        return GoalScore(kind=GoalKind.FATIGUE, utility=_escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, 0.0)))
+        pulled = _escalated_unless_threatened(entity, state, utility, sleep_pull(utility, bio.sleep_debt, rate, 0.0))
+        here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
+        return GoalScore(kind=GoalKind.FATIGUE, utility=pulled, escalation=pulled - utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
 
 def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, utility: float, access: NeedAccess) -> GoalScore:
     """Decision 27: no way is open now (`access` says why), so the pull goes to the step that opens one (forage); with no step the
@@ -144,10 +151,10 @@ def _hunger_without_open_way(entity: EntityState, state: AuthoritativeState, uti
     travel = step_travel_tiles(entity.navigation.position, step.target_pos, step.ticks_at_target, step.onward_pos)
     pull = hunger_pull(utility, entity.biological.hunger, need_rates(entity)[0], travel)
     scored = _hunger_escalated_unless_threatened(entity, state, utility, pull)
-    if step.night:   # searching in the dark is worth less than by day, so a body with a high sleep debt rests and a rested starving one searches on
+    if step.night:   # worth less than a day search: a body with a high sleep debt rests only in its rest hours and near the collapse line, else it searches on
         scored = utility + perception_settings().search_night_utility_factor * (scored - utility)   # only the escalation part is scaled
     return GoalScore(
-        kind=GoalKind.HUNGER, utility=scored, target_id=step.target_id,
+        kind=GoalKind.HUNGER, utility=scored, escalation=scored - utility, target_id=step.target_id,
         target_pos=step.target_pos, target_entity_id=step.target_entity_id, need_access=NeedAccess.NO_KNOWN_WAY if step.kind is OpeningStepKind.SEARCH else access, opening_step=step.kind)
 
 
@@ -168,8 +175,8 @@ class EatScorer(GoalScorer):
             return _hunger_without_open_way(entity, state, utility, NeedAccess.NO_WAY_WITHIN_REACH)
         # SURV-07: the pull grows with the hunger the subject will have on arrival at the inn.
         rate = need_rates(entity)[0]
-        utility = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_tiles(entity, best_bldg.position)))
-        return GoalScore(kind=GoalKind.HUNGER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position, need_access=NeedAccess.WAY_WITHIN_REACH)
+        pulled = _hunger_escalated_unless_threatened(entity, state, utility, hunger_pull(utility, bio.hunger, rate, _travel_tiles(entity, best_bldg.position)))
+        return GoalScore(kind=GoalKind.HUNGER, utility=pulled, escalation=pulled - utility, target_id=str(best_bldg.id), target_pos=best_bldg.position, need_access=NeedAccess.WAY_WITHIN_REACH)
 
 
 class SocialScorer(GoalScorer):
@@ -271,11 +278,13 @@ class CombatRetreatScorer(GoalScorer):
         utility -= entity.identity.personality.bravery * 30.0
         
         utility = max(0.0, utility)
+        base = utility
         if acting_threat_to(entity, state):  # SURV-07 on the one scale (memo row 88): the wound escalates like a need, but only against a hostile that ACTS on the subject
             utility = retreat_pull(utility, hp_ratio)
         return GoalScore(
             kind=GoalKind.COMBAT_RETREAT,
             utility=utility,
+            escalation=utility - base,
             target_id="town_center",
             target_pos=state.town_center
         )
@@ -296,10 +305,11 @@ class RecoverScorer(GoalScorer):
         
         from src.engine.spatial_query import SpatialQueryService
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-        if best_bldg:
+        if best_bldg and _bed_is_a_way(entity, state, best_bldg):
             return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
-            
-        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id="town_center", target_pos=state.town_center)
+
+        here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
+        return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
 
 
 class ResolveBlockerScorer(GoalScorer):

@@ -10,6 +10,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.cadence import SystemCadence
+from src.content.activity_settings import sleep_numbers
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE, SLEEP_LINE, need_is_pressing
 from src.engine.policy import GovernorPolicy
 from src.engine.scheduler import NEED_WAKE_CADENCE, DeterministicScheduler
@@ -39,8 +40,9 @@ def _brain_ticks(entity, ticks):
 def test_the_pressing_point_is_the_escalation_onset_of_each_consequence_line():
     assert need_is_pressing(ESCALATION_ONSET * HUNGER_LINE, 0.0)
     assert not need_is_pressing(ESCALATION_ONSET * HUNGER_LINE - 1.0, 0.0)
-    assert need_is_pressing(0.0, ESCALATION_ONSET * SLEEP_LINE)
-    assert not need_is_pressing(0.0, ESCALATION_ONSET * SLEEP_LINE - 1.0)
+    sleep_onset = sleep_numbers().pull_onset  # sleep has its own, later onset
+    assert need_is_pressing(0.0, sleep_onset * SLEEP_LINE)
+    assert not need_is_pressing(0.0, sleep_onset * SLEEP_LINE - 1.0)
 
 
 def test_a_held_move_is_woken_once_per_cadence_while_hunger_is_pressing():

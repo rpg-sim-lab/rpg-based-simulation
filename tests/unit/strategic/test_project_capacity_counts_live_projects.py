@@ -15,6 +15,7 @@ import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import (
+    REST_HERE_TARGET_ID,
     ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus,
     has_project_capacity, is_live_project, live_projects,
 )
@@ -108,9 +109,12 @@ def test_an_entity_with_no_projects_starts_one():
     assert _fatigue_projects(_entity([], sleep_debt=90.0)) == [("fatigue", ProjectStatus.ACTIVE)]
 
 
-def test_a_broke_subject_beside_an_inn_gets_town_return_not_a_fatigue_project_under_atomic():
-    """[TAG A, new ATOMIC gold-0 case] decision 73 (SURV-06): the bed costs 10, the purse is empty, so the inn is no way to rest; the way-opening step is the return to town."""
-    assert _fatigue_projects(_entity([], sleep_debt=90.0, gold=0)) == [("town_return", ProjectStatus.ACTIVE)]
+def test_a_broke_tired_subject_beside_an_inn_rests_where_it_stands_under_atomic():
+    """Decision 73 (SURV-06) holds: the bed costs 10 and the purse is empty, so the inn is no way to rest. A tired body with no bed way rests by choice where it stands (TCK-20261123 AC2)."""
+    entity = _entity([], sleep_debt=90.0, gold=0)
+    assert _fatigue_projects(entity) == [("fatigue", ProjectStatus.ACTIVE)]
+    update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state_with_inn(entity), entity, force=True)
+    assert [objective.target for project in update.projects_add_or_update for objective in project.objectives] == [REST_HERE_TARGET_ID]
 
 
 # --- the trim: the same predicate, so it never evicts a live project for a finished record -------------------------------
