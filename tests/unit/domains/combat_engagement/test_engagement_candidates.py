@@ -5,7 +5,9 @@ picked candidates by faction verdict alone, so town bodies got "engage" verdicts
 """
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
+from typing import Optional
 
 import pytest
 
@@ -15,7 +17,8 @@ from src.core.builder import V2EntityBuilder
 from src.core.calendar import is_night
 from src.core.enums import EntityRole, Faction
 from src.core.self_model import SelfModelBundle
-from src.core.state import AuthoritativeState
+from src.core.state import AuthoritativeState, EntityState
+from src.core.updates import EntityUpdate
 from src.domains.combat_engagement.phase import (
     COMBAT_RISK_BELIEF_ID,
     CombatEngagementPhase,
@@ -32,7 +35,7 @@ NOON = 1200  # daytime: the default world_time 0 is night, which changes what a 
 
 
 @pytest.fixture(scope="module", autouse=True)
-def catalog():
+def catalog() -> Iterator[CatalogRepository]:
     repo = CatalogRepository("data/content")
     repo.load_all()
     behavior_consumers.configure_behavior_consumers(repo)
@@ -40,7 +43,7 @@ def catalog():
     behavior_consumers.reset_behavior_consumers()
 
 
-def _body(eid, kind, pos, *, atk, hunger=0.0):
+def _body(eid: int, kind: str, pos: tuple[float, float], *, atk: int, hunger: float = 0.0) -> EntityState:
     return (V2EntityBuilder(eid).kind(kind).location(*pos)
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE,
                       properties={"species_id": kind, "faction_id": FACTION_OF[kind]})
@@ -48,26 +51,27 @@ def _body(eid, kind, pos, *, atk, hunger=0.0):
             .lifecycle(active=True).biological(hunger=hunger).build())
 
 
-def _human(eid=1):
+def _human(eid: int = 1) -> EntityState:
     return _body(eid, "human", (10.0, 10.0), atk=3)
 
 
-def _wolf(eid=2, pos=(11.0, 10.0), hunger=0.0):
+def _wolf(eid: int = 2, pos: tuple[float, float] = (11.0, 10.0), hunger: float = 0.0) -> EntityState:
     return _body(eid, "wolf", pos, atk=60, hunger=hunger)
 
 
-def _apply(*bodies):
+def _apply(*bodies: EntityState) -> dict[int, EntityUpdate]:
     assert not is_night(NOON)
     state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
     return CombatEngagementPhase.apply(state).entity_updates
 
 
-def _posture(update):
+def _posture(update: Optional[EntityUpdate]) -> tuple[Optional[int], Optional[str]]:
     props = (update.property_updates or {}) if update else {}
     return props.get("last_combat_posture_target"), props.get("last_combat_posture")
 
 
-def test_a_wolf_nobody_may_attack_gets_no_posture_but_its_danger_is_still_recorded():
+def test_a_wolf_nobody_may_attack_gets_no_posture_but_its_danger_is_still_recorded() -> None:
+    """A wary-of wolf informs risk belief and opponent memory only."""
     human, wolf = _human(), _wolf()
     assert relation(human, wolf, night=False, tick=TICK) is Relation.WARY  # the setup: a danger, not a target
 
@@ -79,7 +83,8 @@ def test_a_wolf_nobody_may_attack_gets_no_posture_but_its_danger_is_still_record
     assert opponent_subject_key(wolf.id) in updates[human.id].cognition_bundle_set.memory.combat.opponent_stats
 
 
-def test_a_real_target_farther_out_is_chosen_over_a_nearer_wolf():
+def test_a_real_target_farther_out_is_chosen_over_a_nearer_wolf() -> None:
+    """A nearer danger does not hide an attack target."""
     human, wolf = _human(), _wolf()
     goblin = _body(3, "goblin", (13.0, 10.0), atk=3)
     assert relation(human, goblin, night=False, tick=TICK) is Relation.FACTION_HOSTILE
@@ -91,7 +96,8 @@ def test_a_real_target_farther_out_is_chosen_over_a_nearer_wolf():
     assert posture is not None
 
 
-def test_a_hungry_predator_still_gets_a_posture_toward_its_prey(catalog):
+def test_a_hungry_predator_still_gets_a_posture_toward_its_prey(catalog: CatalogRepository) -> None:
+    """Prey is an attack target for the hunter."""
     goblin = _body(1, "goblin", (10.0, 10.0), atk=3)
     # Predation reads what the wolf believes about goblins; a compiled world seeds that knowledge, a hand-built body has none.
     wolf = replace(_wolf(hunger=HUNGRY), self_model=SelfModelBundle(knowledge=seeded_knowledge(catalog)))
@@ -103,7 +109,8 @@ def test_a_hungry_predator_still_gets_a_posture_toward_its_prey(catalog):
     assert posture is not None
 
 
-def test_a_recent_hit_still_gives_the_victim_a_posture_toward_the_wolf():
+def test_a_recent_hit_still_gives_the_victim_a_posture_toward_the_wolf() -> None:
+    """With no other target, the creature that just hit the actor is one."""
     wolf = _wolf()
     human = _human()
     human = replace(human, combat=replace(human.combat, last_hit_tick=TICK - 2, last_hit_attackers=(wolf.id,)))
@@ -114,7 +121,8 @@ def test_a_recent_hit_still_gives_the_victim_a_posture_toward_the_wolf():
     assert posture is not None
 
 
-def test_a_real_enemy_keeps_the_posture_when_a_nearer_wolf_has_just_bitten():
+def test_a_real_enemy_keeps_the_posture_when_a_nearer_wolf_has_just_bitten() -> None:
+    """A recent hit must not take the posture from an enemy tactical will fight."""
     wolf = _wolf()
     goblin = _body(3, "goblin", (13.0, 10.0), atk=3)
     human = _human()
