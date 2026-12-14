@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND
-phase: inprogress
+phase: done
 date: 2026-12-13
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 One script checks a PR is ready to merge and prints one verdict and the pinned merge command
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -93,7 +93,8 @@ Revert the PR.
 - Known limit: if main and the branch touch the same file and main is then merged in, since-approved reports CHANGED with no own edit (blob ids and context lines shift). It fails closed.
 
 ## Test Summary
-- Tests: `tests/tools/test_delivery_merge_ready.py` runs on GitHub CI (owner #1093 7678196033); not run locally.
+- Tests: run on GitHub CI (owner #1093 7678196033), not locally. CI GREEN at 587dbd998 (24 contexts, none failing), including `tests/tools/test_delivery_merge_ready.py`.
+- Planner review: CHANGES REQUESTED 1126#7689948838, APPROVE 1126#7690286385.
 - Local: ruff clean and no mypy error in `merge_ready.py` (mypy 2.4.1; the imported pr_status.py and verify_record.py show errors of their own).
 - AC2, real run `python3 -B tools/delivery/merge_ready.py --pr 1118` (rc 1):
 
@@ -119,3 +120,11 @@ VERDICT: NOT READY (pr, head, merge-tree)
 
 
 ## Completion Summary
+`tools/delivery/merge_ready.py` prints one line per check, one verdict and the pinned `gh pr merge` command, and never runs it. `--own-diff-hash BASE HEAD` is ready for REGISTRY-RESYNC.
+
+Draft line for `docs/guides/delivery_process.md` "PR Lifecycle" (not applied; the page's wording belongs to the ubuntu agent-working-planner):
+> Before asking for a merge, run `python3 -B tools/delivery/merge_ready.py --pr <N> --approved-head <reviewed sha>` and give the merge command it prints only on `VERDICT: READY`. A merge stays the owner's decision.
+
+Docs search (`docs_search.py`, both new files): no doc required or candidate.
+
+`verify_record.merge_tree_line` still reports the false `docs/REGISTRY.yaml` conflict; the planner files that ticket.
