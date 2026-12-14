@@ -58,19 +58,9 @@ never HARD — don't propose `/clear` for an uncovered case.
 
 ## Handover note format
 
-One file per **role name**, not `cwd` — several sessions share the main checkout (the same hazard
-shape as the confirmed `.claude/current_run` sidecar contamination). The three header lines under the
-title say what the note belongs to (role, domain and worktree, branch and PR); the title stays first so the
-SessionStart listing is unchanged, and `tools/handover_transit.py` records the same facts per file in its
-bundle (`belongs_to`: role, domain, ticket, branch, kind). Target ~2k tokens. Standing
-rules are never restated here; `CLAUDE.md` and memory already hold them — this is only *this
-session's* current open state.
-
-```markdown
-# Handover — <role name>
-Role: <role id> · Domain/worktree: <domain> / <worktree>
-Branch / PR: <branch> · #<n> or none
-Updated: <date>
+One file per **role name**, not `cwd` — several sessions share the main checkout. The template and the status words are
+in `docs/guidelines/session_roles/handover_notes.md`; write the note to it. Standing rules are not restated in a note:
+`CLAUDE.md`, memory and `agent-working/lead/rules_in_force.md` hold them.
 
 ## After a card-changing merge
 
@@ -78,15 +68,6 @@ A role card changes in a running seat only at relaunch or `/clear`. After a merg
 amended decision, or `registries/session_decisions.yaml`, lead runs `python3 -m tools.sessions.card_citation_check`,
 and relaunches or clears the seats it names. The PR body already lists the cards (`docs/guides/delivery_process.md`,
 "Decisions named on role cards"); the seat ids are in the check's output.
-
-## Open
-- Branch: <name> · PR: #<n> or none
-- Pending user decisions: <...> or none
-- Awaiting: <peer/ticket>, or none
-
-## Pointers
-- <ticket/doc paths relevant to resuming>
-```
 
 ## Reachability
 

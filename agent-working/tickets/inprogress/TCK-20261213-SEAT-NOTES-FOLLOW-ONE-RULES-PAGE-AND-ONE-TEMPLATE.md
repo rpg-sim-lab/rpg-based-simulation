@@ -133,7 +133,7 @@ agent-working-implementer-u24: no `Reconciled against:` line
 
 Plan 7b7cf969a approved by agent-working-planner-u24 on 2026-12-13: part D in `session_start_hook.py`; no card line; the reset-guide edit is owner text (below); the lead is asked for the rules-page seed rows. The branch is on `origin/main`, not stacked.
 
-### Owner text: `docs/guides/agent_session_reset_boundaries.md` (not applied)
+### Owner text: `docs/guides/agent_session_reset_boundaries.md` (applied after #1119 merged, owner #1093 7674030577)
 Based on the guide as it stands after SEAT-CARDS (branch `agent-working-seat-cards`). Replace everything from the heading
 `## Handover note format` up to, not including, `## Reachability` with the block below. "After a card-changing merge" is
 unchanged text; today it sits inside the template's code fence, and this moves it out.
@@ -158,11 +158,11 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 - Static checks 2026-12-14: ruff clean on `seat_notes.py` (test files have style findings, outside the src-only gate); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
 - Live: `seat_notes.py rules --fetch` found all 38 rule ids; `check` ran over the current notes.
 - pytest: not run on the host; GitHub CI on the draft PR is the test run (owner, #1093 7678196033).
-- Known gap: the owner-approved reset-guide text is not applied yet; it waits for SEAT-CARDS to merge (#1093 7674030577).
 
 ## Files Changed
 - tools/sessions/seat_notes.py (new), tools/sessions/session_start_hook.py
 - agent-working/lead/rules_in_force.md (new, lead's rows), docs/guidelines/session_roles/handover_notes.md (new)
 - tests/tools/test_seat_notes.py (new), tests/tools/test_session_resolve_and_hook.py
+- docs/guides/agent_session_reset_boundaries.md (owner-approved text)
 
 ## Completion Summary
