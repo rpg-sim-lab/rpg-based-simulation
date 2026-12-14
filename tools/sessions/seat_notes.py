@@ -5,8 +5,8 @@
     python3 tools/sessions/seat_notes.py rules [--fetch]  # format of the rules page; exit 1 on a bad row
 
 A handover note is stale when it has no `Reconciled against:` line naming a `rules_in_force <sha|date>`, when that
-version is older than the last change to the page, or when it cites a superseded rule's comment id on a line that does
-not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
+version is older than the last change to the page, or when it cites a superseded rule's comment id, outside its Lessons
+and History sections, on a line that does not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
 `--fetch` asks GitHub for each comment id; it is run by hand, never by a test or a hook.
 """
 from __future__ import annotations
@@ -33,6 +33,8 @@ _ID = re.compile(r"^#(\d+) (\d+)$")
 _SUPERSEDED = re.compile(r"^SUPERSEDED BY (#\d+ \d+)$")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _RECONCILED = re.compile(r"^[\s>*_-]*reconciled against\b(.*)$", re.IGNORECASE | re.MULTILINE)
+_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+_PAST_SECTIONS = ("lessons", "history")  # the template's sections that record the past: a superseded id there is fine
 _VERSION = re.compile(r"rules_in_force[\s:=`]+(\d{4}-\d{2}-\d{2}|[0-9a-f]{7,40})\b")
 
 
@@ -124,6 +126,19 @@ def load_page(root: Path) -> Page | None:
     return Page(tuple(parse_rules(text)[0]), sha, date)
 
 
+def _current_rows(note: str) -> list[str]:
+    """The note's lines outside its Lessons and History sections (a `#` or `##` heading ends a section)."""
+    rows: list[str] = []
+    past = False
+    for row in note.splitlines():
+        heading = _HEADING.match(row)
+        if heading and len(heading.group(1)) <= 2:
+            past = heading.group(2).strip().lower().startswith(_PAST_SECTIONS)
+        if not past:
+            rows.append(row)
+    return rows
+
+
 def note_flags(note: str, page: Page | None, root: Path) -> list[str]:
     """Why a note is stale; empty when it is not."""
     line = _RECONCILED.search(note)
@@ -142,12 +157,13 @@ def note_flags(note: str, page: Page | None, root: Path) -> list[str]:
         if older:
             flags.append(f"reconciled against rules_in_force {seen}, older than its change of {page.change_date} "
                          f"({page.change_sha[:9]})")
+    current = _current_rows(note)
     for rule in page.rules:
         match = _ID.match(rule.ref)
         if not rule.superseded or not match:
             continue
         cited = re.compile(rf"(?<!\d){match.group(2)}(?!\d)")
-        if any(cited.search(row) and "supersed" not in row.lower() for row in note.splitlines()):
+        if any(cited.search(row) and "supersed" not in row.lower() for row in current):
             flags.append(f"cites {rule.ref}, {rule.status}")
     return flags
 

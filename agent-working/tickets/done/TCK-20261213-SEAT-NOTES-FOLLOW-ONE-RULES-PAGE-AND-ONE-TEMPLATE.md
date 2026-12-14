@@ -168,3 +168,4 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 ## Completion Summary
 
 The lead's rules page is at `agent-working/lead/rules_in_force.md`; the template and status words are in `docs/guidelines/session_roles/handover_notes.md`, and the reset guide now points there with the owner-approved text. `seat_notes.py check` reports stale notes and SessionStart tells a seat to reread its note and the page on startup, clear and compact. The first CI run failed five cases in two new hook tests (wrong fixture use, and a resume case that resolved no role); fixed in 4d63edc6b. Seats move to the template at their next reset.
+\n\nPlanner review of cc6dbce8e (no blockers) folded in: the `check` test reads its own root, superseded ids under Lessons and History are not flagged (with a test), and the template says which `rules_in_force` version to write.\n

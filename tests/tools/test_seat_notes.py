@@ -111,6 +111,21 @@ def test_start_lines(repo: dict[str, Any]) -> None:
     assert second == "seat-notes: your note is stale: no `Reconciled against:` line"
 
 
-def test_check_reports_and_exits_zero() -> None:
-    """`check` is report-only."""
+def test_a_superseded_id_under_lessons_or_history_is_not_flagged(repo: dict[str, Any]) -> None:
+    """The past sections may name a replaced rule; a current section may not."""
+    root, page = repo["root"], sn.load_page(repo["root"])
+    past = f"## Lessons\n- asked first ({OLD})\n### detail\n- {OLD}\n## History\n- {OLD}\n"
+    assert sn.note_flags(_note(repo["head"], past), page, root) == []
+    (flag,) = sn.note_flags(_note(repo["head"], past + f"## NOW\n- ask first ({OLD})\n"), page, root)
+    assert flag.startswith(f"cites #715 {OLD}")
+
+
+def test_check_reports_and_exits_zero(
+        repo: dict[str, Any], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """`check` is report-only. It reads the test's own root, never the real notes."""
+    root = repo["root"]
+    (root / ".claude" / "handover").mkdir(parents=True)
+    (root / ".claude" / "handover" / "rpg-designer.md").write_text("# Handover\n")
+    monkeypatch.setattr(sn, "_REPO_ROOT", root)
     assert sn.main(["check"]) == 0
+    assert capsys.readouterr().out == "rpg-designer: no `Reconciled against:` line\n"
