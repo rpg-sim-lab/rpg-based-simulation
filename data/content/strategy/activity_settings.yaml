@@ -1,0 +1,29 @@
+# data/content/strategy/activity_settings.yaml
+# What time of day does to each goal (TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE; owner #1093 7652019492: other goals 0.2 in deepest rest). A one-record catalog family, so the values are part
+# of the catalog fingerprint; read through the warmed catalog by src/content/activity_settings.py. Each goal: the multiplier at a kind's active peak and in its deepest rest, never above 1. A need or
+# a threat does not depend on the hour. The kinds' own two numbers (active_peak_hour, rhythm_strength) are in living/species.yaml.
+#
+# sleep: rested_debt is the debt at which a sleep already chosen ends (owner #1093 7652019492: one sleep a day, not many short ones); pull_onset and pull_full are where sleep's escalation starts
+# and is full, as fractions of the sleep line (hunger and retreat keep their own).
+# twilight_ticks: each side of the two crossings, a quarter day from the peak, over which the change happens.
+- id: "activity_settings"
+  display_name: "Activity settings"
+  description: "What time of day does to each goal's score"
+  schema_version: "activitysettings.v1"
+  twilight_ticks: 150
+  sleep: {rested_debt: 5, pull_onset: 0.85, pull_full: 1.0}
+  goals:
+    fatigue: {active: 0.6, rest: 1.0}
+    harvesting: {active: 1.0, rest: 0.2}
+    guild: {active: 1.0, rest: 0.2}
+    z_adventure_route: {active: 1.0, rest: 0.2}
+    social: {active: 1.0, rest: 0.2}
+    social_contract: {active: 1.0, rest: 0.2}
+    region_stabilization: {active: 1.0, rest: 0.2}
+    resolve_blocker: {active: 1.0, rest: 0.2}
+    occupation_change: {active: 1.0, rest: 0.2}
+    town_return: {active: 1.0, rest: 0.2}
+    hunger: {active: 1.0, rest: 1.0}
+    combat_engage: {active: 1.0, rest: 1.0}
+    combat_retreat: {active: 1.0, rest: 1.0}
+    recover: {active: 1.0, rest: 1.0}

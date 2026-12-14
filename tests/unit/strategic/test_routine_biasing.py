@@ -8,7 +8,7 @@ from src.core.builder import V2EntityBuilder
 
 class MockSleepScorer:
     def score(self, entity, state):
-        return GoalScore(kind="sleep", utility=10.0, target_id="bed_1")
+        return GoalScore(kind="sleep", utility=20.0, target_id="bed_1")
 
 class MockShopkeepScorer:
     def score(self, entity, state):
@@ -47,7 +47,7 @@ def test_routine_and_role_biasing(monkeypatch):
     # Let's check update_hero
     assert "sleep" in update_hero.current_project_id_set
     
-    print("\nSuccessfully demonstrated Night-time Sleep bias.")
+    print("\nThe tired hero takes the sleep goal.")
 
 def test_role_biasing(monkeypatch):
      # Setup state at Day (12:00)
