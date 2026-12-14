@@ -48,11 +48,12 @@ into the shell text before the shell runs, exactly like github/inputs.
    - rpg-gate-report.yml, job shard: "Run the matrix for one world (fresh process per seed)" and "Goal variety of the lowest seed
      (report only)": `${{ matrix.world }}`
 3. Self-test: one bad example each for matrix, needs and steps; the env form stays accepted.
-4. Ask rpg-planner whether rpg-stage.yml joins the guard's FILES list (its workflow, its call); add it only on their yes.
+4. Add rpg-stage.yml to the guard's FILES list (rpg-planner yes, 2026-12-14; only once #1124 is merged so the file is on main).
+   Fix any of its run-block uses the widened guard flags the same way, and send rpg-planner the list first (its workflow).
    rpg-measure-stage drift pair: if rpg-gate-report.yml's run lines change, tell rpg-planner.
 
 ## Out of Scope
-- Workflows outside testing's ownership, except rpg-stage.yml on rpg-planner's yes.
+- Workflows outside testing's ownership, except rpg-stage.yml (rpg-planner yes 2026-12-14).
 - Any behaviour change of the workflows (values are the same; only how they reach the shell).
 
 ## Acceptance Criteria
