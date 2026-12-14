@@ -563,6 +563,8 @@ evidence for this same inherited entry.
   a dedicated "Conflict" abstraction — consistent with the Scope Boundary above, not a gap this
   family needed to fill.
 
+  **Correction 2026-12-14 (TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING):** this is out of date. #190 (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER) built §13 and turned `ENABLE_COMBAT_ENGAGEMENT` on by default; `OpponentModel` storage is `cognition.memory.combat.opponent_stats`. STRAT-273 is verified. Only §13.7's learning half is missing (STRAT-373).
+
 ## Cross-domain links recorded here
 
 - CONFLICT-01 → Resource (RES-*, Batch 03), Ecology/Population (ECOL-04, Batch 05)
