@@ -32,12 +32,13 @@ on:
         description: "Ticks per run: one number, or one per world in the worlds' order"
         required: true
 
-concurrency:
-  group: rpg-stage-${{ inputs.base_sha }}-${{ inputs.head_sha }}
-  cancel-in-progress: false
-
+# No concurrency group: stages share nothing, and a group would cancel a second queued stage with the same arms.
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash   # adds pipefail
 
 env:
   KIT_PATH: tools/rpg_measure/measurement_stage_ci
@@ -51,10 +52,11 @@ env:
 jobs:
   plan:
     name: "Plan the cells"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      seeds: ${{ steps.plan.outputs.seeds }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -85,7 +87,7 @@ jobs:
   cell:
     name: "Cell (${{ matrix.arm }} ${{ matrix.world }} seed ${{ matrix.seed }})"
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 300
     strategy:
       fail-fast: false
@@ -99,9 +101,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      # The patch version is the host venv's, so that a hash difference is not a Python difference.
+      # The patch version is the host venv's, so that a hash difference is not a Python difference. uv 0.11.21 is the development host's `uv --version`
+      # (other workflows use 0.11.2). No cache anywhere: a cell runs code from a dispatched sha, and a saved uv cache could carry poisoned wheels into
+      # later cells. `false` is written out because the action's default, `auto`, caches on GitHub-hosted runners.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with: { version: "0.11.21", python-version: "3.13.14", enable-cache: true }
+        with: { version: "0.11.21", python-version: "3.13.14", enable-cache: false }
       - name: Extract the arm tree and the kit
         run: |
           git fetch --no-tags --depth=1 origin "${SHA}" "${KIT_SHA}"
@@ -122,31 +126,34 @@ jobs:
         with:
           name: measure-cell-${{ matrix.arm }}-${{ matrix.world }}-s${{ matrix.seed }}
           path: out/
+          overwrite: true   # re-running failed jobs replaces the cell's artifact
           retention-days: 30
 
   table:
     name: "Table"
     needs: [plan, cell]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with: { version: "0.11.21", python-version: "3.13.14" }
+        with: { version: "0.11.21", python-version: "3.13.14", enable-cache: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: measure-cell-*
           path: stage
           merge-multiple: true
       - name: Check every planned cell, then run the table
+        env:
+          PLANNED_SEEDS: ${{ needs.plan.outputs.seeds }}
         run: |
           git fetch --no-tags --depth=1 origin "${KIT_SHA}"
           git archive "${KIT_SHA}" "${KIT_PATH}" | tar -x -C "${RUNNER_TEMP}"
           kit="${RUNNER_TEMP}/${KIT_PATH}"
           uv run --no-project python -I -B "${kit}/stage_plan.py" verify stage
-          read -r -a seeds <<< "${SEEDS//,/ }"
+          read -r -a seeds <<< "${PLANNED_SEEDS}"
           rc=0
           uv run --no-project python -I -B "${kit}/day_night_table_v5.py" stage "${seeds[@]}" > table.out 2>&1 || rc=$?
           echo "::group::table.out"; cat table.out; echo "::endgroup::"
@@ -156,9 +163,12 @@ jobs:
         if: always()
         env:
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          CELLS_RESULT: ${{ needs.cell.result }}
         run: |
           {
-            echo "### Measurement stage: ran on GitHub Actions, run ${RUN_ID}"
+            echo "### Measurement stage: ran on GitHub Actions, run ${RUN_ID}, attempt ${RUN_ATTEMPT}"
+            if [ "${CELLS_RESULT}" != "success" ]; then echo "**INVALID: a cell job failed**"; fi
             echo "- base \`${BASE_SHA}\`, head \`${HEAD_SHA:-none}\`, kit \`${KIT_SHA}\`"
             echo "- worlds ${WORLDS}; seeds ${SEEDS}; ticks ${TICKS}"
             echo "- never compare or pool these cells with host cells, except in the calibration of this route"
@@ -170,5 +180,6 @@ jobs:
         with:
           name: measure-table
           path: table.out
+          overwrite: true
           if-no-files-found: ignore
           retention-days: 30

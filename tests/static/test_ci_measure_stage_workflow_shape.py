@@ -27,5 +27,22 @@ def test_the_token_only_reads_and_no_checkout_keeps_it() -> None:
 def test_one_failed_cell_does_not_cancel_the_others_and_the_table_checks_every_cell_first() -> None:
     """A partial stage is refused before the table can leave a cell out."""
     assert _DOC["jobs"]["cell"]["strategy"]["fail-fast"] is False
+    assert "cell" in _DOC["jobs"]["table"]["needs"]
     step = next(s for s in _DOC["jobs"]["table"]["steps"] if s.get("name") == "Check every planned cell, then run the table")
     assert step["run"].index("stage_plan.py\" verify") < step["run"].index("day_night_table_v5.py")
+    verify = [line for line in step["run"].splitlines() if "stage_plan.py\" verify" in line]
+    assert len(verify) == 1 and "||" not in verify[0]  # a refusal must fail the step
+
+
+def test_no_job_keeps_a_uv_cache_that_dispatched_code_could_poison() -> None:
+    """``false`` is required, not just absent: the action's default, ``auto``, caches on GitHub-hosted runners."""
+    setups = [s for job in _DOC["jobs"].values() for s in job["steps"] if str(s.get("uses", "")).startswith("astral-sh/setup-uv@")]
+    assert setups and all(s["with"]["enable-cache"] is False for s in setups)
+
+
+def test_stages_do_not_cancel_each_other_and_a_rerun_can_replace_its_files() -> None:
+    """No concurrency group, a pinned runner image, and uploads that a re-run of failed jobs can overwrite."""
+    assert "concurrency" not in _DOC and [n for n, j in _DOC["jobs"].items() if "concurrency" in j] == []
+    assert {job["runs-on"] for job in _DOC["jobs"].values()} == {"ubuntu-24.04"}
+    uploads = [s for job in _DOC["jobs"].values() for s in job["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+    assert uploads and all(s["with"]["overwrite"] is True for s in uploads)

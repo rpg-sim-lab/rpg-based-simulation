@@ -86,7 +86,7 @@ None. Feasibility draft in the main checkout's .claude/handover/drafts (see Requ
 - Runner minutes and artifact storage limits for about 40 cells per stage: checked in the calibration dispatch.
 
 ## Durable state, lifecycle and clocks
-None in the simulation. The run artifacts live on GitHub with its default retention.
+None in the simulation. The run artifacts live on GitHub for 30 days (`retention-days: 30`).
 
 ## Problem
 A measurement stage takes about 13 h on one shared host and blocks every other host job while it runs.
@@ -98,6 +98,8 @@ Port the kit, run it as an Actions matrix, and prove hash parity on one cell fir
 Delete the workflow file; the host kit is unchanged.
 
 ## Implementation Notes
+
+- Follow-up for testing-planner (not done here): the env guard (`tests/static/test_workflow_run_blocks_take_github_context_via_env.py`) flags `github.` and `inputs.` expressions in `run:` blocks, not `matrix.`, `needs.` or `steps.`. Widening it touches every workflow.
 
 ## Test Summary
 

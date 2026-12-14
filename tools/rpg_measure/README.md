@@ -16,6 +16,9 @@ Tools for the paired-arm and own-job measurements the RPG track runs on frozen t
 A stage runs either on the development host or on GitHub Actions (`.github/workflows/rpg-stage.yml`, manual dispatch, one job per cell). **A stage never mixes host and
 CI cells, and its stage header names where it runs** (`host`, or `GitHub Actions run <id>`). Cells of the two places are compared only to calibrate the route: the same cell run on
 both must give the same `final_hash`, with the Python patch version and the `uv.lock` hash recorded for both; a mismatch stops the route and is reported.
+The calibration also compares the full Python build string (`sys.version`, in each cell's `identity.json`). `env_digest` differs from the host by design (the runner syncs
+with `--no-group lint`), so that difference is not a mismatch. Open risk: an arm tree from before the `lint` dependency group may reject `--no-group lint`; the first
+calibration dispatch shows it.
 
 The CI kit is not on main: it lives on the evidence branch `evidence/measurement-stage-ci-kit` (directory `tools/rpg_measure/measurement_stage_ci`) and each dispatch names its commit sha.
 
