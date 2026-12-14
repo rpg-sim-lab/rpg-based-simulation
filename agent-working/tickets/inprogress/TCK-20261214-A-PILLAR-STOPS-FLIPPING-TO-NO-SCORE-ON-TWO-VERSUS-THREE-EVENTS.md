@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
-phase: open
+phase: inprogress
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A SimQ pillar stops flipping between a score and no score on two versus three events (rethink the min_events=3 no-data line)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
