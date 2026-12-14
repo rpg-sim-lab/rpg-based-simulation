@@ -155,7 +155,7 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 
 ## Test Summary
 
-- Static checks 2026-12-14: ruff clean on `seat_notes.py` (test files have style findings, outside the src-only gate); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
+- Static checks 2026-12-14: ruff clean on `seat_notes.py` and `test_seat_notes.py`, no new findings in the other edited files; frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
 - Live: `seat_notes.py rules --fetch` found all 38 rule ids; `check` ran over the current notes.
 - pytest: GitHub CI green on #1121 at 4d63edc6b: 22 success, 5 skipped; the later guide text and close get their own run. (owner, #1093 7678196033). Not run on the host.
 
