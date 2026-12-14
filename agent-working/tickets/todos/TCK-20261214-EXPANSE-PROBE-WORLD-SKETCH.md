@@ -26,6 +26,12 @@ chore
 ## Priority
 P3
 
+## Route
+R0
+
+## Estimate
+files 1; src 0; layers 1
+
 ## Request Summary
 Owner direction #1093 7685569519: bigger worlds come after M1, starting with one large expanse probe world. lead-planner-u24 asked
 rpg-designer for a paper sketch (no runs, no host time, no src or data change), committed on a fresh branch with its own ticket,
