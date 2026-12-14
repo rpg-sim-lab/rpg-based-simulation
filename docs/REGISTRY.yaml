@@ -8125,6 +8125,26 @@
   tags:
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING.md
+  ticket_id: TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING
+  title: A check reads each seat's real current context size and tells the seat and
+    the lead when it is over 250k
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/session_start_hook.py (hook output shape, L342)
+  - tools/agent-monitoring/context_search_hook.py (reads transcript_path, L65-90)
+  - tools/agent-monitoring/real_token_usage.py (L80-81)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/test_plan.md
+  tags:
+  - agent-monitoring
+  - hooks
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE.md
   ticket_id: TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE
   title: Seat notes link one rules-in-force page and follow one template with a "reconciled
