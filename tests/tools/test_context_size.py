@@ -1,6 +1,7 @@
 """TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING: the per-seat context reader, its CLI and the hook."""
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
@@ -17,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from tools.agent_working_paths import AGENT_MONITORING, TICKETS  # noqa: E402
 from tools.sessions import context_size as cs  # noqa: E402
 from tools.sessions import seat_hook  # noqa: E402
+from tools.sessions import state as st  # noqa: E402
 
 LIMIT = 250_000
 TEXT = "context 250000 >= 250k: reset at your next non-critical stop; take no new step or task before it"
@@ -147,6 +149,22 @@ def test_unwritable_shard_still_warns_and_raises_nothing(repo: Path) -> None:
     """A failed row write does not cost the warning."""
     (repo / "agent-working").write_text("a file where the directory would be")
     assert seat_hook.run(_payload(repo, LIMIT))["hookSpecificOutput"]["additionalContext"] == TEXT
+
+
+def test_a_failed_check_import_exits_zero_with_no_output(
+        repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """The script itself fails open; the settings wrapper is not what keeps it quiet."""
+    monkeypatch.setitem(sys.modules, "tools.sessions.context_size", None)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(_payload(repo, LIMIT))))
+    assert seat_hook.main() == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_a_session_id_with_slashes_stays_inside_the_marker_directory(repo: Path) -> None:
+    """The id is reduced to safe characters before it names a file."""
+    assert seat_hook.run(_payload(repo, LIMIT, session_id="a/b/../c")) is not None
+    assert (st.state_root(str(repo)) / cs.MARKER_DIR / "abc").is_file()
+    assert [row["session_id"] for row in _rows(repo)] == ["abc"]
 
 
 def _plan_command() -> str:

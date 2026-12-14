@@ -15,9 +15,12 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from tools.sessions.context_size import context_warning  # noqa: E402
 
-CHECKS = {"UserPromptSubmit": (context_warning,), "PostToolUse": (context_warning,)}
+def _checks(event: str) -> tuple:
+    """The checks registered for a hook event. Imported here, not at the top, so an import error stays fail-open."""
+    from tools.sessions.context_size import context_warning  # noqa: PLC0415
+
+    return {"UserPromptSubmit": (context_warning,), "PostToolUse": (context_warning,)}.get(event, ())
 
 
 def run(payload: dict) -> dict | None:
@@ -26,7 +29,7 @@ def run(payload: dict) -> dict | None:
         return None
     event = payload.get("hook_event_name")
     lines = []
-    for check in CHECKS.get(event, ()):
+    for check in _checks(event):
         try:
             line = check(payload)
         except Exception:  # noqa: BLE001 - a broken check never costs the tool call or the other checks

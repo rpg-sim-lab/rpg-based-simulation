@@ -21,7 +21,7 @@ Code starts after #1118 is merged: it brings `CONTEXT_THRESHOLD`. Then merge ori
    - CLI: `--name`, `--limit` (default `CONTEXT_THRESHOLD`, imported from `token_report`), `--hours` (default 24, as the lead's script), `--over`, `--json`.
 3. `tools/sessions/seat_hook.py` (new): the one hook entry point, shared later by seat notes part D.
    - Reads the payload, returns at once if it has `agent_id`, runs the checks registered for `hook_event_name`, prints their text joined as one `additionalContext` under that event name. Any error: no output, exit 0.
-   - `CHECKS = {"UserPromptSubmit": (context_warning,), "PostToolUse": (context_warning,)}`. Part D adds its `SessionStart` check here.
+   - `CHECKS = {"UserPromptSubmit": (context_warning,), "PostToolUse": (context_warning,)}`. ~~Part D adds its `SessionStart` check here.~~ (superseded, planner ruling)
 4. `context_warning(payload)` (in `context_size.py`):
    - Below the limit: nothing.
    - Below the limit also removes this session's marker, which re-arms the warning.
@@ -35,7 +35,7 @@ Not changed: `.claude/settings.json`, `session_start_hook.py`, the lead's untrac
 
 ## settings.json block for the owner
 
-Appended to the existing `hooks.UserPromptSubmit`, `hooks.PostToolUse` and `hooks.SessionStart` arrays; nothing existing changes. It goes into the ticket and to agent-working-planner-u24 for the lead. `SessionStart` prints nothing until seat notes part D adds its check.
+Appended to the existing `hooks.UserPromptSubmit`, `hooks.PostToolUse` ~~and `hooks.SessionStart`~~ arrays (superseded, planner ruling); nothing existing changes. It goes into the ticket and to agent-working-planner-u24 for the lead. ~~`SessionStart` prints nothing until seat notes part D adds its check.~~ (superseded, planner ruling)
 
 ```json
 "UserPromptSubmit": [
@@ -53,7 +53,7 @@ The hook does nothing until this is applied. No `PostToolUse` throttle: the read
 1. Separate `seat_hook.py`: approved; Scope 2's "same module" changes so the hook keeps a neutral name.
 2. Re-arm, changing AC2: a check that reads below the limit removes the marker, so the next crossing warns again (a compacted seat that climbs back over must be told).
 3. `--over` reads transcripts live: approved.
-4. The `SessionStart` block is in the owner ask now (matcher `startup|clear|compact`), a no-op until part D.
+4. ~~The `SessionStart` block is in the owner ask now (matcher `startup|clear|compact`), a no-op until part D.~~ (superseded by the later ruling below)
 
 The "session state root" is `<git common dir>/session-roles` (here `/mnt/data/Working/rpg-based-simulation/.git/session-roles`); it lies inside `.git`, so git never tracks it.
 
