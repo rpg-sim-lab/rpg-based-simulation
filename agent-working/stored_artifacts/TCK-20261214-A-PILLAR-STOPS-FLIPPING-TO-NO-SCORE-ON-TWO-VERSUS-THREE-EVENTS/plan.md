@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
 artifact_type: plan
-phase: inprogress
+phase: done
 date: 2026-12-14
 tags: [simulation-quality, calibration, corpus]
 ---
