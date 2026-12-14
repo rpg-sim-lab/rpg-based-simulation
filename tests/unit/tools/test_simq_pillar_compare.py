@@ -108,7 +108,7 @@ def test_compare_report_turns_malformed_pillars_into_contract_verdicts_and_lists
     anchors = {"A": OK_ANCHOR, "B": ND_ANCHOR, "C": ND_ANCHOR, "D": OK_ANCHOR, "E": {"grade": "B"}}
     verdicts, sets = _report("k", anchors, report)
     assert [v.code for v in verdicts] == [spc.PASS, spc.STILL_NO_DATA, spc.CONTRACT, spc.CONTRACT, spc.CONTRACT]
-    assert sets == {"anchor_no_data": ["B", "C"], "live_no_data": ["B"]}
+    assert sets == {"anchor_no_data": ["B", "C"], "live_no_data": ["B"], "at_the_line": []}
     assert not _report("k", anchors, {})[0][0].ok  # no pillars object at all
 
 
@@ -241,3 +241,57 @@ def test_compare_report_refuses_a_live_run_not_recorded_host_independent(manifes
 def test_compare_report_has_no_default_for_the_live_manifest():
     with pytest.raises(TypeError):
         compare_report("k", {"COMBAT": OK_ANCHOR}, _LIVE_RUN)  # type: ignore[call-arg]
+
+
+# TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS: the at_the_line anchor (owner #1093 7695079193)
+LINE_ANCHOR = {"status": "at_the_line", "grade": "B", "score": 1.0, "min_events": 3, "events_min": 1, "events_max": 5}
+LINE_OK = {**OK_LIVE, "event_count": 4, "min_events": 3}
+
+
+@pytest.mark.parametrize("live, ok, code", [
+    (ND_LIVE, True, spc.NO_DATA_AT_THE_LINE),
+    (LINE_OK, True, spc.PASS),
+    ({**LINE_OK, "grade": "S"}, False, spc.BAND),
+    ({**LINE_OK, "normalized_score": 1.5}, False, spc.SCORE),
+    ({**ND_LIVE, "min_events": 5}, False, spc.THRESHOLD_CHANGED),
+    ({**LINE_OK, "min_events": 4}, False, spc.THRESHOLD_CHANGED),
+    (None, False, spc.MISSING),
+])
+def test_an_at_the_line_anchor_accepts_no_data_and_checks_a_score_like_any_ok_anchor(live, ok, code):
+    verdict = _cmp(LINE_ANCHOR, live)
+    assert (verdict.ok, verdict.code) == (ok, code)
+
+
+@pytest.mark.parametrize("bad, match", [
+    ({k: v for k, v in LINE_ANCHOR.items() if k != "events_max"}, "missing \\['events_max'\\]"),
+    ({**LINE_ANCHOR, "reason": "x"}, "extra \\['reason'\\]"),
+    ({**LINE_ANCHOR, "events_min": -1}, "0 <= events_min"),
+    ({**LINE_ANCHOR, "events_min": 3}, "0 <= events_min"),
+    ({**LINE_ANCHOR, "events_max": 2}, "0 <= events_min"),
+    ({**LINE_ANCHOR, "min_events": True}, "0 <= events_min"),
+    ({**LINE_ANCHOR, "grade": None}, "needs a grade"),
+    ({**LINE_ANCHOR, "score": "1"}, "needs a grade"),
+])
+def test_a_malformed_at_the_line_anchor_is_refused(bad, match):
+    with pytest.raises(Bad, match=match):
+        parse_anchor("X", bad)
+
+
+def test_the_at_the_line_list_carries_live_counts_marks_outside_the_range_and_keeps_those_cells_out_of_the_no_data_sets():
+    report = {"pillars": {"A": ND_LIVE, "B": {**LINE_OK, "event_count": 9}}}
+    verdicts, sets = _report("k", {"A": LINE_ANCHOR, "B": LINE_ANCHOR}, report)
+    assert [v.ok for v in verdicts] == [True, True]  # an outside count is report only
+    assert sets["at_the_line"] == ["A live_events=1 (recorded 1-5)", "B live_events=9 (recorded 1-5) OUTSIDE"]
+    assert (sets["anchor_no_data"], sets["live_no_data"]) == ([], [])
+    anchors, live = {"A": parse_anchor("A", LINE_ANCHOR)}, {"A": parse_report_pillar("A", ND_LIVE)}
+    assert no_data_sets_equal(anchors, live)
+    assert spc.at_the_line_line("k", []) == "k: at_the_line: none"
+
+
+def test_normal_anchors_give_the_verdicts_they_gave_before():
+    assert _cmp(OK_ANCHOR, {**OK_LIVE, "min_events": 5}).code == spc.PASS  # an ok anchor records no min_events to differ from
+    assert _cmp(OK_ANCHOR, ND_LIVE).code == spc.LOST_DATA and _cmp(ND_ANCHOR, LINE_OK).code == spc.GAINED_DATA
+
+
+def test_the_at_the_line_grade_label():
+    assert spc.anchor_grade_label("X", LINE_ANCHOR) == "line:B"

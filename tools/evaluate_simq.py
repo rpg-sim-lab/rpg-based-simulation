@@ -161,10 +161,16 @@ def _compare(
     rows: list[dict[str, str]] = []
     for pillar, anchor in anchor_grades.items():
         actual = actual_grades.get(pillar)
+        at_the_line = anchor.startswith("line:")  # simq_pillar_compare.AT_THE_LINE_LABEL: no-data is accepted, a grade is band-checked
+        if at_the_line:
+            grade = anchor.removeprefix("line:")
         if actual is None:
             rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": "—", "status": "MISSING"})
         elif actual == "no-data" and anchor == "no-data":
             rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": actual, "status": "PASS"})
+        elif at_the_line:
+            status = "PASS" if actual == "no-data" or _within_band(actual, grade) else "REGRESS"
+            rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": actual, "status": status})
         elif "no-data" in (actual, anchor):  # lost or gained its data: a regression to put to the owner, never a pass
             rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": actual, "status": "REGRESS"})
         elif _within_band(actual, anchor):
@@ -274,7 +280,9 @@ def main() -> None:
         if args.dry_run:
             _warn_if_run_health_guard_failed(run_key)
 
-        from tools.test_architecture.simq_pillar_compare import HostIndependenceRefused, anchor_grade_label, require_host_independent
+        from tools.test_architecture.simq_pillar_compare import (
+            HostIndependenceRefused, anchor_grade_label, at_the_line_entries, at_the_line_line, parse_anchor, parse_report_pillar, require_host_independent,
+        )
         from tools.test_architecture.simq_run_record import load_sidecar
 
         # A live run that is not recorded host-independent (a stale calibration dir from before the record, or a non-audit run) is refused, not compared
@@ -290,6 +298,9 @@ def main() -> None:
 
         anchor_grades = {p: anchor_grade_label(p, v) for p, v in all_anchors[run_key].items()}
         rows = _compare(run_key, actual_grades, anchor_grades)
+        anchored = {p: parse_anchor(p, v) for p, v in all_anchors[run_key].items()}
+        live = {p: parse_report_pillar(p, v) for p, v in report.get("pillars", {}).items() if p in anchored}
+        print(at_the_line_line(run_key, at_the_line_entries(anchored, live)))
         all_rows.extend(rows)
 
     not_graded = [{"run_key": key, "pillar": "(all)", "anchor": "—", "actual": "—", "status": "NOT GRADED"} for key in refused]

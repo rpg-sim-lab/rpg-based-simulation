@@ -5,6 +5,9 @@ offset 0 (the run the regression test makes, ``simq_audit_rows``) and the spread
 
 - all 8 offsets ok, the tolerance covers 3 sd and the offset-0 run passes against the mean: the anchor is the 8-offset mean with the grade OF THE MEAN (basis ``mean``);
 - the 8 offsets and the pair all no-data with one ``min_events``: a no-data anchor (basis ``no_data``);
+- the nine runs (the pair is offset 0) hold both ok and no-data: an at_the_line anchor (basis ``at_the_line``, owner ruling #1093 7695079193). Its score is the mean of the
+  ok k=1..8 scores (offset 0's when only offset 0 is ok) with the grade OF THE MEAN, and offset 0's own value when offset 0 is ok but would fail that mean; its range is the
+  nine runs' event counts. It is always written, never held; a committed at_the_line cell that no longer straddles goes back to the rules here;
 - anything else, and a key whose 8 offsets all end in one state (``offsets identical``): the anchor is the offset-0 pair's own status and value (basis ``pair``).
 
 A pillar the fixture does not hold yet (SURVIVAL) is appended last on every key. A committed row is ``in_band`` only when BOTH the offset-0 run and the new anchor pass against
@@ -26,10 +29,12 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
 from tools.test_architecture import simq_reanchor as ra
-from tools.test_architecture.simq_pillar_compare import NO_DATA, OK, SCORE_ABS_FLOOR, SCORE_REL_PCT, compare_pillar
+from tools.test_architecture.simq_pillar_compare import AT_THE_LINE, NO_DATA, OK, SCORE_ABS_FLOOR, SCORE_REL_PCT, compare_pillar
 
 MEAN, ALL_NO_DATA, PAIR = "mean", "no_data", "pair"
+STRADDLES_CAUSE = "at the line: the nine runs straddle min_events (owner #1093 7695079193)"
 ADDED, MOVED, IN_BAND, HELD, HELD_SINCE_RULING = "added", "moved", "in_band", "held_no_cause", "held_moved_since_ruling"
+AT_LINE = "written_at_the_line"
 ONE_END_STATE = "offsets identical"
 IN_BAND_CAUSE = "in band: offset 0 and the 8-offset mean both pass against the old anchor; re-measured with the combined method"
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,7 +47,7 @@ COMBINED_NOTE = (
 )
 TABLE_COLUMNS = ("run_key", "pillar", "change", "basis", "seed_dependent", "before_status", "before_grade", "before_score", "after_status", "after_grade", "after_score",
                  "pct_change", "offset0_grade", "offset0_score", "n_ok", "mean", "sd", "min", "max", "tolerance", "tolerance_in_sd", "tolerance_covers_3sd", "grade_of_mean",
-                 "per_offset_grades", "distinct_end_states", "note", "cause", "sha", "pair_run_id", "run_ids")
+                 "per_offset_grades", "distinct_end_states", "note", "cause", "sha", "pair_run_id", "run_ids", "events_min", "events_max")
 OVERALL_COLUMNS = ("run_key", "scored_before", "overall_before", "scored_after", "overall_after", "changed", "grade_measured")
 
 
@@ -102,13 +107,40 @@ def _spread_stats(values: List[Tuple[int, Any, Mapping[str, Any]]], thresholds: 
             "tolerance_covers_3sd": tolerance >= 3 * sd, "grade_of_mean": _assign_grade(mean, dict(thresholds))}
 
 
+def _at_the_line(
+    run_key: str, pillar: str, values: List[Tuple[int, Any, Mapping[str, Any]]], paired: Any, pair_events: Any, thresholds: Mapping[str, float],
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """The at_the_line anchor of a cell whose nine runs hold both ok and no-data."""
+    from src.simulation_quality.quality_report import _assign_grade  # noqa: PLC0415  (the hub's own grading)
+
+    samples = [paired] + [p for _, p, _ in values]
+    floors = {p.min_events for p in samples if p.status == NO_DATA}
+    counts = [pair_events] + [row["pillars"][pillar].get("events") for _, _, row in values]
+    if len(floors) != 1 or not all(isinstance(c, int) for c in counts):
+        raise ra.ReanchorRefused(f"{run_key}: {pillar} straddles the line but its runs give min_events {sorted(floors)} and event counts {counts}")
+    scores = [p.score for _, p, _ in values if p.status == OK] or [paired.score]
+    score = statistics.fmean(scores)
+    anchor = {"status": AT_THE_LINE, "grade": _assign_grade(score, dict(thresholds)), "score": score, "min_events": floors.pop(),
+              "events_min": min(counts), "events_max": max(counts)}
+    note = ""
+    if paired.status == OK and not compare_pillar(pillar, ra._anchor_pillar(run_key, pillar, anchor), paired).ok:
+        anchor.update(grade=paired.grade, score=paired.score)
+        note = "offset 0 fails the mean: its own value"
+    ra._anchor_pillar(run_key, pillar, anchor)  # counts that contradict the statuses refuse here
+    return anchor, {"basis": AT_THE_LINE, "seed_dependent": True, "note": note, "mean": score, "events_min": anchor["events_min"], "events_max": anchor["events_max"]}
+
+
 def _rule(
     run_key: str, pillar: str, values: List[Tuple[int, Any, Mapping[str, Any]]], paired: Any, thresholds: Mapping[str, float], one_state: bool,
+    pair_events: Any = None,
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """``(anchor, table fields)`` of one (run key, pillar) under the one rule (module docstring)."""
     n_ok = sum(1 for _, p, _ in values if p.status == OK)
     fields: Dict[str, Any] = {"n_ok": n_ok, "per_offset_grades": "".join(p.grade if p.status == OK else "-" for _, p, _ in values), "offset0_grade": paired.grade,
                               "offset0_score": paired.score}
+    if {paired.status, *(p.status for _, p, _ in values)} == {OK, NO_DATA}:
+        anchor, at_line = _at_the_line(run_key, pillar, values, paired, pair_events, thresholds)
+        return anchor, {**fields, **at_line}
     if n_ok == len(values):
         stats = _spread_stats(values, thresholds)
         fields.update(stats)
@@ -182,11 +214,13 @@ def _one_key(
         values = _offset_values(run_key, pillar, spread)
         paired = ra._row_pillar(run_key, pillar, audit[pillar])
         distinct = _distinct_end_states(run_key, values)
-        anchor, fields = _rule(run_key, pillar, values, paired, thresholds, distinct == 1)
+        anchor, fields = _rule(run_key, pillar, values, paired, thresholds, distinct == 1, audit[pillar].get("events"))
         after = ra._anchor_pillar(run_key, pillar, anchor)
         before = ra._anchor_pillar(run_key, pillar, committed[pillar]) if pillar in committed else None
         cause = ""
-        if before is None:
+        if after.status == AT_THE_LINE:  # also for a pillar the fixture does not hold yet: every at_the_line write carries its cause
+            change, cause = AT_LINE, STRADDLES_CAUSE
+        elif before is None:
             change = ADDED
         elif compare_pillar(pillar, before, paired).ok and compare_pillar(pillar, before, after).ok:
             change, cause = IN_BAND, IN_BAND_CAUSE

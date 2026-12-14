@@ -50,7 +50,7 @@ The FACTION trace (lane A; /mnt/data2/rpg-measure/faction-trace/held_trace.out 5
 ## Acceptance Criteria
 - A measured table of pillar record counts near the line.
 - An owner ruling on the new rule (via the lead), cited.
-- Boundary tests (2, 3 and 4 records) and a re-anchor of the affected keys; the PR names its SimQ coverage.
+- Boundary tests (2, 3 and 4 records); the PR names its SimQ coverage. The re-anchor of the affected keys moves to TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS (rpg-planner, 2026-12-14); this ticket delivers the at_the_line mechanism that re-anchor uses.
 
 ## Related Tickets
 - TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE
@@ -83,6 +83,12 @@ Measure first, then offer rule options to the owner, then implement and re-ancho
 One commit restores min_events=3 and the old anchors.
 
 ## Implementation Notes
+- Owner ruling #1093 7695079193 (2026-12-14, "Approve"): min_events stays 3; the straddling cells (11 on the step-1 counts) get a typed `at_the_line` anchor status (a live no-data or an in-band score passes), and every compare prints a report-only list of them with their live counts. Takes effect in the one re-anchor after #1131.
+- The status and the list live in `tools/test_architecture/simq_{pillar_compare,reanchor,combined_reanchor}.py` (testing-planner's). The change list went to rpg-planner on 2026-12-14. Lane A's part: `test_corpus_diversity` anchor reading, contract section 11.3 with the limit line, and the boundary tests.
+- AC3 amended (rpg-planner, 2026-12-14): the re-anchor moved to its own ticket (owner #1093 7691408432, 7695290727, 7695079193). No anchor fixture changes here.
+- testing-planner agreed that this lane edits the three `tools/test_architecture/simq_*` modules and reviews them by comment.
+- manifest line deferred: it pushes the rpg cards past the 456 cap (#1093 7673971988); lead told. `tools/evaluate_simq.py` is edited here as RPG-domain (rpg-planner ruling, 2026-12-14).
+- Limit: the status is set from the offsets measured at one commit; a later src change can push another cell across the line, which then fails as lost or gained data until the next re-anchor.
 
 ## Test Summary
 
