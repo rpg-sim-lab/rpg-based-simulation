@@ -8093,6 +8093,23 @@
   tags:
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE.md
+  ticket_id: TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE
+  title: Seat notes link one rules-in-force page and follow one template with a "reconciled
+    against" line; a report-only check flags stale notes
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/ (session_start_hook.py, card.py)
+  - docs/guidelines/session_roles/functions/*.md
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/test_plan.md
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET.md
   ticket_id: TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET
   title: The 14 V9 gate cells red on main are owned by their hunger ticket until 2026-12-27,
@@ -8123,20 +8140,6 @@
   - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/test_plan.md
   tags:
   - agent-monitoring
-  - process-improvement
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE.md
-  ticket_id: TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE
-  title: Seat notes link one rules-in-force page and follow one template with a "reconciled
-    against" line; a report-only check flags stale notes
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-13'
-  related_code_areas:
-  - tools/sessions/ (session_start_hook.py, card.py)
-  - docs/guidelines/session_roles/functions/*.md
-  artifact_files: []
-  tags:
   - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT.md

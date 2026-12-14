@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE
-phase: open
+phase: done
 date: 2026-12-13
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Seat notes link one rules-in-force page and follow one template with a "reconciled against" line; a report-only check flags stale notes
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -157,7 +157,7 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 
 - Static checks 2026-12-14: ruff clean on `seat_notes.py` (test files have style findings, outside the src-only gate); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
 - Live: `seat_notes.py rules --fetch` found all 38 rule ids; `check` ran over the current notes.
-- pytest: not run on the host; GitHub CI on the draft PR is the test run (owner, #1093 7678196033).
+- pytest: GitHub CI green on #1121 at 4d63edc6b: 22 success, 5 skipped; the later guide text and close get their own run. (owner, #1093 7678196033). Not run on the host.
 
 ## Files Changed
 - tools/sessions/seat_notes.py (new), tools/sessions/session_start_hook.py
@@ -166,3 +166,5 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 - docs/guides/agent_session_reset_boundaries.md (owner-approved text)
 
 ## Completion Summary
+
+The lead's rules page is at `agent-working/lead/rules_in_force.md`; the template and status words are in `docs/guidelines/session_roles/handover_notes.md`, and the reset guide now points there with the owner-approved text. `seat_notes.py check` reports stale notes and SessionStart tells a seat to reread its note and the page on startup, clear and compact. The first CI run failed five cases in two new hook tests (wrong fixture use, and a resume case that resolved no role); fixed in 4d63edc6b. Seats move to the template at their next reset.
