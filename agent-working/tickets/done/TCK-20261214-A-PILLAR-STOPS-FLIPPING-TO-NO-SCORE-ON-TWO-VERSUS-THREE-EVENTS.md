@@ -77,10 +77,10 @@ N/A (a scoring rule over run outputs; nothing persists in the world).
 One event more or less turns a pillar's grade into "no score", so anchors on low-activity cells are unstable.
 
 ## Approach
-Measure first, then offer rule options to the owner, then implement and re-anchor once.
+Measured first (81 keys), then the owner ruled: `min_events` stays 3 and the 11 straddling cells get a typed `at_the_line` anchor status with a report-only list. The one re-anchor is its own ticket.
 
 ## Revert Path
-One commit restores min_events=3 and the old anchors.
+Revert the merge commit: the `at_the_line` status and its cell list go away. No anchor fixture changed and `min_events` is 3 before and after.
 
 ## Implementation Notes
 - Owner ruling #1093 7695079193 (2026-12-14, "Approve"): min_events stays 3; the straddling cells (11 on the step-1 counts) get a typed `at_the_line` anchor status (a live no-data or an in-band score passes), and every compare prints a report-only list of them with their live counts. Takes effect in the one re-anchor after #1131.
@@ -91,11 +91,12 @@ One commit restores min_events=3 and the old anchors.
 - rpg-planner ruling (2026-12-14): the owner approved the status for the 11 cells of counts.out dd580764, not for any straddling cell. They are listed in `tests/simulation_quality/fixtures/at_the_line_cells.json`; `simq_reanchor --combined` writes at_the_line only for a listed cell, and any other straddling cell takes the earlier rules (held unless in band or ruled). Read from cells.tsv 79bb5f80: COGNITION 3, COMBAT 2, FACTION 6.
 - Review findings fixed (2026-12-14): a committed-anchor shape test would have failed on the first at_the_line anchor; a committed at_the_line cell no-data in all nine runs would have been re-anchored to no-data as "in band" (a code path only, no such anchor exists yet); `evaluate_simq`'s at_the_line branch had no test.
 - Docs search (2026-12-14): contract section 11.3 is updated here; `docs/mechanics/04_strategic_cognition.md` only records a past `evaluate_simq` A/B trial and does not change. Left for testing-planner: `docs/plans/test_architecture/reference/baseline_change_policy.md` still says an unstable cell is anchored to the pair's value, which the listed `at_the_line` cells now differ from.
-- Push approval: rpg-planner's approval of q19 passing is the push record (owner #1045 7580614369: planners decide pushes).
+- Push approval: rpg-planner approved the push after q19 (owner #1045 7580614369: planners decide pushes). The `data/runs/` entries q19 left were written by the tests and cleaned by id (list sha d4c12d49), accepted under that approval.
 - Kit: branch `evidence/min-events-line-kit`, commit ed7214b86 (never merged).
 - Limit: the status is set from the offsets measured at one commit; a later src change can push another cell across the line, which then fails as lost or gained data until the next re-anchor.
 
 ## Test Summary
+Passed on head 5fb075059 (q19): `tests/simulation_quality`, `tests/unit/tools`, `tests/architecture` (not slow/extra_slow), corpus subset, code health, import contracts.
 Host runs under rpg-planner's GO, venv-sync2 (kit scripts in /mnt/data2/rpg-measure/min-events/):
 - v2 (tests-1214-182202): 1643 passed, 82 skipped (test_simq_*, tests/static, test_report, test_grade_regression, test_evaluate_harness, the evaluate_simq scope test, test_session_*); corpus guard subset 4 passed.
 - v3 (tests-1214-182503), after one typing line: 194 passed, 82 skipped; corpus subset 4 passed; mypy on the three tool modules 13 errors on head and the same 13 on origin/main copies, none new (CI does not type-check `tools/`).
@@ -111,3 +112,7 @@ Host runs under rpg-planner's GO, venv-sync2 (kit scripts in /mnt/data2/rpg-meas
 
 ## Completion Summary
 `min_events` stays 3. The 11 cells that straddle it (COGNITION 3, COMBAT 2, FACTION 6) can be anchored `at_the_line`: a live no-data passes, a live score must still be inside its band and score tolerance, and every compare prints a report-only list of them with their live event counts. No anchor fixture changed; the status takes effect in the one re-anchor (TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS), which re-derives the set. The `tools/evaluate_simq.py` manifest line is deferred (#1093 7673971988).
+
+Known gap: the status is set from the offsets measured at one commit; a later src change can push another cell across the line, which then fails as lost or gained data until the next re-anchor.
+Known gap: `docs/plans/test_architecture/reference/baseline_change_policy.md` still says an unstable cell takes the pair's value; left to testing-planner.
+Known gap: the manifest line for `tools/evaluate_simq.py` is deferred (#1093 7673971988).
