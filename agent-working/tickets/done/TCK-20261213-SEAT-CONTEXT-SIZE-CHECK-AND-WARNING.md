@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING
-phase: open
+phase: done
 date: 2026-12-13
 tags: [agent-monitoring, hooks, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [agent-monitoring, hooks, process-improvement]
 A check reads each seat's real current context size and tells the seat and the lead when it is over 250k
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -116,7 +116,7 @@ Owner ask for `.claude/settings.json` (not applied by this PR; appended to the e
 
 - Static checks 2026-12-14: ruff clean on the new tool files (test file has 36 style findings, outside the src-only gate); frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
 - Live: hook wall time 87-125 ms over five calls, rc 0; `context_size.py` listed the live seats.
-- pytest: not run on the host; GitHub CI on the draft PR is the test run (owner, #1093 7678196033).
+- pytest: GitHub CI green on #1120 at 7455047b4: 22 success, 5 skipped; the review follow-ups get their own run on #1120 before it is marked ready. (owner, #1093 7678196033). Not run on the host.
 - Known gap: the hooks are not wired; `.claude/settings.json` takes the ticket's settings block from the owner.
 
 ## Files Changed
@@ -126,3 +126,7 @@ Owner ask for `.claude/settings.json` (not applied by this PR; appended to the e
 - docs/agent-monitoring/README.md, docs/agent-monitoring/schema.md
 
 ## Completion Summary
+
+`tools/sessions/context_size.py` reads each seat's last request size and lists seats over 250k. `tools/sessions/seat_hook.py` warns a seat once per crossing and records a `context_over` row. Planner review of 7455047b4 had no blockers; its should-fix (check import inside the fail-open path, with a test), the plan's stale `SessionStart` lines and a slash-in-session-id test are folded in.
+
+Known gap: the hooks do nothing until the owner adds the settings block above to `.claude/settings.json`.

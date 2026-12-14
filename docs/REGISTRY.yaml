@@ -8067,6 +8067,26 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING.md
+  ticket_id: TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING
+  title: A check reads each seat's real current context size and tells the seat and
+    the lead when it is over 250k
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/session_start_hook.py (hook output shape, L342)
+  - tools/agent-monitoring/context_search_hook.py (reads transcript_path, L65-90)
+  - tools/agent-monitoring/real_token_usage.py (L80-81)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/test_plan.md
+  tags:
+  - agent-monitoring
+  - hooks
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET.md
   ticket_id: TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET
   title: The 14 V9 gate cells red on main are owned by their hunger ticket until 2026-12-27,
@@ -8097,23 +8117,6 @@
   - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/test_plan.md
   tags:
   - agent-monitoring
-  - process-improvement
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING.md
-  ticket_id: TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING
-  title: A check reads each seat's real current context size and tells the seat and
-    the lead when it is over 250k
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-13'
-  related_code_areas:
-  - tools/sessions/session_start_hook.py (hook output shape, L342)
-  - tools/agent-monitoring/context_search_hook.py (reads transcript_path, L65-90)
-  - tools/agent-monitoring/real_token_usage.py (L80-81)
-  artifact_files: []
-  tags:
-  - agent-monitoring
-  - hooks
   - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT.md
