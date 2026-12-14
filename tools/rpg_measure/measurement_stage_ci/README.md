@@ -1,7 +1,7 @@
 # Measurement stage kit: day/night, portable
 
 TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS. Lives on the evidence branch only, never in a main PR.
-`.github/workflows/rpg-measure-stage.yml` takes it by commit sha (input `kit_sha`).
+`.github/workflows/rpg-stage.yml` takes it by commit sha (input `kit_sha`).
 
 | file | what it is | sha256 |
 |---|---|---|
