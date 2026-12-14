@@ -157,7 +157,9 @@ tactical pass has always chosen).
 **Who gets a verdict (2.269).** The engagement phase appraises one body per actor per tick, judged by the test tactical targeting uses
 (`engine/hostility.relation`, decision 47). In order: the nearest attack target (faction-hostile or prey) gets a posture; with none, a wild pair
 with a recent hit does; with neither, the nearest wary-of or threatening body updates the actor's combat-risk belief and opponent memory and gets
-no posture. Legality is wider: it also permits a strike after a recent hit for any pair, and lets prey strike its hunter.
+no posture. Legality is wider: it also permits a strike after a recent hit for any pair, and lets prey strike its hunter. The recent-hit wild
+fallback has no perception check: a wild body that hit the actor, or that the wild actor hit, gets the posture even when the actor does not
+perceive it. When there is no attack target, a posture and posture target stored from an earlier tick are cleared.
 
 *   **Consumption**: A successful attack resets readiness by **-100.0** (a full reset). Movement
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it

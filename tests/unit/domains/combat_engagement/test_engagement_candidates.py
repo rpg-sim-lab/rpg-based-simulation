@@ -28,6 +28,7 @@ from src.engine import behavior_consumers
 from src.engine.appraisal import Relation
 from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.hostility import relation
+from src.engine.spatial_query import SpatialQueryService
 
 FACTION_OF = {"wolf": "wild_beast_pack", "human": "town_council", "goblin": "goblin_warband"}
 HUNGRY = 90.0
@@ -167,3 +168,24 @@ def test_an_old_posture_is_cleared_when_there_is_no_attack_target(bystanders: tu
 
     assert props == {"last_combat_posture": None, "last_combat_posture_target": None}
 
+
+
+def test_a_dead_inactive_or_lodged_body_never_reaches_the_selector(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The phase filters these out itself; the spatial query is stubbed so that its own filtering cannot answer for it."""
+    human = _human()
+    dead, inactive, lodged, present = (_body(eid, "goblin", (10.0 + eid, 10.0), atk=3) for eid in (3, 4, 5, 6))
+    dead = replace(dead, combat=replace(dead.combat, alive=False))
+    inactive = replace(inactive, lifecycle=replace(inactive.lifecycle, active=False))
+    lodged = replace(lodged, navigation=replace(lodged.navigation, lodged_in=1))
+    bodies = (human, dead, inactive, lodged, present)
+    monkeypatch.setattr(SpatialQueryService, "nearby_entities", staticmethod(lambda *_: [b.id for b in bodies]))
+    offered: dict[int, list[int]] = {}
+
+    def spy(actor: EntityState, nearby: list[EntityState], *, night: bool, tick: int) -> tuple[None, bool]:
+        offered[actor.id] = [other.id for other in nearby]
+        return None, False
+
+    state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
+    CombatEngagementPhase.apply(state, select_candidate=spy)
+
+    assert offered[human.id] == [present.id]
