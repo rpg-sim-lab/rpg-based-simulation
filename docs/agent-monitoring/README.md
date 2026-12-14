@@ -227,6 +227,18 @@ except the file `--json` names.
 - `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
   `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
 
+## Seat context size
+
+`python3 tools/sessions/context_size.py` lists each seat written in the last 24 hours with its current context (input +
+cache write + cache read of its last request; output not counted), largest first. `--over` lists only the seats at or over
+250k (`CONTEXT_THRESHOLD`), `--name`, `--limit`, `--hours` and `--json` narrow or reshape it. It reads this host's
+transcripts live.
+
+`tools/sessions/seat_hook.py` is the in-session half: on `UserPromptSubmit` and `PostToolUse` it tells a seat at or over
+the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row
+([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
+`.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
+
 ## Recording coverage for a hand-orchestrated closure
 
 If you close a ticket without going through the `Workflow` tool's `implement-ticket.js` pipeline,
@@ -354,7 +366,7 @@ make agent-monitoring-close-week WEEK=2026-W39
   checkout with `git rev-parse --git-common-dir` and appends that week's rows that the canonical `tools.jsonl` lacks (full-row
   identity, so a row also in a branch shard or already folded counts once; a torn line is skipped). It is read-only on the main
   checkout: its `main.tools.jsonl` is never truncated, rewritten or staged. The close prints one line with the swept count. The same sweep
-  covers the main checkout's bare `manual_actions.jsonl`, `reset_boundary.jsonl`, `governing_edits.jsonl` and `role_boundary.jsonl` for the closed week
+  covers the main checkout's bare `manual_actions.jsonl`, `reset_boundary.jsonl`, `governing_edits.jsonl`, `role_boundary.jsonl` and `context_over.jsonl` for the closed week
   (`TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS`, `TCK-20261111-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-ROLE-BOUNDARY`), one printed line per kind. Two
   limits: the other host's main checkout (u24desktop) is a different machine and is not swept, and a week that was already closed
   only gains these rows on a re-close, which is back-fill and is done deliberately, not by this sweep. A close run in the main
