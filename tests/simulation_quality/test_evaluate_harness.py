@@ -333,3 +333,9 @@ def test_a_refused_run_is_listed_as_not_graded_and_the_others_are_still_compared
     assert any(graded_key in line and "PASS" in line for line in out.splitlines())
     assert any(refused_key in line and "NOT GRADED" in line for line in out.splitlines())
     assert "1 scenario(s) NOT GRADED" in out
+
+
+@pytest.mark.parametrize("actual, status", [("no-data", "PASS"), ("B", "PASS"), ("S", "REGRESS"), (None, "MISSING")])
+def test_an_at_the_line_anchor_accepts_no_data_and_band_checks_a_grade(actual, status):
+    rows = _compare("test_key", {} if actual is None else {"COMBAT": actual}, {"COMBAT": "line:B"})
+    assert [row["status"] for row in rows] == [status]

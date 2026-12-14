@@ -3,21 +3,24 @@
 TCK-20261013-SIMQ-NO-DATA-PILLAR-IN-GRADE-REGRESSION. The grade regression tests, the corpus-diversity guards, ``simq_reanchor`` and ``evaluate_simq`` all read pillars
 through this module, so the status handling cannot drift between them.
 
-A pillar has a status: ``ok`` (a grade and a score) or ``no-data`` (fewer than ``min_events`` events: no grade, no score). Three shapes read into :class:`Pillar`:
+A pillar has a status: ``ok`` (a grade and a score) or ``no-data`` (fewer than ``min_events`` events: no grade, no score). An anchor may also be ``at_the_line``
+(TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS, owner ruling #1093 7695079193): the measured runs of that cell straddle ``min_events``, so a
+live no-data passes, a live ok passes the usual band and score check, and every compare prints the cell with its live event count. Three shapes read into :class:`Pillar`:
 
 * a live report pillar ``{"status"?, "grade", "normalized_score", "event_count"?, "min_events"?}``  (:func:`parse_report_pillar`)
-* a committed anchor ``{"grade", "score"}`` / ``{"status": "ok", "grade", "score"}`` / ``{"status": "no-data", "reason": "below_min_events", "min_events": k}``  (:func:`parse_anchor`)
+* a committed anchor ``{"grade", "score"}`` / ``{"status": "ok", "grade", "score"}`` / ``{"status": "no-data", "reason": "below_min_events", "min_events": k}`` /
+  ``{"status": "at_the_line", "grade", "score", "min_events": k, "events_min", "events_max"}``  (:func:`parse_anchor`)
 * a re-anchor proof row ``{"grade", "norm", ...}`` plus the same status fields  (:func:`parse_row_pillar`)
 
 A pillar with no ``status`` field (every report before rpg's scorer change) is ``ok`` only when its grade is a letter and its score a number. Anything else is a
 :class:`PillarContractError`; there is no default, so a missing or malformed pillar is never read as a grade.
 
-:func:`compare_pillar` is the four-way verdict (anchor ok/no-data against live ok/no-data); :func:`no_data_sets_equal` is the overall's comparability rule.
+:func:`compare_pillar` is the verdict (anchor ok/no-data/at_the_line against live ok/no-data); :func:`no_data_sets_equal` is the overall's comparability rule.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional
 
 from src.observability.reporting.run_determinism import NonAuditRunError, require_host_independent_runs
@@ -25,14 +28,16 @@ from src.observability.reporting.run_determinism import NonAuditRunError, requir
 GRADE_ORDER = ("F", "D", "C", "B", "A", "S")
 SCORE_ABS_FLOOR, SCORE_REL_PCT = 0.05, 0.20  # mirrors test_grade_regression; a test pins that they agree
 
-OK, NO_DATA = "ok", "no-data"
+OK, NO_DATA, AT_THE_LINE = "ok", "no-data", "at_the_line"
 BELOW_MIN_EVENTS = "below_min_events"
 
 ANCHOR_OK_KEYS = ({"grade", "score"}, {"status", "grade", "score"})
 ANCHOR_NO_DATA_KEYS = {"status", "reason", "min_events"}
+ANCHOR_AT_THE_LINE_KEYS = {"status", "grade", "score", "min_events", "events_min", "events_max"}
+AT_THE_LINE_LABEL = "line:"  # the one-column grade label of an at_the_line anchor is this plus its grade
 
 # verdict codes
-PASS, STILL_NO_DATA = "pass", "still-no-data"
+PASS, STILL_NO_DATA, NO_DATA_AT_THE_LINE = "pass", "still-no-data", "no-data-at-the-line"
 BAND, SCORE = "band", "score"
 MISSING, LOST_DATA, GAINED_DATA, THRESHOLD_CHANGED, CONTRACT = "missing", "lost-data", "gained-data", "threshold-changed", "contract"
 
@@ -59,10 +64,14 @@ def require_host_independent(run_key: str, live_manifest: Optional[Mapping[str, 
 
 @dataclass(frozen=True)
 class Pillar:
-    status: str  # OK or NO_DATA
+    status: str  # OK, NO_DATA, or (anchor only) AT_THE_LINE
     grade: Optional[str] = None
     score: Optional[float] = None
-    min_events: Optional[int] = None
+    min_events: Optional[int] = None  # no-data and at_the_line
+    events_min: Optional[int] = None  # at_the_line: the event counts measured
+    events_max: Optional[int] = None
+    event_count: Optional[int] = field(default=None, compare=False)  # a measured pillar's events, when it carries them
+    report_min_events: Optional[int] = field(default=None, compare=False)  # a measured ok pillar's min_events, when it carries one
 
 
 @dataclass(frozen=True)
@@ -85,6 +94,15 @@ def _number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _integer(value: Any) -> Optional[int]:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _event_count(data: Mapping[str, Any]) -> Optional[int]:
+    count = _integer(data.get("event_count"))  # a report pillar says event_count, a proof row says events
+    return count if count is not None else _integer(data.get("events"))
+
+
 def _parse(name: str, data: Any, score_key: str) -> Pillar:
     if not isinstance(data, Mapping):
         raise PillarContractError(f"{name}: expected a pillar object, got {data!r}")
@@ -95,7 +113,7 @@ def _parse(name: str, data: Any, score_key: str) -> Pillar:
             raise PillarContractError(f"{name}: status {status or '(absent)'!s} needs a grade in {list(GRADE_ORDER)}, got {grade!r}")
         if not _number(score):
             raise PillarContractError(f"{name}: status {status or '(absent)'!s} needs a numeric {score_key}, got {score!r}")
-        return Pillar(OK, grade, float(score))
+        return Pillar(OK, grade, float(score), event_count=_event_count(data), report_min_events=_integer(data.get("min_events")))
     if status == NO_DATA:
         if grade is not None or score is not None:
             raise PillarContractError(f"{name}: status no-data must carry no grade or score, got grade={grade!r} {score_key}={score!r}")
@@ -106,7 +124,7 @@ def _parse(name: str, data: Any, score_key: str) -> Pillar:
             count = data.get(count_key)
             if isinstance(count, int) and not isinstance(count, bool) and count >= min_events:
                 raise PillarContractError(f"{name}: status no-data contradicts itself: {count_key}={count} is not below min_events={min_events}")
-        return Pillar(NO_DATA, None, None, min_events)
+        return Pillar(NO_DATA, None, None, min_events, event_count=_event_count(data))
     raise PillarContractError(f"{name}: unknown status {status!r} (expected 'ok' or 'no-data')")
 
 
@@ -121,10 +139,12 @@ def parse_row_pillar(name: str, data: Any) -> Pillar:
 
 
 def parse_anchor(name: str, data: Any) -> Pillar:
-    """A committed anchor, strictly: exactly one of the two shapes, no other keys (so a no-data anchor can not carry a grade)."""
+    """A committed anchor, strictly: exactly one of the three shapes, no other keys (so a no-data anchor can not carry a grade)."""
     if not isinstance(data, Mapping):
         raise PillarContractError(f"{name}: expected an anchor object, got {data!r}")
     keys = set(data)
+    if data.get("status") == AT_THE_LINE:
+        return _parse_at_the_line(name, data)
     if data.get("status") == NO_DATA:
         if keys != ANCHOR_NO_DATA_KEYS or data.get("reason") != BELOW_MIN_EVENTS:
             raise PillarContractError(
@@ -133,6 +153,22 @@ def parse_anchor(name: str, data: Any) -> Pillar:
     elif keys not in ANCHOR_OK_KEYS or ("status" in data and data["status"] != OK):
         raise PillarContractError(f"{name}: an ok anchor is exactly {{grade, score}} (status 'ok' optional), got {dict(data)!r}")
     return _parse(name, data, "score")
+
+
+def _parse_at_the_line(name: str, data: Mapping[str, Any]) -> Pillar:
+    missing, extra = sorted(ANCHOR_AT_THE_LINE_KEYS - set(data)), sorted(set(data) - ANCHOR_AT_THE_LINE_KEYS)
+    if missing or extra:
+        raise PillarContractError(f"{name}: an at_the_line anchor is exactly {sorted(ANCHOR_AT_THE_LINE_KEYS)}; missing {missing}, extra {extra}")
+    grade, score = data["grade"], data["score"]
+    if grade not in GRADE_ORDER or not _number(score):
+        raise PillarContractError(f"{name}: an at_the_line anchor needs a grade in {list(GRADE_ORDER)} and a numeric score, got {grade!r} / {score!r}")
+    low, floor, high = _integer(data["events_min"]), _integer(data["min_events"]), _integer(data["events_max"])
+    if low is None or floor is None or high is None or not 0 <= low < floor <= high:
+        raise PillarContractError(
+            f"{name}: an at_the_line anchor needs integers 0 <= events_min < min_events <= events_max, "
+            f"got events_min={data['events_min']!r} min_events={data['min_events']!r} events_max={data['events_max']!r}"
+        )
+    return Pillar(AT_THE_LINE, grade, float(score), floor, events_min=low, events_max=high)
 
 
 TOO_FEW_PILLARS = "too_few_pillars_scored"
@@ -172,12 +208,20 @@ def parse_report_overall(report: Any) -> Pillar:
 def compare_pillar(
     name: str, anchor: Pillar, live: Optional[Pillar], *, band: int = 1, abs_floor: float = SCORE_ABS_FLOOR, check_score: bool = True,
 ) -> Verdict:
-    """The four-way verdict of one pillar. ``live`` is None when the report has no such pillar (a failure naming it).
+    """The verdict of one pillar. ``live`` is None when the report has no such pillar (a failure naming it). ``anchor`` at_the_line accepts a live no-data with the same
+    ``min_events`` and checks a live ok like an ok anchor; a different ``min_events`` on either fails.
 
     ``check_score=False`` leaves the score tolerance to the caller (a guard that averages trials), for the ok/ok cell only; the other cells are unchanged."""
     if live is None:
         return Verdict(False, MISSING, f"{name}: pillar missing from the report", pillar=name)
-    if anchor.status == OK and live.status == OK:
+    if anchor.status == AT_THE_LINE:
+        floor = live.min_events if live.status == NO_DATA else live.report_min_events
+        if floor is not None and floor != anchor.min_events:
+            return Verdict(False, THRESHOLD_CHANGED,
+                           f"{name}: threshold changed (min_events anchor={anchor.min_events} live={floor}): re-anchor under a ruling", pillar=name)
+        if live.status == NO_DATA:
+            return Verdict(True, NO_DATA_AT_THE_LINE, f"{name}: no-data, accepted at the line", pillar=name)
+    if anchor.status in (OK, AT_THE_LINE) and live.status == OK:
         if not within_band(live.grade, anchor.grade, band):
             return Verdict(False, BAND, f"{name}: actual={live.grade!r} is outside ±{band} band of anchor={anchor.grade!r}", pillar=name)
         if check_score and not within_score(live.score, anchor.score, abs_floor):
@@ -198,15 +242,37 @@ def no_data_pillars(pillars: Mapping[str, Pillar]) -> list[str]:
 
 
 def no_data_sets_equal(anchor: Mapping[str, Pillar], live: Mapping[str, Pillar]) -> bool:
-    """The overall is comparable only when the anchor's and the live report's no-data pillar sets are equal."""
-    return no_data_pillars(anchor) == no_data_pillars(live)
+    """The overall is comparable only when the anchor's and the live report's no-data pillar sets are equal (at_the_line cells count in neither)."""
+    return no_data_pillars(anchor) == [name for name in no_data_pillars(live) if not _is_at_the_line(anchor, name)]
+
+
+def _is_at_the_line(anchor: Mapping[str, Pillar], name: str) -> bool:
+    return name in anchor and anchor[name].status == AT_THE_LINE
+
+
+def at_the_line_entries(anchor: Mapping[str, Pillar], live: Mapping[str, Pillar]) -> list[str]:
+    """One entry per at_the_line anchor: its live event count, the recorded range, and ``OUTSIDE`` when the count is outside it (report only, never a failure)."""
+    entries = []
+    for name in sorted(n for n in anchor if _is_at_the_line(anchor, n)):
+        low, high = anchor[name].events_min, anchor[name].events_max
+        assert low is not None and high is not None  # parse_anchor gives every at_the_line anchor both
+        count = live[name].event_count if name in live else None
+        outside = " OUTSIDE" if count is not None and not low <= count <= high else ""
+        entries.append(f"{name} live_events={'?' if count is None else count} (recorded {low}-{high}){outside}")
+    return entries
+
+
+def at_the_line_line(run_key: str, entries: list[str]) -> str:
+    """The report-only line every compare prints, also when there is nothing at the line."""
+    return f"{run_key}: at_the_line: {'; '.join(entries) if entries else 'none'}"
 
 
 def compare_report(
     run_key: str, anchors: Mapping[str, Any], report: Mapping[str, Any], *, live_manifest: Optional[Mapping[str, Any]],
     band_overrides: Optional[Mapping[tuple, int]] = None, floor_overrides: Optional[Mapping[tuple, float]] = None,
 ) -> tuple[list[Verdict], dict[str, list[str]]]:
-    """Every anchored pillar of ``run_key`` against ``report`` -> ``(verdicts, {"anchor_no_data": [...], "live_no_data": [...]})``.
+    """Every anchored pillar of ``run_key`` against ``report`` -> ``(verdicts, {"anchor_no_data": [...], "live_no_data": [...], "at_the_line": [...]})``.
+    ``at_the_line`` holds :func:`at_the_line_entries`; those cells are in neither no-data list. The caller prints :func:`at_the_line_line`.
 
     A malformed anchor or live pillar is a contract verdict, not an exception. ``report["pillars"]`` is read without any default per pillar.
     ``live_manifest`` is required (no default): a live run that is not recorded host-independent raises :class:`HostIndependenceRefused` before anything is compared."""
@@ -217,7 +283,7 @@ def compare_report(
     anchor_parsed: dict[str, Pillar] = {}
     live_parsed: dict[str, Pillar] = {}
     if not isinstance(live_raw, Mapping):
-        return [Verdict(False, CONTRACT, f"{run_key}: the report has no pillars object")], {"anchor_no_data": [], "live_no_data": []}
+        return [Verdict(False, CONTRACT, f"{run_key}: the report has no pillars object")], {"anchor_no_data": [], "live_no_data": [], "at_the_line": []}
     for pillar, raw in anchors.items():
         label = f"{run_key}/{pillar}"
         try:
@@ -235,7 +301,11 @@ def compare_report(
         verdicts.append(compare_pillar(
             pillar, anchor, live, band=band_overrides.get((run_key, pillar), 1), abs_floor=floor_overrides.get((run_key, pillar), SCORE_ABS_FLOOR),
         ))
-    return verdicts, {"anchor_no_data": no_data_pillars(anchor_parsed), "live_no_data": no_data_pillars(live_parsed)}
+    return verdicts, {
+        "anchor_no_data": no_data_pillars(anchor_parsed),
+        "live_no_data": [name for name in no_data_pillars(live_parsed) if not _is_at_the_line(anchor_parsed, name)],
+        "at_the_line": at_the_line_entries(anchor_parsed, live_parsed),
+    }
 
 
 def grade_label(name: str, data: Any) -> str:
@@ -246,4 +316,6 @@ def grade_label(name: str, data: Any) -> str:
 
 def anchor_grade_label(name: str, data: Any) -> str:
     pillar = parse_anchor(name, data)
+    if pillar.status == AT_THE_LINE:
+        return f"{AT_THE_LINE_LABEL}{pillar.grade}"
     return pillar.grade if pillar.status == OK else NO_DATA

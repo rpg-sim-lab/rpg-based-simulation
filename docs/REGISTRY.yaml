@@ -8075,6 +8075,21 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
+  ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
+  title: A SimQ pillar stops flipping between a score and no score on two versus three
+    events (rethink the min_events=3 no-data line)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE.md
   ticket_id: TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE
   title: Combat vanishes from sandbox_world and unit_faction_tension (seed 42, 1000
@@ -8239,18 +8254,6 @@
   tags:
   - strategy
   - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
-  ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
-  title: A SimQ pillar stops flipping between a score and no score on two versus three
-    events (rethink the min_events=3 no-data line)
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-14'
-  related_code_areas:
-  - src/simulation_quality/
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW.md
   ticket_id: TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW

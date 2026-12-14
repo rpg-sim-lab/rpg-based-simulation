@@ -489,3 +489,26 @@ def test_the_pair_mode_still_refuses_what_it_refused_after_the_shared_check_was_
     rows["w_seed1_200t"][1]["audit_mode"] = False
     with pytest.raises(ra.ReanchorRefused, match="run 1 .* is not recorded as audit_mode"):
         ra.reanchor(FIXTURE, rows)
+
+
+LINE_ANCHOR = {"status": "at_the_line", "grade": "B", "score": 1.0, "min_events": 3, "events_min": 1, "events_max": 5}
+
+
+def _line_case(live):
+    fixture = {"w_seed1_200t": {"FACTION": dict(LINE_ANCHOR)}}
+    row = {"key": "w_seed1_200t", "exit": 0, "audit_mode": True, "signals_zeroed": True, "run_id": "r", "pillars": {"FACTION": live}, "overall": ["B", 1.0]}
+    return fixture, {"w_seed1_200t": {1: row, 2: copy.deepcopy(row)}}
+
+
+def test_pair_mode_keeps_a_committed_at_the_line_anchor_and_prints_it(capsys):
+    fixture, rows = _line_case({"status": "no-data", "grade": None, "norm": None, "events": 2, "min_events": 3})
+    new, table = ra.reanchor(fixture, rows)
+    assert new == fixture and not table[0]["moved"]
+    assert "w_seed1_200t: at_the_line: FACTION live_events=2 (recorded 1-5)" in capsys.readouterr().out
+    assert ra.ruling_rows([{**table[0], "prior_grade": None, "prior_score": None, "prior_status": "no-data"}]) == []
+
+
+def test_pair_mode_refuses_when_the_pair_fails_a_committed_at_the_line_anchor():
+    fixture, rows = _line_case({"status": "ok", "grade": "S", "norm": 9.0, "events": 30, "min_events": 3})
+    with pytest.raises(ra.ReanchorRefused, match="at_the_line"):
+        ra.reanchor(fixture, rows)
