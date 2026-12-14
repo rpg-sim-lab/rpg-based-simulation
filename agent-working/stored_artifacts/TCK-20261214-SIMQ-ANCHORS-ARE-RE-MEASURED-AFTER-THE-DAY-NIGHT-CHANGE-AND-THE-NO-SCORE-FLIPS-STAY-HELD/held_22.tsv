@@ -1,0 +1,23 @@
+run_key	pillar	before	offset0
+sandbox_world_seed42_1000t	COMBAT	C -0.00917646	no score
+simq_routing_test_seed123_500t	SURVIVAL	no score	C -0.216216
+urban_political_seed42_1000t	COGNITION	no score	B 0.00112108
+urban_political_seed123_1000t	COGNITION	no score	B 0.0013624
+urban_political_seed456_1000t	COGNITION	B 0.000737324	no score
+dungeon_crawl_seed42_2000t	NARRATIVE	no score	B 0.0198785
+dungeon_crawl_seed123_2000t	NARRATIVE	no score	B 0.0163132
+dungeon_crawl_seed456_2000t	NARRATIVE	no score	B 0.0195759
+sandbox_world_seed42_2000t	COGNITION	B 0.000642674	no score
+frontier_extended_seed42_200t	COGNITION	B 0.00507614	no score
+highland_traverse_seed42_200t	ECONOMY	no score	B 0.113208
+highland_traverse_seed42_200t	SURVIVAL	no score	C -0.226415
+highland_traverse_seed456_200t	ECONOMY	no score	B 0.104348
+highland_traverse_seed456_200t	SURVIVAL	no score	C -0.208696
+swamp_border_world_seed42_200t	ECONOMY	no score	B 0.04
+hero_guild_routing_seed42_500t	COGNITION	no score	C -0.0251889
+resource_dense_basin_seed123_200t	COMBAT	no score	B 0.0315789
+hero_guild_routing_seed42_1000t	COGNITION	no score	C -0.0251889
+unit_faction_tension_seed42_1000t	COMBAT	C -0.00917646	no score
+urban_political_seed42_2000t	COGNITION	no score	C -0.00246103
+generated_frontier_3_42_seed42_200t	COGNITION	B 0.00505051	no score
+generated_frontier_3_42_seed42_1000t	COGNITION	C -0.00489396	no score
