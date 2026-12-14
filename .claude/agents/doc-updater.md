@@ -97,7 +97,7 @@ Each candidate you edit is also a doc path to cross-check in step 6 below.
    what will land in the closing ticket's own `## Files Changed`/`## Related Docs` sections. If a
    path you touched will not be reflected there, flag it via `blocker` in the same turn rather than
    letting it surface later — Verify's `check_docs_to_update_coverage` independently re-derives
-   this from real `git status` and will block the ticket if it never gets fixed, but catching it
+   this from real `git status` and will warn at close if it never gets fixed, but catching it
    here is cheaper and faster to fix.
 
 ## Output

@@ -742,9 +742,9 @@ The long gate commands live in `tools/gate_checks/gate_cli.py`, which derives th
 | `gate_type` | string | No | `static_check`, or `attested_command` for `attest_gate`. An `attested_command` row is evidence that a native gate command ran, not a verdict: `gate_ledger.py` never counts it. The pipeline-site row for the same gate (gate-policy id) is the verdict and carries the attestation's `inputs_ref.stdout_sha`; an attested row with no such row is listed as "attested, no verdict row". |
 | `phase` | string | Yes | The workflow phase the gate guards, when it has one. |
 | `verdict` | string | No | `PASS` or `FAIL` for these CLIs; an agent-verdict gate records its raw enum. |
-| `blocking` | bool | No | `true` when the verdict stopped the work (the CLI exited non-zero). |
-| `sub_results` | object | Yes | `{condition: PASS\|FAIL\|NA}`, e.g. the done-checker checklist. |
-| `sub_reasons` | object | Yes | `{finalize.<condition>: <reason class>}` for the FAILing Finalize conditions only (`TCK-20261020-FINALIZE-SELFCHECK-RECORDS-FAIL-REASON-CLASS`); absent when nothing failed or the gate has no classes (precheck, other gates). Keys are a subset of `sub_results`' keys; a closed vocabulary, never evidence text. Classes: `registry_entry_regenerated`: `registry_file_missing` (no file on disk), `ticket_not_staged` (read-only check: the `done/` ticket exists but git neither tracks nor stages it, so no registry can index it), `registry_stale_on_disk` (a fresh registry has the `done/` entry, the file does not), `entry_absent` (no `done/` entry even in a fresh or regenerated registry); `migration_complete`: `stored_artifacts_missing`, `staging_not_cleaned`, `disposition_invalid`, `disposition_src_changes`; `working_log_exactly_one_row`: `no_row`, `duplicate_rows`; `ticket_finalized` (the first problem found): `ticket_not_in_done`, `ticket_still_inprogress`, `stale_todos_copy`. |
+| `blocking` | bool | No | `true` when the verdict stopped the work (the CLI exited non-zero). A `FAIL` with `blocking: false` is a finding that did not stop anything (report-only checks, post-close precheck). |
+| `sub_results` | object | Yes | `{condition: PASS\|FAIL\|NA\|WARN}`, e.g. the done-checker checklist. `WARN` reported and did not block. On the five bookkeeping conditions (`gate_verdicts.REPORT_ONLY_CONDITIONS`: `working_log_no_row_yet`, `working_log_exactly_one_row`, `docs_to_update_coverage`, `staging_artifacts_complete`, `migration_complete`) it is a would-be `FAIL` (`TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY`); `data_runs_clean` also says `WARN` for leftover files. |
+| `sub_reasons` | object | Yes | `{finalize.<condition>: <reason class>}` for the FAILing (or report-only `WARN`) Finalize conditions only (`TCK-20261020-FINALIZE-SELFCHECK-RECORDS-FAIL-REASON-CLASS`); absent when nothing failed or the gate has no classes (precheck, other gates). Keys are a subset of `sub_results`' keys; a closed vocabulary, never evidence text. Classes: `registry_entry_regenerated`: `registry_file_missing` (no file on disk), `ticket_not_staged` (read-only check: the `done/` ticket exists but git neither tracks nor stages it, so no registry can index it), `registry_stale_on_disk` (a fresh registry has the `done/` entry, the file does not), `entry_absent` (no `done/` entry even in a fresh or regenerated registry); `migration_complete`: `stored_artifacts_missing`, `staging_not_cleaned`, `disposition_invalid`, `disposition_src_changes`; `working_log_exactly_one_row`: `no_row`, `duplicate_rows`; `ticket_finalized` (the first problem found): `ticket_not_in_done`, `ticket_still_inprogress`, `stale_todos_copy`. |
 | `inputs_ref` | object | No | What the gate looked at: `head_sha`, `cmd_sha` or `files_sha` (a hash of the command or file list), and `stdout_sha`/`exit_code` for an attested command. |
 
 Opt out with `--no-record` or `GATE_VERDICT_NO_RECORD=1` (`tests/conftest.py` sets it so no test writes into the
@@ -758,6 +758,13 @@ changes `final_status` or the events). A gate never reached has no row. The `gat
 `<phase>:<result_field>` (agent result field); `tests/tools/test_gate_verdict_pipeline_sites.py` fails when an entry has no emit
 site. A static gate is pushed by the script only on the legacy runtime, because on the native runtime `attest_gate.py` already
 records it (under the attestation's own gate name), so one verdict is one row.
+
+**Report-only rows.** The pipeline rows count only `FAIL`, and the Verify precheck runs as a `python3 -c` one-liner that
+records nothing, so `run_static_precheck()` and `run_finalize_selfcheck()` each write one extra row when a report-only
+condition warned: `gate_id` `Verify:done_checker_static.report_only` or `Finalize:done_checker_static.report_only`,
+`verdict` `FAIL`, `blocking: false`, `sub_results` holding only the `WARN` conditions. The CLI's `main()` writes no such
+row (its own part rows already hold the `WARN`). `gate_ledger.py list` marks either kind `report_only=<conditions>`, and
+`--unresolved` never shows a row that did not block.
 
 ### Outcome and adjudication rows (`TCK-20261006-GATE-VERDICT-OUTCOME-AND-ADJUDICATION`)
 
@@ -774,6 +781,8 @@ Reads (`gate_ledger.resolved_view()`): an explicit outcome beats a derived one (
 never stored: a blocking verdict whose next verdict on the same `(ticket_id, gate_id)` is a pass is `fixed_and_rerun`;
 followed by a block with an equal `inputs_ref` it is `rerun_no_change`; any other blocking verdict has no outcome and
 shows in `gate_ledger.py list --unresolved`. The latest adjudication for a verdict wins; the earlier rows stay.
+A non-blocking row counts as the pass, a report-only one included: a block recorded before a condition became
+report-only reads `fixed_and_rerun` once it only warns. That is not a repair, so a retro must not count it as one.
 `true_pass` is recorded only when someone checked a pass on purpose; an unchecked pass is never assumed true.
 The one automatic adjudication: `post_native_run_check.py` fails a check whose gate a native run attested PASS for the
 same ticket (`done_checker_static` against `finalize_selfcheck`), so it writes `false_pass` with

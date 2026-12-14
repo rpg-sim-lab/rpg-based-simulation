@@ -282,3 +282,139 @@ def test_ticket_ids_come_from_done_files_only() -> None:
     rows = [{**PR_DATA[1], "body": TICKET, "files": [
         {"path": posix(TICKETS / "todos" / f"{TICKET}.md")}]}]
     assert tr.pull_requests_from_json(rows)[0].tickets == ()
+
+
+# --- TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT: per-seat cost table ---
+
+IMPLEMENTER = "agent-working-implementer"
+PLANNER = "agent-working-planner"
+PRIVATE_TITLE = "zzprivatetitlezz"
+
+
+@pytest.fixture
+def seats(tmp_path: Path) -> Path:
+    """A seat split over two sessions by `/clear` with a large subagent, a second seat, and a non-roster session."""
+    _write(tmp_path, "s1.jsonl", [
+        {"type": "agent-name", "agentName": IMPLEMENTER},
+        _user(3, "human"),
+        _assistant(3, "a1", 1),
+        _assistant(3, "a2", 3),
+        _user(4, "peer"),
+        _assistant(4, "a3", 300),
+        _user(5, "task_notification"),
+        _assistant(5, "a4", 2),
+        _assistant(5, "zero", 0),
+    ])
+    _write(tmp_path, "s1/subagents/agent-x.jsonl", [_assistant(4, "sub", 400)])
+    _write(tmp_path, "s2.jsonl", [
+        {"type": "agent-name", "agentName": IMPLEMENTER},
+        _user(6, "peer"),
+        _assistant(6, "a5", 5),
+    ])
+    _write(tmp_path, "s3.jsonl", [
+        {"type": "agent-name", "agentName": PLANNER},
+        _user(4, "peer"),
+        _assistant(4, "b1", 10),
+        _assistant(4, "a3", 300),
+        _user(7, "human"),
+    ])
+    _write(tmp_path, "s4.jsonl", [
+        {"type": "custom-title", "customTitle": PRIVATE_TITLE},
+        _user(4, "human"),
+        _assistant(4, "c1", 1),
+    ])
+    return tmp_path
+
+
+def _costs(root: Path, cut: Optional[int] = None) -> Dict[str, Any]:
+    scan = tr.scan_transcripts(root, tr.Matcher([]), _epoch(9))
+    return tr.seat_cost_data(scan, _epoch(9), None if cut is None else _epoch(cut), 8.0, tr.roster_seat_names())
+
+
+def test_seat_cost_columns_equal_hand_values(seats: Path) -> None:
+    """AC1: every column; both sessions of the seat add into one row; context is the turn's last message."""
+    row = _costs(seats)["windows"]["window"]["seats"][IMPLEMENTER]
+    assert row == {
+        "turns": 4, "peer_turns": 2, "peer_share": 0.5,
+        "tokens_median": (4444 + 5555) / 2, "tokens_mean": (4444 + 333300 + 2222 + 5555) / 4,
+        "context_median": (3330 + 5550) / 2, "context_p90": 333000, "context_max": 333000,
+        "over_threshold": 1, "over_share": 0.25,
+        "main_tokens": 4444 + 333300 + 2222 + 5555, "subagent_tokens": 1111 * 400,
+    }
+
+
+def test_subagent_tokens_change_only_their_column(seats: Path) -> None:
+    """A subagent's large context enters no turn or context number."""
+    with_sub = _costs(seats)["windows"]["window"]["seats"][IMPLEMENTER]
+    (seats / PROJECT / "s1" / "subagents" / "agent-x.jsonl").write_text("")
+    without = _costs(seats)["windows"]["window"]["seats"][IMPLEMENTER]
+    assert without.pop("subagent_tokens") == 0
+    assert with_sub.pop("subagent_tokens") == 1111 * 400
+    assert with_sub == without
+
+
+def test_copied_message_and_empty_turn_are_not_counted(seats: Path) -> None:
+    """One message id counts once; a turn with no assistant message is no turn."""
+    row = _costs(seats)["windows"]["window"]["seats"][PLANNER]
+    assert (row["turns"], row["main_tokens"], row["context_max"]) == (1, 11110, 11100)
+
+
+def test_only_roster_seats_are_named(seats: Path) -> None:
+    """A session outside the roster is one unnamed row, with its share stated."""
+    data = _costs(seats)
+    window = data["windows"]["window"]
+    assert set(window["seats"]) == {IMPLEMENTER, PLANNER, tr.OTHER_SESSIONS}
+    assert window["roster_seats_seen"] == 2
+    total = window["all"]["main_tokens"] + window["all"]["subagent_tokens"]
+    assert window["other_token_share"] == pytest.approx(1111 / total)
+    text = "\n".join(tr.seat_cost_sections(data))
+    assert PRIVATE_TITLE not in text + json.dumps(data)
+    assert SENTINEL not in text + json.dumps(data)
+    assert f"2 of the roster's {data['roster_seats']} seats had activity" in text
+
+
+def test_roster_names_include_numbered_instances() -> None:
+    """A second instance of a seat is its own roster name."""
+    names, count = tr.roster_seat_names()
+    assert names[IMPLEMENTER] == IMPLEMENTER
+    assert names["rpg-implementer-2"] == "rpg-implementer-2"
+    assert count > 0
+
+
+def test_compare_splits_at_the_cut(seats: Path) -> None:
+    """AC2: a turn ending exactly at the cut is in `after`."""
+    data = _costs(seats, cut=4)
+    before, after = data["windows"]["before"], data["windows"]["after"]
+    assert before["seats"][IMPLEMENTER]["turns"] == 1
+    assert before["seats"][IMPLEMENTER]["subagent_tokens"] == 0
+    assert after["seats"][IMPLEMENTER]["turns"] == 3
+    assert after["seats"][IMPLEMENTER]["subagent_tokens"] == 1111 * 400
+    assert PLANNER not in before["seats"]
+    text = "\n".join(tr.seat_cost_sections(data))
+    assert f"| {IMPLEMENTER} | 1 / 3 | 0 / 2 | 0% / 67% |" in text
+    assert f"| {PLANNER} | - / 1 |" in text
+
+
+def test_json_file_holds_the_table_numbers(
+    seats: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AC3: the file reads back as the data the printed table was formatted from."""
+    monkeypatch.setattr(tr, "fetch_pull_requests", lambda: pytest.fail("gh must not run"))
+    pr_data = tmp_path / "prs.json"
+    pr_data.write_text("[]")
+    out = tmp_path / "costs.jsonl"
+    code = tr.main(["--root", str(seats), "--until", _ts(9), "--days", "8", "--compare-at", _ts(4),
+                    "--pr-data", str(pr_data), "--json", str(out)])
+    assert code == 0
+    assert len(out.read_text().splitlines()) == 1
+    data = json.loads(out.read_text())
+    assert data["cut"] == _epoch(4)
+    assert data["windows"]["after"]["seats"][IMPLEMENTER]["turns"] == 3
+    printed = capsys.readouterr().out
+    assert "\n".join(tr.seat_cost_sections(data)) in printed
+
+
+def test_compare_at_must_precede_the_window_end(seats: Path, tmp_path: Path) -> None:
+    """A cut at or after --until is a usage error."""
+    with pytest.raises(SystemExit):
+        tr.main(["--root", str(seats), "--until", _ts(4), "--compare-at", _ts(5)])

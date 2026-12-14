@@ -15,11 +15,12 @@
 # ORDER MATTERS within a state: the first entry whose pattern matches wins, and the lint rejects a shadowed entry.
 known:
   - match: "V9"
+    state: fail
     ticket: TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL
     owner: rpg-planner
     added_on: "2026-12-13"
     expires_on: "2026-12-27"
-    state: fail
+    note: "the 14 V9 (world, seed) cells red in scheduled run 49025027723 at f737a204d (#1097); a V9 on any other cell stays unowned (rpg-planner 2026-12-13)"
     cases:
       - {world: crowded_frontier, seed: 42}
       - {world: crowded_frontier, seed: 43}
@@ -35,4 +36,3 @@ known:
       - {world: urban_political, seed: 44}
       - {world: urban_political, seed: 45}
       - {world: urban_political, seed: 46}
-    note: "Daily gate run 49025027723 on f737a204d (#1097): V9 fails in these 14 of 15 cells, 89 bodies, with no owning ticket before this one (V9 came with #1101). The ticket traces every body after the day/night PR lands. Scoped to these cells: a 15th cell (urban_political/43) is not covered. V9 stays optional until its count is 0 or every body is owned."

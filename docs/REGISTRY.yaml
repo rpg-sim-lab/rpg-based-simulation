@@ -8055,6 +8055,110 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT.md
+  ticket_id: TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT
+  title: Rested orcs wipe out the crowded_frontier human village in daylight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/engine/pipeline_phases/actions.py (the rested-sleep completion), the strategic
+    scorers for town_return, resolve_blocker and combat_engage
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN.md
+  ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
+  title: Rule and doc lines say the five bookkeeping close checks warn, not block
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS.md
+  ticket_id: TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS
+  title: 'The reset guide and CLAUDE.md say: over 250k, reset at the next non-critical
+    stop and take nothing new; send heavy reads to subagents'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/card.py, tools/sessions/generate_agents.py
+  - docs/guidelines/session_roles/functions/*.md
+  - .claude/agents/session-*.md (generated)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET.md
+  ticket_id: TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET
+  title: The 14 V9 gate cells red on main are owned by their hunger ticket until 2026-12-27,
+    and any other V9 cell stays red
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/test_architecture/rpg_gate_known.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT.md
+  ticket_id: TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT
+  title: 'The token report shows per seat: turns woken by peer messages, cost per
+    turn and context size, and compares two windows'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/agent-monitoring/token_report.py
+  - context_tokens
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/seat_cost_baseline.md
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/test_plan.md
+  tags:
+  - agent-monitoring
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN.md
+  ticket_id: TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN
+  title: A body that restarts the same goal, project or action many times without
+    progress is flagged in the run, with its entity id and tick
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - src/observability/hard_law_monitor.py (per-tick, stateless, dirty-set checks;
+    raises in strict modes)
+  - src/observability/starvation_watch.py, src/observability/run_ledger.py, src/observability/event_recorder.py
+    (the V9 pattern)
+  - src/observability/rpg_gate_metrics.py (gate rows V1-V9)
+  - src/core/strategic.py (ProjectStatus, ProjectEnd, ProjectState)
+  - src/engine/pipeline_phases/actions.py (where 4ff3da426 landed)
+  - config/simulation_quality/starvation_watch.yaml (settings file shape)
+  artifact_files: []
+  tags:
+  - observability
+  - simulation-quality
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN.md
+  ticket_id: TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN
+  title: A collapsed body woken by hunger chooses work and collapses again until it
+    dies
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/engine/tactical.py (collapse line), the wake scheduler, work and food scorers
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT.md
   ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
   title: A sleeping body does not change its project until it wakes
@@ -8065,6 +8169,34 @@
   - fused_strategic_pass
   - SleepScorer
   - movement_target
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST.md
+  ticket_id: TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST
+  title: Each behaviour claim in a measurement plan gets a mechanic outcome scenario
+    first; long multi-seed stages stay for whole-world outcomes
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tests/mechanic_scenarios/ (50 files today)
+  - tests/helpers/scenario.py, tests/helpers/entities.py, tests/helpers/world_build.py
+  - src/testing/scenario_runner.py
+  - tools/rpg_measure/README.md
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST.md
+  ticket_id: TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST
+  title: Each measurement plan states up front which stage is its last, and what result
+    ends it there
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/rpg_measure/README.md
   artifact_files: []
   tags: []
 - type: ticket
@@ -8093,6 +8225,18 @@
   - src/ai/goals/scorers.py
   - src/engine/tactical_rest.py
   - src/systems/strategic_systems/intelligence.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR.md
+  ticket_id: TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR
+  title: Rest pressure only falls and has no floor, so readers gated on it never fire
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/core/state.py, src/engine/patches.py, src/engine/core_actions.py, routine.py,
+    work_queue.py, perception.py
   artifact_files: []
   tags: []
 - type: ticket
@@ -8775,6 +8919,45 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
+  ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
+  title: Five bookkeeping close checks report instead of blocking, and their outcomes
+    still go to the gate ledger
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/gate_checks/done_checker_static.py
+  - tools/agent-monitoring/gate_ledger.py
+  - tools/gate_checks/done_checker_audit.py, tools/gate_checks/post_close_check.py
+  - .claude/workflows/implement-ticket.js (read only, to find consumers; edits are
+    an owner ask)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
+  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
+  title: The daily RPG gate reports goal variety and cognition metrics per world,
+    and posts only when they change
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - .github/workflows/rpg-gate-report.yml
+  - tools/test_architecture/rpg_gate_harness.py
+  - tools/rpg_measure/cognition_metrics.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/test_plan.md
+  tags:
+  - testing
+  - cognition
+- type: ticket
   path: agent-working/tickets/done/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
   ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
   title: The event-extractor characterization tests and one agent_orchestration test
@@ -8839,24 +9022,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
-  ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
-  title: Five bookkeeping close checks report instead of blocking, and their outcomes
-    still go to the gate ledger
-  tier: standard
-  ticket_type: refactor
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/gate_checks/done_checker_static.py
-  - tools/agent-monitoring/gate_ledger.py
-  - tools/gate_checks/done_checker_audit.py, tools/gate_checks/post_close_check.py
-  - .claude/workflows/implement-ticket.js (read only, to find consumers; edits are
-    an owner ask)
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD.md
   ticket_id: TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD
   title: Golden and pinned behaviour tests carry a `pinned_behaviour` marker, and
@@ -8872,22 +9037,6 @@
   artifact_files: []
   tags:
   - testing
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
-  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
-  title: The daily RPG gate reports goal variety and cognition metrics per world,
-    and posts only when they change
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - .github/workflows/rpg-gate-report.yml
-  - tools/test_architecture/rpg_gate_harness.py
-  - tools/rpg_measure/cognition_metrics.py
-  artifact_files: []
-  tags:
-  - testing
-  - cognition
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-THE-STATE-FINGERPRINT-DOES-NOT-SEE-SOCIAL-MEMORY-OR-BIOLOGY.md
   ticket_id: TCK-20261208-THE-STATE-FINGERPRINT-DOES-NOT-SEE-SOCIAL-MEMORY-OR-BIOLOGY
@@ -11448,6 +11597,21 @@
   - agent-working/stored_artifacts/TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE.md
+  ticket_id: TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE
+  title: An exhausted body with no bed way never chooses to sleep; it sleeps only
+    by collapsing
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-23'
+  related_code_areas:
+  - src/ai/goals/ (the fatigue goal); the tactical collapse sleep; the bed admission
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE/plan.md
+  - agent-working/stored_artifacts/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261123-FOUR-CORPUS-GRADE-STABILITY-GUARDS-PASS-AND-FAIL-ON-THE-SAME-SHA-GET-FLAKY-ENTRIES.md
   ticket_id: TCK-20261123-FOUR-CORPUS-GRADE-STABILITY-GUARDS-PASS-AND-FAIL-ON-THE-SAME-SHA-GET-FLAKY-ENTRIES
   title: Four corpus grade-stability guards that pass and fail on the same sha in
@@ -11604,18 +11768,6 @@
   - src/observability/reporting/ (history_query.py, run_report.py, run_determinism.py);
     src/cli/entry.py; src/core/updates.py; src/engine/kernel.py; src/worldbuilding/compiler.py;
     the replay manager
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE.md
-  ticket_id: TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE
-  title: An exhausted body with no bed way never chooses to sleep; it sleeps only
-    by collapsing
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-23'
-  related_code_areas:
-  - src/ai/goals/ (the fatigue goal); the tactical collapse sleep; the bed admission
   artifact_files: []
   tags: []
 - type: ticket
@@ -12952,6 +13104,33 @@
   tags:
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE.md
+  ticket_id: TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
+  title: Recover sends a body to an inn at any distance
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE/plan.md
+  - agent-working/stored_artifacts/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND.md
+  ticket_id: TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND
+  title: The routine boosts keyed "sleep" and "eating" never match a GoalKind value,
+    so they are dead
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND/investigation.md
+  - agent-working/stored_artifacts/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND/plan.md
+  - agent-working/stored_artifacts/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261117-RPG-IMPLEMENTER-SEATS-RISE-TO-FOUR.md
   ticket_id: TCK-20261117-RPG-IMPLEMENTER-SEATS-RISE-TO-FOUR
   title: The rpg-implementer role allows four sessions, so the owner's fourth RPG
@@ -13168,27 +13347,6 @@
   related_code_areas:
   - src/world/, src/worldassembly/, src/worldbuilding/, src/systems/world_systems/generator.py,
     src/domains/campaigns/, src/testing/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE.md
-  ticket_id: TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
-  title: RecoverScorer falls back to the town centre at any distance
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas: []
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND.md
-  ticket_id: TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND
-  title: The routine boosts keyed "sleep" and "eating" never match a GoalKind value,
-    so they are dead
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas: []
   artifact_files: []
   tags: []
 - type: ticket
@@ -15491,6 +15649,20 @@
   - testing
   - regression
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE.md
+  ticket_id: TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE
+  title: Each kind has an activity period, and each body has a hazard tolerance
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas:
+  - content schemas, src/strategy/, hazard handling
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE/plan.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND.md
   ticket_id: TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
   title: A well-fed creature with a mate of its kind nearby has young at a declared
@@ -15701,17 +15873,6 @@
   - src/engine/building_services.py (service_delta)
   - src/engine/domain/core_actions.py
   - src/core/state.py (BiologicalComponent)
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE.md
-  ticket_id: TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE
-  title: Each kind has an activity period, and each body has a hazard tolerance
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas:
-  - content schemas, src/strategy/, hazard handling
   artifact_files: []
   tags: []
 - type: ticket

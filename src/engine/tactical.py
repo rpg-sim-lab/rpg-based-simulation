@@ -829,7 +829,7 @@ class TacticalDecisionSystem:
 
         `obj.target_position` fallback (TCK-20260807-TOWN-RETURN-TARGET-RESOLUTION-BUG):
         some scorers (`TownScorer`, `RecoverScorer`, `ResolveBlockerScorer`) set `target_id` to a
-        non-int-castable, non-coordinate string (e.g. `"town_center"`) that this function can
+        non-int-castable, non-coordinate string (e.g. `"town_center"`, `"rest_here"`) that this function can
         never parse into a position, even though the objective's own `target_position` field
         already carries the real, correct position (set from the same `GoalScore.target_pos` at
         objective-creation time — see `evaluate_strategic_intent()`'s `ObjectiveState(...)`

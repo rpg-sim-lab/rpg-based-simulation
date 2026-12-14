@@ -9,7 +9,8 @@ run returns and before committing. It re-derives three results itself and trusts
 gate verdicts:
 
   1. done_checker_static.py   Finalize conditions (migration, ticket location, one working_log row,
-                              REGISTRY regenerated) and, for a ticket still in inprogress/, the precheck
+                              REGISTRY regenerated) and, for a ticket still in inprogress/, the precheck.
+                              The migration and working_log row checks only report (WARN), so neither fails this run
   2. validate_frontmatter.py  the ticket's frontmatter
   3. ticket_field_values.py   the ticket's Tier / Priority / Status body fields
 
@@ -70,6 +71,9 @@ def run(ticket_id, repo=REPO, out=print, record=True):
         status = "PASS" if proc.returncode == 0 else "FAIL"
         sub_results[name] = status
         out(f"{status} {name}")
+        for line in proc.stdout.splitlines():  # a passing checker still names what it only warned about
+            if line.startswith(("[precheck]", "[finalize]")) and ": WARN " in line:
+                out(f"    {line}")
         if proc.returncode != 0:
             failed.append(name)
             tail = (proc.stdout + proc.stderr).strip().splitlines()[-6:]
