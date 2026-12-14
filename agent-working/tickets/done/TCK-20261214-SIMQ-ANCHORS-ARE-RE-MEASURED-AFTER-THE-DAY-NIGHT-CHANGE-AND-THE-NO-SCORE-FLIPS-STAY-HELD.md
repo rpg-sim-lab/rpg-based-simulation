@@ -26,6 +26,21 @@ repair
 ## Priority
 P1
 
+## Route
+R3
+
+## Estimate
+files 8; src 0; layers 1
+
+## Problem
+The SimQ grade anchors (`tests/simulation_quality/fixtures/grade_anchors.json:2`) were measured before day/night (#1123) merged, so many of them no longer describe what main does.
+
+## Approach
+Re-measure all 81 keys on one sha with the combined method, have the owner rule on the moved rows, and commit the ruled apply's output unchanged.
+
+## Revert Path
+Revert the PR's commits: only a test fixture and records change.
+
 ## Request Summary
 Day/night (#1123) merged after the last combined re-anchor (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL, done), which was measured on f2c89cdaf. Two cells held for it were re-measured on 5f3a0d0f1; they came back into band, but other pillars of the same two keys did not. The owner approved a full re-anchor of all 81 keys on 5f3a0d0f1 with FACTION left out (#1093 7686295454), then ruled on the result (#1093 7687718968, pillar split corrected in 7687902546): accept every moved row that has a score both before and after, and hold every row that flips between a score and no score until a trace shows it is not a pillar defect.
 
@@ -104,12 +119,17 @@ None. A test fixture changes; no simulation state, lifecycle or clock.
 358 values differ from the previous fixture.
 
 ## Test Summary
-PENDING
+Queue job q5 on 7357a18fc (mypy gate rc 0), default marks, 7,043 passed and 2 red in 14 chunks:
+- readers of the fixture (5 files) 175 passed; `tests/simulation_quality` 631 passed, 64 skipped; `tests/tools` in 30-file chunks.
+- `test_duplicate_run_record_check.py::test_real_corpus_is_at_or_below_the_ratchet_ceiling`: MemoryError in its chunk (the 4 GB per-process cap in `tests/conftest.py`); it passes alone on the head and on main.
+- `test_generate_registry.py::...test_check_flag_detects_no_drift_against_real_registry`: the head lacked a regenerated `docs/REGISTRY.yaml`; fixed at close (`make docs-registry`), checked with the generator's `--check`, not by rerunning pytest.
+The anchor comparisons skip without `data/calibration/`; the q3 runs are the measurement behind the values.
 
 ## Files Changed
 - tests/simulation_quality/fixtures/grade_anchors.json
 - agent-working/stored_artifacts/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD/
 - agent-working/tickets/done/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD.md
+- docs/REGISTRY.yaml
 
 ## Completion Summary
 The anchors of 788 rows are re-measured on 5f3a0d0f1; 22 flips and 81 FACTION rows keep their committed anchors and wait for the trace.
