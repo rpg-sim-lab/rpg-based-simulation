@@ -80,6 +80,9 @@ def own_diff_hash(run: CommandRunner, base: str, head: str) -> tuple:
                           f"{base}...{head}", "--", *OWN_DIFF_PATHSPECS])
     if err is not None:
         return None, err
+    if not out:
+        # Two empty diffs hash alike, so a pathspec that matches nothing would read as "unchanged".
+        return None, "own diff is empty"
     return hashlib.sha256(str(out).encode("utf-8", "surrogateescape")).hexdigest(), None
 
 

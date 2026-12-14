@@ -271,3 +271,15 @@ def test_registry_merge_in_a_real_repo(tmp_path, monkeypatch, capsys, green, mai
     line = verify_record.merge_tree_line(merge_ready.run_bytes_exact,
                                          verify_record.Options(head=head, base="origin/main"))
     assert "CONFLICTS" in line.text
+
+
+def test_an_empty_own_diff_is_an_error_not_a_hash(capsys, green):
+    """Two empty diffs hash alike, which would read as "unchanged"."""
+    empty = {DIFF.format(APPROVED): ok(""), DIFF.format(HEAD): ok("")}
+    code, out = run_main(capsys, Fake(empty), "--approved-head", APPROVED)
+    assert code == 1
+    assert "since-approved: FAIL - NOT CHECKED: own diff is empty" in out
+    assert out[-1] == "VERDICT: NOT READY (since-approved)"
+    assert merge_ready.main(["--own-diff-hash", "origin/main", HEAD], run_command=Fake(empty)) == 2
+    captured = capsys.readouterr()
+    assert captured.out == "" and "own diff is empty" in captured.err
