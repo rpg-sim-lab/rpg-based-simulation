@@ -66,6 +66,7 @@ The FACTION trace (lane A; /mnt/data2/rpg-measure/faction-trace/held_trace.out 5
 
 ## Assumptions / Open Questions
 - The rule choice is a design call for the owner.
+- Offsets are fewer real samples than they look (combat-vanishes trace, lane B, analyse_offsets.out a8aa117b): in sandbox_world and unit_faction_tension s42_1000t, end-state hashes differ for every offset, but body movement and combat are identical across offsets up to t600, and identical throughout for groups of offsets (before {1},{2,3,5,6},{4},{7}; after {1},{2,3,4,5,6},{7}). A "scored in N of 9 offsets" count there rests on 3-4 trajectories. Measure distinct trajectories per key in step 1 and weigh them in the rule.
 
 ## Durable state, lifecycle and clocks
 N/A (a scoring rule over run outputs; nothing persists in the world).
