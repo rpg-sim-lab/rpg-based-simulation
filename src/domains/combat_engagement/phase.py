@@ -10,7 +10,7 @@ Bounded overhead per tick via spatial filtering.
 from __future__ import annotations
 
 from dataclasses import replace as dataclass_replace
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Protocol, Tuple
 
 from src.core.calendar import is_night
 from src.core.lodging_rules import is_lodged
@@ -24,14 +24,6 @@ from src.domains.combat_engagement.memory_store import (
 from src.domains.combat_engagement.resolver import PostureIntentResolver
 from src.domains.combat_engagement.schema import OpponentModel
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
-from src.engine.appraisal import Relation
-from src.engine.hostility import (
-    ATTACK_RELATIONS,
-    is_wild_creature,
-    recently_fought,
-    relation,
-    source_identity,
-)
 from src.systems.strategic_systems.belief import BeliefEntry
 
 
@@ -262,36 +254,15 @@ def _real_combat_this_tick(tick_update: Optional[StateUpdate]) -> List[Tuple[int
     return pairs
 
 
-def _select_candidate(
-    actor: EntityState, nearby: List[EntityState], *, night: bool, tick: int
-) -> Tuple[Optional[EntityState], bool]:
+class CandidateSelector(Protocol):
     """
-    The one body `actor` appraises this tick, as (body, is_attack_target), judged by the same test as tactical
-    targeting (`engine/hostility.relation`, decision 47), nearest first. Legality is wider (see divergence 2.269).
-
-    An attack target of `relation()` (FACTION_HOSTILE or PREDATION), the set tactical fights, wins. Only with none does a
-    wild pair with a recent hit (which legality also permits) count as one: it must not take the posture from an enemy
-    tactical will fight. Failing both, the nearest WARY/THREATENING body is returned with False: it informs the risk
-    belief and opponent memory and never gets a posture. Otherwise (None, False).
+    Picks the one body `actor` appraises this tick, as (body, is_attack_target). The engine supplies it
+    (`engine/engagement_candidates.py`): the judgement reads engine hostility, and this domain layer sits below the engine.
     """
-    def dist_sq(other: EntityState) -> float:
-        return ((other.navigation.position[0] - actor.navigation.position[0]) ** 2
-                + (other.navigation.position[1] - actor.navigation.position[1]) ** 2)
 
-    identity = source_identity(actor)
-    recent_hit: Optional[EntityState] = None
-    danger: Optional[EntityState] = None
-    for other in sorted(nearby, key=dist_sq):  # stable: equal distances keep the spatial query's order
-        regard = relation(actor, other, identity, night=night, tick=tick)
-        if regard in ATTACK_RELATIONS:
-            return other, True
-        if recent_hit is None and recently_fought(actor, other, tick) and (is_wild_creature(actor) or is_wild_creature(other)):
-            recent_hit = other
-        if danger is None and regard in (Relation.THREATENING, Relation.WARY):
-            danger = other
-    if recent_hit is not None:
-        return recent_hit, True
-    return danger, False
+    def __call__(
+        self, actor: EntityState, nearby: List[EntityState], *, night: bool, tick: int
+    ) -> Tuple[Optional[EntityState], bool]: ...
 
 
 class CombatEngagementPhase:
@@ -304,11 +275,13 @@ class CombatEngagementPhase:
         state: AuthoritativeState,
         context: Optional[dict] = None,
         tick_update: Optional[StateUpdate] = None,
+        *,
+        select_candidate: CandidateSelector,
     ) -> StateUpdate:
         """
         Evaluate eligible actors on the bodies around them that they would attack or are wary of.
 
-        TCK-20261214-TOWN-AND-BEAST-PACK-...: candidates are chosen by `_select_candidate` (appraisal, decision 47),
+        TCK-20261214-TOWN-AND-BEAST-PACK-...: candidates are chosen by the injected `select_candidate` (appraisal, decision 47),
         not by faction verdict alone, which gave "engage" verdicts toward bodies no one may attack.
 
         TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN (correction, 2026-09-08): a post-merge
@@ -317,7 +290,7 @@ class CombatEngagementPhase:
         dead `[:3]`-then-`break` pattern that only ever evaluated whichever entity happened to
         come first out of the unordered spatial query -- silently writing `combat_risk` from an
         arbitrary neighbor rather than a real threat. Fixed: candidates were filtered by faction relation
-        (superseded by `_select_candidate` above) and exactly one is evaluated -- still one `evaluate()`
+        (superseded by `select_candidate` above) and exactly one is evaluated -- still one `evaluate()`
         call per actor per tick, same strategic-budget cost as before.
         """
         update = StateUpdate()
@@ -361,7 +334,7 @@ class CombatEngagementPhase:
                 for e in (state.entities.get(nid) for nid in nearby_ids if nid != actor.id)
                 if e is not None and e.combat.alive and e.lifecycle.active and not is_lodged(e)  # F3: a lodger is never a target
             ]
-            target, is_attack_target = _select_candidate(actor, nearby, night=night, tick=state.tick)
+            target, is_attack_target = select_candidate(actor, nearby, night=night, tick=state.tick)
 
             if target is None:
                 # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN (correction, 2026-09-08): the

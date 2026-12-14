@@ -34,6 +34,7 @@ from src.domains.combat_engagement.phase import (
 )
 from src.domains.cooperation.evaluators import HelpNeedEvaluator
 from src.systems.strategic_systems.belief import BeliefEntry
+from src.engine.engagement_candidates import select_engagement_candidate
 
 
 def _entity(ent_id: int, x: float, y: float, hp: int = 100, atk: int = 10, bravery: float = 0.5,
@@ -115,7 +116,7 @@ def test_phase_emits_combat_risk_belief_for_actor_near_hostile():
     target = _entity(2, 1.0, 1.0, faction=Faction.MONSTER_HORDE)
     state = _state([actor, target])
 
-    update = CombatEngagementPhase.apply(state)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
 
     assert 1 in update.entity_updates, "actor should get an EntityUpdate when a hostile is nearby"
     strat = update.entity_updates[1].strategic
@@ -144,7 +145,7 @@ def test_combat_risk_is_written_from_the_nearest_hostile_not_an_arbitrary_neighb
     hostile_threat = _entity(3, 1.0, 1.0, atk=100, faction=Faction.MONSTER_HORDE)
     state = _state([actor, harmless_neighbor, hostile_threat])
 
-    update = CombatEngagementPhase.apply(state)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
 
     assert 1 in update.entity_updates
     prop_updates = update.entity_updates[1].property_updates
@@ -177,7 +178,7 @@ def test_phase_makes_no_write_when_no_hostile_and_no_prior_belief():
     far = _entity(2, 500.0, 500.0)
     state = _state([actor, far])
 
-    update = CombatEngagementPhase.apply(state)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
 
     assert actor.id not in update.entity_updates
 
@@ -203,7 +204,7 @@ def test_stale_combat_risk_belief_clears_once_hostile_leaves_range():
     far = _entity(2, 500.0, 500.0)
     state = _state([actor, far])
 
-    update = CombatEngagementPhase.apply(state)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
 
     assert actor.id in update.entity_updates
     beliefs = [
@@ -227,7 +228,7 @@ def test_belief_lands_in_durable_state_under_the_consumer_lookup_key():
     target = _entity(2, 1.0, 1.0, faction=Faction.MONSTER_HORDE)
     state = _state([actor, target])
 
-    update = CombatEngagementPhase.apply(state)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
     next_state = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
 
     stored = next_state.entities[1].strategic.beliefs.get("combat_risk")
@@ -243,7 +244,7 @@ def test_repeated_ticks_replace_rather_than_accumulate_the_belief():
     state = _state([actor, target])
 
     for _ in range(3):
-        update = CombatEngagementPhase.apply(state)
+        update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
         state = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
 
     combat_risk_keys = [

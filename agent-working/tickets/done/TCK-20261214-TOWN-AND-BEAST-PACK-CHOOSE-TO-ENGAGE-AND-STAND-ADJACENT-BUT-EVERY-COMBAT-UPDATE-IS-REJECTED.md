@@ -106,6 +106,8 @@ A fix reverts as one commit; a finding is doc-only.
 - check_v4: the predator unit case still read WARY because a hand-built wolf has no common knowledge (it assumes `medium` danger); the fixture now seeds it as a compiled world does, expectation unchanged.
 - Hunting test (owner decision #1093 7696934760 (correction 7696977426: main had the mark strict=True), a gate loosening): main's staging (prey at distance 4) and assertion, marker now `xfail(strict=False)`, reason "timing-dependent: reproduces only when another project is appraised between kill and meal". No commit here fixed the defect: it xfails on main e84069e81, XPASSed on e19c266a4 by timing (q14), and the adjacent-prey restage passed on both trees because it does not reach the walk-off. TCK-20261116 stays open; the mark comes off when it lands.
 - check_v4 perf (one sample each): `CombatEngagementPhase`, 100 entities, 69.1 ms main vs 169.7 ms head. Flag only.
+- Owner decision #1093 7702541342 ("Trace first, ~1h"): merge readiness of PR #1133 is held until one attribution run traces the three SimQ grade drops to the appraisal change or finds a defect.
+- CI on 286df05dc broke import contract "Registry layer order". The domain layer sits below the engine (`codebase/structure/importlinter.toml`), so the selector lives in `src/engine/engagement_candidates.py` and `pipeline.py` injects it into `CombatEngagementPhase.apply` (rpg-planner ruling; no `ignore_imports` row added). Behaviour unchanged.
 
 ## Test Summary
 - check_v4 (head ac92bb75f, affected directories): 4537 passed, 3 failed: the known slow defeat case (also on main), the hunting case and the predator fixture, both changed since. mypy green; code health OK (2 new, 2 worse, none from this change).
@@ -116,6 +118,9 @@ A fix reverts as one commit; a finding is doc-only.
 
 ## Files Changed
 - src/domains/combat_engagement/phase.py
+- src/engine/engagement_candidates.py (new)
+- src/engine/pipeline.py
+- tests passing the selector to `apply()` (mechanical, no assertion change)
 - src/engine/access_audit/declarations.py
 - agent-working/tickets/todos/TCK-20261116-A-HUNGRY-HUNTER-... (progress line)
 - agent-working/staging_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-... (investigation, plan, test_plan)

@@ -22,12 +22,12 @@ from src.core.updates import EntityUpdate
 from src.domains.combat_engagement.phase import (
     COMBAT_RISK_BELIEF_ID,
     CombatEngagementPhase,
-    _select_candidate,
     opponent_subject_key,
 )
 from src.engine import behavior_consumers
 from src.engine.appraisal import Relation
 from src.engine.hostility import relation
+from src.engine.engagement_candidates import select_engagement_candidate
 
 FACTION_OF = {"wolf": "wild_beast_pack", "human": "town_council", "goblin": "goblin_warband"}
 HUNGRY = 90.0
@@ -64,7 +64,7 @@ def _wolf(eid: int = 2, pos: tuple[float, float] = (11.0, 10.0), hunger: float =
 def _apply(*bodies: EntityState) -> dict[int, EntityUpdate]:
     assert not is_night(NOON)
     state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
-    return CombatEngagementPhase.apply(state).entity_updates
+    return CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate).entity_updates
 
 
 def _posture(update: Optional[EntityUpdate]) -> tuple[Optional[int], Optional[str]]:
@@ -151,6 +151,6 @@ def test_the_nearer_of_two_attack_targets_is_chosen_whatever_order_they_arrive_i
     near = _body(3, "goblin", (12.0, 10.0), atk=3)
     far = _body(4, "goblin", (15.0, 10.0), atk=3)
 
-    chosen, is_attack_target = _select_candidate(human, [far, near], night=False, tick=TICK)
+    chosen, is_attack_target = select_engagement_candidate(human, [far, near], night=False, tick=TICK)
 
     assert (chosen.id if chosen else None, is_attack_target) == (near.id, True)

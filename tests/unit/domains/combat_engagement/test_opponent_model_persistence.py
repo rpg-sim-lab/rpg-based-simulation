@@ -14,6 +14,7 @@ from src.core.state import AuthoritativeState, CombatComponent, BiologicalCompon
 from src.core.enums import Faction
 from src.engine.apply import ApplyPath
 from src.domains.combat_engagement.phase import CombatEngagementPhase, opponent_subject_key
+from src.engine.engagement_candidates import select_engagement_candidate
 
 
 def _entity(ent_id, x, y, hp=100, atk=10, faction=None):
@@ -39,7 +40,7 @@ def test_first_observation_has_no_memory_used():
     target = _entity(2, 1.0, 1.0, faction=Faction.MONSTER_HORDE)
     state = _state([actor, target])
 
-    update = CombatEngagementPhase.apply(state)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
 
     assert update.entity_updates[1].cognition_bundle_set is not None
     result_estimate_memory_used = update.entity_updates[1].cognition_bundle_set.memory.combat.opponent_stats
@@ -57,7 +58,7 @@ def test_opponent_model_survives_the_real_apply_path_across_ticks():
     target = _entity(2, 1.0, 1.0, faction=Faction.MONSTER_HORDE)
     state = _state([actor, target])
 
-    update = CombatEngagementPhase.apply(state)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
     state = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
 
     subject_key = opponent_subject_key(2)
@@ -67,7 +68,7 @@ def test_opponent_model_survives_the_real_apply_path_across_ticks():
 
     # Second observation on the persisted state -- CombatEngagementDecisionService.evaluate() is
     # called again internally with the now-real, non-None memory.
-    update2 = CombatEngagementPhase.apply(state)
+    update2 = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
     new_cognition = update2.entity_updates[1].cognition_bundle_set
     assert new_cognition is not None
     stored_again = new_cognition.memory.combat.opponent_stats[subject_key]
@@ -80,7 +81,7 @@ def test_repeated_ticks_update_rather_than_grow_the_same_subject_key():
     state = _state([actor, target])
 
     for _ in range(3):
-        update = CombatEngagementPhase.apply(state)
+        update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
         state = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
 
     stats = state.entities[1].cognition.memory.combat.opponent_stats

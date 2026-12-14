@@ -312,6 +312,7 @@ class AuthoritativeApplyPipeline:
         # --- Enhanced RPG Phase 4: Combat Engagement ---
         t_start = time.perf_counter_ns()
         from src.domains.combat_engagement.phase import CombatEngagementPhase
+        from src.engine.engagement_candidates import select_engagement_candidate
         # u.merge(...) is required here (TCK-20260809-COMBAT-ENGAGEMENT-FLAG-SUPPRESSES-
         # PUSH-SHAPER-EVENTS): CombatEngagementPhase.apply() builds a fresh StateUpdate() with no
         # awareness of prior phases' own output. Without merging into the incoming `u`, run_phase's
@@ -327,7 +328,7 @@ class AuthoritativeApplyPipeline:
         # this tick's own action_routing produced (attacker_id set), which is what the
         # witnessed-combat tier reads to find real fights to check for nearby witnesses -- no new
         # event field, per the spec's own citation.
-        update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u)), "ENABLE_COMBAT_ENGAGEMENT")
+        update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate)), "ENABLE_COMBAT_ENGAGEMENT")
         costs["combat_engagement"] = (time.perf_counter_ns() - t_start) / 1e6
 
         # --- Phase 4: Interaction & World Effects ---

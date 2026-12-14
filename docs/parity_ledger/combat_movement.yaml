@@ -5199,7 +5199,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/domains/combat_engagement/phase.py (_select_candidate, CombatEngagementPhase.apply)."
+  v2_evidence: "src/engine/engagement_candidates.py (select_engagement_candidate), injected into src/domains/combat_engagement/phase.py (CombatEngagementPhase.apply) by src/engine/pipeline.py."
   proof_type: regression
   test_path: tests/unit/domains/combat_engagement/test_engagement_candidates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.269.
