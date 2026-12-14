@@ -58,6 +58,7 @@ Owner #1093 7692078798 (2026-12-14, with the #1127 merge yes): file a ticket so 
 - TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE (#1127, the source finding)
 - TCK-20261029-HUNGER-SIDE-WAYS-HAVE-NO-DISTANCE-BOUND (the reach rules for other ways of eating)
 - TCK-20261020-PARKED-HUNGER-SAFE-ROUTE-STEP-AFTER-V1
+- overlap scan: 1 hit, none duplicate (TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION-OF-ITS-KILL-THEN-WALKS-OFF-TO-AN-UNRELATED-PROJECT covers what happens after a kill; this ticket covers finding prey before one)
 
 ## Related Docs
 - docs/mechanics/02_combat_laws.md (the limits line from #1127)
