@@ -89,6 +89,7 @@ Revert the fix commit.
 - `DEFEND_BORDER_TENSION` is in `src/core/faction_thresholds.py`; the DEFEND_BORDER directive reads the same constant. `FactionScorer` is unchanged.
 - Fresh-eyes review by rpg-planner of 964f21737..7b7cca63a: no blockers; its test and doc fixes are applied (no `src/` change).
 - Parity: FAC-016 added.
+- CI fix: `test_wider_scope_numbers_pinned` scope_files 418 -> 419 for `src/core/faction_thresholds.py` (owner #1093 7691779969). Slip: that test reads every `src` module and `tests/unit/tools` was not in the pre-push scope; a new `src` file needs it.
 
 ## Test Summary
 - Red first: 4 failed in `test_faction_tension_crossing.py` before the fix.
