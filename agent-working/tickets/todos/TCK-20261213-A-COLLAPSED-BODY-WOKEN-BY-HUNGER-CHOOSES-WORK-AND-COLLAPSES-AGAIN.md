@@ -35,6 +35,7 @@ files 5; src 20-80; layers 2
 ## Request Summary
 Seen in the orc nap re-run (orc_nap_v1, 2026-12-13, crowded_frontier head 063d9d105 s46, orc #35). It collapsed at sleep debt 100. Every 30 ticks the hunger/hit check woke it at debt 97, just under the collapse line of 98. It chose WORK and collapsed again. Its hp went from 59 to 30 and it died.
 By reading, main has the same wake rule: the scheduler wakes a collapsed sleeper on pressing hunger every 10 ticks, and only debt >= 98 forces the collapse again (`tactical.py:233`). Divergence 2.267 limit 2 already names the collapse / unfinished-shift loop as "as before". There was no ticket for it.
+orc_nap_v3 (2026-12-14, head 91f09c1e4) saw orc #36 on crowded s44 with 5 collapse sleeps of 8-16 ticks, each ended by the hunger/hit interruption at debt about 98; its hp went 76 -> 5 (lane A's reading, not traced).
 
 ## Scope
 1. Measure, per kind, how often a body woken from a collapse picks a non-food, non-rest action, and how many die in that loop.
@@ -46,6 +47,8 @@ By reading, main has the same wake rule: the scheduler wakes a collapsed sleeper
 
 ## Acceptance Criteria
 - A test of a body woken from a collapse at debt 97 with pressing hunger that does not choose WORK when food or rest is reachable.
+- A test: hunger wakes a sleeper with no reachable food (owner decision #1093 7685488528).
+- A test: a body woken above the collapse line (owner decision #1093 7685488528).
 - The measure in scope 1 before and after.
 - Divergence 2.267 limit 2 updated in the same change.
 - The PR names its SimQ coverage.
