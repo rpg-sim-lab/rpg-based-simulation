@@ -13,7 +13,7 @@ Tools for the paired-arm and own-job measurements the RPG track runs on frozen t
 
 ## Where a measurement stage runs (TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS)
 
-A stage runs either on the development host or on GitHub Actions (`.github/workflows/rpg-measure-stage.yml`, manual dispatch, one job per cell). **A stage never mixes host and
+A stage runs either on the development host or on GitHub Actions (`.github/workflows/rpg-stage.yml`, manual dispatch, one job per cell). **A stage never mixes host and
 CI cells, and its stage header names where it runs** (`host`, or `GitHub Actions run <id>`). Cells of the two places are compared only to calibrate the route: the same cell run on
 both must give the same `final_hash`, with the Python patch version and the `uv.lock` hash recorded for both; a mismatch stops the route and is reported.
 

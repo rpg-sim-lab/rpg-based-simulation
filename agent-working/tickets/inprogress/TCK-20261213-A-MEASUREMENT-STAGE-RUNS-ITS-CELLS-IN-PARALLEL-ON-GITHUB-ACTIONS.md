@@ -81,7 +81,8 @@ None. Feasibility draft in the main checkout's .claude/handover/drafts (see Requ
 - /mnt/data2/rpg-measure/day-night/ (host kit, the source of the port)
 
 ## Assumptions / Open Questions
-- Owner of the new workflow file: the rpg domain (lead-planner-u24 ruling, 2026-12-13). In this ticket's own PR, add `.github/workflows/rpg-measure-stage.yml` to `domains.rpg.owns` in `registries/session_roles.yaml` next to `tools/rpg_measure/**`, with a comment naming this ticket, and run `tools/sessions/validate.py`. testing keeps `rpg-gate-report.yml`; tell testing-planner when steps shared with it change.
+- Owner of the new workflow file: the rpg domain (lead-planner-u24 ruling, 2026-12-13). In this ticket's own PR, add `.github/workflows/rpg-stage.yml` to `domains.rpg.owns` in `registries/session_roles.yaml` next to `tools/rpg_measure/**`, with a comment naming this ticket, and run `tools/sessions/validate.py`. testing keeps `rpg-gate-report.yml`; tell testing-planner when steps shared with it change.
+- The file is named `rpg-stage.yml`, not the longer name first built: the owns line appears on every rpg role card, and `rpg-measure-stage.yml` put the `rpg-designer` cards at 457 tokens against a budget of 456 (rpg-planner, 2026-12-14).
 - Runner minutes and artifact storage limits for about 40 cells per stage: checked in the calibration dispatch.
 
 ## Durable state, lifecycle and clocks
