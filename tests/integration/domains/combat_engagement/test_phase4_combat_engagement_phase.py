@@ -23,10 +23,14 @@ def _entity(e_id, x=0.0, y=0.0, faction: Faction = None):
     return b.build()
 
 
-def _state(entities) -> AuthoritativeState:
+NOON = 1200  # daytime
+NIGHT = 100
+
+
+def _state(entities, world_time: int = NIGHT) -> AuthoritativeState:
     ent_map = {e.id: e for e in entities}
     return AuthoritativeState(
-        tick=1, seed=1, world_time=100, entities=ent_map,
+        tick=1, seed=1, world_time=world_time, entities=ent_map,
         groups={}, regions={}, resource_nodes={}, buildings={},
         chests={}, ground_items={}, corpses={}, camps={},
         local_scars={}, global_resources={}, town_tiles=(),
@@ -59,7 +63,7 @@ def test_phase_skips_entity_without_relevant_target_and_no_prior_belief():
 def test_phase_runs_when_hostile_enters_range():
     actor = _entity(1, x=0.0, y=0.0, faction=Faction.HERO_GUILD)
     target_near = _entity(2, x=3.0, y=4.0, faction=Faction.MONSTER_HORDE) # within sensory range (dist = 5)
-    state = _state([actor, target_near])
+    state = _state([actor, target_near], world_time=NOON)
     
     update = CombatEngagementPhase.apply(state)
     
@@ -67,3 +71,14 @@ def test_phase_runs_when_hostile_enters_range():
     prop_ups = update.entity_updates[actor.id].property_updates
     assert prop_ups.get("last_combat_posture") is not None
     assert prop_ups.get("last_combat_posture_target") == 2
+
+
+def test_phase_gives_no_posture_toward_a_hostile_not_perceived_at_night() -> None:
+    """The perception gate applies to the phase's candidates: the same hostile, unperceived in the dark, gets no posture."""
+    actor = _entity(1, x=0.0, y=0.0, faction=Faction.HERO_GUILD)
+    target_near = _entity(2, x=3.0, y=4.0, faction=Faction.MONSTER_HORDE)
+
+    update = CombatEngagementPhase.apply(_state([actor, target_near], world_time=NIGHT))
+
+    actor_update = update.entity_updates.get(actor.id)
+    assert actor_update is None or not (actor_update.property_updates or {}).get("last_combat_posture")

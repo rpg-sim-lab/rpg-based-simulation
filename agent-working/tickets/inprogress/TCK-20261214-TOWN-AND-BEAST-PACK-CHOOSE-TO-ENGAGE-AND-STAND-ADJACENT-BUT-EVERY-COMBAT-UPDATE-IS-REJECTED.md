@@ -94,11 +94,19 @@ A fix reverts as one commit; a finding is doc-only.
 - Ruling (rpg-planner, 2026-12-14): option (b). `_select_candidate` judges with `engine/hostility.relation`; attack relations first, else the nearest WARY/THREATENING body for risk belief and opponent memory only.
 - A wild pair with a recent hit counts as an attack target: legality permits it and `relation()` alone does not.
 - Flag, not this ticket: the `ActionIntent` the phase gets from `PostureIntentResolver` is discarded, so "engage" causes no action by itself. Cognition-milestone material (owner: every action comes from the brain).
+- check_v2 (head e19c266a4 vs main e84069e81): 5 red, ruff and code health red, mypy green. rpg-planner rulings:
+  - Hungry-predator unit test: the prey is a goblin. Wolf power and human danger are both `medium`, so a hungry wolf appraises a human as WARY, never prey, and gets no posture toward humans without a recent hit. Content balance, not this ticket (rpg-planner passes it to rpg-designer).
+  - Phase integration test: the fixture moves to daytime, assertions unchanged; a night case pins that an unperceived hostile gets no posture.
+  - Access audit: `combat_engagement` static reads {entities, tick} -> {entities, tick, world_time} (`is_night`). Pin ruled by rpg-planner, owner #1045 7580614369.
+  - Hunting kill-to-meal strict XPASS: the xfail marker stays until a head/main per-tick trace shows the cause.
+  - `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` fails the same way on main; rpg-planner takes it to the lead.
 
 ## Test Summary
 
 ## Files Changed
 - src/domains/combat_engagement/phase.py
+- src/engine/access_audit/declarations.py
+- tests/integration/domains/combat_engagement/test_phase4_combat_engagement_phase.py
 - tests/unit/domains/combat_engagement/test_engagement_candidates.py
 - docs/mechanics/02_combat_laws.md, docs/guidelines/intentional_divergences.md (2.269), docs/parity_ledger/combat_movement.yaml (COMB-367)
 

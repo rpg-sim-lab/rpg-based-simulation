@@ -90,12 +90,12 @@ def test_a_real_target_farther_out_is_chosen_over_a_nearer_wolf():
 
 
 def test_a_hungry_predator_still_gets_a_posture_toward_its_prey():
-    human, wolf = _human(), _wolf(hunger=HUNGRY)
-    assert relation(wolf, human, night=False, tick=TICK) is Relation.PREDATION
+    goblin, wolf = _body(1, "goblin", (10.0, 10.0), atk=3), _wolf(hunger=HUNGRY)
+    assert relation(wolf, goblin, night=False, tick=TICK) is Relation.PREDATION
 
-    target, posture = _posture(_apply(human, wolf)[wolf.id])
+    target, posture = _posture(_apply(goblin, wolf)[wolf.id])
 
-    assert target == human.id
+    assert target == goblin.id
     assert posture is not None
 
 
