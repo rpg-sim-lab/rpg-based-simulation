@@ -60,6 +60,7 @@ Evidence (lane B, PR #1133 investigation; pre-existing code on main):
 - Wake, pursuit completion and attack legality use one reach predicate (unit test over melee and ranged).
 - A new SimQ sample vs main, with grade moves listed per key and pillar, sent to rpg-planner before readiness. Balance moves do not block (owner 7506452892). Unexplained drops are traced before readiness.
 - Docs, divergence entry and parity rows updated in the same PR.
+- Contract counts: #1133's SimQ sample (q31, head ec0e9bdd3 vs main 8701f6b36, output /mnt/data2/rpg-measure/engage-rejected/simq_sample_v1/ec0e9bdd3-1215-001705) shows untraced contract drops. urban s42 200t: contract_completed 64->19, milestone_completed 258->82, expired_offer 25->54. urban s42 1000t: completed 406->210. crowded s123 200t: milestone 186->98. Hypothesis, not verified: contract parties held in locked pursuits let offers expire. This ticket's sample reports the same counts per key against main 8701f6b36 and against ec0e9bdd3. If they do not recover, file a trace ticket before the ONE re-anchor.
 
 ## Related Tickets
 - TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED (PR #1133, where it was found; merges first)
