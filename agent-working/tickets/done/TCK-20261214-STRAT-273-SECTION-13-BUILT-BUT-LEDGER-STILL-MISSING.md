@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: mechanics
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING
-phase: open
+phase: done
 date: 2026-12-14
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Parity entry STRAT-273 and Bible ch04 §13 still say perceived power is "missing" and "not yet implemented", though #190 built it on 2026-09-14
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -49,7 +49,7 @@ Any src or test change. Building §13.7's learning half (the follow-up). The 339
 2. STRAT-373 records the witness gap, with the follow-up ticket id.
 3. §13 no longer says unbuilt for anything built, and names the one limit.
 4. My entries add no new schema errors.
-5. The cited tests pass in a host gap (planner run with its own GO).
+5. The cited tests pass in a host gap (planner run with its own GO). Met: q17.
 
 ## Related Tickets
 TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER; TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER; TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS (STRAT-372); TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW.
@@ -82,10 +82,10 @@ Revert the commit; docs only.
 The audit was a read only; the tests were not run in it because the host was busy (check_v4). The support_boundary says so.
 
 ## Test Summary
-Pending: test_power.py, test_phase4_opponent_perception.py, test_memory_store.py, test_witnessed_combat.py in the next host gap.
+Executed: host queue q17 (kit /mnt/data2/rpg-measure/strat273-tests/run_tests.sh sha 7af8c8da, worktree head acc5eb8e4, pytest 9.2.0), tests/unit/domains/combat_engagement/{test_power (12), test_phase4_opponent_perception (7), test_memory_store (6), test_witnessed_combat (7)}.py: 32 passed in 0.78s (out run-1214-191102). Ledger schema: no new errors from STRAT-273/373 (339 already on main).
 
 ## Files Changed
-docs/parity_ledger/strategic_cognition.yaml; docs/mechanics/04_strategic_cognition.md; this ticket; the follow-up ticket.
+docs/parity_ledger/strategic_cognition.yaml; docs/mechanics/04_strategic_cognition.md; dated correction notes (from the docs search) in docs/world_rules/capability-progression/{conflict-combat,learning-adaptation}.md and docs/plans/systemic_world/roadmap.md; this ticket; the follow-up ticket.
 
 ## Completion Summary
-Pending the test run.
+STRAT-273 verified for Sections 13.2, 13.3, 13.6 with its cited tests passing; STRAT-373 records the witness gap (missing, P2), and the follow-up TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW is held until after M1. Ch04 Section 13 no longer calls built parts unbuilt. The support_boundary records the q17 run.

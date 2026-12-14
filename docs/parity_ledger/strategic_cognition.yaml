@@ -4347,7 +4347,7 @@
   divergence_note: null
   support_boundary: 'Covers Sections 13.2, 13.3 and 13.6 at unit level. The witnessed-combat tier (Section 13.7) is STRAT-373, and the noise
     placement (Section 13.9) is STRAT-372. Section 13.6 names an engage, withdraw, engage-again acceptance test; none exists in tests/.
-    Re-assessed 2026-12-14 by reading code and tests (a read-only audit plus a planner spot-check); the tests were not run in that pass.'
+    Re-assessed 2026-12-14 by reading code and tests (a read-only audit plus a planner spot-check); the four cited test files then ran green (32 passed, host queue q17).'
   evidence_kind: null
 - id: STRAT-274
   text: The objective kind a goal scorer decides is the objective kind the winning
