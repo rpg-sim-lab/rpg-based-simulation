@@ -68,6 +68,8 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 
 ## Assumptions / Open Questions
 - Blocked on min_events landing.
+- (rpg-planner 2026-12-14, from lane A's min_events review) at_the_line applies only to the 11 cells listed with #1093 7695079193 (counts.out dd580764), as data next to the fixture. Any other straddling cell found by this re-anchor stays HELD, and each held cell goes to the owner via the lead before commit. A large value change on a listed cell is ruled row by row here.
+- Known limit (testing-planner, min_events review): a key with a live no-data at_the_line cell computes overall over one pillar fewer than its anchor, and no_data_sets_equal calls the two equal. No gate reads it today; if a gate starts to, it needs a fix first.
 
 ## Durable state, lifecycle and clocks
 N/A: anchor data only.
