@@ -11,8 +11,11 @@ import pytest
 from src.core.state import FactionState
 from src.core.updates import FactionUpdate
 from src.observability.event_shapers import FactionShaper
-from src.observability.extraction.faction import faction_update_events
+from src.observability.events import ObservabilityEventEnvelope
+from src.observability.extraction.faction import faction_update_events, tension_events
+from src.simulation_quality.persistence import QualityPersistence
 from src.simulation_quality.pillars import PillarId
+from src.simulation_quality.quality_hub import QualityHub
 from src.simulation_quality.score_record import ScoringContext
 from src.simulation_quality.scorers.faction import FactionScorer
 
@@ -80,10 +83,32 @@ def test_two_rises_past_the_level_in_one_tick_cross_once(emit) -> None:
 
 
 @EMITTERS
-def test_rise_on_a_later_tick_does_not_cross_again(emit) -> None:
-    assert _crossed(emit(_prior(f1=0.6), _rises("f1"))) == []
+def test_rise_on_the_next_tick_does_not_cross_again(emit) -> None:
+    assert _crossed(emit(_prior(f1=0.45), _rises("f1"))) == ["f1"]
+    assert _crossed(emit(_prior(f1=0.45 + 0.1), _rises("f1"))) == []
+
+
+def test_tally_is_clamped_at_one_like_apply() -> None:
+    levels: dict = {}
+    prior = _prior(high=0.95, low=0.45)
+    deltas = [("high", 0.1), ("high", 5.0), ("low", 5.0), ("low", 0.1)]
+    events = [
+        event
+        for fid, delta in deltas
+        for event in tension_events(prior, FactionUpdate(faction_id=fid, tension_delta=delta), 10, levels, "test")
+    ]
+    assert _crossed(events) == ["low"]
+    assert levels == {"high": 1.0, "low": 1.0}
 
 
 @EMITTERS
 def test_unknown_faction_starts_from_zero(emit) -> None:
-    assert _crossed(emit(_prior(), _rises("f9"))) == []
+    rise = SimpleNamespace(faction_updates=[FactionUpdate(faction_id="f9", tension_delta=0.6)], world_events_add=[])
+    assert _crossed(emit(_prior(), rise)) == ["f9"]
+
+
+def test_crossing_reaches_the_faction_score_through_the_hub(scoring_weights, tmp_path) -> None:
+    hub = QualityHub([FactionScorer(scoring_weights)], scoring_weights, QualityPersistence(str(tmp_path)), run_id="test")
+    for event in _shaper(_prior(f1=0.5), _rises("f1")):
+        hub.on_envelope(ObservabilityEventEnvelope.from_simulation_event(event, run_id="test"))
+    assert hub.get_pillar_score(PillarId.FACTION) == scoring_weights.for_pillar(PillarId.FACTION)["tension_active"]

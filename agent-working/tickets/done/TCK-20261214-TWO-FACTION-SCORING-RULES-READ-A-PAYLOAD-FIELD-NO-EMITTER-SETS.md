@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS
-phase: inprogress
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 FACTION's tension_active and all_factions_neutral rules read payload fields no emitter sets
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P1
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 4; src 30-60; layers 2
@@ -76,7 +76,7 @@ files 4; src 30-60; layers 2
 N/A expected: scoring and event payload only.
 
 ## Problem
-Two FACTION rules can never score.
+Two FACTION rules could never score: `src/simulation_quality/scorers/faction.py:120` and `:123` read payload fields no emitter set.
 
 ## Approach
 Reproducing test on the shaper's real payload, then the smallest scorer or shaper change.
@@ -85,9 +85,24 @@ Reproducing test on the shaper's real payload, then the smallest scorer or shape
 Revert the fix commit.
 
 ## Implementation Notes
+- `tension_events()` in `src/observability/extraction/faction.py` is now the one emitter for both `FactionShaper` and the rollback extractor. It tallies tension across the tick's updates and clamps as `apply.py` does.
+- `DEFEND_BORDER_TENSION` is in `src/core/faction_thresholds.py`; the DEFEND_BORDER directive reads the same constant. `FactionScorer` is unchanged.
+- Fresh-eyes review by rpg-planner of 964f21737..7b7cca63a: no blockers; its test and doc fixes are applied (no `src/` change).
+- Parity: FAC-016 added.
 
 ## Test Summary
+- Red first: 4 failed in `test_faction_tension_crossing.py` before the fix.
+- mypy and code-health rc=0; tests/architecture 273 passed.
+- On the final head: simulation_quality, domains/faction and the faction extractor/shaper tests, 917 passed.
+- unit/observability on 7b7cca63a: 1393 passed, 2 `test_phase9_mining` failures (DuckDB out of memory under the 4 GB cap of a chunk run; the file alone 12 passed).
+- SimQ re-measure (queue job q11, kit 616b1b04, compare bf8f24c9, head 7b7cca63a, rc 0): 81 keys at offset 0 against the kept 5f3a0d0f1 pairs: FACTION rows changed 0, `tension_active` records 0, other-pillar differences 0.
+
+- Known gap: no corpus key reaches the new record at offset 0, so no run shows `tension_active` in a real world.
 
 ## Files Changed
+- src/core/faction_thresholds.py, src/engine/faction_decision.py, src/observability/extraction/faction.py, src/observability/event_shapers.py
+- tests/simulation_quality/test_faction_tension_crossing.py
+- docs/simulation_quality/quality_scoring_contract.md, docs/systems/faction_contract.md, docs/parity_ledger/faction.yaml
 
 ## Completion Summary
+`tension_active` can now score: the emitters mark the update that lifts a faction's ambient tension past the DEFEND_BORDER level. No corpus key reaches such a rise at offset 0, so the fix moves no measured FACTION row; its coverage is the unit and hub tests. Not established: whether any key reaches it at offsets k1..k8, and why the corpus never crosses (the kept outputs hold no tension history). `all_factions_neutral` and `tension_oscillation` still do not score.
