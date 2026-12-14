@@ -8152,6 +8152,19 @@
   - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS.md
+  ticket_id: TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS
+  title: 'SimQ runtime-seed offsets give fewer distinct trajectories than offsets,
+    so spread counts overstate their samples: measure it per key'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/rpg_measure/single_trial_spread/
+  - src/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD.md
   ticket_id: TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD
   title: A bad name in interruption_settings fails on the first sleeper check, not
