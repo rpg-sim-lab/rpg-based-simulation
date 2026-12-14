@@ -7,6 +7,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.strategic import REST_HERE_TARGET_ID
 from src.ai.goals.ways import WayKind, ways_in_reach
 from src.ai.goals.scorers import EatScorer, SleepScorer
 from src.core.builder import V2EntityBuilder
@@ -162,8 +163,8 @@ def test_a_broke_tired_subject_is_offered_the_inn_bed_iff_rest_would_deliver_it(
     score = SleepScorer().score(ent, state)
     on_the_inn_tile = replace(ent, navigation=replace(ent.navigation, position=(5.0, 5.0)))
     assert (score.target_id == "10") is walks is (service_delta(state, on_the_inn_tile, "REST", 1) is not None)
-    if not walks:
-        assert score.target_pos is None
+    if not walks:  # no way to the bed: it chooses to rest where it stands
+        assert score.target_id == REST_HERE_TARGET_ID and score.target_pos == ent.navigation.position
 
 
 def test_admission_and_the_service_agree_on_keeps_coin_in_both_directions():

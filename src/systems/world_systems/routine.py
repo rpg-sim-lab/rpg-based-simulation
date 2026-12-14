@@ -6,7 +6,6 @@ from typing import List, Optional
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
 from src.core.enums import ReasonCode
-from src.core.calendar import is_night
 
 class RoutineService:
     """
@@ -33,11 +32,7 @@ class RoutineService:
             ))
 
         # 2. Sleep
-        night = is_night(world_time)
-        sleep_urgency = bio.sleep_debt / 100.0
-        if night:
-            sleep_urgency += 0.3 
-        
+        sleep_urgency = bio.sleep_debt / 100.0  # no hour term: what time of day does to a goal is the score factor (src.core.activity)
         if sleep_urgency > 0.4:
             concerns.append(ConcernState(
                 id="concern_sleep",
@@ -105,22 +100,8 @@ class RoutineService:
         Returns a utility boost for routine-related projects.
         VERIFIED v2: routine_goal_biasing
         """
-        age = entity.lifecycle.age_ticks
-        max_age = entity.lifecycle.max_age_ticks
-        is_elder = age > max_age * 0.7
-        is_young = age < max_age * 0.2
+        is_young = entity.lifecycle.age_ticks < entity.lifecycle.max_age_ticks * 0.2
 
-        if project_kind == "sleep":
-            boost = (entity.biological.sleep_debt / 10.0) # 0 to 10
-            if is_night(world_time):
-                boost *= 2.0
-            if is_elder:
-                boost *= 1.5 # Elders need more rest
-            return boost
-        
-        if project_kind == "eating":
-            return (entity.biological.hunger / 10.0) # 0 to 10
-            
         if project_kind == "exploration" and is_young:
             return 5.0 # Young entities are curious
             

@@ -19,6 +19,7 @@ from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, BuildingState, ItemStack, TaskComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine import tactical as tactical_module
+from src.content.activity_settings import sleep_numbers
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE, SLEEP_LINE
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_rest import eat_carried_update, rest_in_place_update
@@ -32,7 +33,7 @@ PRESSING_DEBT, CALM_DEBT = 90.0, 50.0
 
 def test_the_fixture_values_sit_on_the_right_side_of_the_onset():
     assert PRESSING_HUNGER >= ESCALATION_ONSET * HUNGER_LINE > CALM_HUNGER
-    assert PRESSING_DEBT >= ESCALATION_ONSET * SLEEP_LINE > CALM_DEBT
+    assert PRESSING_DEBT >= sleep_numbers().pull_onset * SLEEP_LINE > CALM_DEBT
 
 
 # ---- site 1: tactical.py presence skip (`if not hostiles:` gates the hunger arrival) -------------------------------------------------------------------------

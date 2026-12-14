@@ -199,7 +199,7 @@ mechanisms:
 
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267)."
     systems: [combat]
     depends_on: []
     state: done
@@ -234,6 +234,7 @@ mechanisms:
       - src/core/reflex_id.py::ReflexId
       - src/core/reflex_id.py::ReflexGate
       - src/observability/cognition/reflex_trace.py::build_reflex_record
+      - src/engine/interruption.py::is_interrupted
     verified:
       instrument: corpus_run
       verdict: contradicted
@@ -533,7 +534,7 @@ mechanisms:
 
   - id: attributes_biology
     layer: entity
-    summary: "Every creature has basic attributes and bodily needs. Hunger and tiredness build up over time, and creatures heal naturally, faster when they rest."
+    summary: "Every creature has basic attributes and bodily needs. Hunger and tiredness build up over time, and creatures heal naturally, faster when they rest. A sleep lasts until the creature is rested, and a creature with no bed it can pay for may lie down where it stands."
     systems: [progression]
     depends_on: []
     state: done
@@ -1926,7 +1927,7 @@ mechanisms:
         surface, per this batch's own explicit instruction.
   - id: strategic_intelligence_core
     layer: entity
-    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211)."
+    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211). The time of day turns goals up or down for each kind by numbers held in data; needs like hunger and threats do not depend on the hour (divergence 2.267)."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -1942,6 +1943,8 @@ mechanisms:
       - src/systems/strategic_systems/detour.py::DetourSuggestionSystem
       - src/systems/strategic_systems/work_queue.py::StrategicWorkQueue
       - src/systems/world_systems/routine.py::RoutineService
+      - src/core/activity.py::time_factor
+      - src/content/activity_settings.py::activity_settings
     verified:
       instrument: scenario
       verdict: observed
@@ -2003,6 +2006,12 @@ mechanisms:
         suppression cannot bound a corridor whose blocked tile wanders. `tactical_hold` had 0 calls in the run
         (covered statically by G6).
         The navigation experience memory (TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON, design docs/plans/systemic_world/experience_memory_design.md, owner #715 7091042721): its typed model (core/navigation_experience.py) and its one review writer, the consume step (navigation_experience_step.py).
+
+        **Note, added 2026-12-13 (TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE, divergence 2.267):** goal scores carry the time-of-day factor of the subject's kind
+        (`score_modifiers`, `core/activity.time_factor`), and a body with no bed may choose to rest where it stands (TCK-20261123). Tests named by 2.267:
+        `tests/unit/core/test_activity.py`, `tests/unit/engine/test_a_held_action_is_interrupted_at_its_hold.py`, `tests/unit/engine/test_a_hit_wakes_a_sleeper.py`,
+        `tests/unit/strategic/test_a_body_with_no_bed_chooses_to_rest_where_it_stands.py`, `tests/integration/observability/test_a_blow_wakes_a_sleeper_through_the_real_kernel.py`.
+        Stage 1 (seed 42, caf503e98, before the review fixes): humans slept 57-60% in their window on days 3-4 (base 37-43%); not yet a pass, four more seeds follow.
   - id: committed_intentions
     layer: entity
     summary: "A creature sticking to a plan it has committed to. The structure is written, but nothing uses it yet."

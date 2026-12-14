@@ -108,7 +108,7 @@ def _base_utilities(base_scores: Sequence[Any]) -> Dict[str, float]:
 def _outcome(score: Any, winner: Any, floor: float) -> GoalChoiceOutcome:
     if score is winner:
         return GoalChoiceOutcome.WINNER
-    if score.utility < floor:
+    if score.floor_utility < floor:
         return GoalChoiceOutcome.BELOW_FLOOR
     if score.target_id is None and score.target_pos is None:
         return GoalChoiceOutcome.NO_TARGET

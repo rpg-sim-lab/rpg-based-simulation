@@ -7,23 +7,25 @@ World Rule SURV-06: every kind with a rest need can rest in place, sleeping roug
 without a building), wherever it is not in danger; a bed (an inn or a home) only makes rest better, and rest never requires a
 building. The dispatch carries the reason `REST_IN_PLACE` so a rest in place stays distinguishable from rest at the inn. World Rule SURV-07: a pressing need is acted on
 in time. So an entity whose fatigue project would reach the inn only after its sleep debt has crossed
-`ESCALATION_FULL` of the consequence line, or whose fatigue project has no inn to walk to, rests where it stands, provided
+sleep's full line (`sleep_numbers().pull_full`, the collapse line), or whose fatigue project has no inn to walk to, rests where it stands, provided
 no present threat to it holds (`present_threat_terms`, AGENCY-07's predicate, is the "in danger" test).
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 
+from src.content.activity_settings import sleep_numbers
 from src.core.items import food_hunger_recovery
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.species import species_of
-from src.core.strategic import GoalKind, ProjectStatus
+from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
-from src.engine.need_pull import ESCALATION_FULL, SLEEP_LINE, arrival_fraction
+from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
+from src.engine.sleep_debt import SLEEP_DEBT, is_rested_enough
 from src.engine.starvation import STARVING_LINE
 from src.engine.tactical_reflex import note_reflex
 from src.engine.tactical_threat import need_yields, present_threat_terms
@@ -34,9 +36,6 @@ if TYPE_CHECKING:
 # The buildings whose service a REST uses (`town_resolution.SERVICE_KINDS["REST"]`): a bed.
 BED_KINDS = frozenset({"inn", "home"})
 
-# A fatigue project's goal only exists above this sleep debt (SleepScorer's own early exit), and a project completes below it.
-REST_MIN_SLEEP_DEBT = 20.0
-
 
 def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[bool, Optional[Tuple[float, float]]]:
     """(has an active fatigue project, the position its objective walks to, or None when it names no place)."""
@@ -45,8 +44,8 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
     if project is None or project.status != ProjectStatus.ACTIVE or project.kind != GoalKind.FATIGUE:
         return False, None
     obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
-    if obj is None:
-        return True, None
+    if obj is None or obj.target == REST_HERE_TARGET_ID:
+        return True, None  # rest where the body stands: its recorded position is not a place to walk to
     target_position = getattr(obj, "target_position", None)
     if target_position is not None:
         return True, (float(target_position[0]), float(target_position[1]))
@@ -80,7 +79,7 @@ def rest_in_place_update(
 ) -> Optional[EntityUpdate]:
     """A rest-where-you-stand update for a fatigue project that cannot reach a bed in time, or None to decide as usual."""
     has_project, target = _fatigue_target(state, entity)
-    if not has_project or entity.biological.sleep_debt < REST_MIN_SLEEP_DEBT:
+    if not has_project or is_rested_enough(entity.biological.sleep_debt):  # a sleep already chosen rests to the end
         return None
     if in_danger(entity, hostiles, state.tick):
         return None  # in danger (a perceived hostile makes a present threat); a wound alone, with no hostile in view, is not
@@ -89,7 +88,7 @@ def rest_in_place_update(
         if service_tile(state, (int(px), int(py)), BED_KINDS) is not None:
             return None  # within reach of a bed: the building branch dispatches the rest
         travel = abs(px - target[0]) + abs(py - target[1])
-        if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < ESCALATION_FULL:
+        if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < sleep_numbers().pull_full:
             return None  # the bed is reachable in time: keep walking to it
     return EntityUpdate(
         entity_id=entity.id,
@@ -156,7 +155,7 @@ def in_place_survival_update(
 ) -> Optional[EntityUpdate]:
     """A survival action that needs no building: rest in place, else eat carried food; None to decide as usual."""
     if (rest := rest_in_place_update(state, entity, hostiles)) is not None:
-        return note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, REST_MIN_SLEEP_DEBT, ">="),), rest)
+        return note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, SLEEP_DEBT.wake_line, ">="),), rest)
     if (carried := eat_carried_update(entity, hostiles, state.tick)) is not None:
         return note_reflex(state, entity, ReflexId.EAT_CARRIED, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), carried)
     if (corpse := eat_at_corpse_in_place_update(state, entity, hostiles)) is not None:
