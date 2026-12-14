@@ -36,6 +36,7 @@ files 5; src 60-200; layers 2
 From lane A's FACTION dead-rules read (2026-12-14, branch rpg-faction-no-score-behaviour). The fix there makes only tension_active live (threshold_crossed on a crossing of the DEFEND_BORDER tension line). Two rules stay dead:
 - all_factions_neutral (-25, "for the entire run"): a payload flag on one tension event can't know a whole-run fact. It needs a tick gate like diplomacy_dormant, evaluated on an event that arrives anyway, or an end-of-run evaluation hook, which scorers don't have.
 - tension_oscillation: ambient faction tension only rises (+0.1 per RESOURCE_DEPLETED) and never falls in today's code, so nothing can oscillate.
+Lane A's q11 re-measure (#1128 review 7691387107; all 81 SimQ keys at offset 0) found no corpus faction ever crosses tension 0.5, so DEFEND_BORDER (faction_decision.py:145) may never fire in the corpus either. Check this first, with tension levels per faction at end of run.
 The second is a world gap as much as a scoring one: tension with no relief makes faction life one-way (owner 12-10: judge by fun, diversity, unpredictability).
 
 ## Scope
