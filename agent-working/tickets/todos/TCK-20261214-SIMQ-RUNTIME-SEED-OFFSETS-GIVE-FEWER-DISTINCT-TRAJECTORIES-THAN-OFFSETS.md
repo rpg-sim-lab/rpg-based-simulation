@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Route
 R1
@@ -35,6 +35,8 @@ files 3; src 0; layers 1
 ## Request Summary
 Found by the combat-vanishes trace (lane B, 2026-12-14; /mnt/data2/rpg-measure/combat-trace/analyse_offsets.out a8aa117b). In sandbox_world and unit_faction_tension s42_1000t, the SimQ runtime-seed offsets (anchor seed + k, as in TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN) give end-state hashes that differ for every k. Yet body movement, hp, sleep, hunger, task, engagement decisions and combat updates are identical across all k up to t600, and identical throughout for groups of k: before {1},{2,3,5,6},{4},{7}; after {1},{2,3,4,5,6},{7}.
 This is not a determinism break: each offset is reproducible, with hashes equal to the kept runs. It is a sampling question. The runtime seed reaches few draws that move bodies, so "scored in N of 9 offsets" and offset means rest on 3-4 trajectories, not 9.
+
+- Owner ruling #1093 7691408432 (amends 7690021739): all 103 held SimQ rows (81 FACTION + 22 score/no-score flips) stay at their committed anchors until this ticket AND TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS land; then ONE re-anchor of those keys. This ticket's result must say how the held cells are to be scored in that re-anchor.
 
 ## Scope
 1. For every anchor key: the number of distinct movement/combat trajectories among its offsets, and the first tick where offsets differ. Use a cheap fingerprint, for example a per-tick hash of body positions, tasks and hp, from an existing capture hook; this needs its own host ask.

@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P2
+P1
 
 ## Route
 R2
@@ -35,6 +35,8 @@ files 4; src 0-60; layers 1
 ## Request Summary
 Owner ruling #1093 7690021739 (2026-12-14): file now, work it only after the combat-disappearance ticket and the FACTION dead-rules fix land.
 The FACTION trace (lane A; /mnt/data2/rpg-measure/faction-trace/held_trace.out 5f28dc01, script 6d5cca7c) found that all 24 held score/no-score flips after #1123 are a pillar's record count crossing min_events=3 (src/simulation_quality quality_report.py:141). Several cells score in only some of 9 offsets (FACTION urban_political s42_1000t 3/9, COMBAT sandbox_world + unit_faction_tension s42_1000t 3/9, COGNITION urban s42_1000t 6/9 and s123_1000t 2/9, generated s42_1000t 2/9), so whatever anchor is chosen flips between runs.
+
+- Owner ruling #1093 7691408432 (amends 7690021739): all 103 held SimQ rows (81 FACTION + 22 score/no-score flips) stay at their committed anchors until this ticket AND TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS land; then ONE re-anchor of those keys. This ticket's result must say how the held cells are to be scored in that re-anchor.
 
 ## Scope
 1. Measure how often each pillar sits at 1-4 records across the 81 anchor keys (kept outputs first).
