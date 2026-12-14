@@ -9,10 +9,12 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.common_knowledge_seed import seeded_knowledge
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import is_night
 from src.core.enums import EntityRole, Faction
+from src.core.self_model import SelfModelBundle
 from src.core.state import AuthoritativeState
 from src.domains.combat_engagement.phase import (
     COMBAT_RISK_BELIEF_ID,
@@ -30,11 +32,11 @@ NOON = 1200  # daytime: the default world_time 0 is night, which changes what a 
 
 
 @pytest.fixture(scope="module", autouse=True)
-def _content():
+def catalog():
     repo = CatalogRepository("data/content")
     repo.load_all()
     behavior_consumers.configure_behavior_consumers(repo)
-    yield
+    yield repo
     behavior_consumers.reset_behavior_consumers()
 
 
@@ -89,8 +91,10 @@ def test_a_real_target_farther_out_is_chosen_over_a_nearer_wolf():
     assert posture is not None
 
 
-def test_a_hungry_predator_still_gets_a_posture_toward_its_prey():
-    goblin, wolf = _body(1, "goblin", (10.0, 10.0), atk=3), _wolf(hunger=HUNGRY)
+def test_a_hungry_predator_still_gets_a_posture_toward_its_prey(catalog):
+    goblin = _body(1, "goblin", (10.0, 10.0), atk=3)
+    # Predation reads what the wolf believes about goblins; a compiled world seeds that knowledge, a hand-built body has none.
+    wolf = replace(_wolf(hunger=HUNGRY), self_model=SelfModelBundle(knowledge=seeded_knowledge(catalog)))
     assert relation(wolf, goblin, night=False, tick=TICK) is Relation.PREDATION
 
     target, posture = _posture(_apply(goblin, wolf)[wolf.id])

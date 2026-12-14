@@ -103,6 +103,7 @@ A fix reverts as one commit; a finding is doc-only.
 - Restaged the strict xfail `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` (prey starts adjacent; marker and assertion unchanged): restaged; XPASS on e19c266a4 was chance, q14 trace_red3 first diff t=1 goblin path. Head kill t=22, meat gone t=36; main kill t=8, meat gone t=56. The goblin starts its walk 3 ticks earlier with the fix (inferred: its combat_risk belief about the WARY wolf), a visible behaviour change of the fix. Ruled by rpg-planner.
 - Fresh-eyes review (inspected, not run): a wild creature that had just hit the actor took the posture by distance from a real enemy that tactical fights. Fixed (rpg-planner accepted): `relation()` targets first, the recent-hit pair only when there is none. Cost and the cognition flag are in 2.269.
 - check_v3 stopped before any step (disk under 3G); own run copies deleted under S13, outputs kept.
+- check_v4: the predator unit case still read WARY because a hand-built wolf has no common knowledge (it assumes `medium` danger); the fixture now seeds it as a compiled world does, expectation unchanged.
 
 ## Test Summary
 
