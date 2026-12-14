@@ -1630,8 +1630,10 @@ write.
 
 ## 13. Perceived Power Assessment (Completing and Enabling Combat Engagement)
 
-**Status: declared, not yet implemented.** This section specifies the law before the remaining code
-that implements it exists — the Authoritative Mechanics Rule's own precedence order, applied in
+**Status: built, except part of §13.7.** `TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER` (#190) built §13.2, §13.3,
+§13.6 and the witness scan of §13.7 and turned `ENABLE_COMBAT_ENGAGEMENT` on (STRAT-273, re-assessed by `TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING`).
+The witness does not yet learn more than passive observation (STRAT-373). This section was written as the law before the remaining code
+that implements it existed — the Authoritative Mechanics Rule's own precedence order, applied in
 the direction it names: the Bible first, code second. See `TCK-20260913-NO-MECHANISM-RECORDS-PER-
 ENEMY-KIND-DANGER` for the finding that started this: no mechanism anywhere let an entity learn
 that one kind of creature is more dangerous than another, so every combat capability estimate fell
@@ -1643,9 +1645,9 @@ combat_engagement/` (`docs/simulation/domains/combat_engagement_contract.md`) al
 a subjective pre-combat assessment pipeline — `OpponentPerceptionService` builds a power estimate
 from observable signals, `CombatLearning` refines it from real combat outcomes,
 `EngagementRiskEvaluator` weighs that estimate against the observer's own bravery/personality
-before committing to a `CombatPosture`. It is gated behind `ENABLE_COMBAT_ENGAGEMENT`, default
-`OFF`, and has never run in a real corpus profile — the same shape as `ENABLE_GUILD_QUEST_
-GENERATION` before this batch. The design specified below was worked out independently, in detail,
+before committing to a `CombatPosture`. When this section was written it was gated behind `ENABLE_COMBAT_ENGAGEMENT`, default
+`OFF`, and had never run in a real corpus profile — the same shape as `ENABLE_GUILD_QUEST_
+GENERATION` before this batch. The flag has been `ON` by default since 2026-09-14. The design specified below was worked out independently, in detail,
 before this domain was found — and the separation it specifies (an entity's *estimate* of a threat
 vs. how much it *heeds* that estimate) turned out to already exist in `EngagementRiskEvaluator`'s
 own `bravery`-driven `personality_bias`/`risk_score`, written before either was described. **The
@@ -1760,8 +1762,8 @@ in the data, not as a slightly-off number. Error is therefore a function of the 
 gap = |true_power(observer) - apparent_power(observed)|
 ```
 
-**This replaces `OpponentPerceptionService.estimate()`'s current flat threshold**
-(`if perception < 4: uncertainty += 0.15`), which cannot express "confident about extremes,
+**This replaced `OpponentPerceptionService.estimate()`'s former flat threshold**
+(`if perception < 4: uncertainty += 0.15`; gone since #190, now `power.py::gap_uncertainty`), which cannot express "confident about extremes,
 doubtful about equals" — a fixed threshold produces the same uncertainty bump regardless of how
 mismatched the pair actually is. A large gap must produce a confident, roughly accurate estimate; a
 small gap must produce high uncertainty — the estimate itself becomes unreliable, and the
@@ -1778,10 +1780,9 @@ being wrong costs the most. The mechanism must not flatten that relationship in 
 estimates more useful; a uniformly-confident estimate would be a worse, less honest mechanism than
 one that is loudly unsure exactly when it should be.
 
-**Fix in the same change, not separately**: `OpponentPerceptionService.estimate()` already reads
-`attrs.intelligence` into a local `intel` variable that is never subsequently used anywhere in the
-function — a dead value sitting inside the exact mechanism this section completes. This is a real,
-disclosed defect to fix as part of this work (see §13.8), not tidied away silently.
+**Fixed in the same change (#190)**: `OpponentPerceptionService.estimate()` used to read
+`attrs.intelligence` into a local `intel` variable that was never used anywhere in the
+function. #190 removed it (`test_dead_intel_variable_is_gone`).
 
 ### 13.4 Estimation and consideration are separate — this already exists
 
@@ -1986,6 +1987,10 @@ combat events instead of to the observer's own idle scanning. No speculative fie
 positions and the participant ids already exist on the state the phase processing these events
 already has.
 
+**Limit (STRAT-373, `TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING`):** the witness scan is built (`phase.py::_apply_witnessed_combat`), but the
+witness gets a plain passive estimate (with the §13.9 noise) and nothing from the fight's outcome; only
+the memory's salience is raised. So witnessing is not yet better than passive observation.
+
 ### 13.8 Declared future seams — named, not built
 
 - **Hearsay**: entities telling each other what is dangerous, now that the guild-lead/information
@@ -2006,8 +2011,8 @@ already has.
 Observation error **must** be a pure function of stable inputs — same world seed, same tick, same
 observer, same observed entity → same estimate, always, matching this repo's existing determinism
 law. No unseeded RNG call is permitted anywhere in this pipeline — none exists in
-`OpponentPerceptionService.estimate()` today (it is pure arithmetic on already-stable inputs), and
-the power-gap-driven noise this section adds must stay that way. The precedent is
+`OpponentPerceptionService.estimate()` (it is pure arithmetic on stable inputs), and
+the power-gap-driven noise stays that way: `power.py` derives it from a `hashlib.sha256` key (STRAT-372). The precedent is
 `hash_point_in_bounds()` (`src/worldassembly/spawn_position.py`): a deterministic point derived from
 `hashlib.sha256(key.encode()).digest()`, no RNG object involved at all. This mechanism's own error
 term should be derived the same way — a stable key built from `(seed, tick, observer_id,
@@ -2024,13 +2029,13 @@ fear-avoidance branch (`service.py:39`) also applies the noise; its posture is f
 No deception mechanism exists — `apparent_power()` is condition-adjusted true power today, per
 §13.2, and stays an identity-with-respect-to-deception until a future ticket names a real driver.
 No observation-count-based refinement exists, per §13.5 — only combat improves an estimate beyond
-observation. No hearsay or group-power tier exists, per §13.8. No durable storage for `OpponentModel`
-exists yet at all (§13.6) — this section specifies the law the new storage, its write rules, and
-its eviction policy must follow once built, and requires `ENABLE_COMBAT_ENGAGEMENT` to actually
-reach `ON` in a real run before any of it is observable — expect this to surface real bugs the
-moment it becomes reachable for the first time, the same way `ENABLE_GUILD_QUEST_GENERATION` did.
+observation. No hearsay or group-power tier exists, per §13.8. `OpponentModel` storage now exists (`cognition.memory.combat.opponent_stats`, §13.6, salience eviction),
+and `ENABLE_COMBAT_ENGAGEMENT` is `ON`. Witnessing does not yet beat passive observation (§13.7, STRAT-373).
+No test yet covers §13.6's engage, withdraw, engage-again sequence.
 
-**Source (specification only — remaining implementation not yet built):**
+**Source (built by `TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER`; §13.7's learning half not built):**
+`src/domains/combat_engagement/power.py` (`true_power`, `apparent_power`, `gap_uncertainty`), `memory_store.py`
+(`store_opponent_model`, `compute_salience`), `phase.py` (`_apply_witnessed_combat`),
 `src/domains/combat_engagement/` (`perception.py` — `OpponentPerceptionService.estimate()`,
 `learning.py` — `CombatLearning.learn()`, `risk_evaluator.py` — `EngagementRiskEvaluator`,
 `schema.py` — `OpponentModel`/`PerceivedOpponentEstimate`/`CombatPosture`, `self_estimate.py` —
