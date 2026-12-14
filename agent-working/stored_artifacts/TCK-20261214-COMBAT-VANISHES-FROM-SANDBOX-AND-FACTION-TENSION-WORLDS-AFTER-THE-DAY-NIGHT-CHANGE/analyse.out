@@ -1,0 +1,675 @@
+== are the two keys the same run? sha256 of the decompressed captures
+  before k1 DIFFER 4782c8a83a33 7edadc01eae7
+  before k2 DIFFER bed841c4ea74 9e1c54bb92af
+  before k3 DIFFER bed841c4ea74 9e1c54bb92af
+  before k4 DIFFER b4b542c365a6 a954070a798a
+  before k5 DIFFER bed841c4ea74 9e1c54bb92af
+  before k6 DIFFER bed841c4ea74 9e1c54bb92af
+  before k7 DIFFER d3921fcc4d95 7122b51b78a3
+  after k1 DIFFER 2fcaf10d9141 8d7b01f5ba24
+  after k2 DIFFER c4579b4cc923 30659f6301b1
+  after k3 DIFFER c4579b4cc923 30659f6301b1
+  after k4 DIFFER c4579b4cc923 30659f6301b1
+  after k5 DIFFER c4579b4cc923 30659f6301b1
+  after k6 DIFFER c4579b4cc923 30659f6301b1
+  after k7 DIFFER 112442a55f89 2f78f9c04585
+######## sandbox_world_seed42_1000t
+--- before k1
+  hit rows=69 damaging-with-attacker=7 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 34, ('SURVIVE', False, False): 28, ('SURVIVE', True, True): 7}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 4, (): 2, ('near_death_survival',): 1}
+  first damaging hits: t829 e2->e23 -7 from 20/20; t841 e10->e23 -8 from 14/17; t931 e10->e23 -9 from 12/12; t963 e10->e22 -9 from 20/20; t974 e10->e22 -9 from 11/16; t991 e6->e25 -7 from 20/20; t992 e9->e25 -6 from 13/17
+  hostile pair-ticks within 10: 6916 {'beast awake / other awake': 6913, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 57 {'beast awake / other awake': 57}
+  decisions (actor faction, posture): {('town_council', 'engage'): 3948, ('wild_beast_pack', 'probe'): 67, ('wild_beast_pack', 'skirmish'): 557, ('town_council', 'probe'): 670, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 700, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 264, ('merchant_league', 'probe'): 508, ('town_council', 'avoid'): 296, ('town_council', 'watch'): 72}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  20.4/  0% |    1.0 | 690
+    t 700   5.0/  0% |  21.0/  0% |    1.0 | 1134
+    t 800   5.0/  0% |  21.0/  0% |    2.2 | 732
+    t 900   5.0/  0% |  21.0/  0% |    1.0 | 704
+--- after k1
+  hit rows=25 damaging-with-attacker=5 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 18, ('SURVIVE', True, True): 5}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 4, (): 1}
+  first damaging hits: t805 e6->e26 -7 from 20/20; t865 e4->e26 -7 from 17/17; t872 e5->e26 -7 from 10/13; t956 e5->e22 -7 from 20/20; t995 e4->e26 -6 from 19/19
+  hostile pair-ticks within 10: 5347 {'beast awake / other awake': 4689, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2382, ('wild_beast_pack', 'engage'): 725, ('town_council', 'probe'): 50, ('town_council', 'skirmish'): 83, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 906, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 182}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  20.4/ 19% |    8.0 | 400
+    t 700   5.0/  0% |  21.0/ 10% |    6.0 | 705
+    t 800   5.0/  0% |  21.0/ 12% |    6.0 | 796
+    t 900   5.0/ 16% |  21.0/  5% |    6.0 | 979
+  == the before run's first damaging hit t829 e2->e23: the same ids in both runs
+    t629 before gap=16.3 | attacker town_council pos=[38.0, 31.0] hp=100/100 asleep=False work=ENTITY_MOVE reason=REGROUP target=None | target wild_fauna pos=[35.0, 15.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t629 after  gap=22.2 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=True work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t779 before gap=2.2 | attacker town_council pos=[24.0, 27.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[23.0, 25.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=FLEE_THREAT target=None
+    t779 after  gap=13.3 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20002 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t828 before gap=1.0 | attacker town_council pos=[24.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[24.0, 25.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=FLEE_THREAT target=None
+    t828 after  gap=13.3 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20002 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t829 before gap=1.4 | attacker town_council pos=[24.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[23.0, 25.0] hp=13/17 asleep=False work=ENTITY_MOVE reason=FLEE_THREAT target=None
+    t829 after  gap=13.3 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20002 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+--- before k2
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k2
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k3
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k3
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k4
+  hit rows=55 damaging-with-attacker=6 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 25, ('SURVIVE', False, False): 24, ('SURVIVE', True, True): 5, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 3, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17; t910 e3->e26 -4 from 20/20; t994 e1->e27 -7 from 20/20
+  hostile pair-ticks within 10: 6902 {'beast awake / other awake': 6899, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 72 {'beast awake / other awake': 72}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4102, ('wild_beast_pack', 'probe'): 92, ('wild_beast_pack', 'skirmish'): 301, ('town_council', 'probe'): 710, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 938, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 222, ('merchant_league', 'probe'): 468, ('town_council', 'avoid'): 309, ('town_council', 'watch'): 67, ('wild_beast_pack', 'avoid'): 35}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  20.5/  0% |    1.0 | 835
+    t 800   5.0/  0% |  21.3/  0% |    1.0 | 1006
+    t 900   5.0/  0% |  21.0/  0% |    1.0 | 614
+--- after k4
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k5
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k5
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k6
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k6
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k7
+  hit rows=52 damaging-with-attacker=5 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 4, ('KILL', True, True): 1, ('HAZARD', True, False): 5}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 2, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17; t968 e1->e25 -7 from 20/20
+  hostile pair-ticks within 10: 7195 {'beast awake / other awake': 7192, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4626, ('wild_beast_pack', 'probe'): 88, ('wild_beast_pack', 'skirmish'): 275, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 1038, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 217, ('town_council', 'watch'): 36, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  21.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  21.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  20.3/  0% |    1.0 | 913
+    t 900   5.0/  0% |  19.4/  0% |    7.1 | 1000
+--- after k7
+  hit rows=29 damaging-with-attacker=6 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 21, ('SURVIVE', True, True): 5, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 3, (): 2, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t861 e4->e25 -7 from 20/20; t876 e7->e25 -7 from 13/17; t893 e8->e26 -7 from 20/20; t913 e8->e25 -7 from 10/13; t979 e4->e25 -7 from 4/8; t996 e7->e24 -7 from 20/20
+  hostile pair-ticks within 10: 5438 {'beast awake / other awake': 4780, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2669, ('wild_beast_pack', 'engage'): 888, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 743, ('merchant_league', 'probe'): 122, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  21.0/ 19% |    8.0 | 400
+    t 700   5.0/  0% |  21.0/ 10% |    6.0 | 705
+    t 800   5.0/  0% |  21.0/ 15% |    7.0 | 653
+    t 900   5.0/ 16% |  20.8/ 12% |    6.0 | 1213
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+######## unit_faction_tension_seed42_1000t
+--- before k1
+  hit rows=69 damaging-with-attacker=7 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 34, ('SURVIVE', False, False): 28, ('SURVIVE', True, True): 7}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 4, (): 2, ('near_death_survival',): 1}
+  first damaging hits: t829 e2->e23 -7 from 20/20; t841 e10->e23 -8 from 14/17; t931 e10->e23 -9 from 12/12; t963 e10->e22 -9 from 20/20; t974 e10->e22 -9 from 11/16; t991 e6->e25 -7 from 20/20; t992 e9->e25 -6 from 13/17
+  hostile pair-ticks within 10: 6916 {'beast awake / other awake': 6913, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 57 {'beast awake / other awake': 57}
+  decisions (actor faction, posture): {('town_council', 'engage'): 3948, ('wild_beast_pack', 'probe'): 67, ('wild_beast_pack', 'skirmish'): 557, ('town_council', 'probe'): 670, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 700, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 264, ('merchant_league', 'probe'): 508, ('town_council', 'avoid'): 296, ('town_council', 'watch'): 72}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  20.4/  0% |    1.0 | 690
+    t 700   5.0/  0% |  21.0/  0% |    1.0 | 1134
+    t 800   5.0/  0% |  21.0/  0% |    2.2 | 732
+    t 900   5.0/  0% |  21.0/  0% |    1.0 | 704
+--- after k1
+  hit rows=25 damaging-with-attacker=5 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 18, ('SURVIVE', True, True): 5}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 4, (): 1}
+  first damaging hits: t805 e6->e26 -7 from 20/20; t865 e4->e26 -7 from 17/17; t872 e5->e26 -7 from 10/13; t956 e5->e22 -7 from 20/20; t995 e4->e26 -6 from 19/19
+  hostile pair-ticks within 10: 5347 {'beast awake / other awake': 4689, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2382, ('wild_beast_pack', 'engage'): 725, ('town_council', 'probe'): 50, ('town_council', 'skirmish'): 83, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 906, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 182}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  20.4/ 19% |    8.0 | 400
+    t 700   5.0/  0% |  21.0/ 10% |    6.0 | 705
+    t 800   5.0/  0% |  21.0/ 12% |    6.0 | 796
+    t 900   5.0/ 16% |  21.0/  5% |    6.0 | 979
+  == the before run's first damaging hit t829 e2->e23: the same ids in both runs
+    t629 before gap=16.3 | attacker town_council pos=[38.0, 31.0] hp=100/100 asleep=False work=ENTITY_MOVE reason=REGROUP target=None | target wild_fauna pos=[35.0, 15.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t629 after  gap=22.2 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=True work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t779 before gap=2.2 | attacker town_council pos=[24.0, 27.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[23.0, 25.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=FLEE_THREAT target=None
+    t779 after  gap=13.3 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20002 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t828 before gap=1.0 | attacker town_council pos=[24.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[24.0, 25.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=FLEE_THREAT target=None
+    t828 after  gap=13.3 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20002 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t829 before gap=1.4 | attacker town_council pos=[24.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[23.0, 25.0] hp=13/17 asleep=False work=ENTITY_MOVE reason=FLEE_THREAT target=None
+    t829 after  gap=13.3 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20002 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+--- before k2
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k2
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k3
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k3
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k4
+  hit rows=55 damaging-with-attacker=6 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 25, ('SURVIVE', False, False): 24, ('SURVIVE', True, True): 5, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 3, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17; t910 e3->e26 -4 from 20/20; t994 e1->e27 -7 from 20/20
+  hostile pair-ticks within 10: 6902 {'beast awake / other awake': 6899, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 72 {'beast awake / other awake': 72}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4102, ('wild_beast_pack', 'probe'): 92, ('wild_beast_pack', 'skirmish'): 301, ('town_council', 'probe'): 710, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 938, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 222, ('merchant_league', 'probe'): 468, ('town_council', 'avoid'): 309, ('town_council', 'watch'): 67, ('wild_beast_pack', 'avoid'): 35}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  20.5/  0% |    1.0 | 835
+    t 800   5.0/  0% |  21.3/  0% |    1.0 | 1006
+    t 900   5.0/  0% |  21.0/  0% |    1.0 | 614
+--- after k4
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k5
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k5
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k6
+  hit rows=46 damaging-with-attacker=4 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 3, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 1, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17
+  hostile pair-ticks within 10: 7483 {'beast awake / other awake': 7480, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4872, ('wild_beast_pack', 'probe'): 89, ('wild_beast_pack', 'skirmish'): 341, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 971, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 232, ('town_council', 'watch'): 61, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  19.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  19.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  18.3/  0% |    1.0 | 1035
+    t 900   5.0/  0% |  18.0/  0% |    7.1 | 1166
+--- after k6
+  hit rows=7 damaging-with-attacker=0 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 5}
+  emitted on damaging hits: {}
+  first damaging hits: 
+  hostile pair-ticks within 10: 5237 {'beast awake / other awake': 4579, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2515, ('wild_beast_pack', 'engage'): 871, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 760, ('merchant_league', 'probe'): 121, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  19.0/ 20% |    8.0 | 400
+    t 700   5.0/  0% |  19.0/ 11% |    6.0 | 705
+    t 800   5.0/  0% |  19.0/ 17% |    7.0 | 696
+    t 900   5.0/ 16% |  19.0/ 13% |    6.0 | 969
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+--- before k7
+  hit rows=52 damaging-with-attacker=5 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 23, ('SURVIVE', False, False): 19, ('SURVIVE', True, True): 4, ('KILL', True, True): 1, ('HAZARD', True, False): 5}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 2, (): 1, ('near_death_survival',): 1, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t824 e7->e23 -7 from 20/20; t826 e11->e23 -9 from 13/17; t828 e13->e23 -3 from 4/12; t832 e9->e23 -9 from 1/17; t968 e1->e25 -7 from 20/20
+  hostile pair-ticks within 10: 7195 {'beast awake / other awake': 7192, 'beast awake / other lodged': 3}
+  hostile pair-ticks within 1.5: 59 {'beast awake / other awake': 59}
+  decisions (actor faction, posture): {('town_council', 'engage'): 4626, ('wild_beast_pack', 'probe'): 88, ('wild_beast_pack', 'skirmish'): 275, ('town_council', 'probe'): 660, ('merchant_league', 'watch'): 80, ('wild_beast_pack', 'engage'): 1038, ('merchant_league', 'avoid'): 9, ('town_council', 'skirmish'): 217, ('merchant_league', 'probe'): 564, ('town_council', 'avoid'): 217, ('town_council', 'watch'): 36, ('wild_beast_pack', 'avoid'): 40}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 240
+    t 200   5.0/  0% |  19.0/  0% |    1.0 | 640
+    t 300   5.0/  0% |  19.0/  0% |    1.0 | 1047
+    t 400   5.0/  0% |  19.0/  0% |    1.4 | 1002
+    t 500   5.0/  0% |  19.0/  0% |    1.0 | 727
+    t 600   5.0/  0% |  21.0/  0% |    1.0 | 791
+    t 700   5.0/  0% |  21.0/  0% |    1.0 | 835
+    t 800   5.0/  0% |  20.3/  0% |    1.0 | 913
+    t 900   5.0/  0% |  19.4/  0% |    7.1 | 1000
+--- after k7
+  hit rows=29 damaging-with-attacker=6 full-hp-hit-without-combat_initiated=0
+  outcomes (outcome, damages, has attacker): {('REJECTED', False, False): 2, ('SURVIVE', False, False): 21, ('SURVIVE', True, True): 5, ('KILL', True, True): 1}
+  emitted on damaging hits: {('combat_engagement_started', 'combat_initiated'): 3, (): 2, ('combat_damage', 'combat_engagement_ended', 'combat_resolved', 'entity_killed'): 1}
+  first damaging hits: t861 e4->e25 -7 from 20/20; t876 e7->e25 -7 from 13/17; t893 e8->e26 -7 from 20/20; t913 e8->e25 -7 from 10/13; t979 e4->e25 -7 from 4/8; t996 e7->e24 -7 from 20/20
+  hostile pair-ticks within 10: 5438 {'beast awake / other awake': 4780, 'beast awake / other asleep': 658}
+  hostile pair-ticks within 1.5: 3 {'beast awake / other awake': 3}
+  decisions (actor faction, posture): {('town_council', 'engage'): 2669, ('wild_beast_pack', 'engage'): 888, ('town_council', 'probe'): 42, ('town_council', 'skirmish'): 85, ('wild_beast_pack', 'probe'): 6, ('wild_beast_pack', 'skirmish'): 743, ('merchant_league', 'probe'): 122, ('merchant_league', 'watch'): 5, ('town_council', 'avoid'): 4}
+  band: beasts alive/asleep% | others alive/asleep% | min hostile distance | near pair-ticks
+    t   0   5.0/  0% |  19.0/  0% |   31.1 | 0
+    t 100   5.0/  0% |  19.0/  0% |    1.0 | 197
+    t 200   5.0/  0% |  19.0/  0% |    3.2 | 611
+    t 300   5.0/  0% |  19.0/  0% |    4.0 | 769
+    t 400   5.0/  0% |  19.0/ 31% |    7.0 | 490
+    t 500   5.0/  0% |  19.0/ 56% |    8.0 | 400
+    t 600   5.0/  0% |  21.0/ 19% |    8.0 | 400
+    t 700   5.0/  0% |  21.0/ 10% |    6.0 | 705
+    t 800   5.0/  0% |  21.0/ 15% |    7.0 | 653
+    t 900   5.0/ 16% |  20.8/ 12% |    6.0 | 1213
+  == the before run's first damaging hit t824 e7->e23: the same ids in both runs
+    t624 before gap=12.7 | attacker town_council pos=[27.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[36.0, 16.0] hp=20/20 asleep=False work=ENTITY_MOVE reason=KEEP_DISTANCE target=None
+    t624 after  gap=28.2 | attacker town_council pos=[21.0, 25.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t774 before gap=8.1 | attacker town_council pos=[36.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 27.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t774 after  gap=38.8 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 22.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=10012
+    t823 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=None | target wild_fauna pos=[28.0, 26.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t823 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 before gap=1.0 | attacker town_council pos=[29.0, 26.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=23 | target wild_fauna pos=[28.0, 26.0] hp=13/17 asleep=False work=ENTITY_ACT reason=None target=None
+    t824 after  gap=39.1 | attacker town_council pos=[11.0, 14.0] hp=100/100 asleep=False work=ENTITY_ACT reason=None target=20001 | target wild_fauna pos=[49.0, 23.0] hp=20/20 asleep=False work=ENTITY_ACT reason=None target=None
