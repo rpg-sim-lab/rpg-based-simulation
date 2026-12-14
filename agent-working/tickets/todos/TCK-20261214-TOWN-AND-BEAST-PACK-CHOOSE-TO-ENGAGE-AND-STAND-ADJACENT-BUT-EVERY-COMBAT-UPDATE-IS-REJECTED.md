@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Route
 R2
@@ -37,6 +37,7 @@ Side observation from the combat-vanishes trace (lane B, 2026-12-14; captures /m
 - town_council and wild_beast_pack bodies make thousands of "engage" posture decisions (CombatEngagementDecisionService.evaluate) toward each other, and are adjacent for 57-72 pair-ticks per run before (3 after).
 - They never damage each other: their combat updates are REJECTED. Every damaging hit in all 28 runs is town_council hunting wild_fauna.
 - Present on both sides, so not from #1123.
+P1 (rpg-planner, 2026-12-14, after lead-planner-u24's finding): the owner puts RPG core first (11-24) and wants every action to come from the brain (12-09). A brain that picks engage thousands of times and never lands a blow wastes cognition in a core system and skews any combat or ambition measure.
 Possibly the engagement decision and attack legality disagree on hostility (compare DEV-016 in docs/guidelines/intentional_divergences.md, TCK-20261006-WILD-BEAST-PACK-LEGALITY-IS-ONE-WAY-HERO-CAN-ATTACK-IT-IT-CANNOT-ATTACK-HERO). It could also be intended (e.g. range or posture); not established.
 
 ## Scope
