@@ -22,6 +22,7 @@ from src.core.updates import EntityUpdate
 from src.domains.combat_engagement.phase import (
     COMBAT_RISK_BELIEF_ID,
     CombatEngagementPhase,
+    _select_candidate,
     opponent_subject_key,
 )
 from src.engine import behavior_consumers
@@ -133,3 +134,23 @@ def test_a_real_enemy_keeps_the_posture_when_a_nearer_wolf_has_just_bitten() -> 
 
     assert target == goblin.id
     assert posture is not None
+
+
+def test_a_recent_hit_between_two_townsfolk_gives_no_posture() -> None:
+    """The recent-hit fallback is for a pair with a wild creature only."""
+    victim, striker = _human(), _human(eid=3)
+    striker = replace(striker, navigation=replace(striker.navigation, position=(11.0, 10.0)))
+    victim = replace(victim, combat=replace(victim.combat, last_hit_tick=TICK - 2, last_hit_attackers=(striker.id,)))
+
+    assert _posture(_apply(victim, striker).get(victim.id)) == (None, None)
+
+
+def test_the_nearer_of_two_attack_targets_is_chosen_whatever_order_they_arrive_in() -> None:
+    """Candidates are judged nearest first."""
+    human = _human()
+    near = _body(3, "goblin", (12.0, 10.0), atk=3)
+    far = _body(4, "goblin", (15.0, 10.0), atk=3)
+
+    chosen, is_attack_target = _select_candidate(human, [far, near], night=False, tick=TICK)
+
+    assert (chosen.id if chosen else None, is_attack_target) == (near.id, True)

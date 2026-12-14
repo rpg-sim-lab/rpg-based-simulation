@@ -110,7 +110,7 @@ A fix reverts as one commit; a finding is doc-only.
 ## Test Summary
 - check_v4 (head ac92bb75f, affected directories): 4537 passed, 3 failed: the known slow defeat case (also on main), the hunting case and the predator fixture, both changed since. mypy green; code health OK (2 new, 2 worse, none from this change).
 - check_v5 (head 4b0fd2105): 9 passed + 1 xpassed (the non-strict hunting mark); main 4 passed + 1 xfailed; ruff 39 rows on head vs 41 on main, the one head-only row (a fixture docstring) fixed after the run.
-- Review gaps left as is: no unit case fails if the wild-only condition on the recent-hit fallback or the nearest-first order is dropped.
+- Two unit cases added for the review gaps (rpg-planner): a recent hit between two townsfolk gives no posture (wild-only condition), and the nearer of two targets wins (nearest first).
 - SimQ anchor sample: not run yet (host slot pending).
 
 ## Files Changed
