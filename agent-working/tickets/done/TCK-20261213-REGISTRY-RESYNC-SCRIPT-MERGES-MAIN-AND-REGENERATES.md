@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES
-phase: inprogress
+phase: done
 date: 2026-12-13
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 One script resyncs a branch with main: merge, regenerate the registry, check it, commit
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -110,7 +110,8 @@ Revert the PR.
 
 
 ## Test Summary
-- Tests: `tests/tools/test_delivery_resync_main.py` runs on GitHub CI (owner #1093 7678196033); not run locally.
+- Tests: run on GitHub CI (owner #1093 7678196033), not locally. CI GREEN at ad83b33eb (24 contexts, none failing), including `tests/tools/test_delivery_resync_main.py`.
+- Planner review: CHANGES REQUESTED 1129#7691811392, APPROVE 1129#7692234024.
 - Local: `bash -n` clean; shellcheck is not installed. A hand run in a scratch repo resolved a registry-only conflict (rc 0, UNCHANGED) and aborted on a failing generator (rc 1, clean tree).
 
 
@@ -120,3 +121,6 @@ Revert the PR.
 
 
 ## Completion Summary
+`tools/delivery/resync_main.sh [--push]` merges origin/main into a feature branch in one two-parent commit, regenerates docs/REGISTRY.yaml, stops on any other conflict and says whether the branch's own diff changed. It pushes only with `--push`.
+
+Docs search: no doc required or candidate.
