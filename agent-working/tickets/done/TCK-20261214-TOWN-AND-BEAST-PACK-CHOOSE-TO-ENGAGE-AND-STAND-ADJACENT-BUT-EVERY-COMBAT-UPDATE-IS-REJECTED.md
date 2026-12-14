@@ -126,6 +126,7 @@ A fix reverts as one commit; a finding is doc-only.
 - Two unit cases added for the review gaps (rpg-planner): a recent hit between two townsfolk gives no posture (wild-only condition), and the nearer of two targets wins (nearest first).
 - check_v6 (head 556f5ff93): ruff clean; 7 passed; mutant `any_recent_hit` fails only the two-townsfolk case, mutant `no_order` only the nearer-of-two case.
 - SimQ anchor sample (q15, head 7444a3e72 vs base 739952240, 5 keys x 8 offsets): head cells 36 PASS, 19 OUT, 0 PARTIAL; 16 new against base, 41 moved. 3 pillar grade drops: urban_political s42 200t ECONOMY B->C; frontier_living_world s42 200t INFORMATION S->A and NARRATIVE S->A. rpg-planner ruled the 16 known changes (the sample is a readiness check, not a CI gate); the drops' traced cause is named in the PR body. Log: /mnt/data2/rpg-measure/lib/host_runs/q15/console.log.
+- q32 (head 351d1e841, after the review follow-up): test_engagement_candidates.py 10 passed, ruff clean. Log: /mnt/data2/rpg-measure/lib/host_runs/q32/console.log.
 
 ## Files Changed
 - src/domains/combat_engagement/phase.py
