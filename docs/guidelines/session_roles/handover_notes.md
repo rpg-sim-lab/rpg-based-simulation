@@ -18,7 +18,7 @@ One note per seat in the main checkout's `.claude/handover/` (git-ignored; where
 # Handover — <seat>
 Role: <role id> · Domain/worktree: <domain> / <worktree>
 Updated: <date and time>
-Reconciled against: main <sha>, rules_in_force <sha or YYYY-MM-DD>, newest #1093 <comment id>
+Reconciled against: main <sha>, rules_in_force <main commit that last changed the page, or its date>, newest #1093 <comment id>
 
 ## NOW
 - <item>: owner <seat>, <work status>. Branch: <name> · PR: #<n> or none. Blocker: <what, or none>. Next: <action>.
@@ -40,7 +40,7 @@ After any auto-compaction or reset, reread this note and rules_in_force.md befor
 
 `Reconciled against` says what the note was last checked against: update it when you update the note, after reading the
 rules page. `python3 tools/sessions/seat_notes.py check` reports, per seat, a note without the line, one reconciled
-against an older rules page, and one citing a superseded rule. It never blocks. SessionStart (`startup`, `clear`,
+against an older rules page, and one citing a superseded rule outside Lessons and History. It never blocks. SessionStart (`startup`, `clear`,
 `compact`) repeats the flags to the seat with "reread both".
 
 ## The rules page
