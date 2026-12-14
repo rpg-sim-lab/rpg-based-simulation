@@ -17,8 +17,8 @@ PR = "12"
 BRANCH = "br"
 SHARD = (AGENT_MONITORING / "data" / "2026-W51" / "x.tools.jsonl").as_posix()
 MERGE_TREE = f"git -C . -c {merge_ready.TEXT_MERGE_DRIVER_FLAG} merge-tree --write-tree origin/main "
-DIFF = "git diff --full-index --no-color --no-ext-diff --no-textconv origin/main...{} -- . " + " ".join(
-    merge_ready.OWN_DIFF_EXCLUDES)
+DIFF = "git diff --full-index --no-color --no-ext-diff --no-textconv origin/main...{} -- " + " ".join(
+    merge_ready.OWN_DIFF_PATHSPECS)
 
 
 def ok(out=""):
@@ -212,7 +212,14 @@ def test_own_diff_hash_in_a_real_repo(tmp_path, monkeypatch, capsys):
     assert digest() == first
 
     commit("tools/b.py", b"own\r\n")  # only the line ending differs
-    assert digest() != first
+    second = digest()
+    assert second != first
+
+    # From a subfolder: the same hash, and a change outside that folder still counts.
+    monkeypatch.chdir(tmp_path / "tools")
+    assert digest() == second
+    commit("src/c.py", b"outside the subfolder\n")
+    assert digest() != second
 
 
 @pytest.mark.parametrize("main_text, expected", [
@@ -258,6 +265,8 @@ def test_registry_merge_in_a_real_repo(tmp_path, monkeypatch, capsys, green, mai
     code, out = run_main(capsys, run)
     assert code == expected, out
     assert ("VERDICT: READY" in out) == (expected == 0)
+    if expected:
+        assert out[-1] == "VERDICT: NOT READY (merge-tree)"
     # The control: the empty driver calls both cases conflicted.
     line = verify_record.merge_tree_line(merge_ready.run_bytes_exact,
                                          verify_record.Options(head=head, base="origin/main"))

@@ -89,6 +89,8 @@ Revert the PR.
   - The own diff adds `--full-index` (full blob ids), so the hash does not depend on git's abbreviation length.
   - A failed `git fetch` fails merge-tree and since-approved instead of comparing with an old origin/main. A merged PR whose branch is deleted therefore shows NOT CHECKED lines.
 - Ruling (agent-working-planner-u24, 12-14): merge-tree runs with `-c 'merge.registry-regen.driver=git merge-file %A %O %B'`, a plain text merge as GitHub does it; an empty driver cannot run and reports `docs/REGISTRY.yaml` as conflicted even where the text merges cleanly (#1124, #1125). Real text conflicts still fail. `verify_record.py` is unchanged; the planner files its ticket.
+- Own-diff pathspecs are anchored at the repository root (`:(top)`), so the hash does not depend on the folder the script runs from (review 1126#7689948838).
+- Known limit: if main and the branch touch the same file and main is then merged in, since-approved reports CHANGED with no own edit (blob ids and context lines shift). It fails closed.
 
 ## Test Summary
 - Tests: `tests/tools/test_delivery_merge_ready.py` runs on GitHub CI (owner #1093 7678196033); not run locally.

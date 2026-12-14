@@ -11,7 +11,8 @@ Exit 0 READY, 1 NOT READY, 2 usage or internal error.
     python3 -B tools/delivery/merge_ready.py --own-diff-hash BASE HEAD
 
 `--own-diff-hash` prints the sha256 of the own diff: `BASE...HEAD` without docs/REGISTRY.yaml and the monitoring
-shards, the two paths a merge of main rewrites on its own.
+shards, the two paths a merge of main rewrites on its own. If main and the branch touch the same file and main is then
+merged in, blob ids and context lines shift and since-approved reports CHANGED with no own edit: it fails closed.
 """
 from __future__ import annotations
 
@@ -45,11 +46,13 @@ from tools.sessions.classify import is_governing_path  # noqa: E402
 
 BASE_BRANCH = "main"
 BASE_REF = "origin/main"
-OWN_DIFF_EXCLUDES = (":(exclude)docs/REGISTRY.yaml", f":(exclude){posix(AGENT_MONITORING / 'data')}")
+# `top` anchors every pathspec at the repository root: without it a run from a subfolder hashes only that subfolder.
+OWN_DIFF_PATHSPECS = (":(top)", ":(top,exclude)docs/REGISTRY.yaml",
+                      f":(top,exclude){posix(AGENT_MONITORING / 'data')}")
 PR_FIELDS = "number,state,isDraft,headRefOid,headRefName,baseRefName,body"
 # A plain text merge, which is what GitHub does with docs/REGISTRY.yaml. verify_record's empty driver cannot run, so git
 # calls the file conflicted even where the text merges cleanly (planner ruling 12-14).
-TEXT_MERGE_DRIVER_FLAG = MERGE_TREE_DRIVER_FLAG + "git merge-file %A %O %B"
+TEXT_MERGE_DRIVER_FLAG = "merge.registry-regen.driver=git merge-file %A %O %B"
 PASS, FAIL, INFO = "PASS", "FAIL", "INFO"
 
 
@@ -74,7 +77,7 @@ def run_bytes_exact(cmd: list, timeout: int = 60) -> CommandResult:
 def own_diff_hash(run: CommandRunner, base: str, head: str) -> tuple:
     """(sha256 of the own diff, error). `--full-index` keeps the blob ids, and so the hash, independent of repo size."""
     out, err = _git(run, ["diff", "--full-index", "--no-color", "--no-ext-diff", "--no-textconv",
-                          f"{base}...{head}", "--", ".", *OWN_DIFF_EXCLUDES])
+                          f"{base}...{head}", "--", *OWN_DIFF_PATHSPECS])
     if err is not None:
         return None, err
     return hashlib.sha256(str(out).encode("utf-8", "surrogateescape")).hexdigest(), None
