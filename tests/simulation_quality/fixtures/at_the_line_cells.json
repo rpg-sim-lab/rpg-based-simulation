@@ -1,0 +1,16 @@
+{
+  "_ruling": "The only cells simq_reanchor may write as at_the_line: owner ruling #1093 7695079193 approved these 11, the cells that straddled min_events=3 over offsets 0..8 (counts.out dd580764, cells.tsv 79bb5f80, rows of 5f3a0d0f1). Another cell needs a new owner ruling before it is added.",
+  "cells": [
+    ["generated_frontier_3_42_seed42_1000t", "COGNITION"],
+    ["sandbox_world_seed42_1000t", "COMBAT"],
+    ["sandbox_world_seed42_2000t", "FACTION"],
+    ["unit_faction_tension_seed42_1000t", "COMBAT"],
+    ["unit_faction_tension_seed42_2000t", "FACTION"],
+    ["urban_political_seed123_1000t", "COGNITION"],
+    ["urban_political_seed123_1000t", "FACTION"],
+    ["urban_political_seed42_1000t", "COGNITION"],
+    ["urban_political_seed42_1000t", "FACTION"],
+    ["urban_political_seed42_2000t", "FACTION"],
+    ["urban_political_seed42_500t", "FACTION"]
+  ]
+}

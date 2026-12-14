@@ -88,10 +88,19 @@ One commit restores min_events=3 and the old anchors.
 - AC3 amended (rpg-planner, 2026-12-14): the re-anchor moved to its own ticket (owner #1093 7691408432, 7695290727, 7695079193). No anchor fixture changes here.
 - testing-planner agreed that this lane edits the three `tools/test_architecture/simq_*` modules and reviews them by comment.
 - manifest line deferred: it pushes the rpg cards past the 456 cap (#1093 7673971988); lead told. `tools/evaluate_simq.py` is edited here as RPG-domain (rpg-planner ruling, 2026-12-14).
+- rpg-planner ruling (2026-12-14): the owner approved the status for the 11 cells of counts.out dd580764, not for any straddling cell. They are listed in `tests/simulation_quality/fixtures/at_the_line_cells.json`; `simq_reanchor --combined` writes at_the_line only for a listed cell, and any other straddling cell takes the earlier rules (held unless in band or ruled). Read from cells.tsv 79bb5f80: COGNITION 3, COMBAT 2, FACTION 6.
+- Review findings fixed (2026-12-14): a committed-anchor shape test would have failed on the first at_the_line anchor; a committed at_the_line cell no-data in all nine runs would have been re-anchored to no-data as "in band" (a code path only, no such anchor exists yet); `evaluate_simq`'s at_the_line branch had no test.
 - Limit: the status is set from the offsets measured at one commit; a later src change can push another cell across the line, which then fails as lost or gained data until the next re-anchor.
 
 ## Test Summary
+Host runs under rpg-planner's GO, venv-sync2 (kit scripts in /mnt/data2/rpg-measure/min-events/):
+- v2 (tests-1214-182202): 1643 passed, 82 skipped (test_simq_*, tests/static, test_report, test_grade_regression, test_evaluate_harness, the evaluate_simq scope test, test_session_*); corpus guard subset 4 passed.
+- v3 (tests-1214-182503), after one typing line: 194 passed, 82 skipped; corpus subset 4 passed; mypy on the three tool modules 13 errors on head and the same 13 on origin/main copies, none new (CI does not type-check `tools/`).
 
 ## Files Changed
+- `tools/test_architecture/simq_pillar_compare.py`, `simq_reanchor.py`, `simq_combined_reanchor.py`
+- `tools/evaluate_simq.py`
+- `docs/simulation_quality/quality_scoring_contract.md` (section 11.3)
+- `tests/unit/tools/test_simq_{pillar_compare,reanchor,combined_reanchor}.py`, `tests/simulation_quality/test_{grade_regression,report}.py`, `tests/unit/worldassembly/test_corpus_diversity.py`
 
 ## Completion Summary

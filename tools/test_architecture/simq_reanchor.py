@@ -406,7 +406,7 @@ def _main_combined(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
     try:
         pair_rows = load_rows(args.rows)
         rulings = [(cr.load_rulings(Path(table)), load_rows(Path(ruled))) for table, ruled in args.ruling or []]
-        new, table = cr.combined(fixture, pair_rows, load_spread_rows(args.spread_rows), load_thresholds(args.thresholds), rulings, args.sha)
+        new, table = cr.combined(fixture, pair_rows, load_spread_rows(args.spread_rows), load_thresholds(args.thresholds), rulings, args.sha, cr.load_at_the_line_cells())
     except (ReanchorRefused, cr.ra.ReanchorRefused) as exc:  # under ``python -m`` this module is ``__main__``, so the imported copy's class differs
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2

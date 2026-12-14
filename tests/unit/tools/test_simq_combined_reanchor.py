@@ -48,9 +48,12 @@ def _ruled(causes, score):
     return (causes, {key: {1: _row(key, _cell(score), _cell(score))} for key in (KEY, OTHER)})
 
 
-def _run(pairs, offsets, causes=None, fixture=FIXTURE, ruled_at=None):
+ALL_LISTED = frozenset((key, pillar) for key in (KEY, OTHER) for pillar in ("COMBAT", "SURVIVAL"))
+
+
+def _run(pairs, offsets, causes=None, fixture=FIXTURE, ruled_at=None, listed=ALL_LISTED):
     rulings = [] if causes is None else [_ruled(causes, pairs[KEY][1]["pillars"]["COMBAT"]["norm"] if ruled_at is None else ruled_at)]
-    new, table = ap.combined(fixture, pairs, offsets, THRESHOLDS, rulings, SHA)
+    new, table = ap.combined(fixture, pairs, offsets, THRESHOLDS, rulings, SHA, listed)
     return new, {(line["run_key"], line["pillar"]): line for line in table}
 
 
@@ -235,3 +238,31 @@ def test_a_committed_at_the_line_cell_that_no_longer_straddles_goes_back_to_the_
     monkeypatch.setattr(ap, "fixture_at_sha", lambda sha: copy.deepcopy(fixture))
     new, table = _run(*_rows(), fixture=fixture)
     assert new[KEY]["COMBAT"] == {"grade": "A", "score": pytest.approx(1.0)} and table[KEY, "COMBAT"]["change"] == ap.IN_BAND
+
+
+def test_a_committed_at_the_line_cell_lost_in_every_run_is_held_unless_a_cause_is_ruled(monkeypatch):
+    fixture = copy.deepcopy(FIXTURE)
+    fixture[KEY]["COMBAT"] = {"status": "at_the_line", "grade": "A", "score": 1.0, "min_events": 3, "events_min": 1, "events_max": 5}
+    monkeypatch.setattr(ap, "fixture_at_sha", lambda sha: copy.deepcopy(fixture))
+    new, table = _run(*_rows(offset0=None, spread=(None,) * 8), fixture=fixture)
+    assert new[KEY]["COMBAT"] == fixture[KEY]["COMBAT"] and table[KEY, "COMBAT"]["change"] == ap.HELD
+
+
+def test_a_straddling_cell_off_the_list_is_held_and_a_listed_one_is_written_at_the_line():
+    pairs, offsets = _rows(offset0=3.0, spread=(3.0,) * 7 + (None,))  # both keys straddle; offset 0 is outside the old anchor (A, 1.0)
+    new, table = _run(pairs, offsets, listed={(KEY, "COMBAT")})
+    assert new[KEY]["COMBAT"]["status"] == "at_the_line" and table[KEY, "COMBAT"]["change"] == ap.AT_LINE
+    assert new[OTHER]["COMBAT"] == FIXTURE[OTHER]["COMBAT"] and table[OTHER, "COMBAT"]["change"] == ap.HELD
+
+
+def test_nothing_is_written_at_the_line_without_a_list():
+    new, table = _run(*_rows(offset0=3.0, spread=(3.0,) * 7 + (None,)), listed=())
+    assert [line["change"] for line in table.values() if line["pillar"] == "COMBAT"] == [ap.HELD, ap.HELD]
+
+
+def test_the_committed_list_holds_the_eleven_approved_cells_and_every_at_the_line_anchor_is_on_it():
+    cells = ap.load_at_the_line_cells()
+    fixture = json.loads((ap.ROOT / ap.FIXTURE_PATH).read_text(encoding="utf-8"))
+    assert len(cells) == 11 and all(pillar in fixture[run_key] for run_key, pillar in cells)
+    anchored = {(k, p) for k, v in fixture.items() if not k.startswith("_") for p, a in v.items() if a.get("status") == "at_the_line"}
+    assert anchored <= cells

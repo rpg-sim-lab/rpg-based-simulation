@@ -178,7 +178,7 @@ def test_row_pillars_use_norm_and_labels():
         spc.grade_label("X", {})
 
 
-def test_every_committed_anchor_is_a_well_formed_ok_or_no_data_anchor():
+def test_every_committed_anchor_is_one_of_the_well_formed_shapes():
     import json
     from pathlib import Path
 
@@ -186,8 +186,8 @@ def test_every_committed_anchor_is_a_well_formed_ok_or_no_data_anchor():
     for run_key, pillars in fixture.items():
         if not run_key.startswith("_"):
             for p, a in pillars.items():
-                anchor = parse_anchor(f"{run_key}/{p}", a)  # strict: one of the two shapes
-                assert anchor.status in ("ok", "no-data")
+                anchor = parse_anchor(f"{run_key}/{p}", a)  # strict: one of the three shapes
+                assert anchor.status in ("ok", "no-data", "at_the_line")
                 if anchor.status == "no-data":
                     assert a.get("reason") == "below_min_events" and isinstance(a.get("min_events"), int)  # the only no-data anchor reason today (baseline v1 re-anchor)
 

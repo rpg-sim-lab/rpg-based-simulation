@@ -5,9 +5,11 @@ offset 0 (the run the regression test makes, ``simq_audit_rows``) and the spread
 
 - all 8 offsets ok, the tolerance covers 3 sd and the offset-0 run passes against the mean: the anchor is the 8-offset mean with the grade OF THE MEAN (basis ``mean``);
 - the 8 offsets and the pair all no-data with one ``min_events``: a no-data anchor (basis ``no_data``);
-- the nine runs (the pair is offset 0) hold both ok and no-data: an at_the_line anchor (basis ``at_the_line``, owner ruling #1093 7695079193). Its score is the mean of the
+- the nine runs (the pair is offset 0) hold both ok and no-data AND the cell is on the approved list (``AT_THE_LINE_CELLS_PATH``): an at_the_line anchor (basis ``at_the_line``, owner ruling #1093 7695079193). Its score is the mean of the
   ok k=1..8 scores (offset 0's when only offset 0 is ok) with the grade OF THE MEAN, and offset 0's own value when offset 0 is ok but would fail that mean; its range is the
-  nine runs' event counts. It is always written, never held; a committed at_the_line cell that no longer straddles goes back to the rules here;
+  nine runs' event counts. It is always written, never held, and comes before the other rules (identical offsets too); a committed at_the_line cell that no longer
+  straddles goes back to the rules here, and one that is no-data in all nine runs is moved only with a ruled cause. A straddling cell that is not on the list takes the
+  other rules (so it is held unless in band or ruled);
 - anything else, and a key whose 8 offsets all end in one state (``offsets identical``): the anchor is the offset-0 pair's own status and value (basis ``pair``).
 
 A pillar the fixture does not hold yet (SURVIVAL) is appended last on every key. A committed row is ``in_band`` only when BOTH the offset-0 run and the new anchor pass against
@@ -39,6 +41,7 @@ ONE_END_STATE = "offsets identical"
 IN_BAND_CAUSE = "in band: offset 0 and the 8-offset mean both pass against the old anchor; re-measured with the combined method"
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_PATH = "tests/simulation_quality/fixtures/grade_anchors.json"
+AT_THE_LINE_CELLS_PATH = "tests/simulation_quality/fixtures/at_the_line_cells.json"
 COMBINED_NOTE = (
     "Grade anchors re-measured by the combined method (python -m tools.test_architecture.simq_reanchor --combined; never typed by hand): per run key and pillar, the mean of 8 "
     "runtime-seed offsets, else the value of 2 isolated, identical offset-0 audit_mode runs. A key re-anchored later with --only or --pillar follows that mode's rule. Policy: "
@@ -132,13 +135,14 @@ def _at_the_line(
 
 def _rule(
     run_key: str, pillar: str, values: List[Tuple[int, Any, Mapping[str, Any]]], paired: Any, thresholds: Mapping[str, float], one_state: bool,
-    pair_events: Any = None,
+    pair_events: Any = None, listed: bool = False,
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """``(anchor, table fields)`` of one (run key, pillar) under the one rule (module docstring)."""
     n_ok = sum(1 for _, p, _ in values if p.status == OK)
     fields: Dict[str, Any] = {"n_ok": n_ok, "per_offset_grades": "".join(p.grade if p.status == OK else "-" for _, p, _ in values), "offset0_grade": paired.grade,
                               "offset0_score": paired.score}
-    if {paired.status, *(p.status for _, p, _ in values)} == {OK, NO_DATA}:
+    straddles = {paired.status, *(p.status for _, p, _ in values)} == {OK, NO_DATA}
+    if straddles and listed:
         anchor, at_line = _at_the_line(run_key, pillar, values, paired, pair_events, thresholds)
         return anchor, {**fields, **at_line}
     if n_ok == len(values):
@@ -172,6 +176,12 @@ def load_rulings(path: Path) -> Dict[Tuple[str, str], str]:
     return causes
 
 
+def load_at_the_line_cells(path: Optional[Path] = None) -> frozenset:
+    """The ``(run_key, pillar)`` cells the owner approved for at_the_line (a data file beside the fixture)."""
+    cells = json.loads(Path(path or ROOT / AT_THE_LINE_CELLS_PATH).read_text(encoding="utf-8"))["cells"]
+    return frozenset((run_key, pillar) for run_key, pillar in cells)
+
+
 Ruling = Tuple[Mapping[Tuple[str, str], str], Mapping[str, Mapping[int, dict]]]  # (causes, the rows they were ruled on)
 
 
@@ -202,6 +212,7 @@ def _sides(before: Optional[Any], after: Any) -> Dict[str, Any]:
 
 def _one_key(
     run_key: str, committed: Mapping[str, Any], pair: Mapping[int, dict], spread: Mapping[int, dict], thresholds: Mapping[str, float], rulings: List[Ruling],
+    listed: frozenset = frozenset(),
 ) -> Tuple[Dict[str, Any], List[dict]]:
     audit = ra.audit_values(run_key, pair)
     lacking = sorted(set(committed) - set(audit))
@@ -214,7 +225,7 @@ def _one_key(
         values = _offset_values(run_key, pillar, spread)
         paired = ra._row_pillar(run_key, pillar, audit[pillar])
         distinct = _distinct_end_states(run_key, values)
-        anchor, fields = _rule(run_key, pillar, values, paired, thresholds, distinct == 1, audit[pillar].get("events"))
+        anchor, fields = _rule(run_key, pillar, values, paired, thresholds, distinct == 1, audit[pillar].get("events"), (run_key, pillar) in listed)
         after = ra._anchor_pillar(run_key, pillar, anchor)
         before = ra._anchor_pillar(run_key, pillar, committed[pillar]) if pillar in committed else None
         cause = ""
@@ -222,7 +233,8 @@ def _one_key(
             change, cause = AT_LINE, STRADDLES_CAUSE
         elif before is None:
             change = ADDED
-        elif compare_pillar(pillar, before, paired).ok and compare_pillar(pillar, before, after).ok:
+        elif (compare_pillar(pillar, before, paired).ok and compare_pillar(pillar, before, after).ok
+              and not (before.status == AT_THE_LINE and after.status == NO_DATA)):  # at the line accepts no-data, but losing the pillar in every run is a move
             change, cause = IN_BAND, IN_BAND_CAUSE
         else:
             cause, stale = _cause_of(run_key, pillar, paired, rulings)
@@ -236,7 +248,7 @@ def _one_key(
 
 def combined(
     fixture: Mapping[str, Any], pair_rows: Mapping[str, Mapping[int, dict]], spread_rows: Mapping[str, Mapping[int, dict]], thresholds: Mapping[str, float],
-    rulings: List[Ruling], sha: str,
+    rulings: List[Ruling], sha: str, at_the_line_cells: Iterable[Tuple[str, str]] = (),
 ) -> Tuple[Dict[str, Any], List[dict]]:
     """``(new fixture, table rows)``: every run key and every pillar under one rule. For a held row the table's ``after_*`` cells show what was NOT written."""
     keys = [k for k in fixture if not k.startswith("_")]
@@ -250,7 +262,7 @@ def combined(
     refused: List[str] = []
     for run_key in keys:
         try:
-            new[run_key], lines = _one_key(run_key, fixture[run_key], pair_rows.get(run_key, {}), spread_rows.get(run_key, {}), thresholds, rulings)
+            new[run_key], lines = _one_key(run_key, fixture[run_key], pair_rows.get(run_key, {}), spread_rows.get(run_key, {}), thresholds, rulings, frozenset(at_the_line_cells))
         except ra.ReanchorRefused as exc:
             refused.append(str(exc))
             continue
