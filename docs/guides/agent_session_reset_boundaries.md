@@ -31,6 +31,14 @@ propose a full `/clear`.
 - An unpushed commit.
 - A durable lesson not yet saved to memory.
 
+## Over 250k context
+
+A seat at 250k context or more (input + cache write + cache read of its last request) resets at its next non-critical
+stop and takes no new step or task until it has reset. It does not wait for the batch to be done, and on a SOFT row it
+writes the handover note and proposes `/clear`. The Universal blockers above still hold. Before reaching the limit, send
+heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary.
+For this rule, a local-only commit whose branch and sha are in the seat's handover note is not a blocker.
+
 ## Boundary map
 
 | Process | HARD | SOFT | NEVER |
