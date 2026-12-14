@@ -8067,6 +8067,33 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE.md
+  ticket_id: TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE
+  title: The first GitHub Actions measurement stage is calibrated against the host
+    before any real stage
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - .github/workflows/rpg-stage.yml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS.md
+  ticket_id: TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS
+  title: A measurement stage runs its cells in parallel on GitHub Actions
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - .github/workflows/ (new workflow file)
+  - /mnt/data2/rpg-measure/day-night/ (host kit, the source of the port)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES.md
   ticket_id: TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES
   title: A mechanic scenario stages its situation (body, needs, time of day, nearby
