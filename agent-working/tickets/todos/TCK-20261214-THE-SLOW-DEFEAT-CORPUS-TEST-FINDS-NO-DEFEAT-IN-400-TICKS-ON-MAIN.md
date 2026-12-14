@@ -1,0 +1,85 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN
+phase: open
+date: 2026-12-14
+tags: []
+---
+
+# TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN
+
+## Title
+The slow defeat corpus test finds no terminal DEFEAT in 400 ticks on main
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 3; src 0-60; layers 2
+
+## Request Summary
+Lane B's check_v2 (/mnt/data2/rpg-measure/engage-rejected/check_v2/) re-ran tests/mechanic_scenarios/test_entity_death_authority_boundary.py::test_defeat_deaths_are_recorded_in_unscripted_corpus_play on a clean archive of main e84069e81: rc=1 (executed), "AssertionError: expected at least one terminal DEFEAT within 400 ticks of the corpus run" / assert [] (line 230). The test is @pytest.mark.slow, so main's push CI (green) does not run it. This fits #1127's finding that combat vanishes after the day/night change because hunts need prey within the 10-tile reach.
+
+## Scope
+1. Find the first main commit where it fails (bisect over the slow test only; a queue ask) and name the cause.
+2. If the cause is the intended day/night or hunt-reach behaviour: re-pin the test's corpus window or world so it still proves its law, which is that defeat deaths go through the authority boundary. Planner ruling plus a cite.
+3. If it is a defect: fix it, or route it to the owning ticket.
+
+## Out of Scope
+- The hunt-search design (TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH).
+
+## Acceptance Criteria
+- The test is green on main, or a ruled replacement proves the same law.
+- The cause commit is named.
+
+## Related Tickets
+- TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE (#1127)
+- TCK-20261010-DEFEAT-CORPUS-TEST-WINDOW-DEPENDS-ON-PURSUIT-GEOMETRY (done; earlier window fix)
+- TCK-20261008-DEFEAT-CORPUS-TEST-RUNS-AN-UNPINNED-KERNEL-AND-ITS-DEFEAT-COUNT-VARIES-ON-IDENTICAL-CODE (done)
+
+## Related Docs
+- docs/mechanics/02_combat_laws.md
+
+## Related Stored Artifacts
+- None yet.
+
+## Related Code Areas
+- tests/mechanic_scenarios/test_entity_death_authority_boundary.py
+
+## Assumptions / Open Questions
+- Which commit broke it is unknown. The day/night change is the first suspect (inspected only).
+
+## Durable state, lifecycle and clocks
+N/A: a test and its corpus window.
+
+## Problem
+A slow law test has been red on main, unseen, because CI skips slow tests.
+
+## Approach
+Bisect, name the cause, then re-pin or fix.
+
+## Revert Path
+One commit.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
