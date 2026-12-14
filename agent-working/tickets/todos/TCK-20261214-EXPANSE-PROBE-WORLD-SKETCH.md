@@ -67,6 +67,18 @@ None (doc only).
 - Facts about today's worlds were read at origin/main f18814fbc (INSPECTED, not executed).
 - Measurement 1 keeps the known-vs-pursued split (lead, 2026-12-14).
 
+## Durable state, lifecycle and clocks
+N/A: a design sketch doc only; no code or state changes.
+
+## Problem
+The expanse probe world planned after M1 had no written sketch to scope it from.
+
+## Approach
+One plan doc, docs/plans/systemic_world/expanse_probe_world_sketch.md, by rpg-designer; its open owner questions go to the lead when the probe is scheduled.
+
+## Revert Path
+Revert the doc commit.
+
 ## Implementation Notes
 Branch expanse-probe-world-sketch at 84d4139ba (parent 5f3a0d0f1), doc sha256 1cb4f0fc77f7f96c. Committed by rpg-designer without a
 checkout (the designer worktree holds untracked monitoring shards), so the commit carries no monitoring shard.
