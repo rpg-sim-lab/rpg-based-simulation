@@ -8091,6 +8091,16 @@
   - agent-working/stored_artifacts/TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH.md
+  ticket_id: TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH
+  title: Paper sketch of the large "expanse" probe world for after milestone 1
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD.md
   ticket_id: TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD
   title: SimQ grade anchors are re-measured after the day/night change, and the score/no-score
@@ -8194,16 +8204,6 @@
   date: '2026-12-14'
   related_code_areas:
   - src/simulation_quality/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH.md
-  ticket_id: TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH
-  title: Paper sketch of the large "expanse" probe world for after milestone 1
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-14'
-  related_code_areas: []
   artifact_files: []
   tags: []
 - type: ticket

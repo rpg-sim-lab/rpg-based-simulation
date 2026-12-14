@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P2
 audience: agent
 ticket_id: TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH
-phase: open
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Paper sketch of the large "expanse" probe world for after milestone 1
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -90,3 +90,4 @@ Doc only: tools/validate_frontmatter.py passes on the doc.
 - docs/plans/systemic_world/expanse_probe_world_sketch.md (new)
 
 ## Completion Summary
+Doc-only sketch landed on rpg-planner-tickets-13 (rides the rpg-planner tickets PR). No src, data or test change; frontmatter valid. The three owner questions stay open until the probe is scheduled after M1.
