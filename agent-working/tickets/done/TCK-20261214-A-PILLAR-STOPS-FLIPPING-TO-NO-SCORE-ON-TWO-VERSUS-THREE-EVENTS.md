@@ -90,7 +90,7 @@ Revert the merge commit: the `at_the_line` status and its cell list go away. No 
 - manifest line deferred: it pushes the rpg cards past the 456 cap (#1093 7673971988); lead told. `tools/evaluate_simq.py` is edited here as RPG-domain (rpg-planner ruling, 2026-12-14).
 - rpg-planner ruling (2026-12-14): the owner approved the status for the 11 cells of counts.out dd580764, not for any straddling cell. They are listed in `tests/simulation_quality/fixtures/at_the_line_cells.json`; `simq_reanchor --combined` writes at_the_line only for a listed cell, and any other straddling cell takes the earlier rules (held unless in band or ruled). Read from cells.tsv 79bb5f80: COGNITION 3, COMBAT 2, FACTION 6.
 - Review findings fixed (2026-12-14): a committed-anchor shape test would have failed on the first at_the_line anchor; a committed at_the_line cell no-data in all nine runs would have been re-anchored to no-data as "in band" (a code path only, no such anchor exists yet); `evaluate_simq`'s at_the_line branch had no test.
-- Docs search (2026-12-14): contract section 11.3 is updated here; `docs/mechanics/04_strategic_cognition.md` only records a past `evaluate_simq` A/B trial and does not change. Left for testing-planner: `docs/plans/test_architecture/reference/baseline_change_policy.md` still says an unstable cell is anchored to the pair's value, which the listed `at_the_line` cells now differ from.
+- Docs search (2026-12-14): contract section 11.3 is updated here; `docs/mechanics/04_strategic_cognition.md` only records a past `evaluate_simq` A/B trial and does not change. `docs/plans/test_architecture/reference/baseline_change_policy.md` item 7 is updated here with testing-planner's wording (their request, rpg-planner approved).
 - Push approval: rpg-planner approved the push after q19 (owner #1045 7580614369: planners decide pushes). The `data/runs/` entries q19 left were written by the tests and cleaned by id (list sha d4c12d49), accepted under that approval.
 - Kit: branch `evidence/min-events-line-kit`, commit ed7214b86 (never merged).
 - Limit: the status is set from the offsets measured at one commit; a later src change can push another cell across the line, which then fails as lost or gained data until the next re-anchor.
@@ -108,11 +108,11 @@ Host runs under rpg-planner's GO, venv-sync2 (kit scripts in /mnt/data2/rpg-meas
 - `tools/evaluate_simq.py`
 - `tests/simulation_quality/fixtures/at_the_line_cells.json` (new), `tests/simulation_quality/test_evaluate_harness.py`
 - `docs/simulation_quality/quality_scoring_contract.md` (section 11.3)
+- `docs/plans/test_architecture/reference/baseline_change_policy.md` (item 7)
 - `tests/unit/tools/test_simq_{pillar_compare,reanchor,combined_reanchor}.py`, `tests/simulation_quality/test_{grade_regression,report}.py`, `tests/unit/worldassembly/test_corpus_diversity.py`
 
 ## Completion Summary
 `min_events` stays 3. The 11 cells that straddle it (COGNITION 3, COMBAT 2, FACTION 6) can be anchored `at_the_line`: a live no-data passes, a live score must still be inside its band and score tolerance, and every compare prints a report-only list of them with their live event counts. No anchor fixture changed; the status takes effect in the one re-anchor (TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS), which re-derives the set. The `tools/evaluate_simq.py` manifest line is deferred (#1093 7673971988).
 
 Known gap: the status is set from the offsets measured at one commit; a later src change can push another cell across the line, which then fails as lost or gained data until the next re-anchor.
-Known gap: `docs/plans/test_architecture/reference/baseline_change_policy.md` still says an unstable cell takes the pair's value; left to testing-planner.
 Known gap: the manifest line for `tools/evaluate_simq.py` is deferred (#1093 7673971988).
