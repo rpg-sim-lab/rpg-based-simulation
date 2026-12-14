@@ -4927,16 +4927,6 @@
   test_path: tests/unit/strategic/test_a_body_with_no_bed_chooses_to_rest_where_it_stands.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
   support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
-- id: STRAT-371
-  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the tick a sleep ends because the body is rested completes its current fatigue project, so a held project does not rest it again from the wake line.'
-  status: verified
-  priority: P1
-  legacy_evidence: null
-  v2_evidence: 'src/engine/pipeline_phases/actions.py (_rested_sleep_ends_fatigue), src/systems/strategic_systems/intelligence.py (the strategic pass, backstop)'
-  proof_type: regression
-  test_path: tests/unit/engine/test_rest_in_place.py
-  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
-  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
 - id: STRAT-370
   text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the recover goal targets an inn only when it admits the subject and is within bed reach; otherwise the subject''s own tile.'
   status: verified
@@ -4947,3 +4937,13 @@
   test_path: tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.268.
   support_boundary: 'Recovering still emits no rest and never completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES).'
+- id: STRAT-371
+  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the tick a sleep ends because the body is rested completes its current fatigue project, so that project does not rest it again from the wake line (a suspended fatigue project is not covered).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/pipeline_phases/actions.py (_rested_sleep_ends_fatigue), src/systems/strategic_systems/intelligence.py (the strategic pass, backstop)'
+  proof_type: regression
+  test_path: tests/unit/engine/test_rest_in_place.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
