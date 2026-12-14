@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS
-phase: open
+phase: inprogress
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 FACTION's tension_active and all_factions_neutral rules read payload fields no emitter sets
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -26,12 +26,19 @@ bug
 ## Priority
 P1
 
+## Route
+R2
+
+## Estimate
+files 4; src 30-60; layers 2
+
 ## Request Summary
 `FactionScorer` scores `faction_tension_delta` only when the payload has `threshold_crossed` (rule `tension_active`, +2) or `all_neutral` (rule `all_factions_neutral`, -25). `FactionShaper` sends only `faction_id` and `delta`, and nothing else in `src/` sets either field, so both rules can never score. `tension_oscillation` counts its own tag, so it can never start either. Found while tracing TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE.
 
 ## Scope
-- Make `tension_active` and `all_factions_neutral` score as the FACTION table in docs/simulation_quality/quality_scoring_contract.md describes them; say what `tension_oscillation` then needs.
-- A test that reproduces each dead rule first, using the payload the shaper really emits.
+- `tension_active` only (rpg-planner, 2026-12-14): `FactionShaper` and the rollback extractor set `threshold_crossed` when prior tension_level <= T < new, with T the constant the DEFEND_BORDER check reads. The scorer is unchanged.
+- `all_factions_neutral` and `tension_oscillation` stay dead: one limits line each in docs/simulation_quality, citing their design ticket.
+- A test that reproduces the dead rule first, using the payload the shaper really emits.
 - Re-measure the FACTION keys (the fix moves FACTION record counts).
 - A re-anchor of the held keys follows this and the combat ticket (owner ruling #1093 7690021739); that re-anchor is not part of this ticket.
 
@@ -60,7 +67,8 @@ P1
 - src/observability/event_shapers.py (FactionShaper)
 
 ## Assumptions / Open Questions
-- What "threshold" `tension_active` means (the diplomatic state thresholds, or another) and who computes it: decide with rpg-planner before the fix.
+- Decided by rpg-planner 2026-12-14: the threshold is DEFEND_BORDER's ambient tension level, computed by the emitters.
+- T lives in code (`src/engine/faction_constants.py`), not in a data file; moving it is not in this fix's scope.
 - Also seen, not in scope unless rpg-planner adds it: `diplomacy_dormant` fires on a late first `diplomatic_transition`, so a run with no transition at all never gets it, unlike the table's "zero diplomatic transitions" row.
 
 ## Durable state, lifecycle and clocks
