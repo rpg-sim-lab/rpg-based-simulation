@@ -108,3 +108,15 @@ def test_a_recent_hit_still_gives_the_victim_a_posture_toward_the_wolf():
 
     assert target == wolf.id
     assert posture is not None
+
+
+def test_a_real_enemy_keeps_the_posture_when_a_nearer_wolf_has_just_bitten():
+    wolf = _wolf()
+    goblin = _body(3, "goblin", (13.0, 10.0), atk=3)
+    human = _human()
+    human = replace(human, combat=replace(human.combat, last_hit_tick=TICK - 2, last_hit_attackers=(wolf.id,)))
+
+    target, posture = _posture(_apply(human, wolf, goblin)[human.id])
+
+    assert target == goblin.id
+    assert posture is not None

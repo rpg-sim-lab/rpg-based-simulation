@@ -75,6 +75,8 @@ None of these sub-services mutate state. Each receives `EntityState` or derived 
 
 The combat_engagement domain's Pre-Combat Assessment stage calls combat engagement assessment for entities that encounter other entities. The output `CombatPosture` is passed to later domain stages for tactical goal selection. The domain does not write back to `AuthoritativeState` — the authoritative pipeline applies the posture when resolving the resulting tactical action.
 
+**Who is assessed.** `CombatEngagementPhase` judges the bodies within range with `engine/hostility.relation`, the test tactical targeting uses (decision 47). An attack target (or, with none, a wild creature in a recent exchange of hits) gets a posture; a wary-of body only updates the risk belief and opponent memory (divergence 2.269).
+
 ---
 
 ## Reassessment and Learning
