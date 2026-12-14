@@ -70,6 +70,8 @@ This is not a determinism break: each offset is reproducible, with hashes equal 
 
 ## Assumptions / Open Questions
 - Two keys only so far; other keys may vary more.
+- Open for rpg-planner (ruled with the recommendation; no change until then): a witness to a fight gets a noisy estimate in its opponent memory (`combat_engagement/phase.py:217`), which later `evaluate` calls blend, while a fresh look carries no noise (`service.py:58` passes no state). rpg-planner leans towards intended.
+- The recommendation must say how many held cells have fewer than 2 distinct pillar outcomes over the offsets (rpg-planner): the effective sample is per key x pillar.
 
 ## Durable state, lifecycle and clocks
 N/A (measurement only).
