@@ -17,10 +17,13 @@ _STUB = '''import sys
 from pathlib import Path
 if Path("docs/fail-generator.md").exists():
     sys.exit(1)
+if Path("docs/spoil-merged-file.md").exists():
+    Path("other.txt").write_text("spoiled\\n")
+    sys.exit(1)
 want = "".join(f"{p.name}\\n" for p in sorted(Path("docs").glob("*.md")))
 target = Path("docs/REGISTRY.yaml")
 if "--check" in sys.argv:
-    sys.exit(0 if target.read_text() == want else 2)
+    sys.exit(0 if target.read_text() == want and not Path("docs/fail-check.md").exists() else 2)
 target.write_text(want)
 '''
 _ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -178,3 +181,41 @@ def test_refusals(repo, prepare, reason):
 def test_an_unknown_argument_is_usage(repo):
     done = resync(repo, "--force")
     assert done.returncode == 2 and "usage:" in done.stderr
+
+
+def test_a_failing_check_aborts(repo):
+    commit(repo, {"own.txt": "own\n"}, "own work")
+    old = head(repo)
+    advance_main(repo, {"docs/fail-check.md": "x\n"})
+    done = resync(repo)
+    assert_stopped_clean(repo, done, old)
+    assert "generate_registry.py --check failed" in done.stderr
+
+
+def test_a_failed_abort_stops_and_says_the_tree_is_mid_merge(repo):
+    """The generator edits a file the merge brought in and fails, so `git merge --abort` refuses."""
+    commit(repo, {"own.txt": "own\n"}, "own work")
+    advance_main(repo, {"docs/spoil-merged-file.md": "x\n", "other.txt": "main\n"})
+    done = resync(repo)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "STOPPED: generate_registry.py failed; merge --abort failed, the tree is mid-merge" in done.stderr
+    assert (repo / ".git" / "MERGE_HEAD").exists()
+
+
+def test_a_merge_in_progress_is_refused_and_left_alone(repo):
+    commit(repo, {"own.txt": "own\n"}, "own work")
+    advance_main(repo, {"other.txt": "main\n"})
+    git(repo, "fetch", "-q", "origin", "main")
+    git(repo, "merge", "-q", "--no-ff", "--no-commit", "origin/main")
+    done = resync(repo)
+    assert done.returncode == 1 and "a merge is already in progress" in done.stderr
+    assert (repo / ".git" / "MERGE_HEAD").exists()
+
+
+def test_it_runs_from_a_subfolder(repo):
+    commit(repo, {"own.txt": "own\n"}, "own work")
+    advance_main(repo, {"other.txt": "main\n"})
+    done = resync(repo / "docs")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert " UNCHANGED" in done.stdout
+    assert git(repo, "status", "--porcelain") == ""

@@ -106,6 +106,7 @@ Revert the PR.
 - It also refuses when a merge is already in progress, so its abort can never undo someone's own merge.
 - The abort stages `docs/REGISTRY.yaml` before `git merge --abort`, so a regenerated copy is undone too.
 - git prints `error: cannot run` while merging: that is the empty driver doing its job.
+- After review 1129#7691811392: a failed `merge --abort` prints STOPPED and exits 1; every step uses the main sha read once; only stdout becomes the hash.
 
 
 ## Test Summary

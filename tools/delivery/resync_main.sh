@@ -47,12 +47,17 @@ if [ -n "$dirty" ]; then
     stop "the tree is not clean"
 fi
 
-# The hash of the branch's own diff against origin/main; "empty" when the branch has no own change.
+# The hash of the branch's own diff against $main_sha; "empty" when the branch has no own change. Only stdout is the hash;
+# on a failure the command is run once more for its message.
 own_diff_hash() {
     local out
-    if out=$(python3 -B "$script_dir/merge_ready.py" --own-diff-hash origin/main HEAD 2>&1); then
+    local hash_cmd=(python3 -B "$script_dir/merge_ready.py" --own-diff-hash "$main_sha" HEAD)
+    if out=$("${hash_cmd[@]}" 2>/dev/null); then
         echo "$out"
-    elif [[ $out == *"own diff is empty"* ]]; then
+        return
+    fi
+    out=$("${hash_cmd[@]}" 2>&1 >/dev/null) || true
+    if [[ $out == *"own diff is empty"* ]]; then
         echo "empty"
     else
         echo "$out" >&2
@@ -61,9 +66,9 @@ own_diff_hash() {
 }
 
 git fetch -q origin main || stop "git fetch origin main failed"
-main_sha=$(git rev-parse origin/main)
+main_sha=$(git rev-parse origin/main) # pinned: another worktree's fetch can move origin/main while this runs
 old_head=$(git rev-parse HEAD)
-if git merge-base --is-ancestor origin/main HEAD; then
+if git merge-base --is-ancestor "$main_sha" HEAD; then
     echo "up to date: $branch already contains origin/main $main_sha"
     exit 0
 fi
@@ -72,13 +77,14 @@ before=$(own_diff_hash) || stop "could not hash the own diff"
 # Staging the registry first lets `merge --abort` also undo a regenerated copy.
 abort() {
     git add docs/REGISTRY.yaml 2>/dev/null || true
-    git merge --abort
+    git merge --abort || stop "$*; merge --abort failed, the tree is mid-merge: resolve by hand"
     stop "$*"
 }
 
 # The empty driver cannot run (git says so: "cannot run"), so every two-sided registry change is a conflict, and it is
 # regenerated below.
-if ! git -c merge.registry-regen.driver= merge --no-ff --no-commit origin/main; then
+message="Merge remote-tracking branch 'origin/main' into $branch"
+if ! git -c merge.registry-regen.driver= merge --no-ff --no-commit -m "$message" "$main_sha"; then
     git rev-parse -q --verify MERGE_HEAD >/dev/null || stop "git merge failed (see above)"
     conflicts=$(git diff --name-only --diff-filter=U)
     [ "$conflicts" = "docs/REGISTRY.yaml" ] || abort "conflicts other than docs/REGISTRY.yaml: ${conflicts//$'\n'/ }"
