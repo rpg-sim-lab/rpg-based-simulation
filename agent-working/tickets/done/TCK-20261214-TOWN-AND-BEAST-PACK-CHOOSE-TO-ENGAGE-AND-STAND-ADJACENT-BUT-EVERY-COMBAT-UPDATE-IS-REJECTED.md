@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED
-phase: open
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The engagement phase gives "engage" verdicts toward bodies nobody may attack (town_council and wild_beast_pack)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -111,7 +111,8 @@ A fix reverts as one commit; a finding is doc-only.
 - check_v4 (head ac92bb75f, affected directories): 4537 passed, 3 failed: the known slow defeat case (also on main), the hunting case and the predator fixture, both changed since. mypy green; code health OK (2 new, 2 worse, none from this change).
 - check_v5 (head 4b0fd2105): 9 passed + 1 xpassed (the non-strict hunting mark); main 4 passed + 1 xfailed; ruff 39 rows on head vs 41 on main, the one head-only row (a fixture docstring) fixed after the run.
 - Two unit cases added for the review gaps (rpg-planner): a recent hit between two townsfolk gives no posture (wild-only condition), and the nearer of two targets wins (nearest first).
-- SimQ anchor sample: not run yet (host slot pending).
+- check_v6 (head 556f5ff93): ruff clean; 7 passed; mutant `any_recent_hit` fails only the two-townsfolk case, mutant `no_order` only the nearer-of-two case.
+- SimQ anchor sample (q15, head 7444a3e72 vs base 739952240, 5 keys x 8 offsets): head cells 36 PASS, 19 OUT, 0 PARTIAL; 16 new against base, 41 moved. 3 pillar grade drops: urban_political s42 200t ECONOMY B->C; frontier_living_world s42 200t INFORMATION S->A and NARRATIVE S->A. rpg-planner ruled the 16 known changes (the sample is a readiness check, not a CI gate); the drops' traced cause is named in the PR body. Log: /mnt/data2/rpg-measure/lib/host_runs/q15/console.log.
 
 ## Files Changed
 - src/domains/combat_engagement/phase.py
@@ -124,3 +125,4 @@ A fix reverts as one commit; a finding is doc-only.
 - docs/mechanics/02_combat_laws.md, docs/guidelines/intentional_divergences.md (2.269), docs/parity_ledger/combat_movement.yaml (COMB-367), docs/simulation/domains/combat_engagement_contract.md
 
 ## Completion Summary
+Fixed: `CombatEngagementPhase` now chooses its target with the same hostility judgement the legality check uses (`engine/hostility.relation`), so "engage" verdicts are no longer aimed at bodies nobody may attack, and such a body no longer hides a real enemy. The rejected rows were refused opportunity attacks; that a wild creature and the town do not fight is intended (decision 47). The re-anchor of the moved SimQ cells is TCK-20261214-ONE-RE-ANCHOR's, measured on main after this merges. Perf of the phase (69.1 -> 169.7 ms, 100 entities, one sample each) is a flag only.
