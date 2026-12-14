@@ -104,7 +104,7 @@ A fix reverts as one commit; a finding is doc-only.
 - Fresh-eyes review (inspected, not run): a wild creature that had just hit the actor took the posture by distance from a real enemy that tactical fights. Fixed (rpg-planner accepted): `relation()` targets first, the recent-hit pair only when there is none. Cost and the cognition flag are in 2.269.
 - check_v3 stopped before any step (disk under 3G); own run copies deleted under S13, outputs kept.
 - check_v4: the predator unit case still read WARY because a hand-built wolf has no common knowledge (it assumes `medium` danger); the fixture now seeds it as a compiled world does, expectation unchanged.
-- Hunting test: held as restaged with its strict marker, red on both trees (XPASS with the prey adjacent, which does not reach the walk-off). The change to it is an owner ask through the lead (rpg-planner recommends the distance-4 staging, strict=False, assertion unchanged). TCK-20261116 stays open.
+- Hunting test (owner decision #1093 7696934760, a gate loosening): main's staging (prey at distance 4) and assertion, marker now `xfail(strict=False)`, reason "timing-dependent: reproduces only when another project is appraised between kill and meal". No commit here fixed the defect: it xfails on main e84069e81, XPASSed on e19c266a4 by timing (q14), and the adjacent-prey restage passed on both trees because it does not reach the walk-off. TCK-20261116 stays open; the mark comes off when it lands.
 - check_v4 perf (one sample each): `CombatEngagementPhase`, 100 entities, 69.1 ms main vs 169.7 ms head. Flag only.
 
 ## Test Summary

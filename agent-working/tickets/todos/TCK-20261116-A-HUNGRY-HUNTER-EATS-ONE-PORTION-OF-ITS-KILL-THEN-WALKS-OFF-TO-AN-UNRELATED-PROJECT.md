@@ -83,7 +83,7 @@ Generalisation: on #931's head, CI's quick set failed only 3 tests, and the 26 s
 ## Implementation Notes
 - MOVED OUT of systemic_foundation (M1) to the cognition-rework backlog, 2026-11-25. Owner ruling #715 7157496515 Q2 (only HARD K1-K5 repairs stay); rpg-designer's classification posted as #715 7157686023 and recorded by the lead as 7157730160. Reason: not a HARD class (individual starvation is allowed under the owner's hunger rule). It STAYS P1 by owner ruling (#715 7157730160: 'Move out, stays P1'), and the owner may pull it back.
 - 2026-12-14 (TCK-20261214-TOWN-AND-BEAST-PACK): Restaged the strict xfail `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` (prey starts adjacent; marker and assertion unchanged): restaged; XPASS on e19c266a4 was chance, q14 trace_red3 first diff t=1 goblin path. The defect is untouched and open.
-- 2026-12-14, later: the adjacent-prey restage XPASSes on main and with the fix, so it does not reach the walk-off; this defect is NOT fixed. What the test becomes is an owner ask.
+- 2026-12-14, later: owner decision #1093 7696934760: the scenario keeps main's staging and assertion with `xfail(strict=False)` (timing-dependent). This defect is NOT fixed; this ticket removes the mark when it lands.
 
 ## Test Summary
 
