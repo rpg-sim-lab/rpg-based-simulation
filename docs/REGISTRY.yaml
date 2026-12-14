@@ -1891,6 +1891,17 @@
   audience: developer
   tags: []
 - type: doc
+  path: docs/guidelines/session_roles/handover_notes.md
+  title: 'Seat handover notes: template and status words'
+  status: active
+  layer: ai
+  authority: P1
+  audience: agent
+  tags:
+  - ai
+  - process-improvement
+  - governance
+- type: doc
   path: docs/guidelines/subsystem_ownership_lifecycle.md
   title: Subsystem Ownership & Lifecycle
   status: active
@@ -8064,6 +8075,25 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD.md
+  ticket_id: TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD
+  title: SimQ grade anchors are re-measured after the day/night change, and the score/no-score
+    flips stay held
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/test_architecture/simq_combined_reanchor.py, simq_reanchor.py, simq_audit_rows.py
+    (used, not changed)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD/test_plan.md
+  tags:
+  - simulation-quality
+  - calibration
+  - corpus
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD.md
   ticket_id: TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD
   title: A bad name in interruption_settings fails on the first sleeper check, not
@@ -8076,6 +8106,40 @@
   - src/content/schema.py, src/content/interruption_settings.py, src/content/validator.py,
     src/content/repository.py
   - data/content/strategy/interruption_settings.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS.md
+  ticket_id: TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS
+  title: A behaviour-changing RPG PR re-measures a SimQ anchor sample before readiness
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/rpg_measure/README.md, tools/delivery/templates/pr_body.md, tests/simulation_quality/fixtures/grade_anchors.json
+    (read only)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
+  ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
+  title: A SimQ pillar stops flipping between a score and no score on two versus three
+    events (rethink the min_events=3 no-data line)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH.md
+  ticket_id: TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH
+  title: Paper sketch of the large "expanse" probe world for after milestone 1
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas: []
   artifact_files: []
   tags: []
 - type: ticket
@@ -8105,6 +8169,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS.md
+  ticket_id: TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS
+  title: 'SimQ runtime-seed offsets give fewer distinct trajectories than offsets,
+    so spread counts overstate their samples: measure it per key'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/rpg_measure/single_trial_spread/
+  - src/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE.md
   ticket_id: TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE
   title: Sleep and recover try only the nearest inn, so a farther usable inn is never
@@ -8118,6 +8195,53 @@
   - tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py, tests/mechanic_scenarios/test_sleep_pull_nearest_open_way.py
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE.md
+  ticket_id: TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE
+  title: The first GitHub Actions measurement stage is calibrated against the host
+    before any real stage
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - .github/workflows/rpg-stage.yml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS.md
+  ticket_id: TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS
+  title: A measurement stage runs its cells in parallel on GitHub Actions
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - .github/workflows/ (new workflow file)
+  - /mnt/data2/rpg-measure/day-night/ (host kit, the source of the port)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES.md
+  ticket_id: TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES
+  title: A mechanic scenario stages its situation (body, needs, time of day, nearby
+    food) and asserts occurrence and effect in a few lines
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tests/helpers/scenario.py, tests/helpers/clock.py, tests/helpers/entities.py
+  - tests/mechanic_scenarios/synthetic_examples/test_scenario_helper_examples.py
+  - tests/mechanic_scenarios/test_forage_loop_wild_food.py (the hand-rolled pattern
+    these helpers replace later)
+  - src/worldbuilding/compiler.py (add_body's build path), src/core/calendar.py (is_night)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES/test_plan.md
+  tags:
+  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN.md
   ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
@@ -8143,6 +8267,43 @@
   - docs/guidelines/session_roles/functions/*.md
   - .claude/agents/session-*.md (generated)
   artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING.md
+  ticket_id: TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING
+  title: A check reads each seat's real current context size and tells the seat and
+    the lead when it is over 250k
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/session_start_hook.py (hook output shape, L342)
+  - tools/agent-monitoring/context_search_hook.py (reads transcript_path, L65-90)
+  - tools/agent-monitoring/real_token_usage.py (L80-81)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/test_plan.md
+  tags:
+  - agent-monitoring
+  - hooks
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE.md
+  ticket_id: TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE
+  title: Seat notes link one rules-in-force page and follow one template with a "reconciled
+    against" line; a report-only check flags stale notes
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/ (session_start_hook.py, card.py)
+  - docs/guidelines/session_roles/functions/*.md
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/test_plan.md
   tags:
   - process-improvement
 - type: ticket
