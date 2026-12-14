@@ -100,12 +100,14 @@ A fix reverts as one commit; a finding is doc-only.
   - Access audit: `combat_engagement` static reads {entities, tick} -> {entities, tick, world_time} (`is_night`). Pin ruled by rpg-planner, owner #1045 7580614369.
   - Hunting kill-to-meal strict XPASS: the xfail marker stays until a head/main per-tick trace shows the cause.
   - `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` fails the same way on main; rpg-planner takes it to the lead.
+- Restaged the strict xfail `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` (prey starts adjacent; marker and assertion unchanged): restaged; XPASS on e19c266a4 was chance, q14 trace_red3 first diff t=1 goblin path. Head kill t=22, meat gone t=36; main kill t=8, meat gone t=56. The goblin starts its walk 3 ticks earlier with the fix (inferred: its combat_risk belief about the WARY wolf), a visible behaviour change of the fix. Ruled by rpg-planner.
 
 ## Test Summary
 
 ## Files Changed
 - src/domains/combat_engagement/phase.py
 - src/engine/access_audit/declarations.py
+- tests/mechanic_scenarios/test_hunting_kill_to_meat.py
 - tests/integration/domains/combat_engagement/test_phase4_combat_engagement_phase.py
 - tests/unit/domains/combat_engagement/test_engagement_candidates.py
 - docs/mechanics/02_combat_laws.md, docs/guidelines/intentional_divergences.md (2.269), docs/parity_ledger/combat_movement.yaml (COMB-367)

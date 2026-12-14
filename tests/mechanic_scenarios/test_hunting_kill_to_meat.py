@@ -40,13 +40,13 @@ def _species(entity):
     return species_of(entity)
 
 
-def _stage(*, hunger, prey_species="goblin", with_prey=True, berries=False):
+def _stage(*, hunger, prey_species="goblin", with_prey=True, berries=False, prey_distance=4.0):
     state = compile_world(WORLD, SEED)
     wolf = next(e for e in state.entities.values() if _species(e) == "wolf")
     prey = next(e for e in state.entities.values() if _species(e) == "goblin")
     x, y = wolf.navigation.position
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=hunger))
-    prey = replace(prey, navigation=replace(prey.navigation, position=(x + 4.0, y), target=None),
+    prey = replace(prey, navigation=replace(prey.navigation, position=(x + prey_distance, y), target=None),
                    combat=replace(prey.combat, hp=5, max_hp=5),
                    identity=replace(prey.identity, properties={**prey.identity.properties, "species_id": prey_species}))
     entities = {wolf.id: wolf, **({prey.id: prey} if with_prey else {})}
@@ -93,7 +93,8 @@ def test_main_a_hungry_meat_eater_kills_leaves_meat_and_eats_it_at_the_carcass()
 @pytest.mark.xfail(strict=True, reason="TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION-OF-ITS-KILL-THEN-WALKS-OFF-TO-AN-UNRELATED-PROJECT: on main the rest of the meal came only from the HOLD bug's stray step")
 def test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at():
     """One gate for the hunt and the meal: a meat-eater at a moderate hunger that kills eats that same carcass within a bounded number of ticks."""
-    rows, prey_id = _run(_stage(hunger=60.0), ticks=120)
+    # The prey starts adjacent, so the kill comes at once and no chase decides when it happens.
+    rows, prey_id = _run(_stage(hunger=60.0, prey_distance=1.0), ticks=120)
     killed = next(i for i, r in enumerate(rows) if r["prey_alive"] is False)
     carcass_id = 1000000 + prey_id
     eaten = next((i for i, r in enumerate(rows) if i >= killed and "raw_meat" not in dict(r["corpses"].get(carcass_id, ()))), None)
