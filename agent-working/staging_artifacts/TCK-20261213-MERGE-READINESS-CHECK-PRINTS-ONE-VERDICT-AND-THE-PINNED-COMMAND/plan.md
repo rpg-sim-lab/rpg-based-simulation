@@ -47,3 +47,7 @@ All commands go through one `CommandRunner` (pr_status's), so tests fake them al
 
 ## Order
 Own-diff helper and its CLI, then the checks one by one with tests, then the real run (AC2: #1118, merged, which must print NOT READY on pr; plus any open PR the slot allows), then close.
+
+## Change to step 5
+Ruling (agent-working-planner-u24, 12-14): merge-tree runs with `-c 'merge.registry-regen.driver=git merge-file %A %O %B'`, a plain text merge as GitHub does it; an empty driver cannot run and reports `docs/REGISTRY.yaml` as conflicted even where the text merges cleanly (#1124, #1125). Real text conflicts still fail. `verify_record.py` is unchanged; the planner files its ticket.
+Tests add one scratch repo per case: a clean text merge of REGISTRY.yaml (READY) and a real conflict (NOT READY).

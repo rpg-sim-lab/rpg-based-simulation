@@ -88,8 +88,7 @@ Revert the PR.
   - `run_bytes_exact` is the runner: pr_status's default decodes with newline translation, so the own-diff hash would not be over raw bytes.
   - The own diff adds `--full-index` (full blob ids), so the hash does not depend on git's abbreviation length.
   - A failed `git fetch` fails merge-tree and since-approved instead of comparing with an old origin/main. A merged PR whose branch is deleted therefore shows NOT CHECKED lines.
-- Open question for the planner (found by the real run): `verify_record.merge_tree_line` sets the registry driver to the empty string. git then fails to run it and reports `docs/REGISTRY.yaml` as a conflict even where a text merge is clean. #1124 and #1125 showed this while GitHub reported both MERGEABLE.
-
+- Ruling (agent-working-planner-u24, 12-14): merge-tree runs with `-c 'merge.registry-regen.driver=git merge-file %A %O %B'`, a plain text merge as GitHub does it; an empty driver cannot run and reports `docs/REGISTRY.yaml` as conflicted even where the text merges cleanly (#1124, #1125). Real text conflicts still fail. `verify_record.py` is unchanged; the planner files its ticket.
 
 ## Test Summary
 - Tests: `tests/tools/test_delivery_merge_ready.py` runs on GitHub CI (owner #1093 7678196033); not run locally.
@@ -109,7 +108,7 @@ owner-text: INFO - NOT CHECKED: (same fetch failure)
 VERDICT: NOT READY (pr, head, merge-tree)
 ```
 
-- Open PR #1124 (rc 1): pr, head, ci, stacked and body PASS; merge-tree FAIL on `docs/REGISTRY.yaml` (the open question above); owner-text named `.github/workflows/rpg-stage.yml`.
+- Open PR #1124 (rc 1): pr, head, ci, stacked and body PASS; merge-tree FAIL on `docs/REGISTRY.yaml` (the run before the ruling above); owner-text named `.github/workflows/rpg-stage.yml`.
 
 
 ## Files Changed

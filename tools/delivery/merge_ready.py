@@ -34,13 +34,22 @@ from tools.delivery.pr_status import (  # noqa: E402
     _git,
     compute_pr_status,
 )
-from tools.delivery.verify_record import HEAD_RE, Options, base_lines, merge_tree_line  # noqa: E402
+from tools.delivery.verify_record import (  # noqa: E402
+    HEAD_RE,
+    MERGE_TREE_DRIVER_FLAG,
+    Options,
+    base_lines,
+    merge_tree_line,
+)
 from tools.sessions.classify import is_governing_path  # noqa: E402
 
 BASE_BRANCH = "main"
 BASE_REF = "origin/main"
 OWN_DIFF_EXCLUDES = (":(exclude)docs/REGISTRY.yaml", f":(exclude){posix(AGENT_MONITORING / 'data')}")
 PR_FIELDS = "number,state,isDraft,headRefOid,headRefName,baseRefName,body"
+# A plain text merge, which is what GitHub does with docs/REGISTRY.yaml. verify_record's empty driver cannot run, so git
+# calls the file conflicted even where the text merges cleanly (planner ruling 12-14).
+TEXT_MERGE_DRIVER_FLAG = MERGE_TREE_DRIVER_FLAG + "git merge-file %A %O %B"
 PASS, FAIL, INFO = "PASS", "FAIL", "INFO"
 
 
@@ -101,7 +110,10 @@ def _ci_check(run: CommandRunner, number: str, head: str) -> Check:
 
 
 def _merge_tree_check(run: CommandRunner, head: str) -> Check:
-    line = merge_tree_line(run, Options(head=head, base=BASE_REF))
+    def text_merge(cmd: list) -> CommandResult:
+        return run([TEXT_MERGE_DRIVER_FLAG if arg == MERGE_TREE_DRIVER_FLAG else arg for arg in cmd])
+
+    line = merge_tree_line(text_merge, Options(head=head, base=BASE_REF))
     good = line.ok and line.text.startswith("merge-tree clean")
     return Check("merge-tree", PASS if good else FAIL, line.text.split(" (executed: ")[0])
 

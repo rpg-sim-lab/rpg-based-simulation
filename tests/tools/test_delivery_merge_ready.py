@@ -9,13 +9,14 @@ import subprocess
 import pytest
 
 from tools.agent_working_paths import AGENT_MONITORING
-from tools.delivery import merge_ready
+from tools.delivery import merge_ready, verify_record
 from tools.delivery.pr_status import CommandResult
 
 HEAD, APPROVED, TREE = "a" * 40, "b" * 40, "c" * 40
 PR = "12"
 BRANCH = "br"
 SHARD = (AGENT_MONITORING / "data" / "2026-W51" / "x.tools.jsonl").as_posix()
+MERGE_TREE = f"git -C . -c {merge_ready.TEXT_MERGE_DRIVER_FLAG} merge-tree --write-tree origin/main "
 DIFF = "git diff --full-index --no-color --no-ext-diff --no-textconv origin/main...{} -- . " + " ".join(
     merge_ready.OWN_DIFF_EXCLUDES)
 
@@ -49,7 +50,7 @@ class Fake:
             f"git ls-remote origin refs/heads/{BRANCH}": ok(f"{HEAD}\trefs/heads/{BRANCH}\n"),
             "git -C . rev-parse origin/main": ok("d" * 40 + "\n"),
             f"git -C . rev-list --left-right --count origin/main...{HEAD}": ok("2\t3\n"),
-            f"git -C . -c merge.registry-regen.driver= merge-tree --write-tree origin/main {HEAD}": ok(TREE + "\n"),
+            MERGE_TREE + HEAD: ok(TREE + "\n"),
             f"git -C . rev-parse {HEAD}^{{tree}}": ok(TREE + "\n"),
             DIFF.format(APPROVED): ok("diff --git a/tools/a.py b/tools/a.py\n+1\n"),
             DIFF.format(HEAD): ok("diff --git a/tools/a.py b/tools/a.py\n+1\n"),
@@ -101,9 +102,9 @@ def test_without_approved_head_the_check_is_information(capsys, green):
     (f"git ls-remote origin refs/heads/{BRANCH}", ok(f"{APPROVED}\trefs/heads/{BRANCH}\n"), "head"),
     (f"git ls-remote origin refs/heads/{BRANCH}", ok(""), "head"),
     (f"git ls-remote origin refs/heads/{BRANCH}", fail(), "head"),
-    (f"git -C . -c merge.registry-regen.driver= merge-tree --write-tree origin/main {HEAD}",
+    (MERGE_TREE + HEAD,
      CommandResult(1, f"{TREE}\n100644 {'e' * 40} 1\tdocs/x.md\n", ""), "merge-tree"),
-    (f"git -C . -c merge.registry-regen.driver= merge-tree --write-tree origin/main {HEAD}", fail(128), "merge-tree"),
+    (MERGE_TREE + HEAD, fail(128), "merge-tree"),
     (DIFF.format(HEAD), ok("diff --git a/tools/a.py b/tools/a.py\n+2\n"), "since-approved"),
     (DIFF.format(APPROVED), fail(128), "since-approved"),
     (f"gh pr list --base {BRANCH} --state open --json number", ok('[{"number": 13}]'), "stacked"),
@@ -212,3 +213,52 @@ def test_own_diff_hash_in_a_real_repo(tmp_path, monkeypatch, capsys):
 
     commit("tools/b.py", b"own\r\n")  # only the line ending differs
     assert digest() != first
+
+
+@pytest.mark.parametrize("main_text, expected", [
+    (b"main\nb\nc\nd\ne\n", 0),  # main changed the first line, the branch the last: the text merges cleanly
+    (b"a\nb\nc\nd\nmain\n", 1),  # both changed the last line: a real conflict
+])
+def test_registry_merge_in_a_real_repo(tmp_path, monkeypatch, capsys, green, main_text, expected):
+    def git(*args):
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *args],
+                              cwd=tmp_path, check=True, capture_output=True, text=True)
+        return done.stdout.strip()
+
+    def commit(path, text):
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text)
+        git("add", path)
+        git("commit", "-q", "-m", path)
+
+    git("init", "-q", "-b", "main")
+    commit(".gitattributes", b"docs/REGISTRY.yaml merge=registry-regen\n")
+    commit("docs/REGISTRY.yaml", b"a\nb\nc\nd\ne\n")
+    git("switch", "-q", "-c", "work")
+    commit("docs/REGISTRY.yaml", b"a\nb\nc\nd\nwork\n")
+    head = git("rev-parse", "HEAD")
+    git("switch", "-q", "main")
+    commit("docs/REGISTRY.yaml", main_text)
+    git("update-ref", "refs/remotes/origin/main", "main")
+    git("switch", "-q", "work")
+    monkeypatch.chdir(tmp_path)
+    green["head_sha"] = head
+
+    fake = Fake({f"gh pr view {PR} --json {merge_ready.PR_FIELDS}": pr_view(headRefOid=head),
+                 f"git ls-remote origin refs/heads/{BRANCH}": ok(f"{head}\trefs/heads/{BRANCH}\n"),
+                 f"git -C . rev-list --left-right --count origin/main...{head}": ok("1\t1\n"),
+                 f"git diff --name-only origin/main...{head}": ok("docs/REGISTRY.yaml\n")})
+
+    def run(cmd, timeout=30):
+        """Real git for the merge itself; the fake for everything that would leave the machine."""
+        real = "merge-tree" in cmd or cmd[-1].endswith("^{tree}")
+        return merge_ready.run_bytes_exact(cmd) if real else fake(cmd)
+
+    code, out = run_main(capsys, run)
+    assert code == expected, out
+    assert ("VERDICT: READY" in out) == (expected == 0)
+    # The control: the empty driver calls both cases conflicted.
+    line = verify_record.merge_tree_line(merge_ready.run_bytes_exact,
+                                         verify_record.Options(head=head, base="origin/main"))
+    assert "CONFLICTS" in line.text
