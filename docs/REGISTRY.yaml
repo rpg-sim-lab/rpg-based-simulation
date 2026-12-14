@@ -8209,6 +8209,20 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES.md
+  ticket_id: TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES
+  title: 'One script resyncs a branch with main: merge, regenerate the registry, check
+    it, commit'
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/hooks/post-commit-reindex.sh, tools/generate_registry.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN.md
   ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
   title: Rule and doc lines say the five bookkeeping close checks warn, not block
