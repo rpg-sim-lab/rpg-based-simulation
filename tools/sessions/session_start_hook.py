@@ -24,6 +24,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 for _p in (str(_REPO_ROOT), str(_REPO_ROOT / "tools" / "agent-monitoring")):
@@ -32,8 +33,12 @@ for _p in (str(_REPO_ROOT), str(_REPO_ROOT / "tools" / "agent-monitoring")):
 from tools.graphify_link import link_shared_graph  # noqa: E402
 from tools.handover_home import handover_base  # noqa: E402
 
+if TYPE_CHECKING:
+    from tools.sessions.roster import Role
+
 SOURCES = ("startup", "resume", "clear", "compact")
 HANDOVER_CAP_CHARS = 8000
+REREAD_SOURCES = ("startup", "clear", "compact")  # TCK-20261213-SEAT-NOTES: reread the note and the rules page
 ISSUE_SOURCES = ("startup", "resume", "clear")   # not `compact`: nothing new arrived and the list is already in context
 FRESHNESS_SOURCES = ISSUE_SOURCES  # TCK-20261015-SESSION-CODE-FRESHNESS-AT-SESSION-START: startup, resume and clear (not `compact`: same worktree, same code)
 ISSUE_TIMEOUT_S = 3.0   # one `gh` call; slow or offline just means no list (TCK-20261011-SESSION-START-FOR-ROLE-ISSUES)
@@ -142,6 +147,20 @@ def _handover_text(role, root: Path, instance_id: str | None = None) -> str:
         text = text[:HANDOVER_CAP_CHARS] + f"\n[... note cut at {HANDOVER_CAP_CHARS} chars; full file: {rel}]"
         return over + f"Your handover note ({rel}):\n{text}"
     return f"Your handover note ({rel}):\n{text}"
+
+
+def _reread_lines(source: str, role: "Role", root: Path, instance_id: str | None) -> list[str]:
+    """"Reread your note and the rules page" plus the note's stale flags; nothing on resume, without a note or on error."""
+    if source not in REREAD_SOURCES:
+        return []
+    try:
+        from tools.sessions import seat_notes  # noqa: PLC0415 - fail-open: a broken module must not cost the card
+        from tools.sessions.roster import handover_rel  # noqa: PLC0415
+
+        line = seat_notes.start_lines(handover_rel(role, instance_id), root)
+    except Exception:  # noqa: BLE001 - a broken rules page or note never costs the card
+        return []
+    return [line] if line else []
 
 
 def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path = Path("/proc")) -> str:
@@ -262,6 +281,7 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
         notes.append("session-roles: linked graphify-out to the main checkout's graph (read-only here; refresh it from the main checkout).")
     parts.extend(notes)
     parts.append(_handover_text(role, root, instance_id))
+    parts.extend(_reread_lines(source, role, root, instance_id))
     if source in ISSUE_SOURCES:
         issues = role_issues_text(role.role)
         if issues:
