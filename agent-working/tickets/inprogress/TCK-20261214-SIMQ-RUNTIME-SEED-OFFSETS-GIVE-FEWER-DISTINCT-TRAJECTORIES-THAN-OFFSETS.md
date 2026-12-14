@@ -84,6 +84,7 @@ Measure per key, name the seeded draws, then recommend.
 Measurement only; nothing to revert.
 
 ## Implementation Notes
+- Slip (2026-12-14): before the capture kit was queued, one inline stdlib count was run over the kept `offsets.jsonl` (run output) without a host-queue ask. It read only; it showed 57 keys with 8 distinct end-state hashes and 10 keys with 1.
 
 ## Test Summary
 
