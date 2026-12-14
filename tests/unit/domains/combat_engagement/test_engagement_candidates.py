@@ -1,0 +1,106 @@
+"""Who the engagement phase appraises: the same test as tactical targeting and legality (decision 47).
+
+TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED: the phase
+picked candidates by faction verdict alone, so town bodies got "engage" verdicts toward wolves nobody may attack.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.content.repository import CatalogRepository
+from src.core.builder import V2EntityBuilder
+from src.core.calendar import is_night
+from src.core.enums import EntityRole, Faction
+from src.core.state import AuthoritativeState
+from src.domains.combat_engagement.phase import COMBAT_RISK_BELIEF_ID, CombatEngagementPhase, opponent_subject_key
+from src.engine import behavior_consumers
+from src.engine.appraisal import Relation
+from src.engine.hostility import relation
+
+FACTION_OF = {"wolf": "wild_beast_pack", "human": "town_council", "goblin": "goblin_warband"}
+HUNGRY = 90.0
+TICK = 50
+NOON = 1200  # daytime: the default world_time 0 is night, which changes what a body perceives
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _content():
+    repo = CatalogRepository("data/content")
+    repo.load_all()
+    behavior_consumers.configure_behavior_consumers(repo)
+    yield
+    behavior_consumers.reset_behavior_consumers()
+
+
+def _body(eid, kind, pos, *, atk, hunger=0.0):
+    return (V2EntityBuilder(eid).kind(kind).location(*pos)
+            .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE,
+                      properties={"species_id": kind, "faction_id": FACTION_OF[kind]})
+            .combat(hp=100, max_hp=100, atk=atk, attack_range=1, readiness=100.0, alive=True)
+            .lifecycle(active=True).biological(hunger=hunger).build())
+
+
+def _human(eid=1):
+    return _body(eid, "human", (10.0, 10.0), atk=3)
+
+
+def _wolf(eid=2, pos=(11.0, 10.0), hunger=0.0):
+    return _body(eid, "wolf", pos, atk=60, hunger=hunger)
+
+
+def _apply(*bodies):
+    assert not is_night(NOON)
+    state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
+    return CombatEngagementPhase.apply(state).entity_updates
+
+
+def _posture(update):
+    props = (update.property_updates or {}) if update else {}
+    return props.get("last_combat_posture_target"), props.get("last_combat_posture")
+
+
+def test_a_wolf_nobody_may_attack_gets_no_posture_but_its_danger_is_still_recorded():
+    human, wolf = _human(), _wolf()
+    assert relation(human, wolf, night=False, tick=TICK) is Relation.WARY  # the setup: a danger, not a target
+
+    updates = _apply(human, wolf)
+
+    assert _posture(updates.get(human.id)) == (None, None)
+    assert _posture(updates.get(wolf.id)) == (None, None)
+    assert [b.id for b in updates[human.id].strategic.beliefs_add_or_update] == [COMBAT_RISK_BELIEF_ID]
+    assert opponent_subject_key(wolf.id) in updates[human.id].cognition_bundle_set.memory.combat.opponent_stats
+
+
+def test_a_real_target_farther_out_is_chosen_over_a_nearer_wolf():
+    human, wolf = _human(), _wolf()
+    goblin = _body(3, "goblin", (13.0, 10.0), atk=3)
+    assert relation(human, goblin, night=False, tick=TICK) is Relation.FACTION_HOSTILE
+
+    updates = _apply(human, wolf, goblin)
+
+    target, posture = _posture(updates[human.id])
+    assert target == goblin.id
+    assert posture is not None
+
+
+def test_a_hungry_predator_still_gets_a_posture_toward_its_prey():
+    human, wolf = _human(), _wolf(hunger=HUNGRY)
+    assert relation(wolf, human, night=False, tick=TICK) is Relation.PREDATION
+
+    target, posture = _posture(_apply(human, wolf)[wolf.id])
+
+    assert target == human.id
+    assert posture is not None
+
+
+def test_a_recent_hit_still_gives_the_victim_a_posture_toward_the_wolf():
+    wolf = _wolf()
+    human = _human()
+    human = replace(human, combat=replace(human.combat, last_hit_tick=TICK - 2, last_hit_attackers=(wolf.id,)))
+
+    target, posture = _posture(_apply(human, wolf)[human.id])
+
+    assert target == wolf.id
+    assert posture is not None

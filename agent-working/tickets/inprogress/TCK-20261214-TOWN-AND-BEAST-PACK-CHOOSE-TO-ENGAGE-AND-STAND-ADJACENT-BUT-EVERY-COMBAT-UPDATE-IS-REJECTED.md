@@ -1,0 +1,105 @@
+---
+status: active
+layer: combat
+authority: P1
+audience: agent
+ticket_id: TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED
+phase: open
+date: 2026-12-14
+tags: []
+---
+
+# TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED
+
+## Title
+The engagement phase gives "engage" verdicts toward bodies nobody may attack (town_council and wild_beast_pack)
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 3; src 0-60; layers 2
+
+## Request Summary
+Premise as corrected from the counts (rpg-planner ruling, 2026-12-14). Source: captures /mnt/data2/rpg-measure/combat-trace/1214-134525 (sandbox_world and unit_faction_tension, seed 42, k1..k7, before f2c89cdaf and after 5f3a0d0f1); counts count_pairs.out sha ef347268 (count_pairs.py 29a0a7b3).
+
+Executed (28 runs):
+- town_council and wild_beast_pack (5 wolves) damage each other 0 times in every run.
+- "engage" verdicts per run: town to wolf 3948-4872 before, about 2400-2500 after; wolf to town 700-971 on both sides.
+- Adjacent pair-ticks at melee range (manhattan <= 1): 20-22 before, 1 after.
+- REJECTED combat rows: 23-34 before, 2 after; every one is on a body that moved that tick with the other faction adjacent the tick before.
+
+Inspected:
+- The REJECTED rows are refused opportunity attacks on a body stepping away, not the pair's own attacks: `resolve_multi_attack` writes TARGET_INVALID and no attacker id when no engager is legal (`engine/combat.py`, caller `engine/movement.py`). The per-attacker reason is discarded; by elimination FRIENDLY_FIRE_ILLEGAL.
+- No blows is intended: with a wild creature on either side the faction verdict is dropped (`engine/hostility.py`, decision 47).
+- Defect: `CombatEngagementPhase` picked candidates by faction alone, the nearest only, so it gave verdicts toward bodies nobody may attack and a wolf could hide a real enemy.
+
+## Scope
+1. From the kept captures: count engage decisions, adjacency pair-ticks and REJECTED updates per pair and the rejection reason, if recorded. A new capture of the reason needs its own host ask.
+2. Read the engagement decision's hostility test and the legality or apply-path check side by side (file:line).
+3. Classify: a defect (one predicate for both, with a test) or intended (record why, Bible chapter 02).
+
+## Out of Scope
+- Combat balance.
+- TCK-20261107-A-COMBAT-ENGAGE-PROJECT-TARGETS-A-BODY-TACTICAL-NEVER-SEES-AS-HOSTILE (strategic vs tactical hostility; related, separate).
+
+## Acceptance Criteria
+- The rejection reason is named with counts.
+- Either a fix with a reproducing test and a SimQ anchor sample re-measure on the affected keys, or a recorded intended-behaviour line in docs/mechanics/02_combat_laws.md.
+
+## Related Tickets
+- TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE (found it)
+- TCK-20261107-A-COMBAT-ENGAGE-PROJECT-TARGETS-A-BODY-TACTICAL-NEVER-SEES-AS-HOSTILE
+- TCK-20261006-WILD-BEAST-PACK-LEGALITY-IS-ONE-WAY-HERO-CAN-ATTACK-IT-IT-CANNOT-ATTACK-HERO
+
+## Related Docs
+- docs/mechanics/02_combat_laws.md
+- docs/guidelines/intentional_divergences.md (DEV-016)
+
+## Related Stored Artifacts
+- /mnt/data2/rpg-measure/combat-trace/ (captures and analysis outputs)
+
+## Related Code Areas
+- src/domains/combat_engagement/
+- src/engine/legality.py
+
+## Assumptions / Open Questions
+- Assumes the REJECTED status in the capture is the apply path's rejection, not the spy's reading.
+
+## Durable state, lifecycle and clocks
+N/A for counts; a fix keeps legality on the authoritative apply path.
+
+## Problem
+Two hostile groups keep choosing to fight and meet, but no blow lands.
+
+## Approach
+Counts and a side-by-side code read first, then fix or document.
+
+## Revert Path
+A fix reverts as one commit; a finding is doc-only.
+
+## Implementation Notes
+- Ruling (rpg-planner, 2026-12-14): option (b). `_select_candidate` judges with `engine/hostility.relation`; attack relations first, else the nearest WARY/THREATENING body for risk belief and opponent memory only.
+- A wild pair with a recent hit counts as an attack target: legality permits it and `relation()` alone does not.
+- Flag, not this ticket: the `ActionIntent` the phase gets from `PostureIntentResolver` is discarded, so "engage" causes no action by itself. Cognition-milestone material (owner: every action comes from the brain).
+
+## Test Summary
+
+## Files Changed
+- src/domains/combat_engagement/phase.py
+- tests/unit/domains/combat_engagement/test_engagement_candidates.py
+- docs/mechanics/02_combat_laws.md, docs/guidelines/intentional_divergences.md (2.269), docs/parity_ledger/combat_movement.yaml (COMB-367)
+
+## Completion Summary

@@ -154,6 +154,11 @@ A hostile it is not engaged with, coming adjacent, prompts a fresh decision with
 subject's brain ahead of its cadence and the decision follows its own combat-engagement verdict toward that hostile (ignore keeps walking, avoid steps away, watch stands and observes as a typed wait, anything else as the
 tactical pass has always chosen).
 
+**Who gets a verdict (2.269).** The engagement phase appraises one body per actor per tick, judged by the test tactical targeting and legality use
+(`engine/hostility.relation`, decision 47): the nearest attack target (faction-hostile or prey, or a wild pair with a recent hit) wins over any nearer
+danger, and only it gets a posture. With no attack target, the nearest wary-of or threatening body updates the actor's combat-risk belief and opponent
+memory, and gets no posture.
+
 *   **Consumption**: A successful attack resets readiness by **-100.0** (a full reset). Movement
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it
     costs `stamina` instead (`StaminaComponent.MOVE_COST`, a flat per-move cost, separately

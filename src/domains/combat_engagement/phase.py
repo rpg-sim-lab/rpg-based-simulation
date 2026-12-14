@@ -11,12 +11,11 @@ from __future__ import annotations
 from dataclasses import replace as dataclass_replace
 from typing import Dict, List, Optional, Tuple
 
+from src.core.calendar import is_night
 from src.core.lodging_rules import is_lodged
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import RiskLevel
 from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
-from src.content_semantics.faction import get_faction_id_str, get_faction_semantics_service
-from src.content_semantics.relation import RelationContext
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.domains.combat_engagement.resolver import PostureIntentResolver
 from src.domains.combat_engagement.schema import OpponentModel
@@ -249,6 +248,37 @@ def _real_combat_this_tick(tick_update: Optional[StateUpdate]) -> List[Tuple[int
     return pairs
 
 
+def _select_candidate(
+    actor: EntityState, nearby: List[EntityState], *, night: bool, tick: int
+) -> Tuple[Optional[EntityState], bool]:
+    """
+    The one body `actor` appraises this tick, as (body, is_attack_target), judged by the same test as tactical
+    targeting and legality (`engine/hostility.relation`, decision 47), nearest first.
+
+    An attack target (FACTION_HOSTILE or PREDATION, or a wild pair with a recent hit, which legality also permits)
+    wins over any nearer danger. Failing one, the nearest WARY/THREATENING body is returned with False: it informs
+    the risk belief and opponent memory and never gets a posture. Otherwise (None, False).
+    """
+    from src.engine.appraisal import Relation
+    from src.engine.hostility import ATTACK_RELATIONS, is_wild_creature, recently_fought, relation, source_identity
+
+    def dist_sq(other: EntityState) -> float:
+        return ((other.navigation.position[0] - actor.navigation.position[0]) ** 2
+                + (other.navigation.position[1] - actor.navigation.position[1]) ** 2)
+
+    identity = source_identity(actor)
+    danger: Optional[EntityState] = None
+    for other in sorted(nearby, key=dist_sq):  # stable: equal distances keep the spatial query's order
+        regard = relation(actor, other, identity, night=night, tick=tick)
+        if regard in ATTACK_RELATIONS or (
+            recently_fought(actor, other, tick) and (is_wild_creature(actor) or is_wild_creature(other))
+        ):
+            return other, True
+        if danger is None and regard in (Relation.THREATENING, Relation.WARY):
+            danger = other
+    return danger, False
+
+
 class CombatEngagementPhase:
     """
     Evaluates dynamic pre-combat engagement postures at strategic cadence.
@@ -261,18 +291,19 @@ class CombatEngagementPhase:
         tick_update: Optional[StateUpdate] = None,
     ) -> StateUpdate:
         """
-        Evaluate eligible actors on hostiles entering sensory visibility.
+        Evaluate eligible actors on the bodies around them that they would attack or are wary of.
+
+        TCK-20261214-TOWN-AND-BEAST-PACK-...: candidates are chosen by `_select_candidate` (appraisal, decision 47),
+        not by faction verdict alone, which gave "engage" verdicts toward bodies no one may attack.
 
         TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN (correction, 2026-09-08): a post-merge
         peer review found the target selection below previously had no hostility filter at all
         (an ally, a villager, or a child could be "evaluated" as the actor's combat threat) and a
         dead `[:3]`-then-`break` pattern that only ever evaluated whichever entity happened to
         come first out of the unordered spatial query -- silently writing `combat_risk` from an
-        arbitrary neighbor rather than a real threat. Fixed: candidates are now filtered through
-        the same `is_hostile_compat()` faction-relation check `src/engine/legality.py`/
-        `tactical.py`/`combat_rewards.py` already use for this exact question, and exactly the
-        nearest hostile candidate is evaluated -- still one `evaluate()` call per actor per tick,
-        same strategic-budget cost as before, just correctly targeted.
+        arbitrary neighbor rather than a real threat. Fixed: candidates were filtered by faction relation
+        (superseded by `_select_candidate` above) and exactly one is evaluated -- still one `evaluate()`
+        call per actor per tick, same strategic-budget cost as before.
         """
         update = StateUpdate()
         entity_updates: Dict[int, EntityUpdate] = {}
@@ -282,36 +313,16 @@ class CombatEngagementPhase:
         if not actors:
             return update
 
-        semantics_service = get_faction_semantics_service()
-
         # Lazy import matching RoleModelSelectionPhase's own precedent for the identical query
         # shape (src/strategy/role_model_phase.py) -- avoids a module-level import cycle risk
         # between src.engine and src.domains.combat_engagement.
         from src.engine.spatial_query import SpatialQueryService
 
+        night = is_night(state.world_time)
+
         # Real spatial index query -- see the TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER
         # comment below for why this replaced a dead hand-rolled grid check.
         for actor in actors:
-            # Hostility-filtered (candidate_entity, dist_sq) pairs -- nearest hostile wins below.
-            hostile_candidates: List[Tuple[EntityState, float]] = []
-
-            # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER: hoisted out of _consider() -- both
-            # are actor-invariant (same value for every candidate `e` this actor considers) but
-            # were being recomputed on every single call, found via profiling the O(n^2) spatial-
-            # grid fix above (get_faction_id_str/is_hostile_compat were the real hot path, not the
-            # neighbor lookup itself, once that was fixed).
-            actor_faction = get_faction_id_str(actor)
-            rel_context = RelationContext(combat_engaged=True)
-
-            def _consider(e: EntityState) -> None:
-                if not (e.combat.alive and e.lifecycle.active and not is_lodged(e)):
-                    return  # (F3: a lodger is never a target)
-                dist_sq = ((e.navigation.position[0] - actor.navigation.position[0]) ** 2 +
-                           (e.navigation.position[1] - actor.navigation.position[1]) ** 2)
-                target_faction = get_faction_id_str(e)
-                if semantics_service.is_hostile_compat(actor_faction, target_faction, rel_context):
-                    hostile_candidates.append((e, dist_sq))
-
             # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER: this block previously checked
             # `getattr(state, "spatial_grid", None)` for a real spatial index before falling back
             # to an O(n) full-entity scan per actor -- but `spatial_grid` was never a real
@@ -330,13 +341,14 @@ class CombatEngagementPhase:
             # (`src/strategy/role_model_phase.py`) -- not a design choice, a working replacement
             # for a check that was never wired to anything real.
             nearby_ids = SpatialQueryService.nearby_entities(state, actor.navigation.position, 10.0)
-            for nid in nearby_ids:
-                if nid != actor.id:
-                    e = state.entities.get(nid)
-                    if e is not None:
-                        _consider(e)
+            nearby = [
+                e
+                for e in (state.entities.get(nid) for nid in nearby_ids if nid != actor.id)
+                if e is not None and e.combat.alive and e.lifecycle.active and not is_lodged(e)  # F3: a lodger is never a target
+            ]
+            target, is_attack_target = _select_candidate(actor, nearby, night=night, tick=state.tick)
 
-            if not hostile_candidates:
+            if target is None:
                 # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN (correction, 2026-09-08): the
                 # hostility filter above removed the accidental every-tick refresh the old
                 # arbitrary-neighbor version relied on to keep this module's own documented
@@ -382,10 +394,8 @@ class CombatEngagementPhase:
                     )
                 continue
 
-            # Evaluate exactly the nearest hostile candidate -- one evaluate() call per actor
-            # per tick, matching the strategic-budget constraint this phase has always had.
-            target, _nearest_dist_sq = min(hostile_candidates, key=lambda pair: pair[1])
-
+            # Evaluate exactly one candidate -- one evaluate() call per actor per tick, matching the
+            # strategic-budget constraint this phase has always had.
             # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER: read this actor's real, durable
             # OpponentModel for `target` before evaluating -- previously always None (confirmed
             # via repo-wide grep: no real caller anywhere ever passed memory=), which meant
@@ -398,19 +408,20 @@ class CombatEngagementPhase:
             # 2. Subjective Pre-combat evaluation
             result = CombatEngagementDecisionService.evaluate(actor, target, state, memory=prior_memory)
 
-            # Apply bridge mappings
-            intent, strat_upd = PostureIntentResolver.resolve(
-                actor_id=actor.id,
-                target_id=target.id,
-                posture=result.posture,
-                target_pos=target.navigation.position,
-            )
-
-            # Update properties with chosen posture
-            prop_updates = {
-                "last_combat_posture": result.posture.value,
-                "last_combat_posture_target": target.id,
-            }
+            # A posture (and its bridge mapping) is a verdict about a fight, so only an attack target gets one.
+            strat_upd: Optional[StrategicUpdate] = None
+            prop_updates: Dict[str, object] = {}
+            if is_attack_target:
+                _intent, strat_upd = PostureIntentResolver.resolve(
+                    actor_id=actor.id,
+                    target_id=target.id,
+                    posture=result.posture,
+                    target_pos=target.navigation.position,
+                )
+                prop_updates = {
+                    "last_combat_posture": result.posture.value,
+                    "last_combat_posture_target": target.id,
+                }
 
             # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN: write the actor's own
             # personal combat-risk belief from the death_risk this evaluation already
