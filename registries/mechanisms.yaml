@@ -2333,6 +2333,7 @@ mechanisms:
     state: partial
     implemented_by:
       - src/engine/faction_decision.py::FactionDecisionPhase
+      - src/core/faction_thresholds.py
     verified:
       instrument: code_trace
       verdict: observed

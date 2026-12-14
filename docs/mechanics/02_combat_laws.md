@@ -198,6 +198,7 @@ memory, and gets no posture.
     victim's last hit record, so in a pack only the last hitters count (an earlier fed pack member is not covered unless it is hungry, which PREDATION covers);
     and a fed chaser that never hits has no permission (correct). A predator's PREDATION also depends on its hunger (appraisal `HUNT_HUNGER`), so a fed predator returns permission to
     the recent-hit test alone.
+*   **Limit, the reach of a hunt**: a hunt starts only when a hungry hunter (hunger at least `HUNT_HUNGER`) perceives game it believes it can overcome within 10 tiles (`opening_steps.HUNT_RADIUS`; the tactical pass looks no farther). A hunt does not go looking for prey farther off (other food steps may walk the hunter elsewhere), so where the game happens to be when hunger passes the line decides whether there is a fight at all: a small change in movement can remove a world's only fights (TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE).
 *   **Species-hostility escalation preserves the law**: `is_hostile_compat` resolves through
     `RelationProjectionService.project_relation()`, whose species-hostility escalation step
     (`src/content_semantics/relation.py`, real content: `data/content/social/species_relations.yaml`)

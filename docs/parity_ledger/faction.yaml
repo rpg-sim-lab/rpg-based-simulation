@@ -468,3 +468,23 @@
   test_path: tests/unit/domains/faction/test_critical_information_propagation.py
   divergence_note: null
   support_boundary: null
+- id: FAC-016
+  text: 'The faction_tension_delta event carries threshold_crossed only when that update
+    lifts a faction''s ambient tension from at or below DEFEND_BORDER_TENSION (0.5,
+    the level the DEFEND_BORDER directive reads) to above it, tallied across every
+    FactionUpdate for that faction in the tick. SimQ FACTION scores it as tension_active.
+    all_factions_neutral and tension_oscillation do not score (design ticket
+    TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE).
+
+    '
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/faction_thresholds.py -- DEFEND_BORDER_TENSION; src/observability/extraction/faction.py
+    -- tension_events(); src/observability/event_shapers.py -- FactionShaper
+
+    '
+  proof_type: parity
+  test_path: tests/simulation_quality/test_faction_tension_crossing.py
+  divergence_note: null
+  support_boundary: null
