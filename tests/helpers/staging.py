@@ -10,7 +10,7 @@ is given. The run itself goes through the real kernel (tests/helpers/scenario.py
 from __future__ import annotations
 
 from dataclasses import fields, replace
-from typing import Iterator, Optional, Tuple
+from typing import Any, Dict, Iterator, Optional, Tuple, cast
 
 from src.core.enums import EntityRole
 from src.core.species import species_of
@@ -83,7 +83,8 @@ def add_body(world_id: str, kind: str, at: Position, worlds_dir: str = DEFAULT_W
         town = set(state.town_entity_ids) | ({new_id} if region.kind == "TOWN" else set())
         added = replace(state, entities={**state.entities, new_id: body}, town_entity_ids=town,
                         next_entity_id=new_id + 1)
-        return known_places.with_starting_knowledge(added, [new_id])
+        informed: AuthoritativeState = known_places.with_starting_knowledge(added, [new_id])
+        return informed
     return apply
 
 
@@ -94,6 +95,8 @@ def _compile_with_one_more(world_id: str, kind: str, region_id: str, seed: int, 
     from src.worldbuilding.repository import WorldRepository
 
     spec, context = WorldRepository(worlds_dir).load_world_with_context(world_id)
+    if context is None:
+        raise ValueError(f"world {world_id!r} has no content context, so it declares no species")
     declared = {p.id: getattr(context.entities.get(p.id), "species_id", None) for p in spec.entities}
     source = next((p for p in spec.entities if declared[p.id] == kind), None)
     if source is None:
@@ -113,7 +116,7 @@ def with_needs(body_id: int, **needs: float) -> Stage:
         unknown = sorted(set(needs) - known)
         if unknown:
             raise ValueError(f"unknown need(s) {unknown}; biological has {sorted(known)}")
-        return _with_entity(state, body_id, replace(body, biological=replace(body.biological, **needs)))
+        return _with_entity(state, body_id, replace(body, biological=replace(body.biological, **cast(Dict[str, Any], needs))))
     return apply
 
 

@@ -5,6 +5,7 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
+from src.content.perception_settings import perception_settings
 from src.core.state import AuthoritativeState, ResourceNodeState
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine import known_places
@@ -79,7 +80,7 @@ def test_added_body_has_the_fields_the_compile_path_sets(small):
     compiled = small.entities[pick_body(small, species="orc")]
     assert (added.kind, added.identity.role, added.identity.faction, added.identity.occupation) == \
            (compiled.kind, compiled.identity.role, compiled.identity.faction, compiled.identity.occupation)
-    for name in ("hp", "max_hp", "atk", "def_stat", "attack_range", "readiness", "alive"):
+    for name in ("hp", "max_hp", "atk", "def_stat", "range", "readiness", "alive"):
         assert getattr(added.combat, name) == getattr(compiled.combat, name), name
     assert added.inventory == compiled.inventory and added.self_model == compiled.self_model
     assert {k: v for k, v in added.properties.items() if k != "spawn_region"} == \
@@ -171,13 +172,20 @@ def test_place_food_needs_a_node_to_copy():
         place_food("no_such_kind", (1.0, 1.0), 1)(_hand_built())
 
 
-def test_remove_nodes_removes_the_nodes_and_the_memory_of_them(towns):
-    body_id, place_id = next((i, p) for i, e in sorted(towns.entities.items())
-                             for p in e.cognition.memory.spatial.known_places if p.startswith("node:"))
-    kind = towns.resource_nodes[int(place_id.split(":")[1])].kind
-    state = remove_nodes(kind)(towns)
-    assert not any(n.kind == kind for n in state.resource_nodes.values())
-    assert place_id not in state.entities[body_id].cognition.memory.spatial.known_places
+def test_remove_nodes_removes_the_nodes_and_the_memory_of_them():
+    state = _hand_built()
+    patch = state.resource_nodes[1000]
+    ore = replace(patch, id=1001, kind="ore_vein", position=(40.0, 40.0), yields_item="iron_ore")
+    nodes = {1000: patch, 1001: ore}
+    remembered = [known_places.KnownPlace(f"node:{n.id}", n.kind, n.position, 0, known_places.node_sign(n, perception_settings()))
+                  for n in nodes.values()]
+    hero = known_places.with_known_places(state.entities[1], remembered, perception_settings().known_places_per_kind)
+    state = replace(state, entities={1: hero}, resource_nodes=nodes)
+
+    assert sorted(state.entities[1].cognition.memory.spatial.known_places) == ["node:1000", "node:1001"]  # or the check below is empty
+    removed = remove_nodes("berry_thicket")(state)
+    assert sorted(removed.resource_nodes) == [1001]
+    assert sorted(removed.entities[1].cognition.memory.spatial.known_places) == ["node:1001"]
 
 
 def test_trace_has_one_entry_per_tick_and_until_stops_at_the_first_match():

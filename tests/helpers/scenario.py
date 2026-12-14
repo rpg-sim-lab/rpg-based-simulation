@@ -134,11 +134,11 @@ def run_with_control(
 
     `build_state` is called per arm, so the arms share nothing. `stage_control=None` runs the control
     unstaged (the mechanism's precondition absent)."""
-    common = dict(ticks=ticks, observe=observe, seed=seed, profile=profile, flags=flags, trace=trace, until=until)
-    return ControlledRun(
-        treatment=run_scenario(build_state(), stage=stage_treatment, **common),
-        control=run_scenario(build_state(), stage=stage_control, **common),
-    )
+    def arm(staging: Optional[Stage]) -> ScenarioRun:
+        return run_scenario(build_state(), stage=staging, ticks=ticks, observe=observe, seed=seed, profile=profile,
+                            flags=flags, trace=trace, until=until)
+
+    return ControlledRun(treatment=arm(stage_treatment), control=arm(stage_control))
 
 
 def body_events(state: AuthoritativeState, body_id: int, category: WorldEventCategory) -> Tuple[WorldEvent, ...]:
