@@ -8257,6 +8257,20 @@
   - agent-monitoring
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES.md
+  ticket_id: TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES
+  title: 'One script resyncs a branch with main: merge, regenerate the registry, check
+    it, commit'
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/hooks/post-commit-reindex.sh, tools/generate_registry.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN.md
   ticket_id: TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN
   title: A body that restarts the same goal, project or action many times without
