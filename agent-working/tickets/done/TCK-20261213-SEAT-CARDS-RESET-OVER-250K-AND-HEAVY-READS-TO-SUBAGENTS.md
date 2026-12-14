@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS
-phase: open
+phase: done
 date: 2026-12-13
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 The reset guide and CLAUDE.md say: over 250k, reset at the next non-critical stop and take nothing new; send heavy reads to subagents
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -121,9 +121,11 @@ New bullet in "After Work", directly after the "Before proposing `/clear`" bulle
 ## Test Summary
 
 - Static checks 2026-12-14 (no Python changed): frontmatter OK, `generate_registry.py --check` in sync, `mypy_gate` rc 0.
-- pytest: not run on the host; GitHub CI on the draft PR is the test run (owner, #1093 7678196033).
+- pytest: GitHub CI green on #1119 at 36744dc9a: 20 success, 6 skipped (owner, #1093 7678196033). Not run on the host.
 
 ## Files Changed
 - CLAUDE.md, docs/guides/agent_session_reset_boundaries.md
 
 ## Completion Summary
+
+The over-250k rule is in CLAUDE.md and in a new section of the reset guide, word for word from the owner-approved text (#1093 7673971988), with the added sentence that a noted local-only commit is not a blocker. No card, agent file, test or budget change.
