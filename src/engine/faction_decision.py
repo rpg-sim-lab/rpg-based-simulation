@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 # Directive kind constants live in faction_constants to avoid circular imports
 # with scoring.py (which also imports these).
 from src.engine.faction_constants import DEFEND_BORDER, TRADE_ROUTE, COMMISSION_QUEST, EXPAND_TERRITORY
+from src.core.faction_thresholds import DEFEND_BORDER_TENSION
 from src.domains.demographics.cohort import compute_population_density, compute_regional_scarcity
 from src.domains.world_emergence.schema import WorldEventCategory, WorldEvent
 from src.core.updates import FactionUpdate
@@ -111,7 +112,7 @@ class FactionDecisionPhase:
     """Read-only phase: reads state.factions, emits list[FactionDirective].
 
     Decision rules (evaluated per faction):
-      - DEFEND_BORDER:    tension_level > 0.5  AND territory non-empty
+      - DEFEND_BORDER:    tension_level > DEFEND_BORDER_TENSION  AND territory non-empty
       - TRADE_ROUTE:      military_strength > 0.7  AND tension_level < 0.3
         (mutually exclusive with DEFEND_BORDER via if/elif)
       - COMMISSION_QUEST: territory non-empty (unconditional; priority = tension_level)
@@ -141,7 +142,7 @@ class FactionDecisionPhase:
 
         for faction_id, fs in state.factions.items():
             # --- Primary branch: DEFEND_BORDER vs TRADE_ROUTE (mutually exclusive) ---
-            if fs.tension_level > 0.5 and len(fs.territory) > 0:
+            if fs.tension_level > DEFEND_BORDER_TENSION and len(fs.territory) > 0:
                 directives.append(
                     FactionDirective(
                         faction_id=faction_id,

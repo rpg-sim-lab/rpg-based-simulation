@@ -767,7 +767,7 @@ PP-10 (`diplomatic_transitions`), PP-11 (`military_conflict`), PP-23 (`world_eme
 | Military conflict resolved (battle outcome determined) | +3 | `military_active` |
 | Territory ownership transition (conquest or liberation) | +6 | `territory_shifted` |
 | Resource seizure event (faction acquires contested resource) | +2 | `economic_military_coupling` |
-| Faction tension delta exceeds threshold (escalating or de-escalating) | +2 | `tension_active` |
+| Faction ambient tension rises past the DEFEND_BORDER level (`DEFEND_BORDER_TENSION`, 0.5) | +2 | `tension_active` |
 | Zero diplomatic transitions in a 2+ faction world over 200 ticks | −20 | `diplomacy_dormant` |
 | Single faction controls >80% of territory by tick 500 | −15 | `faction_monopoly` |
 | Single faction controls 100% of territory | −40 | `faction_conquest_degenerate` |
@@ -776,7 +776,9 @@ PP-10 (`diplomatic_transitions`), PP-11 (`military_conflict`), PP-23 (`world_eme
 | Tension oscillates between same two values without crossing threshold, >5 cycles | −5 | `tension_oscillation` |
 | Faction territory unchanged for 300+ ticks despite ongoing diplomatic activity for that faction (trajectory coherence, §7.6) | −8 | `faction_trajectory_stagnant` |
 
-**Limit (found 2026-12-14, `TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS`):** `tension_active`, `all_factions_neutral` and therefore `tension_oscillation` never score today: no emitter sets the `threshold_crossed` or `all_neutral` payload fields the scorer reads.
+**Limit (`TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE`):** `all_factions_neutral` never scores: it is a whole-run rule, scorers see one event at a time, there is no end-of-run hook, and no emitter sets the `all_neutral` payload field.
+
+**Limit (`TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE`):** `tension_oscillation` never scores: ambient tension only rises today, so nothing oscillates.
 
 **Loop signal:** `tension_oscillation` at >60% of window → `loop_detected:tension_oscillation`
 

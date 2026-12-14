@@ -52,6 +52,7 @@ files 4; src 30-60; layers 2
 - Parity ledger and contract updated if rule meaning changes.
 
 ## Related Tickets
+- TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE
 - TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE
 - TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED
 - TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
@@ -68,7 +69,7 @@ files 4; src 30-60; layers 2
 
 ## Assumptions / Open Questions
 - Decided by rpg-planner 2026-12-14: the threshold is DEFEND_BORDER's ambient tension level, computed by the emitters.
-- T lives in code (`src/engine/faction_constants.py`), not in a data file; moving it is not in this fix's scope.
+- T lives in code (`src/core/faction_thresholds.py`; observability may not import from `src.engine`), not in a data file; moving it is not in this fix's scope.
 - Also seen, not in scope unless rpg-planner adds it: `diplomacy_dormant` fires on a late first `diplomatic_transition`, so a run with no transition at all never gets it, unlike the table's "zero diplomatic transitions" row.
 
 ## Durable state, lifecycle and clocks

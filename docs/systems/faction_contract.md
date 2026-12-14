@@ -125,7 +125,7 @@ Camp/Nest-as-conquest-target or City-ownership-aware (idea 35) logic (TCK-202609
   **One-tick lag**: `state.recent_world_events` contains the previous tick's event window
   (state is frozen at tick entry — same lag as all WorldEmergencePhase signals).
 - Decreases from: `FactionUpdate.tension_delta` with negative value (E53B+).
-- Threshold effects: `> 0.5` triggers `DEFEND_BORDER` directive.
+- Threshold effects: `> DEFEND_BORDER_TENSION` (0.5) triggers `DEFEND_BORDER` directive; the update that first lifts tension past it marks its `faction_tension_delta` event `threshold_crossed` (SimQ `tension_active`).
 
 ---
 
