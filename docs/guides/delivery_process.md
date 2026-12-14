@@ -120,7 +120,7 @@ evidence (a commit SHA, a `file:line` reference, or a fenced block of pasted run
 present and valid, and no `src/` change attributed to the ticket (its own commits or anything
 uncommitted), `done_checker_static.py`'s `migration_complete` passes without
 `plan.md`/`investigation.md`/`test_plan.md`; a missing value, missing or empty rationale, an
-uncited rationale, or an attributed `src/` change fails it and names which. Absent `## Disposition`
+uncited rationale, or an attributed `src/` change warns on it and names which. Absent `## Disposition`
 means a normal implementation closure. `grep -A1 '^## Disposition$' agent-working/tickets/done/*.md` lists every
 disposition closure.
 
@@ -162,7 +162,7 @@ or `agent-working/tickets/` path the ticket cites that exists locally but is git
 or untracked, so it would be absent from a clean checkout. `.gitignore` drops
 `agent-working/stored_artifacts/**/*.json` except `manifest.json`, so store machine-readable evidence as `.jsonl`.
 Advisories never affect the `RESULT:` line or the exit code, and are not part of
-`run_static_precheck()`'s PASS/FAIL/NA list.
+`run_static_precheck()`'s PASS/WARN/FAIL/NA list.
 
 ### After a native Workflow run: re-run the gates yourself
 

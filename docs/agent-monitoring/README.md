@@ -211,7 +211,8 @@ Batch B's two advisory-hook tickets.
 `python3 tools/agent-monitoring/token_report.py [--days N] [--until ISO] [--prs 1083 1084]` reads this host's
 Claude Code transcripts and prints where tokens went: per seat, per trigger, per stage and per merged PR, with
 tokens per merged line. It counts each assistant message once per `message.id` and places it in the window by
-its own timestamp (a file's modification time is not the window). It writes nothing and prints no message text.
+its own timestamp (a file's modification time is not the window). It prints no message text and writes nothing
+except the file `--json` names.
 
 - Stage and PR attribution are heuristics; the module docstring states the rules.
 - `--days` bounds the header and the seat, trigger and stage tables. A PR row counts every message attributed
@@ -219,6 +220,24 @@ its own timestamp (a file's modification time is not the window). It writes noth
 - Only this host's transcripts are counted. A PR row marked `partial` was opened before the oldest one.
 - PR metadata comes from `gh pr list`; `--pr-data FILE` supplies the same JSON offline.
 - `real_token_usage.py` (day, model, session, branch, tool) is the other view of the same files.
+- The per-seat cost table counts main-session turns: turns a peer message started and their share, tokens per
+  turn, the context at the end of each turn (median, p90, max; turns at or above 250,000) and subagent tokens.
+  Context is the turn's last assistant message: input, cache read and cache write tokens. Only roster seats are
+  named; other sessions are one `(other sessions)` row.
+- `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
+  `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
+
+## Seat context size
+
+`python3 tools/sessions/context_size.py` lists each seat written in the last 24 hours with its current context (input +
+cache write + cache read of its last request; output not counted), largest first. `--over` lists only the seats at or over
+250k (`CONTEXT_THRESHOLD`), `--name`, `--limit`, `--hours` and `--json` narrow or reshape it. It reads this host's
+transcripts live.
+
+`tools/sessions/seat_hook.py` is the in-session half: on `UserPromptSubmit` and `PostToolUse` it tells a seat at or over
+the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row
+([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
+`.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
 
 ## Recording coverage for a hand-orchestrated closure
 
@@ -347,7 +366,7 @@ make agent-monitoring-close-week WEEK=2026-W39
   checkout with `git rev-parse --git-common-dir` and appends that week's rows that the canonical `tools.jsonl` lacks (full-row
   identity, so a row also in a branch shard or already folded counts once; a torn line is skipped). It is read-only on the main
   checkout: its `main.tools.jsonl` is never truncated, rewritten or staged. The close prints one line with the swept count. The same sweep
-  covers the main checkout's bare `manual_actions.jsonl`, `reset_boundary.jsonl`, `governing_edits.jsonl` and `role_boundary.jsonl` for the closed week
+  covers the main checkout's bare `manual_actions.jsonl`, `reset_boundary.jsonl`, `governing_edits.jsonl`, `role_boundary.jsonl` and `context_over.jsonl` for the closed week
   (`TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS`, `TCK-20261111-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-ROLE-BOUNDARY`), one printed line per kind. Two
   limits: the other host's main checkout (u24desktop) is a different machine and is not swept, and a week that was already closed
   only gains these rows on a re-close, which is back-fill and is done deliberately, not by this sweep. A close run in the main

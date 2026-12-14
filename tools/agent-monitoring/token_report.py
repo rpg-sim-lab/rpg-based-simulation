@@ -1,11 +1,17 @@
 """Where tokens go, per seat, stage, trigger and merged PR, from this host's Claude Code transcripts.
 
+The per-seat cost table (TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT) counts main-session
+turns: how many a peer message started, tokens per turn, and the context at the end of each turn (the last
+assistant message's input, cache read and cache write; no output). Subagent turns stay out of those and get
+their own token column. Only roster seats are named; every other session is one `(other sessions)` row.
+`--compare-at` splits the table at a cut point; `--json` writes the same numbers to a file.
+
 TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE. A sibling of `real_token_usage.py`, which
 reports by day, model, session, branch and tool but keeps no turn, so it cannot say what started a
 request or which PR it served.
 
 Boundaries:
-- Read-only. Writes to stdout only; never to a transcript or to the repo.
+- Never writes a transcript. Writes to stdout, and to the one file `--json` names.
 - Counts only. Message text is matched for PR, branch and ticket references inside the scan and then
   dropped; no record keeps it. The output holds numbers, seat names, fixed labels and PR numbers.
 - This host only. Seats on another host leave no transcript here.
@@ -40,6 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent_working_paths import TICKETS, posix, resolve_legacy_citation  # noqa: E402
 from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, iter_transcript_files  # noqa: E402
+from sessions.roster import load_roster  # noqa: E402
 
 USAGE_KEYS = (
     "cache_read_input_tokens",
@@ -52,6 +59,8 @@ MESSAGE_TOOLS = frozenset({"SendMessage", "ListAgents", "ReadNotifications", "To
 MAIN_BRANCHES = frozenset({"main", "master", "HEAD"})
 # `files` is not asked for in the list: with it GitHub's query failed (at 500 every time, at 200 sometimes).
 PR_LIMIT = 500
+CONTEXT_THRESHOLD = 250_000  # owner, #1093 7665975124
+OTHER_SESSIONS = "(other sessions)"
 GH_FILE_CAP = 100
 TRIGGERS = {
     "peer": "peer_message",
@@ -531,6 +540,153 @@ def _window_sections(scan: Scan, since: float, until: float) -> List[str]:
     return lines
 
 
+def roster_seat_names() -> Tuple[Dict[str, str], int]:
+    """Every name a roster seat's session may carry, mapped to its role id; and how many seats there are."""
+    names: Dict[str, str] = {}
+    roles = load_roster().roles
+    for role in roles:
+        aliases = [n for n in (role.role, role.session_name, role.legacy_session_name) if n]
+        for alias in aliases:
+            names.setdefault(alias, role.role)
+            for number in range(2, role.max_sessions + 1):
+                names.setdefault(f"{alias}-{number}", f"{role.role}-{number}")
+    return names, len(roles)
+
+
+def _p90(values: Sequence[int]) -> int:
+    """Nearest-rank 90th percentile."""
+    ordered = sorted(values)
+    return ordered[-(-9 * len(ordered) // 10) - 1]
+
+
+def _cost_row(turns: Sequence[Tuple[str, int, int]], subagent_tokens: int) -> Dict[str, Any]:
+    """One seat's numbers from its (trigger, tokens, end context) turns; None where there is no turn."""
+    count = len(turns)
+    peer = sum(1 for trigger, _, _ in turns if trigger == "peer_message")
+    tokens = [t for _, t, _ in turns]
+    context = [c for _, _, c in turns]
+    over = sum(1 for c in context if c >= CONTEXT_THRESHOLD)
+    return {
+        "turns": count,
+        "peer_turns": peer,
+        "peer_share": peer / count if count else None,
+        "tokens_median": statistics.median(tokens) if count else None,
+        "tokens_mean": sum(tokens) / count if count else None,
+        "context_median": statistics.median(context) if count else None,
+        "context_p90": _p90(context) if count else None,
+        "context_max": max(context) if count else None,
+        "over_threshold": over,
+        "over_share": over / count if count else None,
+        "main_tokens": sum(tokens),
+        "subagent_tokens": subagent_tokens,
+    }
+
+
+def seat_costs(scan: Scan, since: float, until: float, seat_names: Dict[str, str],
+               include_until: bool = True) -> Dict[str, Any]:
+    """The per-seat cost numbers for one window. A main-session turn belongs to the window that holds its last
+    message, with all its tokens; a subagent message belongs by its own timestamp."""
+    def inside(stamp: float) -> bool:
+        return since <= stamp and (stamp < until or (include_until and stamp == until))
+
+    grouped: Dict[int, List[Message]] = defaultdict(list)
+    subagent: Dict[str, int] = defaultdict(int)
+    for message in scan.messages.values():
+        if not any(message.usage):
+            continue  # a failed call is written with zero usage; it is no request and ends no turn
+        if not message.turn.is_sub:
+            grouped[id(message.turn)].append(message)
+        elif inside(message.timestamp):
+            subagent[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)] += sum(message.usage)
+    turns: Dict[str, List[Tuple[str, int, int]]] = defaultdict(list)
+    for messages in grouped.values():
+        last = messages[0]
+        for message in messages[1:]:
+            if message.timestamp >= last.timestamp:  # a tie goes to the later line
+                last = message
+        if inside(last.timestamp):
+            seat = seat_names.get(scan.seat(last.turn), OTHER_SESSIONS)
+            cache_read, cache_write, fresh, _ = last.usage
+            turns[seat].append((last.turn.trigger, sum(sum(m.usage) for m in messages), cache_read + cache_write + fresh))
+
+    seats = {name: _cost_row(turns.get(name, []), subagent.get(name, 0)) for name in sorted({*turns, *subagent})}
+    total = _cost_row([t for rows in turns.values() for t in rows], sum(subagent.values()))
+    tokens = total["main_tokens"] + total["subagent_tokens"]
+    other = seats.get(OTHER_SESSIONS)
+    return {
+        "seats": seats,
+        "all": total,
+        "roster_seats_seen": len([n for n in seats if n != OTHER_SESSIONS]),
+        "other_token_share": (other["main_tokens"] + other["subagent_tokens"]) / tokens if other and tokens else 0.0,
+    }
+
+
+def seat_cost_data(scan: Scan, until: float, cut: Optional[float], days: float,
+                   roster: Tuple[Dict[str, str], int]) -> Dict[str, Any]:
+    """What the per-seat table is formatted from, and what `--json` writes; `roster` is `roster_seat_names()`."""
+    seat_names, roster_seats = roster
+    since = until - days * 86400
+    if cut is None:
+        windows = {"window": seat_costs(scan, since, until, seat_names)}
+    else:
+        since = cut - days * 86400
+        windows = {
+            "before": seat_costs(scan, since, cut, seat_names, include_until=False),
+            "after": seat_costs(scan, cut, until, seat_names),
+        }
+    return {"since": since, "until": until, "cut": cut, "threshold": CONTEXT_THRESHOLD,
+            "roster_seats": roster_seats, "windows": windows}
+
+
+_COST_COLUMNS = (
+    ("turns", "turns", False),
+    ("peer turns", "peer_turns", False),
+    ("peer share", "peer_share", True),
+    ("tokens per turn, median", "tokens_median", False),
+    ("tokens per turn, mean", "tokens_mean", False),
+    ("context median", "context_median", False),
+    ("context p90", "context_p90", False),
+    ("context max", "context_max", False),
+    ("turns >= 250k", "over_threshold", False),
+    ("share >= 250k", "over_share", True),
+    ("subagent tokens", "subagent_tokens", False),
+)
+
+
+def _cell(row: Optional[Dict[str, Any]], key: str, percent: bool) -> str:
+    value = row.get(key) if row else None
+    if value is None:
+        return "-"
+    return f"{value:.0%}" if percent else _number(value)
+
+
+def seat_cost_sections(data: Dict[str, Any]) -> List[str]:
+    """The per-seat cost table as markdown lines."""
+    # The order comes from `cut`, not from the dict: a `--json` file has sorted keys, "after" before "before".
+    labels = ("window",) if data["cut"] is None else ("before", "after")
+    windows = {label: data["windows"][label] for label in labels}
+    names = sorted({name for w in windows.values() for name in w["seats"]},
+                   key=lambda n: (n == OTHER_SESSIONS, n))
+    rows = [[name, *(" / ".join(_cell(w["seats"].get(name), key, pct) for w in windows.values())
+                     for _, key, pct in _COST_COLUMNS)] for name in names]
+    rows.append(["all seats and sessions",
+                 *(" / ".join(_cell(w["all"], key, pct) for w in windows.values()) for _, key, pct in _COST_COLUMNS)])
+    lines = _table("Per seat: cost per turn and context", ["seat", *(c[0] for c in _COST_COLUMNS)], rows)
+    lines.append("")
+    if data["cut"] is not None:
+        lines.append(f"Cells are before / after the cut at {_day(data['cut'])}; before starts {_day(data['since'])}.")
+    for label, window in windows.items():
+        lines.append(
+            f"{label}: {window['roster_seats_seen']} of the roster's {data['roster_seats']} seats had activity; "
+            f"{OTHER_SESSIONS} holds {window['other_token_share']:.0%} of the tokens in this table."
+        )
+    lines.append(
+        "A turn counts in main sessions only and belongs to the window of its last message. Context is that "
+        "message's input, cache read and cache write tokens. A message with zero usage (a failed call) is ignored."
+    )
+    return lines
+
+
 @dataclass
 class Attribution:
     """Tokens per PR over every message read, with what was left over."""
@@ -677,12 +833,14 @@ def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
 
 def main(argv: Optional[List[str]] = None) -> int:
     """Command line entry."""
-    parser = argparse.ArgumentParser(description="Tokens per seat, stage, trigger and merged PR. Read-only.")
+    parser = argparse.ArgumentParser(description="Tokens per seat, stage, trigger and merged PR.")
     parser.add_argument("--days", type=float, default=7.0, help="Window for totals and for which PRs are listed.")
     parser.add_argument("--until", default=None, help="ISO time the window ends at. Default: now.")
     parser.add_argument("--prs", type=int, nargs="+", default=None, help="List these merged PRs instead.")
     parser.add_argument("--root", default=None, help="Override the transcript root.")
     parser.add_argument("--pr-data", default=None, help="JSON file in `gh pr list --json` form, instead of gh.")
+    parser.add_argument("--compare-at", default=None, help="ISO time: per-seat cost before (--days up to it) and after.")
+    parser.add_argument("--json", default=None, help="Write the per-seat cost numbers to this file, as one line.")
     args = parser.parse_args(argv)
 
     until = dt.datetime.now(dt.timezone.utc).timestamp()
@@ -692,6 +850,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             parser.error("--until is not an ISO time")
         until = parsed
     since = until - args.days * 86400
+    cut = None
+    if args.compare_at is not None:
+        cut = parse_time(args.compare_at)
+        if cut is None or cut >= until:
+            parser.error("--compare-at is not an ISO time before the window's end")
     root = Path(args.root) if args.root else DEFAULT_TRANSCRIPT_ROOT
 
     rows, problem = _load_rows(args.pr_data)
@@ -701,7 +864,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         selected, notes = _select(rows, args, (since, until))
 
     scan = scan_transcripts(root, Matcher(selected or []), until)
-    print(render(scan, selected, (since, until), problem, notes))
+    costs = seat_cost_data(scan, until, cut, args.days, roster_seat_names())
+    if args.json:
+        Path(args.json).write_text(json.dumps(costs, sort_keys=True) + "\n", encoding="utf-8")
+    print(render(scan, selected, (since, until), problem, [*seat_cost_sections(costs), *notes]))
     return 0
 
 
