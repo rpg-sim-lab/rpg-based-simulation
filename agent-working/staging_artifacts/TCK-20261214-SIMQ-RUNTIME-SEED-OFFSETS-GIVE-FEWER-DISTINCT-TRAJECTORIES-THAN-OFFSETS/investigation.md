@@ -59,3 +59,28 @@ Outputs `/mnt/data2/rpg-measure/offset-traj/1214-153449/` (`summary.txt` c3668b2
 - Seeded draws that ran with k: guild lead sample, ecology regrowth, births (litter, genetics, newborn personality), rising, combat observation noise.
   Quest-generator draws are seeded `tick + entity id` and compile draws by the anchor, so neither moves with k.
 - `draws.tsv` label caveat: at births, ecology and risen, `other` after tick 0 is the generator's seed (`state.seed + state.tick`); the spy compared it one tick off.
+
+## The held cells
+`held_join.sh` (73361eb1) under rpg-planner's HOST GO: `held_join.out` 859c31d7, `held_join.tsv` 9efaff27 (beside this file, with `per_key.tsv` and `draws.tsv`).
+
+| Held cells | Total | One outcome over k1..k8 | 2 or more | Scored 0 of 8 | Scored 1-7 of 8 | Scored 8 of 8 |
+|---|---|---|---|---|---|---|
+| FACTION | 81 | 71 | 10 | 73 | 6 | 2 |
+| Score / no-score flips | 22 | 16 | 6 | 4 | 5 | 13 |
+| All | 103 | 87 | 16 | 77 | 11 | 15 |
+
+FACTION was measured at 5f3a0d0f1, without #1128. No held cell's value differs between two offsets that share a body trajectory; other pillars do (see above).
+
+## Recommendation
+1. Keep the runtime-seed offsets and the mean over 8. Do not weight by distinct body trajectories: a body trajectory is not the pillar's sample (several one-trajectory keys give
+   several pillar vectors), and removing repeats throws away how often each outcome happens.
+2. Score the 87 one-outcome cells as ONE observation: anchor the measured value (score or no score), record that the offsets gave one outcome, and make no spread claim for it.
+   Mean equals offset 0 and sd is 0, so "tolerance covers 3 sd" says nothing about these cells.
+3. The 16 cells with two or more outcomes keep the offset distribution; record the scored count beside the distinct count. For the 11 that score in only 1 to 7 offsets,
+   "score or no score" is decided by the min_events rule, so settle them after TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.
+4. Effect on the one re-anchor (#1093 7690021739, 7691408432): all 103 rows can be re-anchored by these rules without a new run of the offsets, unless the min_events change
+   or a later src change moves the values.
+5. Not for this re-anchor: perturbing earlier (initial positions) is the way to get real sensitivity on the short keys, but it changes compilation and so every anchor. It
+   would be its own ticket.
+
+Limit: one outcome over 8 offsets shows the runtime seed does not reach the value. It does not show the value is robust to other small changes of the world.
