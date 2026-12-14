@@ -8136,6 +8136,19 @@
   - agent-working/stored_artifacts/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.md
+  ticket_id: TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING
+  title: 'Parity entry STRAT-273 and Bible ch04 §13 still say perceived power is "missing"
+    and "not yet implemented", though #190 built it on 2026-09-14'
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-14'
+  related_code_areas:
+  - src/domains/combat_engagement/{power,perception,memory_store,phase}.py; src/domains/optimization/feature_flags.py.
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE.md
   ticket_id: TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE
   title: The FACTION pillar gives no score in urban_political after the day/night
@@ -8222,6 +8235,19 @@
   - src/simulation_quality/
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW.md
+  ticket_id: TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW
+  title: A witness to a fight gets only a passive estimate of both fighters, so seeing
+    a wolf kill a guard teaches no more than seeing the wolf
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/domains/combat_engagement/{phase,perception,learning}.py.
+  artifact_files: []
+  tags:
+  - combat
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE.md
   ticket_id: TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE

@@ -70,7 +70,7 @@ STRAT-373 is `missing`, not a divergence. Accepting the witness gap as intended 
 None: docs and ledger only.
 
 ## Problem
-The ledger and Bible said a built, default-on mechanism did not exist. That hid the one real gap (a witness learns nothing from the fight).
+docs/parity_ledger/strategic_cognition.yaml:4329 (STRAT-273, was `missing`) and docs/mechanics/04_strategic_cognition.md:1633 ("declared, not yet implemented") said a built, default-on mechanism did not exist. That hid the one real gap (a witness learns nothing from the fight).
 
 ## Approach
 Correct the ledger and Bible from a code and test read. Record the gap as its own entry with a follow-up.
