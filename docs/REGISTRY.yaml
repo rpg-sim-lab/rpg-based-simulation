@@ -8101,6 +8101,38 @@
   - calibration
   - corpus
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE.md
+  ticket_id: TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE
+  title: The FACTION pillar gives no score in urban_political after the day/night
+    change
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/quality_report.py, src/simulation_quality/scorers/faction.py,
+    src/observability/event_shapers.py (FactionShaper)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS.md
+  ticket_id: TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS
+  title: FACTION's tension_active and all_factions_neutral rules read payload fields
+    no emitter sets
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/scorers/faction.py
+  - src/observability/event_shapers.py (FactionShaper)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT.md
   ticket_id: TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT
   title: Rested orcs wipe out the crowded_frontier human village in daylight
