@@ -33,7 +33,7 @@ file, as an advisory that never blocks.
 3. **Verify** independently re-derives ground truth via
    `check_docs_to_update_coverage` — reads `investigation.md`'s flagged list and real `git
    status`, ignoring the Implement agent's self-reported `files_changed`/`behavior_changed`
-   entirely. This is the actual backstop: it caught two real gate failures in the session that
+   entirely. This is the deterministic cross-check (report-only): it caught two real gate failures in the session that
    motivated this design (an unchecked-but-satisfied Acceptance Criteria list, and an
    unparseable `## Docs Requiring Update` section with trailing prose). Later extended by
    `TCK-20260829-DOC-COVERAGE-CONDITIONAL-BULLET-BLIND-DOD-BLOCKED` (after this design shipped,
@@ -41,7 +41,7 @@ file, as an advisory that never blocks.
    depended on an implementation-time choice, then genuinely resolved as not-applicable and
    marked with a recognized phrase in its own body ("Resolved during implementation, condition
    not met") — such a bullet PASSes without its doc being touched, while sibling unconditional
-   bullets in the same section still hard-fail if untouched. See `docs/ai/ticket-lifecycle.md`'s
+   bullets in the same section still warn if untouched. See `docs/ai/ticket-lifecycle.md`'s
    "Two distinct formats" subsection for the full contract.
 
 What's missing is not enforcement — it's *execution quality*. Doc edits are currently made by
@@ -163,12 +163,11 @@ Two phase-local cases, **standard/epic tier**:
 
 1. **doc-updater judges a flagged doc doesn't actually need touching** — goes in `docs_skipped`
    with justification, phase reports `ok`. If the judgment is wrong, Verify's existing
-   independent gate catches it exactly as it does today; the ticket blocks at `DOD_BLOCKED`, same
-   recovery path as any other Verify failure.
+   independent gate catches it exactly as it does today; the close reports WARN; it does not block.
 2. **doc-updater fails outright** (can't resolve how to update a flagged doc, or hits genuine
    ambiguity) — reports the blocker in its structured output, mirroring `parity-updater`'s
    pattern. No new blocking gate status is introduced for this phase; the pipeline continues to
-   Architecture-Verify/Test, and Verify's existing gate is what actually stops the ticket if a
+   Architecture-Verify/Test, and Verify reports it (WARN) if a
    doc genuinely never got updated.
 
 **Hotfix tier's backstop is now split, not fully absent.** `check_docs_to_update_coverage`'s
