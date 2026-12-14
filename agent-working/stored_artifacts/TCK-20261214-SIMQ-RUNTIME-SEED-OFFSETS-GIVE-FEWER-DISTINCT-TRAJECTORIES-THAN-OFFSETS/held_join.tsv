@@ -1,0 +1,104 @@
+group	key	pillar	before_or_change	offset0	distinct_values	body_trajectories	scored_offsets	body_trajectories_among_scored	values_differ_inside_one_body_group
+faction	sandbox_world_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	sandbox_world_seed137_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	sandbox_world_seed999_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	dungeon_crawl_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	urban_political_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	simq_routing_test_seed42_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	dungeon_crawl_seed42_1000t	FACTION	held_faction_trace		1	1	0	0	False
+faction	sandbox_world_seed42_1000t	FACTION	held_faction_trace		1	4	0	0	False
+faction	simq_routing_test_seed123_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	simq_routing_test_seed456_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	dungeon_crawl_seed42_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	dungeon_crawl_seed123_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	dungeon_crawl_seed456_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	urban_political_seed42_500t	FACTION	held_faction_trace		2	4	3	1	False
+faction	urban_political_seed123_500t	FACTION	held_faction_trace		2	8	0	0	False
+faction	urban_political_seed456_500t	FACTION	held_faction_trace		1	6	0	0	False
+faction	dungeon_crawl_seed123_1000t	FACTION	held_faction_trace		1	1	0	0	False
+faction	dungeon_crawl_seed456_1000t	FACTION	held_faction_trace		1	1	0	0	False
+faction	urban_political_seed42_1000t	FACTION	held_faction_trace		2	4	3	1	False
+faction	urban_political_seed123_1000t	FACTION	held_faction_trace		3	8	1	1	False
+faction	urban_political_seed456_1000t	FACTION	held_faction_trace		1	6	8	6	False
+faction	dungeon_crawl_seed42_2000t	FACTION	held_faction_trace		1	3	0	0	False
+faction	dungeon_crawl_seed123_2000t	FACTION	held_faction_trace		1	1	0	0	False
+faction	dungeon_crawl_seed456_2000t	FACTION	held_faction_trace		1	2	0	0	False
+faction	sandbox_world_seed42_2000t	FACTION	held_faction_trace		2	6	5	3	False
+faction	frontier_extended_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	frontier_extended_seed123_200t	FACTION	held_faction_trace		1	3	0	0	False
+faction	frontier_extended_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	frontier_living_world_seed42_200t	FACTION	held_faction_trace		1	6	0	0	False
+faction	frontier_living_world_seed123_200t	FACTION	held_faction_trace		1	4	0	0	False
+faction	frontier_living_world_seed456_200t	FACTION	held_faction_trace		1	7	0	0	False
+faction	wilderness_survival_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	wilderness_survival_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	wilderness_survival_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	highland_traverse_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	highland_traverse_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	highland_traverse_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	swamp_border_world_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	swamp_border_world_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	swamp_border_world_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_faction_tension_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_faction_tension_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_faction_tension_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_information_source_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_information_source_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_information_source_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_selfmodel_pilot_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_selfmodel_pilot_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_selfmodel_pilot_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	urban_political_selfmodel_probe_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	hero_guild_routing_seed42_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	hero_guild_routing_seed123_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	hero_guild_routing_seed456_500t	FACTION	held_faction_trace		1	1	0	0	False
+faction	crowded_frontier_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	crowded_frontier_seed123_200t	FACTION	held_faction_trace		1	3	0	0	False
+faction	crowded_frontier_seed456_200t	FACTION	held_faction_trace		1	2	0	0	False
+faction	resource_dense_basin_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	resource_dense_basin_seed123_200t	FACTION	held_faction_trace		1	2	0	0	False
+faction	resource_dense_basin_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	frontier_marches_seed42_200t	FACTION	held_faction_trace		1	6	0	0	False
+faction	frontier_marches_seed123_200t	FACTION	held_faction_trace		1	3	0	0	False
+faction	frontier_marches_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_selfmodel_pilot_seed42_1000t	FACTION	held_faction_trace		1	1	0	0	False
+faction	hero_guild_routing_seed42_1000t	FACTION	held_faction_trace		1	3	0	0	False
+faction	simq_routing_test_seed42_1000t	FACTION	held_faction_trace		1	3	0	0	False
+faction	unit_faction_tension_seed42_1000t	FACTION	held_faction_trace		1	4	0	0	False
+faction	unit_faction_tension_seed42_2000t	FACTION	held_faction_trace		2	6	5	3	False
+faction	urban_political_seed42_2000t	FACTION	held_faction_trace		2	4	3	1	False
+faction	generated_frontier_3_42_seed42_200t	FACTION	held_faction_trace		2	2	0	0	False
+faction	generated_frontier_3_42_seed123_200t	FACTION	held_faction_trace		2	2	0	0	False
+faction	generated_frontier_3_42_seed456_200t	FACTION	held_faction_trace		1	3	0	0	False
+faction	generated_frontier_3_42_seed42_1000t	FACTION	held_faction_trace		3	5	8	5	False
+faction	unit_information_density_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_information_density_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	unit_information_density_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	urban_political_selfmodel_execution_probe_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	quest_dense_frontier_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	quest_dense_frontier_seed123_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	quest_dense_frontier_seed456_200t	FACTION	held_faction_trace		1	1	0	0	False
+faction	simq_scale_stress_seed42_seed42_200t	FACTION	held_faction_trace		1	4	0	0	False
+faction	lifecycle_full_coverage_world_seed42_200t	FACTION	held_faction_trace		1	1	0	0	False
+flip	sandbox_world_seed42_1000t	COMBAT	C -0.00917646	no score	4	4	2	2	False
+flip	simq_routing_test_seed123_500t	SURVIVAL	no score	C -0.216216	1	1	8	1	False
+flip	urban_political_seed42_1000t	COGNITION	no score	B 0.00112108	2	4	5	3	False
+flip	urban_political_seed123_1000t	COGNITION	no score	B 0.0013624	2	8	1	1	False
+flip	urban_political_seed456_1000t	COGNITION	B 0.000737324	no score	1	6	0	0	False
+flip	dungeon_crawl_seed42_2000t	NARRATIVE	no score	B 0.0198785	1	3	8	3	False
+flip	dungeon_crawl_seed123_2000t	NARRATIVE	no score	B 0.0163132	1	1	8	1	False
+flip	dungeon_crawl_seed456_2000t	NARRATIVE	no score	B 0.0195759	1	2	8	2	False
+flip	sandbox_world_seed42_2000t	COGNITION	B 0.000642674	no score	1	6	0	0	False
+flip	frontier_extended_seed42_200t	COGNITION	B 0.00507614	no score	1	1	0	0	False
+flip	highland_traverse_seed42_200t	ECONOMY	no score	B 0.113208	1	1	8	1	False
+flip	highland_traverse_seed42_200t	SURVIVAL	no score	C -0.226415	1	1	8	1	False
+flip	highland_traverse_seed456_200t	ECONOMY	no score	B 0.104348	1	1	8	1	False
+flip	highland_traverse_seed456_200t	SURVIVAL	no score	C -0.208696	1	1	8	1	False
+flip	swamp_border_world_seed42_200t	ECONOMY	no score	B 0.04	1	1	8	1	False
+flip	hero_guild_routing_seed42_500t	COGNITION	no score	C -0.0251889	1	1	8	1	False
+flip	resource_dense_basin_seed123_200t	COMBAT	no score	B 0.0315789	1	2	8	2	False
+flip	hero_guild_routing_seed42_1000t	COGNITION	no score	C -0.0251889	1	3	8	3	False
+flip	unit_faction_tension_seed42_1000t	COMBAT	C -0.00917646	no score	4	4	2	2	False
+flip	urban_political_seed42_2000t	COGNITION	no score	C -0.00246103	2	4	8	4	False
+flip	generated_frontier_3_42_seed42_200t	COGNITION	B 0.00505051	no score	1	2	0	0	False
+flip	generated_frontier_3_42_seed42_1000t	COGNITION	C -0.00489396	no score	2	5	2	1	False
