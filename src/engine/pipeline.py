@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
+from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.interaction import InteractionSystem
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.legality import LegalityServiceV2
@@ -312,7 +313,6 @@ class AuthoritativeApplyPipeline:
         # --- Enhanced RPG Phase 4: Combat Engagement ---
         t_start = time.perf_counter_ns()
         from src.domains.combat_engagement.phase import CombatEngagementPhase
-        from src.engine.engagement_candidates import select_engagement_candidate
         # u.merge(...) is required here (TCK-20260809-COMBAT-ENGAGEMENT-FLAG-SUPPRESSES-
         # PUSH-SHAPER-EVENTS): CombatEngagementPhase.apply() builds a fresh StateUpdate() with no
         # awareness of prior phases' own output. Without merging into the incoming `u`, run_phase's

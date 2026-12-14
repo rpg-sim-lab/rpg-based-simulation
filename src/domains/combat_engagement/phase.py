@@ -262,7 +262,19 @@ class CandidateSelector(Protocol):
 
     def __call__(
         self, actor: EntityState, nearby: List[EntityState], *, night: bool, tick: int
-    ) -> Tuple[Optional[EntityState], bool]: ...
+    ) -> Tuple[Optional[EntityState], bool]:
+        """Return (body, is_attack_target), or (None, False) when no body is worth appraising."""
+        ...
+
+
+def _stale_posture_clear(actor: EntityState) -> Dict[str, object]:
+    """
+    The property update that drops an old verdict once the actor has no attack target, or {} when it holds none.
+    Readers match the verdict by target id, so an old refusal would otherwise still withhold a later strike on that body.
+    """
+    if actor.identity.properties.get("last_combat_posture_target") is None:
+        return {}
+    return {"last_combat_posture": None, "last_combat_posture_target": None}
 
 
 class CombatEngagementPhase:
@@ -373,12 +385,17 @@ class CombatEngagementPhase:
                     existing_belief is not None
                     and getattr(existing_belief, "claim", None) != RiskLevel.LOW.value
                 )
+                no_threat: Optional[StrategicUpdate] = None
                 if needs_no_threat_write:
                     no_threat_belief = build_combat_risk_belief(death_risk=0.0, current_tick=state.tick)
+                    no_threat = StrategicUpdate(beliefs_add_or_update=[no_threat_belief])
+                cleared = _stale_posture_clear(actor)
+                if no_threat is not None or cleared:
                     entity_updates[actor.id] = EntityUpdate(
                         entity_id=actor.id,
                         intent_results=[],
-                        strategic=StrategicUpdate(beliefs_add_or_update=[no_threat_belief]),
+                        strategic=no_threat,
+                        property_updates=cleared,
                     )
                 continue
 
@@ -399,7 +416,9 @@ class CombatEngagementPhase:
             # A posture (and its bridge mapping) is a verdict about a fight, so only an attack target gets one.
             strat_upd: Optional[StrategicUpdate] = None
             prop_updates: Dict[str, object] = {}
-            if is_attack_target:
+            if not is_attack_target:
+                prop_updates = _stale_posture_clear(actor)
+            else:
                 _intent, strat_upd = PostureIntentResolver.resolve(
                     actor_id=actor.id,
                     target_id=target.id,

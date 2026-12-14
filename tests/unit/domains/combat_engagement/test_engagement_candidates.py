@@ -154,3 +154,16 @@ def test_the_nearer_of_two_attack_targets_is_chosen_whatever_order_they_arrive_i
     chosen, is_attack_target = select_engagement_candidate(human, [far, near], night=False, tick=TICK)
 
     assert (chosen.id if chosen else None, is_attack_target) == (near.id, True)
+
+
+@pytest.mark.parametrize("bystanders", [(), (_wolf(),)], ids=["nobody_near", "only_a_wary_body"])
+def test_an_old_posture_is_cleared_when_there_is_no_attack_target(bystanders: tuple[EntityState, ...]) -> None:
+    """An old refusal of a body must not stay on the actor and withhold a later strike on it."""
+    human = _human()
+    held = {**human.identity.properties, "last_combat_posture": "retreat", "last_combat_posture_target": 99}
+    human = replace(human, identity=replace(human.identity, properties=held))
+
+    props = _apply(human, *bystanders)[human.id].property_updates
+
+    assert props == {"last_combat_posture": None, "last_combat_posture_target": None}
+

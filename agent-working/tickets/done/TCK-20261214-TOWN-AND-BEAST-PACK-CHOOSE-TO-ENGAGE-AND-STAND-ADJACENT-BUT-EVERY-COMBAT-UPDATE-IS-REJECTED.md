@@ -108,6 +108,8 @@ A fix reverts as one commit; a finding is doc-only.
 - check_v4 perf (one sample each): `CombatEngagementPhase`, 100 entities, 69.1 ms main vs 169.7 ms head. Flag only.
 - Owner decision #1093 7702541342 ("Trace first, ~1h"): merge readiness of PR #1133 is held until one attribution run traces the three SimQ grade drops to the appraisal change or finds a defect.
 - CI on 286df05dc broke import contract "Registry layer order". The domain layer sits below the engine (`codebase/structure/importlinter.toml`), so the selector lives in `src/engine/engagement_candidates.py` and `pipeline.py` injects it into `CombatEngagementPhase.apply` (rpg-planner ruling; no `ignore_imports` row added). Behaviour unchanged.
+- Attribution run q20 (kit attribution_v1.sh, head 286df05dc vs base 739952240) reproduced the q15 pillar counts. rpg-planner accepted: the three drops are expected (base gave postures on unperceived bodies; the divergence drop is a reshuffle whose link is not proven). Possible pre-existing movement defect seen (pair jitters diagonally, never adjacent); the lead takes it to the owner (7702541342).
+- Latent defect found by that trace and fixed here (rpg-planner): the old `last_combat_posture`/target stayed on an actor with no attack target. The phase now clears it.
 
 ## Test Summary
 - check_v4 (head ac92bb75f, affected directories): 4537 passed, 3 failed: the known slow defeat case (also on main), the hunting case and the predator fixture, both changed since. mypy green; code health OK (2 new, 2 worse, none from this change).

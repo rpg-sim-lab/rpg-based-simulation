@@ -5195,7 +5195,7 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.259.
   support_boundary: "A killer that dies in the same tick and a wound plus a real level rise (still refills) are unchanged; creature territory maturity is not exercised in the gate worlds (flag OFF) and is carried by a direct unit row."
 - id: COMB-367
-  text: "TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED: the engagement phase appraises bodies with the targeting test `hostility.relation` (decision 47; legality is wider: a recent hit on any pair, and prey striking its hunter); a relation() attack target wins over a nearer danger and over a wild creature that just hit the actor and gets the posture; with none, a wild pair with a recent hit gets it; otherwise a wary-of body informs the risk belief and opponent memory only."
+  text: "TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED: the engagement phase appraises bodies with the targeting test `hostility.relation` (decision 47; legality is wider: a recent hit on any pair, and prey striking its hunter); a relation() attack target wins over a nearer danger and over a wild creature that just hit the actor and gets the posture; with none, a wild pair with a recent hit gets it; otherwise a wary-of body informs the risk belief and opponent memory only. With no attack target the actor's old posture and target are cleared."
   status: verified
   priority: P1
   legacy_evidence: null
