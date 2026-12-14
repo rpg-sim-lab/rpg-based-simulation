@@ -42,9 +42,10 @@ A pillar that stops scoring may be a scorer defect (an input it needs no longer 
 1. Find which FACTION input is missing on 5f3a0d0f1 for these two keys (the scorer's no-data condition), from the q1/q2 rows and a FACTION-only re-score of the kept outputs.
 2. Classify: a scorer that should still score (defect: fix it), or a world where faction activity truly stops at these lengths (behaviour: record it, and the re-anchor takes 'no data').
 3. Report before the 81-key re-anchor is judged.
+4. Held rows from the q3 re-anchor (owner ruling #1093 7687718968): 22 rows flip between a score and no score after #1123 and stay at their committed anchors, like FACTION: COGNITION 10, dungeon NARRATIVE 3, SURVIVAL 4, ECONOMY 3, COMBAT 2. The row list is in the re-anchor fixture PR (lane A, from /mnt/data2/rpg-measure/simq-reanchor-kit/1214-101356/apply/). Apply the same input trace to each pillar: name the missing input, then classify as scorer defect or behaviour. A sibling ticket may split them off if the causes differ from FACTION's.
 
 ## Out of Scope
-- Re-anchoring other pillars.
+- Re-anchoring other pillars (beyond deciding the 22 held rows above).
 - Faction balance.
 
 ## Acceptance Criteria
