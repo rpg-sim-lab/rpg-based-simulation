@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES
 artifact_type: plan
-phase: open
+phase: done
 date: 2026-12-13
 tags: [testing]
 ---

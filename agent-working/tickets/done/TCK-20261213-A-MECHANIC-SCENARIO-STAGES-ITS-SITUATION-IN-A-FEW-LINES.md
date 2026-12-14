@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES
-phase: open
+phase: done
 date: 2026-12-13
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A mechanic scenario stages its situation (body, needs, time of day, nearby food) and asserts occurrence and effect in a few lines
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -70,19 +70,19 @@ rpg-planner (owner of tests/helpers and tests/mechanic_scenarios), who grants th
 - Any src/ change.
 
 ## Acceptance Criteria
-- AC1: Each staging step is a pure function returning a new state; a test shows the input state is unchanged.
-- AC2: `add_body` builds through the compile/spawn path the gate worlds use; its docstring says so, and a test shows the added
+- [x] AC1: Each staging step is a pure function returning a new state; a test shows the input state is unchanged.
+- [x] AC2: `add_body` builds through the compile/spawn path the gate worlds use; its docstring says so, and a test shows the added
   body matches a compiled body of the same kind on the derived fields that path sets.
-- AC3: Docstrings of all staging steps state they touch only the setup state before tick 0.
-- AC4: `NIGHT_WORLD_TIME` has no new literal hour: it derives from calendar constants and `is_night`, with module-level asserts.
-- AC5: `trace=` gives exactly N entries for N ticks; `until=` stops at the first matching tick and `.first_tick` reports it;
+- [x] AC3: Docstrings of all staging steps state they touch only the setup state before tick 0.
+- [x] AC4: `NIGHT_WORLD_TIME` has no new literal hour: it derives from calendar constants and `is_night`, with module-level asserts.
+- [x] AC5: `trace=` gives exactly N entries for N ticks; `until=` stops at the first matching tick and `.first_tick` reports it;
   `.first_tick` is None when no tick matches. Existing callers of `run_scenario` / `run_with_control` pass unchanged.
-- AC6: `delta` reads the named field (a test where two fields change differently).
-- AC7: Synthetic examples assert only about the helpers (trace length, until stop, delta field), never gameplay; they carry the
+- [x] AC6: `delta` reads the named field (a test where two fields change differently).
+- [x] AC7: Synthetic examples assert only about the helpers (trace length, until stop, delta field), never gameplay; they carry the
   synthetic label and declared lane like test_scenario_helper_examples.py.
-- AC8: A worked example reaches "body + needs + time + nearby food + run + occurrence + effect" in at most about 15 lines of
+- [x] AC8: A worked example reaches "body + needs + time + nearby food + run + occurrence + effect" in at most about 15 lines of
   test body (shown in a synthetic example; no claim about what the body does).
-- AC9: Tests run only under rpg-planner's HOST GO (host held by a measurement until about 08:00 12-14); writing code before then
+- [x] AC9: Tests run only under rpg-planner's HOST GO (host held by a measurement until about 08:00 12-14); writing code before then
   is fine. Scoped run: the new helper tests, tests/mechanic_scenarios/synthetic_examples, every test importing
   tests.helpers.scenario or tests.helpers.clock, plus mypy on touched files.
 
@@ -129,10 +129,30 @@ Revert the PR; the helpers are additive and existing callers are unchanged.
   body into the incoming state under the incoming `next_entity_id`, and recomputes its starting knowledge.
 - Accepted differences from the Scope wording: `add_body` takes `world_id`; steps take a body id; one `place_food` for node kinds
   (no `place_items`, ground items are not covered); only species the world declares can be added.
+- Docs search: the world-rules scenario notes that name `tests/helpers/scenario.py` and the engine contracts' `run_scenario`
+  (certification harness, another function) stay true; no edit.
 - Added beyond the plan: `remove_nodes` also removes each body's memory of the removed nodes (through `known_places.forget`).
 
 ## Test Summary
+Final, at `7ca2b9c05` under rpg-planner's HOST GO (run r3, rc 0): 24 passed (`tests/unit/tools/test_scenario_staging.py` and
+`tests/mechanic_scenarios/synthetic_examples`); mypy on the 5 touched files: no issues.
+- The mypy run uses the project config with the 5 files and `--follow-imports=silent`: the repo's mypy target covers `src/` only,
+  so it checks none of them.
+- The full AC9 set (89 test files) ran once, at `5b35f5eb8` (r1): 937 passed, 4 xfailed, 2 failed, both mistakes in the new test
+  file. Since then: typing fixes, `run_with_control` rewritten to explicit arguments (its only users are in the r3 set), and test
+  lines. CI runs the lanes on the PR.
+- `main`'s `tests/helpers/scenario.py` has 8 mypy errors under the same command; this change removes them.
+- The three perf inventory `--check` runs pass (line numbers ignored).
 
 ## Files Changed
+- `tests/helpers/staging.py` (new): staging steps and selectors.
+- `tests/helpers/scenario.py`: `trace=`, `until=`, `ScenarioRun.initial_state/trace/first_tick`, `body_events`, `occurs_within`, `delta`.
+- `tests/helpers/clock.py`: `NIGHT_WORLD_TIME`.
+- `tests/mechanic_scenarios/synthetic_examples/test_staging_examples.py` (new).
+- `tests/unit/tools/test_scenario_staging.py` (new).
+- `docs/testing/test_taxonomy.md`: the mechanic-scenario row names `staging.py`.
 
 ## Completion Summary
+A mechanic scenario can now be staged and read in a few lines: pick or add a body, set needs, place and time, add or remove food,
+run with a per-tick trace or a stop condition, and read occurrence and effect. No `src/` change and no existing scenario changed.
+Limits: `add_body` covers only species the world declares; ground items are not staged.
