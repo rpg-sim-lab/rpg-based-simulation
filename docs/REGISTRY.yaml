@@ -7164,6 +7164,15 @@
   - documentation
   - roadmap
 - type: doc
+  path: docs/plans/systemic_world/expanse_probe_world_sketch.md
+  title: 'Expanse probe world: a paper sketch (after milestone 1)'
+  status: active
+  layer: world
+  authority: P2
+  audience: agent
+  tags: []
+  last_verified: '2026-12-14'
+- type: doc
   path: docs/plans/systemic_world/first_wave_plan.md
   title: Systemic World — First-Wave Epic Plan — SCOPE ACCEPTED FOR TICKET PLANNING
   status: active
