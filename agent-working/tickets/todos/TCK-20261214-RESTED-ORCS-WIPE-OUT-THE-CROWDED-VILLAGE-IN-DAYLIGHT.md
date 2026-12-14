@@ -37,7 +37,7 @@ Seen in the day/night rerun day_night_v5 (2026-12-14, head 5c16f75fe vs base f73
 - Villages with humans wiped out: base 1 of 12, head 3 of 12 (crowded s43, s44, s46; s43 already by the end of day 0).
 - Day-0 human deaths killed by orcs in crowded: 6 -> 26 (s43 1->15, s44 4->9, s45 0, s46 1->2); all killers 47 -> 50. Stage 2 (head 063d9d105, before the nap fix) had 20, with 1 of 12 wiped out.
 - The orc kills fall at hours 7-20, many inside the town (0-30 tiles from town_center, about 180-215 from the orc spawn region), with the killer's project combat_engage, resolve_blocker, town_return or none.
-- Likely cause, not proven: the nap fix (4ff3da426, a sleep that ends rested completes the fatigue project) frees orcs that used to nap-loop, and they spend the day near the human village. Four seeds in the stress world; this may be a balance effect, not a defect.
+- Cause not proven. Most of the kill rise (6 -> 20) came with the day/night change itself, before the nap fix (stage 2); the nap fix (4ff3da426) can explain at most 20 -> 26, though the wipe-outs rose (1 -> 3 of 12) only after it. Four seeds in the stress world; this may be a balance effect, not a defect.
 
 ## Scope
 1. A spy on crowded s43 and s44 head: for each orc that kills a human on day 0, its project and goal history from spawn to its first kill, and why it is near the village (which goal picked the destination).
@@ -69,7 +69,7 @@ None.
 - src/engine/pipeline_phases/actions.py (the rested-sleep completion), the strategic scorers for town_return, resolve_blocker and combat_engage
 
 ## Assumptions / Open Questions
-- Is the cause the nap fix, or seed noise on four seeds? The spy compares the head with 063d9d105 on s43.
+- How much is the day/night change, how much the nap fix, how much seed noise? The spy compares base f737a204d, 063d9d105 and the head on s43.
 
 ## Durable state, lifecycle and clocks
 No new durable state expected; the spy reads existing project and goal history.
