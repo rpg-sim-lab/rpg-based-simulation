@@ -1,4 +1,4 @@
-"""Who the engagement phase appraises: the same test as tactical targeting and legality (decision 47).
+"""Who the engagement phase appraises: the same test as tactical targeting (decision 47).
 
 TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED: the phase
 picked candidates by faction verdict alone, so town bodies got "engage" verdicts toward wolves nobody may attack.
