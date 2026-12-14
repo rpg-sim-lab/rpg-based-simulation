@@ -85,7 +85,7 @@ def test_added_body_has_the_fields_the_compile_path_sets(small):
     assert added.inventory == compiled.inventory and added.self_model == compiled.self_model
     assert {k: v for k, v in added.properties.items() if k != "spawn_region"} == \
            {k: v for k, v in compiled.properties.items() if k != "spawn_region"}
-    assert added.identity.class_id in _load_class_table()[added.identity.occupation]
+    assert added.identity.class_id in (_load_class_table().get(added.identity.occupation) or ["NOVICE"])  # the compiler's pool
     assert added.navigation.position == spot and added.navigation.region_id == region.id
 
 
