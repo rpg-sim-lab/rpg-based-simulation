@@ -254,7 +254,7 @@ def _real_combat_this_tick(tick_update: Optional[StateUpdate]) -> List[Tuple[int
     return pairs
 
 
-class CandidateSelector(Protocol):
+class EngagementCandidateSelector(Protocol):
     """
     Picks the one body `actor` appraises this tick, as (body, is_attack_target). The engine supplies it
     (`engine/engagement_candidates.py`): the judgement reads engine hostility, and this domain layer sits below the engine.
@@ -288,7 +288,7 @@ class CombatEngagementPhase:
         context: Optional[dict] = None,
         tick_update: Optional[StateUpdate] = None,
         *,
-        select_candidate: CandidateSelector,
+        select_candidate: EngagementCandidateSelector,
     ) -> StateUpdate:
         """
         Evaluate eligible actors on the bodies around them that they would attack or are wary of.
