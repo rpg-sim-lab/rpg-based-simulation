@@ -107,7 +107,7 @@ A pursuit the entity holds is never re-decided, and the wake only fires for orth
 Release held entity-tracking moves to the brain on a bounded, data-configured cadence, and make the wake use the attack reach predicate.
 
 ## Revert Path
-One commit on scheduler/candidate_selector plus tests and the config value. Reverting restores the current held behaviour. Anchors are untouched until the ONE re-anchor.
+Revert the squash commit. It removes: `ApproachMemory` and `TaskComponent.approach` (and the move of the task's hashed form to `approach_memory.canonical_task`, which restores `TaskComponent.to_canonical_dict`); data/content/movement/pursuit_settings.yaml and its loader; the shared reach predicate (`effective_attack_range` / `in_attack_reach` in legality.py, used by the wake and pursuit completion) and divergences 2.270 and 2.271; the two `tactical_decision` registry entries, with the pins `scope_files` 423 -> 420 and `unbound_files` 280 -> 278; the 26 re-recorded kernel_runs.jsonl rows; the `CatalogRepository._registries_by_kind` and `MoveMoment` extractions. No saved checkpoint or fixture carries `approach` (the field restores as None), so nothing else needs rewriting. Anchors are untouched until the ONE re-anchor.
 
 ## Implementation Notes
 - A release alone does not break the lock: the woken brain re-issues the same step (probe q34/q35, investigation.md). Added the rule rpg-planner ruled: `TaskComponent.approach` plus a bravery-weighted, seeded press-on-or-wait choice.
