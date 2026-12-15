@@ -74,6 +74,7 @@ from src.content.schema import (
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
+    PursuitSettingsDefinition,
     DefaultCompileProfile,
     ItemDefinition,
     RecipeDefinition,
@@ -157,6 +158,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     # 6. Defaults & Legacy
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
@@ -368,6 +370,7 @@ class CatalogRepository(ProfileLookups):
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
+        self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
 
     def _yaml_rel_paths(self) -> Iterator[str]:
         """The yaml files under the content directory, as paths relative to it with forward slashes."""
@@ -698,6 +701,7 @@ class CatalogRepository(ProfileLookups):
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,
+            "pursuit_settings": self.pursuit_settings,
             "legacy_enemy_projection": self.legacy_enemy_projections,
         }
         return list(mapping.get(type_name.lower(), {}).keys())
@@ -749,6 +753,7 @@ class CatalogRepository(ProfileLookups):
             ("perception_settings", self.perception_settings),
             ("progression_settings", self.progression_settings),
             ("wayround_settings", self.wayround_settings),
+            ("pursuit_settings", self.pursuit_settings),
             ("legacy_enemy_projection", self.legacy_enemy_projections),
         ]:
             deprecated_map[cat_name] = [item_id for item_id, obj in registry.items() if obj.deprecated]

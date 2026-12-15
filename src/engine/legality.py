@@ -245,6 +245,18 @@ class LegalityServiceV2:
 
     # VERIFIED v2: melee_engagement_rules
     @staticmethod
+    def effective_attack_range(attacker: "EntityState", state_or_context: Any) -> float:
+        """The attacker's range after the weather/perception penalty of the region it stands in (none without a region or a context)."""
+        region = LegalityServiceV2.get_region_for_position(attacker.navigation.position, state_or_context) if state_or_context is not None else None
+        mult = EnvironmentService.get_weather_multipliers(region).get("perception", 1.0) if region else 1.0
+        return attacker.combat.range * mult
+
+    @staticmethod
+    def in_attack_reach(dist: float, effective_range: float) -> bool:
+        """The ONE distance rule of attack legality, pursuit completion and the decision-32 wake (2.270): Manhattan distance within the range, melee needs distance 1."""
+        return dist <= effective_range and not (effective_range <= 1.5 and dist > 1)
+
+    @staticmethod
     def verify_attack_legality(
         attacker: EntityState,
         target: EntityState,
@@ -289,22 +301,9 @@ class LegalityServiceV2:
         # 4. Range Validity
         dist = LegalityServiceV2.get_manhattan_dist(attacker.navigation.position, target.navigation.position)
         
-        # Environmental Range Penalty (Weather/Perception)
-        region = LegalityServiceV2.get_region_for_position(attacker.navigation.position, state_or_context)
-        range_mult = 1.0
-        if region:
-            weather_mults = EnvironmentService.get_weather_multipliers(region)
-            range_mult = weather_mults.get("perception", 1.0)
-            
-        effective_range = attacker.combat.range * range_mult
-        
-        # VERIFIED v2: ranged_legality_matrix
-        if dist > effective_range:
+        # VERIFIED v2: ranged_legality_matrix (and the melee law); the weather/perception penalty is in the effective range
+        if not LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(attacker, state_or_context)):
             return False, ReasonCode.OUT_OF_RANGE
-            
-        # Specific Melee Law: Range must be 1
-        if effective_range <= 1.5 and dist > 1:
-             return False, ReasonCode.OUT_OF_RANGE
 
 
         # 5. LoS / Obstruction

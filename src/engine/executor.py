@@ -82,7 +82,7 @@ class IWorkExecutor(Protocol):
 
 
 def _entity_move_updates(
-    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: Tuple[bool, int]
+    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: Tuple[bool, int], context: Any = None
 ) -> Dict[int, EntityUpdate]:
     """The update for one ``ENTITY_MOVE`` work item: the move ends here (idle task, target cleared) when
     ``MovementCandidateSelector.move_ends_here`` says so, else the target is re-affirmed.
@@ -93,7 +93,7 @@ def _entity_move_updates(
 
     if not index_cache:
         index_cache.append(MovementCandidateSelector.position_index(entities))
-    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0], when):
+    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0], when, context):
         return {subject.id: MovementCandidateSelector.tracked_move_completion_update(subject)}
     target = payload.get("target_position", subject.navigation.position)
     # Live-refresh a stale entity-tracking target
@@ -149,7 +149,7 @@ class LocalSequentialExecutor:
                 frozen_subject = subject
 
                 if item.work_kind == "ENTITY_MOVE":
-                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, (is_night(readonly_state.world_time), readonly_state.tick))
+                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, (is_night(readonly_state.world_time), readonly_state.tick), readonly_state)
 
                 elif item.work_kind == "ENTITY_ACT":
                     updates = SimulationDomainLogic.execute_action(

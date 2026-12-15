@@ -1,7 +1,7 @@
 # Compliance IDs: COMB-028, PERF-009, PERF-017
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterable, Mapping, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Iterable, Mapping, Optional, Tuple
 
 from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
@@ -90,7 +90,7 @@ class MovementCandidateSelector:
         """
         tracked_id = entity.task.payload.get("target_id")
         if (tracked_id is None or MovementCandidateSelector.holds_action_task(entity)
-                or MovementCandidateSelector._tracked_move_kind(entity) is None):
+                or MovementCandidateSelector.tracked_move_kind(entity) is None):
             # Only an entity-tracking move (pursuit, intercept, bracketing, kiting, guard) follows its target live; any other
             # task that merely names a target_id (an ATTACK or SKILL action, seeking cover) keeps the destination it was given.
             return fallback_target
@@ -154,10 +154,24 @@ class MovementCandidateSelector:
         index: Optional[dict[tuple[int, int], list[int]]] = None,
         night: bool = False,
         tick: Optional[int] = None,
+        reach: float = 1.0,
     ) -> bool:
-        """Decision 32 ("notice and decide"): a perceived hostile entity orthogonally adjacent that is NOT engaged with ``entity``. The scheduler
-        wakes the brain of such an entity ahead of its cadence."""
-        return MovementCandidateSelector._adjacent_hostile(entity, entities, index, False, (night, tick))
+        """Decision 32 ("notice and decide"): a perceived hostile entity within ``reach`` that is NOT engaged with ``entity``. The scheduler wakes the brain of such an entity
+        ahead of its cadence. ``reach`` is the entity's effective attack range under attack legality's own distance rule (2.270): the default, and any melee body, sees the four
+        orthogonal tiles; a ranged body wakes at its range."""
+        if reach <= 1.5:
+            return MovementCandidateSelector._adjacent_hostile(entity, entities, index, False, (night, tick))
+        if index is None:
+            index = MovementCandidateSelector.position_index(entities)
+        x, y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
+        span = int(reach)
+        for dx in range(-span, span + 1):
+            for dy in range(-(span - abs(dx)), span - abs(dx) + 1):
+                for other_id in index.get((x + dx, y + dy), ()):
+                    other = entities.get(other_id)
+                    if other is not None and other.id != entity.id and not is_engaged(entity, other, tick) and perceived_hostile(entity, other, night=night, tick=tick):
+                        return True
+        return False
 
     @staticmethod
     def movement_target(
@@ -222,6 +236,7 @@ class MovementCandidateSelector:
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
         when: Tuple[bool, Optional[int]] = (False, None),
+        context: Any = None,
     ) -> bool:
         """True when a held ``ENTITY_MOVE`` ends this tick and hands the entity back to the brain: a tracked combat move that has done
         its job or lost its target (``tracked_move_complete``), or a move that is not a decided flight beside an engaged, perceived,
@@ -231,7 +246,7 @@ class MovementCandidateSelector:
         the move is ``tracked_move_completion_update``."""
         if entity.task.work_kind != "ENTITY_MOVE":
             return False
-        if MovementCandidateSelector.tracked_move_complete(entity, entities) or must_collapse(entity.biological.sleep_debt):
+        if MovementCandidateSelector.tracked_move_complete(entity, entities, context) or must_collapse(entity.biological.sleep_debt):
             return True  # (a subject whose sleep debt reached the collapse line stops where it stands, decision 41)
         if entity.task.payload.get("reason") == "KEEP_WALKING" and entity.navigation.position == entity.task.payload.get("target_position"):
             return True  # a walk the brain chose to keep (decision 32) ends on arrival
@@ -251,7 +266,7 @@ class MovementCandidateSelector:
         return entity.task.work_kind == "ENTITY_ACT" and bool(entity.task.payload)
 
     @staticmethod
-    def tracked_move_complete(entity: "EntityState", entities: Mapping[int, "EntityState"]) -> bool:
+    def tracked_move_complete(entity: "EntityState", entities: Mapping[int, "EntityState"], context: Any = None) -> bool:
         """True when ``entity`` is on an entity-tracking move that has done its job or lost its target.
 
         An entity-tracking move is created by the tactical pass once and re-scheduled as movement every tick
@@ -270,12 +285,12 @@ class MovementCandidateSelector:
           created the move is gone (TCK-20261006-GROUP-GUARD-OBLIGATION-MOVE-OUTLIVES-ITS-LEADER). A leader merely
           pausing between interactions does not end it: INTERACT runs have gaps of up to 11 ticks, so that would flap.
 
-        Which moves qualify is decided by ``_tracked_move_kind``. Other moves also carry a ``target_id`` (seeking
-        cover) and keep their own lifecycle. Reach mirrors the distance part of
-        ``LegalityServiceV2.verify_attack_legality`` (Manhattan, melee needs distance 1) without its weather
-        multiplier; legality still arbitrates the actual attack when the brain re-decides.
+        Which moves qualify is decided by ``tracked_move_kind``. Other moves also carry a ``target_id`` (seeking
+        cover) and keep their own lifecycle. Reach is attack legality's distance rule, weather included
+        (``LegalityServiceV2.in_attack_reach``, 2.270; ``context`` supplies the region); legality still arbitrates the
+        actual attack when the brain re-decides.
         """
-        kind = MovementCandidateSelector._tracked_move_kind(entity)
+        kind = MovementCandidateSelector.tracked_move_kind(entity)
         tracked_id = entity.task.payload.get("target_id")
         if kind is None or tracked_id is None:
             return False
@@ -286,19 +301,16 @@ class MovementCandidateSelector:
             return entity.identity.group_id is None or entity.identity.group_id != target.identity.group_id
         if kind in ("kiting", "guard_ally"):
             return False
-        return MovementCandidateSelector._target_in_attack_reach(entity, target)
+        return MovementCandidateSelector._target_in_attack_reach(entity, target, context)
 
     @staticmethod
-    def _target_in_attack_reach(entity: "EntityState", target: "EntityState") -> bool:
-        # The one distance attack legality uses (get_manhattan_dist), so pursuit completes exactly when an attack is legal.
+    def _target_in_attack_reach(entity: "EntityState", target: "EntityState", context: Any = None) -> bool:
+        # Attack legality's own distance rule (2.270), so pursuit completes exactly when the range allows an attack.
         dist = LegalityServiceV2.get_manhattan_dist(entity.navigation.position, target.navigation.position)
-        reach = entity.combat.range
-        if dist > reach:
-            return False
-        return not (reach <= 1.5 and dist > 1)
+        return LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(entity, context))
 
     @staticmethod
-    def _tracked_move_kind(entity: "EntityState") -> Optional[str]:
+    def tracked_move_kind(entity: "EntityState") -> Optional[str]:
         """The entity-tracking kind of ``entity``'s current move, or None when it is not one.
 
         Keyed on (movement mode, payload reason) because the tactical pass encodes bracketing as

@@ -1,0 +1,30 @@
+"""What a body remembers of its quarry from its last closing move (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, divergence 2.270).
+
+Durable state on ``TaskComponent.approach``. Lifecycle: written by the tactical pass with every move that closes on a quarry (pursuit, intercept, bracketing); kept only while the task is
+still an ``ENTITY_MOVE`` naming that quarry (``TaskPatch.apply``); dropped with any other task, a wait and an attack included. A leaf module: state, updates and decision code all read it."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Dict, Mapping, Optional, Tuple
+
+
+@dataclass(frozen=True, slots=True)
+class ApproachMemory:
+    """The quarry, the tile distance to it and where it stood, as the subject saw them at its last closing move."""
+    quarry_id: int
+    distance: int
+    quarry_position: Tuple[float, float]
+
+    def still_applies(self, work_kind: str, payload: Mapping[str, Any]) -> bool:
+        """True while the task is still a move toward the same quarry."""
+        return work_kind == "ENTITY_MOVE" and payload.get("target_id") == self.quarry_id
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        """The hashed form."""
+        return {"quarry_id": self.quarry_id, "distance": self.distance, "quarry_position": [self.quarry_position[0], self.quarry_position[1]]}
+
+
+def approach_after(current: Optional[ApproachMemory], new: Optional[ApproachMemory], work_kind: str, payload: Mapping[str, Any]) -> Optional[ApproachMemory]:
+    """The memory a task carries after an update: the newly written one, else the current one, and either only while it still applies."""
+    memory = new if new is not None else current
+    return memory if memory is not None and memory.still_applies(work_kind, payload) else None

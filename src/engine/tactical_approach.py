@@ -1,0 +1,76 @@
+# Compliance IDs: COMB-368
+"""An approach that does not close (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, divergence 2.270, mechanics ch04).
+
+A pursuer released to the brain sees what it saw before and takes the same step, so two bodies that keep trading offsets never meet. What the brain may see in addition: its last closing
+move did not bring it nearer (``TaskComponent.approach``) while the quarry is in motion and not carrying itself away. It then weighs pressing on against holding its ground to let the
+quarry come: its own bravery sets the chance, a seeded draw per entity and tick settles it. No order between bodies and no geometry case."""
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, Optional
+
+from src.content.pursuit_settings import pursuit_settings
+from src.core.approach_memory import ApproachMemory
+from src.core.calendar import is_night
+from src.core.enums import Domain
+from src.core.movement_modes import MovementMode
+from src.core.reflex_id import ReflexId, ReflexInput
+from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
+from src.engine.appraisal import perceives
+from src.engine.legality import LegalityServiceV2
+from src.engine.tactical_reflex import note_reflex
+from src.engine.tile_distance import manhattan_tile_distance
+from src.platform.rng import DeterministicRNG
+
+if TYPE_CHECKING:
+    from src.core.state import AuthoritativeState, EntityState
+
+PRESS_ON_DRAW_SALT = 2  # Domain.TACTICAL draws of one entity and tick: 0 and 1 are the wander destination's
+REASON_AWAIT_QUARRY = "AWAIT_QUARRY"
+
+
+def remember_approach(entity: "EntityState", quarry: "EntityState", update: EntityUpdate) -> EntityUpdate:
+    """``update`` (a move that closes on ``quarry``: pursuit, intercept or bracketing) with what the subject sees of the quarry now."""
+    memory = ApproachMemory(quarry_id=quarry.id, distance=manhattan_tile_distance(entity.navigation.position, quarry.navigation.position),
+                            quarry_position=(quarry.navigation.position[0], quarry.navigation.position[1]))
+    return replace(update, task=replace(update.task, approach_set=memory))
+
+
+def press_on_chance(bravery: float) -> float:
+    """The chance to press on when an approach does not close: the braver, the more likely (data: ``pursuit_settings``)."""
+    settings = pursuit_settings()
+    raw = settings.press_on_base + settings.press_on_bravery_weight * (bravery - 0.5)
+    return min(settings.press_on_max, max(settings.press_on_min, raw))
+
+
+def _quarry_comes_on(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", memory: ApproachMemory) -> bool:
+    """True when the subject perceives the quarry in motion (it stepped within the window, or stands elsewhere than remembered) and its motion did not carry it farther off."""
+    if not perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick):
+        return False
+    here, there = entity.navigation.position, quarry.navigation.position
+    stepped = quarry.navigation.last_moved_tick
+    moving = (stepped is not None and state.tick - stepped <= pursuit_settings().quarry_motion_window_ticks) or (there[0], there[1]) != memory.quarry_position
+    return moving and manhattan_tile_distance(here, there) <= manhattan_tile_distance(here, memory.quarry_position)
+
+
+def await_quarry_update(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", strat_up: Any) -> Optional[EntityUpdate]:
+    """The held wait of a subject that lets its quarry come, or None when it goes on approaching."""
+    memory = entity.task.approach
+    if memory is None or memory.quarry_id != quarry.id:
+        return None
+    dist = manhattan_tile_distance(entity.navigation.position, quarry.navigation.position)
+    if dist < memory.distance or LegalityServiceV2.in_attack_reach(dist, LegalityServiceV2.effective_attack_range(entity, state)):
+        return None
+    if not _quarry_comes_on(state, entity, quarry, memory):
+        return None
+    bravery = entity.identity.personality.bravery
+    draw = DeterministicRNG(state.seed).get_float(Domain.TACTICAL, state.tick, entity.id, PRESS_ON_DRAW_SALT)
+    if draw < press_on_chance(bravery):
+        return None
+    # A typed wait, the shape of WATCH_HOSTILE: it takes no step, ends with its action, and the memory goes with the move task, so the wait is one decision long.
+    wait = EntityUpdate(
+        entity_id=entity.id, strategic=strat_up,
+        navigation=NavigationUpdate(movement_mode_set=MovementMode.HOLD, target_clear=True),
+        task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={"action": "HOLD", "reason": REASON_AWAIT_QUARRY, "target_id": quarry.id}),
+    )
+    return note_reflex(state, entity, ReflexId.AWAIT_QUARRY, (ReflexInput("dist_to_quarry", dist, memory.distance, ">="), ReflexInput("bravery", bravery, None, None)), wait)
