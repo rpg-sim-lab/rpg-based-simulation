@@ -23,7 +23,7 @@ class CarryForwardRecordError(ValueError):
     """A carry-forward record is missing a key it must state; names the record and the key."""
 
 
-def _required_key(d: dict, key: str):
+def _required_key(d: dict, key: str) -> Any:
     """`d[key]`, or a ``CarryForwardRecordError`` naming the entity record and the key (a hand-made legacy dict can lack `role` or `faction`; ``to_dict`` always writes both)."""
     if key not in d:
         raise CarryForwardRecordError(f"entity carry-forward record {d.get('entity_id')!r} has no {key!r} key")
