@@ -67,7 +67,6 @@ Consumes `hierarchy.events` (chronicle-worthy `NarrativeLedgerEntry` objects).
 
 ```
 quest_completed                                   -> fame[subject_id] += entry.significance
-entity_death, payload["entity_role"] == "HERO"    -> fame[subject_id] += entry.significance
 ```
 
 No other event types contribute. Entries with a falsy `subject_id` do not accumulate fame and are
