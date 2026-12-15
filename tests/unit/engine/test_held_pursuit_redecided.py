@@ -204,7 +204,7 @@ def test_wake_completion_and_legality_read_one_reach(attack_range, weather, offs
     reach = LegalityServiceV2.effective_attack_range(me, state)
     assert LegalityServiceV2.verify_attack_legality(me, other, state)[0] is legal
     assert MovementCandidateSelector._target_in_attack_reach(me, other, state) is legal
-    assert MovementCandidateSelector.unengaged_adjacent_hostile(me, state.entities, None, False, 1, reach) is legal
+    assert MovementCandidateSelector.unengaged_adjacent_hostile(me, state.entities, None, (False, 1), reach) is legal
 
 
 def test_the_memory_lives_only_while_the_move_names_that_quarry():

@@ -4,13 +4,13 @@
 from __future__ import annotations
 from dataclasses import replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, List, Dict, Any, Mapping, Protocol, Callable, Tuple
+from typing import TYPE_CHECKING, List, Dict, Any, Mapping, Protocol, Callable, Tuple, Union
 
 from src.core.calendar import is_night
 from src.core.state import ReadOnlyDict
 from src.core.worker_protocol import WorkerResult, ResultStatus, WorkerPacket
 from src.core.work import WorkClass, packet_work_id
-from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.candidate_selector import MoveMoment, MovementCandidateSelector
 from src.strategy.destination_suppression import reaffirm_move_update  # F2 v2.2 D2 (class X)
 
 if TYPE_CHECKING:
@@ -81,8 +81,8 @@ class IWorkExecutor(Protocol):
         ...
 
 
-def _entity_move_updates(  # noqa: PLR0913 - one dispatcher call site; the subject, its payload, the roster, the shared index, the clock pair and the context
-    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: Tuple[bool, int], context: Any = None
+def _entity_move_updates(
+    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: Union[Tuple[bool, int], MoveMoment]
 ) -> Dict[int, EntityUpdate]:
     """The update for one ``ENTITY_MOVE`` work item: the move ends here (idle task, target cleared) when
     ``MovementCandidateSelector.move_ends_here`` says so, else the target is re-affirmed.
@@ -93,7 +93,7 @@ def _entity_move_updates(  # noqa: PLR0913 - one dispatcher call site; the subje
 
     if not index_cache:
         index_cache.append(MovementCandidateSelector.position_index(entities))
-    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0], when, context):
+    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0], (when[0], when[1]), getattr(when, "context", None)):
         return {subject.id: MovementCandidateSelector.tracked_move_completion_update(subject)}
     target = payload.get("target_position", subject.navigation.position)
     # Live-refresh a stale entity-tracking target
@@ -149,7 +149,7 @@ class LocalSequentialExecutor:
                 frozen_subject = subject
 
                 if item.work_kind == "ENTITY_MOVE":
-                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, (is_night(readonly_state.world_time), readonly_state.tick), readonly_state)
+                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, MoveMoment(is_night(readonly_state.world_time), readonly_state.tick, readonly_state))
 
                 elif item.work_kind == "ENTITY_ACT":
                     updates = SimulationDomainLogic.execute_action(

@@ -1,7 +1,7 @@
 # Compliance IDs: COMB-028, PERF-009, PERF-017
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Iterable, Mapping, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Iterable, Mapping, NamedTuple, Optional, Tuple
 
 from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
@@ -26,6 +26,13 @@ def _within_a_tile(position: tuple, target: object) -> bool:
 # Held moves that end when the entity reaches their target and hand it back to the brain; every other held move runs on without one. A creature that
 # fled or kept its distance and then stood frozen in the held move would never forage again (measured: a plant-eater starved 1900 ticks after one flight).
 ARRIVAL_ENDS_MOVE_REASONS = frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})
+
+
+class MoveMoment(NamedTuple):
+    """The clock a held move is judged at and the world it reads: night, the tick, and the context that carries the weather (None reads it as clear)."""
+    is_night: bool
+    tick: Optional[int]
+    context: Any = None
 
 
 class MovementCandidateSelector:
@@ -148,19 +155,19 @@ class MovementCandidateSelector:
         return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True, when)
 
     @staticmethod
-    def unengaged_adjacent_hostile(  # noqa: PLR0913 - the scheduler's one call site passes the body, the roster, its index, the clock pair and the reach
+    def unengaged_adjacent_hostile(
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
-        night: bool = False,
-        tick: Optional[int] = None,
+        when: Tuple[bool, Optional[int]] = (False, None),
         reach: float = 1.0,
     ) -> bool:
         """Decision 32 ("notice and decide"): a perceived hostile entity within ``reach`` that is NOT engaged with ``entity``. The scheduler wakes the brain of such an entity
-        ahead of its cadence. ``reach`` is the entity's effective attack range under attack legality's own distance rule (2.270): the default, and any melee body, sees the four
+        ahead of its cadence. ``when`` is (is_night, the caller's tick). ``reach`` is the entity's effective attack range under attack legality's own distance rule (2.270): the default, and any melee body, sees the four
         orthogonal tiles; a ranged body wakes at its range."""
+        night, tick = when
         if reach <= 1.5:
-            return MovementCandidateSelector._adjacent_hostile(entity, entities, index, False, (night, tick))
+            return MovementCandidateSelector._adjacent_hostile(entity, entities, index, False, when)
         if index is None:
             index = MovementCandidateSelector.position_index(entities)
         x, y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
