@@ -68,6 +68,7 @@ src/core/, guild and membership systems
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-12-15, owner dispatch yes #1093 7737836215 (item 3), relayed to ubuntu's lead on #634 7737844717. The ubuntu RPG seats build it. The order is rule text and kernel spec, then investigation and plan, and the plan goes to rpg-planner before Implement. It merges only after TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN and TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS. Until the re-anchor merges, it does not touch movement, held-pursuit or combat files, or grade_anchors.json. Its own SimQ moves are re-pinned in its own PR, attributed, against the post-re-anchor main.
 - 2026-12-02, owner answers #1045 7332882672 (ask m1close/item8_hero_work_guild_membership_owner_ask.md 4a3aa0e5; designer draft2 45f599a7 section 5): the recommended option on all six. Q1 A, adventuring is the person's own decision as an occupation; Q2 A, the starting adventurers begin with it as the world's past; Q3 A, nothing is gated by membership; Q4 A, town_council owns towns and treasuries and the guild only its building; Q5 A, no death is remembered more for a label; Q6 A, wits band medium or more spend points, others grow by aptitude. Q7 (dragonkin) was answered as item 7 D. Rule text only; code steps are their own asks.
 None yet.
 
