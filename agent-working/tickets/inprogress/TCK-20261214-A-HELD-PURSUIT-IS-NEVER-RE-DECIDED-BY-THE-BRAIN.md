@@ -30,7 +30,7 @@ P1
 R2
 
 ## Estimate
-files 6; src 20-80; layers 2
+Planned: files 6; src 20-80; layers 2. Actual: 29 files outside agent-working (18 in src and data); exceeding it was ruled fine (rpg-planner 2026-12-15).
 
 ## Request Summary
 Owner decision #1093 7705100833 (2026-12-14, "Merge #1133, then P1"): after #1133 merges, a separate P1 ticket and PR. "A held pursuit is re-decided by the brain on a bounded cadence, and the wake rule uses the same reach rule as attacks. General rules, no diagonal case (7651419538, 7506452892). The ONE SimQ re-anchor waits for that P1."
@@ -106,9 +106,16 @@ Release held entity-tracking moves to the brain on a bounded, data-configured ca
 One commit on scheduler/candidate_selector plus tests and the config value. Reverting restores the current held behaviour. Anchors are untouched until the ONE re-anchor.
 
 ## Implementation Notes
+- A release alone does not break the lock: the woken brain re-issues the same step (probe q34/q35, investigation.md). Added the rule rpg-planner ruled: `TaskComponent.approach` plus a bravery-weighted, seeded press-on-or-wait choice.
+- "Quarry is moving" is a recent step (perceived) or a changed position, judged from where the subject stood at its last decision: under an even cadence a swapping quarry is on the same tile at every wake.
+- Inherited latent defect, not fixed here: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.
+- Give-up counters (scope 3): no change to `wayround_after_event`; to be measured on the final head.
 
 ## Test Summary
+- Two identical bodies, 20 seeds (engagement off; with it on they judge each other "avoid" and never strike): waking on different ticks 20/20 hit within 60 ticks, worst 30, 11/20 within 15; on the same tick 19/20, worst 44, one seed beyond 60. Floors sit just below these counts. About 1 in 64 is expected beyond six wakes.
+- urban_political s42 200t as built (head 08e37394c vs main b18564299), longest no-hit diagonal stretch: 14<->18 188 -> 11 ticks, 16<->18 190 -> 13, 16<->20 189 -> 20; hits 0 -> 4 / 3 / 5. Against the original AC "cadence plus one brain turn" (~11): met by one pair; the AC was amended by rpg-planner to "within a few cadences, hits > 0".
 
 ## Files Changed
 
 ## Completion Summary
+Observation, untraced and pre-existing: pairs 15<->30 (50 ticks, 126-175) and 17<->21 (34 ticks, 126-159) stand still diagonal with 0-2 hits, identical on main and head. Not this lock; no ticket yet (rpg-planner).
