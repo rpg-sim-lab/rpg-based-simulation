@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from src.engine.kernel import Kernel
+from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState
 from src.config.profiles import RuntimeProfile, HardwareClass
 from src.platform.rng import DeterministicRNG
@@ -97,7 +98,7 @@ class ProductionReadinessHarness:
 
         entities = {}
         for idx in range(1, self.entity_count + 1):
-            entities[idx] = V2EntityBuilder(idx).kind("human").combat(hp=100, alive=True).location(10.0 + idx, 10.0 + idx).build()
+            entities[idx] = V2EntityBuilder(idx).kind("human").identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD).combat(hp=100, alive=True).location(10.0 + idx, 10.0 + idx).build()
 
         state = AuthoritativeState(tick=1, seed=self.seed, world_time=100, entities=entities)
         rng = DeterministicRNG(self.seed)

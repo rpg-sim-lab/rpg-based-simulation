@@ -19,6 +19,17 @@ from src.domains.fame.model import FameCarryForward
 from src.domains.belief_institution.model import BeliefInstitutionCarryForward
 
 
+class CarryForwardRecordError(ValueError):
+    """A carry-forward record is missing a key it must state; names the record and the key."""
+
+
+def _required_key(d: dict, key: str):
+    """`d[key]`, or a ``CarryForwardRecordError`` naming the entity record and the key (a hand-made legacy dict can lack `role` or `faction`; ``to_dict`` always writes both)."""
+    if key not in d:
+        raise CarryForwardRecordError(f"entity carry-forward record {d.get('entity_id')!r} has no {key!r} key")
+    return d[key]
+
+
 @dataclass(frozen=True)
 class NemesisRelation:
     """Typed record of a recurring antagonistic relationship between two entities.
@@ -151,8 +162,8 @@ class EntityCarryForward:
     alive: bool              # False = dead; carried but not spawned in next episode
     last_position: Optional[Tuple[float, float]] = None
     kind: str = ""
-    role: int = 0
-    faction: int = 0
+    role: int = 0  # stated by every writer (to_dict); the default goes with TCK-20261117-TEST-FIXTURES-DECLARE-A-SPECIES-THROUGH-A-HELPER-AND-THE-BUILDER-DEFAULT-GOES
+    faction: int = 0  # stated by every writer (to_dict); the default goes with TCK-20261117-TEST-FIXTURES-DECLARE-A-SPECIES-THROUGH-A-HELPER-AND-THE-BUILDER-DEFAULT-GOES
     properties: dict = field(default_factory=dict)
     traits: Tuple[str, ...] = ()
     personality: dict = field(default_factory=dict)  # {greed, bravery, sociability, industry}
@@ -209,8 +220,8 @@ class EntityCarryForward:
             alive=d["alive"],
             last_position=tuple(raw_pos) if raw_pos is not None else None,
             kind=d.get("kind", ""),
-            role=d.get("role", 0),
-            faction=d.get("faction", 0),
+            role=_required_key(d, "role"),
+            faction=_required_key(d, "faction"),
             properties=d.get("properties", {}),
             traits=tuple(sorted(d.get("traits", []))),
             personality=d.get("personality", {}),
