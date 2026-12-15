@@ -8075,6 +8075,19 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT.md
+  ticket_id: TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
+  title: 'The town does not answer a bandit attack inside it: there is no group defence,
+    guards do not converge on the attacker, and heroes fight alone'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/engine/hostility.py (ATTACK_RELATIONS)
+  - data/content/social/faction_relationships.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING.md
   ticket_id: TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING
   title: The lead board gets its eighth status pass, the rules page gains the @slow
@@ -8164,6 +8177,20 @@
   - src/engine/candidate_selector.py (wake diamond), tests/mechanic_scenarios/test_decision32_notice_and_decide.py
   - src/content/pursuit_settings.py (+ data/content/movement/pursuit_settings.yaml),
     the worker CatalogRepository fallback (and wayround's)
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER.md
+  ticket_id: TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER
+  title: Serialized simulation events drop target_id, so a combat_engagement_started
+    event on disk does not name its attacker
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/observability/events.py, src/observability/event_shapers.py, the event jsonl
+    writer
   artifact_files: []
   tags:
   - combat
