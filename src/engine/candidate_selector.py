@@ -31,7 +31,7 @@ ARRIVAL_ENDS_MOVE_REASONS = frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})
 class MoveMoment(NamedTuple):
     """The clock a held move is judged at and the world it reads: night, the tick, and the context that carries the weather (None reads it as clear)."""
     is_night: bool
-    tick: Optional[int]
+    tick: int
     context: Any = None
 
 
