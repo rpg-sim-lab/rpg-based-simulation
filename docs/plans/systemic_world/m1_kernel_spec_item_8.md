@@ -93,6 +93,7 @@ Every dependency read below is **reading (drafter)**. rpg-planner rules on each.
 - **Off-limits files:** none.
 
 ### 8b. Guild record and the guild hall content (point 5)
+- **Merge order (ruled, #634 7738824590):** the code may proceed, but it merges after the ONE SimQ re-anchor.
 - **Scope:** `GuildState` / `GuildMembership` in `AuthoritativeState.guilds`; JOIN objective at the guild hall; leave; DEATH end; presenter views; one guild hall (`BuildingType.GUILD`) in `hero_adventurers.yaml`. G3, G7. C1 applies.
 - **Files:** `src/core/state.py` (new field), a new guild-record module, `src/engine/pipeline_phases/guild_visit.py`, `src/town/guild.py`, `src/ai/goals/scorers.py` (the JOIN target), `data/content/world_modules/hero_adventurers.yaml`, a presenter and schema.
 - **Item 7:** independent. Membership and a building read no hostility.
@@ -103,7 +104,7 @@ Every dependency read below is **reading (drafter)**. rpg-planner rules on each.
 - **Scope:** the adventuring candidate in the occupation-change decision; leaving; the 4 death readers (item 8's own). G1, G6. Point 4's routing readers, `filter.py:84` and `calamity.py:103` are cited to R3.
 - **Files:** `src/ai/goals/occupation_change_scorer.py`, `data/content/social/roles.yaml` (declared leave time), `src/domains/chronicle/significance.py`, `src/domains/culture/deriver.py`, `src/domains/fame/deriver.py`, `src/domains/belief_institution/deriver.py`.
 - **Item 7:** independent in code. Adventuring work means dens and bounties, and item 7 changes which monsters fight whom, so both change who fights. That is a measurement overlap, not a code one: measure 8c on a pinned base, not across item 7's merge.
-- **R3:** independent, because point 1 writes `role_set` from the occupation's legacy role. Both adventuring occupations declare `legacy_engine_role: "HERO"` (`roles.yaml`, hero and hunter `:180`), so a new adventurer gets role HERO and today's routing readers still see it until R3 re-grounds them. The cost: a new adventurer also picks up R3's HERO privileges (movement priority, hero-only tax) until R3 removes them. The plan states this.
+- **R3 (ruled, #634 7738824590): 8c merges only after R3 removes the HERO movement priority and the hero-only tax.** Point 1 writes `role_set` from the occupation's legacy role, and both adventuring occupations declare `legacy_engine_role: "HERO"` (`roles.yaml`, hero and hunter `:180`). Before R3, a person who takes up adventuring would gain those privileges by choosing the work, against ID-02 ("the word names no power") and Q5 A. No interim state ships. The plan names the R3 stage 8c needs.
 - **Off-limits files:** none. Adventure routing (`adventure_scorer.py`, `domains/adventure/scoring.py`) is R3's and is not touched here.
 
 ### 8d. Towns' owner and treasury (points 6, 7)
@@ -230,20 +231,12 @@ Stage 8b changes ch07 :300 and :302 again (a guild hall exists in module worlds)
 - Hostility matches on every twin, as accepted-v2 says. **reading (drafter): the other axes do not all match.** goblin_warband→hero_guild has fear high; →town_council has fear medium. hero_guild→goblin_warband has resource_competition medium; town_council→goblin_warband has high. hero_guild↔merchant_league has trust high; town_council↔merchant_league has trust medium. If any decision reads fear, trust or resource_competition, dropping the hero_guild rows changes how goblins and merchants treat the trio. 8d checks who reads those axes and lists the effect.
 - `perspectives.yaml`: `hero_guild_perspective` (:3-4) goes with the faction. The 5 group lists naming hero_guild (:19, :29, :38, :48, :58) all also name town_council: drop, no change.
 
-## 9. OPEN design question (c): more than one membership of the same kind of organization
+## 9. Design question (c), ruled: more than one membership of the same kind of organization
 
-To rpg-planner, which decides whether it reaches the owner.
-
-**The question.** May one person hold memberships in two different guilds at the same time? ORG-05 settles two memberships in the same guild (one record at a time; a return is a new record) and in organizations of different kinds (permitted, ORG-02). It does not settle two organizations of the same kind. `organizations.md:410-412` carries this forward as open. The clan code's reverse lookup (`find_clan_id_for_entity()`) returns the first match and would hide a second membership (`organizations.md:89-92`).
-
-**Why it matters little in M1.** G7 gives at most one guild per world. So the case cannot occur in M1 worlds. It matters for the record's shape and lookup, and for M2 when a world can have two guilds.
-
-**Options.**
-- **A. Permitted, unless an organization declares otherwise.** Each guild owns its own member list. A person may be in any number of guilds. Exclusivity is a term an organization may declare later (ORG-05: "under the organization's declared terms"). In M1 no guild declares it. Lookups return all of a person's memberships, never the first match.
-- **B. Forbidden as a world law.** One open guild membership per person. Joining a second guild is refused, or it ends the first (ended_by LEFT).
-- **C. Leave it open.** Build the record as A (per guild, no cross-guild check). Write no rule. Decide when a world has two guilds.
-
-**Recommendation (drafter): A.** It follows ORG-02 ("where the organization's own rules permit, belong to more than one organization at once"). It needs no new owner decision, because exclusivity becomes an organization's declared term, not a world law. It adds no enforcement code: the guild owns its list and gives nothing (Q3). B is a world law that ORG-02 does not make and that would need the owner. C is cheap but leaves the lookup rule unstated, which is how the clan's first-match lookup happened. reading (drafter): because A sits inside ORG-02 and ORG-05 as accepted, rpg-planner may rule it without the owner.
+**Ruled A** (rpg-planner, 2026-12-15, #634 7738824590, applying accepted ORG-02; not an owner question). Recorded in `organizations.md`, open question 1.
+- A person may hold memberships in two different guilds at once, unless an organization declares exclusivity as one of its own terms. No guild declares it in M1, and G7 gives at most one guild per world, so the case cannot occur in M1.
+- Binding: each guild owns its member list. Lookups return all of a person's memberships, never the first match. A test covers a person with two memberships. Nothing copies the clan's `find_clan_id_for_entity()` first-match pattern (`organizations.md:89-92`).
+- Not taken: B, a world law forbidding it (it would have needed the owner); C, leaving it open.
 
 ## 10. HERO_KILL
 

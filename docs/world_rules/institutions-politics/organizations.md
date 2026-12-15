@@ -410,6 +410,7 @@ prioritized, or required for implementation during the World Rule Catalog phase.
 1. Whether multi-membership *within* the same organization kind should ever be positively
    modeled or explicitly forbidden is an open design-semantic question, not decided here —
    `find_clan_id_for_entity()`'s own single-match assumption is a repository fact, not a Rule.
+   **Ruled 2026-12-15 for guilds** (rpg-planner, #634 7738824590, applying ORG-02; not an owner question): permitted unless an organization declares exclusivity as one of its own terms, and none does in M1. Each guild owns its member list. Lookups return all of a person's memberships, never the first match; a test covers two memberships, and nothing copies `find_clan_id_for_entity()`'s first-match pattern. A world law forbidding it (option B) is not taken. Kernel spec: `docs/plans/systemic_world/m1_kernel_spec_item_8.md` §9.
 2. **What semantic facts make an institution distinct from its hosting organization?**
    (Revised 2026-09-22 per external follow-up review, away from the storage-shaped framing
    "does Organization need its own durable-state category distinct from Institution" — see
