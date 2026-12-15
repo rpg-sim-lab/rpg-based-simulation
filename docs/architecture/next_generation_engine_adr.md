@@ -14,8 +14,8 @@ tags: [architecture, engine, determinism, planning]
 - Nothing is implemented. This ADR records a direction; until a stage lands, the serial fold in `pipeline.py` is the only executor.
 - The investigation is `docs/plans/architecture/next_generation_engine_feasibility_review.md`.
 
-**Companion:** the distributed-workers ADR amendment (`TCK-20261109-DISTRIBUTED-WORKERS-ADR-AMENDMENT`), a separate decision that is
-not yet accepted.
+**Companion:** the distributed-workers ADR amendment (`TCK-20261109-DISTRIBUTED-WORKERS-ADR-AMENDMENT`), a separate decision,
+accepted 2026-11-11 (#715 6777076537).
 - Both touch the "one process" decision. **This ADR makes no edit to the `system_overview.md` bullet**: its serial and parallel
   executors stay in-process. The bullet's edit, with its exception sentence, belongs to the companion ADR alone.
 - They are separate ADRs because the tracks and gates differ: an experiment, and a direction.
