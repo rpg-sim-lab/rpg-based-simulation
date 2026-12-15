@@ -56,10 +56,12 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 ## Acceptance Criteria
 - All 103 rows are re-anchored once, each with its recording-rule label, and the at_the_line set is re-derived and listed.
 - The grade-anchor drift check is green on the merge head.
-- The PR cites owner #1093 7691408432, 7695290727 and 7695079193.
+- The PR cites owner #1093 7691408432, 7695290727, 7695079193 and 7740267040.
+- The 5 #1139 cells are re-anchored or HELD as the closed trace ticket recommends.
 - Every Scope 4 guard cell has a named cause and is either re-anchored or HELD, and test_corpus_diversity's slow guards are green on the merge head or each remaining red has an owner. Before commit, the owner (via the lead) rules on re-anchoring those non-held cells, because moving a failing guard's anchor lets a failing state pass.
 
 ## Related Tickets
+- TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE (precondition, owner #1093 7740267040)
 - TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS
 - TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
 - TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD (done; held the rows)
@@ -78,6 +80,7 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 
 ## Assumptions / Open Questions
 - Blocked on min_events landing.
+- PRECONDITION (owner #1093 7740267040, 2026-12-15): TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE closes first. Its per-cell re-anchor-or-HOLD recommendation decides these 5 cells: urban s123 500t COMBAT and PROGRESSION, urban s42 1000t ECONOMY and SURVIVAL, crowded s123 200t COMBAT. None of them is pinned before it closes.
 - (rpg-planner 2026-12-14, from lane A's min_events review) at_the_line applies only to the 11 cells listed with #1093 7695079193 (counts.out dd580764), as data next to the fixture. Any other straddling cell found by this re-anchor stays HELD, and each held cell goes to the owner via the lead before commit. A large value change on a listed cell is ruled row by row here.
 - (rpg-planner 2026-12-15) Scope 4 causes come from the ubuntu corpus-guard flip measurement (kit 0356c21bb, results #634 7739324551, seal SHA256SUMS f30862f9). It ran 20/20 cells with 0 VOID.
   - The two arms on b18564299 are identical, so there is no same-commit flip, host effect or hash-seed effect.
