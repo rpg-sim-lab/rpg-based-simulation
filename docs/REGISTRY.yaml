@@ -8075,6 +8075,18 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES.md
+  ticket_id: TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES
+  title: Two of three unowned RPG reds in main's Slow regression get 14-day known-red
+    entries
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml; tools/test_architecture/slow_regression_report.py.
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
   ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
   title: In rain, storm, snow or blizzard a melee attacker standing next to its target
@@ -8292,29 +8304,6 @@
     (read only)
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN.md
-  ticket_id: TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN
-  title: A held ENTITY_MOVE pursuit runs ~190 ticks with no brain re-decision, and
-    the adjacency wake does not use the attack reach rule, so mutual pursuers lock
-    diagonally with 0 hits
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-14'
-  related_code_areas:
-  - _is_woken
-  - _adjacent_hostile
-  - src/engine/movement.py (way-round give-up, WAYROUND_GIVE_UP)
-  - src/engine/cadence.py
-  - tests/unit/engine/test_pressing_need_wakes_a_held_move.py, test_pursuit_completion.py,
-    tests/mechanic_scenarios/test_conflict04_movement_layer.py
-  artifact_files:
-  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/investigation.md
-  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/plan.md
-  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/test_plan.md
-  tags:
-  - combat
-  - cognition
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH.md
   ticket_id: TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH
@@ -8786,6 +8775,18 @@
   - simulation-quality
   - calibration
   - corpus
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-REAL-TOKEN-USAGE-DROPS-TOOL-USE-ON-LATER-TRANSCRIPT-LINES.md
+  ticket_id: TCK-20261212-REAL-TOKEN-USAGE-DROPS-TOOL-USE-ON-LATER-TRANSCRIPT-LINES
+  title: real_token_usage.py keeps only the first line's tool_use blocks of each request
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - tools/agent-monitoring/real_token_usage.py
+  artifact_files: []
+  tags:
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/done/TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL.md
   ticket_id: TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL
