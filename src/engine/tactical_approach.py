@@ -32,8 +32,9 @@ REASON_AWAIT_QUARRY = "AWAIT_QUARRY"
 def remember_approach(entity: "EntityState", quarry: "EntityState", update: EntityUpdate) -> EntityUpdate:
     """``update`` (a move that closes on ``quarry``: pursuit, intercept or bracketing) with what the subject sees of the quarry now."""
     memory = ApproachMemory(quarry_id=quarry.id, distance=manhattan_tile_distance(entity.navigation.position, quarry.navigation.position),
-                            quarry_position=(quarry.navigation.position[0], quarry.navigation.position[1]))
-    return replace(update, task=replace(update.task, approach_set=memory))
+                            quarry_position=(quarry.navigation.position[0], quarry.navigation.position[1]),
+                            own_position=(entity.navigation.position[0], entity.navigation.position[1]))
+    return replace(update, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set=None if update.task is None else update.task.payload_set, approach_set=memory))
 
 
 def press_on_chance(bravery: float) -> float:
@@ -44,13 +45,14 @@ def press_on_chance(bravery: float) -> float:
 
 
 def _quarry_comes_on(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", memory: ApproachMemory) -> bool:
-    """True when the subject perceives the quarry in motion (it stepped within the window, or stands elsewhere than remembered) and its motion did not carry it farther off."""
+    """True when the subject perceives the quarry in motion (it stepped within the window, or stands elsewhere than remembered) and its motion did not carry it farther from
+    where the subject stood when it last looked (the subject's own steps since then are not the quarry's flight)."""
     if not perceives(entity, quarry, night=is_night(state.world_time), tick=state.tick):
         return False
-    here, there = entity.navigation.position, quarry.navigation.position
+    there = quarry.navigation.position
     stepped = quarry.navigation.last_moved_tick
     moving = (stepped is not None and state.tick - stepped <= pursuit_settings().quarry_motion_window_ticks) or (there[0], there[1]) != memory.quarry_position
-    return moving and manhattan_tile_distance(here, there) <= manhattan_tile_distance(here, memory.quarry_position)
+    return moving and manhattan_tile_distance(memory.own_position, there) <= memory.distance
 
 
 def await_quarry_update(state: "AuthoritativeState", entity: "EntityState", quarry: "EntityState", strat_up: Any) -> Optional[EntityUpdate]:

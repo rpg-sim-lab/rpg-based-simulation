@@ -54,7 +54,7 @@ def _pursuing(entity, quarry):
     task = TaskComponent(
         work_kind="ENTITY_MOVE",
         payload={"target_position": pos, "target_id": quarry.id, "stale_ticks": 1, "recent_positions": [here], "target_identity_source": "legacy_fallback"},
-        approach=ApproachMemory(quarry.id, int(abs(here[0] - pos[0]) + abs(here[1] - pos[1])), pos),
+        approach=ApproachMemory(quarry.id, int(abs(here[0] - pos[0]) + abs(here[1] - pos[1])), pos, here),
     )
     return replace(entity, navigation=navigation, task=task)
 
@@ -94,7 +94,7 @@ def _first_hit(state, ticks=BOUND):
 def test_two_identical_bodies_break_the_lock_for_every_seed_tried(ids):
     hits = {seed: _first_hit(_two_bodies(seed, ids)) for seed in SEEDS}
     missed = [seed for seed, tick in hits.items() if tick is None]
-    print(f"first hit per seed {hits}; worst {max(t for t in hits.values() if t is not None)}")
+    print(f"first hit per seed {hits}; worst {max((t for t in hits.values() if t is not None), default=None)}")
     assert not missed, f"no hit within {BOUND} ticks for seeds {missed}"
 
 
@@ -124,7 +124,7 @@ def _scene(quarry_pos, *, remembered, distance=2, moved=2, seed=42):
     me = _fighter(1, (10.0, 10.0), Faction.HERO_GUILD, bravery=0.0)
     quarry = _fighter(2, quarry_pos, Faction.MONSTER_HORDE)
     quarry = replace(quarry, navigation=replace(quarry.navigation, last_moved_tick=None if moved is None else 10 - moved))
-    me = replace(me, task=TaskComponent("ENTITY_MOVE", {"target_id": 2}, ApproachMemory(2, distance, remembered)))
+    me = replace(me, task=TaskComponent("ENTITY_MOVE", {"target_id": 2}, ApproachMemory(2, distance, remembered, (10.0, 10.0))))
     return AuthoritativeState(tick=10, seed=seed, entities={1: me, 2: quarry}), me, quarry
 
 

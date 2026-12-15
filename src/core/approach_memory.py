@@ -10,10 +10,11 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 
 @dataclass(frozen=True, slots=True)
 class ApproachMemory:
-    """The quarry, the tile distance to it and where it stood, as the subject saw them at its last closing move."""
+    """The quarry, the tile distance to it, where it stood and where the subject stood, at the subject's last closing move."""
     quarry_id: int
     distance: int
     quarry_position: Tuple[float, float]
+    own_position: Tuple[float, float]
 
     def still_applies(self, work_kind: str, payload: Mapping[str, Any]) -> bool:
         """True while the task is still a move toward the same quarry."""
@@ -21,7 +22,7 @@ class ApproachMemory:
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The hashed form."""
-        return {"quarry_id": self.quarry_id, "distance": self.distance, "quarry_position": [self.quarry_position[0], self.quarry_position[1]]}
+        return {"quarry_id": self.quarry_id, "distance": self.distance, "quarry_position": [self.quarry_position[0], self.quarry_position[1]], "own_position": [self.own_position[0], self.own_position[1]]}
 
 
 def approach_after(current: Optional[ApproachMemory], new: Optional[ApproachMemory], work_kind: str, payload: Mapping[str, Any]) -> Optional[ApproachMemory]:
