@@ -37,10 +37,10 @@ What moved or was wrong:
 
 ### 8a0 — defaults stated on every src path (spec point 8; ruling B, 7739331577)
 
-**Gate:** independent of item 7 and R3/R3a. The investigation's Q2 AST scan found no live world body that relies on the 0 default. Merge any time.
+**Gate:** independent of item 7 and R3/R3a. The investigation's Q2 AST scan found no live world body that relies on the 0 default. Hash-equal, so it merges as soon as #1139 merges, without waiting for the re-anchor (7740252357).
 
 **Steps**
-1. **Static guard.** Add `tests/architecture/test_src_builders_state_role_and_faction.py`. It AST-scans `src/` for every `V2EntityBuilder(...)` chain and every direct `IdentityComponent(...)` call. Each must state `role` and `faction` or copy an existing identity. The allowlist starts empty and stays empty. This is the "checked at build" of ruling B for src paths. A runtime refusal inside `build()` would break the 1,274 test chains that the later sweep fixes, so it is not done now.
+1. **Static guard.** Add `tests/static/test_src_builders_state_role_and_faction.py` (tests/static, not tests/architecture: that tree is testing-planner's; rpg-planner-ubuntu 2026-12-15). It AST-scans `src/` for every `V2EntityBuilder(...)` chain and every direct `IdentityComponent(...)` call. Each must state `role` and `faction` or copy an existing identity. The allowlist starts empty and stays empty. This is the "checked at build" of ruling B for src paths. A runtime refusal inside `build()` would break the 1,274 test chains that the later sweep fixes, so it is not done now.
 2. **State the values that are used today**, with no change in value:
    - `src/certification/scenarios.py`: role at :21, :106, :118, :147, :158, :186, :197, :208, :239, :251, :262 and :292; role and faction at :416, :437 and :478.
    - `src/testing/scenario_runner.py:56-61`.
@@ -379,8 +379,8 @@ REPORTED, not gated: wages and tax per treasury before and after, including `fro
 
 | unit | needs before merge |
 |---|---|
-| 8a0 | nothing |
-| 8a | nothing; re-anchor only if SimQ moves |
+| 8a0 | #1139 merged (7740252357) |
+| 8a | ONE re-anchor, with its own attributed re-pin (it moves SimQ extraction, 7740252357) |
 | 8b + JOIN/C1 | ONE re-anchor; Q1, plus Q2's leave half for JOIN step 3 |
 | 8c | R3a (which needs the re-anchor); Q2; pinned base versus item 7 |
 | 8d | Q3, Q4; re-anchor (SimQ moves); rebase against R2 point 3 |
@@ -402,6 +402,24 @@ AC cross-check:
 - The AC wording "hero-guild faction" matches `Faction.HERO_GUILD` and the `hero_guild` id used in the 8d and 8e steps.
 - "Membership" matches `GuildMembership` and `AuthoritativeState.guilds` in 8b.
 - The field names agree throughout: `occupation_set`, `GuildUpdate`, `ended_by`.
+
+## Rulings received (2026-12-15)
+
+rpg-planner (u24) #634 7740252357 (at 021529bc4) and the owner's Q1 decision #1093 7740529631. The comments govern; this is the index.
+- **Q1 (owner): A.** Adventurer-family occupations declare a guild affinity in content. The brain scores joining against its other goals, and the starting trio are not pre-seeded as members. JOIN steps 1 and 3 are unblocked on design. JOIN still merges after the re-anchor.
+- **Q2: A.** 8c adds only the additive gate "or occupation is adventurer-family". It reads the family, never the id; R3 rebases.
+- **Q3: A.** Re-bucket hero_guild to TOWN_COUNCIL. The no-council case is a test, not a build refusal.
+- **Q4: confirmed.** The wardens' and dwarves' seeds stay idle. The wage and tax shift is REPORTED, naming frontier_living_world. R2 re-buckets them. 8e cannot delete Faction.HERO_GUILD before R2.
+- **Q5: A, provisional.** A typed module seed field at 8e, re-confirmed at 8e dispatch.
+- **Q6: yes.** 8c steps 3-4 go as an early PR before R3a. They need hash-equal proof on the 3 gate worlds at s42, plus the "entity_role" writer grep and its output in the PR. They wait only on #1139.
+- **Ruling B:** accepted as planned. Dropping test_an_unstated_faction_is_refused_at_build is fine.
+- **Gates:** 8a0 merges after #1139. 8a merges after the re-anchor, with its own re-pin. The rest are as in the Dependency Map.
+- **R3a:**
+  - The held-pursuit P1 = TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN = PR #1139.
+  - The low-hp +100 term stays.
+  - The 4-occupation reading is confirmed; roles.yaml is unchanged in R3a.
+  - Code starts after #1139 merges; it merges after the ONE re-anchor, with its own re-pin.
+- **Re-anchor order:** the 5-cell SimQ trace ticket (#1093 7740267040) closes before the ONE re-anchor.
 
 ## Unresolved Questions (for u24, via lead-planner-u24)
 

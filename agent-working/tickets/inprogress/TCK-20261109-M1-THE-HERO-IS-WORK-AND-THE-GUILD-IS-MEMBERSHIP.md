@@ -4,7 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP
-phase: open
+phase: inprogress
 date: 2026-11-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A hero is a person doing adventuring work, and the guild is a membership people join and leave (decision 63)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
