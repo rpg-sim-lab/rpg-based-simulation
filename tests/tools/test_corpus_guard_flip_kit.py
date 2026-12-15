@@ -219,3 +219,14 @@ def test_the_ci_extract_records_the_job_id_and_the_sha256_of_the_log_it_read(tmp
     out = tmp_path / "x.json"
     assert ci_extract.main(["--log", str(log), "--out", str(out)]) == 0
     assert json.loads(out.read_text(encoding="utf-8"))["log_sha256"] == hashlib.sha256(CI_LOG.encode("utf-8")).hexdigest()
+
+
+def test_a_killed_or_timed_out_cell_with_no_origins_record_keeps_its_own_reason() -> None:
+    """The control's reason never hides the real cause."""
+    assert driver.classify(-9, "", False, 1, None)["void_reason"] == "memory-kill"
+    assert driver.classify(1, "E MemoryError", False, 1, None)["void_reason"] == "memory-kill"
+    assert driver.classify(1, "", True, 1, None)["void_reason"] == "timeout"
+    assert driver.classify(2, "", False, 1, None)["void_reason"] == "pytest rc 2 (not a test verdict)"
+    assert driver.classify(1, "1 failed", False, 0, None)["void_reason"] == "the capture plugin never saw the test start"
+    assert driver.classify(1, "1 failed", False, 1, None) == {"verdict": "VOID", "void_reason": "no src_origins record: the source-tree control did not run"}
+    assert driver.classify(1, "1 failed", False, 1, 2)["void_reason"].startswith("foreign source import: 2")

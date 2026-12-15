@@ -32,8 +32,11 @@ MEMORY_MARKERS = ("MemoryError", "Cannot allocate memory", "Killed")
 KILLED_RCS = (-signal.SIGKILL, 128 + signal.SIGKILL)
 
 
-def classify(rc: int, log: str, timed_out: bool, captured_tests: int, foreign: int = 0) -> Dict[str, Optional[str]]:
-    """``{"verdict": PASS|FAIL|VOID, "void_reason": ...}``. pytest rc 0 = passed, 1 = the guard failed; anything else, a kill or a timeout is the cell's problem, not the guard's."""
+def classify(rc: int, log: str, timed_out: bool, captured_tests: int, foreign: Optional[int] = 0) -> Dict[str, Optional[str]]:
+    """``{"verdict": PASS|FAIL|VOID, "void_reason": ...}``. pytest rc 0 = passed, 1 = the guard failed; anything else, a kill or a timeout is the cell's problem, not the guard's.
+
+    Checked in this order, so the reason names the first thing that went wrong: timeout, memory kill, a non-test rc, no capture, then the source-tree control. ``foreign`` is the number of
+    src module paths outside the archive, or None when the process left no ``src_origins`` record (it died before its session finished)."""
     if timed_out:
         return {"verdict": "VOID", "void_reason": "timeout"}
     if rc in KILLED_RCS or any(m in log for m in MEMORY_MARKERS):
@@ -42,6 +45,8 @@ def classify(rc: int, log: str, timed_out: bool, captured_tests: int, foreign: i
         return {"verdict": "VOID", "void_reason": f"pytest rc {rc} (not a test verdict)"}
     if captured_tests == 0:
         return {"verdict": "VOID", "void_reason": "the capture plugin never saw the test start"}
+    if foreign is None:
+        return {"verdict": "VOID", "void_reason": "no src_origins record: the source-tree control did not run"}
     if foreign:
         return {"verdict": "VOID", "void_reason": f"foreign source import: {foreign} src module path(s) outside the archive"}
     return {"verdict": "PASS" if rc == 0 else "FAIL", "void_reason": None}
@@ -135,7 +140,7 @@ def run_cell(root: Path, repo: str, python: str, cell: Cell) -> Dict[str, Any]:
     moved_after = move_runs_out(tree, cell_dir / "after")
     tree_ok = tree_check(repo, sha, tree)
     origins = [r for r in capture if r.get("kind") == "src_origins"]
-    foreign = sum(len(r["foreign"]) for r in origins) if origins else 1   # no origins record (the process died before the session finished) is not a pass of the control
+    foreign = sum(len(r["foreign"]) for r in origins) if origins else None   # no origins record is not a pass of the control (and not "foreign")
     result = classify(rc, text, timed_out, sum(1 for r in capture if r.get("kind") == "installed"), foreign)
     if result["verdict"] != "VOID" and not tree_ok:
         result = {"verdict": "VOID", "void_reason": "the archive differs from git ls-tree after the cell"}
