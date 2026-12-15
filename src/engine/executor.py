@@ -81,7 +81,7 @@ class IWorkExecutor(Protocol):
         ...
 
 
-def _entity_move_updates(
+def _entity_move_updates(  # noqa: PLR0913 - one dispatcher call site; the subject, its payload, the roster, the shared index, the clock pair and the context
     subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: Tuple[bool, int], context: Any = None
 ) -> Dict[int, EntityUpdate]:
     """The update for one ``ENTITY_MOVE`` work item: the move ends here (idle task, target cleared) when

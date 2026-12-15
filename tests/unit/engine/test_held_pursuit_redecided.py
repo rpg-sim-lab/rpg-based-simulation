@@ -10,7 +10,7 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
-from src.core.approach_memory import ApproachMemory
+from src.core.approach_memory import ApproachMemory, canonical_task
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import MovementMode
@@ -218,7 +218,7 @@ def test_the_memory_lives_only_while_the_move_names_that_quarry():
     assert after(TaskUpdate(payload_set={**me.task.payload, "stale_ticks": 2})) == me.task.approach
     assert after(TaskUpdate(payload_set={**me.task.payload, "target_id": 3})) is None
     assert after(TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={})) is None
-    assert "approach" not in TaskComponent().to_canonical_dict() and "approach" in me.task.to_canonical_dict()
+    assert "approach" not in canonical_task(TaskComponent()) and "approach" in canonical_task(me.task)
 
 
 def test_a_checkpoint_that_predates_the_memory_restores_with_none():

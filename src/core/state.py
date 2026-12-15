@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from src.domains.fame.legend import LegendFact
     from src.domains.belief_institution.model import BeliefInstitution
 from src.core.strategic import StrategicComponent
-from src.core.approach_memory import ApproachMemory
+from src.core.approach_memory import ApproachMemory, canonical_task
 from src.core.navigation_component import NavigationComponent as NavigationComponent
 from src.core.group_record import GroupBindingError, GroupRecord  # noqa: F401  (re-exported: pickles name src.core.state.GroupRecord)
 from src.core.death_cause import DeathRecord
@@ -511,13 +511,6 @@ class TaskComponent:
     payload: Dict[str, Any] = field(default_factory=dict)
     approach: Optional[ApproachMemory] = None  # 2.270: the quarry as seen at the last closing move; LAST field (an append needs a FIELD_RULES row)
 
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        """The hashed form; ``approach`` is omitted when None, so a task with none hashes as it did before the field existed."""
-        res: Dict[str, Any] = {"work_kind": self.work_kind, "payload": dict(sorted(self.payload.items()))}
-        if self.approach is not None:
-            res["approach"] = self.approach.to_canonical_dict()
-        return res
-
 
 @dataclass(frozen=True, slots=True)
 class InteractionComponent:
@@ -953,7 +946,7 @@ class EntityState:
             "biological": self.biological.to_canonical_dict(),
             "lifecycle": self.lifecycle.to_canonical_dict(),
             "navigation": self.navigation.to_canonical_dict(),
-            "task": self.task.to_canonical_dict(),
+            "task": canonical_task(self.task),
             "group_id": self.identity.group_id,
             "properties": dict(sorted(self.identity.properties.items())),
             "self_model": self.self_model.to_canonical_dict(),

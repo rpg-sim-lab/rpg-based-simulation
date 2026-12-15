@@ -29,3 +29,11 @@ def approach_after(current: Optional[ApproachMemory], new: Optional[ApproachMemo
     """The memory a task carries after an update: the newly written one, else the current one, and either only while it still applies."""
     memory = new if new is not None else current
     return memory if memory is not None and memory.still_applies(work_kind, payload) else None
+
+
+def canonical_task(task: Any) -> Dict[str, Any]:
+    """The hashed form of a ``TaskComponent``; ``approach`` is omitted when None, so a task with none hashes as it did before the field existed."""
+    res: Dict[str, Any] = {"work_kind": task.work_kind, "payload": dict(sorted(task.payload.items()))}
+    if task.approach is not None:
+        res["approach"] = task.approach.to_canonical_dict()
+    return res

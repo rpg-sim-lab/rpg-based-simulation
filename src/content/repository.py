@@ -752,8 +752,7 @@ class CatalogRepository(ProfileLookups):
             ("interruption_settings", self.interruption_settings),
             ("perception_settings", self.perception_settings),
             ("progression_settings", self.progression_settings),
-            ("wayround_settings", self.wayround_settings),
-            ("pursuit_settings", self.pursuit_settings),
+            ("wayround_settings", self.wayround_settings), ("pursuit_settings", self.pursuit_settings),
             ("legacy_enemy_projection", self.legacy_enemy_projections),
         ]:
             deprecated_map[cat_name] = [item_id for item_id, obj in registry.items() if obj.deprecated]

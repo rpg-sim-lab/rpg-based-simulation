@@ -148,7 +148,7 @@ class MovementCandidateSelector:
         return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True, when)
 
     @staticmethod
-    def unengaged_adjacent_hostile(
+    def unengaged_adjacent_hostile(  # noqa: PLR0913 - the scheduler's one call site passes the body, the roster, its index, the clock pair and the reach
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
         index: Optional[dict[tuple[int, int], list[int]]] = None,
