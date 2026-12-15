@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE
-phase: inprogress
+phase: done
 date: 2026-12-15
 tags: [simulation-quality, combat]
 ---
@@ -15,7 +15,7 @@ tags: [simulation-quality, combat]
 Trace the five SimQ cells that the held-pursuit fix (#1139) moved without a trace, before the ONE re-anchor pins them
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -94,7 +94,13 @@ None needed: no code change.
 ## Implementation Notes
 
 ## Test Summary
+- q58 (trace_cells_v1.sh, sha256 8a3344ab…, merge 9e5e06b1d against parent 62efea1f8; executed): 6 audit runs (urban s123 500t, urban s42 1000t, crowded s123 200t, each at both commits), rc 0, spy errors 0, ticks_snapped = ticks, merge-arm wakes 18/62/58 (parent 0). (A): the fresh scored events equal q44's audit1 scored events on all 6 arms, so q44's arms are valid for these cells.
+- Per-cell causes, labels and recommendations are in stored_artifacts/<this ticket>/investigation.md (Result and Cell 3 follow-up). Rulings (rpg-planner, 2026-12-15): cells 1, 2 and 5 RE-ANCHOR with the recording-rule labels; cell 4 (SURVIVAL no-data) HOLD; cell 3 (ECONOMY) HOLD pending the owner (two bandits frozen all run in the parent now kill 16 of the 20 deaths, both heroes included; alive 25 -> 10 of 30). The rulings are in the ONE re-anchor ticket's Assumptions.
+- Known gap: the offset runs (8 offsets per cell) have no raw events, so why the head is lower in 6 of 8 offsets on urban s123 500t COMBAT, and why the surviving eaters and traders do less on urban s42 1000t, are untraced; the strategic goal behind bandit 16's attacks is not in the events.
+- Observability limit found: `combat_engagement_started` carries the defender as entity_id and no attacker id, and fires once per full-hp defender, not per attack; not ticketed here.
 
 ## Files Changed
+agent-working only: this ticket (inprogress -> done), its stored artifacts, the ONE re-anchor ticket (Assumptions), the ride-along tickets filed by rpg-planner. The kit and probes are under /mnt/data2/rpg-measure/trace-cells/ (trace_cells_v1.sh, trace_cell.py, analyze_cells.py). No src, data or test change.
 
 ## Completion Summary
+Traced. Five cells, one mechanism: the cadence wake re-decides a held pursuit, which changes who fights whom; cells 1, 2 and 5 are intended effects (RE-ANCHOR with labels), cells 3 and 4 hold on a bandit-driven 10-of-30 population and a no-data pillar. Evidence is executed (q58); the untraced parts are named in Test Summary.
