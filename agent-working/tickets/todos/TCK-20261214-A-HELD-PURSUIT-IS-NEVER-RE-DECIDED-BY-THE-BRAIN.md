@@ -55,7 +55,7 @@ Evidence (lane B, PR #1133 investigation; pre-existing code on main):
 - Re-anchoring. The ONE re-anchor (TCK-20261214-ONE-RE-ANCHOR-...) follows this ticket.
 
 ## Acceptance Criteria
-- In the q24 setup (urban_political s42 200t), the three pairs are no longer held diagonal for more than the configured cadence plus one brain turn. Measured on the final head and shown per pair (hits, ticks held).
+- In the q24 setup (urban_political s42 200t), each of the three pairs lands hits (> 0) and its longest no-hit diagonal stretch falls from ~190 ticks to within a few cadences. Measured on the final head and shown per pair. (Amended 2026-12-15 by rpg-planner: the original wording was "no more than the cadence plus one brain turn", written before the press/hold choice became a seeded weighted draw, which gives a geometric tail. q40 on 08e37394c measured 11/13/20 ticks with 4/3/5 hits, against q34's 188/190/189 with 0. The PR body states both.)
 - The 2-body even-distance repro lands a hit within a bounded number of ticks. Its mutant (release removed) locks again.
 - Wake, pursuit completion and attack legality use one reach predicate (unit test over melee and ranged).
 - A new SimQ sample vs main, with grade moves listed per key and pillar, sent to rpg-planner before readiness. Balance moves do not block (owner 7506452892). Unexplained drops are traced before readiness.
