@@ -27,10 +27,10 @@ bug
 P1
 
 ## Route
-R2
+R3
 
 ## Estimate
-Planned: files 6; src 20-80; layers 2. Actual: 29 files outside agent-working (18 in src and data); exceeding it was ruled fine (rpg-planner 2026-12-15).
+Planned: files 6; src 20-80; layers 2. Actual: 29 files outside agent-working (18 in src and data); exceeding it was ruled fine (rpg-planner 2026-12-15). Route R3 is the computed route (declared R2 was lighter).
 
 ## Request Summary
 Owner decision #1093 7705100833 (2026-12-14, "Merge #1133, then P1"): after #1133 merges, a separate P1 ticket and PR. "A held pursuit is re-decided by the brain on a bounded cadence, and the wake rule uses the same reach rule as attacks. General rules, no diagonal case (7651419538, 7506452892). The ONE SimQ re-anchor waits for that P1."
@@ -127,5 +127,5 @@ One commit on scheduler/candidate_selector plus tests and the config value. Reve
 Code: src/core/approach_memory.py, src/engine/tactical_approach.py, src/content/pursuit_settings.py (new); state.py (the task's hashed form is now `approach_memory.canonical_task`), update_models/body.py, patches.py, checkpoint_fields.py, content/{schema,repository,matrix}.py, reflex_id.py, legality.py, candidate_selector.py, executor.py, worker_logic.py, scheduler.py, tactical.py. Data: data/content/movement/pursuit_settings.yaml. Docs: intentional_divergences 2.270/2.271, ch02, ch04, kernel.md, tactical_contract.md, entities.md, content_usage_matrix.md, parity_ledger/combat_movement.yaml, mechanism_verification_view.md; registries/mechanisms.yaml. Tests: test_held_pursuit_redecided.py, test_pursuit_settings.py (new); canonical_reference, checkpoint group fields, completeness pin, true-map allowlist, senses-night pin, the kernel_runs.jsonl characterization fixture, and the callers of `unengaged_adjacent_hostile` / `_entity_move_updates`. Full list: `git diff --stat b18564299..HEAD`.
 
 ## Completion Summary
-Implemented, not pushed at this writing. A held ENTITY_MOVE pursuit is woken every 10 ticks; closing moves are remembered; an unclosed approach on a quarry in motion is a bravery-weighted seeded draw (press on, or `AWAIT_QUARRY`); one reach predicate serves legality, completion and the decision-32 wake. Acceptance: longest no-hit diagonal 188/190/189 -> 11/13/20 ticks, hits 0 -> 4/3/5 (the original "cadence + one brain turn" AC amended by rpg-planner). SimQ: 5 cells newly not PASS (traced/untraced/observed labels in the PR body); contract completions above current main on every key, below pre-#1133 on three (TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX). Give-up counters: measured, no change. Known gaps: actual give-ups not measured; urban s123 500t COMBAT/PROGRESSION drop untraced; stochastic tail ~1 in 64; latent TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.
+Implemented. A held ENTITY_MOVE pursuit is woken every 10 ticks; closing moves are remembered; an unclosed approach on a quarry in motion is a bravery-weighted seeded draw (press on, or `AWAIT_QUARRY`); one reach predicate serves legality, completion and the decision-32 wake. Acceptance: longest no-hit diagonal 188/190/189 -> 11/13/20 ticks, hits 0 -> 4/3/5 (the original "cadence + one brain turn" AC amended by rpg-planner). SimQ: 5 cells newly not PASS (traced/untraced/observed labels in the PR body); contract completions above current main on every key, below pre-#1133 on three (TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX). Give-up counters: measured, no change. Known gaps: actual give-ups not measured; urban s123 500t COMBAT/PROGRESSION drop untraced; stochastic tail ~1 in 64; latent TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.
 Observation, untraced and pre-existing: pairs 15<->30 (50 ticks, 126-175) and 17<->21 (34 ticks, 126-159) stand still diagonal with 0-2 hits, identical on main and head. Not this lock; no ticket yet (rpg-planner).
