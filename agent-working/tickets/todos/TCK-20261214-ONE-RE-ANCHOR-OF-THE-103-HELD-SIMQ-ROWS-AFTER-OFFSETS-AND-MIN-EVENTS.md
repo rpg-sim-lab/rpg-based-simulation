@@ -41,21 +41,31 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 1. Measure the 103 cells (offset 0 + k1..k8) on the main that holds #1128 and the min_events change. Do not reuse the pre-#1128 FACTION rows.
 2. Record them by the rules above; re-derive at_the_line from this measurement.
 3. Commit the anchors in one change, with a provenance table.
+4. (rpg-planner 2026-12-15, lead finding on Slow regression run 49472608145, b18564299) The same measurement also covers the @slow corpus guards in tests/unit/worldassembly/test_corpus_diversity.py that read grade_anchors.json and are UNOWNED red on main. Under owner #715 7090968271, these retired corpus guards cannot get known-red entries. The guards:
+   - hero_guild_routing_seed42_1000t COGNITION (already one of the 103 held rows, as a flip);
+   - frontier_extended_seed123_200t COMBAT, PROGRESSION and NARRATIVE;
+   - frontier_living_world_seed123_200t COMBAT and NARRATIVE;
+   - frontier_marches_seed42_200t NARRATIVE;
+   - urban_political_seed42_1000t SOCIAL.
+   The last four keys failed on 0d1171961, passed on 8701f6b36 and failed on b18564299. For each of their cells, name the cause and record the k1..k8 distribution, not one point.
 
 ## Out of Scope
 - Perturbing the start (TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED).
-- Any anchor outside the 103 held rows.
+- Any anchor outside the 103 held rows, except the corpus-guard cells named in Scope 4.
 
 ## Acceptance Criteria
 - All 103 rows are re-anchored once, each with its recording-rule label, and the at_the_line set is re-derived and listed.
 - The grade-anchor drift check is green on the merge head.
 - The PR cites owner #1093 7691408432, 7695290727 and 7695079193.
+- Every Scope 4 guard cell has a named cause and is either re-anchored or HELD, and test_corpus_diversity's slow guards are green on the merge head or each remaining red has an owner. Before commit, the owner (via the lead) rules on re-anchoring those non-held cells, because moving a failing guard's anchor lets a failing state pass.
 
 ## Related Tickets
 - TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS
 - TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
 - TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD (done; held the rows)
 - TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS (#1128)
+- TCK-20261117-THE-SLOW-CORPUS-GRADE-PINS-ARE-STALE-ON-MAIN (urban_political s42 1000t SOCIAL and hero_guild COGNITION are on its list; this re-anchor settles those pins there)
+- TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN (moves urban42_1000t SOCIAL 43.0 to 26.4 in q44; measure after it merges)
 
 ## Related Docs
 - docs/simulation_quality/
@@ -69,6 +79,13 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 ## Assumptions / Open Questions
 - Blocked on min_events landing.
 - (rpg-planner 2026-12-14, from lane A's min_events review) at_the_line applies only to the 11 cells listed with #1093 7695079193 (counts.out dd580764), as data next to the fixture. Any other straddling cell found by this re-anchor stays HELD, and each held cell goes to the owner via the lead before commit. A large value change on a listed cell is ruled row by row here.
+- (rpg-planner 2026-12-15) Scope 4 causes come from the ubuntu corpus-guard flip measurement (kit 0356c21bb, results #634 7739324551, seal SHA256SUMS f30862f9). It ran 20/20 cells with 0 VOID.
+  - The two arms on b18564299 are identical, so there is no same-commit flip, host effect or hash-seed effect.
+  - The live values are identical at 0d1171961 and 8701f6b36. Arm A fails only on its older anchors.
+  - All 5 keys shift at b18564299. The only change from 8701f6b36 to b18564299 is #1133 (engage), so #1133 is the cause for FE123 COMBAT/PROGRESSION/NARRATIVE, FLW123 COMBAT/NARRATIVE, FM42 NARRATIVE and URB42K SOCIAL. #1133 did not re-pin them because the slow guards were not in its kit.
+  - HG42 COGNITION fails "pillar gained data" in every arm, a held-row flip (live C -0.0202 at b18564299).
+  - CI job 152296521089 equals ubuntu's b18564299 values at 4 decimals, so ubuntu's host is valid for this measurement. Caveat: CI prints only the failing pillars.
+  - The held-pursuit P1 moves these keys again (q44: urban42_1000t SOCIAL 43.0 to 26.4), so measure after it merges.
 - Known limit (testing-planner, min_events review): a key with a live no-data at_the_line cell computes overall over one pillar fewer than its anchor, and no_data_sets_equal calls the two equal. No gate reads it today; if a gate starts to, it needs a fix first.
 
 ## Durable state, lifecycle and clocks

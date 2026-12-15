@@ -15,7 +15,7 @@ def default_simulation_worker(packet: WorkerPacket) -> List[WorkerResult]:
     M8 Logic path for concurrent entity processing.
     """
     if packet.work_kind == "ENTITY_MOVE" and MovementCandidateSelector.move_ends_here(
-        packet.subject, packet.all_entities, None, (is_night(packet.world_time), packet.tick)
+        packet.subject, packet.all_entities, None, (is_night(packet.world_time), packet.tick), packet
     ):
         # Tracked combat move complete (see executor.py's identical branch): the live target is in reach or dead/gone.
         updates = {packet.subject.id: MovementCandidateSelector.tracked_move_completion_update(packet.subject)}
