@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from src.domains.fame.legend import LegendFact
     from src.domains.belief_institution.model import BeliefInstitution
 from src.core.strategic import StrategicComponent
+from src.core.approach_memory import ApproachMemory, canonical_task
 from src.core.navigation_component import NavigationComponent as NavigationComponent
 from src.core.group_record import GroupBindingError, GroupRecord  # noqa: F401  (re-exported: pickles name src.core.state.GroupRecord)
 from src.core.death_cause import DeathRecord
@@ -508,6 +509,7 @@ class TaskComponent:
     """Authoritative intent for the next simulation cycle."""
     work_kind: str = "ENTITY_ACT"
     payload: Dict[str, Any] = field(default_factory=dict)
+    approach: Optional[ApproachMemory] = None  # 2.270: the quarry as seen at the last closing move; LAST field (an append needs a FIELD_RULES row)
 
 
 @dataclass(frozen=True, slots=True)
@@ -944,10 +946,7 @@ class EntityState:
             "biological": self.biological.to_canonical_dict(),
             "lifecycle": self.lifecycle.to_canonical_dict(),
             "navigation": self.navigation.to_canonical_dict(),
-            "task": {
-                "work_kind": self.task.work_kind,
-                "payload": dict(sorted(self.task.payload.items()))
-            },
+            "task": canonical_task(self.task),
             "group_id": self.identity.group_id,
             "properties": dict(sorted(self.identity.properties.items())),
             "self_model": self.self_model.to_canonical_dict(),

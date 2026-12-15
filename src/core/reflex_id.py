@@ -48,6 +48,7 @@ class ReflexId(str, Enum):
     REGROUP = "REGROUP"
     STALEMATE_BREAK = "STALEMATE_BREAK"
     KEEP_WALKING = "KEEP_WALKING"
+    AWAIT_QUARRY = "AWAIT_QUARRY"  # 2.270: an approach that does not close: let the quarry come
     WATCH_HOSTILE = "WATCH_HOSTILE"
     AVOID_HOSTILE = "AVOID_HOSTILE"
     AVOID_NO_ROUTE = "AVOID_NO_ROUTE"
@@ -91,6 +92,7 @@ REFLEX_CLASS: dict[ReflexId, ReflexClass] = {
     ReflexId.KITING: ReflexClass.COMBAT_POSITIONING,
     ReflexId.STALEMATE_BREAK: ReflexClass.COMBAT_POSITIONING,
     ReflexId.WATCH_HOSTILE: ReflexClass.COMBAT_POSITIONING,
+    ReflexId.AWAIT_QUARRY: ReflexClass.COMBAT_POSITIONING,
     ReflexId.PURSUIT_BLOCKED_KITE: ReflexClass.COMBAT_POSITIONING,
     ReflexId.ATTACK_ENGAGE: ReflexClass.COMBAT_ENGAGE,
     ReflexId.SKILL_ENGAGE: ReflexClass.COMBAT_ENGAGE,

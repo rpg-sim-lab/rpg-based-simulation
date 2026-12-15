@@ -64,7 +64,7 @@ Lane B's check_v2 (/mnt/data2/rpg-measure/engage-rejected/check_v2/) re-ran test
 - tests/mechanic_scenarios/test_entity_death_authority_boundary.py
 
 ## Assumptions / Open Questions
-- Which commit broke it is unknown. The day/night change is the first suspect (inspected only).
+- DATED 2026-12-15 (q33, kit slow-defeat/date_defeat_v1.sh 7977680a, executed, one run per side): passes on 22a3deb6d (rc 0, 9.4s) and fails on 5f3a0d0f1 = #1123 the day/night change (rc 1: no terminal DEFEAT within 400 ticks). CORPUS_SEED 45 and window 400 are the same on both. The mechanism is not traced. Steps 2-3 wait for TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN (same combat paths); re-run the test on the P1 head first.
 
 ## Durable state, lifecycle and clocks
 N/A: a test and its corpus window.

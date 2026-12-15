@@ -54,7 +54,7 @@ sequence; it focuses on what an entity *is composed of* and how it is spawned.
 | **combat** | `CombatComponent`, `state.py:305-350` | `hp`, `max_hp`, `atk`, `def_stat`, `speed`, `range`, `evasion`, `tactical_role`, `alive`, `readiness`, `wounds`, `scars`, `status_effects` |
 | **equipment** | `EquipmentComponent`, `state.py:706-710` | `slots: Dict[EquipSlot, str \| None]`, `durability: Dict[EquipSlot, float]` |
 | **navigation** | `NavigationComponent`, `state.py:368-391` | `position`, `target`, `path`, `movement_mode`, congestion-recovery fields (`wait_count`, `oscillation_count`, `last_position`), leash fields (`home_position`, `leash_radius`) |
-| **task** | `TaskComponent`, `state.py:394-398` | `work_kind`, `payload` |
+| **task** | `TaskComponent`, `src/core/state.py` | `work_kind`, `payload`, `approach` (the quarry and distance at the last closing move, `src/core/approach_memory.py`; divergence 2.270) |
 | **stamina** | `StaminaComponent`, `state.py:56-86` | `current`, `max_stamina`, `regen_rate`, `rest_regen_rate`, `exhaustion_threshold`, `exhaustion_penalty` |
 | **self_model** | `SelfModelBundle`, `src/core/self_model.py:211-244` (imported at `state.py:19`) | `self_awareness`, `needs`, `capabilities`, `knowledge` — 4 sub-components, each its own `@dataclass(frozen=True, slots=True)` |
 | **cognition** | `CognitionModel`, `src/core/cognition.py:548-566` (imported at `state.py:20`) | `subjective`, `memory`, `motivation`, `commitment`, `relationships`, `role_model` |

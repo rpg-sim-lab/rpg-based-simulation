@@ -119,6 +119,30 @@ def test_parse_transcript_file_dedupes_by_request_id(tmp_path):
     assert len(records) == 1
 
 
+def test_parse_transcript_file_keeps_tool_use_from_later_lines_of_one_request(tmp_path):
+    root = tmp_path / "projects"
+    session_file = root / "-home-u24desktop-Working-rpg-based-simulation" / "session-split.jsonl"
+    ts = "2026-09-10T10:00:00Z"
+    rows = [
+        # one request written as three lines, one content block each; tool_use only on later lines
+        _assistant_row("req-1", ts, _usage(1000, 50, 400, 200)),
+        _assistant_row("req-1", ts, _usage(1000, 50, 400, 200), tool_use=[("Read", "t1", {"file_path": "a"})]),
+        _assistant_row("req-1", ts, _usage(1000, 50, 400, 200), tool_use=[("Bash", "t2", {"command": "git status"})]),
+        _assistant_row("req-2", ts, _usage(10)),
+    ]
+    _write_transcript(session_file, rows)
+
+    records, _, _, _ = parse_transcript_file(session_file, since=None, root=root)
+
+    assert len(records) == 2
+    split = records[0]
+    assert split.tools == ("Read", "Bash")
+    assert split.bash_commands == ("git status",)
+    # usage is counted once, from the first line
+    assert (split.in_tokens, split.cache_write, split.cache_read, split.out_tokens) == (1000, 50, 400, 200)
+    assert records[1].tools == ()
+
+
 def test_parse_transcript_file_since_filter_excludes_earlier_rows(tmp_path):
     root = tmp_path / "projects"
     session_file = root / "-home-u24desktop-Working-rpg-based-simulation" / "session-since.jsonl"
