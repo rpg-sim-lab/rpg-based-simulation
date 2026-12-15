@@ -10,8 +10,10 @@ from src.engine.appraisal import can_eat_item
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.interruption import is_interrupted
+from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.content.pursuit_settings import pursuit_settings
 from src.core.calendar import is_night
 from src.engine.sleep_debt import is_asleep
 from src.engine.work_wake import held_work_is_threatened
@@ -100,13 +102,21 @@ class DeterministicScheduler:
         )
 
     @staticmethod
+    def _is_pursuit_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """2.270: a held entity-tracking move is released to the brain on a bounded cadence (data: ``pursuit_settings``), staggered by id. The task is kept, so the brain
+        sees what it was doing; an event like the need wake, so level of detail does not apply."""
+        return (work_kind == "ENTITY_MOVE" and MovementCandidateSelector.tracked_move_kind(ent) is not None
+                and should_run(state.tick, ent.id, pursuit_settings().redecide_cadence_ticks))
+
+    @staticmethod
     def _is_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str, wake_index: Dict[Any, List[int]]) -> bool:
-        """Decision 32: True when an entity that holds no action has a perceived hostile it is not engaged with orthogonally adjacent and
+        """Decision 32: True when an entity that holds no action has a perceived hostile it is not engaged with within its attack reach (2.270) and
         this is one of its wake ticks (every ADJACENCY_WAKE_COOLDOWN ticks, staggered by id). An action holder is not interrupted."""
         return (
             (state.tick + ent.id) % ADJACENCY_WAKE_COOLDOWN == 0
             and not (work_kind == "ENTITY_ACT" and ent.task.payload)
-            and MovementCandidateSelector.unengaged_adjacent_hostile(ent, state.entities, wake_index, is_night(state.world_time), state.tick)
+            and MovementCandidateSelector.unengaged_adjacent_hostile(
+                ent, state.entities, wake_index, (is_night(state.world_time), state.tick), LegalityServiceV2.effective_attack_range(ent, state))
         )
 
     @staticmethod
@@ -148,7 +158,7 @@ class DeterministicScheduler:
         # Gating non-critical work items based on strategic cadence.
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
         woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
-                or self._is_first_decision_of_a_born_body(ent, state, work_kind))
+                or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind))
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 
         # Readiness gate: thinking (brain) is free; only actual actions/movement

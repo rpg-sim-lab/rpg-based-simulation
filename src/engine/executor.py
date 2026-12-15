@@ -10,7 +10,7 @@ from src.core.calendar import is_night
 from src.core.state import ReadOnlyDict
 from src.core.worker_protocol import WorkerResult, ResultStatus, WorkerPacket
 from src.core.work import WorkClass, packet_work_id
-from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.candidate_selector import MoveMoment, MovementCandidateSelector
 from src.strategy.destination_suppression import reaffirm_move_update  # F2 v2.2 D2 (class X)
 
 if TYPE_CHECKING:
@@ -82,18 +82,19 @@ class IWorkExecutor(Protocol):
 
 
 def _entity_move_updates(
-    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: Tuple[bool, int]
+    subject: EntityState, payload: Dict[str, Any], entities: Mapping[int, EntityState], index_cache: List[Any], when: MoveMoment
 ) -> Dict[int, EntityUpdate]:
     """The update for one ``ENTITY_MOVE`` work item: the move ends here (idle task, target cleared) when
     ``MovementCandidateSelector.move_ends_here`` says so, else the target is re-affirmed.
 
     A tracked move whose target is in reach, or dead/gone, or a held move blocked beside an engaged hostile, ends here so the brain
     chooses (Sticky-Task Law, docs/engine/kernel.md; ``tracked_move_complete``, CONFLICT-04 at the movement layer). The other
-    dispatcher, ``worker_logic.default_simulation_worker``, asks the same ``move_ends_here``."""
+    dispatcher, ``worker_logic.default_simulation_worker``, asks the same ``move_ends_here``. ``when.context`` is the state the weather is read from
+    (the attack reach, 2.271); None reads clear air."""
 
     if not index_cache:
         index_cache.append(MovementCandidateSelector.position_index(entities))
-    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0], when):
+    if MovementCandidateSelector.move_ends_here(subject, entities, index_cache[0], (when.is_night, when.tick), when.context):
         return {subject.id: MovementCandidateSelector.tracked_move_completion_update(subject)}
     target = payload.get("target_position", subject.navigation.position)
     # Live-refresh a stale entity-tracking target
@@ -108,7 +109,7 @@ def _entity_move_updates(
     # (WANDER/RETREAT/objective movement) relies on, while fixing pursuit at its
     # own real origin.
     target = MovementCandidateSelector.resolve_live_tracking_target(subject, entities, target)
-    return {subject.id: reaffirm_move_update(subject, target, when[1])}  # F2 v2.2a class X: a held target that became suppressed is not re-emitted; the move ends typed and tactics re-decides
+    return {subject.id: reaffirm_move_update(subject, target, when.tick)}  # F2 v2.2a class X: a held target that became suppressed is not re-emitted; the move ends typed and tactics re-decides
 
 
 class LocalSequentialExecutor:
@@ -149,7 +150,7 @@ class LocalSequentialExecutor:
                 frozen_subject = subject
 
                 if item.work_kind == "ENTITY_MOVE":
-                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, (is_night(readonly_state.world_time), readonly_state.tick))
+                    updates = _entity_move_updates(frozen_subject, item.payload, readonly_state.entities, move_index, MoveMoment(is_night(readonly_state.world_time), readonly_state.tick, readonly_state))
 
                 elif item.work_kind == "ENTITY_ACT":
                     updates = SimulationDomainLogic.execute_action(

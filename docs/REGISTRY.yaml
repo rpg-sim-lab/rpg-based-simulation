@@ -8101,6 +8101,60 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
+  ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
+  title: In rain, storm, snow or blizzard a melee attacker standing next to its target
+    is OUT_OF_RANGE, because weather scales range 1 below 1
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/legality.py (verify_attack_legality, range validity)
+  - src/world/environment.py (get_weather_multipliers)
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX.md
+  ticket_id: TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX
+  title: 'Contract completions fell when #1133 merged, and the held-pursuit fix brings
+    them only partly back: trace which bodies'' contracts stop completing on the urban
+    seed-42 and frontier keys'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/observability/extraction/contracts.py
+  - src/simulation_quality/scorers/social.py
+  - src/engine/engagement_candidates.py
+  artifact_files: []
+  tags:
+  - economy
+  - simulation-quality
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN.md
+  ticket_id: TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN
+  title: A held ENTITY_MOVE pursuit runs ~190 ticks with no brain re-decision, and
+    the adjacency wake does not use the attack reach rule, so mutual pursuers lock
+    diagonally with 0 hits
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - _is_woken
+  - _adjacent_hostile
+  - src/engine/movement.py (way-round give-up, WAYROUND_GIVE_UP)
+  - src/engine/cadence.py
+  - tests/unit/engine/test_pressing_need_wakes_a_held_move.py, test_pursuit_completion.py,
+    tests/mechanic_scenarios/test_conflict04_movement_layer.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/test_plan.md
+  tags:
+  - combat
+  - cognition
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
   ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
   title: A SimQ pillar stops flipping between a score and no score on two versus three
@@ -8356,6 +8410,22 @@
   - tools/calibrate_simq.py, src/simulation_quality/
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-SIMQ-ZERO-ACTIVITY-PENALTY-FIRES-ONLY-WHEN-ACTIVITY-STARTS.md
+  ticket_id: TCK-20261214-SIMQ-ZERO-ACTIVITY-PENALTY-FIRES-ONLY-WHEN-ACTIVITY-STARTS
+  title: SimQ ECONOMY's zero-harvest, zero-crafting and zero-trade penalties fire
+    only when the activity finally starts, so a run that never harvests scores better
+    than one that harvests late
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/scorers/economy.py (lines ~66-110 on main feebbacd7)
+  - tests/simulation_quality/test_economy_scorer.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - calibration
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE.md
   ticket_id: TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE

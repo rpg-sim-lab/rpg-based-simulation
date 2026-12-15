@@ -95,6 +95,11 @@ def _buildings(state: Any) -> Iterable[Any]:
         yield (f"building {b.id}", b)
 
 
+def _tasks(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id}", e.task)
+
+
 def _state_itself(state: Any) -> Iterable[Any]:
     yield ("state", state)
 
@@ -163,6 +168,8 @@ FIELD_RULES: List[FieldRule] = [
     # M1 item 4 S2a (the SEARCH cell rule): a state that predates it had swept no cell, so an empty mapping is exactly that state.
     FieldRule("refused_tick", _known_places, "refused_tick", fill=lambda state, owner: None, ruling="owner #1045 7580116693 (S2b: KnownPlace.refused_tick, omitted when None): a state that predates the refusal memory had no arrival refusal, so None is exactly that state", record="KnownPlace"),
     FieldRule("swept_cells", _spatial_memories, "swept_cells", fill=lambda state, owner: {}, ruling="owner #1045 7509610684 (S2a package v2: swept_cells, the durable field): a state that predates the cell rule had swept no cell", record="SpatialMemory"),
+    # 2.270: a state that predates the approach memory had remembered no quarry distance, so None is exactly that state.
+    FieldRule("approach", _tasks, "approach", fill=lambda state, owner: None, ruling="rpg-planner ruling 2 on the held-pursuit plan (owner #1093 7705100833): a state that predates the approach memory held none", record="TaskComponent"),
 ]
 
 

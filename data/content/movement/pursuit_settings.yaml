@@ -1,0 +1,19 @@
+# data/content/movement/pursuit_settings.yaml
+# The held-pursuit law's numbers (divergence 2.270; owner #1093 7705100833, rpg-planner rulings 2026-12-15). A one-record catalog family like wayround_settings.yaml: the values are part of the
+# catalog fingerprint (the run's identity) and are read through the warmed catalog by src/content/pursuit_settings.py, never from the file at tick time. Tuning settings: balance moves do not block.
+#
+# redecide_cadence_ticks: a holder of an entity-tracking move is woken for the brain on this cadence, staggered by id. An integer >= 1.
+# quarry_motion_window_ticks: the quarry reads as moving if it stepped within this many ticks. An integer >= 1.
+# press_on_base: the chance to press on, when an approach does not close, for a subject of bravery 0.5. In [0, 1].
+# press_on_bravery_weight: how much bravery moves that chance, per unit of bravery away from 0.5. >= 0.
+# press_on_min / press_on_max: the bounds of the chance, so no temperament always presses on or always waits. In [0, 1], min <= max.
+- id: "pursuit_settings"
+  display_name: "Pursuit settings"
+  description: "The held-pursuit re-decision cadence and the press-on-or-wait weights"
+  schema_version: "pursuitsettings.v1"
+  redecide_cadence_ticks: 10
+  quarry_motion_window_ticks: 3
+  press_on_base: 0.5
+  press_on_bravery_weight: 0.6
+  press_on_min: 0.2
+  press_on_max: 0.8
