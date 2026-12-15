@@ -44,3 +44,10 @@ Step rules; the stationary diagonal streaks (15-30, 17-21), which get a trace fo
 
 ## Revert
 One commit. Files: scheduler, tactical (+ tactical_hold), candidate_selector, legality, state/updates (if typed), settings loader, data file, tests, ch04, ch02, divergences, two parity ledgers. Above the ticket's estimate of 6.
+
+## Rulings and changes (added during Implement, 2026-12-15)
+- Tie-break by priority or id: refused. The choice is bravery-weighted with a seeded draw per entity and tick (owner 7651336050).
+- Reading the quarry's task: refused (not perception). "In motion" is a perceived recent step or a changed position, judged from where the subject stood at its last decision; its motion carrying it farther off means press on.
+- Recorded approach: typed `TaskComponent.approach`. Wake: never throttled, cadence 10 from data.
+- Reach predicate takes the weather factor; the melee-in-bad-weather defect it inherits has its own ticket.
+- Acceptance bound amended to "within a few cadences, hits > 0" (the choice is stochastic).

@@ -54,3 +54,11 @@ A release alone does not meet "cadence plus one brain turn": the brain sees noth
 - q24: pairs 16/18, 16/20, 14/18 diagonal from about t10 to t199, 0 hits.
 - q27: 2 bodies, held mutual pursuit, even distance locks 20 ticks; odd distance closes.
 - q28: one held `ENTITY_MOVE` carried about 190 ticks with no brain, tactical or reflex re-decision; way-round counters cycle without tripping.
+
+## Found during Implement (executed)
+- With the engagement phase on, two identical fighters give each other the posture `avoid`: no blow even when adjacent (q38). The unit worlds run it off.
+- The way-round give-up ends the two-body lock on its own after about 18-30 ticks, so the two-body tests judge "within a cadence", not "never".
+- A position-then versus position-now motion test cannot fire under an even cadence (a swapping quarry is on the same tile at each wake).
+- urban_political s42 200t as built (q40): 14<->18 11 ticks, 16<->18 13, 16<->20 20 (main 188/190/189), hits 0 -> 4/3/5; 15<->30 and 17<->21 stationary streaks identical on main.
+- The restore per-tick digest and `bravery_quartile` tests fail on main too under one test order (q42): pre-existing, not from this change.
+- Extractor pins: rows identical under two hash seeds; 34 moved in the lifecycle scenario (behaviour change).
