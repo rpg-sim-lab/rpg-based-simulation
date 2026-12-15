@@ -1,11 +1,10 @@
 ---
-status: historical
+status: active
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN
-phase: done
-date: 2026-12-16
+artifact_type: plan
 tags: []
 ---
 
