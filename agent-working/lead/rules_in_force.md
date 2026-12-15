@@ -50,3 +50,4 @@ Maintained only by the lead seat. One row per standing owner rule, with the owne
 | #1093 7666614212 | Seat notes follow one rules page and one handover template; out-of-date notes are flagged | 2026-12-13 | IN FORCE |
 | #1093 7671021402 | After a start, /clear or compaction, a seat rereads its handover note and the rules page before its next step | 2026-12-13 | IN FORCE |
 | #1093 7673971988 | A local-only commit whose branch and sha are in the seat's note does not block a reset; role cards stay at 456 tokens | 2026-12-13 | IN FORCE |
+| #1093 7709730784 | A behaviour PR's test kit runs the @slow tests in every test domain it touches (at least tests/mechanic_scenarios for sim behaviour) and lists them in the PR body | 2026-12-15 | IN FORCE |
