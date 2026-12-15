@@ -5204,3 +5204,13 @@
   test_path: tests/unit/domains/combat_engagement/test_engagement_candidates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.269.
   support_boundary: "One body per actor per tick; the phase's ActionIntent is still discarded."
+- id: COMB-368
+  text: "TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN: a held entity-tracking move is woken for the brain on a data-configured cadence; a closing move records the quarry's distance and position (TaskComponent.approach); an approach that does not close toward a perceived, moving, not receding quarry is weighed (bravery-weighted seeded draw) between pressing on and a one-decision HOLD; attack legality, pursuit completion and the decision-32 wake read one reach rule."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/scheduler.py (_is_pursuit_woken), src/engine/tactical_approach.py (await_quarry_update, remember_approach), src/core/approach_memory.py, src/engine/legality.py (effective_attack_range, in_attack_reach), data/content/movement/pursuit_settings.yaml."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_pursuit_redecided.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.270 and 2.271.
+  support_boundary: "The lock ends within a bounded number of decisions in probability, not by a fixed tick count. Inherited latent limit: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER."

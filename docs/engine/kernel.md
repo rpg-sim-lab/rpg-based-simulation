@@ -56,7 +56,7 @@ this reason, even though the policy it implemented was correct.
 (`TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK`, 1953 of 1953 sampled). A pursuit now ends when its
 live target is in attack reach, and any entity-tracking move (pursuit, intercept, bracketing, kiting, and the two group guard moves) also ends when its target is
 dead, inactive or gone (`docs/engine/contracts/tactical_contract.md` section 3), returning the entity to the idle task so the
-brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends.
+brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends. A held entity-tracking move is also woken for the brain every `redecide_cadence_ticks` while it is held (divergence 2.270), so a pursuit that never completes is still re-decided.
 
 **An ending task must also stop the walk in the same tick.** The completion update clears the navigation target, but
 `MovementPhase.route_movement_intent` (`src/engine/pipeline_phases/movement.py`) reads the tick-start target, so until
