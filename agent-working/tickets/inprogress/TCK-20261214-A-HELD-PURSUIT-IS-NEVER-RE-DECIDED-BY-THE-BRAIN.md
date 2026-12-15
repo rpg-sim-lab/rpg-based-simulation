@@ -114,6 +114,10 @@ One commit on scheduler/candidate_selector plus tests and the config value. Reve
 ## Test Summary
 - Two identical bodies, 20 seeds (engagement off; with it on they judge each other "avoid" and never strike): waking on different ticks 20/20 hit within 60 ticks, worst 30, 11/20 within 15; on the same tick 19/20, worst 44, one seed beyond 60. Floors sit just below these counts. About 1 in 64 is expected beyond six wakes.
 - urban_political s42 200t as built (head 08e37394c vs main b18564299), longest no-hit diagonal stretch: 14<->18 188 -> 11 ticks, 16<->18 190 -> 13, 16<->20 189 -> 20; hits 0 -> 4 / 3 / 5. Against the original AC "cadence plus one brain turn" (~11): met by one pair; the AC was amended by rpg-planner to "within a few cadences, hits > 0".
+- SimQ sample (head b63b86b11 vs main b18564299): 34 cells PASS, 21 OUT, 5 newly not PASS against base (urban_political s123 500t COMBAT; s42 1000t ECONOMY and SURVIVAL; s42 200t SOCIAL; crowded_frontier s123 200t COMBAT, upward).
+- Contract counts, completed / milestone / expired (head | main b18564299 | main 8701f6b36, before #1133): urban s123 500t 120/366/96 | 89/262/116 | 87/247/148; urban s42 1000t 319/945/145 | 210/632/304 | 406/1214/147; urban s42 200t 27/101/29 | 19/82/54 | 64/258/25; frontier s42 200t 68/293/56 | 63/252/68 | 77/322/60; crowded s123 200t 41/146/94 | 29/98/105 | 36/186/80. Above current main on every key, only partly back to the pre-#1133 counts.
+- Extractor kernel pins re-recorded (lifecycle scenario, 26 rows); identical under two hash seeds.
+- Not ours: the restore per-tick digest and `bravery_quartile` tests fail on main too under one test order.
 
 ## Files Changed
 
