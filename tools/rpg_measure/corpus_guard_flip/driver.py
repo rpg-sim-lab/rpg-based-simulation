@@ -32,7 +32,7 @@ MEMORY_MARKERS = ("MemoryError", "Cannot allocate memory", "Killed")
 KILLED_RCS = (-signal.SIGKILL, 128 + signal.SIGKILL)
 
 
-def classify(rc: int, log: str, timed_out: bool, captured_tests: int) -> Dict[str, Optional[str]]:
+def classify(rc: int, log: str, timed_out: bool, captured_tests: int, foreign: int = 0) -> Dict[str, Optional[str]]:
     """``{"verdict": PASS|FAIL|VOID, "void_reason": ...}``. pytest rc 0 = passed, 1 = the guard failed; anything else, a kill or a timeout is the cell's problem, not the guard's."""
     if timed_out:
         return {"verdict": "VOID", "void_reason": "timeout"}
@@ -42,6 +42,8 @@ def classify(rc: int, log: str, timed_out: bool, captured_tests: int) -> Dict[st
         return {"verdict": "VOID", "void_reason": f"pytest rc {rc} (not a test verdict)"}
     if captured_tests == 0:
         return {"verdict": "VOID", "void_reason": "the capture plugin never saw the test start"}
+    if foreign:
+        return {"verdict": "VOID", "void_reason": f"foreign source import: {foreign} src module path(s) outside the archive"}
     return {"verdict": "PASS" if rc == 0 else "FAIL", "void_reason": None}
 
 
@@ -79,7 +81,7 @@ def cell_command(python: str, tree: Path, cell_dir: Path, test: str) -> List[str
 def cell_env(root: Path, tree: Path, cell_dir: Path) -> Dict[str, str]:
     """The environment of one cell: the archive and the plugin on the path, temp and mypy cache under the root, no bytecode, hash seed unset (as CI)."""
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHASHSEED", "PYTHONPATH", "VIRTUAL_ENV")}
-    env.update(PYTHONPATH=f"{tree}{os.pathsep}{root / 'plugin'}", PYTHONDONTWRITEBYTECODE="1", TMPDIR=str(root / "tmp"), MYPY_CACHE_DIR=str(root / "mypy_cache"), CGF_CAPTURE=str(cell_dir / "capture.jsonl"))
+    env.update(PYTHONPATH=f"{tree}{os.pathsep}{root / 'plugin'}", PYTHONDONTWRITEBYTECODE="1", TMPDIR=str(root / "tmp"), MYPY_CACHE_DIR=str(root / "mypy_cache"), CGF_CAPTURE=str(cell_dir / "capture.jsonl"), CGF_TREE=str(tree))
     return env
 
 
@@ -132,13 +134,15 @@ def run_cell(root: Path, repo: str, python: str, cell: Cell) -> Dict[str, Any]:
     capture = load_capture(cell_dir / "capture.jsonl")
     moved_after = move_runs_out(tree, cell_dir / "after")
     tree_ok = tree_check(repo, sha, tree)
-    result = classify(rc, text, timed_out, sum(1 for r in capture if r.get("kind") == "installed"))
+    origins = [r for r in capture if r.get("kind") == "src_origins"]
+    foreign = sum(len(r["foreign"]) for r in origins) if origins else 1   # no origins record (the process died before the session finished) is not a pass of the control
+    result = classify(rc, text, timed_out, sum(1 for r in capture if r.get("kind") == "installed"), foreign)
     if result["verdict"] != "VOID" and not tree_ok:
         result = {"verdict": "VOID", "void_reason": "the archive differs from git ls-tree after the cell"}
     summary_line = next((ln for ln in reversed(text.splitlines()) if re.search(r"\d+ (passed|failed|error)", ln)), "")
     doc = {"cell": cells.cell_id(arm, label), "arm": arm, "sha": sha, "label": label, "test": test, "rc": rc, "wall_s": round(time.monotonic() - start, 2),
            "peak_rss_mb": round(usage.ru_maxrss / 1024, 1), "pytest_summary": summary_line.strip(), "captured_records": len(capture), "tree_ok": tree_ok,
-           "runs_moved_before": moved_before, "runs_moved_after": moved_after, **result}
+           "src_origins": origins[-1] if origins else None, "runs_moved_before": moved_before, "runs_moved_after": moved_after, **result}
     (cell_dir / "cell.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return doc
 

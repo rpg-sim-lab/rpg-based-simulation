@@ -1,11 +1,13 @@
 """Offline checks of the corpus-guard flip kit (tools/rpg_measure/corpus_guard_flip, evidence branch evidence/corpus-guard-flip-kit). No simulation runs here and no archive is extracted."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import types
 from pathlib import Path
 from typing import Any
 
@@ -189,3 +191,31 @@ def test_the_launcher_refuses_a_run_without_a_go_reference_and_never_reuses_a_ro
     assert subprocess.run(["bash", str(KIT / "launch.sh"), "run"], capture_output=True, text=True, env=env, check=False).returncode == 3
     again = subprocess.run(["bash", str(KIT / "launch.sh"), "run", "GO-ref"], capture_output=True, text=True, env=env, check=False)
     assert again.returncode == 3 and "exists (a used root is never reused)" in again.stdout
+
+
+def test_a_src_module_loaded_from_outside_the_archive_is_foreign_and_makes_the_cell_void(tmp_path: Path) -> None:
+    """Foreign source import control."""
+    tree, main = tmp_path / "archive", tmp_path / "main"
+    (tree / "src").mkdir(parents=True)
+    (main / "src" / "core").mkdir(parents=True)
+    own = types.ModuleType("src")
+    own.__file__ = str(tree / "src" / "__init__.py")
+    ns = types.ModuleType("src.core")
+    ns.__path__ = [str(main / "src" / "core")]   # a namespace package the editable finder resolved to the main checkout
+    ok = types.ModuleType("src.engine")
+    ok.__file__ = str(tree / "src" / "engine" / "kernel.py")
+    other = types.ModuleType("json")
+    found = capture_plugin.src_origins({"src": own, "src.core": ns, "src.engine": ok, "json": other}, str(tree))
+    assert found["foreign"] == [("src.core", str(main / "src" / "core"))] and len(found["entries"]) == 3
+    assert capture_plugin.src_origins({"src": own, "src.engine": ok}, str(tree))["foreign"] == []
+    assert driver.classify(0, "1 passed", False, 1, len(found["foreign"])) == {"verdict": "VOID", "void_reason": "foreign source import: 1 src module path(s) outside the archive"}
+    assert driver.classify(0, "1 passed", False, 1, 0)["verdict"] == "PASS"
+
+
+def test_the_ci_extract_records_the_job_id_and_the_sha256_of_the_log_it_read(tmp_path: Path) -> None:
+    """A fixed input for Q2."""
+    log = tmp_path / "ci.log"
+    log.write_text(CI_LOG, encoding="utf-8")
+    out = tmp_path / "x.json"
+    assert ci_extract.main(["--log", str(log), "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["log_sha256"] == hashlib.sha256(CI_LOG.encode("utf-8")).hexdigest()

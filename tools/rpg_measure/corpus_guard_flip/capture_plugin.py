@@ -9,6 +9,7 @@ from __future__ import annotations
 import inspect
 import json
 import os
+import sys
 from typing import Any, Callable, Dict
 
 _FIELDS = ("grade", "normalized_score", "status", "min_events", "event_count", "raw_score")
@@ -66,6 +67,33 @@ def install(module: Any, grade_regression: Any) -> None:
         module._snap_failure = wrap_snap_failure(module._snap_failure)
     if not getattr(grade_regression._within_score_tolerance, "__cgf__", False):
         grade_regression._within_score_tolerance = wrap_score(grade_regression._within_score_tolerance)
+
+
+def src_origins(modules: Any, tree: str) -> Dict[str, Any]:
+    """Where every imported ``src`` / ``src.*`` module came from: ``{"entries": [(module, path)], "foreign": [(module, path)]}``; foreign = outside ``tree``.
+
+    A regular package gives its ``__file__``; a namespace package (most ``src.*`` subpackages have no ``__init__.py``) gives each ``__path__`` entry. A module the editable install's finder
+    loaded from the main checkout shows up here as foreign.
+    """
+    entries = []
+    for name, mod in sorted(modules.items()):
+        if name != "src" and not name.startswith("src."):
+            continue
+        spec = getattr(mod, "__spec__", None)
+        paths = [p for p in (getattr(mod, "__file__", None), getattr(spec, "origin", None)) if p and p != "namespace"]
+        paths += [str(p) for p in getattr(mod, "__path__", [])]
+        entries += [(name, os.path.realpath(p)) for p in dict.fromkeys(paths)]
+    root = os.path.realpath(tree)
+    foreign = [(n, p) for n, p in entries if p != root and not p.startswith(root + os.sep)]
+    return {"entries": entries, "foreign": foreign}
+
+
+def pytest_sessionfinish(session: Any, exitstatus: Any) -> None:
+    """Record the source origins of this process (the control that the archive's tree, and no other, was imported)."""
+    tree = os.environ.get("CGF_TREE")
+    if tree:
+        found = src_origins(sys.modules, tree)
+        _write({"kind": "src_origins", "tree": tree, "modules": len(found["entries"]), "foreign": found["foreign"]})
 
 
 def pytest_sessionstart(session: Any) -> None:

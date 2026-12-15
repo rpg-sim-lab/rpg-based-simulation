@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import re
 import subprocess
@@ -100,7 +101,8 @@ def fetch(run: str = cells.CI_RUN, repo: str = cells.CI_REPO) -> Dict[str, Any]:
     if len(jobs) != 1:
         raise SystemExit(f"expected one job named {cells.CI_JOB_NAME!r} in run {run}, found {len(jobs)}")
     log = gh("api", f"repos/{repo}/actions/jobs/{jobs[0]['databaseId']}/logs")
-    return {"head_sha": meta["headSha"], "run_conclusion": meta["conclusion"], "job_conclusion": jobs[0]["conclusion"], "log": log}
+    return {"head_sha": meta["headSha"], "run_conclusion": meta["conclusion"], "job_conclusion": jobs[0]["conclusion"], "job_id": jobs[0]["databaseId"],
+            "log_sha256": hashlib.sha256(log.encode("utf-8")).hexdigest(), "log_lines": len(log.splitlines()), "log": log}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -112,6 +114,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     meta: Dict[str, Any] = {}
     if args.log:
         text = args.log.read_text(encoding="utf-8", errors="replace")
+        meta = {"log_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "log_file": str(args.log)}
     else:
         got = fetch()
         text = got.pop("log")
