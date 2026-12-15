@@ -8075,6 +8075,18 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES.md
+  ticket_id: TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES
+  title: Two of three unowned RPG reds in main's Slow regression get 14-day known-red
+    entries
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml; tools/test_architecture/slow_regression_report.py.
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
   ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
   title: A SimQ pillar stops flipping between a score and no score on two versus three
