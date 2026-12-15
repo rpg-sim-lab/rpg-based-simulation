@@ -79,6 +79,13 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 ## Assumptions / Open Questions
 - Blocked on min_events landing.
 - (rpg-planner 2026-12-14, from lane A's min_events review) at_the_line applies only to the 11 cells listed with #1093 7695079193 (counts.out dd580764), as data next to the fixture. Any other straddling cell found by this re-anchor stays HELD, and each held cell goes to the owner via the lead before commit. A large value change on a listed cell is ruled row by row here.
+- (rpg-planner 2026-12-15) Scope 4 causes come from the ubuntu corpus-guard flip measurement (kit 0356c21bb, results #634 7739324551, seal SHA256SUMS f30862f9). It ran 20/20 cells with 0 VOID.
+  - The two arms on b18564299 are identical, so there is no same-commit flip, host effect or hash-seed effect.
+  - The live values are identical at 0d1171961 and 8701f6b36. Arm A fails only on its older anchors.
+  - All 5 keys shift at b18564299. The only change from 8701f6b36 to b18564299 is #1133 (engage), so #1133 is the cause for FE123 COMBAT/PROGRESSION/NARRATIVE, FLW123 COMBAT/NARRATIVE, FM42 NARRATIVE and URB42K SOCIAL. #1133 did not re-pin them because the slow guards were not in its kit.
+  - HG42 COGNITION fails "pillar gained data" in every arm, a held-row flip (live C -0.0202 at b18564299).
+  - CI job 152296521089 equals ubuntu's b18564299 values at 4 decimals, so ubuntu's host is valid for this measurement. Caveat: CI prints only the failing pillars.
+  - The held-pursuit P1 moves these keys again (q44: urban42_1000t SOCIAL 43.0 to 26.4), so measure after it merges.
 - Known limit (testing-planner, min_events review): a key with a live no-data at_the_line cell computes overall over one pillar fewer than its anchor, and no_data_sets_equal calls the two equal. No gate reads it today; if a gate starts to, it needs a fix first.
 
 ## Durable state, lifecycle and clocks
