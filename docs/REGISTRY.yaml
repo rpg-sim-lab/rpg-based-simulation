@@ -8180,6 +8180,22 @@
   - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED.md
+  ticket_id: TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED
+  title: The engagement phase gives "engage" verdicts toward bodies nobody may attack
+    (town_council and wild_beast_pack)
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/domains/combat_engagement/
+  - src/engine/legality.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS.md
   ticket_id: TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS
   title: FACTION's tension_active and all_factions_neutral rules read payload fields
