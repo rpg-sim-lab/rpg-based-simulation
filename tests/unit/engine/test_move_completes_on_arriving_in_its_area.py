@@ -118,9 +118,10 @@ def test_a_safety_retreat_whose_point_is_its_own_tile_ends_at_once():
 
 
 def test_both_dispatchers_give_the_same_completion_update_for_a_safety_retreat():
+    from src.engine.candidate_selector import MoveMoment
     from src.engine.executor import _entity_move_updates
     e = _held("SAFETY_PRESSURE_RETREAT", (40.0, 14.0), FRACTIONAL)
-    from_executor = _entity_move_updates(e, dict(e.task.payload), {e.id: e}, [], (False, 1))[e.id]
+    from_executor = _entity_move_updates(e, dict(e.task.payload), {e.id: e}, [], MoveMoment(False, 1))[e.id]
     from_worker = _worker_update(e)
     for update in (from_executor, from_worker):
         assert update.navigation.target_clear is True and update.task.work_kind_set == "ENTITY_ACT"
