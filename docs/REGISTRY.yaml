@@ -8706,6 +8706,18 @@
   - calibration
   - corpus
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261212-REAL-TOKEN-USAGE-DROPS-TOOL-USE-ON-LATER-TRANSCRIPT-LINES.md
+  ticket_id: TCK-20261212-REAL-TOKEN-USAGE-DROPS-TOOL-USE-ON-LATER-TRANSCRIPT-LINES
+  title: real_token_usage.py keeps only the first line's tool_use blocks of each request
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - tools/agent-monitoring/real_token_usage.py
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL.md
   ticket_id: TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL
   title: Calibration builds its own list of ten scorers, so no calibration run scores
