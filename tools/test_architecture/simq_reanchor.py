@@ -50,8 +50,8 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from src.observability.reporting.run_determinism import NonAuditRunError, require_host_independent_runs
 from tools.test_architecture.simq_pillar_compare import (  # noqa: E402  (one reading of a pillar and one comparison, shared with the regression tests)
-    BELOW_MIN_EVENTS, GRADE_ORDER, NO_DATA, OK, SCORE_ABS_FLOOR, SCORE_REL_PCT, Pillar, PillarContractError, compare_pillar, parse_anchor, parse_row_pillar,
-    within_band, within_score,
+    AT_THE_LINE, BELOW_MIN_EVENTS, GRADE_ORDER, NO_DATA, OK, SCORE_ABS_FLOOR, SCORE_REL_PCT, Pillar, PillarContractError, at_the_line_entries, at_the_line_line,
+    compare_pillar, parse_anchor, parse_row_pillar, within_band, within_score,
 )
 
 
@@ -174,6 +174,8 @@ def reanchor(
         audit = audit_values(run_key, rows.get(run_key, {}))
         prior = audit_values(run_key, prior_rows.get(run_key, {})) if prior_rows is not None else None
         new[run_key] = {}
+        anchored: Dict[str, Pillar] = {}
+        measured: Dict[str, Pillar] = {}
         for pillar, anchor in pillars.items():
             actual_raw = audit.get(pillar)
             if actual_raw is None:
@@ -183,7 +185,11 @@ def reanchor(
             floor = score_overrides.get((run_key, pillar), SCORE_ABS_FLOOR)
             before = compare_pillar(pillar, committed, actual, band=band_overrides.get((run_key, pillar), 1), abs_floor=floor).ok
             skip = (run_key, pillar) in excluded
-            new[run_key][pillar] = dict(anchor) if skip else _new_anchor(actual)
+            anchored[pillar], measured[pillar] = committed, actual
+            keep = committed.status == AT_THE_LINE  # two identical runs cannot show a range of event counts: the anchor stays, or the run is refused
+            if keep and not skip and not before:
+                raise ReanchorRefused(f"{run_key}: {pillar} is anchored at_the_line and the audit_mode pair fails it; only the combined re-anchor can re-measure it")
+            new[run_key][pillar] = dict(anchor) if skip or keep else _new_anchor(actual)
             extra = {}
             if prior is not None:
                 before_raw = prior.get(pillar)
@@ -199,6 +205,7 @@ def reanchor(
                 "in_band_after": before if skip else True, "moved": not before, "excluded": skip,
                 "committed_status": committed.status, "audit_status": actual.status, "committed_min_events": committed.min_events, "audit_min_events": actual.min_events,
             })
+        print(at_the_line_line(run_key, at_the_line_entries(anchored, measured)))
     unknown = sorted(f"{k}:{p}" for k, p in excluded if k not in fixture or p not in fixture[k])
     if unknown:
         raise ReanchorRefused(f"exclusion(s) not in the fixture: {unknown}")
@@ -337,6 +344,8 @@ def ruling_rows(table: Iterable[Mapping[str, Any]]) -> List[dict]:
     committed anchor is :data:`GROUP_UNCHANGED` (already covered by the earlier ruling). A row equal to its committed anchor is not listed."""
     out: List[dict] = []
     for row in table:
+        if row.get("committed_status") == AT_THE_LINE and not row.get("excluded"):
+            continue  # kept as committed: nothing to rule on
         committed = (row.get("committed_status", OK), row["committed_grade"], row["committed_score"], row.get("committed_min_events"))
         before = (row.get("prior_status", OK), row["prior_grade"], row["prior_score"], None)
         after = (row.get("audit_status", OK), row["audit_grade"], row["audit_score"], row.get("audit_min_events"))
@@ -397,7 +406,7 @@ def _main_combined(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
     try:
         pair_rows = load_rows(args.rows)
         rulings = [(cr.load_rulings(Path(table)), load_rows(Path(ruled))) for table, ruled in args.ruling or []]
-        new, table = cr.combined(fixture, pair_rows, load_spread_rows(args.spread_rows), load_thresholds(args.thresholds), rulings, args.sha)
+        new, table = cr.combined(fixture, pair_rows, load_spread_rows(args.spread_rows), load_thresholds(args.thresholds), rulings, args.sha, cr.load_at_the_line_cells())
     except (ReanchorRefused, cr.ra.ReanchorRefused) as exc:  # under ``python -m`` this module is ``__main__``, so the imported copy's class differs
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
@@ -405,7 +414,7 @@ def _main_combined(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
     args.table.write_text(cr.tsv(cr.TABLE_COLUMNS, table), encoding="utf-8")
     if args.overall_table:
         args.overall_table.write_text(cr.tsv(cr.OVERALL_COLUMNS, cr.overall_presence(new, "SURVIVAL", pair_rows)), encoding="utf-8")
-    changes = (cr.ADDED, cr.MOVED, cr.IN_BAND, cr.HELD, cr.HELD_SINCE_RULING)
+    changes = (cr.ADDED, cr.MOVED, cr.IN_BAND, cr.HELD, cr.HELD_SINCE_RULING, cr.AT_LINE)
     counts = {change: sum(1 for row in table if row["change"] == change) for change in changes}
     print(f"wrote {args.out} ({len(table)} rows: {counts}; {sum(1 for row in table if row['seed_dependent'])} seed-dependent)")
     return 0

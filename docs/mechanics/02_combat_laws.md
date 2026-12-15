@@ -154,6 +154,13 @@ A hostile it is not engaged with, coming adjacent, prompts a fresh decision with
 subject's brain ahead of its cadence and the decision follows its own combat-engagement verdict toward that hostile (ignore keeps walking, avoid steps away, watch stands and observes as a typed wait, anything else as the
 tactical pass has always chosen).
 
+**Who gets a verdict (2.269).** The engagement phase appraises one body per actor per tick, judged by the test tactical targeting uses
+(`engine/hostility.relation`, decision 47). In order: the nearest attack target (faction-hostile or prey) gets a posture; with none, a wild pair
+with a recent hit does; with neither, the nearest wary-of or threatening body updates the actor's combat-risk belief and opponent memory and gets
+no posture. Legality is wider: it also permits a strike after a recent hit for any pair, and lets prey strike its hunter. The recent-hit wild
+fallback has no perception check: a wild body that hit the actor, or that the wild actor hit, gets the posture even when the actor does not
+perceive it. When there is no attack target, a posture and posture target stored from an earlier tick are cleared.
+
 *   **Consumption**: A successful attack resets readiness by **-100.0** (a full reset). Movement
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it
     costs `stamina` instead (`StaminaComponent.MOVE_COST`, a flat per-move cost, separately
@@ -193,6 +200,7 @@ tactical pass has always chosen).
     victim's last hit record, so in a pack only the last hitters count (an earlier fed pack member is not covered unless it is hungry, which PREDATION covers);
     and a fed chaser that never hits has no permission (correct). A predator's PREDATION also depends on its hunger (appraisal `HUNT_HUNGER`), so a fed predator returns permission to
     the recent-hit test alone.
+*   **Limit, the reach of a hunt**: a hunt starts only when a hungry hunter (hunger at least `HUNT_HUNGER`) perceives game it believes it can overcome within 10 tiles (`opening_steps.HUNT_RADIUS`; the tactical pass looks no farther). A hunt does not go looking for prey farther off (other food steps may walk the hunter elsewhere), so where the game happens to be when hunger passes the line decides whether there is a fight at all: a small change in movement can remove a world's only fights (TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE).
 *   **Species-hostility escalation preserves the law**: `is_hostile_compat` resolves through
     `RelationProjectionService.project_relation()`, whose species-hostility escalation step
     (`src/content_semantics/relation.py`, real content: `data/content/social/species_relations.yaml`)

@@ -292,8 +292,10 @@ _REPO_ROOT = Path(__file__).parent.parent.parent
 
 def _wired():
     hooks = json.loads((_REPO_ROOT / ".claude" / "settings.json").read_text())["hooks"]["UserPromptSubmit"]
-    assert len(hooks) == 1 and "matcher" not in hooks[0]
-    return hooks[0]["hooks"][0]["command"]
+    # other hooks share the event (seat_hook.py, TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING): pick by script
+    ((group, entry),) = [(g, h) for g in hooks for h in g["hooks"] if "manual_actions.py" in h["command"]]
+    assert "matcher" not in group
+    return entry["command"]
 
 
 def _run(cwd, payload="{}"):

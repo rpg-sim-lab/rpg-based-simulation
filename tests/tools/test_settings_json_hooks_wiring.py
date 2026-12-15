@@ -78,8 +78,10 @@ def test_existing_hook_writers_untouched():
     # additive, last-appended TCK-20261004-EDIT-RATCHET-HOOK entry (the first four are unchanged).
     # 8 since TCK-20261004-SESSION-LAYER-M5B-ROLE-CONDITIONAL-PRETOOLUSE-HOOK: the role-conditional guard is the
     # purely-additive, last-appended PreToolUse[7] entry (matcher Bash|Edit|Write|MultiEdit|NotebookEdit).
+    # 6 since TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING: the owner approved and applied the last-appended
+    # seat_hook.py group (#1093 7687328886).
     assert len(settings["hooks"]["PreToolUse"]) == 8
-    assert len(settings["hooks"]["PostToolUse"]) == 5
+    assert len(settings["hooks"]["PostToolUse"]) == 6
     assert "permissions" in settings
     assert "allow" in settings["permissions"]
 
@@ -136,11 +138,23 @@ def test_edit_write_hook_json_still_valid_after_edit():
     assert {"PreToolUse", "PostToolUse", "SubagentStop"} <= set(settings["hooks"])
 
 
-def test_edit_ratchet_hook_is_wired_advisory_and_last():
-    # TCK-20261004-EDIT-RATCHET-HOOK: the code-health edit hook is the last PostToolUse group, matches only
+def test_edit_ratchet_hook_is_wired_advisory():
+    # TCK-20261004-EDIT-RATCHET-HOOK: the code-health edit hook is one PostToolUse group, matches only
     # Edit|Write|MultiEdit, and is fail-open (`|| true`) so it can never block a tool call.
     groups = _load_settings()["hooks"]["PostToolUse"]
-    last = groups[-1]
-    assert last["matcher"] == "Edit|Write|MultiEdit"
-    assert [h["command"] for h in last["hooks"]] == ["python3 -m codebase.hooks.edit_ratchet_hook 2>/dev/null || true"]
+    (ratchet,) = [g for g in groups if any("edit_ratchet_hook" in h["command"] for h in g["hooks"])]
+    assert ratchet["matcher"] == "Edit|Write|MultiEdit"
+    assert [h["command"] for h in ratchet["hooks"]] == ["python3 -m codebase.hooks.edit_ratchet_hook 2>/dev/null || true"]
     assert sum("edit_ratchet_hook" in h["command"] for g in groups for h in g["hooks"]) == 1
+
+
+def test_seat_hook_is_wired_once_per_event_and_fail_open() -> None:
+    """TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING (owner, #1093 7687328886)."""
+    hooks = _load_settings()["hooks"]
+    for event, matcher in (("UserPromptSubmit", None), ("PostToolUse", "*")):
+        ((group, entry),) = [(g, h) for g in hooks[event] for h in g["hooks"] if "seat_hook.py" in h["command"]]
+        assert group.get("matcher") == matcher, event
+        assert entry["timeout"] == 5
+        command = entry["command"]
+        assert command.endswith("|| true")
+        assert command.index("test -f") < command.index('python3 "$R/tools/sessions/seat_hook.py"')

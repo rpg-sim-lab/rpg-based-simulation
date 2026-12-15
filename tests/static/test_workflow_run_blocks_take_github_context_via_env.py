@@ -14,7 +14,7 @@ import yaml
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
 _WORKFLOWS = _ROOT / ".github" / "workflows"
-FILES = sorted([_WORKFLOWS / "test.yml", *_WORKFLOWS.glob("slow-regression*.yml"), _WORKFLOWS / "rpg-gate-report.yml", _WORKFLOWS / "paired-arms.yml"])
+FILES = sorted([_WORKFLOWS / "test.yml", *_WORKFLOWS.glob("slow-regression*.yml"), _WORKFLOWS / "rpg-gate-report.yml", _WORKFLOWS / "paired-arms.yml", _WORKFLOWS / "rpg-stage.yml"])
 CONTEXT = re.compile(r"\$\{\{\s*(?:github|inputs)\.")
 
 
@@ -24,16 +24,19 @@ def offending_steps(workflow_text: str) -> list[tuple[str, str]]:
     return [(job, step.get("name") or step.get("id") or "?") for job, body in jobs.items() for step in body.get("steps", []) if CONTEXT.search(str(step.get("run", "")))]
 
 
-def test_the_guarded_workflow_files_exist():
-    assert {p.name for p in FILES} >= {"test.yml", "slow-regression.yml", "slow-regression-watchdog.yml", "rpg-gate-report.yml", "paired-arms.yml"}
+def test_the_guarded_workflow_files_exist() -> None:
+    """Every guarded workflow is in the list, so a rename cannot drop one silently."""
+    assert {p.name for p in FILES} >= {"test.yml", "slow-regression.yml", "slow-regression-watchdog.yml", "rpg-gate-report.yml", "paired-arms.yml", "rpg-stage.yml"}
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.name)
-def test_no_run_block_interpolates_github_or_inputs_context(path):
+def test_no_run_block_interpolates_github_or_inputs_context(path: Path) -> None:
+    """No `run:` block of a guarded workflow holds a github or inputs expression."""
     assert offending_steps(path.read_text(encoding="utf-8")) == [], f"{path.name}: pass the value through the step's env: and use \"${{VAR}}\" in the script"
 
 
-def test_the_guard_flags_an_interpolated_run_block_and_accepts_the_env_form():
+def test_the_guard_flags_an_interpolated_run_block_and_accepts_the_env_form() -> None:
+    """The check itself: interpolated `run:` is flagged, the `env:` form is not."""
     bad = "jobs:\n  j:\n    steps:\n      - name: fetch\n        run: |\n          git fetch origin \"${{ github.head_ref }}\"\n"
     assert offending_steps(bad) == [("j", "fetch")]
     inputs = "jobs:\n  j:\n    steps:\n      - name: x\n        run: echo ${{ inputs.ref }}\n"

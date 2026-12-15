@@ -1,0 +1,32 @@
+before sandbox_world_seed42_1000t k=2 rc=0 CAPTURE sandbox_world_seed42_1000t k=2 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+before sandbox_world_seed42_1000t k=3 rc=0 CAPTURE sandbox_world_seed42_1000t k=3 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+before sandbox_world_seed42_1000t k=4 rc=0 CAPTURE sandbox_world_seed42_1000t k=4 body=24581 decision=7333 hit=55 tick=1000 hostile_pairs=3
+before sandbox_world_seed42_1000t k=1 rc=0 CAPTURE sandbox_world_seed42_1000t k=1 body=24740 decision=7171 hit=69 tick=1000 hostile_pairs=3
+before sandbox_world_seed42_1000t k=6 rc=0 CAPTURE sandbox_world_seed42_1000t k=6 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+before sandbox_world_seed42_1000t k=5 rc=0 CAPTURE sandbox_world_seed42_1000t k=5 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+before sandbox_world_seed42_1000t k=7 rc=0 CAPTURE sandbox_world_seed42_1000t k=7 body=24569 decision=7850 hit=52 tick=1000 hostile_pairs=3
+before unit_faction_tension_seed42_1000t k=1 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=1 body=24740 decision=7171 hit=69 tick=1000 hostile_pairs=3
+before unit_faction_tension_seed42_1000t k=2 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=2 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+before unit_faction_tension_seed42_1000t k=3 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=3 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+before unit_faction_tension_seed42_1000t k=4 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=4 body=24581 decision=7333 hit=55 tick=1000 hostile_pairs=3
+before unit_faction_tension_seed42_1000t k=5 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=5 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+after sandbox_world_seed42_1000t k=2 rc=0 CAPTURE sandbox_world_seed42_1000t k=2 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after sandbox_world_seed42_1000t k=1 rc=0 CAPTURE sandbox_world_seed42_1000t k=1 body=24740 decision=4460 hit=25 tick=1000 hostile_pairs=3
+before unit_faction_tension_seed42_1000t k=6 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=6 body=23831 decision=8136 hit=46 tick=1000 hostile_pairs=3
+before unit_faction_tension_seed42_1000t k=7 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=7 body=24569 decision=7850 hit=52 tick=1000 hostile_pairs=3
+after sandbox_world_seed42_1000t k=3 rc=0 CAPTURE sandbox_world_seed42_1000t k=3 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after sandbox_world_seed42_1000t k=4 rc=0 CAPTURE sandbox_world_seed42_1000t k=4 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after sandbox_world_seed42_1000t k=5 rc=0 CAPTURE sandbox_world_seed42_1000t k=5 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after sandbox_world_seed42_1000t k=6 rc=0 CAPTURE sandbox_world_seed42_1000t k=6 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after sandbox_world_seed42_1000t k=7 rc=0 CAPTURE sandbox_world_seed42_1000t k=7 body=24778 decision=4564 hit=29 tick=1000 hostile_pairs=3
+after unit_faction_tension_seed42_1000t k=1 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=1 body=24740 decision=4460 hit=25 tick=1000 hostile_pairs=3
+after unit_faction_tension_seed42_1000t k=2 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=2 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after unit_faction_tension_seed42_1000t k=3 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=3 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after unit_faction_tension_seed42_1000t k=4 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=4 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after unit_faction_tension_seed42_1000t k=5 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=5 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after unit_faction_tension_seed42_1000t k=6 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=6 body=24000 decision=4409 hit=7 tick=1000 hostile_pairs=3
+after unit_faction_tension_seed42_1000t k=7 rc=0 CAPTURE unit_faction_tension_seed42_1000t k=7 body=24778 decision=4564 hit=29 tick=1000 hostile_pairs=3
+DONE rc=0 OUT=/mnt/data2/rpg-measure/combat-trace/1214-134525 secs=296
+free after: 6.1G
+side before: cells rc0 14/14, hash control 14/14
+side after: cells rc0 14/14, hash control 14/14

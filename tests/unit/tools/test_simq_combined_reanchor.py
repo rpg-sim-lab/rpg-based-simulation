@@ -48,9 +48,12 @@ def _ruled(causes, score):
     return (causes, {key: {1: _row(key, _cell(score), _cell(score))} for key in (KEY, OTHER)})
 
 
-def _run(pairs, offsets, causes=None, fixture=FIXTURE, ruled_at=None):
+ALL_LISTED = frozenset((key, pillar) for key in (KEY, OTHER) for pillar in ("COMBAT", "SURVIVAL"))
+
+
+def _run(pairs, offsets, causes=None, fixture=FIXTURE, ruled_at=None, listed=ALL_LISTED):
     rulings = [] if causes is None else [_ruled(causes, pairs[KEY][1]["pillars"]["COMBAT"]["norm"] if ruled_at is None else ruled_at)]
-    new, table = ap.combined(fixture, pairs, offsets, THRESHOLDS, rulings, SHA)
+    new, table = ap.combined(fixture, pairs, offsets, THRESHOLDS, rulings, SHA, listed)
     return new, {(line["run_key"], line["pillar"]): line for line in table}
 
 
@@ -69,8 +72,6 @@ def test_all_no_data_writes_the_no_data_anchor():
 
 
 @pytest.mark.parametrize("kwargs, pillar, anchor, grades", [
-    ({"survival": (0.2,) * 7 + (None,)}, "SURVIVAL", {"grade": "B", "score": 0.2}, "BBBBBBB-"),                                        # mixed: the pair's value
-    ({"survival0": None, "survival": (0.2,) * 8}, "SURVIVAL", {"status": "no-data", "reason": "below_min_events", "min_events": 3}, "BBBBBBBB"),
     ({"spread": (0.6, 1.4) * 4}, "COMBAT", {"grade": "A", "score": 1.0}, "AAAAAAAA"),                                                  # tolerance under 3 sd
     ({"offset0": 2.5}, "COMBAT", {"grade": "S", "score": 2.5}, "AAAAAAAA"),                                                           # offset 0 fails against the mean
 ])
@@ -199,3 +200,69 @@ def test_the_cli_moves_a_row_that_a_ruling_and_its_ruled_rows_cover(tmp_path):
     head, *lines = [line.split("\t") for line in (tmp_path / "t.tsv").read_text(encoding="utf-8").splitlines()]
     moved = [dict(zip(head, line)) for line in lines if dict(zip(head, line))["change"] == ap.MOVED]
     assert [(line["run_key"], line["pillar"], line["cause"]) for line in moved] == [(KEY, "COMBAT", "why")]
+
+
+def _line(grade, score, low, high):
+    return {"status": "at_the_line", "grade": grade, "score": pytest.approx(score), "min_events": 3, "events_min": low, "events_max": high}
+
+
+@pytest.mark.parametrize("kwargs, score, grades", [
+    ({"survival": (0.2,) * 7 + (None,)}, 0.2, "BBBBBBB-"),
+    ({"survival0": None, "survival": (0.2,) * 8}, 0.2, "BBBBBBBB"),
+    ({"survival0": 0.3, "survival": (None,) * 8}, 0.3, "--------"),  # only offset 0 is scored: its own value
+])
+def test_a_cell_whose_nine_runs_straddle_the_line_is_written_at_the_line_and_never_held(kwargs, score, grades):
+    new, table = _run(*_rows(**kwargs), causes={})
+    assert new[KEY]["SURVIVAL"] == _line("B", score, 0, 30)
+    line = table[KEY, "SURVIVAL"]
+    assert (line["basis"], line["change"], line["per_offset_grades"]) == ("at_the_line", ap.AT_LINE, grades)
+    assert "7695079193" in line["cause"] and (line["events_min"], line["events_max"]) == (0, 30)
+
+
+def test_the_grade_is_the_grade_of_the_mean_score_not_an_average_of_grades():
+    pairs, offsets = _rows(offset0=1.9, spread=(2.4, 1.9, 1.9, None, None, None, None, None))  # grades S, A, A: mean 2.067 is S
+    new, _ = _run(pairs, offsets)
+    assert new[KEY]["COMBAT"] == _line("S", 6.2 / 3, 0, 30)
+
+
+def test_offset0_failing_the_mean_keeps_offset0_value_in_the_at_the_line_anchor():
+    pairs, offsets = _rows(offset0=1.0, spread=(2.5,) * 7 + (None,))
+    new, table = _run(pairs, offsets)
+    assert new[KEY]["COMBAT"] == _line("A", 1.0, 0, 30)
+    assert "offset 0 fails the mean" in table[KEY, "COMBAT"]["note"]
+
+
+def test_a_committed_at_the_line_cell_that_no_longer_straddles_goes_back_to_the_normal_rule(monkeypatch):
+    fixture = copy.deepcopy(FIXTURE)
+    fixture[KEY]["COMBAT"] = {"status": "at_the_line", "grade": "A", "score": 1.0, "min_events": 3, "events_min": 1, "events_max": 5}
+    monkeypatch.setattr(ap, "fixture_at_sha", lambda sha: copy.deepcopy(fixture))
+    new, table = _run(*_rows(), fixture=fixture)
+    assert new[KEY]["COMBAT"] == {"grade": "A", "score": pytest.approx(1.0)} and table[KEY, "COMBAT"]["change"] == ap.IN_BAND
+
+
+def test_a_committed_at_the_line_cell_lost_in_every_run_is_held_unless_a_cause_is_ruled(monkeypatch):
+    fixture = copy.deepcopy(FIXTURE)
+    fixture[KEY]["COMBAT"] = {"status": "at_the_line", "grade": "A", "score": 1.0, "min_events": 3, "events_min": 1, "events_max": 5}
+    monkeypatch.setattr(ap, "fixture_at_sha", lambda sha: copy.deepcopy(fixture))
+    new, table = _run(*_rows(offset0=None, spread=(None,) * 8), fixture=fixture)
+    assert new[KEY]["COMBAT"] == fixture[KEY]["COMBAT"] and table[KEY, "COMBAT"]["change"] == ap.HELD
+
+
+def test_a_straddling_cell_off_the_list_is_held_and_a_listed_one_is_written_at_the_line():
+    pairs, offsets = _rows(offset0=3.0, spread=(3.0,) * 7 + (None,))  # both keys straddle; offset 0 is outside the old anchor (A, 1.0)
+    new, table = _run(pairs, offsets, listed={(KEY, "COMBAT")})
+    assert new[KEY]["COMBAT"]["status"] == "at_the_line" and table[KEY, "COMBAT"]["change"] == ap.AT_LINE
+    assert new[OTHER]["COMBAT"] == FIXTURE[OTHER]["COMBAT"] and table[OTHER, "COMBAT"]["change"] == ap.HELD
+
+
+def test_nothing_is_written_at_the_line_without_a_list():
+    new, table = _run(*_rows(offset0=3.0, spread=(3.0,) * 7 + (None,)), listed=())
+    assert [line["change"] for line in table.values() if line["pillar"] == "COMBAT"] == [ap.HELD, ap.HELD]
+
+
+def test_the_committed_list_holds_the_eleven_approved_cells_and_every_at_the_line_anchor_is_on_it():
+    cells = ap.load_at_the_line_cells()
+    fixture = json.loads((ap.ROOT / ap.FIXTURE_PATH).read_text(encoding="utf-8"))
+    assert len(cells) == 11 and all(pillar in fixture[run_key] for run_key, pillar in cells)
+    anchored = {(k, p) for k, v in fixture.items() if not k.startswith("_") for p, a in v.items() if a.get("status") == "at_the_line"}
+    assert anchored <= cells

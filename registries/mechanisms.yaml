@@ -337,7 +337,7 @@ mechanisms:
     systems: [combat]
     depends_on: [personality]
     state: done
-    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService]
+    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate]
     verified:
       instrument: scenario
       verdict: observed
@@ -2333,6 +2333,7 @@ mechanisms:
     state: partial
     implemented_by:
       - src/engine/faction_decision.py::FactionDecisionPhase
+      - src/core/faction_thresholds.py
     verified:
       instrument: code_trace
       verdict: observed

@@ -767,7 +767,7 @@ PP-10 (`diplomatic_transitions`), PP-11 (`military_conflict`), PP-23 (`world_eme
 | Military conflict resolved (battle outcome determined) | +3 | `military_active` |
 | Territory ownership transition (conquest or liberation) | +6 | `territory_shifted` |
 | Resource seizure event (faction acquires contested resource) | +2 | `economic_military_coupling` |
-| Faction tension delta exceeds threshold (escalating or de-escalating) | +2 | `tension_active` |
+| Faction ambient tension rises past the DEFEND_BORDER level (`DEFEND_BORDER_TENSION`, 0.5) | +2 | `tension_active` |
 | Zero diplomatic transitions in a 2+ faction world over 200 ticks | −20 | `diplomacy_dormant` |
 | Single faction controls >80% of territory by tick 500 | −15 | `faction_monopoly` |
 | Single faction controls 100% of territory | −40 | `faction_conquest_degenerate` |
@@ -775,6 +775,10 @@ PP-10 (`diplomatic_transitions`), PP-11 (`military_conflict`), PP-23 (`world_eme
 | All factions remain NEUTRAL for entire run | −25 | `all_factions_neutral` |
 | Tension oscillates between same two values without crossing threshold, >5 cycles | −5 | `tension_oscillation` |
 | Faction territory unchanged for 300+ ticks despite ongoing diplomatic activity for that faction (trajectory coherence, §7.6) | −8 | `faction_trajectory_stagnant` |
+
+**Limit (`TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE`):** `all_factions_neutral` never scores: it is a whole-run rule, scorers see one event at a time, there is no end-of-run hook, and no emitter sets the `all_neutral` payload field.
+
+**Limit (`TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE`):** `tension_oscillation` never scores: ambient tension only rises today, so nothing oscillates.
 
 **Loop signal:** `tension_oscillation` at >60% of window → `loop_detected:tension_oscillation`
 
@@ -1516,13 +1520,21 @@ events reports `status: "no-data"` with a null grade and score (the report shape
 
 - A pillar **missing** from the report is a failure naming the pillar. No pillar is ever defaulted to a grade or a score.
 - A pillar with no `status` field (reports from before the field) is `ok` only with a letter grade and a numeric score; anything else is a contract failure.
-- An anchor is exactly one of two shapes: `{"grade", "score"}` (an explicit `"status": "ok"` is allowed) or
+- An anchor is exactly one of three shapes (the third, `at_the_line`, is described below): `{"grade", "score"}` (an explicit `"status": "ok"` is allowed) or
   `{"status": "no-data", "reason": "below_min_events", "min_events": k}`. Only `tools/test_architecture/simq_reanchor.py` writes either.
 - The four-way comparison: anchor ok / live ok is the band and score check above, unchanged; no-data / no-data with the same `min_events`
   passes ("still no-data"); a different `min_events` fails ("threshold changed: re-anchor under a ruling"); ok / no-data fails
   ("pillar lost its data"); no-data / ok fails ("pillar gained data: re-anchor under a ruling"); a no-data pillar that carries a grade or score,
   or an ok pillar with a null grade or score, is a contract failure.
 - The overall is flat top-level keys: `overall_grade` and `overall_score` (null when no-data), `overall_status` (`ok` | `no-data`), `overall_reason` (null, or `too_few_pillars_scored`), and the integers `pillars_scored` and `pillars_no_data`. A no-data overall has no `min_events`; the harness checks that the counts match the pillars' statuses (`parse_report_overall`). No overall is anchored today. An overall is compared only when the anchor's and the live report's no-data pillar sets are equal; an overall that is itself `no-data` follows the same four-way rule.
+- **At the line (TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS, owner #1093 7695079193).** `min_events` stays 3. A cell whose measured runs
+  (the offset-0 pair and runtime-seed offsets 1 to 8) are scored in some and `no-data` in others is anchored as
+  `{"status": "at_the_line", "grade", "score", "min_events", "events_min", "events_max"}`. For that cell only, a live `no-data` passes and a live `ok` passes the same band and score
+  check as any `ok` anchor; a different `min_events` still fails. The score is the mean of the scored offsets 1 to 8 and the grade is the grade of that mean (offset 0's own value
+  when offset 0 is scored but would fail the mean). Only the cells listed in `tests/simulation_quality/fixtures/at_the_line_cells.json` (the 11 the owner approved) can be written so; any other straddling cell takes the normal rules and is held unless in band or ruled. Only `simq_reanchor --combined` writes the status (its table row reads `written_at_the_line` with that ruling as the cause, also for a pillar the fixture did not hold yet); a later combined re-anchor drops it from a cell that no longer straddles (to `no-data` only with a ruled cause).
+  Every compare prints `<run>: at_the_line: ...` with each such cell's live event count and recorded range (`none` when there is nothing at the line). A count outside the range
+  is marked `OUTSIDE` and is report-only. **Limits:** a real loss of the pillar in such a cell passes (only the printed count shows it), and the status comes from the offsets
+  measured at one commit, so a later `src/` change can push another cell across the line, which then fails as lost or gained data until the next re-anchor.
 - A run with no-data pillars lists them in the test output (a warning naming the anchor's and the live no-data pillars), so no-data cannot grow unseen.
 
 ### 11.4 Performance Tests
