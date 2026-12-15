@@ -84,17 +84,16 @@ def test_significance_scoring_ranks_death_above_harvesting():
 
 # ── TC-2 ──────────────────────────────────────────────────────────────────────
 
-def test_hero_death_scores_higher_than_commoner_death():
-    """TC-2: entity_death with entity_role=HERO scores 0.8 (>= 0.8 per AC)."""
+def test_a_hero_label_adds_nothing_to_a_death():
+    """TC-2 (item 8 stage 8c): entity_death with entity_role=HERO scores the base 0.5, the same as one without the label."""
     hero_entry = _make_entry("entity_death", payload={"entity_role": "HERO"})
     commoner_entry = _make_entry("entity_death", payload={})
 
     hero_score = EventSignificanceScorer.score(hero_entry)
     commoner_score = EventSignificanceScorer.score(commoner_entry)
 
-    assert hero_score == pytest.approx(0.8)
-    assert hero_score >= 0.8
-    assert hero_score > commoner_score
+    assert hero_score == pytest.approx(0.5)
+    assert hero_score == commoner_score
 
 
 # ── TC-3 ──────────────────────────────────────────────────────────────────────
@@ -132,14 +131,11 @@ def test_known_event_types_score_correctly():
 # ── TC-5 ──────────────────────────────────────────────────────────────────────
 
 def test_score_capped_at_1_0():
-    """TC-5: base + hero_bonus > 1.0 is capped at 1.0."""
-    # faction_destroyed = 0.9 + hero_bonus 0.3 = 1.2 → capped at 1.0
-    entry = _make_entry("faction_destroyed", payload={"entity_role": "HERO"})
-    assert EventSignificanceScorer.score(entry) == pytest.approx(1.0)
-
-    # calamity = 0.85 + hero_bonus 0.3 = 1.15 → capped at 1.0
-    calamity_entry = _make_entry("calamity", payload={"entity_role": "HERO"})
-    assert EventSignificanceScorer.score(calamity_entry) == pytest.approx(1.0)
+    """TC-5: a score never exceeds 1.0, and a role label adds nothing to it (item 8 stage 8c)."""
+    for event_type in BASE_SIGNIFICANCE:
+        entry = _make_entry(event_type, payload={"entity_role": "HERO"})
+        assert EventSignificanceScorer.score(entry) <= 1.0
+        assert EventSignificanceScorer.score(entry) == pytest.approx(BASE_SIGNIFICANCE[event_type])
 
 
 # ── TC-6 ──────────────────────────────────────────────────────────────────────

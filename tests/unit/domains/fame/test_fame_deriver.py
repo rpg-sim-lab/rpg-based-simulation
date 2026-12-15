@@ -55,10 +55,9 @@ def test_fame_deriver_attributes_two_subjects_distinctly():
     result = FameDeriver.derive(h)
 
     assert "hero_1" in result
-    assert "hero_2" in result
     assert result["hero_1"].fame > 0.0
-    assert result["hero_2"].fame > 0.0
-    assert result["hero_1"].fame != result["hero_2"].fame
+    # A HERO label on a death adds nothing: renown from deeds has no reader at death (item 8 stage 8c, ID-02).
+    assert "hero_2" not in result
 
 
 def test_fame_deriver_only_option_b_events_contribute():
