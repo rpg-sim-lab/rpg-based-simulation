@@ -65,10 +65,3 @@ known_reds:
     expires_on: "2026-12-29"
     kind: broken
     note: "rpg-planner ruling 12-15: dated to #1123 (q33: passes on 22a3deb6d, fails on 5f3a0d0f1); reruns on the held-pursuit P1 head, then the ticket's steps 2-3. Unowned in runs 49218351126 and 49327295067."
-  - match: "tests.unit.worldassembly.test_corpus_diversity::test_hero_guild_routing_seed42_1000t_cognition_grade_stability"
-    ticket: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
-    owner: rpg-planner
-    added_on: "2026-12-15"
-    expires_on: "2026-12-29"
-    kind: broken
-    note: "rpg-planner ruling 12-15: COGNITION gained data (anchor no-data, live C); the test asks for a re-anchor under a ruling, done in the one re-anchor after the P1 merges. Unowned in runs 49218351126 and 49327295067."

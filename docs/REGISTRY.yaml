@@ -8077,7 +8077,8 @@
 - type: ticket
   path: agent-working/tickets/done/TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES.md
   ticket_id: TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES
-  title: Three unowned RPG reds in main's Slow regression get 14-day known-red entries
+  title: Two of three unowned RPG reds in main's Slow regression get 14-day known-red
+    entries
   tier: hotfix
   ticket_type: chore
   date: '2026-12-15'
