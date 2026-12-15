@@ -39,7 +39,7 @@ The final test kit and the defeat-reseed check of the held-pursuit work (hand-ru
 
 ## Scope
 1. For each test: decide, with the test's owner, whether the behaviour it guards is now correct (remove the xfail marker so a regression is red) or still conditional (keep it, and update the reason to say what is conditional).
-2. If a marker is removed, run the test alone and in its file's order under the pinned governor and report the pass count over a few runs, so a flaky pass is not turned into a flaky red.
+2. If a marker is removed, run the test alone and in its file's order under the pinned governor and report the pass count over at least 5 runs including PYTHONHASHSEED variation (under a host slot from rpg-planner), so a flaky pass is not turned into a flaky red.
 3. Consider `xfail_strict` for these two files only if the owner wants XPASS to be loud; that is a policy choice, not part of this ticket.
 
 ## Out of Scope
@@ -67,6 +67,8 @@ The final test kit and the defeat-reseed check of the held-pursuit work (hand-ru
 ## Assumptions / Open Questions
 - The runs were on the held-pursuit head, not on main; the quest test is slow-only, so its XPASS shows in the slow step only.
 - Whether the hunting test's XPASS is stable is not known: one run each.
+- A filing only: no pickup now (owner #1093 7609112756, no todo pickups until M1 closes), unless it blocks an M1 gate (rpg-planner, 2026-12-16).
+- When it is picked up, a removed marker needs repeated-run evidence of at least 5 runs, including PYTHONHASHSEED variation, under a host slot from rpg-planner.
 
 ## Durable state, lifecycle and clocks
 N/A: test markers only.
