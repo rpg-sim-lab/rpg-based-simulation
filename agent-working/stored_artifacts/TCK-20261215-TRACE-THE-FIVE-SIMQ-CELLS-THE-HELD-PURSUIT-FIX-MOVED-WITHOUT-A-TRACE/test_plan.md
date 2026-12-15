@@ -4,8 +4,7 @@ layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE
-phase: done
-date: 2026-12-15
+artifact_type: test_plan
 tags: [simulation-quality, combat]
 ---
 
