@@ -44,7 +44,7 @@ Owner #1093 7692078798 (2026-12-14, with the #1127 merge yes): file a ticket so 
 4. Bible ch02/ch04 and parity updates, a divergence entry, and a paired run plus a SimQ anchor re-measure, since a behaviour change moves the pillars.
 
 ## Out of Scope
-- Changing HUNT_RADIUS itself as a quick fix. The owner asked for strategy, not a larger fixed reach (owner #1045 7506452892: never case-specific quick fixes).
+- Changing HUNT_RADIUS itself as a quick fix. The owner asked for strategy, not a larger fixed reach (owner #1045 7505730069: never case-specific quick fixes).
 - The REJECTED-engage pairs (TCK-20261214-TOWN-AND-BEAST-PACK-...-REJECTED) and the bound on town-service reach (TCK-20261029-HUNGER-SIDE-WAYS-HAVE-NO-DISTANCE-BOUND).
 - Balance tuning (balance never blocks).
 
