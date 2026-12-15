@@ -8087,6 +8087,22 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
+  ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
+  title: Every body built in src states its role and faction, and a carry-forward
+    record without them is refused (item 8 stage 8a0)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/certification/scenarios.py, src/domains/campaigns/, src/testing/scenario_runner.py,
+    src/observability/readiness/harness.py, src/core/state.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING.md
   ticket_id: TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING
   title: The lead board gets its eighth status pass, the rules page gains the @slow
