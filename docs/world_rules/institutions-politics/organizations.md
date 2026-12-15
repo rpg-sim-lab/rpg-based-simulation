@@ -183,7 +183,7 @@ split), [IP-S10](../scenarios/institutions-politics-batch-10.md#ip-s10) (organiz
 
 **Disposition: ACCEPT** (owner 2026-12-02, #1045 7332882672, item 8 Q3 A, Q4 A). Two memberships in different organizations are permitted (ORG-02); in the same one, one record at a time, and a return is a new record.
 
-**Repository evidence: MISSING** (rpg-designer, inspected at 8402940ff): no membership record exists, and no world declares a guild building (guild visits go to the nearest `town_hall`, `src/ai/goals/scorers.py`). Where a person joins is open: it goes to the owner with item 8's code stage 8b.
+**Repository evidence: MISSING** (rpg-designer, inspected at 8402940ff): no membership record exists, and no world declares a guild building (guild visits go to the nearest `town_hall`, `src/ai/goals/scorers.py`). Where a person joins was left open here, for the owner with item 8's code stage 8b; it is now settled within Q4 with no owner ask (rpg-planner, 2026-12-15, #634 7738523355): at the guild hall the hero_adventurers module declares as content in stage 8b, with no town_hall fallback, since the town hall is the council's building. A world without the module has no guild. Kernel spec: `docs/plans/systemic_world/m1_kernel_spec_item_8.md`, point 5.
 
 ---
 

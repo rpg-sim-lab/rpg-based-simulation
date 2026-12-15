@@ -3402,6 +3402,18 @@
   tags: []
   last_verified: '2026-11-23'
 - type: doc
+  path: docs/plans/systemic_world/m1_kernel_spec_item_8.md
+  title: 'Milestone 1 kernel spec: item 8'
+  status: active
+  layer: architecture
+  authority: P1
+  audience: agent
+  tags:
+  - architecture
+  - world
+  - roadmap
+  last_verified: '2026-12-15'
+- type: doc
   path: docs/plans/systemic_world/m1_kernel_spec_items_2_6.md
   title: 'Milestone 1 kernel spec: items 2-6'
   status: active
