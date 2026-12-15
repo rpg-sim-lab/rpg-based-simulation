@@ -1,6 +1,8 @@
 """Divergence 2.270 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN): a held entity-tracking move goes back to the brain on a cadence, and an approach that does not close
 may be answered by letting the quarry come. The two-body shape is the reproduction of the lock (a mutual pursuit from an offset of (1, 1) trades offsets for ever); the four-body shape
-takes its positions and targets from a traced tick of urban_political seed 42."""
+takes its positions and targets from a traced tick of urban_political seed 42. The combat-engagement phase is off in these worlds: with it on, identical fighters judge each other "avoid"
+and no blow is struck whatever they do, which is its own verdict and not this law. The way-round give-up ends the two-body lock on its own after some tens of ticks, so the mutants are
+judged at one cadence and a turn (``SOON``)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -30,6 +32,7 @@ from tests.helpers.kernel_pinning import PinnedNormalGovernor
 CADENCE = 10
 SEEDS = range(20)
 BOUND = 6 * CADENCE  # ticks; the worst case measured over SEEDS is printed by the two-body test
+SOON = CADENCE + 5  # ticks: one cadence, the turn after it and the step and blow that follow
 
 
 def _fighter(eid, pos, faction, *, attack_range=1, bravery=0.5):
@@ -63,7 +66,7 @@ def _state(bodies, pursuits, seed=42):
     entities = {e.id: e for e in bodies}
     for a, b in pursuits:
         entities[a] = _pursuing(entities[a], entities[b])
-    return AuthoritativeState(tick=1, seed=seed, entities=entities)
+    return AuthoritativeState(tick=1, seed=seed, entities=entities, feature_flags={"ENABLE_COMBAT_ENGAGEMENT": "OFF"})
 
 
 def _two_bodies(seed, ids=(1, 2)):
@@ -90,23 +93,34 @@ def _first_hit(state, ticks=BOUND):
         kernel.shutdown()
 
 
+def _hits_soon():
+    """How many of SEEDS land a blow within SOON ticks."""
+    return sum(1 for seed in SEEDS if _first_hit(_two_bodies(seed), ticks=SOON) is not None)
+
+
 @pytest.mark.parametrize("ids", [(1, 2), (1, 11)], ids=["wake_on_different_ticks", "wake_on_the_same_tick"])
 def test_two_identical_bodies_break_the_lock_for_every_seed_tried(ids):
     hits = {seed: _first_hit(_two_bodies(seed, ids)) for seed in SEEDS}
-    missed = [seed for seed, tick in hits.items() if tick is None]
-    print(f"first hit per seed {hits}; worst {max((t for t in hits.values() if t is not None), default=None)}")
-    assert not missed, f"no hit within {BOUND} ticks for seeds {missed}"
+    landed = [t for t in hits.values() if t is not None]
+    print(f"first hit per seed {hits}; worst {max(landed, default=None)}; within {SOON} ticks {sum(1 for t in landed if t <= SOON)}/{len(hits)}")
+    assert len(landed) == len(hits), f"no hit within {BOUND} ticks for seeds {[s for s, t in hits.items() if t is None]}"
 
 
-def test_without_the_cadence_release_the_pair_stays_locked(monkeypatch):
+def test_the_release_and_the_choice_end_the_lock_within_a_cadence_for_many_seeds():
+    soon = _hits_soon()
+    print(f"hit within {SOON} ticks: {soon}/{len(SEEDS)}")
+    assert soon >= len(SEEDS) // 3
+
+
+def test_without_the_cadence_release_no_seed_ends_it_that_soon(monkeypatch):
     monkeypatch.setattr(scheduler_module.DeterministicScheduler, "_is_pursuit_woken", staticmethod(lambda *a: False))
-    assert _first_hit(_two_bodies(42)) is None
+    assert _hits_soon() == 0
 
 
-def test_without_the_wait_choice_the_release_alone_does_not_break_the_lock_as_fast(monkeypatch):
-    """The woken brain re-issues the same step; only the tactical anti-stalemate (stale_ticks > 10) would end it, later than one cadence and one turn."""
+def test_without_the_wait_choice_the_release_alone_ends_none_that_soon(monkeypatch):
+    """The woken brain re-issues the same step: the lock then ends only by the tactical anti-stalemate or the way-round give-up, later than one cadence and one turn."""
     monkeypatch.setattr(tactical_module, "await_quarry_update", lambda *a: None)
-    assert _first_hit(_two_bodies(42), ticks=CADENCE + 2) is None
+    assert _hits_soon() == 0
 
 
 def test_four_bodies_from_the_traced_cycle_end_the_lock():
