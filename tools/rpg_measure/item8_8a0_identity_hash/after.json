@@ -1,0 +1,32 @@
+{
+ "scenarios": {
+  "build_harvest_test": "8ecc14ae447bc2163348e9336407da83937122f4d9e4f99c9a126a00a9d88d3b",
+  "build_integrated_loop": "07f80d218c9457232e7100662414106d168c7bfc9e86d941c835d570789b931b",
+  "build_mortality_test": "ed132e4bf93b37a434f17655d22cfd8dca0531f41fc44c8c09600d817da807a7",
+  "build_movement_test": "736e52dc1ac9f1cf70ce70fae8d0b9734f29faec82b6b975616ab67eea71446a",
+  "build_progression_test": "657ce8cce35117a0da131bab0d83eaac2c243920e879b9abcee78e81bd063ce2",
+  "build_quest_battle": "7846970f9a45cecca6cb6d51d6e5900ebf360b817545ca15432de7804ef9750d",
+  "build_regional_control_test": "baa402855841f94d56938ac4629185417919c76cef7f1519835dfed2b0808365",
+  "build_social_test": "0588444329759d4cfb058e7319fb71769f400ee9471a56944849a6c1dc6ddac7",
+  "build_tactical_test": "6b6392438ee644b8a5ffdfaf65eef8b29c41f9978b4cd065f262e4dd1b11ffa7",
+  "build_team_battle": "76efad135f9d426fdce949b43df0af1181784bf74e6fcb5a32ebd8f20cc42fc1",
+  "inject_entities": "638409f2a5620fdc172ed69396ebf0d02d33521c04f8b7519426a302c77b342a"
+ },
+ "worlds": {
+  "crowded_frontier": {
+   "bodies": 38,
+   "identity_sha": "4e906f5257ac4161f8668d5389473672c73078ca3342a1b3a62a23a7a61e7f89",
+   "state_entities_sha": "22747b85079842b4f6a302fd2fdb2b330b31a953c39870e96d652ac7b7eeb627"
+  },
+  "frontier_living_world": {
+   "bodies": 55,
+   "identity_sha": "ce14eb806a4633bf480a57c06ffb5f3d06e7866f20137fb756a268d13bfed57a",
+   "state_entities_sha": "020406fa4fdcae492d85ad1a6c8e0277dd8b70e5a06bbb71e8a1cb6119cb2434"
+  },
+  "urban_political": {
+   "bodies": 30,
+   "identity_sha": "3d5b9bed31938dea393af976a4dd1b838ea5ab7a61882c6a1a8cf32183f9ef5f",
+   "state_entities_sha": "e2e16c266041a6ee13dccbb181574d2047246ea835e0ecab24cb543eccbee7e9"
+  }
+ }
+}
