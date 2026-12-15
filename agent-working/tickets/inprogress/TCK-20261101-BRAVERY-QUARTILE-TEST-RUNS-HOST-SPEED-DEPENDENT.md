@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT
-phase: open
+phase: inprogress
 date: 2026-11-01
 tags: []
 ---
@@ -15,10 +15,10 @@ tags: []
 The bravery-quartile behaviour test runs a host-speed-dependent kernel, so it flaps near its floor
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
-hotfix
+standard
 
 ## Type
 bug
