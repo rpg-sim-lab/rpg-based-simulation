@@ -247,7 +247,7 @@ class LegalityServiceV2:
     @staticmethod
     def effective_attack_range(attacker: "EntityState", state_or_context: Any) -> float:
         """The attacker's range after the weather/perception penalty of the region it stands in (none without a region or a context)."""
-        region = LegalityServiceV2.get_region_for_position(attacker.navigation.position, state_or_context) if state_or_context is not None else None
+        region = LegalityServiceV2.get_region_for_position(attacker.navigation.position, state_or_context) if getattr(state_or_context, "regions", None) else None
         mult = EnvironmentService.get_weather_multipliers(region).get("perception", 1.0) if region else 1.0
         return attacker.combat.range * mult
 
