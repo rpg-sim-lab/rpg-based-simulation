@@ -56,6 +56,7 @@ agent-working/stored_artifacts/TCK-20261014-UNAUDITED-RUNS-DEPEND-ON-HOST-SPEED-
 tests/integration/scenarios/test_entity_differentiation.py; tests/helpers/kernel_pinning.py.
 
 ## Assumptions / Open Questions
+- Finding 2026-12-15 (rpg-planner): red again on main's Slow regression from 0d1171961 (range 22a3deb6d..0d1171961, includes #1123) through 8701f6b36: top 0.3296 vs bottom 0.2289 = 1.44x. The held-pursuit P1's q42 (/mnt/data2/rpg-measure/held-pursuit/order_v1) showed it fails on MAIN after gw3's file order and passes alone. Both fit this ticket's cause (an unpinned governor reading host load). Known-red entry asked of testing-planner 2026-12-15 (owner rpg-implementer-2, 14 days). The Scope rule is unchanged: if the pinned ratio is below 1.5x, STOP and take it to the rpg designer; never lower the floor.
 Owner: rpg-planner. A known_reds entry is allowed until this lands: owner rpg-planner, ticket this, expiry 2026-11-30. About 22 other files use PinnedNormalGovernor; tests that use neither it nor audit_mode are a wider sweep for testing-planner, not this ticket.
 
 ## Implementation Notes
