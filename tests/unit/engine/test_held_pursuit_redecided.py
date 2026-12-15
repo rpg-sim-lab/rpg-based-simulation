@@ -14,7 +14,7 @@ from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, RegionState, TaskComponent
-from src.core.updates import EntityUpdate, TaskUpdate
+from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine import scheduler as scheduler_module
 from src.engine import tactical as tactical_module
 from src.engine.candidate_selector import MovementCandidateSelector
@@ -23,7 +23,7 @@ from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.legality import LegalityServiceV2
 from src.engine.patches import TaskPatch
-from src.engine.tactical_approach import await_quarry_update, press_on_chance
+from src.engine.tactical_approach import await_quarry_update, press_on_chance, remember_approach
 from src.platform.rng import DeterministicRNG
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
@@ -155,6 +155,15 @@ def test_a_quarry_that_comes_on_may_be_waited_for_and_the_wait_is_a_typed_hold()
 ], ids=["receding", "standing", "closing", "in_reach", "unperceived"])
 def test_otherwise_the_approach_goes_on(kwargs):
     assert _decisions(**kwargs) == {"press"}
+
+
+def test_remembering_the_approach_keeps_everything_the_move_already_staged():
+    state, me, quarry = _scene((11.0, 11.0), remembered=(11.0, 11.0))
+    staged = EntityUpdate(entity_id=me.id, navigation=NavigationUpdate(target_clear=True), task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_id": quarry.id, "reason": "BRACKETING"}))
+    out = remember_approach(me, quarry, staged)
+    assert out.task.approach_set == ApproachMemory(quarry.id, 2, (11.0, 11.0), (10.0, 10.0))
+    assert replace(out.task, approach_set=None) == staged.task and replace(out, task=staged.task) == staged
+    assert remember_approach(me, quarry, EntityUpdate(entity_id=me.id)).task is None
 
 
 def test_the_braver_presses_on_more_often_within_bounds():

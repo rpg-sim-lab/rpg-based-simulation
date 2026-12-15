@@ -34,7 +34,10 @@ def remember_approach(entity: "EntityState", quarry: "EntityState", update: Enti
     memory = ApproachMemory(quarry_id=quarry.id, distance=manhattan_tile_distance(entity.navigation.position, quarry.navigation.position),
                             quarry_position=(quarry.navigation.position[0], quarry.navigation.position[1]),
                             own_position=(entity.navigation.position[0], entity.navigation.position[1]))
-    return replace(update, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set=None if update.task is None else update.task.payload_set, approach_set=memory))
+    task = update.task
+    if task is None:  # no move task staged: nothing for the memory to live on
+        return update
+    return replace(update, task=replace(task, approach_set=memory))
 
 
 def press_on_chance(bravery: float) -> float:
