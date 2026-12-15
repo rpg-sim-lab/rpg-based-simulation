@@ -85,7 +85,11 @@ def reference_entity_canonical_dict(self: EntityState) -> Dict[str, Any]:
         "navigation": self.navigation.to_canonical_dict(),
         "task": {
             "work_kind": self.task.work_kind,
-            "payload": dict(sorted(self.task.payload.items()))
+            "payload": dict(sorted(self.task.payload.items())),
+            # 2.270: the approach memory, present only when there is one (a task with none digests as before the field existed)
+            **({} if self.task.approach is None else {"approach": {
+                "quarry_id": self.task.approach.quarry_id, "distance": self.task.approach.distance,
+                "quarry_position": list(self.task.approach.quarry_position), "own_position": list(self.task.approach.own_position)}}),
         },
         "group_id": self.identity.group_id,
         "properties": dict(sorted(self.identity.properties.items())),

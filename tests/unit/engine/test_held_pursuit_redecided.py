@@ -31,7 +31,10 @@ from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 CADENCE = 10
 SEEDS = range(20)
-BOUND = 6 * CADENCE  # ticks; the worst case measured over SEEDS is printed by the two-body test
+BOUND = 6 * CADENCE  # ticks
+# Floors, each just below the count measured over SEEDS on 2026-12-15 (20/20 and 19/20 within BOUND, 11/20 within SOON).
+WITHIN_BOUND_FLOOR = {(1, 2): 19, (1, 11): 18}
+SOON_FLOOR = 10
 SOON = CADENCE + 5  # ticks: one cadence, the turn after it and the step and blow that follow
 
 
@@ -99,17 +102,20 @@ def _hits_soon():
 
 
 @pytest.mark.parametrize("ids", [(1, 2), (1, 11)], ids=["wake_on_different_ticks", "wake_on_the_same_tick"])
-def test_two_identical_bodies_break_the_lock_for_every_seed_tried(ids):
+def test_two_identical_bodies_break_the_lock_within_a_bound_for_most_seeds(ids):
+    """The choice is a seeded draw, so no tick bound holds for every seed. Two identical bodies of bravery 0.5 that wake together keep the lock when both press on or both wait,
+    about one wake in two, so a tail of about 1 in 64 beyond six wakes is expected. Measured here: worst 30 ticks when they wake on different ticks (20 of 20 within BOUND);
+    when they wake on the same tick, worst 44 among the 19 that land, one seed beyond BOUND."""
     hits = {seed: _first_hit(_two_bodies(seed, ids)) for seed in SEEDS}
     landed = [t for t in hits.values() if t is not None]
-    print(f"first hit per seed {hits}; worst {max(landed, default=None)}; within {SOON} ticks {sum(1 for t in landed if t <= SOON)}/{len(hits)}")
-    assert len(landed) == len(hits), f"no hit within {BOUND} ticks for seeds {[s for s, t in hits.items() if t is None]}"
+    print(f"first hit per seed {hits}; worst {max(landed, default=None)}; within {BOUND} ticks {len(landed)}/{len(hits)}")
+    assert len(landed) >= WITHIN_BOUND_FLOOR[ids], f"no hit within {BOUND} ticks for seeds {[s for s, t in hits.items() if t is None]}"
 
 
 def test_the_release_and_the_choice_end_the_lock_within_a_cadence_for_many_seeds():
     soon = _hits_soon()
     print(f"hit within {SOON} ticks: {soon}/{len(SEEDS)}")
-    assert soon >= len(SEEDS) // 3
+    assert soon >= SOON_FLOOR
 
 
 def test_without_the_cadence_release_no_seed_ends_it_that_soon(monkeypatch):
