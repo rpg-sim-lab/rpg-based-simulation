@@ -8075,6 +8075,29 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN.md
+  ticket_id: TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN
+  title: A held ENTITY_MOVE pursuit runs ~190 ticks with no brain re-decision, and
+    the adjacency wake does not use the attack reach rule, so mutual pursuers lock
+    diagonally with 0 hits
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - _is_woken
+  - _adjacent_hostile
+  - src/engine/movement.py (way-round give-up, WAYROUND_GIVE_UP)
+  - src/engine/cadence.py
+  - tests/unit/engine/test_pressing_need_wakes_a_held_move.py, test_pursuit_completion.py,
+    tests/mechanic_scenarios/test_conflict04_movement_layer.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/test_plan.md
+  tags:
+  - combat
+  - cognition
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
   ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
   title: A SimQ pillar stops flipping between a score and no score on two versus three

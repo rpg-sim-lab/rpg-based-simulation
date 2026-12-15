@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN
-phase: inprogress
+phase: done
 date: 2026-12-14
 tags: [combat, cognition]
 ---
@@ -15,7 +15,7 @@ tags: [combat, cognition]
 A held ENTITY_MOVE pursuit runs ~190 ticks with no brain re-decision, and the adjacency wake does not use the attack reach rule, so mutual pursuers lock diagonally with 0 hits
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -97,7 +97,7 @@ Evidence (lane B, PR #1133 investigation; pre-existing code on main):
 No new durable state expected. The release is computed from tick + id on a cadence (like `NEED_WAKE_CADENCE`). If the investigation needs a stored "held since" tick, it gets a typed field on the task with a lifecycle and tests.
 
 ## Problem
-A pursuit the entity holds is never re-decided, and the wake only fires for orthogonal hostiles. So mutual pursuers at an even distance swap diagonals for the whole run with no hit and no new decision.
+A pursuit the entity holds is never re-decided, and the wake only fires for orthogonal hostiles. So mutual pursuers at an even distance swap diagonals for the whole run with no hit and no new decision. Where it was: the wake test `_is_woken` at src/engine/scheduler.py:103 (on b18564299) and the decision-32 bound at src/engine/scheduler.py:19; the held move is carried by `MovementSystem` (src/engine/movement.py:290 counts only way-round events).
 
 ## Approach
 Release held entity-tracking moves to the brain on a bounded, data-configured cadence, and make the wake use the attack reach predicate.
@@ -118,8 +118,14 @@ One commit on scheduler/candidate_selector plus tests and the config value. Reve
 - Contract counts, completed / milestone / expired (head | main b18564299 | main 8701f6b36, before #1133): urban s123 500t 120/366/96 | 89/262/116 | 87/247/148; urban s42 1000t 319/945/145 | 210/632/304 | 406/1214/147; urban s42 200t 27/101/29 | 19/82/54 | 64/258/25; frontier s42 200t 68/293/56 | 63/252/68 | 77/322/60; crowded s123 200t 41/146/94 | 29/98/105 | 36/186/80. Above current main on every key, only partly back to the pre-#1133 counts.
 - Extractor kernel pins re-recorded (lifecycle scenario, 26 rows); identical under two hash seeds.
 - Not ours: the restore per-tick digest and `bravery_quartile` tests fail on main too under one test order.
+- Final kit q54 (head e4566e7c4, final_v6): tests/unit 4938+3271+4808 = 13017 and the 15 other test dirs 12722, every step accounted for (selected = accounted, no INTERNALERROR); heavy 8/8; slow (`-m slow --resource-budget large` over tests/mechanic_scenarios, tests/unit/engine, content, observability, tools, tests/integration) 65 ran, 1 red; mypy 0 new; code health OK (2 new, 2 worse, 143 improved; 4 report-only jscpd rows in untouched src/observability files); import contracts 17 kept, 0 broken; the completeness pin: scope_files 420 -> 423 and unbound_files 278 -> 280 (`test_wider_scope_numbers_pinned`).
+- 28 red ids, each rerun alone on head and main: fail on both: test_defeat_deaths_are_recorded_in_unscripted_corpus_play (red on main since #1123) and tests/tools/test_generate_registry.py no-drift; pass alone on both: test_kernel_run_output_stays_out_of_data_runs, test_phase9_mining x2, perf memory x2 (test_bench_harness_memory, test_memory_pass), and 21 tests/visual_assets/test_closed_draft_fixtures.py cases (resource time limit exceeded at the module fixture `fresh_exports`, tests/conftest.py:90). No head-only red.
+- Give-up counters (q56, urban s42 200t, main vs head; q55 stopped at rc 13 on a defect in my probe, which read --out after pair_spy.main() had rewritten sys.argv, and answers nothing): calls 174 -> 135, "target moved" resets 51 -> 10; 31 calls passed the step limit, on the same 10 bodies with the same maxima (3) on both arms; body 18: 48 calls -> 4. No change to wayround_after_event. Under F1, a way-round count against a target that moves more than one tile always restarts at 1. That is by design, so the way-round give-up cannot bound a pursuit of a moving quarry. This PR bounds that pursuit by the brain re-decision instead. The 10 bodies whose count passed the step limit predate this change. Actual give-up outcomes were not measured (the probe records counts only).
+- Host runs: q34/q35 probes, q39 tests, q40 acceptance pairs, q41 reds, q42 order, q43/q45 pins and event moves, q44 SimQ, q48 trace, q47/q51/q53/q54 final kits (q54 = final_v6, the accepted one), q55 give-up v1 (stopped, probe defect), q56 give-up v2 (accepted).
 
 ## Files Changed
+Code: src/core/approach_memory.py, src/engine/tactical_approach.py, src/content/pursuit_settings.py (new); state.py (the task's hashed form is now `approach_memory.canonical_task`), update_models/body.py, patches.py, checkpoint_fields.py, content/{schema,repository,matrix}.py, reflex_id.py, legality.py, candidate_selector.py, executor.py, worker_logic.py, scheduler.py, tactical.py. Data: data/content/movement/pursuit_settings.yaml. Docs: intentional_divergences 2.270/2.271, ch02, ch04, kernel.md, tactical_contract.md, entities.md, content_usage_matrix.md, parity_ledger/combat_movement.yaml, mechanism_verification_view.md; registries/mechanisms.yaml. Tests: test_held_pursuit_redecided.py, test_pursuit_settings.py (new); canonical_reference, checkpoint group fields, completeness pin, true-map allowlist, senses-night pin, the kernel_runs.jsonl characterization fixture, and the callers of `unengaged_adjacent_hostile` / `_entity_move_updates`. Full list: `git diff --stat b18564299..HEAD`.
 
 ## Completion Summary
+Implemented, not pushed at this writing. A held ENTITY_MOVE pursuit is woken every 10 ticks; closing moves are remembered; an unclosed approach on a quarry in motion is a bravery-weighted seeded draw (press on, or `AWAIT_QUARRY`); one reach predicate serves legality, completion and the decision-32 wake. Acceptance: longest no-hit diagonal 188/190/189 -> 11/13/20 ticks, hits 0 -> 4/3/5 (the original "cadence + one brain turn" AC amended by rpg-planner). SimQ: 5 cells newly not PASS (traced/untraced/observed labels in the PR body); contract completions above current main on every key, below pre-#1133 on three (TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX). Give-up counters: measured, no change. Known gaps: actual give-ups not measured; urban s123 500t COMBAT/PROGRESSION drop untraced; stochastic tail ~1 in 64; latent TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.
 Observation, untraced and pre-existing: pairs 15<->30 (50 ticks, 126-175) and 17<->21 (34 ticks, 126-159) stand still diagonal with 0-2 hits, identical on main and head. Not this lock; no ticket yet (rpg-planner).

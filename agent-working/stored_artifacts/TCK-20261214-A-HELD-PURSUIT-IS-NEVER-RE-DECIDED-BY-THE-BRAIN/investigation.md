@@ -62,3 +62,6 @@ A release alone does not meet "cadence plus one brain turn": the brain sees noth
 - urban_political s42 200t as built (q40): 14<->18 11 ticks, 16<->18 13, 16<->20 20 (main 188/190/189), hits 0 -> 4/3/5; 15<->30 and 17<->21 stationary streaks identical on main.
 - The restore per-tick digest and `bravery_quartile` tests fail on main too under one test order (q42): pre-existing, not from this change.
 - Extractor pins: rows identical under two hash seeds; 34 moved in the lifecycle scenario (behaviour change).
+
+## Give-up counters, measured at close (written at close, 2026-12-15)
+q56 (urban_political s42 200t, main b18564299 vs head e4566e7c4, probe over `wayround_after_event`; q55 stopped on a probe defect and answers nothing): calls 174 -> 135; "target moved" resets 51 -> 10; 31 calls passed the step limit on the same 10 bodies with the same maximum (3) on both arms; body 18: 48 calls -> 4. Under F1 a count against a target that moves more than one tile restarts at 1 by design, so the way-round give-up cannot bound a pursuit of a moving quarry; this change bounds it by the brain re-decision. No change to `wayround_after_event`. Actual give-up outcomes not measured.
