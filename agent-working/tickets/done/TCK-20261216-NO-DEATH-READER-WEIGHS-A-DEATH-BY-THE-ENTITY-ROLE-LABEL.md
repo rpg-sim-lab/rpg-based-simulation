@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The four campaign death readers stop reading payload entity_role, which nothing writes (item 8 stage 8c steps 3-4)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -84,7 +84,11 @@ allowlist row CultureDeriver.derive 'HERO' removed with its switch; approved by 
 Base: merged the 8a0 branch 84b077c84 (which includes origin/main after #1140 and #1143) into this branch; merge, no rebase.
 
 ## Test Summary
+Hash run (the 8c ticket's run-neutral criterion, ruling Q6 #634 7740252357), 2026-12-16 17:16:49 to 17:21:10 +07: `python -m tools.rpg_measure.paired --neutral --jobs 2`, BEFORE c6952a0cab8cd80211ede22b12cb8db57e4f2e46 (tree 89b1e9e70744324b6b9a2baf7506e28cfb8918ad) against AFTER 7c8c63d34337bfd50e6f6cbbc32c97b8709cf039 (src diff = the four derivers), seed 42, 1000 ticks each, taskset 4-5, 3G no-swap scope, cache on /data. frontier_living_world db7dd976d39c44f7 IDENTICAL; urban_political 77625b033f4e5a17 IDENTICAL; crowded_frontier a7733056eece598e IDENTICAL. NEUTRAL PASS (verdict.json outcome PASS). Root /data/vboxuser/item8-8c-hash/.
+Pre-push set on 3b6ffc1e7 (later commits only merge main and add shards): observability 1394 passed, 1 failed (test_phase9_mining, DuckDB out-of-memory in the full run, passes alone); simulation_quality not slow 650 passed; static 200; architecture 273; tests/tools in 8 pieces all green except piece 2, which hit MemoryError in one process (each file passes alone; t2a/t2b rerun 553 passed); worldassembly not slow 183; worldbuilding 524 passed 4 deselected (the @slow long-run stability tests are skipped, as CI skips them); content integration 119; focused 333; make code-health, typecheck-py, docs-registry, lint-imports all rc=0 (17 contracts kept). test_no_name_switches_in_decision_paths.py 58 passed.
 
 ## Files Changed
+src/domains/belief_institution/deriver.py, src/domains/chronicle/significance.py, src/domains/culture/deriver.py, src/domains/fame/deriver.py; tests/unit/domains/{belief_institution,chronicle,culture,fame} and tests/integration culture acceptance; tests/architecture/name_switch_allowlist.yaml (one row, approved by testing-planner); docs/mechanics/05_world_evolution.md (Known gap line), docs/parity_ledger/{social_narrative,world_dynamics}.yaml, docs/world/{culture_drift_contract,fame_legend_contract}.md; the filed gap ticket TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH. 19 files, +266 -118 against c6952a0ca (excluding monitoring).
 
 ## Completion Summary
+The four campaign death readers no longer read payload["entity_role"], which nothing writes (writer grep in Implementation Notes). The ch05 posthumous-fame row is a Known gap line citing the ID-02 gap ticket, which is filed. Run-neutral: the final canonical hash is equal before and after on the three worlds at seed 42 (Test Summary). The parent TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP stays open at 8c. Scratch run data under /data/vboxuser/8c-tmp and /data/vboxuser/item8-8c-hash is the implementer's and is kept until the PR merges.
