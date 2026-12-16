@@ -70,7 +70,7 @@ Points 1-10 are accepted-v2 section 2, with line numbers moved to 150f27a67. Poi
 
 ## 4. Stages
 
-Accepted-v2 point 11: 8a0, 8a, 8b, 8c, 8d, 8e, "all after Item 2 and item 7's code step". Item 2 is done. Item 7 (TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS) has accepted rule text (CONFLICT-05, owner #715 6985558474) but no dispatched code step. It is held behind M1 item 4 slices S2b/S3, SPLIT-INTELLIGENCE-PY and the legality ceiling.
+Accepted-v2 point 11: 8a0, 8a, 8b, 8c, 8d, 8e, "all after Item 2 and item 7's code step". Item 2 has not started (rpg-planner u24 ruling, #634 7762636893; an earlier version of this line said it was done). How that gate applies to item 8 is with the owner on #1093. Item 7 (TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS) has accepted rule text (CONFLICT-05, owner #715 6985558474) but no dispatched code step. It is held behind M1 item 4 slices S2b/S3, SPLIT-INTELLIGENCE-PY and the legality ceiling.
 
 What item 7's code step changes (from its ticket): monster kinds declare `fight_reasons`; for any pair with a non-people kind the declared reason is the only hostility source; `species_relations.yaml` loses its 10 monster entries; people-people hostility stays faction-based. Goblin, orc and lizardfolk are people-kinds (`keeps_coin_and_trades`), so their faction rows stay.
 
