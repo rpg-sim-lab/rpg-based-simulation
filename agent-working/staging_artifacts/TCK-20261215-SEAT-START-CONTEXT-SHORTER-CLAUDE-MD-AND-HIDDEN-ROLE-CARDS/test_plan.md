@@ -3,6 +3,7 @@ status: active
 layer: ai
 authority: P1
 audience: agent
+artifact_type: test_plan
 ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
 tags: [process-improvement]
 ---
