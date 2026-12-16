@@ -91,6 +91,11 @@ Delete the two role terms from both priority sites, delete the dead sovereignty 
 Revert the PR: the priority terms and the dead service come back unchanged; the re-pins revert with it.
 
 ## Implementation Notes
+- The whole service is gone, not only the two methods: `RegionalSovereigntyService` held only `process_taxation` and `apply_sovereignty_debuffs`, so `src/world/regional_sovereignty.py` is deleted. R2's MONSTER_HORDE branch (`apply_sovereignty_debuffs`, former `:88`) went with it.
+- No-caller evidence, run after the deletion: `grep -rnE "RegionalSovereigntyService|process_taxation|apply_sovereignty_debuffs" src tools` prints nothing. Before it, the only hits outside the file were three `name_switch_allowlist.yaml` rows, one `tests/unit/engine` place-lookup row, a `test_legacy_enum_usage_boundaries.py` path string, docs, `registries/mechanisms.yaml` and the audit snapshots.
+- Dated audit snapshots `docs/audits/unreachable_code_inventory.{json,csv,md}` still list the two methods; left as snapshots (planner ruling).
+- `registries/mechanisms.yaml` entry `regional_levy_and_conquest_debuffs`: u24's; wording pending via planner.
+- `faction_<id>_gold` (former `:72`) deleted with the file; the other `faction_*_gold` keys in `src/perf` are separate, live content.
 
 ## Test Summary
 
