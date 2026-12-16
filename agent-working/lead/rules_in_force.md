@@ -23,7 +23,7 @@ Maintained only by the lead seat. One row per standing owner rule, with the owne
 | #715 7074514233 | Combat has many motives: group combat measures by motive, not diet; uneaten kills are not bad by default | 2026-11-22 | IN FORCE |
 | #715 7131896269 | Fantasy RPG core first (levelling, combat, strategy); economy and politics only work-enough | 2026-11-24 | IN FORCE |
 | #715 7181423761 | Descriptive file names: no bare codes (K3, phase0, s9) in file names | 2026-11-26 | IN FORCE |
-| #715 7186989213 | Land fixes with a works/doesn't signal and a revert path; balance never blocks; no /clear on size alone | 2026-11-26 | SUPERSEDED BY #1093 7665933516 |
+| #715 7186989213 | Land fixes with a works/doesn't signal and a revert path; balance never blocks (its "no /clear on size alone" clause is superseded by #1093 7665933516) | 2026-11-26 | IN FORCE |
 | #715 7187036170 | Short one-item branches, merge main in often; cognition plan after M1 | 2026-11-26 | IN FORCE |
 | #715 7189519258 | S11: lanes delete their own pytest basetemps under rpg-measure after the .out is written, logged | 2026-11-26 | IN FORCE |
 | #715 7207747219 | One-off kits live on evidence/<scope>-kit branches cited by sha, never in main PRs | 2026-11-27 | IN FORCE |
@@ -31,7 +31,7 @@ Maintained only by the lead seat. One row per standing owner rule, with the owne
 | #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
 | #1045 7370574131 | Test pin number changes are owner asks via the lead | 2026-12-03 | SUPERSEDED BY #1045 7580614369 |
 | #1045 7412804725 | S12: seats clean their own session's data/runs by id via done_checker --clean-data-runs, id list filed first | 2026-12-04 | IN FORCE |
-| #1045 7506452892 | Good enough and detectable: ~90% at 1x plus a fix beats 99% at 3-5x; never case-specific quick fixes | 2026-12-08 | IN FORCE |
+| #1045 7505730069 | Good enough and detectable: ~90% at 1x plus a fix beats 99% at 3-5x; never case-specific quick fixes | 2026-12-08 | IN FORCE |
 | #1045 7548260204 | Every action comes from the brain: no fixed reflex lists that bypass it; rework in the cognition milestone | 2026-12-09 | IN FORCE |
 | #1045 7555724547 | Kits use a fresh MYPY_CACHE_DIR in the out dir and assert mypy/pytest versions against uv.lock | 2026-12-09 | IN FORCE |
 | #1045 7572551320 | Realism is a shortcut, not a goal: judge designs by fun, diversity, unpredictability, richness | 2026-12-10 | IN FORCE |

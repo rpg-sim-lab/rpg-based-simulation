@@ -8103,6 +8103,17 @@
   - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-RULES-PAGE-QUICK-FIX-RULE-CITES-THE-WRONG-OWNER-COMMENT.md
+  ticket_id: TCK-20261216-RULES-PAGE-QUICK-FIX-RULE-CITES-THE-WRONG-OWNER-COMMENT
+  title: The rules page cites the wrong owner comment for the "good enough, no case-specific
+    quick fixes" rule
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING.md
   ticket_id: TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING
   title: The lead board gets its eighth status pass, the rules page gains the @slow
