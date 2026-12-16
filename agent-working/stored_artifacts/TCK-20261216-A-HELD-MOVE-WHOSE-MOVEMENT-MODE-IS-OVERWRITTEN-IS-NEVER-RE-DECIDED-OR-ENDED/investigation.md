@@ -42,3 +42,7 @@ The writers predate #1133 and #1139. But the hero_guild instance is triggered by
 ### Against ubuntu's R3a
 No writer is in `legality.py`, `occupancy_snapshot.py` or move-conflict resolution; those only read the mode.
 
+
+## After the fix (added at close, from runs q71 and q72)
+- crowded_frontier s42 body 12 (executed): `SEEK_COVER` created tick 238 (`tactical.py`), threat dies at 300-303, no update sets a mode afterwards, ends at 1148 on the need wake. Present on base. Covered by the target-gone rule.
+- Body 19 on 30186b082 (executed): `STALEMATE_BREAK` held 452-1141 on one tile with `holds_move` never called for it, so the town-walk suppression did not cause it. Such a move has no end rule; left open.

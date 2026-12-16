@@ -4127,6 +4127,6 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 ### 2.273 A Held Move That Names An Entity Ends When That Entity Is Dead, Inactive Or Gone (ch04; COMB-370; TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED)
 - **Legacy Behavior**: only the entity-tracking kinds (pursuit, intercept, bracketing, kiting, the two group guard moves) ended on a dead target. An untracked move that named one, such as `SEEK_COVER`, held until a need or a hostile woke the body (measured: 846 and 849 ticks on a threat that had died).
 - **New Behavior**: any held `ENTITY_MOVE` whose payload names a `target_id` ends when that entity is dead, inactive or gone. Reach and group-obligation completion still apply to tracked kinds only. Reversed test expectation: an untracked `SEEK_COVER`, `GUARD`, `RETREAT`, `WANDER` or `REGROUP` move with a dead or missing target used to keep going and now ends (a live target still keeps it). Likewise `test_local_executor_keeps_a_guard_move_with_no_recognised_reason` is now `..._ends_a_guard_move_with_no_recognised_reason_whose_target_died`.
-- **Limits**: an untracked move with no `target_id` (`STALEMATE_BREAK`) has no such end.
+- **Limits**: a held move with no `target_id` and no arrival rule (`STALEMATE_BREAK`) never ends unless a wake fires (`TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS`).
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/unit/engine/test_held_move_mode_overwrite.py`, `tests/unit/engine/test_pursuit_completion.py`.

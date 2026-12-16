@@ -5233,4 +5233,4 @@
   proof_type: regression
   test_path: tests/unit/engine/test_held_move_mode_overwrite.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.273.
-  support_boundary: "An untracked move with no target_id is not covered."
+  support_boundary: "A held move with no target_id and no arrival rule is not covered (TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS)."
