@@ -74,9 +74,14 @@ def _kill(p):
 
 def test_build_command_forms():
     cmd, env = ln.build_command(TARGET)
-    assert cmd == ["claude", "--name", ROLE, "--agent", f"session-{ROLE}"] and env == {"SESSION_ROLE": ROLE}
+    assert cmd[:5] == ["claude", "--name", ROLE, "--agent", f"session-{ROLE}"] and env == {"SESSION_ROLE": ROLE}
+    assert len(cmd) == 7 and cmd[5] == "--agents"
+    agents = json.loads(cmd[6])
+    assert list(agents) == [f"session-{ROLE}"]
+    card = ln.card_path(TARGET.role, REAL_ROOT).read_text(encoding="utf-8")
+    assert agents[f"session-{ROLE}"]["prompt"] == card.split("---\n", 2)[2].strip()
     cmd, env = ln.build_command(TARGET, "abc-123")
-    assert cmd[:3] == ["claude", "--resume", "abc-123"] and "--name" in cmd and "--agent" in cmd
+    assert cmd[:3] == ["claude", "--resume", "abc-123"] and "--name" in cmd and "--agent" in cmd and "--agents" in cmd
     second = ln.Target(TARGET.role, f"{ROLE}-2")
     assert ln.build_command(second)[1] == {"SESSION_ROLE": f"{ROLE}-2"} and ln.build_command(second)[0][2] == f"{ROLE}-2"
 
