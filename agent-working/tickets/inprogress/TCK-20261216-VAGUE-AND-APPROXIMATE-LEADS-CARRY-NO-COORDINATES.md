@@ -75,6 +75,7 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 - rpg-designer (relayed by rpg-planner): Qa = A, general rule at the one writer: age never ends a lead about a fixed place. Checked: no producer names a moving target with `kind="location"` (creatures are `PERSON`; the query kinds in data are material sources, recipes and region danger), so the rule keys on the kind. rpg-planner approved moving `test_stale_vague_decays_to_exhausted` to a non-location lead and adding the location case (#1045 7580614369).
 - Qb: outside walks to the in-region tile nearest the centre, clock on arrival or after `lead_search_ticks`; inside looks from where it stands; the look stays on the region's cells.
 - The look shares `swept_cells` with the food search. A mark is written only on a tick the body's place perception ran, and that perception covers every place class, not only veins, so the food search may rightly skip such a cell. At night the gate limits what is perceived: the mark follows the same probe as the food search.
+- rpg-planner approved (planner pins, #1045 7580614369): `area_region_id` and `area_searches` added to the pinned FIELD_RULES set, and `LeadState` registered in `_record_classes`. Checkpoint round trip: `test_a_region_lead_and_its_search_record_survive_a_checkpoint`.
 - Allowlist: `S3_LEADS` reclassified (`TELLER_REGION` plus four observer / known-node rows), accepted for now; the fresh-eyes pass checks each row.
 
 ## Test Summary

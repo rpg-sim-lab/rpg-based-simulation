@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import src.engine.kernel as kernel_module
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import WayKind, true_ways_in_reach, ways_in_reach
@@ -21,15 +22,21 @@ from src.domains.information.lead_location import (
 )
 from src.domains.information.normalizer import InformationResponseNormalizer
 from src.domains.information.schema import InformationQuery
+from src.engine.checkpoint_schema import dump_with_schema
 from src.engine.known_places import with_known_places
 from src.engine.lead_search import region_walk_target, with_area_searches
+from src.engine.scenario_checkpoint import ScenarioCheckpointer
 from src.engine.search_cells import cell_of
 from src.platform.rng import DeterministicRNG
+from src.scenarios.schema import SimulationScenarioDefinition
 from src.strategy.leads import LeadService
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 from src.town.guild import GuildAction
+from tests.named_run_dirs import remove_restored_run_dirs  # noqa: F401
+from tests.unit.engine.checkpoint_helpers import write_checkpoint
 from tests.unit.engine.test_known_places_writer import _body, _region, _state
 
+pytestmark = pytest.mark.usefixtures("remove_restored_run_dirs")
 SETTINGS = perception_settings()
 ORE = "iron_ore"
 TOWN = _region("town", "TOWN", bounds=(0, 0, 20, 20))
@@ -259,3 +266,27 @@ def test_the_true_column_holds_no_subject_memory_changes_no_state_and_draws_no_r
     assert WayKind.FORAGE in true_ways_in_reach(refused, state), "a stale, refused memory does not hide what truly stands there"
     assert WayKind.FORAGE not in ways_in_reach(refused, state), "what the subject believes is shut"
     assert (refused.cognition.memory.spatial.to_canonical_dict(), state.entities[1]) == before and state.entities[1] is body
+
+
+# --- checkpoint ----------------------------------------------------------------------------------------------------------------------
+
+def test_a_region_lead_and_its_search_record_survive_a_checkpoint(tmp_path, monkeypatch):
+    searched = AreaSearch(ORE, "hills", taken_tick=5, started_tick=6, expires_tick=706)
+    body = _body(1, "human", 45, 5)
+    spatial = replace(body.cognition.memory.spatial, area_searches={KEY: searched})
+    body = replace(body, strategic=replace(body.strategic, leads={"l1": _told()}), cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))
+    state = _world(body)
+    payload, schema = dump_with_schema(state)
+    path = write_checkpoint(tmp_path / "region.bin", payload, "s", {k: list(v) for k, v in schema.items()})
+    seen = {}
+
+    class RecordingKernel:
+        def __init__(self, profile: object, state: object, rng: object, *a: object, **k: object) -> None:
+            seen["state"] = state
+
+    monkeypatch.setattr(kernel_module, "Kernel", RecordingKernel)
+    ScenarioCheckpointer.restore(path, SimulationScenarioDefinition(id="s", world_composition="frontier_living_world", perspective="hero_guild_perspective"))
+    back = seen["state"].entities[1]
+    assert back.cognition.memory.spatial.area_searches == {KEY: searched} and back.cognition.memory.spatial.area_searches[KEY].expires_tick == 706
+    assert back.strategic.leads["l1"] == _told()
+
