@@ -14,6 +14,9 @@
 ## Behaviour change
 {{behaviour_change|lines=3}}
 
+## SimQ coverage
+{{simq_coverage}}
+
 ## Verification
 {{verification|lines=3}}
 

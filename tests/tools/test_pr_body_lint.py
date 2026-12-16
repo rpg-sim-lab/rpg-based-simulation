@@ -15,6 +15,28 @@ _GENERATED = "\U0001F916 Generated with [Claude Code](https://claude.com/claude-
 _SESSION = "https://claude.ai/code/session_01R6qK28EjtCtUQmohUDgC2a"
 
 
+_SIMQ_BODY = "## Tickets\n| t |\n\n## SimQ coverage\n{text}\n\n## Review notes\nok\n\nCloses: TCK-1\n"
+
+
+def test_simq_coverage_empty_or_unfilled_fails_and_written_text_passes():
+    unfilled = _SIMQ_BODY.format(text=pr_render.SIMQ_PLACEHOLDER)
+    assert pr_body_lint.find_missing_simq_coverage(unfilled)
+    assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=""))
+    for text in ("n/a: no src/ change", "none, on purpose, because no behaviour change", "SimQ pillar combat"):
+        assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=text)) is None
+
+
+def test_simq_coverage_is_not_checked_without_the_section_or_without_a_tickets_heading():
+    assert pr_body_lint.find_missing_simq_coverage("## Tickets\n| t |\n\n## Review notes\nok\n") is None
+    assert pr_body_lint.find_missing_simq_coverage("## SimQ coverage\n\n") is None
+    assert pr_body_lint.find_missing_simq_coverage(None) is None
+
+
+def test_main_exits_one_for_an_unfilled_simq_section_and_zero_for_a_filled_one():
+    assert pr_body_lint.main(environ={"PR_BODY": _SIMQ_BODY.format(text=pr_render.SIMQ_PLACEHOLDER)}) == 1
+    assert pr_body_lint.main(environ={"PR_BODY": _SIMQ_BODY.format(text="n/a: no src/ change")}) == 0
+
+
 def test_generated_with_line_is_found():
     assert pr_body_lint.find_attribution(f"## Review notes\nok\n\n{_GENERATED}\n") == [_GENERATED]
 
