@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
-phase: open
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 One re-anchor of the 103 held SimQ rows (81 FACTION + 22 score/no-score flips), after the offsets and min_events tickets land
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ chore
 P1
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 4; src 0; layers 1
@@ -106,9 +106,19 @@ One measured re-anchor on current main, using the owner-approved recording rules
 Revert the anchor commit; the previous anchors return.
 
 ## Implementation Notes
+Measured on BASE c6952a0ca by kit c6b0ccf36 (sealed root /data/vboxuser/reanchor-held-rows-2, kept until the PR merges): 81 keys x offsets k0..k8, 729 cells, 0 VOID. Anchors written from the sealed rows with the repo's own simq_reanchor / simq_combined_reanchor functions and dump_fixture (scripts /data/vboxuser/reanchor-build.py, reanchor-finish.py, reanchor-fix.py); provenance in provenance.tsv beside this ticket's stored artifacts. Rulings: u24 #634 7767364373, 7767374365, 7767030006, 7773776766, READY 7774297594; owner #1093 7767124030, 7766972635, 7773246886 (urban_political_seed123_500t PROGRESSION pinned at k0), 7773801693 (Q3, Q4), 7774351085.
+Written: 1a 7, 1b 8, 1c 3, 1d 1, Q1 guards 7, at_the_line 6 (13 cells in at_the_line_cells.json), 5 COGNITION rows retired to no-data, 4 -> 3 straddle rows held, 2 HOLD-fixed unchanged, 74 no-data rows lifted.
 
 ## Test Summary
+- The 6 slow guards pass on the new anchors (5 corpus guards + selfmodel_probe); kit and reanchor tool tests pass (72).
+- Data-only k0 check (the band test's own _pillar_failures, sealed k0 vs fixture, 81 keys): 0 failures introduced by this change, 29 fixed (base 174 -> 145). Tables: k0_vs_fixture_data_only.tsv, k0_base_vs_now_three_sets.tsv.
+- Inside scope (116 held rows + 7 Q1 guards) only cell 3's two rows (urban_political_seed42_1000t ECONOMY and SURVIVAL) are red.
+- The 143 out-of-scope pre-existing reds are classified in TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS (u24 lane B); they do not gate M1.
+- Known gap: urban_political_seed42_1000t ECONOMY is red until the town-defence ticket (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT) lands: k0 0.3374 vs anchor 0.4299, gap 0.0925 > tolerance 0.086 (owner #1093 7753103306, option B).
+- Known gap: urban_political_seed42_1000t SURVIVAL is red until the same ticket lands: anchor B 0.0125, k0 no-data.
 
 ## Files Changed
+tests/simulation_quality/fixtures/grade_anchors.json, tests/simulation_quality/fixtures/at_the_line_cells.json, tests/unit/tools/test_simq_combined_reanchor.py, kit tools/rpg_measure/held_rows_reanchor/, stored artifacts provenance.tsv, k0_vs_fixture_data_only.tsv, k0_base_vs_now_three_sets.tsv.
 
 ## Completion Summary
+One re-anchor committed: 31+ anchors moved by the combined method, 13 at_the_line cells, 0 failures introduced, 29 fixed; two cell-3 rows stay red and dated (Known gaps above).

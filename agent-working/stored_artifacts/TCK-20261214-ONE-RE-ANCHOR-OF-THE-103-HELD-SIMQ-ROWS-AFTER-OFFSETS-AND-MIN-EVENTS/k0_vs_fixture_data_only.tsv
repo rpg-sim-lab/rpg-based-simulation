@@ -1,0 +1,227 @@
+sandbox_world_seed42_200t: at_the_line: none
+sandbox_world_seed137_200t: at_the_line: none
+sandbox_world_seed999_200t: at_the_line: none
+dungeon_crawl_seed42_200t: at_the_line: none
+urban_political_seed42_200t: at_the_line: none
+simq_routing_test_seed42_500t: at_the_line: none
+dungeon_crawl_seed42_1000t: at_the_line: none
+sandbox_world_seed42_1000t: at_the_line: COMBAT live_events=4 (recorded 0-8)
+simq_routing_test_seed123_500t: at_the_line: none
+simq_routing_test_seed456_500t: at_the_line: none
+dungeon_crawl_seed42_500t: at_the_line: none
+dungeon_crawl_seed123_500t: at_the_line: none
+dungeon_crawl_seed456_500t: at_the_line: none
+urban_political_seed42_500t: at_the_line: FACTION live_events=1 (recorded 1-6)
+urban_political_seed123_500t: at_the_line: FACTION live_events=2 (recorded 2-4)
+urban_political_seed456_500t: at_the_line: none
+dungeon_crawl_seed123_1000t: at_the_line: none
+dungeon_crawl_seed456_1000t: at_the_line: none
+urban_political_seed42_1000t: at_the_line: none
+urban_political_seed123_1000t: at_the_line: FACTION live_events=2 (recorded 2-10)
+urban_political_seed456_1000t: at_the_line: none
+dungeon_crawl_seed42_2000t: at_the_line: none
+dungeon_crawl_seed123_2000t: at_the_line: none
+dungeon_crawl_seed456_2000t: at_the_line: none
+sandbox_world_seed42_2000t: at_the_line: none
+frontier_extended_seed42_200t: at_the_line: none
+frontier_extended_seed123_200t: at_the_line: none
+frontier_extended_seed456_200t: at_the_line: none
+frontier_living_world_seed42_200t: at_the_line: none
+frontier_living_world_seed123_200t: at_the_line: none
+frontier_living_world_seed456_200t: at_the_line: none
+wilderness_survival_seed42_200t: at_the_line: none
+wilderness_survival_seed123_200t: at_the_line: none
+wilderness_survival_seed456_200t: at_the_line: none
+highland_traverse_seed42_200t: at_the_line: none
+highland_traverse_seed123_200t: at_the_line: none
+highland_traverse_seed456_200t: at_the_line: none
+swamp_border_world_seed42_200t: at_the_line: none
+swamp_border_world_seed123_200t: at_the_line: none
+swamp_border_world_seed456_200t: at_the_line: none
+unit_faction_tension_seed42_200t: at_the_line: none
+unit_faction_tension_seed123_200t: at_the_line: none
+unit_faction_tension_seed456_200t: at_the_line: none
+unit_information_source_seed42_200t: at_the_line: none
+unit_information_source_seed123_200t: at_the_line: none
+unit_information_source_seed456_200t: at_the_line: none
+unit_selfmodel_pilot_seed42_200t: at_the_line: none
+unit_selfmodel_pilot_seed123_200t: at_the_line: none
+unit_selfmodel_pilot_seed456_200t: at_the_line: none
+urban_political_selfmodel_probe_seed42_200t: at_the_line: none
+hero_guild_routing_seed42_500t: at_the_line: none
+hero_guild_routing_seed123_500t: at_the_line: none
+hero_guild_routing_seed456_500t: at_the_line: none
+crowded_frontier_seed42_200t: at_the_line: none
+crowded_frontier_seed123_200t: at_the_line: none
+crowded_frontier_seed456_200t: at_the_line: none
+resource_dense_basin_seed42_200t: at_the_line: none
+resource_dense_basin_seed123_200t: at_the_line: none
+resource_dense_basin_seed456_200t: at_the_line: none
+frontier_marches_seed42_200t: at_the_line: none
+frontier_marches_seed123_200t: at_the_line: none
+frontier_marches_seed456_200t: at_the_line: none
+unit_selfmodel_pilot_seed42_1000t: at_the_line: none
+hero_guild_routing_seed42_1000t: at_the_line: COGNITION live_events=3 (recorded 2-3)
+simq_routing_test_seed42_1000t: at_the_line: none
+unit_faction_tension_seed42_1000t: at_the_line: COMBAT live_events=4 (recorded 0-8)
+unit_faction_tension_seed42_2000t: at_the_line: none
+urban_political_seed42_2000t: at_the_line: none
+generated_frontier_3_42_seed42_200t: at_the_line: none
+generated_frontier_3_42_seed123_200t: at_the_line: none
+generated_frontier_3_42_seed456_200t: at_the_line: none
+generated_frontier_3_42_seed42_1000t: at_the_line: none
+unit_information_density_seed42_200t: at_the_line: none
+unit_information_density_seed123_200t: at_the_line: none
+unit_information_density_seed456_200t: at_the_line: none
+urban_political_selfmodel_execution_probe_seed42_200t: at_the_line: none
+quest_dense_frontier_seed42_200t: at_the_line: none
+quest_dense_frontier_seed123_200t: at_the_line: none
+quest_dense_frontier_seed456_200t: at_the_line: none
+simq_scale_stress_seed42_seed42_200t: at_the_line: none
+lifecycle_full_coverage_world_seed42_200t: at_the_line: none
+keys 81 failing 145 keys_failing 51
+sandbox_world_seed42_200t	score	SOCIAL	SOCIAL: actual_score=32.15 outside tolerance of anchor_score=6.875
+sandbox_world_seed42_200t	score	NARRATIVE	NARRATIVE: actual_score=0.29411764705882354 outside tolerance of anchor_score=0.6701030927835051 [known tick_budget: scenario ticks=200 <= detection_params.yaml
+sandbox_world_seed137_200t	score	SOCIAL	SOCIAL: actual_score=29.975 outside tolerance of anchor_score=16.46
+sandbox_world_seed137_200t	score	NARRATIVE	NARRATIVE: actual_score=0.4358974358974359 outside tolerance of anchor_score=0.6578947368421053 [known tick_budget: scenario ticks=200 <= detection_params.yaml'
+sandbox_world_seed999_200t	score	SOCIAL	SOCIAL: actual_score=18.43 outside tolerance of anchor_score=7.345549738219895
+sandbox_world_seed999_200t	score	NARRATIVE	NARRATIVE: actual_score=0.2597402597402597 outside tolerance of anchor_score=0.32608695652173914 [known tick_budget: scenario ticks=200 <= detection_params.yaml
+urban_political_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.024390243902439025 outside tolerance of anchor_score=0.18285714285714286 [known tick_budget: scenario ticks=200 <= detection_params.yaml
+urban_political_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=1.735 outside tolerance of anchor_score=1.375 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progression_frozen_by_
+urban_political_seed42_200t	score	INFORMATION	INFORMATION: actual_score=3.457286432160804 outside tolerance of anchor_score=2.869346733668342
+simq_routing_test_seed42_500t	score	PROGRESSION	PROGRESSION: actual_score=-0.22268041237113403 outside tolerance of anchor_score=-0.1492842535787321 [known watchdog_variance: Real run-to-run non-determinism c
+simq_routing_test_seed42_500t	score	SOCIAL	SOCIAL: actual_score=14.470817120622568 outside tolerance of anchor_score=24.278
+simq_routing_test_seed42_500t	score	NARRATIVE	NARRATIVE: actual_score=0.5091277890466531 outside tolerance of anchor_score=0.6989898989898989 [known corrected: quest_event was misclassified corpus-wide befo
+sandbox_world_seed42_1000t	score	PROGRESSION	PROGRESSION: actual_score=-0.19164118246687054 outside tolerance of anchor_score=-0.6595744680851063
+sandbox_world_seed42_1000t	score	SOCIAL	SOCIAL: actual_score=30.669 outside tolerance of anchor_score=11.837
+simq_routing_test_seed123_500t	score	PROGRESSION	PROGRESSION: actual_score=-0.2545045045045045 outside tolerance of anchor_score=-0.12946428571428573 [known watchdog_variance: SUPERSEDED-IN-PART (TCK-20260813-
+simq_routing_test_seed123_500t	score	WORLD	WORLD: actual_score=0.15 outside tolerance of anchor_score=0.26 [known tick_budget: scenario ticks=500 <= detection_params.yaml's zero_emergence_by_tick=500; th
+simq_routing_test_seed123_500t	other	AGENCY	AGENCY: pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling
+simq_routing_test_seed456_500t	score	ECONOMY	ECONOMY: actual_score=0.06666666666666667 outside tolerance of anchor_score=0.1282565130260521
+simq_routing_test_seed456_500t	score	PROGRESSION	PROGRESSION: actual_score=0.25416666666666665 outside tolerance of anchor_score=0.034 [known watchdog_variance: Real run-to-run non-determinism confirmed via 6 
+simq_routing_test_seed456_500t	score	SOCIAL	SOCIAL: actual_score=32.238 outside tolerance of anchor_score=47.619749999999996
+simq_routing_test_seed456_500t	score	INFORMATION	INFORMATION: actual_score=4.074235807860262 outside tolerance of anchor_score=3.189252336448598
+urban_political_seed42_500t	score	COMBAT	COMBAT: actual_score=0.18737270875763748 outside tolerance of anchor_score=0.2436624723179329 [known flag_gated: ENABLE_COMBAT_ENGAGEMENT is corpus-wide OFF (DE
+urban_political_seed42_500t	score	ECONOMY	ECONOMY: actual_score=0.3644067796610169 outside tolerance of anchor_score=0.48484848484848486
+urban_political_seed42_500t	score	PROGRESSION	PROGRESSION: actual_score=0.9205702647657841 outside tolerance of anchor_score=1.1688034188034189
+urban_political_seed42_500t	score	SOCIAL	SOCIAL: actual_score=36.436 outside tolerance of anchor_score=49.36025
+urban_political_seed42_500t	score	INFORMATION	INFORMATION: actual_score=4.649164677804296 outside tolerance of anchor_score=3.217183770883055
+urban_political_seed123_500t	score	SOCIAL	SOCIAL: actual_score=38.122 outside tolerance of anchor_score=48.07621247113164
+urban_political_seed123_500t	score	NARRATIVE	NARRATIVE: actual_score=1.3742454728370221 outside tolerance of anchor_score=1.8343015927704296 [known corrected: quest_event was misclassified corpus-wide befo
+urban_political_seed456_500t	score	COMBAT	COMBAT: actual_score=0.09336099585062241 outside tolerance of anchor_score=0.1725760614353128 [known flag_gated: ENABLE_COMBAT_ENGAGEMENT is corpus-wide OFF (DE
+urban_political_seed456_500t	score	PROGRESSION	PROGRESSION: actual_score=0.08026030368763558 outside tolerance of anchor_score=0.31462925851703405 [known watchdog_variance: Same watchdog-throttle-driven low-
+urban_political_seed456_500t	score	SOCIAL	SOCIAL: actual_score=17.822 outside tolerance of anchor_score=44.42975
+urban_political_seed456_500t	score	INFORMATION	INFORMATION: actual_score=3.0150537634408603 outside tolerance of anchor_score=3.983293556085919
+urban_political_seed456_500t	score	NARRATIVE	NARRATIVE: actual_score=0.6855983772819473 outside tolerance of anchor_score=1.0977727448478765 [known corrected: quest_event was misclassified corpus-wide befo
+urban_political_seed42_1000t	score	COMBAT	COMBAT: actual_score=0.16056910569105692 outside tolerance of anchor_score=0.2436624723179329 [known flag_gated: ENABLE_COMBAT_ENGAGEMENT is corpus-wide OFF (DE
+urban_political_seed42_1000t	score	ECONOMY	ECONOMY: actual_score=0.33739837398373984 outside tolerance of anchor_score=0.4299014238773275
+urban_political_seed42_1000t	score	INFORMATION	INFORMATION: actual_score=3.234920634920635 outside tolerance of anchor_score=2.0559641271586835
+urban_political_seed42_1000t	score	NARRATIVE	NARRATIVE: actual_score=1.2834008097165992 outside tolerance of anchor_score=0.9597998845324412 [known corrected: quest_event was misclassified corpus-wide befo
+urban_political_seed42_1000t	other	SURVIVAL	SURVIVAL: pillar lost its data (anchor='B', live has fewer than min_events=3 events)
+urban_political_seed123_1000t	score	COMBAT	COMBAT: actual_score=0.14267676767676768 outside tolerance of anchor_score=0.27626459143968873 [known flag_gated: ENABLE_COMBAT_ENGAGEMENT is corpus-wide OFF (D
+urban_political_seed123_1000t	score	SOCIAL	SOCIAL: actual_score=32.705 outside tolerance of anchor_score=48.07621247113164
+urban_political_seed123_1000t	score	INFORMATION	INFORMATION: actual_score=3.7442094662638468 outside tolerance of anchor_score=2.427521008403361
+urban_political_seed456_1000t	score	PROGRESSION	PROGRESSION: actual_score=0.3583662714097497 outside tolerance of anchor_score=0.29032576739907556
+urban_political_seed456_1000t	score	SOCIAL	SOCIAL: actual_score=15.98876404494382 outside tolerance of anchor_score=35.8655
+sandbox_world_seed42_2000t	score	ECONOMY	ECONOMY: actual_score=0.7492492492492493 outside tolerance of anchor_score=0.6076142131979695
+sandbox_world_seed42_2000t	score	PROGRESSION	PROGRESSION: actual_score=0.2906482465462274 outside tolerance of anchor_score=0.2239876986160943
+sandbox_world_seed42_2000t	score	SOCIAL	SOCIAL: actual_score=37.6235 outside tolerance of anchor_score=14.505
+frontier_extended_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.6231155778894473 outside tolerance of anchor_score=0.2931937172774869 [known tick_budget: scenario ticks=200 <= detection_params.yaml's 
+frontier_extended_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=0.9619565217391305 outside tolerance of anchor_score=1.625 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progressi
+frontier_extended_seed123_200t	score	ECONOMY	ECONOMY: actual_score=0.20202020202020202 outside tolerance of anchor_score=0.2527958993476235 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+frontier_extended_seed456_200t	score	ECONOMY	ECONOMY: actual_score=0.4692737430167598 outside tolerance of anchor_score=0.2233502538071066 [known tick_budget: scenario ticks=200 <= detection_params.yaml's 
+frontier_extended_seed456_200t	score	PROGRESSION	PROGRESSION: actual_score=1.9738219895287958 outside tolerance of anchor_score=1.5505050505050506 [known tick_budget: scenario ticks=200 <= detection_params.yam
+frontier_extended_seed456_200t	score	SURVIVAL	SURVIVAL: actual_score=-0.22346368715083798 outside tolerance of anchor_score=-0.3333333333333333
+frontier_living_world_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.12903225806451613 outside tolerance of anchor_score=0.2997802197802198 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+frontier_living_world_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=1.308641975308642 outside tolerance of anchor_score=1.8147611317254175 [known tick_budget: scenario ticks=200 <= detection_params.yaml
+frontier_living_world_seed42_200t	score	INFORMATION	INFORMATION: actual_score=0.9547738693467337 outside tolerance of anchor_score=2.492462311557789
+frontier_living_world_seed42_200t	score	NARRATIVE	NARRATIVE: actual_score=2.101010101010101 outside tolerance of anchor_score=2.94625 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_chron
+frontier_living_world_seed123_200t	score	ECONOMY	ECONOMY: actual_score=0.2222222222222222 outside tolerance of anchor_score=0.27972027972027974 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+frontier_living_world_seed123_200t	score	PROGRESSION	PROGRESSION: actual_score=1.8095238095238095 outside tolerance of anchor_score=0.96 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progressio
+frontier_living_world_seed123_200t	score	SOCIAL	SOCIAL: actual_score=78.735 outside tolerance of anchor_score=54.13875
+frontier_living_world_seed123_200t	score	INFORMATION	INFORMATION: actual_score=2.8223350253807107 outside tolerance of anchor_score=2.182741116751269
+frontier_living_world_seed123_200t	score	WORLD	WORLD: actual_score=0.59 outside tolerance of anchor_score=0.49 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_emergence_by_tick=500; th
+frontier_living_world_seed456_200t	score	COMBAT	COMBAT: actual_score=0.25654450261780104 outside tolerance of anchor_score=0.3749566531571314 [known tick_budget: scenario ticks=200 <= detection_params.yaml's 
+frontier_living_world_seed456_200t	score	PROGRESSION	PROGRESSION: actual_score=1.9214659685863875 outside tolerance of anchor_score=2.572062117365985 [known tick_budget: scenario ticks=200 <= detection_params.yaml
+wilderness_survival_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.627906976744186 outside tolerance of anchor_score=0.4186046511627907 [known tick_budget: scenario ticks=200 <= detection_params.yaml's z
+wilderness_survival_seed123_200t	other	ECONOMY	ECONOMY: pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling
+swamp_border_world_seed42_200t	score	SOCIAL	SOCIAL: actual_score=49.875 outside tolerance of anchor_score=39.045
+swamp_border_world_seed123_200t	score	SOCIAL	SOCIAL: actual_score=44.775 outside tolerance of anchor_score=32.38
+swamp_border_world_seed123_200t	score	INFORMATION	INFORMATION: actual_score=2.4020100502512562 outside tolerance of anchor_score=1.7989949748743719
+swamp_border_world_seed456_200t	score	SOCIAL	SOCIAL: actual_score=26.695 outside tolerance of anchor_score=13.155
+swamp_border_world_seed456_200t	score	INFORMATION	INFORMATION: actual_score=1.5126903553299493 outside tolerance of anchor_score=2.5157894736842104
+swamp_border_world_seed456_200t	score	NARRATIVE	NARRATIVE: actual_score=0.2 outside tolerance of anchor_score=0.35135135135135137 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_chronic
+unit_faction_tension_seed42_200t	score	SOCIAL	SOCIAL: actual_score=32.15 outside tolerance of anchor_score=6.875
+unit_faction_tension_seed42_200t	score	NARRATIVE	NARRATIVE: actual_score=0.29411764705882354 outside tolerance of anchor_score=0.6701030927835051 [known tick_budget: scenario ticks=200 <= detection_params.yaml
+unit_faction_tension_seed456_200t	score	SOCIAL	SOCIAL: actual_score=16.995 outside tolerance of anchor_score=6.207792207792208
+unit_faction_tension_seed456_200t	score	NARRATIVE	NARRATIVE: actual_score=0.43956043956043955 outside tolerance of anchor_score=0.7272727272727273 [known tick_budget: scenario ticks=200 <= detection_params.yaml
+urban_political_selfmodel_probe_seed42_200t	score	AGENCY	AGENCY: actual_score=0.24561403508771928 outside tolerance of anchor_score=0.11797752808988764
+urban_political_selfmodel_probe_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.14358974358974358 outside tolerance of anchor_score=0.06857142857142857 [known tick_budget: scenario ticks=200 <= detection_params.yaml'
+urban_political_selfmodel_probe_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=1.735 outside tolerance of anchor_score=1.375 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progression_frozen_by_
+hero_guild_routing_seed42_500t	score	COMBAT	COMBAT: actual_score=0.05625 outside tolerance of anchor_score=0.13008130081300814 [known flag_gated: ENABLE_COMBAT_ENGAGEMENT is corpus-wide OFF (DEV-002 delib
+hero_guild_routing_seed42_500t	score	PROGRESSION	PROGRESSION: actual_score=-0.40976645435244163 outside tolerance of anchor_score=-0.05010893246187364
+hero_guild_routing_seed42_500t	score	SOCIAL	SOCIAL: actual_score=6.508 outside tolerance of anchor_score=12.360591900311526
+hero_guild_routing_seed42_500t	score	NARRATIVE	NARRATIVE: actual_score=0.476 outside tolerance of anchor_score=0.7259615384615384 [known corrected: quest_event was misclassified corpus-wide before the fix, i
+hero_guild_routing_seed123_500t	score	SOCIAL	SOCIAL: actual_score=17.686 outside tolerance of anchor_score=31.232
+hero_guild_routing_seed123_500t	other	AGENCY	AGENCY: pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling
+hero_guild_routing_seed456_500t	score	PROGRESSION	PROGRESSION: actual_score=0.47058823529411764 outside tolerance of anchor_score=0.20773930753564154
+hero_guild_routing_seed456_500t	score	SOCIAL	SOCIAL: actual_score=30.968 outside tolerance of anchor_score=45.724
+crowded_frontier_seed42_200t	score	COMBAT	COMBAT: actual_score=0.29949238578680204 outside tolerance of anchor_score=0.41237113402061853 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+crowded_frontier_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.5026178010471204 outside tolerance of anchor_score=0.7216494845360825 [known tick_budget: scenario ticks=200 <= detection_params.yaml's 
+crowded_frontier_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=2.09375 outside tolerance of anchor_score=3.0358974358974358 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progres
+crowded_frontier_seed42_200t	score	WORLD	WORLD: actual_score=0.23 outside tolerance of anchor_score=0.33 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_emergence_by_tick=500; th
+crowded_frontier_seed123_200t	score	INFORMATION	INFORMATION: actual_score=3.375 outside tolerance of anchor_score=4.899746192893401
+crowded_frontier_seed456_200t	score	ECONOMY	ECONOMY: actual_score=0.28402366863905326 outside tolerance of anchor_score=0.1839080459770115 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+crowded_frontier_seed456_200t	score	PROGRESSION	PROGRESSION: actual_score=1.97979797979798 outside tolerance of anchor_score=3.1780104712041886 [known tick_budget: scenario ticks=200 <= detection_params.yaml'
+crowded_frontier_seed456_200t	score	SOCIAL	SOCIAL: actual_score=40.26 outside tolerance of anchor_score=52.02875
+resource_dense_basin_seed42_200t	score	SOCIAL	SOCIAL: actual_score=2.2 outside tolerance of anchor_score=3.225
+frontier_marches_seed42_200t	score	COMBAT	COMBAT: actual_score=0.40331491712707185 outside tolerance of anchor_score=0.5095458809380308 [known tick_budget: scenario ticks=200 <= detection_params.yaml's 
+frontier_marches_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.30927835051546393 outside tolerance of anchor_score=0.5282051282051282 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+frontier_marches_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=2.1263736263736264 outside tolerance of anchor_score=2.7396268694778048 [known tick_budget: scenario ticks=200 <= detection_params.yam
+frontier_marches_seed42_200t	score	SOCIAL	SOCIAL: actual_score=75.68 outside tolerance of anchor_score=98.355
+frontier_marches_seed42_200t	score	INFORMATION	INFORMATION: actual_score=2.763819095477387 outside tolerance of anchor_score=1.9270833333333333
+frontier_marches_seed42_200t	score	SURVIVAL	SURVIVAL: actual_score=-0.23809523809523808 outside tolerance of anchor_score=-0.14906832298136646
+frontier_marches_seed123_200t	score	ECONOMY	ECONOMY: actual_score=0.2682926829268293 outside tolerance of anchor_score=0.49023892773892774 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+frontier_marches_seed123_200t	score	PROGRESSION	PROGRESSION: actual_score=2.51 outside tolerance of anchor_score=3.144578313253012 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progression
+frontier_marches_seed123_200t	score	SOCIAL	SOCIAL: actual_score=90.655 outside tolerance of anchor_score=70.96125
+frontier_marches_seed123_200t	score	WORLD	WORLD: actual_score=0.55 outside tolerance of anchor_score=0.6924999999999999 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_emergence_b
+frontier_marches_seed123_200t	score	SURVIVAL	SURVIVAL: actual_score=-0.273972602739726 outside tolerance of anchor_score=-0.367948717948718
+frontier_marches_seed456_200t	score	PROGRESSION	PROGRESSION: actual_score=1.31 outside tolerance of anchor_score=2.4343434343434343 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progressio
+frontier_marches_seed456_200t	score	INFORMATION	INFORMATION: actual_score=1.0 outside tolerance of anchor_score=3.142857142857143
+frontier_marches_seed456_200t	score	NARRATIVE	NARRATIVE: actual_score=1.7135678391959799 outside tolerance of anchor_score=2.3838383838383836 [known tick_budget: scenario ticks=200 <= detection_params.yaml'
+frontier_marches_seed456_200t	other	AGENCY	AGENCY: pillar lost its data (anchor='B', live has fewer than min_events=3 events)
+hero_guild_routing_seed42_1000t	score	COMBAT	COMBAT: actual_score=0.062388591800356503 outside tolerance of anchor_score=0.128 [known flag_gated: ENABLE_COMBAT_ENGAGEMENT is corpus-wide OFF (DEV-002 delibe
+hero_guild_routing_seed42_1000t	score	PROGRESSION	PROGRESSION: actual_score=-0.15658362989323843 outside tolerance of anchor_score=-0.05010893246187364
+simq_routing_test_seed42_1000t	score	PROGRESSION	PROGRESSION: actual_score=-0.22268041237113403 outside tolerance of anchor_score=-0.14586994727592267
+simq_routing_test_seed42_1000t	score	SOCIAL	SOCIAL: actual_score=5.784796573875803 outside tolerance of anchor_score=24.531
+simq_routing_test_seed42_1000t	score	INFORMATION	INFORMATION: actual_score=2.0898876404494384 outside tolerance of anchor_score=2.73582995951417
+simq_routing_test_seed42_1000t	score	NARRATIVE	NARRATIVE: actual_score=0.2813807531380753 outside tolerance of anchor_score=0.39330543933054396 [known corrected: quest_event was misclassified corpus-wide bef
+unit_faction_tension_seed42_1000t	score	PROGRESSION	PROGRESSION: actual_score=-0.19164118246687054 outside tolerance of anchor_score=-0.6595744680851063
+unit_faction_tension_seed42_1000t	score	SOCIAL	SOCIAL: actual_score=30.669 outside tolerance of anchor_score=11.837
+unit_faction_tension_seed42_2000t	score	ECONOMY	ECONOMY: actual_score=0.7492492492492493 outside tolerance of anchor_score=0.6076142131979695
+unit_faction_tension_seed42_2000t	score	PROGRESSION	PROGRESSION: actual_score=0.2906482465462274 outside tolerance of anchor_score=0.2239876986160943
+unit_faction_tension_seed42_2000t	score	SOCIAL	SOCIAL: actual_score=37.6235 outside tolerance of anchor_score=14.505
+urban_political_seed42_2000t	score	ECONOMY	ECONOMY: actual_score=0.21741424802110818 outside tolerance of anchor_score=0.3049773020085018
+urban_political_seed42_2000t	score	INFORMATION	INFORMATION: actual_score=3.234920634920635 outside tolerance of anchor_score=2.0400222345747636
+urban_political_seed42_2000t	score	NARRATIVE	NARRATIVE: actual_score=1.0385812072184195 outside tolerance of anchor_score=0.603372891942536 [known corrected: quest_event was misclassified corpus-wide befor
+generated_frontier_3_42_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.4444444444444444 outside tolerance of anchor_score=0.7046632124352331 [known tick_budget: scenario ticks=200 <= detection_params.yaml's 
+generated_frontier_3_42_seed123_200t	score	INFORMATION	INFORMATION: actual_score=4.22 outside tolerance of anchor_score=5.448600806976442
+generated_frontier_3_42_seed456_200t	score	COMBAT	COMBAT: actual_score=0.48 outside tolerance of anchor_score=0.37948717948717947 [known tick_budget: scenario ticks=200 <= detection_params.yaml's attrition_90pc
+generated_frontier_3_42_seed456_200t	score	ECONOMY	ECONOMY: actual_score=0.38095238095238093 outside tolerance of anchor_score=0.17391304347826086 [known tick_budget: scenario ticks=200 <= detection_params.yaml'
+generated_frontier_3_42_seed456_200t	score	PROGRESSION	PROGRESSION: actual_score=2.26 outside tolerance of anchor_score=3.317948717948718 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progression
+generated_frontier_3_42_seed456_200t	score	SOCIAL	SOCIAL: actual_score=42.46 outside tolerance of anchor_score=53.433749999999996
+generated_frontier_3_42_seed456_200t	other	AGENCY	AGENCY: pillar lost its data (anchor='B', live has fewer than min_events=3 events)
+generated_frontier_3_42_seed42_1000t	score	PROGRESSION	PROGRESSION: actual_score=0.7214285714285714 outside tolerance of anchor_score=1.115346038114343
+urban_political_selfmodel_execution_probe_seed42_200t	score	AGENCY	AGENCY: actual_score=0.24561403508771928 outside tolerance of anchor_score=0.11797752808988764
+urban_political_selfmodel_execution_probe_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.14358974358974358 outside tolerance of anchor_score=0.06857142857142857 [known tick_budget: scenario ticks=200 <= detection_params.yaml'
+urban_political_selfmodel_execution_probe_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=1.735 outside tolerance of anchor_score=1.375 [known tick_budget: scenario ticks=200 <= detection_params.yaml's progression_frozen_by_
+urban_political_selfmodel_execution_probe_seed42_200t	score	SOCIAL	SOCIAL: actual_score=30.775 outside tolerance of anchor_score=38.84
+simq_scale_stress_seed42_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.35502958579881655 outside tolerance of anchor_score=0.7272727272727273 [known tick_budget: scenario ticks=200 <= detection_params.yaml's
+simq_scale_stress_seed42_seed42_200t	score	PROGRESSION	PROGRESSION: actual_score=1.423529411764706 outside tolerance of anchor_score=2.440188172043011 [known tick_budget: scenario ticks=200 <= detection_params.yaml'
+simq_scale_stress_seed42_seed42_200t	score	INFORMATION	INFORMATION: actual_score=2.14070351758794 outside tolerance of anchor_score=1.125
+simq_scale_stress_seed42_seed42_200t	score	WORLD	WORLD: actual_score=0.63 outside tolerance of anchor_score=0.95 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_emergence_by_tick=500; th
+simq_scale_stress_seed42_seed42_200t	score	SURVIVAL	SURVIVAL: actual_score=-0.15483870967741936 outside tolerance of anchor_score=-0.40404040404040403
+lifecycle_full_coverage_world_seed42_200t	score	AGENCY	AGENCY: actual_score=0.12690355329949238 outside tolerance of anchor_score=0.2692307692307692
+lifecycle_full_coverage_world_seed42_200t	score	ECONOMY	ECONOMY: actual_score=0.6 outside tolerance of anchor_score=0.041025641025641026 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_trade_af
+lifecycle_full_coverage_world_seed42_200t	score	SOCIAL	SOCIAL: actual_score=30.52 outside tolerance of anchor_score=23.365
+lifecycle_full_coverage_world_seed42_200t	score	NARRATIVE	NARRATIVE: actual_score=0.7 outside tolerance of anchor_score=0.5076142131979695 [known tick_budget: scenario ticks=200 <= detection_params.yaml's zero_chronicl
