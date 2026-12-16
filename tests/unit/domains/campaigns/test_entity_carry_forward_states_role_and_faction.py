@@ -22,4 +22,10 @@ def test_a_carry_forward_round_trips_its_stated_role_and_faction():
 def test_carry_forward_without_a_stated_key_is_refused_naming_the_record_and_the_key(key):
     with pytest.raises(CarryForwardRecordError) as err:
         EntityCarryForward.from_dict(_record(**{key: None}))
-    assert "7" in str(err.value) and repr(key) in str(err.value)
+    assert type(err.value) is CarryForwardRecordError
+    assert str(err.value) == f"entity carry-forward record 7 has no {key!r} key"
+
+
+def test_the_refusal_is_a_value_error_so_existing_handlers_still_catch_it():
+    with pytest.raises(ValueError):
+        EntityCarryForward.from_dict(_record(role=None))
