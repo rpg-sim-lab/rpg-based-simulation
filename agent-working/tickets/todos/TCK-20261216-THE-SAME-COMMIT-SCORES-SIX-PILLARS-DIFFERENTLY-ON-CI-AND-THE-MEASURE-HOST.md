@@ -50,6 +50,7 @@ Each host repeats its own value: CI gives the same value on every later push. So
 ## Acceptance Criteria
 - The first divergent event and its cause are named, with evidence labelled executed.
 - After the fix, both keys give identical scores on CI and the measure host at the same commit.
+- After the fix, recheck urban_political_seed456_500t FACTION. It was re-anchored by the ONE re-anchor (3f23ec91b) to C -0.0832 from runs on the measure host, and it was not in the compared set.
 
 ## Related Tickets
 - TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
