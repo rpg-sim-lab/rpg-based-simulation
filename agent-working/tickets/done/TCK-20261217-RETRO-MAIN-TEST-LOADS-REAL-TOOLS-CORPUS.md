@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS
-phase: inprogress
+phase: done
 date: 2026-12-17
 tags: [agent-monitoring, retro]
 ---
@@ -15,7 +15,7 @@ tags: [agent-monitoring, retro]
 test_generate_retro's end-to-end main() test reads the real tools corpus and runs out of memory
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -103,8 +103,12 @@ Revert the one commit.
 - `generate_retro.py` is unchanged.
 
 ## Test Summary
+CI run 49871131841 (PR #1149, head cc1987cd8), tools f-z junit: `test_main_regenerating_over_hand_authored_report_preserves_notes_end_to_end` 0.153 s (was 9.59 s), `test_main_opens_nothing_under_the_real_monitoring_data` 0.304 s, foreign-cwd test 0.392 s, all passed. The job's one failure was the stale `docs/REGISTRY.yaml` (this ticket's file not registered), regenerated in the closing commit. Nothing was run locally.
 
 ## Files Changed
 - tests/tools/test_generate_retro.py
 
 ## Completion Summary
+The tests that call `main()` or build the index no longer read the real tools corpus (list and limits in Implementation Notes). `test_zero_invocation_flag_current_domain_skills_all_excluded_on_real_corpus` took 1.266 s on CI (noted only). To do after merge: tell rpg-planner, so the kits stop deselecting the test (AC5).
+
+Follow-up finding for the planner to file: six tests in the same file still load the whole real tools corpus directly: `test_correlation_real_corpus_produces_a_real_number`, `test_parity_index_readpath_call_count_matches_real_corpus_state`, `test_skill_usage_section_matches_real_corpus_counts`, `test_backend_testing_post_fix_state_not_currently_flagged`, `test_zero_invocation_flag_current_domain_skills_all_excluded_on_real_corpus`, `test_real_corpus_api_design_and_performance_covered_not_flagged`.

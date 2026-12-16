@@ -8087,6 +8087,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS.md
+  ticket_id: TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS
+  title: test_generate_retro's end-to-end main() test reads the real tools corpus
+    and runs out of memory
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - main
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
   ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
   title: Every body built in src states its role and faction, and a carry-forward
