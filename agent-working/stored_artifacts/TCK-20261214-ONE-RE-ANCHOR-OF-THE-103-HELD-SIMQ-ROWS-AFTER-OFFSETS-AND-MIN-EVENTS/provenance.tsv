@@ -1,0 +1,117 @@
+group	key	pillar	before	after	basis	k0	mean_k1_8	n_scored_k1_8	distinct_of_9	sd	tolerance	k0_in_tolerance	label
+1a	urban_political_seed456_500t	FACTION	no-data	C -0.08323673218531276	mean k1..k8; grade of the mean	C -0.0728744939271255	-0.08323673218531276	8	7	0.012100328019333122	0.05	True	7 outcomes in 9
+1a	urban_political_seed42_1000t	FACTION	C -0.060784313725490195	C -0.0456991518848306	mean k1..k8; grade of the mean	C -0.044386422976501305	-0.0456991518848306	8	8	0.02750341185955469	0.05	True	8 outcomes in 9
+1a	urban_political_seed456_1000t	FACTION	no-data	C -0.057859196081710085	mean k1..k8; grade of the mean	C -0.04172274562584118	-0.057859196081710085	8	8	0.017943070175810476	0.05	True	8 outcomes in 9
+1a	sandbox_world_seed42_2000t	FACTION	no-data	C -0.02059166407012005	mean k1..k8; grade of the mean	C -0.025441696113074206	-0.02059166407012005	8	8	0.004636921697950639	0.05	True	8 outcomes in 9
+1a	unit_faction_tension_seed42_2000t	FACTION	no-data	C -0.02059166407012005	mean k1..k8; grade of the mean	C -0.025441696113074206	-0.02059166407012005	8	8	0.004636921697950639	0.05	True	8 outcomes in 9
+1a	urban_political_seed42_2000t	FACTION	C -0.025416991411130883	C -0.03837286609269663	mean k1..k8; grade of the mean	C -0.00966183574879227	-0.03837286609269663	8	8	0.02188515138521242	0.05	True	8 outcomes in 9
+1a	generated_frontier_3_42_seed42_1000t	FACTION	C -0.05502392344497608	C -0.049698975106131776	mean k1..k8; grade of the mean	C -0.0496	-0.049698975106131776	8	3	0.0012809878064353856	0.05	True	3 outcomes in 9
+1b	dungeon_crawl_seed42_2000t	NARRATIVE	no-data	B 0.019878520154610713	mean k1..k8; grade of the mean	B 0.019878520154610713	0.019878520154610713	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+1b	dungeon_crawl_seed123_2000t	NARRATIVE	no-data	B 0.01631321370309951	mean k1..k8; grade of the mean	B 0.01631321370309951	0.01631321370309951	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+1b	dungeon_crawl_seed456_2000t	NARRATIVE	no-data	B 0.01957585644371941	mean k1..k8; grade of the mean	B 0.01957585644371941	0.01957585644371941	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+1b	highland_traverse_seed42_200t	ECONOMY	no-data	B 0.11320754716981132	mean k1..k8; grade of the mean	B 0.11320754716981132	0.11320754716981132	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+1b	highland_traverse_seed42_200t	SURVIVAL	no-data	C -0.22641509433962265	mean k1..k8; grade of the mean	C -0.22641509433962265	-0.22641509433962265	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+1b	highland_traverse_seed456_200t	ECONOMY	no-data	B 0.10434782608695652	mean k1..k8; grade of the mean	B 0.10434782608695652	0.10434782608695652	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+1b	highland_traverse_seed456_200t	SURVIVAL	no-data	C -0.20869565217391303	mean k1..k8; grade of the mean	C -0.20869565217391303	-0.20869565217391303	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+1b	swamp_border_world_seed42_200t	ECONOMY	no-data	B 0.2094240837696335	mean k1..k8; grade of the mean	B 0.2094240837696335	0.2094240837696335	8	1	0.0	0.05	True	1 outcome in 8, one observation, no spread claim
+Q1-HELD	frontier_extended_seed123_200t	COMBAT	B 0.363937526055625	B 0.26411045386256493	mean k1..k8; grade of the mean	B 0.2878787878787879	0.26411045386256493	8	5	0.02126159713840051	0.052822090772512986	True	moved by #1133 engage (#634 7739324551); 5 outcomes in 9
+Q1-HELD	frontier_extended_seed123_200t	PROGRESSION	S 2.297142857142857	A 1.5403973265450057	mean k1..k8; grade of the mean	A 1.4673366834170853	1.5403973265450057	8	4	0.18801474283822484	0.30807946530900115	True	moved by #1133 engage (#634 7739324551); 4 outcomes in 9
+Q1-HELD	frontier_extended_seed123_200t	NARRATIVE	S 2.362119403853991	A 1.966598990932482	mean k1..k8; grade of the mean	S 2.21	1.966598990932482	8	5	0.2761873572037601	0.3933197981864964	True	moved by #1133 engage (#634 7739324551); 5 outcomes in 9
+Q1-HELD	frontier_living_world_seed123_200t	COMBAT	B 0.25125628140703515	B 0.337393850465313	mean k1..k8; grade of the mean	B 0.34210526315789475	0.337393850465313	8	5	0.012654016993943994	0.0674787700930626	True	moved by #1133 engage (#634 7739324551); 5 outcomes in 9
+Q1-HELD	frontier_living_world_seed123_200t	NARRATIVE	A 1.6479591836734695	S 2.391062160143483	mean k1..k8; grade of the mean	S 2.41025641025641	2.391062160143483	8	7	0.1605909268188203	0.4782124320286967	True	moved by #1133 engage (#634 7739324551); 7 outcomes in 9
+Q1-HELD	frontier_marches_seed42_200t	NARRATIVE	S 4.414389751789249	S 3.3726665683844796	mean k1..k8; grade of the mean	S 3.1616161616161618	3.3726665683844796	8	7	0.1374278059028171	0.674533313676896	True	moved by #1133 engage (#634 7739324551); 7 outcomes in 9
+Q1-HELD	urban_political_seed42_1000t	SOCIAL	S 35.07155432595573	S 26.401198886639676	mean k1..k8; grade of the mean	S 28.42986881937437	26.401198886639676	8	8	5.290782204234218	5.280239777327935	True	moved by #1133 engage (#634 7739324551) and #1139; 8 outcomes in 9
+1c	urban_political_seed123_500t	COMBAT	B 0.2667096654956592	B 0.18032210228519716	mean k1..k8; grade of the mean	B 0.1529175050301811	0.18032210228519716	8	8	0.026881035753216487	0.05	True	moved by #1139 release of held pursuits; one realization traced
+1c	urban_political_seed123_500t	PROGRESSION	A 1.7755610972568578	A 0.5774647887323944	k0 (ruling #1093 7773246886)	A 0.5774647887323944	0.7487544644134961	8	8	0.3374730820731294	0.14975089288269924	True	pinned at k0: mean outside the guard's tolerance of k0; #1139 release of held pursuits; one realization traced
+1c	crowded_frontier_seed123_200t	COMBAT	B 0.3562758843830889	B 0.46109925106013966	mean k1..k8; grade of the mean	B 0.46596858638743455	0.46109925106013966	8	7	0.058747218423870456	0.09221985021202794	True	intended effect: locked pairs now fight
+1d	urban_political_selfmodel_probe_seed42_200t	SOCIAL	S 38.84	S 29.4225	mean k1..k8; grade of the mean	S 30.775	29.4225	8	7	4.395558635064003	5.8845	True	moved by #1139 release of held pursuits; one realization traced; 7 outcomes in 9
+at_the_line	urban_political_seed42_500t	FACTION	no-data	at_the_line C -0.07076765851630475 events 1..6	mean of ok k1..k8 (k0 if only k0 ok); grade of the mean		-0.07076765851630475						straddles min_events=3 over nine runs (owner #1093 7695079193; HG42 12th cell, Q2)
+at_the_line	urban_political_seed123_1000t	FACTION	C -0.0022271714922048997	at_the_line C -0.005667022352565826 events 2..10	mean of ok k1..k8 (k0 if only k0 ok); grade of the mean		-0.005667022352565826						straddles min_events=3 over nine runs (owner #1093 7695079193; HG42 12th cell, Q2)
+at_the_line	sandbox_world_seed42_1000t	COMBAT	C -0.00917646208200992	at_the_line C -0.006910367175403438 events 0..8	mean of ok k1..k8 (k0 if only k0 ok); grade of the mean		-0.006910367175403438						straddles min_events=3 over nine runs (owner #1093 7695079193; HG42 12th cell, Q2)
+at_the_line	unit_faction_tension_seed42_1000t	COMBAT	C -0.00917646208200992	at_the_line C -0.006910367175403438 events 0..8	mean of ok k1..k8 (k0 if only k0 ok); grade of the mean		-0.006910367175403438						straddles min_events=3 over nine runs (owner #1093 7695079193; HG42 12th cell, Q2)
+at_the_line	hero_guild_routing_seed42_1000t	COGNITION	no-data	at_the_line C -0.006276150627615063 events 2..3	mean of ok k1..k8 (k0 if only k0 ok); grade of the mean		-0.006276150627615063						straddles min_events=3 over nine runs (owner #1093 7695079193; HG42 12th cell, Q2)
+no_data	sandbox_world_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	sandbox_world_seed137_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	sandbox_world_seed999_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	urban_political_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	simq_routing_test_seed42_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed42_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+held	sandbox_world_seed42_1000t	FACTION	no-data	unchanged				1	2				HELD: straddles min_events, not on the approved list
+no_data	simq_routing_test_seed123_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	simq_routing_test_seed456_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed42_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed123_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed456_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+held	urban_political_seed123_500t	FACTION	C -0.0022	unchanged				3	4				HELD: straddles min_events, not on the approved list
+no_data	dungeon_crawl_seed123_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed456_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed42_2000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed123_2000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	dungeon_crawl_seed456_2000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_extended_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_extended_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_extended_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_living_world_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_living_world_seed123_200t	FACTION	no-data	unchanged				0	2				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_living_world_seed456_200t	FACTION	no-data	unchanged				0	2				no data in 9/9; hold lifted, anchor unchanged
+no_data	wilderness_survival_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	wilderness_survival_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	wilderness_survival_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	highland_traverse_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	highland_traverse_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	highland_traverse_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	swamp_border_world_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	swamp_border_world_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	swamp_border_world_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_faction_tension_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_faction_tension_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_faction_tension_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_information_source_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_information_source_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_information_source_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_selfmodel_pilot_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_selfmodel_pilot_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_selfmodel_pilot_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	urban_political_selfmodel_probe_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	hero_guild_routing_seed42_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	hero_guild_routing_seed123_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	hero_guild_routing_seed456_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	crowded_frontier_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	crowded_frontier_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	crowded_frontier_seed456_200t	FACTION	no-data	unchanged				0	2				no data in 9/9; hold lifted, anchor unchanged
+no_data	resource_dense_basin_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	resource_dense_basin_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	resource_dense_basin_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_marches_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_marches_seed123_200t	FACTION	no-data	unchanged				0	2				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_marches_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_selfmodel_pilot_seed42_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	hero_guild_routing_seed42_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	simq_routing_test_seed42_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+held	unit_faction_tension_seed42_1000t	FACTION	no-data	unchanged				1	2				HELD: straddles min_events, not on the approved list
+no_data	generated_frontier_3_42_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	generated_frontier_3_42_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	generated_frontier_3_42_seed456_200t	FACTION	no-data	unchanged				0	2				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_information_density_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_information_density_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	unit_information_density_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	urban_political_selfmodel_execution_probe_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	quest_dense_frontier_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	quest_dense_frontier_seed123_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	quest_dense_frontier_seed456_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	simq_scale_stress_seed42_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	lifecycle_full_coverage_world_seed42_200t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	simq_routing_test_seed123_500t	SURVIVAL	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	urban_political_seed42_1000t	COGNITION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	urban_political_seed123_1000t	COGNITION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	urban_political_seed456_1000t	COGNITION	B 0.0007	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	sandbox_world_seed42_2000t	COGNITION	B 0.0006	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	frontier_extended_seed42_200t	COGNITION	B 0.0051	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	hero_guild_routing_seed42_500t	COGNITION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	resource_dense_basin_seed123_200t	COMBAT	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+held	urban_political_seed42_2000t	COGNITION	no-data	unchanged				2	3				HELD: straddles min_events, not on the approved list
+no_data	generated_frontier_3_42_seed42_200t	COGNITION	B 0.0051	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+no_data	generated_frontier_3_42_seed42_1000t	COGNITION	C -0.0049	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+unchanged	urban_political_seed42_1000t	SURVIVAL	B 0.0125	unchanged				6	8				HOLD-fixed; anchor unchanged (HOLD-fixed (no data))
+unchanged	urban_political_seed42_1000t	ECONOMY	B 0.4299	unchanged				9	8				HOLD-fixed; anchor unchanged (HOLD-fixed (cell 3; owner #1093 7753103306, option B))
