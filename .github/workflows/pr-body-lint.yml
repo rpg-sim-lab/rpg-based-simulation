@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   pr-body-lint:
@@ -22,4 +23,12 @@ jobs:
       - name: Lint the PR body
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: python3 tools/delivery/pr_body_lint.py
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # The changed-file list lets the SimQ coverage check apply to src/ PRs only. If it cannot be read the file is
+          # removed and the check warns and passes.
+          export PR_FILES_FILE="$RUNNER_TEMP/pr_files.txt"
+          gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > "$PR_FILES_FILE" || rm -f "$PR_FILES_FILE"
+          python3 tools/delivery/pr_body_lint.py

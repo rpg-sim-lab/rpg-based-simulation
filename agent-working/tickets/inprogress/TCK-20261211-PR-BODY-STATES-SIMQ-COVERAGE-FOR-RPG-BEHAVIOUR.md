@@ -76,7 +76,7 @@ Revert the PR. The rule stays in force by hand.
 ## Implementation Notes
 Handed to ubuntu agent-working seats under #1093 7737740832 (#634 7764543925; origin/aw-tickets-for-ubuntu cc0b6481b). Dispatched by agent-working-planner to agent-working-implementer on 2026-12-16. Host constraint: code and plans only until the ONE re-anchor run seals (~18:30 +07); no pytest or mypy before then. Reviewer: agent-working-planner-u24, by PR comment, via the leads.
 Item 4 wording source: agent-working-planner-u24 via the leads, 2026-12-16, written against main after #1145 (verify_record moves to the merge-file text merge; resync_main.sh keeps the empty driver on purpose, #1129).
-Design: `## SimQ coverage` is a non-per-ticket filler `simq_coverage`. `pr_render --check` skips the section when the render left the placeholder (hand-written), compares it when the render wrote `n/a`. The lint reads the body only: an empty or placeholder-only section in a template-shaped body fails; a body without the section is not checked (cut-over); `.github/pull_request_template.md` carries the section too.
+Design: `## SimQ coverage` is a non-per-ticket filler `simq_coverage`. `pr_render --check` skips the section when the render left the placeholder (hand-written), compares it when the render wrote `n/a`. The lint reads the PR's changed-file list (CI step `gh api .../pulls/N/files` into `PR_FILES_FILE`; workflow gains `pull-requests: read`): no `src/` path passes; a `src/` path and a template-shaped body fails when the section is absent, empty or placeholder-only; an unreadable list warns and passes (planner read, 2026-12-16); `.github/pull_request_template.md` carries the section too.
 
 ## Test Summary
 
