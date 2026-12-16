@@ -2,7 +2,7 @@
 """Read-only freshness check: `python3 tools/sessions/settings_freshness.py [dir] [--ref origin/main]`.
 
 TCK-20261006-LIVE-SESSIONS-RUN-STALE-OR-NO-PROJECT-HOOKS. A session started from a directory outside the repo, or from a
-checkout whose `.claude/settings.json` and `.claude/agents/` are behind origin/main, runs without the project hooks (the
+checkout whose `.claude/settings.json` and `.claude/agents/` are behind origin/main (role cards count as session code), runs without the project hooks (the
 session guard, the manual-action sampler, role stamping) and without the project agent types. Nothing says so at start,
 so the instruments stay dark. This reports it, by CONTENT against the ref (not by commit distance).
 

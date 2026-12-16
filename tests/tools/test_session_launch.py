@@ -84,8 +84,26 @@ def test_build_command_forms():
 def test_every_roster_role_has_the_generated_agent_file_the_launcher_names():
     for r in ROSTER.roles:
         assert ln.agent_file_exists(r, REAL_ROOT), r.role
-        text = (REAL_ROOT / ".claude" / "agents" / f"{ln.agent_name(r)}.md").read_text()
-        assert "never spawn" in text.lower()  # M1c: launcher-only
+        assert not (REAL_ROOT / ".claude" / "agents" / f"{ln.agent_name(r)}.md").exists()  # listed there = in every roster
+
+
+@pytest.mark.parametrize("resume", [None, "abc-123"])
+def test_the_command_passes_exactly_this_seats_card(resume):
+    cmd, _ = ln.build_command(TARGET, resume, REAL_ROOT)
+    agents = json.loads(cmd[cmd.index("--agents") + 1])
+    assert list(agents) == [f"session-{ROLE}"] == [cmd[cmd.index("--agent") + 1]]
+    card = ln.card_path(TARGET.role, REAL_ROOT).read_text(encoding="utf-8")
+    assert agents[f"session-{ROLE}"]["prompt"] == card.split("---\n", 2)[2].strip()
+    assert "description:" not in agents[f"session-{ROLE}"]["prompt"]
+
+
+def test_agent_definition_round_trips_quotes_and_newlines_and_carries_tools(tmp_path):
+    path = ln.card_path(TARGET.role, tmp_path)
+    path.parent.mkdir(parents=True)
+    body = 'Say "no" to `$(rm)`.\n\nSecond \'line\'.\n---\nafter a rule'
+    path.write_text(f"---\nname: x\ndescription: d: with a colon\ntools: Read, Grep\n---\n\n{body}\n", encoding="utf-8")
+    entry = json.loads(ln.agent_definition(TARGET.role, tmp_path))[f"session-{ROLE}"]
+    assert entry == {"description": "d: with a colon", "prompt": body, "tools": ["Read", "Grep"]}
 
 
 def test_dry_run_prints_the_command_without_executing(repo, tmp_path, monkeypatch, capsys):
@@ -346,7 +364,7 @@ def test_handover_summary_reads_the_awaiting_line(tmp_path):
 
 @pytest.fixture
 def seat_worktree(repo, tmp_path):
-    for rel in ("registries", "docs/guidelines/session_roles", ".claude/agents"):
+    for rel in ("registries", "docs/guidelines/session_roles", "tools/sessions/cards"):
         shutil.copytree(REAL_ROOT / rel, repo / rel)
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "roster")
@@ -573,7 +591,7 @@ def test_a_missing_worktree_without_a_usable_bound_one_refuses_with_the_filled_h
     cap = capsys.readouterr()
     text = cap.out + cap.err
     assert code == ln.EXIT_REFUSED and code != 0
-    assert f"SESSION_ROLE={ROLE} claude" in text and f"--name {ROLE} --agent session-{ROLE}" in text
+    assert f"tools/sessions/launch.py {ROLE} --worktree " in text
     assert "<role>" not in cap.err and "Traceback" not in text and "--branch <topic>" in cap.err  # ensure_worktree's own note is stdout
     assert calls["chdir"] == [] and calls["exec"] == []
     assert st.read_bound_worktree(tmp_path / "sr", ROLE) == ((str(tmp_path / bound), False) if bound else None)
@@ -584,7 +602,7 @@ def test_the_hint_names_the_resolved_session_id(repo, tmp_path, monkeypatch, cap
     sroot = tmp_path / "sr"
     st.record_start(sroot, dataclasses.replace(_binding(repo, sid="sess-42"), worktree=str(tmp_path / "gone-holder")))
     assert ln.main([ROLE, "--action", "resume", "--session-id", "sess-42"], root=REAL_ROOT) == ln.EXIT_REFUSED
-    assert "claude --resume sess-42 --name" in capsys.readouterr().err
+    assert "--action resume --session-id sess-42" in capsys.readouterr().err
 
 
 def test_an_explicit_missing_worktree_is_refused_without_a_silent_fallback(repo, seat_worktree, tmp_path, monkeypatch, capsys):

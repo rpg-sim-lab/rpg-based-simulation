@@ -39,7 +39,7 @@ def test_platform_implementer_is_dispatched_by_its_planner_and_the_user():
 
 @pytest.mark.parametrize("name", ["platform-planner", "platform-implementer"])
 def test_platform_cards_exist_and_fit_the_budget(name):
-    assert (REPO / ".claude" / "agents" / f"session-{name}.md").is_file()
+    assert (REPO / "tools" / "sessions" / "cards" / f"session-{name}.md").is_file()
     card = compose_card(name, ROSTER, AUTHORITY, REPO)
     assert "Domain: platform" in card
     assert estimate_tokens(card) <= CARD_BUDGET_TOKENS == 456

@@ -18,7 +18,7 @@ Rules (each has a named `rule` id on its finding):
   authority-*              the authority file is not marked governing, names an unknown role, or lacks a
                            default for a function
   stale-citation           the manifest cites a ticket id that no ticket file carries
-  generated-drift          a committed `.claude/agents/session-*.md` differs from a fresh generation
+  generated-drift          a committed `tools/sessions/cards/session-*.md` differs from a fresh generation
 
 Unstaffed seats are valid only with a named `interim_holder` that is a real role (plan section 3).
 """
@@ -247,7 +247,7 @@ def _check_stale_citations(root: Path) -> list[Finding]:
 
 
 def _check_generated_files(root: Path) -> list[Finding]:
-    """Drift between the committed `.claude/agents/session-*.md` files and a fresh generation.
+    """Drift between the committed `tools/sessions/cards/session-*.md` files and a fresh generation.
 
     Runs only when the root carries the card templates; a bare manifest fixture has nothing to compose."""
     if not (root / TEMPLATE_DIR).is_dir():

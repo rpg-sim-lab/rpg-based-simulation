@@ -73,7 +73,7 @@ def test_row3_each_u24_card_has_its_note_and_every_card_is_in_budget(u24, twin):
 def test_row3_the_generated_agent_files_are_current():
     assert check_generated(REPO) == []
     for u24 in TWINS:
-        assert (REPO / f".claude/agents/session-{u24}.md").is_file()
+        assert (REPO / f"tools/sessions/cards/session-{u24}.md").is_file()
 
 
 @pytest.mark.parametrize("u24,logical", [(k, v[1]) for k, v in TWINS.items()])
@@ -94,7 +94,7 @@ def seats(tmp_path):
     (main / "f").write_text("base\n")
     _git(main, "add", "-A")
     _git(main, "commit", "-q", "-m", "init")
-    for rel in ("registries", "docs/guidelines/session_roles", ".claude/agents"):
+    for rel in ("registries", "docs/guidelines/session_roles", "tools/sessions/cards"):
         shutil.copytree(REPO / rel, main / rel)
     _git(main, "add", "-A")
     _git(main, "commit", "-q", "-m", "roster")
