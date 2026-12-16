@@ -10,7 +10,7 @@ Gates E51B (Grouper), E51C (Naming), E51D (Renderer), E51E (REST API).
 Design constraints:
   - Pure stateless classifier. No durable state. No engine imports.
   - score() and is_chronicle_worthy() are deterministic given the same entry.
-  - Hero bonus (+0.3) applies when entry.payload["entity_role"] == "HERO".
+  - No role label adds weight: nothing writes payload["entity_role"], and a label would not make a death matter more (item 8 stage 8c).
   - Score is capped at 1.0.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from src.domains.campaigns.state import NarrativeLedgerEntry
 # Base significance weights per event type.
 # Unknown event types fall back to 0.1 (below CHRONICLE_THRESHOLD).
 BASE_SIGNIFICANCE: dict[str, float] = {
-    "entity_death": 0.5,        # HERO death → 0.8 via hero_bonus
+    "entity_death": 0.5,
     "faction_destroyed": 0.9,
     "quest_completed": 0.7,
     "calamity": 0.85,
@@ -57,7 +57,7 @@ class EventSignificanceScorer:
         """Return a significance score in [0.0, 1.0] for the given entry.
 
         The score is derived from BASE_SIGNIFICANCE[event_type] (default 0.1)
-        plus a hero_bonus of 0.3 when entry.payload["entity_role"] == "HERO".
+        with no bonus for any role label.
         The result is capped at 1.0.
 
         Args:
@@ -67,8 +67,7 @@ class EventSignificanceScorer:
             float in [0.0, 1.0].
         """
         base = BASE_SIGNIFICANCE.get(entry.event_type, 0.1)
-        hero_bonus = 0.3 if entry.payload.get("entity_role") == "HERO" else 0.0
-        return min(1.0, base + hero_bonus)
+        return min(1.0, base)
 
     @staticmethod
     def is_chronicle_worthy(entry: NarrativeLedgerEntry) -> bool:
