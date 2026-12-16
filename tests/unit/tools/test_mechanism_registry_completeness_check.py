@@ -338,7 +338,8 @@ def test_wider_scope_numbers_pinned():
     # domain for the layer contract; functions only, no class; bound under `combat_engagement`).
     # 420 -> 423 on 2026-12-15 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, rpg-planner ruling, owner #1045 7580614369): +src/core/approach_memory.py,
     # +src/engine/tactical_approach.py, +src/content/pursuit_settings.py.
-    assert wider["scope_files"] == 423
+    # 423 -> 422 on 2026-12-16 (R3a, TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF, rpg-planner approves, from the check's own output): -src/world/regional_sovereignty.py, deleted. It was bound, so unbound_files (280), candidates (67) and wired (19) are unchanged.
+    assert wider["scope_files"] == 422
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
