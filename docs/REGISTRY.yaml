@@ -8114,6 +8114,19 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
+  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
+  title: The grade band tests hold 143 pre-existing reds that main never runs
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas:
+  - _pillar_failures
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_pillar_compare.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING.md
   ticket_id: TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING
   title: The lead board gets its eighth status pass, the rules page gains the @slow
