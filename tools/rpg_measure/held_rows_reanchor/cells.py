@@ -22,6 +22,7 @@ AT_THE_LINE = "tests/simulation_quality/fixtures/at_the_line_cells.json"
 GUARD_FILE = "tests/unit/worldassembly/test_corpus_diversity.py"
 MAP_NAME = "row_key_map.tsv"
 MIN_EVENTS = 3
+EXPECTED = {"held_rows": 103, "keys": 81, "runs_planned": 729, "guard_cells": 8, "h1139_cells": 5, "at_the_line_cells": 11}   # asserted at run time by selfcheck
 
 # Scope 4: (label, guard test function, anchor key, the pillars the test asserts). Same five tests as the corpus-guard flip kit; every key is one of the 81.
 GUARDS: Tuple[Tuple[str, str, str, Tuple[str, ...]], ...] = (
@@ -143,12 +144,15 @@ def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequen
     for key, pillar, _action, _why in H1139:
         assert key in anchors and pillar in anchors[key], f"#1139 {key} {pillar}: no anchor pillar"
     off_held = sorted(c for c in at_the_line if c not in held_cells)
-    return {
+    counts = {
         "held_rows": len(held), "keys": len(keys), "runs_planned": len(planned), "rows_mapped": sum(1 for line in lines if line["kind"] == "held"),
         "guard_cells": sum(1 for line in lines if line["kind"] == "guard"), "h1139_cells": sum(1 for line in lines if line["kind"] == "h1139"),
         "at_the_line_cells": len(at_the_line), "at_the_line_not_held_rows": off_held,
         "ticks_total_per_offset": sum(ticks_of(k) for k in keys),
     }
+    wrong = {name: (counts[name], want) for name, want in EXPECTED.items() if counts[name] != want}
+    assert not wrong, f"selfcheck counts differ from the ruled ones (got, expected): {wrong}"
+    return counts
 
 
 def load(repo: str, ref: str = BASE) -> Tuple[List[Held], Dict[str, Any], List[Tuple[str, str]]]:
@@ -177,7 +181,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps(write_map(args.repo, here), indent=1))
         return 0
     held, anchors, line = load(args.repo)
-    counts = selfcheck(held, anchors, line)
+    try:
+        counts = selfcheck(held, anchors, line)
+    except AssertionError as exc:
+        print(f"SELFCHECK FAILED: {exc}")
+        return 1
     current = here.exists() and here.read_text(encoding="utf-8") == render_map(row_key_map(held))
     print(json.dumps({**counts, "row_key_map_current": current}, indent=1))
     return 0 if current else 1

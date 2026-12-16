@@ -65,11 +65,14 @@ contained() {   # $1 label, rest: the command; its own scope, its own session
   return $rc
 }
 
+selfcheck_or_abort() { "$PY" -I -B "$HERE/cells.py" selfcheck --repo "$REPO" > "${TMPDIR:-/tmp}/hrr_selfcheck.$$" 2>&1 || { cat "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; rm -f "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; echo "ABORT: cells.py selfcheck failed (counts differ from 103/81/729/8/5/11, a map is stale or an anchor is missing)"; exit 3; }; cat "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; rm -f "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; }
+selfcheck_or_abort
+
 COMMON="--repo $REPO --root $ROOT --python $PY --workers $WORKERS --cpus 4,5"
 
 if [ "$MODE" = dry ]; then
   echo "DRY RUN: nothing is extracted, no test runs, nothing is written. repo $REPO, python $PY, root $ROOT (exists: $([ -e "$ROOT" ] && echo yes || echo no)), workers $WORKERS"
-  "$PY" -I -B "$HERE/cells.py" selfcheck --repo "$REPO" && echo "row_key_map.tsv is current"
+  echo "selfcheck passed above (a failure aborts every mode)"
   "$PY" -I -B "$HERE/driver.py" plan $COMMON
   echo "free on /data: $(df -BG --output=avail /data | tail -1 | tr -d ' ') ; each heavy step inside: setsid systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 taskset -c $CPUS ..."
   host_ok || echo "(host would refuse a run now)"
@@ -103,6 +106,7 @@ if [ ! -e "$OUT/ABORT" ] && host_ok; then
 fi
 "$PY" -I -B "$ROOT/kit/held_rows_reanchor/summary.py" --out "$OUT" --repo "$REPO" >> "$OUT/summary.out" 2>&1 || STATUS="$STATUS; summary failed"
 echo "out root size: $(du -sh "$OUT" | cut -f1)" >> "$OUT/summary.out"
+[ -f "$OUT/tests.json" ] && STATUS="$STATUS; tests problems: $("$PY" -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["problems"] or "none")' "$OUT/tests.json")" || STATUS="$STATUS; no tests.json (the tests stage did not finish)"
 say "STATUS $STATUS $(date -Is)"
 echo "STATUS $STATUS" > "$OUT/STATUS"
 ( cd "$OUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -115,7 +116,75 @@ def test_summary_void_run_makes_the_cell_incomplete_and_fixed_actions_win() -> N
     found = {(key, k): _doc(key, k, "B", 0.7, 9) for k in cells.KS}
     found[(key, 4)] = _doc(key, 4, None, None, None, verdict="VOID")
     assert summary.one_cell(key, "COMBAT", found, anchors, [], None, [])["proposed_action"] == "INCOMPLETE"
-    assert summary.one_cell(key, "COMBAT", found, anchors, [], ("HOLD", "no data"), [])["proposed_action"] == "HOLD (no data)"
+    assert summary.one_cell(key, "COMBAT", found, anchors, [], ("HOLD", "no data"), [])["proposed_action"] == "HOLD-fixed (no data)"
     full = {(key, k): _doc(key, k, "B", 0.7, 9) for k in cells.KS}
     done = summary.one_cell(key, "COMBAT", full, anchors, [], None, [])
     assert done["proposed_action"] == "RE-ANCHOR" and done["in_band_of_9"] == 9 and done["k1_8"]["median"] == 0.7
+
+
+def test_selfcheck_asserts_the_exact_ruled_counts(monkeypatch: pytest.MonkeyPatch) -> None:
+    if not HAS_BASE:
+        pytest.skip("BASE commit not in this checkout")
+    held, anchors, line = cells.load(REPO)
+    assert cells.EXPECTED == {"held_rows": 103, "keys": 81, "runs_planned": 729, "guard_cells": 8, "h1139_cells": 5, "at_the_line_cells": 11}
+    monkeypatch.setitem(cells.EXPECTED, "keys", 80)
+    with pytest.raises(AssertionError, match="differ from the ruled ones"):
+        cells.selfcheck(held, anchors, line)
+    assert cells.main(["selfcheck", "--repo", REPO]) == 1
+
+
+@pytest.mark.parametrize("mode", ["dry", "pilot", "run"])
+def test_launcher_aborts_in_every_mode_when_selfcheck_fails(tmp_path: Path, mode: str) -> None:
+    root = tmp_path / "root"
+    env = {**os.environ, "HRR_PY": "/bin/false", "HRR_ROOT": str(root), "HRR_REPO": REPO}
+    proc = subprocess.run(["bash", str(KIT / "launch.sh"), mode, "GO-ref"], env=env, capture_output=True, text=True, check=False)
+    assert proc.returncode == 3 and "selfcheck failed" in proc.stdout and not root.exists()
+
+
+def test_existing_cell_dir_is_never_a_cell_to_run_again(tmp_path: Path) -> None:
+    (tmp_path / "out" / "cells" / "a_seed1_200t__k1").mkdir(parents=True)
+    assert driver.existing_cell(tmp_path, "a_seed1_200t", 1) and not driver.existing_cell(tmp_path, "a_seed1_200t", 2)
+    assert not driver.done_ok(tmp_path, "a_seed1_200t", 1)
+    assert summary.incomplete_dirs(tmp_path / "out") == ["a_seed1_200t__k1"]
+
+
+def test_rc0_run_with_a_memory_marker_stays_void_and_is_flagged() -> None:
+    result = driver.classify(0, "Killed by a user", False, "r1", [], True)
+    assert result["verdict"] == "VOID" and "possible false positive" in str(result["void_reason"])
+    assert driver.classify(-9, "", False, None, None, True)["void_reason"] == "memory-kill"
+
+
+def test_tests_problems_lists_every_reason_to_exit_non_zero() -> None:
+    assert driver.tests_problems(0, 5, 5, [], [], [], True, True) == []
+    found = driver.tests_problems(2, 0, 3, ["n1"], ["n2"], ["n3"], False, False)
+    assert len(found) == 8 and any("collect-only exited 2" in f for f in found) and any("zero tests" in f for f in found) and any("!= sum" in f for f in found)
+    assert driver.tests_problems(0, 5, 4, [], [], [], True, True) == ["collected 5 != sum of outcomes 4"]
+
+
+def test_status_field_decides_ok_vs_no_data_and_fallbacks_are_counted() -> None:
+    fallbacks: list = []
+    assert summary.has_data({"status": "ok", "events": 0}, fallbacks) is True
+    assert summary.has_data({"status": "no-data", "events": 99}, fallbacks) is False
+    assert fallbacks == []
+    assert summary.has_data({"events": 3, "min_events": 3}, fallbacks) is True and summary.has_data({"events": 2}, fallbacks) is False
+    assert fallbacks == ["status absent", "status absent"]
+
+
+def test_summary_nits_hold_fixed_n_scored_hashes_and_false_kill(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cells, "GUARDS", ())
+    monkeypatch.setattr(cells, "H1139", ())
+    key = "a_seed1_200t"
+    anchors = {key: {"COMBAT": {"grade": "B", "score": 0.7}}}
+    found = {(key, k): _doc(key, k, "B", 0.7, 9) for k in cells.KS}
+    for k in cells.KS:
+        found[(key, k)]["row"]["pillars"]["COMBAT"]["status"] = "ok"
+        found[(key, k)]["row"]["end_state_hash"] = "h1" if k < 4 else "h2"
+    line = summary.one_cell(key, "COMBAT", found, anchors, [], ("HOLD", "no data"), [])
+    assert line["proposed_action"] == "HOLD-fixed (no data)" and line["n_scored"] == 9 and line["end_state_hashes"] == ["h1", "h2"] and line["status_fallbacks"] == 0
+    found[(key, 3)] = dict(_doc(key, 3, None, None, None, verdict="VOID"), rc=0, void_reason="memory marker in the log of an rc 0 run (possible false positive)")
+    result = summary.summarize(found, [cells.Held("x", key, "COMBAT")], anchors, [])
+    assert result["possible_false_kill"][0]["cell"] == f"{key}__k3" and result["distinct_end_state_hashes_per_key"] == {key: 2}
+
+
+def test_extract_checks_the_archive_exit_code() -> None:
+    assert "pipefail" in (KIT / "driver.py").read_text(encoding="utf-8")

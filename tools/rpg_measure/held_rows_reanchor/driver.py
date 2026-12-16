@@ -46,8 +46,11 @@ def classify(rc: Optional[int], log: str, timed_out: bool, run_id: Optional[str]
     """``{"verdict": OK|VOID, "void_reason": ...}``; the reason names the first thing that went wrong: timeout, kill / memory, a non-zero rc, no run id, a foreign src import, a changed tree."""
     if timed_out:
         return {"verdict": "VOID", "void_reason": "timeout"}
-    if rc in KILLED_RCS or any(m in log for m in MEMORY_MARKERS):
+    if rc in KILLED_RCS:
         return {"verdict": "VOID", "void_reason": "memory-kill"}
+    if any(m in log for m in MEMORY_MARKERS):
+        # a marker text in the log of a run that exited 0 may be innocent (a task name, a log line): kept VOID (conservative, never reclassified here) and flagged for the report
+        return {"verdict": "VOID", "void_reason": "memory-kill" if rc != 0 else "memory marker in the log of an rc 0 run (possible false positive)"}
     if rc != 0:
         return {"verdict": "VOID", "void_reason": f"exit rc {rc}"}
     if not run_id:
@@ -115,7 +118,7 @@ def run_cell(root: Path, repo: str, python: str, tree: Path, key: str, k: int, c
 
     cid = cells.cell_id(key, k)
     cell_dir = root / "out" / "cells" / cid
-    cell_dir.mkdir(parents=True)
+    cell_dir.mkdir(parents=True)   # exist_ok is NOT set: a cell dir that exists is never overwritten (the worker skips it, see ``existing_cell``)
     moved_before = move_runs_out(tree, cell_dir / "before")
     pre_ok = tree_check(repo, cells.BASE, tree)
     cmd = [python, "-B", str(KIT / "run_one.py"), "--key", key, "--k", str(k), "--out", str(cell_dir)]
@@ -161,6 +164,11 @@ def void_not_started(root: Path, key: str, k: int, reason: str) -> Dict[str, Any
     return doc
 
 
+def existing_cell(root: Path, key: str, k: int) -> bool:
+    """True when the cell's dir exists (an OK, VOID or interrupted cell): it is never overwritten without a new GO; ``summary.py`` lists it."""
+    return (root / "out" / "cells" / cells.cell_id(key, k)).exists()
+
+
 def done_ok(root: Path, key: str, k: int) -> bool:
     path = root / "out" / "cells" / cells.cell_id(key, k) / "cell.json"
     return path.exists() and json.loads(path.read_text(encoding="utf-8")).get("verdict") == "OK"
@@ -181,8 +189,12 @@ def worker(root: Path, repo: str, python: str, index: int, workers: int, cpu: Op
     sys.path.insert(0, str(tree))
     mine = cells.partition(plan_cells(repo), workers)[index]
     rows = root / "out" / f"rows_w{index}.jsonl"
+    failures = 0
     for key, k in mine:
         if done_ok(root, key, k):
+            continue
+        if existing_cell(root, key, k):
+            print(f"[w{index}] SKIP {cells.cell_id(key, k)}: its dir exists and is not an OK cell (VOID or interrupted); never overwritten without a new GO", flush=True)
             continue
         if (root / "out" / "ABORT").exists():
             print(f"[w{index}] ABORT marker present: stopping", flush=True)
@@ -195,11 +207,16 @@ def worker(root: Path, repo: str, python: str, index: int, workers: int, cpu: Op
         if mem < MIN_MEM_MB:
             doc = void_not_started(root, key, k, f"host: MemAvailable {mem} MB < {MIN_MEM_MB} before the cell; the cell was not started")
         else:
-            doc = run_cell(root, repo, python, tree, key, k, cpu)
+            try:
+                doc = run_cell(root, repo, python, tree, key, k, cpu)
+            except Exception as exc:  # noqa: BLE001  one cell's harness failure must not kill the worker's other cells; the cell dir stays (listed by summary.py)
+                print(f"[w{index}] HARNESS FAILURE {cells.cell_id(key, k)}: {type(exc).__name__}: {exc}", flush=True)
+                failures += 1
+                continue
         with rows.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps({k2: v for k2, v in doc.items() if k2 != "row"} | {"row": doc.get("row")}) + "\n")
         print(f"[w{index}] {doc['cell']} rc={doc['rc']} {doc['verdict']}{' (' + str(doc['void_reason']) + ')' if doc['void_reason'] else ''} wall={doc['wall_s']}s peak={doc['peak_rss_mb']}MB bytes={doc['run_bytes']}", flush=True)
-    return 0
+    return 6 if failures else 0
 
 
 def stage_extract(repo: str, root: Path, python: str, workers: int) -> int:
@@ -213,7 +230,7 @@ def stage_extract(repo: str, root: Path, python: str, workers: int) -> int:
             print(f"ABORT: {tree} exists (an archive dir is never reused)")
             return 3
         tree.mkdir(parents=True)
-        subprocess.run(f"git -C {repo} archive {cells.BASE} | tar -x -C {tree}", shell=True, check=True)
+        subprocess.run(["bash", "-o", "pipefail", "-c", f"git -C '{repo}' archive {cells.BASE} | tar -x -C '{tree}'"], check=True)
         ok, mism = tree_check(repo, cells.BASE, tree), versions.check_tree(tree, python)
         print(f"extract {name} {cells.BASE[:9]}: tree {'ok' if ok else 'DIFFERS'}; tool versions {'ok' if not mism else 'MISMATCH ' + '; '.join(mism)}")
         bad += (not ok) + len(mism)
@@ -275,10 +292,10 @@ def stage_runs(repo: str, root: Path, python: str, workers: int, cpus: Sequence[
     return spawn_workers(root, repo, python, workers, cpus)
 
 
-def collect_slow(python: str, tree: Path) -> List[str]:
-    """The node ids of every test marked slow in ``TEST_FILES``."""
+def collect_slow(python: str, tree: Path) -> Tuple[List[str], int]:
+    """(the node ids of every test marked slow in ``TEST_FILES``, the collect run's rc)."""
     proc = subprocess.run([python, "-B", "-m", "pytest", "--collect-only", "-q", "-m", "slow", "-p", "no:cacheprovider", *TEST_FILES], cwd=tree, env=cell_env(tree.parent.parent, tree), capture_output=True, text=True, check=False)
-    return [ln.strip() for ln in proc.stdout.splitlines() if "::" in ln and not ln.startswith(" ")]
+    return [ln.strip() for ln in proc.stdout.splitlines() if "::" in ln and not ln.startswith(" ")], proc.returncode
 
 
 def outcomes(text: str) -> Dict[str, int]:
@@ -290,7 +307,8 @@ def outcomes(text: str) -> Dict[str, int]:
 def stage_tests(repo: str, root: Path, python: str, cpus: Sequence[int]) -> int:
     """Collect the slow tests that read grade_anchors.json at BASE, run each in its own process (CI's flags), report collected vs ran and INTERNALERROR."""
     tree = root / "trees" / "tests"
-    ids = collect_slow(python, tree)
+    tree_before = tree_check(repo, cells.BASE, tree)
+    ids, collect_rc = collect_slow(python, tree)
     out = root / "out" / "tests"
     out.mkdir(parents=True, exist_ok=True)
     guard_ids = {f"{cells.GUARD_FILE}::{g[1]}" for g in cells.GUARDS}
@@ -320,10 +338,30 @@ def stage_tests(repo: str, root: Path, python: str, cpus: Sequence[int]) -> int:
         print(f"[test] {node} rc={rc} {verdict}", flush=True)
     ran = sum(sum(v for name, v in r["outcomes"].items() if name != "deselected") for r in records)
     internal_error = [str(r["node"]) for r in records if r["internal_error"]]
-    doc = {"collected": len(ids), "ran_outcomes": ran, "internal_error": internal_error, "guards_planned": sorted(guard_ids), "records": records}
+    tree_after = tree_check(repo, cells.BASE, tree)
+    problems = tests_problems(collect_rc, len(ids), ran, [str(r["node"]) for r in records if r["verdict"] == "FAIL"], [str(r["node"]) for r in records if r["verdict"] == "VOID"], internal_error, tree_before, tree_after)
+    doc = {"collected": len(ids), "collect_rc": collect_rc, "ran_outcomes": ran, "internal_error": internal_error, "tree_ok_before": tree_before, "tree_ok_after": tree_after, "problems": problems,
+           "guards_planned": sorted(guard_ids), "records": records}
     (root / "out" / "tests.json").write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
-    print(f"tests: collected {len(ids)}, ran (sum of outcomes) {ran}, INTERNALERROR in {len(internal_error)}")
-    return 0
+    print(f"tests: collected {len(ids)}, ran (sum of outcomes) {ran}, INTERNALERROR in {len(internal_error)}; problems: {problems or 'none'}")
+    return 7 if problems else 0
+
+
+def tests_problems(collect_rc: int, collected: int, ran: int, failed: Sequence[str], void: Sequence[str], internal_error: Sequence[str], tree_before: bool, tree_after: bool) -> List[str]:
+    """Why the tests stage must exit non-zero (empty = clean): a failed collect, zero collected, collected != ran, any FAIL / VOID / INTERNALERROR, or a changed tests tree."""
+    found = []
+    if collect_rc not in (0,):
+        found.append(f"--collect-only exited {collect_rc}")
+    if collected == 0:
+        found.append("zero tests collected")
+    if collected != ran:
+        found.append(f"collected {collected} != sum of outcomes {ran}")
+    found += [f"FAIL {n}" for n in failed] + [f"VOID {n}" for n in void] + [f"INTERNALERROR {n}" for n in internal_error]
+    if not tree_before:
+        found.append("the tests tree differed from git ls-tree before the stage")
+    if not tree_after:
+        found.append("the tests tree differs from git ls-tree after the stage")
+    return found
 
 
 def plan(repo: str, root: Path, python: str, workers: int, cpus: Sequence[int]) -> List[str]:
