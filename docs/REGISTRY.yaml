@@ -8087,6 +8087,18 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED.md
+  ticket_id: TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED
+  title: CLAUDE.md says every Mechanics Bible chapter is Certified Level 1; chapter
+    05 is only Partially Verified
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
   ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
   title: Every body built in src states its role and faction, and a carry-forward

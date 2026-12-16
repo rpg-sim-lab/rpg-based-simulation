@@ -79,9 +79,11 @@ Plan stage first (R2): the implementer writes investigation.md (the measured bas
 Revert the PR. The old CLAUDE.md and the role-card files come back as they were.
 
 ## Implementation Notes
+Part A (role cards): cards in tools/sessions/cards, launch.py passes the one seat's card with `--agents`; project_stats counts both locations so its check still passes at the page's older ref. The real interactive launch (AC3) is not done yet.
 
 ## Test Summary
 
 ## Files Changed
 
 ## Completion Summary
+After-M1 follow-up: the ubuntu aw-planner declined for now moving the CLAUDE.md coordination group into delivery_process.md (about 7k chars, 2.5k tokens, 4%); they take that side after M1.

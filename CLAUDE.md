@@ -278,7 +278,7 @@ The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/
 
 ### Mechanics Bible — `docs/mechanics/`
 
-All chapters are Certified Level 1 (Authoritative). Every formula is verified for bit-identical parity with source code.
+Chapters 01–04, 06 and 07 are Certified Level 1 (Authoritative): every formula is verified for bit-identical parity with source code. Chapter 05 is Partially Verified: 2 numeric constants (resource respawn interval, trauma delta per death) are not yet verified against source (`docs/mechanics/README.md`, "Compliance Status").
 
 | Chapter | File | Covers |
 |---|---|---|
