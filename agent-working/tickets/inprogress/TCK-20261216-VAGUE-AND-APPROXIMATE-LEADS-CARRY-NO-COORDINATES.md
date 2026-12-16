@@ -62,7 +62,7 @@ agent-working/staging_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-N
 src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/observability/starvation_record.py
 
 ## Assumptions / Open Questions
-- The a == b pin in tests/unit/observability/test_starvation_death_record.py is unchanged until the owner answers (option A: replace with "judged within true while memory is current", with unknown-food and stale-node rows; option B: keep, which leaves no true column).
+- Answered: the owner chose A on the a == b pin (#1093 7763943155). Replaced in tests/unit/observability/test_starvation_death_record.py by "judged within true while memory is current" plus the unknown-food and stale-node rows. Column (b) is the true set, observer only; the verdict and H6 judge (a).
 - lead_search_ticks 200 and lead_search_recheck_ticks 600 are unmeasured guesses.
 
 ## Durable state, lifecycle and clocks
