@@ -130,8 +130,8 @@ def test_known_event_types_score_correctly():
 
 # ── TC-5 ──────────────────────────────────────────────────────────────────────
 
-def test_score_capped_at_1_0():
-    """TC-5: a score never exceeds 1.0, and a role label adds nothing to it (item 8 stage 8c)."""
+def test_a_role_label_adds_nothing_to_any_base_score():
+    """TC-5: with the hero bonus gone no base score reaches the 1.0 cap (highest 0.95), so this no longer exercises a cap; it checks a role label adds nothing and no score exceeds 1.0 (item 8 stage 8c)."""
     for event_type in BASE_SIGNIFICANCE:
         entry = _make_entry(event_type, payload={"entity_role": "HERO"})
         assert EventSignificanceScorer.score(entry) <= 1.0

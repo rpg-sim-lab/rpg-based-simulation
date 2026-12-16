@@ -161,12 +161,12 @@ integration point idea 56/57's own Culture Drift signal already uses.
 
 ## Acceptance Signal
 
-> `FameDeriver.derive()` on a hierarchy containing a `quest_completed` entry and a HERO
-> `entity_death` entry for two different subject_ids produces two distinct non-zero `FameState`
-> entries.
+> `FameDeriver.derive()` on a hierarchy containing a `quest_completed` entry for one subject and
+> a HERO-labelled `entity_death` entry for another produces a non-zero `FameState` for the first
+> subject only; the role label adds nothing (item 8 stage 8c).
 
 Test: `tests/unit/domains/fame/test_fame_deriver.py`
-→ `test_fame_deriver_attributes_two_subjects_distinctly`
+→ `test_fame_deriver_gives_fame_to_a_deed_subject_and_none_to_a_hero_labelled_death`
 
 > A subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact` discoverable via
 > `PerceptionFilterService.filter()`, while one below threshold produces none.

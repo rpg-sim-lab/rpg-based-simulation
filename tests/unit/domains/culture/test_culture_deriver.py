@@ -55,7 +55,7 @@ def test_a_hero_label_on_a_death_adds_nothing_to_hero_veneration():
     )
     h = _hierarchy([e])
     result = CultureDeriver.derive(h)
-    assert "r1" not in result or (result["r1"].hero_veneration == 0.0 and result["r1"].fatalism == 0.0)
+    assert "r1" not in result
 
 
 def test_deriver_entity_death_calamity_cause_raises_fatalism():

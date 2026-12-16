@@ -39,7 +39,7 @@ def test_fame_deriver_empty_hierarchy_returns_empty_dict():
     assert result == {}
 
 
-def test_fame_deriver_attributes_two_subjects_distinctly():
+def test_fame_deriver_gives_fame_to_a_deed_subject_and_none_to_a_hero_labelled_death():
     entries = [
         _entry(episode=0, event_type="quest_completed", significance=0.7, subject_id="hero_1"),
         _entry(

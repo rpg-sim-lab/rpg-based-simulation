@@ -74,8 +74,7 @@ def test_a_calamity_region_drifts_and_a_region_of_hero_labelled_deaths_does_not(
     assert "calamity_region" in cultures, "calamity_region must be in derived cultures"
     assert cultures["calamity_region"].fatalism > 0.3
     assert cultures["calamity_region"].hero_veneration == 0.0
-    hero_cs = cultures.get("hero_region")
-    assert hero_cs is None or (hero_cs.fatalism == 0.0 and hero_cs.hero_veneration == 0.0)
+    assert "hero_region" not in cultures
 
 
 @pytest.mark.integration
