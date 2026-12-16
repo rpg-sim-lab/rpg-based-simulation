@@ -8,8 +8,8 @@ import subprocess
 
 import pytest
 
-from tools.agent_working_paths import AGENT_MONITORING
-from tools.delivery import merge_ready, verify_record
+from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS
+from tools.delivery import merge_ready
 from tools.delivery.pr_status import CommandResult
 
 HEAD, APPROVED, TREE = "a" * 40, "b" * 40, "c" * 40
@@ -17,6 +17,7 @@ PR = "12"
 BRANCH = "br"
 SHARD = (AGENT_MONITORING / "data" / "2026-W51" / "x.tools.jsonl").as_posix()
 MERGE_TREE = f"git -C . -c {merge_ready.TEXT_MERGE_DRIVER_FLAG} merge-tree --write-tree origin/main "
+SINCE = f"git diff --name-only --no-renames --no-relative {APPROVED} {HEAD}"
 DIFF = "git diff --full-index --no-color --no-ext-diff --no-textconv origin/main...{} -- " + " ".join(
     merge_ready.OWN_DIFF_PATHSPECS)
 
@@ -54,7 +55,7 @@ class Fake:
             f"git -C . rev-parse {HEAD}^{{tree}}": ok(TREE + "\n"),
             DIFF.format(APPROVED): ok("diff --git a/tools/a.py b/tools/a.py\n+1\n"),
             DIFF.format(HEAD): ok("diff --git a/tools/a.py b/tools/a.py\n+1\n"),
-            f"git diff --name-only {APPROVED} {HEAD}": ok(f"{SHARD}\n"),
+            SINCE: ok(f"{SHARD}\n"),
             f"git diff --name-only origin/main...{HEAD}": ok("tools/a.py\n"),
             f"gh pr list --base {BRANCH} --state open --json number": ok("[]"),
         }
@@ -267,10 +268,10 @@ def test_registry_merge_in_a_real_repo(tmp_path, monkeypatch, capsys, green, mai
     assert ("VERDICT: READY" in out) == (expected == 0)
     if expected:
         assert out[-1] == "VERDICT: NOT READY (merge-tree)"
-    # The control: the empty driver calls both cases conflicted.
-    line = verify_record.merge_tree_line(merge_ready.run_bytes_exact,
-                                         verify_record.Options(head=head, base="origin/main"))
-    assert "CONFLICTS" in line.text
+    # The control: an empty driver calls both cases conflicted.
+    empty = subprocess.run(["git", "-c", "merge.registry-regen.driver=", "merge-tree", "--write-tree", "origin/main", head],
+                           capture_output=True)
+    assert empty.returncode == 1
 
 
 def test_an_empty_own_diff_is_an_error_not_a_hash(capsys, green):
@@ -283,3 +284,80 @@ def test_an_empty_own_diff_is_an_error_not_a_hash(capsys, green):
     assert merge_ready.main(["--own-diff-hash", "origin/main", HEAD], run_command=Fake(empty)) == 2
     captured = capsys.readouterr()
     assert captured.out == "" and "own diff is empty" in captured.err
+
+
+OWN = "TCK-20260101-OWN-TICKET"
+CLOSE_PATHS = [
+    (TICKETS / "inprogress" / f"{OWN}.md").as_posix(),
+    (TICKETS / "done" / f"{OWN}.md").as_posix(),
+    (STAGING_ARTIFACTS / OWN / "plan.md").as_posix(),
+    (STORED_ARTIFACTS / OWN / "plan.md").as_posix(),
+    (TICKETS / "working_log.csv").as_posix(),
+    "docs/REGISTRY.yaml",
+    SHARD,
+]
+
+
+def closing_fake(paths):
+    """The own diff differs between the approved head and the PR head, and `paths` changed between them."""
+    return Fake({f"gh pr view {PR} --json {merge_ready.PR_FIELDS}": pr_view(body=f"## Problem\r\n\r\nCloses: {OWN}\r\n"),
+                 DIFF.format(HEAD): ok("diff --git a/tools/a.py b/tools/a.py\n+1\nclosed ticket\n"),
+                 SINCE: ok("".join(f"{p}\n" for p in paths))})
+
+
+def test_a_close_commit_after_the_approve_passes_and_is_named(capsys, green):
+    code, out = run_main(capsys, closing_fake(CLOSE_PATHS), "--approved-head", APPROVED)
+    assert code == 0, out
+    assert f"since-approved: PASS - only close paths changed since {APPROVED}: {', '.join(CLOSE_PATHS)}" in out
+
+
+@pytest.mark.parametrize("other", [
+    "tools/a.py",
+    "tests/tools/test_a.py",
+    (TICKETS / "done" / "TCK-20260101-ANOTHER-TICKET.md").as_posix(),
+    (TICKETS / "todos" / f"{OWN}.md").as_posix(),
+    (STORED_ARTIFACTS / f"{OWN}-LONGER" / "plan.md").as_posix(),
+])
+def test_any_other_path_after_the_approve_fails(capsys, green, other):
+    code, out = run_main(capsys, closing_fake([*CLOSE_PATHS, other]), "--approved-head", APPROVED)
+    assert code == 1
+    assert out[-1] == "VERDICT: NOT READY (since-approved)"
+
+
+def test_a_close_commit_in_a_real_repo(tmp_path, monkeypatch):
+    def git(*args):
+        done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *args],
+                              cwd=tmp_path, check=True, capture_output=True, text=True)
+        return done.stdout.strip()
+
+    def commit(path, text):
+        target = tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        git("add", path)
+        git("commit", "-q", "-m", path)
+        return git("rev-parse", "HEAD")
+
+    open_ticket = (TICKETS / "inprogress" / f"{OWN}.md").as_posix()
+    done_ticket = (TICKETS / "done" / f"{OWN}.md").as_posix()
+    git("init", "-q", "-b", "main")
+    commit("tools/a.py", "one\n")
+    git("update-ref", "refs/remotes/origin/main", "main")
+    git("switch", "-q", "-c", "work")
+    commit("tools/b.py", "own\n")
+    approved = commit(open_ticket, "open\n")
+    (tmp_path / TICKETS / "done").mkdir(parents=True)
+    git("mv", open_ticket, done_ticket)
+    closed = commit(done_ticket, "open\ndone\n")
+    monkeypatch.chdir(tmp_path / "tools")
+
+    def check(head):
+        return merge_ready._since_approved_check(merge_ready.run_bytes_exact, head, approved, [OWN])
+
+    result = check(closed)
+    assert result.state == "PASS" and "only close paths" in result.detail, result
+    (tmp_path / STORED_ARTIFACTS / OWN).mkdir(parents=True)
+    git("mv", str(tmp_path / "tools" / "b.py"), str(tmp_path / STORED_ARTIFACTS / OWN / "b.py"))
+    git("commit", "-q", "-m", "move code out")
+    moved = check(git("rev-parse", "HEAD"))
+    assert moved.state == "FAIL" and "tools/b.py" in moved.detail, moved
