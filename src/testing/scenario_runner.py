@@ -4,6 +4,7 @@ import json
 import time
 from typing import Any, Dict, List, Optional
 
+from src.core.enums import EntityRole, Faction
 from src.core.species import SpeciesNotDeclaredError
 
 
@@ -55,7 +56,7 @@ class ScenarioRunner:
                 raise SpeciesNotDeclaredError("the scenario spec's first actor declares no `species`; there is no default (M1 step 4)")
             hero = (V2EntityBuilder(actor_id)
                     .kind(actor_spec["species"])
-                    .identity(occupation=actor_spec.get("role"))
+                    .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation=actor_spec.get("role"))
                     .location(0.0, 0.0)
                     .identity(class_id=actor_spec.get("class_id", "warrior"))
                     .inventory(gold=actor_spec.get("gold", 60))

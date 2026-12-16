@@ -284,6 +284,8 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 
 # RUN 4: identity
 
+Item 8's kernel spec (the hero is work, the guild is a membership) is in `m1_kernel_spec_item_8.md`.
+
 ## Item 6, stage R3 (run 4). Hero and occupation names retire (with hero-as-work, decision 63, and kind=species step 4)
 
 ### Kernel spec (the catalog text is ID-02's existing decision-63 amendment, which already states the rule)
