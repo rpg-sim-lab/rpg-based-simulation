@@ -8129,6 +8129,25 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE.md
+  ticket_id: TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE
+  title: Trace the five SimQ cells that the held-pursuit fix (#1139) moved without
+    a trace, before the ONE re-anchor pins them
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/tactical.py, src/engine/candidate_selector.py, src/core/approach_memory.py
+    (read only)
+  - tools/rpg_measure/ (trace kit)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/plan.md
+  - agent-working/stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/test_plan.md
+  tags:
+  - simulation-quality
+  - combat
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
   ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
   title: In rain, storm, snow or blizzard a melee attacker standing next to its target
@@ -8160,6 +8179,23 @@
   - economy
   - simulation-quality
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS.md
+  ticket_id: TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS
+  title: 'Held-pursuit fresh-eyes follow-ups: kiting keeps the pursuit''s approach
+    memory, the ranged wake diamond ignores the own tile and line of sight, and pursuit
+    settings load late'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/core/approach_memory.py, src/engine/patches.py, src/engine/tactical.py (KITING)
+  - src/engine/candidate_selector.py (wake diamond), tests/mechanic_scenarios/test_decision32_notice_and_decide.py
+  - src/content/pursuit_settings.py (+ data/content/movement/pursuit_settings.yaml),
+    the worker CatalogRepository fallback (and wayround's)
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF.md
   ticket_id: TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF
   title: 'R3a, the HERO privilege removals: the HERO role grants no movement priority,
@@ -8172,6 +8208,20 @@
     data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND.md
+  ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND
+  title: 'The pursuit stalemate counter counts decisions, not lost ground: a chase
+    that is gaining still breaks off into a wander after about 11 wakes'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/tactical.py (pursuit payload, hysteresis re-emit, STALEMATE_BREAK branch,
+    swing resets)
+  artifact_files: []
+  tags:
+  - combat
 - type: ticket
   path: agent-working/tickets/done/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN.md
   ticket_id: TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN
@@ -8299,6 +8349,20 @@
   - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/investigation.md
   - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/plan.md
   - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN.md
+  ticket_id: TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN
+  title: The slow defeat corpus test finds no terminal DEFEAT in 400 ticks on main
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tests/mechanic_scenarios/test_entity_death_authority_boundary.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED.md
@@ -8505,17 +8569,6 @@
   date: '2026-12-14'
   related_code_areas:
   - .github/workflows/rpg-stage.yml
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN.md
-  ticket_id: TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN
-  title: The slow defeat corpus test finds no terminal DEFEAT in 400 ticks on main
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-14'
-  related_code_areas:
-  - tests/mechanic_scenarios/test_entity_death_authority_boundary.py
   artifact_files: []
   tags: []
 - type: ticket
