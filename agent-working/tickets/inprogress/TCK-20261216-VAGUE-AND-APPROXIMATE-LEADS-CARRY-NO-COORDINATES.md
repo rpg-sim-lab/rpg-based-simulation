@@ -78,6 +78,8 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 - rpg-planner approved (planner pins, #1045 7580614369): `area_region_id` and `area_searches` added to the pinned FIELD_RULES set, and `LeadState` registered in `_record_classes`. Checkpoint round trip: `test_a_region_lead_and_its_search_record_survive_a_checkpoint`.
 - Allowlist: `S3_LEADS` reclassified (`TELLER_REGION` plus four observer / known-node rows), accepted for now; the fresh-eyes pass checks each row.
 
+2026-12-16, after S9 run q66 (head f0a9157cb), rpg-planner rulings: the twin difference (no out-of-region guild lead) is intended, plan item 2; kit B owes veins-in-guild-region vs veins-in-world and whether out-of-region veins are learned later. Test expectation changes approved: guild pipeline (region + area, empty detail), guild rumor (no coordinate), allowlist row renamed to `_region_vein_leads` (own region only). Not yet ruled: the detour lifecycle test (a coordinate-free rumor lead yields an unreachable detour), the lifecycle pinned-fixture repin (needs the per-event-type trace), the mechanism completeness pin (`told_area.py`, `lead_search.py`). The three certification long-run tests fail on main too (600s budget), accepted.
+
 ## Test Summary
 
 ## Files Changed
