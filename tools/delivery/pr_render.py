@@ -466,6 +466,11 @@ def _render_table_cell(text: str) -> str:
 
 NO_SRC_NA = "N/A: no src change"
 NO_TICKET_NA = "N/A: no ticket on this branch"
+NO_SRC_SIMQ_NA = "n/a: no src/ change"
+SIMQ_HEADING = "## SimQ coverage"
+SIMQ_PLACEHOLDER = (
+    '<!-- UNFILLED: name the SimQ event or pillar that covers this behaviour change, or write "none, on purpose, because ..." -->'
+)
 NOT_RECORDED = "(none recorded: ticket has no ## Durable state, lifecycle and clocks section)"
 
 
@@ -830,6 +835,16 @@ def _governing_filler(ctx: dict) -> str:
     return render_governing_section(ctx.get("changed_files"), ctx.get("diff_ok", True))
 
 
+def simq_coverage_text(src_changed: Optional[bool]) -> str:
+    """`## SimQ coverage` (owner decision #1093 7608097334): n/a without src/, else the placeholder the author must replace
+    (also when the diff could not be read). Judging what is written is the reviewer's job."""
+    return NO_SRC_SIMQ_NA if src_changed is False else SIMQ_PLACEHOLDER
+
+
+def _simq_coverage_filler(ctx: dict) -> str:
+    return simq_coverage_text(ctx.get("src_changed"))
+
+
 def _closes_filler(ctx: dict) -> str:
     return ", ".join(t["ticket_id"] for t in ctx["tickets"])
 
@@ -848,6 +863,7 @@ FILLERS: Dict[str, Filler] = {
                            extra=_verification_extra, uncapped=_verification_gaps),
     "revert_path": Filler(_revert_path_filler, per_ticket=True, source="Revert Path"),
     "tickets_table": Filler(_tickets_table_filler),
+    "simq_coverage": Filler(_simq_coverage_filler),
     "governing_paths": Filler(_governing_filler, heading=GOVERNING_HEADING),
     "closes": Filler(_closes_filler),
     "hand_filled": Filler(_hand_filled_filler),
@@ -1045,6 +1061,7 @@ def render_ticketless_body(
         "summary": theme,
         "problem": why,
         "behaviour_change": f"{LIFECYCLE_LINE} {NO_TICKET_NA}",
+        "simq_coverage": simq_coverage_text(touches_src(ctx["changed_files"]) if diff_ok else None),
         "verification": NO_TICKET_NA + (f"\n- Discovery warnings: {'; '.join(warnings)}" if warnings else ""),
         "tickets_table": _with_route("(none: this PR closes no ticket)", route_line),
         "closes": "(none)",
@@ -1121,7 +1138,13 @@ def compare_generated_body(live_body: str, rendered_body: str, sections: List[Se
     live_sections = parse_generated_sections(live_body, sections)
     rendered_sections = parse_generated_sections(rendered_body, sections)
 
-    generated_headings = [s.heading for s in sections if s.filler != "hand_filled" and s.heading.startswith("##")]
+    # `## SimQ coverage` is hand-written when the render leaves the placeholder (a src/ diff), so it is compared only when
+    # the render itself wrote the text (n/a).
+    generated_headings = [
+        s.heading for s in sections
+        if s.filler != "hand_filled" and s.heading.startswith("##")
+        and not (s.filler == "simq_coverage" and SIMQ_PLACEHOLDER in (rendered_sections.get(s.heading) or ""))
+    ]
     differing = [
         heading for heading in generated_headings
         if _collapse_whitespace(live_sections.get(heading) or "")
