@@ -2229,8 +2229,8 @@
     = fact.fame for the subject''s own clan (in-group) or fact.fame * OUT_GROUP_DAMPENING
     (0.4) for every other clan (out-group) -- a disclosed simplification, only two
     distinct values per legend. origin_event_id is selected as the highest-significance
-    HERO entity_death entry if one exists, else the highest-significance quest_completed
-    entry for that subject -- mirroring FameDeriver''s own Option-B event-type rule
+    quest_completed entry for that subject, with no preference for a death labelled
+    HERO since item 8 stage 8c (a role label adds nothing) -- mirroring FameDeriver''s own Option-B event-type rule
     exactly. BeliefInstitutionExporter.export() is called from CampaignOrchestrator._advance_state()
     immediately after FameExporter.export(), alongside CultureDriftExporter/FidelityExporter,
     additionally reading final_state.clans (AuthoritativeState.clans, read-only).'

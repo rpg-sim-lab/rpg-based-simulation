@@ -64,7 +64,7 @@ def test_fame_deriver_only_option_b_events_contribute():
     entries = [
         # quest_completed -- contributes.
         _entry(episode=0, event_type="quest_completed", significance=0.7, subject_id="hero_1"),
-        # entity_death without HERO role -- chronicle-worthy but must not contribute.
+        # entity_death -- chronicle-worthy but must not contribute; a role label contributes nothing either.
         _entry(
             episode=1,
             tick=2,
