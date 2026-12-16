@@ -93,6 +93,43 @@ def move_runs_out(tree: Path, dest: Path) -> bool:
     return True
 
 
+def count_members(path: Path) -> int:
+    """Files, directories and symlinks under ``path``, ``path`` itself included (what ``tarfile`` stores when ``path`` is added)."""
+    return 1 + sum(1 for _ in path.rglob("*"))
+
+
+def archive_runs(src: Path, dest: Path) -> Dict[str, Any]:
+    """Compress ``src`` (a moved data/runs dir) to ``dest`` (gzip -6), VERIFY it, and only then remove ``src`` (that path only).
+
+    Verified = ``tar -tzf`` exits 0 AND the archive's member count equals the files + dirs under ``src`` (``src`` included). On any failure ``src`` stays untouched and the result says
+    ``compress: failed`` with the reason; a failed compression never changes a cell's own verdict. ``compress_s`` is the time spent here (apart from the cell's ``wall_s``).
+    """
+    import hashlib  # noqa: PLC0415
+    import tarfile  # noqa: PLC0415
+
+    start = time.monotonic()
+    raw_bytes, members = dir_bytes(src), count_members(src)
+    result: Dict[str, Any] = {"compress": "failed", "reason": None, "run_bytes_raw": raw_bytes, "run_bytes_gz": None, "archive_members": None, "source_members": members, "archive_sha256": None}
+    try:
+        with tarfile.open(dest, "w:gz", compresslevel=6) as tar:
+            tar.add(src, arcname=src.name)
+        listing = subprocess.run(["tar", "-tzf", str(dest)], capture_output=True, text=True, check=False)
+        result["archive_members"] = len(listing.stdout.splitlines()) if listing.returncode == 0 else None
+        result["run_bytes_gz"] = dest.stat().st_size
+        result["archive_sha256"] = hashlib.sha256(dest.read_bytes()).hexdigest()
+        if listing.returncode != 0:
+            result["reason"] = f"tar -tzf rc {listing.returncode}"
+        elif result["archive_members"] != members:
+            result["reason"] = f"member count {result['archive_members']} != source {members}"
+        else:
+            shutil.rmtree(src)
+            result["compress"] = "ok"
+    except (OSError, tarfile.TarError) as exc:
+        result["reason"] = f"{type(exc).__name__}: {exc}"
+    result["compress_s"] = round(time.monotonic() - start, 2)
+    return result
+
+
 def cell_env(root: Path, tree: Path) -> Dict[str, str]:
     """The cell's environment: the tree first on the path, temp under the root, no bytecode, ``PYTHONHASHSEED`` unset (as CI)."""
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHASHSEED", "PYTHONPATH", "VIRTUAL_ENV")}
@@ -148,9 +185,14 @@ def run_cell(root: Path, repo: str, python: str, tree: Path, key: str, k: int, c
     foreign = json.loads(origins_path.read_text(encoding="utf-8")) if origins_path.exists() else None
     moved_after = move_runs_out(tree, cell_dir)
     tree_ok = pre_ok and tree_check(repo, cells.BASE, tree)
+    runs_archive = archive_runs(cell_dir / "runs", cell_dir / "runs.tar.gz") if moved_after else None   # after the move and the tree check; cell.json is written last
+    before_archive = archive_runs(cell_dir / "before" / "runs", cell_dir / "before" / "runs.tar.gz") if moved_before else None
+    kept = runs_archive or {}
     row = build_row(key, k, rc, wall, run_id, determinism, report)
     row.update(k=k, end_state_hash=end_record.get("end_state_hash"), fingerprint_hash=end_record.get("fingerprint_hash"))
-    doc = {"cell": cid, "key": key, "k": k, "rc": rc, "wall_s": round(wall, 2), "peak_rss_mb": round(usage.ru_maxrss / 1024, 1), "run_id": run_id, "ticks": cells.ticks_of(key), "run_bytes": dir_bytes(cell_dir / "runs"),
+    doc = {"cell": cid, "key": key, "k": k, "rc": rc, "wall_s": round(wall, 2), "peak_rss_mb": round(usage.ru_maxrss / 1024, 1), "run_id": run_id, "ticks": cells.ticks_of(key), "run_bytes": (kept.get("run_bytes_gz") or 0) if kept.get("compress") == "ok" else dir_bytes(cell_dir / "runs"),
+           "compress": kept.get("compress"), "compress_reason": kept.get("reason"), "run_bytes_raw": kept.get("run_bytes_raw"), "run_bytes_gz": kept.get("run_bytes_gz"), "archive_members": kept.get("archive_members"),
+           "source_members": kept.get("source_members"), "archive_sha256": kept.get("archive_sha256"), "compress_s": kept.get("compress_s", 0.0), "before_archive": before_archive,
            "tree_ok": tree_ok, "runs_moved_before": moved_before, "runs_moved_after": moved_after, "foreign_src": foreign, "row": row, **classify(rc, text, timed_out, run_id, foreign, tree_ok)}
     (cell_dir / "cell.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return doc
@@ -165,7 +207,7 @@ def void_not_started(root: Path, key: str, k: int, reason: str) -> Dict[str, Any
 
 
 def existing_cell(root: Path, key: str, k: int) -> bool:
-    """True when the cell's dir exists (an OK, VOID or interrupted cell): it is never overwritten without a new GO; ``summary.py`` lists it."""
+    """True when the cell's dir exists (an OK, VOID or interrupted cell alike; an OK cell is skipped by ``done_ok`` first): it is never overwritten without a new GO; ``summary.py`` lists it."""
     return (root / "out" / "cells" / cells.cell_id(key, k)).exists()
 
 
@@ -264,10 +306,12 @@ def projection(pilots: Sequence[Dict[str, Any]], all_ticks: int, finished_bytes:
     good = [p for p in pilots if p["verdict"] == "OK" and p["ticks"]]
     if not good:
         return {"gate_ok": False, "reason": "no OK pilot cell"}
-    bpt, spt = max(p["run_bytes"] / p["ticks"] for p in good), max(p["wall_s"] / p["ticks"] for p in good)
+    margin = 1.2   # u24: the measured compressed bytes per tick x 1.2
+    bpt = margin * max(p["run_bytes"] / p["ticks"] for p in good)
+    spt = max((p["wall_s"] + p.get("compress_s", 0.0)) / p["ticks"] for p in good)   # the cell's run time plus its compression
     need = max(0, all_ticks * bpt - finished_bytes)
     after = free - need / 1e9
-    return {"bytes_per_tick": bpt, "wall_s_per_tick": spt, "planned_ticks": all_ticks, "projected_new_bytes": need, "free_gb_now": round(free, 2), "free_gb_after": round(after, 2),
+    return {"bytes_per_tick_with_margin": bpt, "margin": margin, "wall_s_per_tick": spt, "planned_ticks": all_ticks, "projected_new_bytes": need, "free_gb_now": round(free, 2), "free_gb_after": round(after, 2),
             "projected_wall_h_serial": round(all_ticks * spt / 3600, 2), "projected_wall_h_workers": round(all_ticks * spt / 3600 / workers, 2), "workers": workers, "gate_free_gb": GATE_FREE_GB, "gate_ok": after >= GATE_FREE_GB}
 
 
@@ -332,9 +376,10 @@ def stage_tests(repo: str, root: Path, python: str, cpus: Sequence[int]) -> int:
         text = log.read_text(encoding="utf-8", errors="replace")
         rc = os.waitstatus_to_exitcode(status)
         moved = move_runs_out(tree, cdir)
+        test_archive = archive_runs(cdir / "runs", cdir / "runs.tar.gz") if moved else None   # the tests stage's own data/runs: same compress, verify, then remove-raw
         verdict = "VOID" if timed_out or rc in KILLED_RCS or any(m in text for m in MEMORY_MARKERS) else ("PASS" if rc == 0 else "FAIL")
         records.append({"node": node, "guard": node in guard_ids, "rc": rc, "verdict": verdict, "timed_out": timed_out, "wall_s": round(time.monotonic() - start, 1), "peak_rss_mb": round(usage.ru_maxrss / 1024, 1),
-                        "outcomes": outcomes(text), "internal_error": "INTERNALERROR" in text, "runs_moved": moved})
+                        "outcomes": outcomes(text), "internal_error": "INTERNALERROR" in text, "runs_moved": moved, "runs_archive": test_archive})
         print(f"[test] {node} rc={rc} {verdict}", flush=True)
     ran = sum(sum(v for name, v in r["outcomes"].items() if name != "deselected") for r in records)
     internal_error = [str(r["node"]) for r in records if r["internal_error"]]

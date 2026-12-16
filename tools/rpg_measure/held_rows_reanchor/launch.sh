@@ -6,6 +6,7 @@
 #        launch.sh run <GO-ref>         needs a root with a passing projection: all runs, the slow tests, summary, seal
 # Each heavy step runs in its own scope: setsid systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 (workers pinned to one cpu each inside taskset -c 4-5). Refuses to start below
 # MemAvailable 3 GB or while another process is pinned to cpus 4-5. The root is on /data; TMPDIR is under it. Nothing is written into data/runs of the main checkout or a worktree.
+# Hygiene: data/runs is moved out of the tree, compressed, and the raw copy is removed only after the archive is verified; nothing is deleted uncompressed.
 # Seal: SHA256SUMS over out/ and a STATUS line, last. No edits after the seal. Free disk under 3 GB stops the workers (out/ABORT); the launcher then does not run the tests stage.
 set -u
 MODE=${1:-}
@@ -13,7 +14,7 @@ GO=${2:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=${HRR_REPO:-$(cd "$HERE/../../.." && pwd)}          # read only: git archive / show / ls-tree
 PY=${HRR_PY:-/data/vboxuser/Work/rpg-based-simulation/.venv/bin/python}
-ROOT=${HRR_ROOT:-/data/vboxuser/reanchor-held-rows}
+ROOT=${HRR_ROOT:-/data/vboxuser/reanchor-held-rows-2}
 OUT=$ROOT/out
 CPUS=4-5
 WORKERS=${HRR_WORKERS:-2}
@@ -67,6 +68,10 @@ contained() {   # $1 label, rest: the command; its own scope, its own session
 
 selfcheck_or_abort() { "$PY" -I -B "$HERE/cells.py" selfcheck --repo "$REPO" > "${TMPDIR:-/tmp}/hrr_selfcheck.$$" 2>&1 || { cat "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; rm -f "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; echo "ABORT: cells.py selfcheck failed (counts differ from 103/81/729/8/5/11, a map is stale or an anchor is missing)"; exit 3; }; cat "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; rm -f "${TMPDIR:-/tmp}/hrr_selfcheck.$$"; }
 selfcheck_or_abort
+KIT_COMMIT=""
+if [ "$MODE" != dry ]; then   # the kit's own commit is logged next to BASE (HRR_KIT_COMMIT=<sha of the kit commit being run>)
+  [ -n "${HRR_KIT_COMMIT:-}" ] && KIT_COMMIT=$(git -C "$REPO" rev-parse "${HRR_KIT_COMMIT}^{commit}" 2>/dev/null) || { echo "ABORT: set HRR_KIT_COMMIT to the kit commit sha (it is logged with BASE)"; exit 3; }
+fi
 
 COMMON="--repo $REPO --root $ROOT --python $PY --workers $WORKERS --cpus 4,5"
 
@@ -86,7 +91,7 @@ if [ "$MODE" = pilot ]; then
   mkdir -p "$OUT" "$ROOT/kit/held_rows_reanchor" || abort "cannot create $ROOT"
   cp "$HERE"/*.py "$HERE"/*.tsv "$HERE"/launch.sh "$ROOT/kit/held_rows_reanchor/" && cp "$HERE/../person_attack_tree_check.py" "$ROOT/kit/" || abort "kit copy failed"
   ( cd "$ROOT/kit" && find . -type f | sort | xargs sha256sum ) > "$OUT/KIT_SHA256"
-  say "== pilot GO $GO, kit $(sha256sum "$OUT/KIT_SHA256" | cut -d' ' -f1), repo $REPO @ $(git -C "$REPO" rev-parse HEAD), $(date -Is)"
+  say "== pilot GO $GO, kit $(sha256sum "$OUT/KIT_SHA256" | cut -d' ' -f1), kit commit $KIT_COMMIT, base $(git -C "$REPO" rev-parse "c6952a0cab8cd80211ede22b12cb8db57e4f2e46^{commit}"), repo $REPO, $(date -Is)"
   contained extract env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" extract $COMMON || abort "extract or version check failed (see extract.out)"
   host_ok || abort "host not free before the pilot"
   contained pilot env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" pilot $COMMON; rc=$?
@@ -98,7 +103,7 @@ fi
 # run
 [ -d "$OUT" ] && [ -f "$OUT/projection.json" ] || abort "no root with a projection: run the pilot first"
 host_ok || abort "host not free"
-say "== run GO $GO, $(date -Is)"
+say "== run GO $GO, kit commit $KIT_COMMIT, base c6952a0cab8cd80211ede22b12cb8db57e4f2e46, $(date -Is)"
 STATUS=OK
 contained cells env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" runs $COMMON || STATUS="PARTIAL: a worker exited non-zero (see cells.out; out/ABORT means free disk fell under 3 GB)"
 if [ ! -e "$OUT/ABORT" ] && host_ok; then

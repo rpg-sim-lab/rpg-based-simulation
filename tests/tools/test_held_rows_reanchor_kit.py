@@ -86,7 +86,7 @@ def test_foreign_origins_names_only_src_modules_outside_the_tree(tmp_path: Path)
 def test_projection_gates_on_free_disk_after_the_whole_plan() -> None:
     ok = {"verdict": "OK", "ticks": 1000, "run_bytes": 10_000_000, "wall_s": 100.0}
     result = driver.projection([ok], all_ticks=100_000, finished_bytes=0, free=10.0, workers=2)
-    assert result["projected_new_bytes"] == 1e9 and result["free_gb_after"] == 9.0 and result["gate_ok"] is True
+    assert result["projected_new_bytes"] == pytest.approx(1.2e9) and result["free_gb_after"] == pytest.approx(8.8) and result["gate_ok"] is True
     assert driver.projection([ok], 100_000, 0, 4.5, 2)["gate_ok"] is False
     assert driver.projection([dict(ok, verdict="VOID")], 1, 0, 100.0, 2)["gate_ok"] is False
 
@@ -188,3 +188,65 @@ def test_summary_nits_hold_fixed_n_scored_hashes_and_false_kill(monkeypatch: pyt
 
 def test_extract_checks_the_archive_exit_code() -> None:
     assert "pipefail" in (KIT / "driver.py").read_text(encoding="utf-8")
+
+
+def _fake_runs(path: Path) -> Path:
+    (path / "r1").mkdir(parents=True)
+    (path / "r1" / "chunk_0001.json").write_text("{" + '"a": 1,' * 500 + '"z": 2}', encoding="utf-8")
+    (path / "r1" / "summary.json").write_text("{}", encoding="utf-8")
+    return path
+
+
+def test_archive_runs_compresses_verifies_then_removes_the_raw_copy(tmp_path: Path) -> None:
+    src = _fake_runs(tmp_path / "runs")
+    result = driver.archive_runs(src, tmp_path / "runs.tar.gz")
+    assert result["compress"] == "ok" and result["reason"] is None and not src.exists()
+    assert result["archive_members"] == result["source_members"] == 4 and 0 < result["run_bytes_gz"] < result["run_bytes_raw"] and len(result["archive_sha256"]) == 64 and result["compress_s"] >= 0
+    assert subprocess.run(["tar", "-tzf", str(tmp_path / "runs.tar.gz")], capture_output=True, check=False).returncode == 0
+
+
+def test_member_count_mismatch_keeps_the_raw_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    src = _fake_runs(tmp_path / "runs")
+    monkeypatch.setattr(driver, "count_members", lambda _p: 99)
+    result = driver.archive_runs(src, tmp_path / "runs.tar.gz")
+    assert result["compress"] == "failed" and "member count" in result["reason"] and (src / "r1" / "chunk_0001.json").exists()
+
+
+def test_failed_tar_listing_keeps_the_raw_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    src = _fake_runs(tmp_path / "runs")
+    real = subprocess.run
+    monkeypatch.setattr(driver.subprocess, "run", lambda cmd, **kw: real(["false"], **kw) if cmd[:2] == ["tar", "-tzf"] else real(cmd, **kw))
+    result = driver.archive_runs(src, tmp_path / "runs.tar.gz")
+    assert result["compress"] == "failed" and "tar -tzf rc" in result["reason"] and (src / "r1" / "summary.json").exists()
+
+
+def test_unwritable_destination_fails_without_touching_the_source(tmp_path: Path) -> None:
+    src = _fake_runs(tmp_path / "runs")
+    result = driver.archive_runs(src, tmp_path / "no_such_dir" / "runs.tar.gz")
+    assert result["compress"] == "failed" and src.exists()
+
+
+def test_projection_uses_gz_bytes_with_a_margin_and_counts_compression_time() -> None:
+    ok = {"verdict": "OK", "ticks": 1000, "run_bytes": 10_000_000, "wall_s": 100.0, "compress_s": 20.0}
+    result = driver.projection([ok], all_ticks=100_000, finished_bytes=0, free=10.0, workers=2)
+    assert result["margin"] == 1.2 and result["projected_new_bytes"] == pytest.approx(1.2e9) and result["wall_s_per_tick"] == pytest.approx(0.12)
+
+
+def test_cell_json_carries_the_compression_fields() -> None:
+    src = (KIT / "driver.py").read_text(encoding="utf-8")
+    for field in ("run_bytes_raw", "run_bytes_gz", "archive_members", "source_members", "archive_sha256", "compress_s", "compress_reason"):
+        assert f'"{field}"' in src
+
+
+def test_summary_counts_cells_that_failed_to_compress(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cells, "GUARDS", ())
+    monkeypatch.setattr(cells, "H1139", ())
+    key = "a_seed1_200t"
+    found = {(key, 0): dict(_doc(key, 0, "B", 0.7, 9), compress="failed", compress_reason="x")}
+    assert summary.summarize(found, [], {}, [])["compress_failed"] == [f"{key}__k0"]
+
+
+def test_launcher_names_the_hygiene_wording_and_requires_the_kit_commit() -> None:
+    hygiene = "data/runs is moved out of the tree, compressed, and the raw copy is removed only after the archive is verified; nothing is deleted uncompressed."
+    assert hygiene in (KIT / "launch.sh").read_text(encoding="utf-8") and hygiene in (KIT / "README.md").read_text(encoding="utf-8")
+    assert "reanchor-held-rows-2" in (KIT / "launch.sh").read_text(encoding="utf-8")

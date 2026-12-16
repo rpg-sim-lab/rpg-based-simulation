@@ -152,7 +152,8 @@ def summarize(found: Mapping[Tuple[str, int], Mapping[str, Any]], held: Sequence
     for d in found.values():
         if d.get("verdict") == "OK" and d.get("row") and d["row"].get("end_state_hash"):
             hashes.setdefault(d["key"], set()).add(d["row"]["end_state_hash"])
-    return {"possible_false_kill": [{"cell": c, "rc": found[(c.rsplit("__k", 1)[0], int(c.rsplit("__k", 1)[1]))]["rc"], "peak_rss_mb": found[(c.rsplit("__k", 1)[0], int(c.rsplit("__k", 1)[1]))]["peak_rss_mb"]} for c in false_kill],
+    return {"compress_failed": sorted({"cell": d["cell"], "reason": d.get("compress_reason")}["cell"] for d in found.values() if d.get("compress") == "failed" or (d.get("before_archive") or {}).get("compress") == "failed"),
+            "possible_false_kill": [{"cell": c, "rc": found[(c.rsplit("__k", 1)[0], int(c.rsplit("__k", 1)[1]))]["rc"], "peak_rss_mb": found[(c.rsplit("__k", 1)[0], int(c.rsplit("__k", 1)[1]))]["peak_rss_mb"]} for c in false_kill],
             "distinct_end_state_hashes_per_key": {k: len(v) for k, v in sorted(hashes.items())}, "status_fallbacks_total": sum(c["status_fallbacks"] for c in lines),
             "incomplete_dirs": list(incomplete or []), "cells": lines, "guards": guard_pass_counts(found, anchors), "runs_found": len(found), "runs_ok": sum(1 for d in found.values() if d.get("verdict") == "OK"), "void_runs": voids,
             "actions": {a: sum(1 for c in lines if c["proposed_action"].split(" ")[0] == a) for a in sorted({c["proposed_action"].split(" ")[0] for c in lines})}}
@@ -182,6 +183,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"runs found {summary['runs_found']}, OK {summary['runs_ok']}, VOID {len(summary['void_runs'])}; proposed actions {summary['actions']}")
     print(f"VOID cells (never overwritten without a new GO): {summary['void_runs']}; dirs without cell.json: {summary['incomplete_dirs']}")
     print(f"possible false-positive kills (rc 0 with a memory marker; kept VOID): {summary['possible_false_kill']}; status-absent fallbacks used: {summary['status_fallbacks_total']}")
+    print(f"cells that failed to compress or verify (raw copy kept; the cell keeps its own verdict): {len(summary['compress_failed'])} {summary['compress_failed']}")
     print(f"distinct end_state_hash per key: {summary['distinct_end_state_hashes_per_key']}")
     for label, g in summary["guards"].items():
         print(f"guard {label} ({g['key']} {','.join(g['pillars'])}): k with every guarded pillar in band {g['count']}/{g['of']} {g['k_all_guarded_in_band']}")
