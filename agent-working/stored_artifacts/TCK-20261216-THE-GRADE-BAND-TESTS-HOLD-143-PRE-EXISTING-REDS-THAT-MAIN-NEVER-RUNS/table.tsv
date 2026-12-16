@@ -1,0 +1,144 @@
+group	key	pillar	reader	kind	anchor_sha	anchor_score	k0	direction	known	ci_first	ci_since	ci_value	ci_match	core_flag	action
+G1 data status changed	frontier_marches_seed456_200t	AGENCY	fast	other	f01e918a9	0.1				b18564299	9e5e06b1d	pillar lost its data (anchor='B', live has fewer than min_events=3 events)	status		re-anchor after M1 under a data-status ruling
+G1 data status changed	generated_frontier_3_42_seed456_200t	AGENCY	fast	other	f01e918a9	0.07777777777777778				b18564299	b18564299	pillar lost its data (anchor='B', live has fewer than min_events=3 events)	status		re-anchor after M1 under a data-status ruling
+G1 data status changed	hero_guild_routing_seed123_500t	AGENCY	fast	other	f01e918a9					9e5e06b1d	9e5e06b1d	pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling	status		re-anchor after M1 under a data-status ruling
+G1 data status changed	simq_routing_test_seed123_500t	AGENCY	fast	other	f01e918a9					9e5e06b1d	9e5e06b1d	pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling	status		re-anchor after M1 under a data-status ruling
+G1 data status changed	wilderness_survival_seed123_200t	ECONOMY	fast	other	f01e918a9					b18564299	b18564299	pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling	status		re-anchor after M1 under a data-status ruling
+G2 red since #1133, value unchanged	frontier_extended_seed456_200t	PROGRESSION	fast	score	964f21737	1.5505050505050506	1.9738219895287958	up	tick_budget	b18564299	b18564299	1.9738219895287958	same	core-up	re-anchor after M1
+G2 red since #1133, value unchanged	frontier_extended_seed456_200t	SURVIVAL	fast	score	f01e918a9	-0.3333333333333333	-0.22346368715083798	up		b18564299	b18564299	-0.22346368715083798	same		re-anchor after M1
+G2 red since #1133, value unchanged	frontier_living_world_seed42_200t	ECONOMY	fast	score	964f21737	0.2997802197802198	0.12903225806451613	down	tick_budget	b18564299	b18564299	0.12903225806451613	same		re-anchor after M1
+G2 red since #1133, value unchanged	frontier_marches_seed456_200t	INFORMATION	fast	score	964f21737	3.142857142857143	1.0	down		b18564299	b18564299	1.7	differs		re-anchor after M1
+G2 red since #1133, value unchanged	lifecycle_full_coverage_world_seed42_200t	AGENCY	fast	score	f01e918a9	0.2692307692307692	0.12690355329949238	down		b18564299	b18564299	0.12690355329949238	same		re-anchor after M1
+G2 red since #1133, value unchanged	lifecycle_full_coverage_world_seed42_200t	ECONOMY	fast	score	964f21737	0.041025641025641026	0.6	up	tick_budget	b18564299	b18564299	0.6	same		re-anchor after M1
+G2 red since #1133, value unchanged	lifecycle_full_coverage_world_seed42_200t	NARRATIVE	fast	score	964f21737	0.5076142131979695	0.7	up	tick_budget	b18564299	b18564299	0.7	same		re-anchor after M1
+G2 red since #1133, value unchanged	lifecycle_full_coverage_world_seed42_200t	SOCIAL	fast	score	964f21737	23.365	30.52	up		b18564299	b18564299	30.52	same		re-anchor after M1
+G2 red since #1133, value unchanged	resource_dense_basin_seed42_200t	SOCIAL	fast	score	964f21737	3.225	2.2	down		b18564299	b18564299	2.2	same		re-anchor after M1
+G2 red since #1133, value unchanged	sandbox_world_seed137_200t	NARRATIVE	fast	score	964f21737	0.6578947368421053	0.4358974358974359	down	tick_budget	b18564299	b18564299	0.4358974358974359	same		re-anchor after M1
+G2 red since #1133, value unchanged	sandbox_world_seed137_200t	SOCIAL	fast	score	964f21737	16.46	29.975	up		b18564299	b18564299	29.975	same		re-anchor after M1
+G2 red since #1133, value unchanged	sandbox_world_seed42_200t	NARRATIVE	fast	score	964f21737	0.6701030927835051	0.29411764705882354	down	tick_budget	b18564299	b18564299	0.29411764705882354	same		re-anchor after M1
+G2 red since #1133, value unchanged	sandbox_world_seed42_200t	SOCIAL	fast	score	964f21737	6.875	32.15	up		b18564299	b18564299	32.15	same		re-anchor after M1
+G2 red since #1133, value unchanged	sandbox_world_seed999_200t	NARRATIVE	fast	score	f01e918a9	0.32608695652173914	0.2597402597402597	down	tick_budget	b18564299	b18564299	0.2597402597402597	same		re-anchor after M1
+G2 red since #1133, value unchanged	sandbox_world_seed999_200t	SOCIAL	fast	score	964f21737	7.345549738219895	18.43	up		b18564299	b18564299	18.43	same		re-anchor after M1
+G2 red since #1133, value unchanged	simq_scale_stress_seed42_seed42_200t	SURVIVAL	fast	score	964f21737	-0.40404040404040403	-0.15483870967741936	up		b18564299	b18564299	-0.15483870967741936	same		re-anchor after M1
+G2 red since #1133, value unchanged	swamp_border_world_seed123_200t	INFORMATION	fast	score	964f21737	1.7989949748743719	2.4020100502512562	up		b18564299	b18564299	2.4020100502512562	same		re-anchor after M1
+G2 red since #1133, value unchanged	swamp_border_world_seed123_200t	SOCIAL	fast	score	964f21737	32.38	44.775	up		b18564299	b18564299	44.775	same		re-anchor after M1
+G2 red since #1133, value unchanged	swamp_border_world_seed456_200t	INFORMATION	fast	score	964f21737	2.5157894736842104	1.5126903553299493	down		b18564299	b18564299	1.5126903553299493	same		re-anchor after M1
+G2 red since #1133, value unchanged	swamp_border_world_seed456_200t	NARRATIVE	fast	score	964f21737	0.35135135135135137	0.2	down	tick_budget	b18564299	b18564299	0.2	same		re-anchor after M1
+G2 red since #1133, value unchanged	swamp_border_world_seed456_200t	SOCIAL	fast	score	964f21737	13.155	26.695	up		b18564299	b18564299	26.695	same		re-anchor after M1
+G2 red since #1133, value unchanged	unit_faction_tension_seed42_200t	NARRATIVE	fast	score	964f21737	0.6701030927835051	0.29411764705882354	down	tick_budget	b18564299	b18564299	0.29411764705882354	same		re-anchor after M1
+G2 red since #1133, value unchanged	unit_faction_tension_seed42_200t	SOCIAL	fast	score	964f21737	6.875	32.15	up		b18564299	b18564299	32.15	same		re-anchor after M1
+G2 red since #1133, value unchanged	unit_faction_tension_seed456_200t	NARRATIVE	fast	score	f01e918a9	0.7272727272727273	0.43956043956043955	down	tick_budget	b18564299	b18564299	0.43956043956043955	same		re-anchor after M1
+G2 red since #1133, value unchanged	unit_faction_tension_seed456_200t	SOCIAL	fast	score	964f21737	6.207792207792208	16.995	up		b18564299	b18564299	16.995	same		re-anchor after M1
+G2 red since #1133, value unchanged	urban_political_seed42_200t	INFORMATION	fast	score	964f21737	2.869346733668342	3.457286432160804	up		b18564299	b18564299	3.457286432160804	same		re-anchor after M1
+G2 red since #1133, value unchanged	urban_political_seed456_500t	COMBAT	fast	score	964f21737	0.1725760614353128	0.09336099585062241	down	flag_gated	b18564299	b18564299	0.09210526315789473	differs	core-down	trace after M1, then re-anchor
+G2 red since #1133, value unchanged	urban_political_seed456_500t	INFORMATION	fast	score	964f21737	3.983293556085919	3.0150537634408603	down		b18564299	b18564299	2.3698924731182798	differs		re-anchor after M1
+G2 red since #1133, value unchanged	urban_political_seed456_500t	NARRATIVE	fast	score	964f21737	1.0977727448478765	0.6855983772819473	down	corrected	b18564299	b18564299	0.7734939759036145	differs		re-anchor after M1
+G2 red since #1133, value unchanged	urban_political_seed456_500t	PROGRESSION	fast	score	964f21737	0.31462925851703405	0.08026030368763558	down	watchdog_variance	b18564299	b18564299	-0.01639344262295082	differs	core-down	trace after M1, then re-anchor
+G2 red since #1133, value unchanged	urban_political_seed456_500t	SOCIAL	fast	score	964f21737	44.42975	17.822	down		b18564299	b18564299	15.508	differs		re-anchor after M1
+G2 red since #1133, value unchanged	urban_political_selfmodel_execution_probe_seed42_200t	AGENCY	none	score	964f21737	0.11797752808988764	0.24561403508771928	up		b18564299	b18564299	0.24561403508771928	same		re-anchor after M1
+G2 red since #1133, value unchanged	urban_political_selfmodel_probe_seed42_200t	AGENCY	none	score	964f21737	0.11797752808988764	0.24561403508771928	up		b18564299	b18564299	0.24561403508771928	same		re-anchor after M1
+G2 red since #1133, value unchanged	wilderness_survival_seed42_200t	ECONOMY	fast	score	f01e918a9	0.4186046511627907	0.627906976744186	up	tick_budget	b18564299	b18564299	0.627906976744186	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	crowded_frontier_seed123_200t	INFORMATION	fast	score	964f21737	4.899746192893401	3.375	down		b18564299	9e5e06b1d	3.375	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	crowded_frontier_seed42_200t	COMBAT	fast	score	964f21737	0.41237113402061853	0.29949238578680204	down	tick_budget	b18564299	9e5e06b1d	0.29949238578680204	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	crowded_frontier_seed42_200t	ECONOMY	fast	score	964f21737	0.7216494845360825	0.5026178010471204	down	tick_budget	b18564299	9e5e06b1d	0.5026178010471204	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	crowded_frontier_seed42_200t	PROGRESSION	fast	score	964f21737	3.0358974358974358	2.09375	down	tick_budget	b18564299	9e5e06b1d	2.09375	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	crowded_frontier_seed42_200t	WORLD	fast	score	f01e918a9	0.33	0.23	down	tick_budget	b18564299	9e5e06b1d	0.23	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	crowded_frontier_seed456_200t	ECONOMY	fast	score	964f21737	0.1839080459770115	0.28402366863905326	up	tick_budget	b18564299	9e5e06b1d	0.28402366863905326	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	crowded_frontier_seed456_200t	PROGRESSION	fast	score	964f21737	3.1780104712041886	1.97979797979798	down	tick_budget	b18564299	9e5e06b1d	1.97979797979798	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	crowded_frontier_seed456_200t	SOCIAL	fast	score	964f21737	52.02875	40.26	down		b18564299	9e5e06b1d	40.26	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_extended_seed456_200t	ECONOMY	fast	score	964f21737	0.2233502538071066	0.4692737430167598	up	tick_budget	b18564299	9e5e06b1d	0.4692737430167598	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_living_world_seed123_200t	PROGRESSION	fast	score	964f21737	0.96	1.8095238095238095	up	tick_budget	b18564299	9e5e06b1d	1.8095238095238095	same	core-up	re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_living_world_seed123_200t	SOCIAL	fast	score	964f21737	54.13875	78.735	up		b18564299	9e5e06b1d	78.735	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_living_world_seed42_200t	INFORMATION	fast	score	964f21737	2.492462311557789	0.9547738693467337	down		b18564299	9e5e06b1d	0.9547738693467337	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_living_world_seed42_200t	NARRATIVE	fast	score	964f21737	2.94625	2.101010101010101	down	tick_budget	b18564299	9e5e06b1d	2.101010101010101	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_living_world_seed456_200t	COMBAT	fast	score	964f21737	0.3749566531571314	0.25654450261780104	down	tick_budget	b18564299	9e5e06b1d	0.25654450261780104	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	frontier_living_world_seed456_200t	PROGRESSION	fast	score	964f21737	2.572062117365985	1.9214659685863875	down	tick_budget	b18564299	9e5e06b1d	1.9214659685863875	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	frontier_marches_seed123_200t	ECONOMY	fast	score	964f21737	0.49023892773892774	0.2682926829268293	down	tick_budget	b18564299	9e5e06b1d	0.2682926829268293	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_marches_seed123_200t	PROGRESSION	fast	score	964f21737	3.144578313253012	2.51	down	tick_budget	b18564299	9e5e06b1d	2.51	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	frontier_marches_seed123_200t	SOCIAL	fast	score	964f21737	70.96125	90.655	up		b18564299	9e5e06b1d	90.655	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_marches_seed123_200t	SURVIVAL	fast	score	964f21737	-0.367948717948718	-0.273972602739726	up		b18564299	9e5e06b1d	-0.273972602739726	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_marches_seed123_200t	WORLD	fast	score	964f21737	0.6924999999999999	0.55	down	tick_budget	b18564299	9e5e06b1d	0.55	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_marches_seed42_200t	INFORMATION	fast	score	964f21737	1.9270833333333333	2.763819095477387	up		b18564299	9e5e06b1d	2.763819095477387	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	frontier_marches_seed42_200t	PROGRESSION	fast	score	964f21737	2.7396268694778048	2.1263736263736264	down	tick_budget	b18564299	9e5e06b1d	2.1263736263736264	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	generated_frontier_3_42_seed123_200t	INFORMATION	fast	score	964f21737	5.448600806976442	4.22	down		b18564299	9e5e06b1d	4.22	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	hero_guild_routing_seed456_500t	PROGRESSION	fast	score	964f21737	0.20773930753564154	0.47058823529411764	up		b18564299	9e5e06b1d	0.47058823529411764	same	core-up	re-anchor after M1
+G3 red since #1133, moved again at #1139	simq_routing_test_seed42_500t	SOCIAL	fast	score	964f21737	24.278	14.470817120622568	down		b18564299	9e5e06b1d	14.470817120622568	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	simq_routing_test_seed456_500t	PROGRESSION	fast	score	964f21737	0.034	0.25416666666666665	up	watchdog_variance	b18564299	9e5e06b1d	0.25416666666666665	same	core-up	re-anchor after M1
+G3 red since #1133, moved again at #1139	simq_routing_test_seed456_500t	SOCIAL	fast	score	964f21737	47.619749999999996	32.238	down		b18564299	9e5e06b1d	32.238	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	simq_scale_stress_seed42_seed42_200t	ECONOMY	fast	score	964f21737	0.7272727272727273	0.35502958579881655	down	tick_budget	b18564299	9e5e06b1d	0.35502958579881655	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	simq_scale_stress_seed42_seed42_200t	INFORMATION	fast	score	964f21737	1.125	2.14070351758794	up		b18564299	9e5e06b1d	2.14070351758794	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	simq_scale_stress_seed42_seed42_200t	WORLD	fast	score	964f21737	0.95	0.63	down	tick_budget	b18564299	9e5e06b1d	0.63	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	urban_political_seed42_200t	ECONOMY	fast	score	964f21737	0.18285714285714286	0.024390243902439025	down	tick_budget	b18564299	9e5e06b1d	0.024390243902439025	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	urban_political_seed42_200t	PROGRESSION	fast	score	964f21737	1.375	1.735	up	tick_budget	b18564299	9e5e06b1d	1.735	same	core-up	re-anchor after M1
+G3 red since #1133, moved again at #1139	urban_political_seed42_500t	COMBAT	fast	score	964f21737	0.2436624723179329	0.18737270875763748	down	flag_gated	b18564299	9e5e06b1d	0.18737270875763748	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	urban_political_seed42_500t	ECONOMY	fast	score	964f21737	0.48484848484848486	0.3644067796610169	down		b18564299	9e5e06b1d	0.3644067796610169	same		re-anchor after M1
+G3 red since #1133, moved again at #1139	urban_political_seed42_500t	PROGRESSION	fast	score	964f21737	1.1688034188034189	0.9205702647657841	down		b18564299	9e5e06b1d	0.9205702647657841	same	core-down	trace after M1, then re-anchor
+G3 red since #1133, moved again at #1139	urban_political_selfmodel_execution_probe_seed42_200t	PROGRESSION	none	score	964f21737	1.375	1.735	up	tick_budget	b18564299	9e5e06b1d	1.735	same	core-up	re-anchor after M1
+G3 red since #1133, moved again at #1139	urban_political_selfmodel_probe_seed42_200t	PROGRESSION	none	score	964f21737	1.375	1.735	up	tick_budget	b18564299	9e5e06b1d	1.735	same	core-up	re-anchor after M1
+G4 first red at #1139	frontier_extended_seed123_200t	ECONOMY	fast	score	964f21737	0.2527958993476235	0.20202020202020202	down	tick_budget	9e5e06b1d	9e5e06b1d	0.20202020202020202	same		re-anchor after M1
+G4 first red at #1139	frontier_living_world_seed123_200t	ECONOMY	fast	score	cbe8613c4	0.27972027972027974	0.2222222222222222	down	tick_budget	9e5e06b1d	9e5e06b1d	0.2222222222222222	same		re-anchor after M1
+G4 first red at #1139	frontier_living_world_seed123_200t	INFORMATION	fast	score	964f21737	2.182741116751269	2.8223350253807107	up		9e5e06b1d	9e5e06b1d	2.8223350253807107	same		re-anchor after M1
+G4 first red at #1139	frontier_living_world_seed123_200t	WORLD	fast	score	964f21737	0.49	0.59	up	tick_budget	9e5e06b1d	9e5e06b1d	0.59	same		re-anchor after M1
+G4 first red at #1139	frontier_living_world_seed42_200t	PROGRESSION	fast	score	964f21737	1.8147611317254175	1.308641975308642	down	tick_budget	9e5e06b1d	9e5e06b1d	1.308641975308642	same	core-down	trace after M1, then re-anchor
+G4 first red at #1139	frontier_marches_seed42_200t	COMBAT	fast	score	964f21737	0.5095458809380308	0.40331491712707185	down	tick_budget	9e5e06b1d	9e5e06b1d	0.40331491712707185	same	core-down	trace after M1, then re-anchor
+G4 first red at #1139	frontier_marches_seed42_200t	ECONOMY	fast	score	964f21737	0.5282051282051282	0.30927835051546393	down	tick_budget	9e5e06b1d	9e5e06b1d	0.30927835051546393	same		re-anchor after M1
+G4 first red at #1139	frontier_marches_seed42_200t	SOCIAL	fast	score	964f21737	98.355	75.68	down		9e5e06b1d	9e5e06b1d	75.68	same		re-anchor after M1
+G4 first red at #1139	frontier_marches_seed42_200t	SURVIVAL	fast	score	964f21737	-0.14906832298136646	-0.23809523809523808	down		9e5e06b1d	9e5e06b1d	-0.23809523809523808	same		re-anchor after M1
+G4 first red at #1139	hero_guild_routing_seed42_500t	COMBAT	fast	score	964f21737	0.13008130081300814	0.05625	down	flag_gated	9e5e06b1d	9e5e06b1d	0.05625	same	core-down	trace after M1, then re-anchor
+G4 first red at #1139	hero_guild_routing_seed42_500t	NARRATIVE	fast	score	964f21737	0.7259615384615384	0.476	down	corrected	9e5e06b1d	9e5e06b1d	0.476	same		re-anchor after M1
+G4 first red at #1139	hero_guild_routing_seed42_500t	PROGRESSION	fast	score	964f21737	-0.05010893246187364	-0.40976645435244163	down		9e5e06b1d	9e5e06b1d	-0.40976645435244163	same	core-down	trace after M1, then re-anchor
+G4 first red at #1139	hero_guild_routing_seed42_500t	SOCIAL	fast	score	964f21737	12.360591900311526	6.508	down		9e5e06b1d	9e5e06b1d	6.508	same		re-anchor after M1
+G4 first red at #1139	hero_guild_routing_seed456_500t	SOCIAL	fast	score	964f21737	45.724	30.968	down		9e5e06b1d	9e5e06b1d	30.968	same		re-anchor after M1
+G4 first red at #1139	simq_routing_test_seed42_500t	NARRATIVE	fast	score	964f21737	0.6989898989898989	0.5091277890466531	down	corrected	9e5e06b1d	9e5e06b1d	0.5091277890466531	same		re-anchor after M1
+G4 first red at #1139	simq_routing_test_seed42_500t	PROGRESSION	fast	score	964f21737	-0.1492842535787321	-0.22268041237113403	down	watchdog_variance	9e5e06b1d	9e5e06b1d	-0.22268041237113403	same	core-down	trace after M1, then re-anchor
+G4 first red at #1139	simq_routing_test_seed456_500t	ECONOMY	fast	score	964f21737	0.1282565130260521	0.06666666666666667	down		9e5e06b1d	9e5e06b1d	0.06666666666666667	same		re-anchor after M1
+G4 first red at #1139	simq_routing_test_seed456_500t	INFORMATION	fast	score	964f21737	3.189252336448598	4.074235807860262	up		9e5e06b1d	9e5e06b1d	4.074235807860262	same		re-anchor after M1
+G4 first red at #1139	simq_scale_stress_seed42_seed42_200t	PROGRESSION	fast	score	964f21737	2.440188172043011	1.423529411764706	down	tick_budget	9e5e06b1d	9e5e06b1d	1.423529411764706	same	core-down	trace after M1, then re-anchor
+G4 first red at #1139	urban_political_seed42_500t	INFORMATION	fast	score	964f21737	3.217183770883055	4.649164677804296	up		9e5e06b1d	9e5e06b1d	4.649164677804296	same		re-anchor after M1
+G4 first red at #1139	urban_political_seed42_500t	SOCIAL	fast	score	964f21737	49.36025	36.436	down		9e5e06b1d	9e5e06b1d	36.436	same		re-anchor after M1
+G4 first red at #1139	urban_political_selfmodel_execution_probe_seed42_200t	ECONOMY	none	score	964f21737	0.06857142857142857	0.14358974358974358	up	tick_budget	9e5e06b1d	9e5e06b1d	0.14358974358974358	same		re-anchor after M1
+G4 first red at #1139	urban_political_selfmodel_execution_probe_seed42_200t	SOCIAL	none	score	964f21737	38.84	30.775	down		9e5e06b1d	9e5e06b1d	30.775	same		re-anchor after M1
+G4 first red at #1139	urban_political_selfmodel_probe_seed42_200t	ECONOMY	none	score	964f21737	0.06857142857142857	0.14358974358974358	up	tick_budget	9e5e06b1d	9e5e06b1d	0.14358974358974358	same		re-anchor after M1
+G5 fast list, not visible in CI	frontier_extended_seed42_200t	ECONOMY	fast	score	964f21737	0.2931937172774869	0.6231155778894473	up	tick_budget	-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	frontier_extended_seed42_200t	PROGRESSION	fast	score	964f21737	1.625	0.9619565217391305	down	tick_budget	-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G5 fast list, not visible in CI	frontier_marches_seed456_200t	NARRATIVE	fast	score	964f21737	2.3838383838383836	1.7135678391959799	down	tick_budget	-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	frontier_marches_seed456_200t	PROGRESSION	fast	score	964f21737	2.4343434343434343	1.31	down	tick_budget	-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G5 fast list, not visible in CI	generated_frontier_3_42_seed42_200t	ECONOMY	fast	score	964f21737	0.7046632124352331	0.4444444444444444	down	tick_budget	-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	generated_frontier_3_42_seed456_200t	COMBAT	fast	score	964f21737	0.37948717948717947	0.48	up	tick_budget	-	-	-	not_in_ci	core-up	re-anchor after M1
+G5 fast list, not visible in CI	generated_frontier_3_42_seed456_200t	ECONOMY	fast	score	964f21737	0.17391304347826086	0.38095238095238093	up	tick_budget	-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	generated_frontier_3_42_seed456_200t	PROGRESSION	fast	score	964f21737	3.317948717948718	2.26	down	tick_budget	-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G5 fast list, not visible in CI	generated_frontier_3_42_seed456_200t	SOCIAL	fast	score	964f21737	53.433749999999996	42.46	down		-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	hero_guild_routing_seed123_500t	SOCIAL	fast	score	964f21737	31.232	17.686	down		-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	simq_routing_test_seed123_500t	PROGRESSION	fast	score	964f21737	-0.12946428571428573	-0.2545045045045045	down	watchdog_variance	-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G5 fast list, not visible in CI	simq_routing_test_seed123_500t	WORLD	fast	score	964f21737	0.26	0.15	down	tick_budget	-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	swamp_border_world_seed42_200t	SOCIAL	fast	score	964f21737	39.045	49.875	up		-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	urban_political_seed123_500t	NARRATIVE	fast	score	964f21737	1.8343015927704296	1.3742454728370221	down	corrected	-	-	-	not_in_ci		re-anchor after M1
+G5 fast list, not visible in CI	urban_political_seed123_500t	SOCIAL	fast	score	964f21737	48.07621247113164	38.122	down		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	generated_frontier_3_42_seed42_1000t	PROGRESSION	slow	score	964f21737	1.115346038114343	0.7214285714285714	down		-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G6 slow list, never run in CI	hero_guild_routing_seed42_1000t	COMBAT	slow	score	964f21737	0.128	0.062388591800356503	down	flag_gated	-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G6 slow list, never run in CI	hero_guild_routing_seed42_1000t	PROGRESSION	slow	score	964f21737	-0.05010893246187364	-0.15658362989323843	down		-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G6 slow list, never run in CI	sandbox_world_seed42_1000t	PROGRESSION	slow	score	964f21737	-0.6595744680851063	-0.19164118246687054	up		-	-	-	not_in_ci	core-up	re-anchor after M1
+G6 slow list, never run in CI	sandbox_world_seed42_1000t	SOCIAL	slow	score	964f21737	11.837	30.669	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	sandbox_world_seed42_2000t	ECONOMY	slow	score	964f21737	0.6076142131979695	0.7492492492492493	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	sandbox_world_seed42_2000t	PROGRESSION	slow	score	964f21737	0.2239876986160943	0.2906482465462274	up		-	-	-	not_in_ci	core-up	re-anchor after M1
+G6 slow list, never run in CI	sandbox_world_seed42_2000t	SOCIAL	slow	score	964f21737	14.505	37.6235	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	simq_routing_test_seed42_1000t	INFORMATION	slow	score	964f21737	2.73582995951417	2.0898876404494384	down		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	simq_routing_test_seed42_1000t	NARRATIVE	slow	score	964f21737	0.39330543933054396	0.2813807531380753	down	corrected	-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	simq_routing_test_seed42_1000t	PROGRESSION	slow	score	964f21737	-0.14586994727592267	-0.22268041237113403	down		-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G6 slow list, never run in CI	simq_routing_test_seed42_1000t	SOCIAL	slow	score	964f21737	24.531	5.784796573875803	down		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	unit_faction_tension_seed42_1000t	PROGRESSION	slow	score	964f21737	-0.6595744680851063	-0.19164118246687054	up		-	-	-	not_in_ci	core-up	re-anchor after M1
+G6 slow list, never run in CI	unit_faction_tension_seed42_1000t	SOCIAL	slow	score	964f21737	11.837	30.669	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	unit_faction_tension_seed42_2000t	ECONOMY	slow	score	964f21737	0.6076142131979695	0.7492492492492493	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	unit_faction_tension_seed42_2000t	PROGRESSION	slow	score	964f21737	0.2239876986160943	0.2906482465462274	up		-	-	-	not_in_ci	core-up	re-anchor after M1
+G6 slow list, never run in CI	unit_faction_tension_seed42_2000t	SOCIAL	slow	score	964f21737	14.505	37.6235	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed123_1000t	COMBAT	slow	score	964f21737	0.27626459143968873	0.14267676767676768	down	flag_gated	-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G6 slow list, never run in CI	urban_political_seed123_1000t	INFORMATION	slow	score	964f21737	2.427521008403361	3.7442094662638468	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed123_1000t	SOCIAL	slow	score	964f21737	48.07621247113164	32.705	down		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed42_1000t	COMBAT	slow	score	964f21737	0.2436624723179329	0.16056910569105692	down	flag_gated	-	-	-	not_in_ci	core-down	trace after M1, then re-anchor
+G6 slow list, never run in CI	urban_political_seed42_1000t	INFORMATION	slow	score	964f21737	2.0559641271586835	3.234920634920635	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed42_1000t	NARRATIVE	slow	score	964f21737	0.9597998845324412	1.2834008097165992	up	corrected	-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed42_2000t	ECONOMY	slow	score	964f21737	0.3049773020085018	0.21741424802110818	down		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed42_2000t	INFORMATION	slow	score	964f21737	2.0400222345747636	3.234920634920635	up		-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed42_2000t	NARRATIVE	slow	score	964f21737	0.603372891942536	1.0385812072184195	up	corrected	-	-	-	not_in_ci		re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed456_1000t	PROGRESSION	slow	score	964f21737	0.29032576739907556	0.3583662714097497	up		-	-	-	not_in_ci	core-up	re-anchor after M1
+G6 slow list, never run in CI	urban_political_seed456_1000t	SOCIAL	slow	score	964f21737	35.8655	15.98876404494382	down		-	-	-	not_in_ci		re-anchor after M1
