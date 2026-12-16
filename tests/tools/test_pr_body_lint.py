@@ -15,6 +15,58 @@ _GENERATED = "\U0001F916 Generated with [Claude Code](https://claude.com/claude-
 _SESSION = "https://claude.ai/code/session_01R6qK28EjtCtUQmohUDgC2a"
 
 
+_SIMQ_BODY = "## Tickets\n| t |\n\n## SimQ coverage\n{text}\n\n## Review notes\nok\n\nCloses: TCK-1\n"
+
+
+_SRC = ["src/core/x.py", "tests/tools/t.py"]
+_NO_SRC = ["docs/a.md", "tools/delivery/pr_render.py"]
+
+
+def test_simq_coverage_on_a_src_pr_fails_when_absent_empty_or_unfilled_and_passes_with_text():
+    unfilled = _SIMQ_BODY.format(text=pr_render.SIMQ_PLACEHOLDER)
+    assert pr_body_lint.find_missing_simq_coverage(unfilled, _SRC)
+    assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=""), _SRC)
+    assert pr_body_lint.find_missing_simq_coverage("## Tickets\n| t |\n\n## Review notes\nok\n", _SRC)  # section absent
+    stale = pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=pr_render.NO_SRC_SIMQ_NA), _SRC)
+    assert stale and "re-render" not in stale and "rendered before" in stale  # n/a from a pre-src render fails on a src/ PR
+    assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text="<!-- c -->" + pr_render.NO_SRC_SIMQ_NA), _SRC)
+    assert pr_body_lint.NO_SRC_SIMQ_NA == pr_render.NO_SRC_SIMQ_NA
+    for text in ("none, on purpose, because no behaviour change", "SimQ pillar combat"):
+        assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=text), _SRC) is None
+
+
+def test_simq_coverage_on_a_non_src_pr_passes_whatever_the_section_says():
+    for text in ("", pr_render.SIMQ_PLACEHOLDER, "n/a: no src/ change"):
+        assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=text), _NO_SRC) is None
+    assert pr_body_lint.find_missing_simq_coverage("## Tickets\n| t |\n", _NO_SRC) is None
+
+
+def test_simq_coverage_is_not_judged_without_a_file_list_or_a_tickets_heading():
+    assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=""), None) is None
+    assert pr_body_lint.find_missing_simq_coverage("## SimQ coverage\n\n", _SRC) is None
+    assert pr_body_lint.find_missing_simq_coverage(None, _SRC) is None
+
+
+def test_main_fails_a_src_pr_with_an_unfilled_section_and_warns_and_passes_on_an_unreadable_file_list(tmp_path, capsys):
+    unfilled = _SIMQ_BODY.format(text=pr_render.SIMQ_PLACEHOLDER)
+    files = tmp_path / "files.txt"
+    files.write_text("src/core/x.py\ndocs/a.md\n", encoding="utf-8")
+    assert pr_body_lint.main(environ={"PR_BODY": unfilled, "PR_FILES_FILE": str(files)}) == 1
+    assert "::error::" in capsys.readouterr().out
+    files.write_text("docs/a.md\n", encoding="utf-8")
+    assert pr_body_lint.main(environ={"PR_BODY": unfilled, "PR_FILES_FILE": str(files)}) == 0
+    assert pr_body_lint.main(environ={"PR_BODY": unfilled, "PR_FILES_FILE": str(tmp_path / "absent.txt")}) == 0
+    assert pr_body_lint.main(environ={"PR_BODY": unfilled}) == 0
+    assert "::warning::SimQ coverage check skipped" in capsys.readouterr().out
+
+
+def test_workflow_passes_the_changed_files_and_keeps_the_body_out_of_shell_text():
+    workflow = yaml.safe_load((_ROOT / ".github/workflows/pr-body-lint.yml").read_text(encoding="utf-8"))
+    assert workflow["permissions"]["pull-requests"] == "read"
+    lint = next(s for s in workflow["jobs"]["pr-body-lint"]["steps"] if "pr_body_lint.py" in s.get("run", ""))
+    assert "pulls/$PR_NUMBER/files" in lint["run"] and "PR_FILES_FILE" in lint["run"] and "${{" not in lint["run"]
+
+
 def test_generated_with_line_is_found():
     assert pr_body_lint.find_attribution(f"## Review notes\nok\n\n{_GENERATED}\n") == [_GENERATED]
 
