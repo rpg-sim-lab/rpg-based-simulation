@@ -75,6 +75,13 @@ Delete the readers with no-writer evidence, prove run-neutral by hash, record th
 Revert the PR. The stage is run-neutral, so nothing downstream depends on it before the next stage.
 
 ## Implementation Notes
+Removed: the `hero_bonus` in `src/domains/chronicle/significance.py` (score is now `min(1.0, base)`); the `entity_role == "HERO"` branch in `src/domains/culture/deriver.py` (hero_veneration now has no source); the `entity_death` + HERO branch in `src/domains/fame/deriver.py`; the role-keyed origin selection in `src/domains/belief_institution/deriver.py` (`_select_origin_events` now uses `best_quest` only, over `sorted(best_quest)`). Tests now say a label adds nothing. Docs: ch05 hero_veneration row, the posthumous-fame source row replaced by a `Known gap:` line citing TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH; fame_legend and culture_drift contracts; parity rows SOC-CHRON-001 and WORLD-FAME-001 text (status stays verified) and the belief row's test_path.
+
+Writer grep on head 46d1836883f7 (`git grep -nE "[\"']entity_role[\"']" -- src tools scripts frontend`, minus three unrelated tools/mechanism_registry mapping files that use the word as a card name): four hits, all docstring lines saying the key has no writer (belief_institution/deriver.py:137, chronicle/significance.py:13, culture/deriver.py:11, fame/deriver.py:10). No dict-literal key, subscript assign, kwarg or `.get` of it remains in src, tools, scripts or frontend. Earlier grep at 1bb36d42d found no writer either (the campaigns orchestrator copies world-event payloads unchanged); one false hit, `identity_role =` in entity_inspector.py, because "identity" contains "entity".
+
+allowlist row CultureDeriver.derive 'HERO' removed with its switch; approved by testing-planner (tests/architecture/name_switch_allowlist.yaml, 6 lines; no other edit under tests/architecture/; test_no_name_switches_in_decision_paths.py 58 passed).
+
+Base: merged the 8a0 branch 84b077c84 (which includes origin/main after #1140 and #1143) into this branch; merge, no rebase.
 
 ## Test Summary
 
