@@ -108,6 +108,8 @@ def find_missing_lifecycle(body: Optional[str]) -> Optional[str]:
 # written text (the placeholder comment is not text); "none, on purpose, because ..." passes, and whether it is right is the
 # reviewer's call. A body with no `## Tickets` heading is not template-shaped and is not checked.
 SIMQ_HEADING = "## SimQ coverage"
+# Equal to pr_render.NO_SRC_SIMQ_NA (this script runs alone in a sparse checkout, so it cannot import it; a test pins the two together).
+NO_SRC_SIMQ_NA = "n/a: no src/ change"
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
@@ -122,9 +124,13 @@ def find_missing_simq_coverage(body: Optional[str], files: Optional[list]) -> Op
     section = _h2_section(text, SIMQ_HEADING)
     if section is None:
         return f"the PR touches src/ and has no {SIMQ_HEADING} section"
-    if _HTML_COMMENT_RE.sub("", section).strip():
-        return None
-    return f"the PR touches src/ and its {SIMQ_HEADING} section is empty or still UNFILLED"
+    written = _HTML_COMMENT_RE.sub("", section).strip()
+    if not written:
+        return f"the PR touches src/ and its {SIMQ_HEADING} section is empty or still UNFILLED"
+    if written == NO_SRC_SIMQ_NA:
+        return (f"the PR touches src/ but its {SIMQ_HEADING} section still says \"{NO_SRC_SIMQ_NA}\" "
+                "(the body was rendered before the branch's first src/ commit)")
+    return None
 
 
 def read_changed_files(environ) -> Optional[list]:
@@ -182,8 +188,8 @@ def main(argv=None, environ=None) -> int:
     else:
         print("durable-state line check: ran, OK (line present, or no ticket dated 2026-11-19 or later in the body, or not template-shaped).")
     if simq:
-        print(f"::error::PR body: {simq}. Name the SimQ event or pillar that covers this change, or write "
-              '"none, on purpose, because ..." (re-render with tools/delivery/pr_render.py to get the section).')
+        print(f"::error::PR body: {simq}. Re-render the body with tools/delivery/pr_render.py, or write the coverage: "
+              'name the SimQ event or pillar that covers this change, or write "none, on purpose, because ...".')
     elif files is None:
         print("::warning::SimQ coverage check skipped: the PR's changed-file list could not be read (reported, not failing).")
     else:

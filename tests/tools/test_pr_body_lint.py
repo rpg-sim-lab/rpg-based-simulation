@@ -27,7 +27,11 @@ def test_simq_coverage_on_a_src_pr_fails_when_absent_empty_or_unfilled_and_passe
     assert pr_body_lint.find_missing_simq_coverage(unfilled, _SRC)
     assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=""), _SRC)
     assert pr_body_lint.find_missing_simq_coverage("## Tickets\n| t |\n\n## Review notes\nok\n", _SRC)  # section absent
-    for text in ("n/a: no src/ change", "none, on purpose, because no behaviour change", "SimQ pillar combat"):
+    stale = pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=pr_render.NO_SRC_SIMQ_NA), _SRC)
+    assert stale and "re-render" not in stale and "rendered before" in stale  # n/a from a pre-src render fails on a src/ PR
+    assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text="<!-- c -->" + pr_render.NO_SRC_SIMQ_NA), _SRC)
+    assert pr_body_lint.NO_SRC_SIMQ_NA == pr_render.NO_SRC_SIMQ_NA
+    for text in ("none, on purpose, because no behaviour change", "SimQ pillar combat"):
         assert pr_body_lint.find_missing_simq_coverage(_SIMQ_BODY.format(text=text), _SRC) is None
 
 
