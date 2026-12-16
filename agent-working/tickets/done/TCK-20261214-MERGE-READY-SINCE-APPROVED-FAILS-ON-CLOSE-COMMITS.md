@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS
-phase: open
+phase: done
 date: 2026-12-14
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 merge_ready's since-approved check passes a head whose only change since the approve is the ticket close
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -82,3 +82,4 @@ New tests in tests/tools/test_delivery_merge_ready.py: close paths pass and are 
 tools/delivery/merge_ready.py, tests/tools/test_delivery_merge_ready.py
 
 ## Completion Summary
+since-approved passes a close-only change after the approve. CI green at dcaf2e64c (24 contexts); planner approve 1145#7765154674. The first push had one red test whose fake changed the own diff while naming only a monitoring shard; the case now names a code file. docs search: nothing required.

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS
-phase: open
+phase: done
 date: 2026-12-14
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 verify_record's merge-tree line uses a plain text merge for REGISTRY.yaml, so it stops reporting conflicts GitHub does not see
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -81,3 +81,4 @@ New two-case scratch-repo test in tests/tools/test_delivery_verify_record.py (te
 tools/delivery/verify_record.py, tests/tools/test_delivery_verify_record.py, tests/tools/test_delivery_merge_ready.py
 
 ## Completion Summary
+verify_record's merge-tree uses a plain text merge driver. CI green at dcaf2e64c (24 contexts); planner approve 1145#7765154674. delivery_process.md's "driverless merge" bullet is left to the ubuntu agent-working planner (planner ruling on #1145).

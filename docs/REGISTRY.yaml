@@ -8312,6 +8312,20 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS.md
+  ticket_id: TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS
+  title: merge_ready's since-approved check passes a head whose only change since
+    the approve is the ticket close
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/delivery/merge_ready.py, tests/tools/test_delivery_merge_ready.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD.md
   ticket_id: TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD
   title: SimQ grade anchors are re-measured after the day/night change, and the score/no-score
@@ -8422,21 +8436,7 @@
   - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/test_plan.md
   tags: []
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS.md
-  ticket_id: TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS
-  title: merge_ready's since-approved check passes a head whose only change since
-    the approve is the ticket close
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-14'
-  related_code_areas:
-  - tools/delivery/merge_ready.py, tests/tools/test_delivery_merge_ready.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS.md
+  path: agent-working/tickets/done/TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS.md
   ticket_id: TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS
   title: verify_record's merge-tree line uses a plain text merge for REGISTRY.yaml,
     so it stops reporting conflicts GitHub does not see
