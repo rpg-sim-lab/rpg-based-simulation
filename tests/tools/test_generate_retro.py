@@ -7,6 +7,10 @@ script (which had no test file before the first of these tickets) — scoped to 
 tickets changed.
 """
 
+import builtins
+import functools
+import io
+import os
 import subprocess
 import sys
 from datetime import date, datetime, timezone, timedelta
@@ -79,6 +83,38 @@ def _isolate_monitoring_index(monkeypatch, tmp_path):
     (query.py/validate.py). tmp_path is function-scoped, so this points every test's index at its
     own private, nonexistent-by-default location."""
     monkeypatch.setattr(generate_retro, "DEFAULT_DB_PATH", tmp_path / "monitoring.db")
+
+
+# The real corpus is hundreds of MB of JSONL: main() over it needs several GB and ran out of memory
+# (TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS).
+_REAL_MONITORING_DATA = generate_retro.DEFAULT_TOOLS_FILE.resolve()
+_REAL_LEDGER_BLOCKS = generate_retro._ledger_blocks
+
+
+@pytest.fixture(autouse=True)
+def _main_never_reads_the_real_monitoring_data(monkeypatch):
+    """Fail before main() reads anything if a data constant still points at the real corpus."""
+    real_main = generate_retro.main
+
+    @functools.wraps(real_main)
+    def guarded_main():
+        for name in ("RUNS_FILE", "EVENTS_FILE", "DEFAULT_TOOLS_FILE"):
+            value = getattr(generate_retro, name).resolve()
+            assert not value.is_relative_to(_REAL_MONITORING_DATA), (
+                f"main() would read the real monitoring data through {name}; use the hermetic_data fixture")
+        real_main()
+
+    monkeypatch.setattr(generate_retro, "main", guarded_main)
+
+
+@pytest.fixture
+def hermetic_data(monkeypatch, tmp_path):
+    """An empty tmp monitoring data tree behind all three data constants."""
+    data = tmp_path / "hermetic-data"
+    data.mkdir()
+    for name in ("RUNS_FILE", "EVENTS_FILE", "DEFAULT_TOOLS_FILE"):
+        monkeypatch.setattr(generate_retro, name, data)
+    return data
 
 
 _BASE_RUN = {
@@ -926,7 +962,7 @@ def test_record_since_cutoff_excludes_non_string_start_ts_instead_of_raising():
     assert _record_since_cutoff("", cutoff) is False
 
 
-def test_generate_retro_days_flag_does_not_raise_on_legacy_start_ts(tmp_path, monkeypatch):
+def test_generate_retro_days_flag_does_not_raise_on_legacy_start_ts(tmp_path, monkeypatch, hermetic_data):
     import generate_retro
 
     runs_file = tmp_path / "runs.jsonl"
@@ -1017,7 +1053,7 @@ def test_write_report_preserving_notes_no_existing_notes_heading_overwrites_clea
     assert out_path.read_text() == fresh_report
 
 
-def test_main_regenerating_over_hand_authored_report_preserves_notes_end_to_end(tmp_path, monkeypatch):
+def test_main_regenerating_over_hand_authored_report_preserves_notes_end_to_end(tmp_path, monkeypatch, hermetic_data):
     # End-to-end: a real main() invocation must not destroy hand-authored content, mirroring the
     # exact 2026-09-15 real-world incident this ticket was filed from (--days 14 destroying 177
     # lines of RETRO-LAST14D.md's own hand-authored review).
@@ -1271,7 +1307,7 @@ def test_generate_retro_load_jsonl_globs_shard_directory(tmp_path):
 
 
 def test_generate_retro_produces_clear_error_message_if_build_on_demand_disabled_or_fails(
-    tmp_path, monkeypatch, capsys
+    tmp_path, monkeypatch, capsys, hermetic_data
 ):
     import build_index
 
@@ -1300,7 +1336,7 @@ def test_generate_retro_produces_clear_error_message_if_build_on_demand_disabled
     assert "agent-monitoring index unavailable" in captured.err
 
 
-def test_no_sys_exit_1_on_missing_index_in_generate_retro(tmp_path, monkeypatch):
+def test_no_sys_exit_1_on_missing_index_in_generate_retro(tmp_path, monkeypatch, hermetic_data):
     # Direct opposite of query.py/validate.py's open_index() precedent (sys.exit(1) on a missing
     # index) — this ticket's Scope explicitly requires the index never becomes a hard gating
     # dependency for a retro report.
@@ -1354,7 +1390,11 @@ def test_load_runs_and_events_finds_real_data_from_a_foreign_cwd(monkeypatch, tm
     # (e.g. a different checkout) would read (or find nothing under) that foreign cwd's own
     # agent-working/agent-monitoring/ tree instead of this repo's. Deliberately does NOT monkeypatch RUNS_FILE/
     # EVENTS_FILE/DEFAULT_TOOLS_FILE (unlike every other test in this file) -- doing so would
-    # exercise the override path, not the real default this ticket fixes.
+    # exercise the override path, not the real default this ticket fixes. The tools source alone is
+    # emptied: it is not asserted on here and indexing the real one needs GBs (its anchoring is covered
+    # by test_default_path_constants_are_absolute_under_repo_root).
+    (tmp_path / "no-tools").mkdir()
+    monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tmp_path / "no-tools")
     foreign_cwd = tmp_path / "foreign-checkout-with-no-agent-monitoring-dir"
     foreign_cwd.mkdir()
     monkeypatch.chdir(foreign_cwd)
@@ -3109,7 +3149,7 @@ def test_generate_omits_dedup_note_when_counts_equal_or_not_supplied(tmp_path):
     assert "TCK-20260915-DUPLICATE-RUN-RECORDS" not in report_unset
 
 
-def test_main_dedupes_before_computing_run_summary(tmp_path, monkeypatch):
+def test_main_dedupes_before_computing_run_summary(tmp_path, monkeypatch, hermetic_data):
     """End-to-end: main()'s --days branch must dedupe the window-filtered runs before generate()
     ever sees them, not just when generate() is called directly with pre-deduped input."""
     monkeypatch.setattr(generate_retro, "RETRO_DIR", tmp_path)
@@ -3331,6 +3371,28 @@ def test_retro_run_leaves_per_batch_shards_untouched_and_reports_the_same_number
     def _numbers(text):
         return [ln for ln in text.splitlines() if "Generated" not in ln and "generated" not in ln]
     assert _numbers(reports["shards"]) == _numbers(reports["closed"])
+
+
+def test_main_opens_nothing_under_the_real_monitoring_data(tmp_path, monkeypatch, hermetic_data):
+    _write_retro_fixture(hermetic_data, shaped_as_shards=True)
+    monkeypatch.setattr(generate_retro, "RETRO_DIR", tmp_path / "retro")
+    monkeypatch.setattr(generate_retro, "_ledger_blocks", _REAL_LEDGER_BLOCKS)
+    monkeypatch.setattr(sys, "argv", ["generate_retro.py", "--week", "2026-W39"])
+    opened = []
+    real_open = io.open
+
+    def recording_open(file, *args, **kwargs):
+        if isinstance(file, (str, os.PathLike)):
+            opened.append(Path(file).resolve())
+        return real_open(file, *args, **kwargs)
+
+    # Path.open/read_text go through io.open, plain open() through builtins.open.
+    monkeypatch.setattr(builtins, "open", recording_open)
+    monkeypatch.setattr(io, "open", recording_open)
+    generate_retro.main()
+
+    assert any(p.is_relative_to(hermetic_data.resolve()) for p in opened), "the recorder saw no data read"
+    assert [p for p in opened if p.is_relative_to(_REAL_MONITORING_DATA)] == []
 
 
 def test_generate_retro_no_longer_imports_the_consolidator():
