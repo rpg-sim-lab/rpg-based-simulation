@@ -10,3 +10,6 @@
 {"ts":"2026-11-21T04:37:57.894943Z","category":"handover_recovery","source":"sample","session_id":"7028ef8d-3990-4cfa-8a8d-ecce460bbbff","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-11-21T12:00:19.464191Z","category":"handover_recovery","source":"sample","session_id":"80008d11-1320-41ec-96a3-0d3716085570","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-11-22T07:41:05.230843Z","category":"routing_correction","source":"sample","session_id":"80008d11-1320-41ec-96a3-0d3716085570","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-11-21T04:05:45.668948Z","category":"handover_recovery","source":"sample","session_id":"5ee3c0f5-49b4-40ca-aa1e-2ee318428528","session_role":"agent-working-implementer","batch":null,"count":1}
+{"ts":"2026-11-18T08:09:35.097523Z","category":"handover_recovery","source":"sample","session_id":"201f7855-f607-4b04-9d01-71805d1961cc","session_role":"agent-working-planner","batch":null,"count":1}
+{"ts":"2026-11-21T04:05:51.946891Z","category":"handover_recovery","source":"sample","session_id":"a09b2413-714e-49cb-9e79-a0b3ee10d582","session_role":"agent-working-planner","batch":null,"count":1}

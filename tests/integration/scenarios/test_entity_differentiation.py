@@ -17,7 +17,9 @@ import pytest
 from collections import defaultdict
 from dataclasses import replace
 
+from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from src.config.profiles import RuntimeProfile, HardwareClass
 from src.platform.rng import DeterministicRNG
 from src.worldbuilding.compiler import WorldCompiler
@@ -147,7 +149,12 @@ def _run_quartile_ticks_for_seed(spec: WorldSpec, seed: int) -> dict:
     )
     project_kind_history: dict[int, list[str | None]] = defaultdict(list)
     rng = DeterministicRNG(seed)
-    kernel = Kernel(_test_profile(), initial_state, rng, flags={"no_replay": True, "no_frame_pacing": True})
+    # TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT: pin the governor so the world does not depend on host speed. Without it the
+    # PhaseBudgetGovernor read live wall-clock signals and the ratio moved with host load (1.48x, then 1.44x, against the 1.5x floor). audit_mode
+    # would zero the signals too but grows transaction_trace without bound, so the pinned governor (which zeroes them) is used instead.
+    kernel = Kernel(_test_profile(), initial_state, rng, flags={"no_replay": True, "no_frame_pacing": True},
+                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+    assert kernel._signals_zeroed, "the differentiation kernel must run on zeroed signals, or its ratio depends on host speed"
     try:
         for _ in range(TICKS):
             kernel.tick_once()

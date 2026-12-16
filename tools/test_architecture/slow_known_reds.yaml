@@ -51,17 +51,3 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first red run 37682076933 at a514e2025 (range 6e7ef56ec..a514e2025 incl. #407); cause not attributed"
-  - match: "tests.integration.scenarios.test_entity_differentiation::test_bravery_quartile_combat_rate_2x"
-    ticket: TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT
-    owner: rpg-implementer-2
-    added_on: "2026-12-15"
-    expires_on: "2026-12-29"
-    kind: broken
-    note: "rpg-planner ruling 12-15: CI 0.3296 vs 0.2289 = 1.44x, under 1.5x; red since range 22a3deb6d..0d1171961; passes alone on main, fails under file order (q42), fits the governor/host-load cause; fix is the pinned governor, not a lower floor. Unowned in runs 49218351126 and 49327295067."
-  - match: "tests.mechanic_scenarios.test_entity_death_authority_boundary::test_defeat_deaths_are_recorded_in_unscripted_corpus_play"
-    ticket: TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN
-    owner: rpg-planner
-    added_on: "2026-12-15"
-    expires_on: "2026-12-29"
-    kind: broken
-    note: "rpg-planner ruling 12-15: dated to #1123 (q33: passes on 22a3deb6d, fails on 5f3a0d0f1); reruns on the held-pursuit P1 head, then the ticket's steps 2-3. Unowned in runs 49218351126 and 49327295067."

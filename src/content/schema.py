@@ -704,6 +704,23 @@ class WayroundSettingsDefinition(CatalogBaseDefinition):
     wayround_quiet_ticks: int = Field(..., ge=1, strict=True, description="The longest gap, in ticks, between two events of one pursuit; past it the next event opens a fresh count; an integer >= 1")
 
 
+class PursuitSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the held-pursuit law's numbers (divergence 2.270): a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity)."""
+    redecide_cadence_ticks: int = Field(..., ge=1, strict=True, description="Ticks between the brain wakes of a holder of an entity-tracking move")
+    quarry_motion_window_ticks: int = Field(..., ge=1, strict=True, description="The quarry reads as moving if it stepped within this many ticks")
+    press_on_base: float = Field(..., ge=0.0, le=1.0, description="Chance to press on when an approach does not close, at bravery 0.5")
+    press_on_bravery_weight: float = Field(..., ge=0.0, description="Change of that chance per unit of bravery away from 0.5")
+    press_on_min: float = Field(..., ge=0.0, le=1.0, description="Lower bound of the chance to press on")
+    press_on_max: float = Field(..., ge=0.0, le=1.0, description="Upper bound of the chance to press on")
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> "PursuitSettingsDefinition":
+        """Reject a lower bound above the upper one."""
+        if self.press_on_min > self.press_on_max:
+            raise ValueError("press_on_min must not exceed press_on_max")
+        return self
+
+
 class ItemDefinition(CatalogBaseDefinition):
     """Schema for item definitions under the dynamic content catalog."""
     categories: List[str] = Field(..., description="Category tags (e.g. weapon, melee, material)")

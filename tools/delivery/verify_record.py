@@ -33,7 +33,9 @@ from tools.gate_checks.changed_files import is_excluded  # noqa: E402
 
 HEAD_RE = re.compile(r"^[0-9a-f]{40}$")
 SHARD_PREFIX = "agent-working/agent-monitoring/data/"
-MERGE_TREE_DRIVER_FLAG = "merge.registry-regen.driver="  # empty driver: the repo's documented driverless merge check
+# A plain text merge, which is what GitHub does with docs/REGISTRY.yaml. An empty driver cannot run, so git called the
+# file conflicted even where the text merged cleanly.
+MERGE_TREE_DRIVER_FLAG = "merge.registry-regen.driver=git merge-file %A %O %B"
 HEADER = ("Record block, read-only: no fetch and no file written. `git merge-tree --write-tree` adds tree objects to "
           ".git/objects; nothing else changes.")
 

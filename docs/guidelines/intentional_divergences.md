@@ -4103,3 +4103,16 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (the verdict is chosen with the predicate that names the target; legality stays wider, see Limits).
 - **Verification**: `tests/unit/domains/combat_engagement/test_engagement_candidates.py`.
 
+### 2.270 A Held Entity-Tracking Move Is Re-Decided On A Cadence, And An Approach That Does Not Close May Be Answered By Waiting (ch04; COMB-368; TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN)
+- **Legacy Behavior**: a held `ENTITY_MOVE` pursuit ran no brain until it completed. Two bodies pursuing each other from a diagonal offset traded diagonals for the whole run with no hit (urban_political seed 42, 200 ticks: three pairs for about 190 ticks).
+- **New Behavior**: the holder is woken every 10 ticks (staggered by id, never throttled by level of detail), the task kept. Each closing move records the quarry's distance and position (`TaskComponent.approach`). When the approach has not closed and the perceived quarry is in motion without carrying itself away, the subject draws, weighted by its bravery, between pressing on and a one-decision `HOLD` (`AWAIT_QUARRY`). Settings: `data/content/movement/pursuit_settings.yaml`. Relation to 2.89 (a blocked held move is released to the brain) and 2.74: those release a move that cannot step or has completed; this one releases a move that steps and gets nowhere.
+- **Limits**: the choice is a weighted draw, so a lock ends within a bounded number of decisions in probability only. The press-on weights are tuning settings, not measured for balance. A release alone does not break the lock (measured: 23 to 33 tick streaks at cadence 10), and a `BRACKETING` move still writes no `stale_ticks`.
+- **Rationale**: **Bug Fix** (general rules; owner #1093 7705100833 and 7651419538).
+- **Verification**: `tests/unit/engine/test_held_pursuit_redecided.py`, `tests/unit/content/test_pursuit_settings.py`.
+
+### 2.271 One Attack-Reach Rule For Legality, Pursuit Completion And The Decision-32 Wake (ch02; COMB-368; TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN)
+- **Legacy Behavior**: pursuit completion compared the distance with `combat.range` without the weather/perception factor attack legality applies; the decision-32 wake saw only the four orthogonal tiles.
+- **New Behavior**: all three read `effective_attack_range` and `in_attack_reach`. In bad weather a pursuit no longer completes outside legal range. A ranged body is woken by an unengaged hostile at its range; the posture verdicts of `notice_unengaged_hostile` still apply only when adjacent.
+- **Limits**: the inherited weather factor takes melee range 1 below 1 (`TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER`), so under this rule the wake and the completion also stop for melee in rain, storm and blizzard. Latent: nothing in `src` or `data` writes region weather.
+- **Rationale**: **Unified**.
+- **Verification**: `tests/unit/engine/test_held_pursuit_redecided.py::test_wake_completion_and_legality_read_one_reach`.

@@ -54,7 +54,7 @@ sequence; it focuses on what an entity *is composed of* and how it is spawned.
 | **combat** | `CombatComponent`, `state.py:305-350` | `hp`, `max_hp`, `atk`, `def_stat`, `speed`, `range`, `evasion`, `tactical_role`, `alive`, `readiness`, `wounds`, `scars`, `status_effects` |
 | **equipment** | `EquipmentComponent`, `state.py:706-710` | `slots: Dict[EquipSlot, str \| None]`, `durability: Dict[EquipSlot, float]` |
 | **navigation** | `NavigationComponent`, `state.py:368-391` | `position`, `target`, `path`, `movement_mode`, congestion-recovery fields (`wait_count`, `oscillation_count`, `last_position`), leash fields (`home_position`, `leash_radius`) |
-| **task** | `TaskComponent`, `state.py:394-398` | `work_kind`, `payload` |
+| **task** | `TaskComponent`, `src/core/state.py` | `work_kind`, `payload`, `approach` (the quarry and distance at the last closing move, `src/core/approach_memory.py`; divergence 2.270) |
 | **stamina** | `StaminaComponent`, `state.py:56-86` | `current`, `max_stamina`, `regen_rate`, `rest_regen_rate`, `exhaustion_threshold`, `exhaustion_penalty` |
 | **self_model** | `SelfModelBundle`, `src/core/self_model.py:211-244` (imported at `state.py:19`) | `self_awareness`, `needs`, `capabilities`, `knowledge` — 4 sub-components, each its own `@dataclass(frozen=True, slots=True)` |
 | **cognition** | `CognitionModel`, `src/core/cognition.py:548-566` (imported at `state.py:20`) | `subjective`, `memory`, `motivation`, `commitment`, `relationships`, `role_model` |
@@ -70,6 +70,7 @@ state:
 - **`role: int`** — an `EntityRole` value (`src/core/enums.py:6-12`): `HERO`, `SHOPKEEPER`,
   `MONSTER`, `CITIZEN`, `WORKER`, `GUARD`.
 - **`faction: int`** — a `Faction` value; see "Factions" below.
+- **Defaults (`role` 0 = HERO, `faction` 0 = HERO_GUILD):** stated on every `src/` path (`tests/static/test_src_builders_state_role_and_faction.py`, empty allowlist); the default goes with TCK-20261117-TEST-FIXTURES-DECLARE-A-SPECIES-THROUGH-A-HELPER-AND-THE-BUILDER-DEFAULT-GOES. `EntityCarryForward.from_dict` refuses a record without a `role` or `faction` key.
 - **`occupation: Optional[str]`** — the role label of the body (`worker`, `guard`, `world_boss`), a display label (decision 50). Since M1 step 4 it is the label the content gave the body (`role_id`, else `profession_id`, on the archetype paths; the population's role on the classic compile), and `None` for a newborn. Appended last and left out of the canonical dict while `None`.
 - **`known_recipes`**, **`craft_target`** — crafting knowledge and current craft target.
 - **`evolution_level`**, **`evolution_points`** — evolution progression state.

@@ -199,15 +199,15 @@ def test_entity_carry_forward_traits_serialized_sorted_for_determinism():
 def test_entity_carry_forward_from_dict_missing_identity_keys():
     """Pre-existing serialized records from before these fields existed have none of these
     keys at all -- from_dict() must not KeyError, and must fall back to the same defaults a
-    bare EntityCarryForward construction would use."""
+    bare EntityCarryForward construction would use.  `role` and `faction` are the exception
+    (item 8 stage 8a0): a record without them is refused, see
+    test_entity_carry_forward_states_role_and_faction.py."""
     entity = _make_entity()
     d = entity.to_dict()
-    for key in ("kind", "role", "faction", "properties", "traits", "personality"):
+    for key in ("kind", "properties", "traits", "personality"):
         del d[key]
     restored = EntityCarryForward.from_dict(d)
     assert restored.kind == ""
-    assert restored.role == 0
-    assert restored.faction == 0
     assert restored.properties == {}
     assert restored.traits == ()
     assert restored.personality == {}

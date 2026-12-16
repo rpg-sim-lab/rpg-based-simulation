@@ -23,6 +23,7 @@ from src.engine.tactical_threat import CAUTIOUS_SAFETY_PRESSURE, attacked_me_rec
 from src.engine.need_pull import HUNGER_LINE, SLEEP_LINE, entity_hunger_is_pressing, entity_need_is_pressing
 from src.engine.tactical_rest import in_place_survival_update
 from src.engine.sleep_debt import COLLAPSE_LINE, collapse_update, must_collapse
+from src.engine.tactical_approach import await_quarry_update, remember_approach
 from src.engine.tactical_hold import held_swing_update, leash_return_update, notice_unengaged_hostile, stalemate_break_update
 from src.core.calendar import is_night
 from src.engine.appraisal import Relation, perceives
@@ -240,6 +241,8 @@ class TacticalDecisionSystem:
             current_target_id = entity.task.payload.get("target_id")
             if current_target_id:
                 if _held_target_in_view(state, entity, current_target_id):
+                    if (wait := await_quarry_update(state, entity, state.entities[current_target_id], None)) is not None:
+                        return wait
                     stale_ticks = entity.task.payload.get("stale_ticks", 0)
                     return note_reflex(state, entity, ReflexId.GOAL_HYSTERESIS_HOLD, (ReflexInput("lock_until_tick", current_project.lock_until_tick, state.tick, ">"),), EntityUpdate(
                         entity_id=entity.id,
@@ -485,6 +488,10 @@ class TacticalDecisionSystem:
         if noticed is not None:
             return flight_weighs_free_swing(state, entity, noticed, FlightSite.AVOID_HOSTILE, reflex_gate_of_reason(noticed, ReflexId.KEEP_WALKING, (ReflexInput("posture", (entity.identity.properties or {}).get("last_combat_posture"), None, None),)))
 
+        # 2.270: an approach that does not close is weighed: press on (below) or let the quarry come
+        if (wait := await_quarry_update(state, entity, target, strat_up)) is not None:
+            return wait
+
         # Tactical Role Logic
         role = entity.combat.tactical_role
         style = entity.combat.action_style
@@ -568,14 +575,14 @@ class TacticalDecisionSystem:
                  is_walkable, _ = LegalityServiceV2.verify_occupancy(bracket_pos, state, ignore_entity_id=entity.id)
                  purpose = purpose_of(entity, None, MovementMode.REPOSITION)
                  if is_walkable and bracket_pos != entity.navigation.position and propose_target(entity, bracket_pos, state.tick, purpose) is not None:
-                     return note_reflex(state, entity, ReflexId.BRACKETING, (ReflexInput("targeting_ally_id", targeting_ally.id, None, None),), EntityUpdate(
+                     return note_reflex(state, entity, ReflexId.BRACKETING, (ReflexInput("targeting_ally_id", targeting_ally.id, None, None),), remember_approach(entity, target, EntityUpdate(
                          entity_id=entity.id,
                          navigation=NavigationUpdate(target_set=bracket_pos, movement_mode_set=MovementMode.REPOSITION, target_purpose_set=purpose, target_gated_set=True),
                          task=TaskUpdate(
                              work_kind_set="ENTITY_MOVE",
                              payload_set={"target_position": bracket_pos, "reason": "BRACKETING", "target_id": target.id}
                          )
-                     ))
+                     )))
 
         # 5.3 Guarding Logic (Task 4.1 / 6.5)
         # PROTECTOR role prioritizes wounded allies over direct combat
@@ -625,14 +632,14 @@ class TacticalDecisionSystem:
              intercept_pos = PositioningService.find_intercept_position(entity, target, state)
              purpose = purpose_of(entity, None, MovementMode.INTERCEPT)
              if intercept_pos != target.navigation.position and propose_target(entity, intercept_pos, state.tick, purpose) is not None:
-                 return note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), EntityUpdate(
+                 return note_reflex(state, entity, ReflexId.INTERCEPTING, (ReflexInput("dist_to_target", dist_to_target, 3, ">"),), remember_approach(entity, target, EntityUpdate(
                      entity_id=entity.id,
                      navigation=NavigationUpdate(target_set=intercept_pos, movement_mode_set=MovementMode.INTERCEPT, target_purpose_set=purpose, target_gated_set=True),
                      task=TaskUpdate(
                          work_kind_set="ENTITY_MOVE",
                          payload_set={"target_position": intercept_pos, "reason": "INTERCEPTING", "target_id": target.id}
                      )
-                 ))
+                 )))
 
         if role == "VANGUARD" and dist_to_target <= 5:
              chokepoints = PositioningService.identify_chokepoints(entity, state)
@@ -799,7 +806,7 @@ class TacticalDecisionSystem:
             purpose = purpose_of(entity, None, MovementMode.PURSUE)
             if propose_target(entity, target_pos, state.tick, purpose) is None:  # F2 v2.2a class C: the pursuit tile is suppressed and no branch follows, so the subject stands (idle, as a held swing does)
                 return note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("pursuit_tile_suppressed", True, None, None),), EntityUpdate(entity_id=entity.id, strategic=strat_up))
-            return note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), EntityUpdate(
+            return note_reflex(state, entity, ReflexId.PURSUIT, (ReflexInput("dist_to_target", dist_to_target, entity.combat.range, ">"),), remember_approach(entity, target, EntityUpdate(
                 entity_id=entity.id,
                 strategic=strat_up,
                 navigation=NavigationUpdate(target_set=target_pos, movement_mode_set=MovementMode.PURSUE, target_purpose_set=purpose, target_gated_set=True),
@@ -813,7 +820,7 @@ class TacticalDecisionSystem:
                         "target_identity_source": hostile_identity_sources.get(target.id, _src_identity_source),
                     }
                 )
-            ))
+            )))
 
     @staticmethod
     def _resolve_target_position(

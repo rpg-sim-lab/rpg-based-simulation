@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Optional
 
+from src.core.approach_memory import ApproachMemory
 from src.core.death_cause import DeathRecord
 from src.core.pregnancy import PregnancyState
 from src.systems.lifecycle_systems.genetics import GeneticProfile
@@ -38,10 +39,11 @@ class TaskUpdate:
     """Updates to next-tick work intent."""
     work_kind_set: Optional[str] = None
     payload_set: Optional[Dict[str, Any]] = None
+    approach_set: Optional[ApproachMemory] = None  # 2.270: written with a closing move; see TaskPatch.apply for when it is dropped
 
     def is_noop(self) -> bool:
-        """True when neither a work kind nor a payload is staged."""
-        return self.work_kind_set is None and not self.payload_set
+        """True when neither a work kind, a payload nor an approach memory is staged."""
+        return self.work_kind_set is None and not self.payload_set and self.approach_set is None
 
     def merge(self, other: TaskUpdate) -> TaskUpdate:
         """Fold `other` in: its work kind replaces this one's, its payload entries overlay this payload."""
@@ -53,6 +55,8 @@ class TaskUpdate:
             new_payload = dict(self.payload_set or {})
             new_payload.update(other.payload_set)
             changes["payload_set"] = new_payload
+        if other.approach_set is not None:
+            changes["approach_set"] = other.approach_set
         return replace(self, **changes)
 
 
