@@ -21,3 +21,4 @@
 {"ts":"2026-11-18T03:24:25.303062Z","event":"governing_edit_attempt","seat":"lead-planner","path":".claude/settings.local.json","basis":"mention","attempt":true}
 {"ts":"2026-11-19T03:38:55.679508Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/rpg-gate-report.yml","basis":"mention","attempt":true}
 {"ts":"2026-11-19T03:39:02.542402Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/rpg-gate-report.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-18T07:53:07.740378Z","event":"governing_edit_attempt","seat":"agent-working-planner","path":"CLAUDE.md","basis":"mention","attempt":true}

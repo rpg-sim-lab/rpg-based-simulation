@@ -608,7 +608,7 @@ boundaries, not per tick.
 | Axis | Derivation source | Motivation effect |
 |---|---|---|
 | `fatalism` | `calamity` events + entity_death with cause="calamity" | +caution, −pride |
-| `hero_veneration` | entity_death where entity_role="HERO" | +loyalty, +pride |
+| `hero_veneration` | none today (the `entity_role` payload label that fed it is read by nothing and written by nothing; removed) | +loyalty, +pride |
 | `resource_scarcity_memory` | `INFLATION_SPIRAL` events | +survival |
 | `faction_conflict_exposure` | `war_declared`, `territory_transferred`, `faction_destroyed` | +caution, −loyalty |
 
@@ -733,7 +733,8 @@ already-shipped mechanism at `SocialUpdate.heroism_delta`/`notoriety_delta` →
 | Event type | Condition | Contribution |
 |---|---|---|
 | `quest_completed` | any | `entry.significance` |
-| `entity_death` | `payload["entity_role"] == "HERO"` (posthumous fame) | `entry.significance` |
+
+> **Known gap:** a death earns no posthumous fame. The row that gave it read a `payload["entity_role"]` label that nothing writes, so it never fired and was removed (item 8 stage 8c). Renown from deeds has no reader at death: `TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH`.
 
 No other event types contribute. Explicitly excluded: `LEGENDARY_ARRIVAL` (a distinct,
 faction-reputation consequence event — see "Distinctness from LEGENDARY_ARRIVAL" below),
@@ -779,9 +780,9 @@ so per the Durable State Rule it needs no second persisted record of its own.
 `FAME_THRESHOLD` reuses `CHRONICLE_THRESHOLD` (`src/domains/chronicle/significance.py`, `0.5`) as
 its anchor: both operate on the same normalized `[0.0, 1.0]` scale and express the same underlying
 concept — "has this crossed the bar to be considered narratively significant enough to be
-noticed." Concretely: a single `quest_completed` entry (raw `0.7/3.0≈0.233`) or a single HERO
-`entity_death` (raw `0.5/3.0≈0.167`) never crosses `0.5` alone; becoming a "living legend" requires
-roughly 2-3 significant hero-events.
+noticed." Concretely: a single `quest_completed` entry (raw `0.7/3.0≈0.233`) or a single `entity_death`
+(raw `0.5/3.0≈0.167`, no fame today) never crosses `0.5` alone; becoming a "living legend" requires
+roughly 2-3 `quest_completed` entries.
 
 `LegendFactService.to_world_signal(fact, position=(0.0, 0.0))` wraps a `LegendFact` as a
 `WorldSignal(kind="legend_fact", base_relevance=fact.fame, ...)` for perception discoverability.
@@ -809,9 +810,9 @@ own "No Live Consumer Yet" precedent — built, not yet visible in play.
 
 ### Acceptance Signal
 
-> `FameDeriver.derive()` on a hierarchy containing a `quest_completed` entry and a HERO
-> `entity_death` entry for two different subject_ids produces two distinct non-zero `FameState`
-> entries; a subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact` discoverable via
+> `FameDeriver.derive()` on a hierarchy containing a `quest_completed` entry for one subject_id and an
+> `entity_death` entry (even one labelled HERO) for another produces a non-zero `FameState` for the first
+> subject only; a subject whose fame crosses `FAME_THRESHOLD` produces a `LegendFact` discoverable via
 > `PerceptionFilterService.filter()`, while one below threshold produces none.
 
 **Sources:** `src/domains/fame/`
@@ -852,8 +853,7 @@ yet reads.
 
 `FameState` (§9) is an aggregate over possibly several contributing `NarrativeLedgerEntry` records
 — it has no single `entry_id` of its own. `BeliefInstitutionDeriver` selects one real origin event
-per legendary subject: the highest-significance HERO `entity_death` entry if one exists (the more
-legend-shaped "died gloriously" moment), else the highest-significance `quest_completed` entry.
+per legendary subject: the highest-significance `quest_completed` entry.
 This selection only ever considers event types `FameDeriver` (§9) itself would have credited fame
 for — it can never invent an origin event `FameDeriver` wouldn't recognize.
 

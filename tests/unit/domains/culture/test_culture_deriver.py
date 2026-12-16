@@ -47,7 +47,7 @@ def test_deriver_calamity_raises_fatalism():
     assert cs.faction_conflict_exposure == 0.0
 
 
-def test_deriver_hero_death_raises_hero_veneration():
+def test_a_hero_label_on_a_death_adds_nothing_to_hero_veneration():
     e = _entry(
         "entity_death",
         significance=0.9,
@@ -55,9 +55,7 @@ def test_deriver_hero_death_raises_hero_veneration():
     )
     h = _hierarchy([e])
     result = CultureDeriver.derive(h)
-    cs = result["r1"]
-    assert cs.hero_veneration > 0.0
-    assert cs.fatalism == 0.0
+    assert "r1" not in result
 
 
 def test_deriver_entity_death_calamity_cause_raises_fatalism():
