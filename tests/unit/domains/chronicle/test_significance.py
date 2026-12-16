@@ -86,15 +86,14 @@ def test_faction_war_declared_event_in_narrative_ledger():
 
 
 # ---------------------------------------------------------------------------
-# Hero bonus still works on faction events
+# A role label adds nothing (item 8 stage 8c)
 # ---------------------------------------------------------------------------
 
-def test_hero_bonus_applies_to_faction_events_capped_at_1():
-    """Hero bonus on already-high faction events is capped at 1.0."""
-    entry = _make_entry("war_declared", payload={"entity_role": "HERO"})
-    score = EventSignificanceScorer.score(entry)
-    # 0.95 + 0.3 = 1.25 → capped at 1.0
-    assert score == pytest.approx(1.0)
+def test_a_hero_label_adds_nothing_to_a_faction_event():
+    """A payload carrying entity_role HERO scores exactly what the same event without it scores."""
+    labelled = EventSignificanceScorer.score(_make_entry("war_declared", payload={"entity_role": "HERO"}))
+    assert labelled == EventSignificanceScorer.score(_make_entry("war_declared", payload={}))
+    assert labelled == pytest.approx(BASE_SIGNIFICANCE["war_declared"])
 
 
 # ---------------------------------------------------------------------------

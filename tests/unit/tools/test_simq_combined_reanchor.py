@@ -260,9 +260,9 @@ def test_nothing_is_written_at_the_line_without_a_list():
     assert [line["change"] for line in table.values() if line["pillar"] == "COMBAT"] == [ap.HELD, ap.HELD]
 
 
-def test_the_committed_list_holds_the_eleven_approved_cells_and_every_at_the_line_anchor_is_on_it():
+def test_the_committed_list_holds_the_thirteen_approved_cells_and_every_at_the_line_anchor_is_on_it():
     cells = ap.load_at_the_line_cells()
     fixture = json.loads((ap.ROOT / ap.FIXTURE_PATH).read_text(encoding="utf-8"))
-    assert len(cells) == 11 and all(pillar in fixture[run_key] for run_key, pillar in cells)
+    assert len(cells) == 13 and all(pillar in fixture[run_key] for run_key, pillar in cells)
     anchored = {(k, p) for k, v in fixture.items() if not k.startswith("_") for p, a in v.items() if a.get("status") == "at_the_line"}
     assert anchored <= cells

@@ -2616,6 +2616,7 @@ mechanisms:
     # shape already established for fame/fidelity_drift; culture/applicator.py's
     # CulturalBiasApplicator feeds domains/adventure/scoring.py's route scorer via
     # domains/campaigns/orchestrator.py:1045.
+    # hero_veneration has no source since item 8 stage 8c; see TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH
     verified:
       instrument: code_trace
       verdict: observed
@@ -3366,6 +3367,7 @@ mechanisms:
     # episode-boundary export, same cross-episode-persistence shape as the already-registered
     # cross_episode_grief_nemesis. Cited as live in docs/guidelines/intentional_divergences.md
     # #2.53 ("idea 57's Living Legend branch, LegendFact.fame"). Not flag-gated.
+    # no posthumous fame since 8c; same ticket
     verified:
       instrument: code_trace
       verdict: observed

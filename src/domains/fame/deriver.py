@@ -7,8 +7,7 @@ ChronicleHierarchy (idea 57, "The Living Legend Feedback Loop").
 Event rule (Option B, per docs/brainstorm/2026-09-04-idea57-entity-scale-fame-
 aggregation-design.md):
   fame += entry.significance for quest_completed entries (subject-attributed)
-  fame += entry.significance for entity_death entries where
-          payload["entity_role"] == "HERO" (posthumous fame)
+  No posthumous fame: it was fed only by payload["entity_role"], which nothing writes (removed in item 8 stage 8c; renown from deeds has no reader at death, ID-02).
   No other event types contribute -- deliberately narrower than
   CultureDeriver's own frozensets (no faction/diplomatic/calamity events).
 
@@ -83,8 +82,6 @@ class FameDeriver:
             etype = entry.event_type
 
             if etype in _FAME_EVENTS:
-                fame[subject_id] += sig
-            elif etype == "entity_death" and entry.payload.get("entity_role") == "HERO":
                 fame[subject_id] += sig
 
         result: Dict[str, FameState] = {}
