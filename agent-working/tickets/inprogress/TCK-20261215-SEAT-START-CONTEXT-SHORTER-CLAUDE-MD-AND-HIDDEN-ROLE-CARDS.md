@@ -15,7 +15,7 @@ tags: [process-improvement]
 A fresh seat starts with less context: CLAUDE.md points to the guides, and launcher-only role cards stay out of the agent-type list
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
