@@ -59,14 +59,12 @@ class InformationBeliefPhase:
             actor_resps = resp_by_actor.get(actor.id, [])
             for r in actor_resps:
                 q = InformationQuery(subject=r["subject"], kind=r["query_kind"])
-                norm = InformationResponseNormalizer.normalize(
+                norm = InformationResponseNormalizer.normalize_for_state(
+                    state,
                     query=q,
                     source_id=r["source_id"],
                     raw_response=r["raw_response"],
-                    cost_paid=r.get("cost_paid", 0),
-                    current_tick=state.tick,
-                    state=state,
-                )
+                    cost_paid=r.get("cost_paid", 0))
                 
                 assim = InformationAssimilationService.assimilate(actor, norm, state.tick)
                 
@@ -141,7 +139,7 @@ class InformationBeliefPhase:
                             "kind": "claim_failed_search",
                             "subject": lead.subject,
                             "lead_id": lead.id,
-                            "location_searched": lead.detail,
+                            "location_searched": lead.detail or lead.area_region_id,
                             "details": {},
                         }
 

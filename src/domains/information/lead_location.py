@@ -25,6 +25,7 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 
+from src.core.region_resolution import resolve_region_among
 from src.core.strategic import LeadCertainty
 
 if TYPE_CHECKING:
@@ -84,12 +85,11 @@ def without_coordinates(lead: "LeadState", state: Optional["AuthoritativeState"]
     no exact coordinate. Every writer and every demotion passes its lead through here. A coordinate in ``detail`` is dropped; the region
     holding it becomes ``area_region_id`` when ``state`` is given and one holds it. A lead of another certainty, or whose detail names no
     coordinate, is returned unchanged. APPROXIMATE carries the same as VAGUE until the area band lands (limits line, KNOW-05)."""
-    if lead.certainty not in _AREA_ONLY or not has_coordinates(lead.detail):
+    match = _COORDINATES.search(lead.detail) if lead.detail else None
+    if lead.certainty not in _AREA_ONLY or match is None:
         return lead
     area = lead.area_region_id
     if area is None and state is not None:
-        from src.engine.spatial_query import SpatialQueryService  # noqa: PLC0415  # lazy, as resolve_location_lead_region_id's own engine import
-        x, y = _COORDINATES.search(lead.detail).groups()
-        region = SpatialQueryService.get_region_at(state, (float(x), float(y)))
+        region = resolve_region_among(state.regions.values(), float(match.group(1)), float(match.group(2)))
         area = region.id if region is not None else None
     return replace(lead, detail="", area_region_id=area)

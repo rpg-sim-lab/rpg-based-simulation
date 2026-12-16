@@ -8,6 +8,7 @@ KnowledgeFact, LeadState, UnknownFact, or contradictions.
 """
 
 from __future__ import annotations
+from dataclasses import replace
 from typing import Optional, List, Dict, Any, TYPE_CHECKING
 
 from src.core.self_model import KnowledgeFact, UnknownFact
@@ -22,6 +23,10 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
 
 
+def _coarse(response: NormalizedInformationResponse, state: Optional["AuthoritativeState"]) -> NormalizedInformationResponse:
+    return replace(response, leads=tuple(without_coordinates(lead, state) for lead in response.leads))
+
+
 class InformationResponseNormalizer:
     """
     Standardizes information responses into standard types.
@@ -34,7 +39,22 @@ class InformationResponseNormalizer:
         raw_response: Dict[str, Any],
         cost_paid: int = 0,
         current_tick: int = 0,
-        state: Optional["AuthoritativeState"] = None,
+    ) -> NormalizedInformationResponse:
+        """The normalized response; a partial or rumoured lead holds no coordinate (M1 S3). With no state no region can be named."""
+        return _coarse(InformationResponseNormalizer._read(query, source_id, raw_response, cost_paid, current_tick), None)
+
+    @staticmethod
+    def normalize_for_state(state: "AuthoritativeState", query: InformationQuery, source_id: str | int, raw_response: Dict[str, Any], cost_paid: int = 0) -> NormalizedInformationResponse:
+        """``normalize`` at the state's tick, with a dropped coordinate kept as the region that held it."""
+        return _coarse(InformationResponseNormalizer._read(query, source_id, raw_response, cost_paid, state.tick), state)
+
+    @staticmethod
+    def _read(
+        query: InformationQuery,
+        source_id: str | int,
+        raw_response: Dict[str, Any],
+        cost_paid: int = 0,
+        current_tick: int = 0,
     ) -> NormalizedInformationResponse:
         """
         Produce a NormalizedInformationResponse from the raw response structure.
@@ -106,7 +126,7 @@ class InformationResponseNormalizer:
             source_id=source_id,
             answer_kind=answer_kind,
             facts=tuple(facts),
-            leads=tuple(without_coordinates(lead, state) for lead in leads),  # M1 S3: a partial or rumoured lead holds no coordinate
+            leads=tuple(leads),
             unknowns=tuple(unknowns),
             certainty=round(certainty, 2),
             contradiction_targets=tuple(contradiction_targets),

@@ -175,7 +175,7 @@ ALLOWLIST = {
     ('src/engine/known_places.py', 'every_standing_place', 'buildings'): 'OBSERVER',   # S3: the starvation record's true column
     ('src/engine/known_places.py', 'every_standing_place', 'resource_nodes'): 'OBSERVER',
     ('src/engine/known_places.py', 'every_standing_place', 'corpses'): 'OBSERVER',
-    ('src/engine/lead_search.py', '_known_node_of.yields_it', 'resource_nodes'): 'KNOWN_PLACE_MODULE',   # a known node's static item, by id
+    ('src/engine/lead_search.py', 'known_node_of.yields_it', 'resource_nodes'): 'KNOWN_PLACE_MODULE',   # a known node's static item, by id
     ('src/town/home_storage.py', 'HomeStorageService.transfer_from_home', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/town/home_storage.py', 'HomeStorageService.transfer_to_home', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/town/shop.py', 'ShopService.buy_item', 'buildings'): 'ARRIVAL_OR_ACTION',

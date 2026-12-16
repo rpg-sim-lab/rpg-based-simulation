@@ -75,7 +75,7 @@ class GuildVisitPhase:
             if dist > 1.0:
                 continue  # still en route — tactical.py's own movement handles this
 
-            visit_update = GuildAction.visit(entity, state, building.position)
+            visit_update = GuildAction.visit(entity, state)
 
             resolved_obj = replace(obj, status=ObjectiveStatus.RESOLVED)
             completed_project = replace(

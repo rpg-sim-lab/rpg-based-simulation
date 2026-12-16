@@ -23,53 +23,38 @@ from src.platform.rng import DeterministicRNG
 GUILD_LEAD_RESOURCE_KIND = "iron_vein"
 
 
+def _region_vein_leads(entity: EntityState, state: AuthoritativeState, guild_position: tuple[float, float]) -> list[LeadState]:
+    """A VAGUE region lead for each vein in the guild's own region that the subject holds no lead for."""
+    region = SpatialQueryService.get_region_at(state, guild_position)
+    if region is None:
+        return []
+    found: list[LeadState] = []
+    for node in state.resource_nodes.values():
+        if node.kind != GUILD_LEAD_RESOURCE_KIND or f"iron_lead_{node.id}" in entity.strategic.leads:
+            continue
+        node_region = SpatialQueryService.get_region_at(state, node.position)
+        if node_region is None or node_region.id != region.id:
+            continue
+        # The subject is the yield item (the catalog's own), never a literal: TCK-20260913-GUILD-LEAD-RESOURCE-ID-HARDCODE-SHAPE.
+        subject = ResourceRegistry.get(node.kind).yield_item if ResourceRegistry.contains(node.kind) else node.kind
+        found.append(LeadState(id=f"iron_lead_{node.id}", kind="location", subject=subject, discovered_tick=state.tick,
+                               certainty=LeadCertainty.VAGUE, source_entity_id=None,  # None = the guild
+                               area_region_id=region.id))  # M1 S3: a guild report names the area, never the vein's tile
+    return found
+
+
 class GuildAction:
     """Action to visit the Guild for quests and world intelligence."""
 
     @staticmethod
-    def visit(entity: EntityState, state: AuthoritativeState, guild_position: Optional[tuple[float, float]] = None) -> Optional[StateUpdate]:
+    def visit(entity: EntityState, state: AuthoritativeState) -> Optional[StateUpdate]:
         """
         Provide 1-2 new strategic leads: VAGUE, naming only the guild's own region (M1 item 4 S3, spec item 4). No coordinate is read
         into a lead. Deterministic: uses world state and entity identity.
         """
         # 1. Gather potential intelligence: the veins in the guild's own region (until the guild keeps records, that is what it can tell of).
-        potential_leads = []
-        region = SpatialQueryService.get_region_at(state, guild_position or entity.navigation.position)
+        potential_leads = _region_vein_leads(entity, state, entity.navigation.position)  # the visitor stands at the guild
 
-        # Example: Find Iron Nodes
-        # TCK-20260913-KNOWLEDGE-LAYER-CONNECT-GUILD-VISIT-PATH: was "iron" -- the real content
-        # catalog's resource id is "iron_vein" (data/content/world/resources.yaml), so this never
-        # matched a single real resource node in any corpus world. Confirmed via a real 300-tick
-        # instrumented run against frontier_living_world (has iron_vein nodes): 0 leads produced
-        # across 7 real GuildAction.visit() calls before this fix.
-        #
-        # TCK-20260913-GUILD-LEAD-RESOURCE-ID-HARDCODE-SHAPE: that fix replaced one hardcoded
-        # literal with another, identically fragile one -- and a SECOND hardcode (`subject=
-        # "iron_ore"` below) had the same exposure. Both now derive from GUILD_LEAD_RESOURCE_KIND
-        # (the kind match) and ResourceRegistry.get(...).yield_item (the subject), reusing the
-        # same registry lookup the scarcity block below already performs, rather than a second
-        # independent literal.
-        for node in state.resource_nodes.values():
-            node_region = SpatialQueryService.get_region_at(state, node.position) if node.kind == GUILD_LEAD_RESOURCE_KIND else None
-            if region is not None and node_region is not None and node_region.id == region.id:
-                lead_id = f"iron_lead_{node.id}"
-                if lead_id not in entity.strategic.leads:
-                    lead_subject = (
-                        ResourceRegistry.get(node.kind).yield_item
-                        if ResourceRegistry.contains(node.kind) else node.kind
-                    )
-                    potential_leads.append(
-                        LeadState(
-                            id=lead_id,
-                            kind="location",
-                            subject=lead_subject,
-                            discovered_tick=state.tick,
-                            certainty=LeadCertainty.VAGUE,
-                            source_entity_id=None, # GUILD
-                            area_region_id=region.id,  # M1 S3: a guild report names the area, never the vein's tile
-                        )
-                    )
-                    
         # 2. Select 1-2 leads (Deterministic choice based on seed + entity ID)
         rng = DeterministicRNG(state.seed)
         selected_leads = rng.sample(Domain.SOCIAL, state.tick, entity.id, potential_leads, min(2, len(potential_leads)))

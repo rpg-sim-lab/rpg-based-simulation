@@ -4120,6 +4120,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 ### 2.272 A Vague Report Names A Region, Not A Tile (ch04; KNOW-05; STRAT-374; TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES)
 - **Legacy Behavior**: a guild visit wrote VAGUE leads holding the true coordinates of any iron vein in the world. Demoted leads kept their coordinates. A blocked subject walked straight to the tile.
 - **New Behavior**: VAGUE and APPROXIMATE leads hold a region id and no coordinate. The guild tells only of veins in its own region. The subject walks to the region (only when outside it), looks for a bounded time, marks the region searched when it finds nothing, and takes a vein only once it knows it. A region lead gives no detour suggestion.
+- **Age no longer ends a lead about a fixed place** (LEG-RPG-150; STRAT-239): a VAGUE location lead stays VAGUE past the 50-tick staleness line instead of becoming EXHAUSTED. APPROXIMATE still drops to VAGUE. EXHAUSTED now means contradicted or tested for such a lead.
 - **Limits**: until the area band lands (TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION), APPROXIMATE carries the same information as VAGUE, so evidence cannot narrow a lead step by step. `lead_search_ticks` 200 and `lead_search_recheck_ticks` 600 are unmeasured guesses. A guild whose region holds no vein tells of none.
 - **Rationale**: **Enforced** (KNOW-05, KNOW-02).
 - **Verification**: `tests/unit/engine/test_leads_without_coordinates.py`.

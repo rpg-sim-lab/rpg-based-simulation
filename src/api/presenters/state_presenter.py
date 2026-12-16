@@ -43,6 +43,13 @@ def _area_searches_field(entity: Any) -> Dict[str, Any]:
     return {"area_searches": [searches[k].to_canonical_dict() for k in sorted(searches)]} if searches else {}
 
 
+def _lead_dto(lead: Any) -> Dict[str, Any]:
+    """One lead for the detail view; ``area_region_id`` only on a region lead (M1 item 4 S3)."""
+    certainty = lead.certainty.value if hasattr(lead.certainty, "value") else lead.certainty
+    area = {"area_region_id": lead.area_region_id} if lead.area_region_id else {}
+    return {"id": lead.id, "kind": lead.kind, "subject": lead.subject, "certainty": certainty, "tested": lead.tested, **area}
+
+
 def _quest_dto(q: Any) -> Dict[str, Any]:
     """One quest as the API shows it (the detail's `quests` entries and the paged sub-resource's rows)."""
     return {
@@ -187,7 +194,7 @@ class StatePresenter:
                 ],
                 "blockers_resolved_count": len(entity.strategic.blockers) - len(open_blockers),
                 "leads": [
-                    {"id": l.id, "kind": l.kind, "subject": l.subject, "certainty": l.certainty.value if hasattr(l.certainty, 'value') else l.certainty, "tested": l.tested, **({"area_region_id": l.area_region_id} if l.area_region_id else {})}
+                    _lead_dto(l)
                     for l in entity.strategic.leads.values()
                 ],
                 **_area_searches_field(entity),

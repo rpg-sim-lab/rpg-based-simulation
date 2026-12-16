@@ -50,6 +50,7 @@ from src.engine.search_cells import (
     cell_of,
     hunger_project_active,
     is_partial_mark,
+    looking_regions,
     marks_for,
     with_marks,
 )
@@ -191,11 +192,22 @@ def _class_perceived(subject: Any, settings: PerceptionSettings, place_class: st
     """One live-gate call: does the body perceive a place of ``place_class`` at distance ``search_cell_tiles + search_mark_tiles`` (the worst case of a mark: the far corner of a cell marked from the mark distance)?
     A gate error is not perception (PERC-02): logged, never swallowed silently, and counted as not perceived."""
     reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles) if within is None else float(within)
+    return _probe_gate(subject, _signals(settings, place_class, place_class == CLASS_NODE), reach, night, place_class)
+
+
+def _probe_gate(subject: Any, signals: Dict[str, str], reach: float, night: bool, what: str) -> bool:
+    """One live-gate call at ``reach``; a gate error is logged and counted as not perceived."""
     try:
-        return bool(get_perception_gate().can_perceive(subject, _signals(settings, place_class, place_class == CLASS_NODE), {"distance": reach, "reach": reach, "night": night}).perceived)
-    except Exception:  # noqa: BLE001 - see the docstring
-        logger.error("place perception probe gate error: entity %s toward class %s", subject.id, place_class, exc_info=True)
+        return bool(get_perception_gate().can_perceive(subject, signals, {"distance": reach, "reach": reach, "night": night}).perceived)
+    except Exception:  # noqa: BLE001 - PERC-02: an error is not perception, and it is not swallowed silently
+        logger.error("place perception probe gate error: entity %s toward %s", subject.id, what, exc_info=True)
         return False
+
+
+def _vein_perceived(state: Any, subject: Any, settings: PerceptionSettings) -> bool:
+    """True when a node with no food scent (an ore vein) is perceived at a mark's worst-case distance."""
+    reach = float(settings.search_cell_tiles) + float(settings.search_mark_tiles)
+    return _probe_gate(subject, _signals(settings, CLASS_NODE, False), reach, is_night(state.world_time), "a scentless node")
 
 
 def searchable_classes(subject: Any, settings: PerceptionSettings) -> Tuple[str, ...]:
@@ -716,6 +728,18 @@ def _settlement_place(state: Any, place: KnownPlace, settings: PerceptionSetting
     return region is not None and is_settlement(region, settings)
 
 
+def _search_sight(state: Any, e: Any, spatial: SpatialMemory, settings: PerceptionSettings, due: bool) -> Tuple[Optional[str], bool]:
+    """``(probe, area_sight)`` for this tick's cell marks: a proximity mark needs a place-perception tick AND the probe (a body that cannot
+    see the far corner marks nothing). A look in a told region (M1 item 4 S3) also needs a node with no food scent (a vein) to be perceivable,
+    so that its mark means the body perceived every place it was looking for and the food search may skip the cell."""
+    looking = bool(looking_regions(spatial))
+    if not due or not (looking or hunger_project_active(e)):
+        return None, False
+    sight = search_probe(state, e, settings, (CLASS_NODE,) if looking else ())
+    area_sight = looking and sight in (PROBE_OK, PROBE_NIGHT) and _vein_perceived(state, e, settings)
+    return sight, area_sight
+
+
 def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionSettings, tick: int) -> Any:
     """The cognition write one subject needs this tick (``existing`` is any update an earlier phase staged for it), or None when its memory would not change."""
     every, per_kind, refresh = settings.place_perception_every_ticks, settings.known_places_per_kind, settings.known_place_refresh_ticks
@@ -729,8 +753,8 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears refused_tick)
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
-    sight = search_probe(state, e, settings) if due and hunger_project_active(e) else None   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
-    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=sight in (PROBE_OK, PROBE_NIGHT), night_sight=sight == PROBE_NIGHT)
+    sight, area_sight = _search_sight(state, e, new_spatial, settings, due)
+    marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=sight in (PROBE_OK, PROBE_NIGHT), night_sight=sight == PROBE_NIGHT, area_sight=area_sight)
     new_spatial = with_marks(new_spatial, marks, tick, settings)
     from src.engine.lead_search import with_area_searches  # noqa: PLC0415  # lazy: lead_search reads known places, this phase writes its records
     new_spatial = with_area_searches(state, e, new_spatial, base, settings)   # S3: the looks in regions a vague lead named

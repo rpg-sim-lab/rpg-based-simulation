@@ -72,6 +72,9 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 ## Implementation Notes
 - 2026-12-16: rpg-planner approved (planner decides pins and fixtures, #1045 7580614369) adding `lead_search_ticks=200, lead_search_recheck_ticks=600` to the hand-built settings in `test_content_hotpath_guard.py` and `test_perception_calibration.py`. No assert changed.
 - `certification/scenarios.py` INTEG_RESOURCE_LOOP: the scenario states "Entity moves to (1,0), harvests, and returns" on a held iron_ore lead. The lead was default-VAGUE with an exact coordinate; it is now PRECISE (accepted by rpg-planner; re-check in the fresh-eyes pass).
+- rpg-designer (relayed by rpg-planner): Qa = A, general rule at the one writer: age never ends a lead about a fixed place. Checked: no producer names a moving target with `kind="location"` (creatures are `PERSON`; the query kinds in data are material sources, recipes and region danger), so the rule keys on the kind. rpg-planner approved moving `test_stale_vague_decays_to_exhausted` to a non-location lead and adding the location case (#1045 7580614369).
+- Qb: outside walks to the in-region tile nearest the centre, clock on arrival or after `lead_search_ticks`; inside looks from where it stands; the look stays on the region's cells.
+- The look shares `swept_cells` with the food search. A mark is written only on a tick the body's place perception ran, and that perception covers every place class, not only veins, so the food search may rightly skip such a cell. At night the gate limits what is perceived: the mark follows the same probe as the food search.
 - Allowlist: `S3_LEADS` reclassified (`TELLER_REGION` plus four observer / known-node rows), accepted for now; the fresh-eyes pass checks each row.
 
 ## Test Summary

@@ -53,7 +53,8 @@ class BeliefCycleSystem:
     ) -> StrategicUpdate:
         """
         LEG-RPG-150: Leads decay over time.
-        Leads that haven't been refreshed lose certainty.
+        Leads that haven't been refreshed lose certainty. A lead about a fixed place (``kind == "location"``) stops at VAGUE: it ends on
+        contradiction or on its searched mark, never on age alone, so EXHAUSTED means contradicted or tested.
 
         TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP: renamed from
         `decay_stale_beliefs` -- this method only ever touches `entity.strategic.leads`, never
@@ -80,7 +81,7 @@ class BeliefCycleSystem:
             current = lead.certainty
             if current == LeadCertainty.APPROXIMATE:
                 new_certainty = LeadCertainty.VAGUE
-            elif current == LeadCertainty.VAGUE:
+            elif current == LeadCertainty.VAGUE and lead.kind != "location":  # M1 S3: a fixed place does not move; age never ends its lead
                 new_certainty = LeadCertainty.EXHAUSTED
             else:
                 continue
@@ -133,8 +134,7 @@ class BeliefCycleSystem:
         rumor_subject: str,
         rumor_detail: str,
         source_entity_id: int,
-        current_tick: int,
-        state: Optional["AuthoritativeState"] = None
+        current_tick: int
     ) -> StrategicUpdate:
         """
         LEG-RPG-150: Rumors have lower certainty than direct observation.
@@ -147,7 +147,7 @@ class BeliefCycleSystem:
             discovered_tick=current_tick,
             certainty=LeadCertainty.VAGUE,
             source_entity_id=source_entity_id
-        ), state)
+        ))
         belief = BeliefEntry(
             id=f"belief_rumor_{rumor_subject}_{current_tick}",
             subject=rumor_subject,

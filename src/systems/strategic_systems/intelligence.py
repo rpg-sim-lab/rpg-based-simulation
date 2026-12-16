@@ -120,6 +120,7 @@ from src.systems.world_systems.routine import RoutineService
 from src.systems.world_systems.intake import ConcernIntakeSystem
 from src.ai.goals import GoalRegistry, escalated_need_wins
 from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_ids
+from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
@@ -131,7 +132,6 @@ from src.systems.strategic_systems.entity_target_objective import close_entity_t
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
-from src.engine.lead_search import material_destination
 from src.systems.strategic_systems.town_targeting import nearest_town_tile
 
 if TYPE_CHECKING:
@@ -528,13 +528,13 @@ class StrategicIntelligenceSystem:
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
             if mat_blockers:
                 target_mat = mat_blockers[0].subject
-                coords = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
-                if coords is not None and not lodged_stayer:
+                goal = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
+                if goal is not None and not lodged_stayer:
                     purpose = purpose_of(entity, _staged())
-                    if entity.navigation.target != coords and destination_open(entity, coords, state.tick, purpose, _staged()):  # F2: a tile near a suppressed give-up anchor is not a destination
-                        has_nav_update = True
+                    has_nav_update = (reachable := destination_open(entity, goal, state.tick, purpose, _staged())) or has_nav_update  # F2: a suppressed tile is no destination; held too, so the project's creation-time target_position does not pull the walk back
+                    if reachable and entity.navigation.target != goal:
                         existing_nav = ent_upd.navigation or NavigationUpdate()
-                        ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=coords, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
+                        ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
             
             if not has_nav_update and current_project_id:
                 project = next((p for p in strat_up.projects_add_or_update if p.id == current_project_id), None) or entity.strategic.projects.get(current_project_id)

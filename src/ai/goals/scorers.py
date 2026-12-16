@@ -5,6 +5,7 @@ from typing import Any, Optional, Tuple
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
 from src.ai.goals.present_threat import acting_threat_to, present_threat_to
+from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach
 from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
@@ -16,7 +17,6 @@ from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, Pro
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
-from src.engine.lead_search import material_destination
 from src.engine.need_pull import (
     hunger_pull,
     retreat_pull,

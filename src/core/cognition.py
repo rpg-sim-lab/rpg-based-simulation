@@ -327,19 +327,25 @@ def area_search_key(material: str, region_id: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class AreaSearch:
-    """One look a subject made (or is making) in a region a vague lead named (M1 item 4 S3). ``expires_tick`` is None while it is looking;
-    once set, the region is marked searched for that material until then."""
+    """One look a subject is making, or made, in a region a vague lead named (M1 item 4 S3). ``started_tick`` is None while it is still
+    walking there; ``expires_tick`` is None until the look ends, and once set the region is marked searched for that material until then."""
     material: str
     region_id: str
-    started_tick: int
+    taken_tick: int
+    started_tick: Optional[int] = None
     expires_tick: Optional[int] = None
+
+    def looking(self) -> bool:
+        """True while the subject is in the look itself: arrived (or gave up arriving) and not yet ended."""
+        return self.started_tick is not None and self.expires_tick is None
 
     def searched(self, tick: int) -> bool:
         """True while the searched mark stands."""
         return self.expires_tick is not None and tick < self.expires_tick
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        return {"material": self.material, "region_id": self.region_id, "started_tick": int(self.started_tick), "expires_tick": self.expires_tick}
+        """The record as plain data, for the state hash and inspection."""
+        return {"material": self.material, "region_id": self.region_id, "taken_tick": int(self.taken_tick), "started_tick": self.started_tick, "expires_tick": self.expires_tick}
 
 
 @dataclass(frozen=True, slots=True)

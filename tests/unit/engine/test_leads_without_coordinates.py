@@ -8,15 +8,23 @@ from pathlib import Path
 import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
+from src.ai.goals.told_area import material_destination
+from src.ai.goals.ways import WayKind, true_ways_in_reach, ways_in_reach
 from src.content.perception_settings import perception_settings
 from src.core.cognition import AreaSearch, KnownPlace, PlaceSign, area_search_key
 from src.core.state import ResourceNodeState
 from src.core.strategic import BlockerState, LeadCertainty, LeadState
-from src.domains.information.lead_location import has_coordinates, resolve_location_lead_region_id, without_coordinates
+from src.domains.information.lead_location import (
+    has_coordinates,
+    resolve_location_lead_region_id,
+    without_coordinates,
+)
 from src.domains.information.normalizer import InformationResponseNormalizer
 from src.domains.information.schema import InformationQuery
 from src.engine.known_places import with_known_places
-from src.engine.lead_search import material_destination, region_walk_target, with_area_searches
+from src.engine.lead_search import region_walk_target, with_area_searches
+from src.engine.search_cells import cell_of
+from src.platform.rng import DeterministicRNG
 from src.strategy.leads import LeadService
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 from src.town.guild import GuildAction
@@ -30,7 +38,7 @@ KEY = area_search_key(ORE, "hills")
 
 
 def _node(nid, x, y):
-    return ResourceNodeState(id=nid, kind="iron_vein", position=(float(x), float(y)), yields_item=ORE, remaining_charges=5, max_charges=5)
+    return ResourceNodeState(id=nid, kind="iron_vein", position=(float(x), float(y)), yields_item=ORE, remaining_charges=5, max_charges=5, required_ticks=2)
 
 
 def _told(lid="l1", region="hills", certainty=LeadCertainty.VAGUE):
@@ -78,13 +86,13 @@ def test_a_precise_lead_and_a_named_place_are_left_as_they_are():
 def test_every_writer_of_a_vague_or_approximate_lead_drops_the_coordinate():
     body = _miner(10, 10)
     state = _world(body)
-    rumour = BeliefCycleSystem.process_rumor(body, ORE, "48,12", 7, 100, state=state)
+    rumour = BeliefCycleSystem.process_rumor(body, ORE, "48,12", 7, 100)
     created = LeadService.create_lead(body, "location", ORE, "48,12", 100)
-    partial = InformationResponseNormalizer.normalize(InformationQuery(subject=ORE, kind="material_source"), "s", {"answer_kind": "PARTIAL_LEAD", "details": {"clue_location": "48,12"}}, current_tick=100, state=state)
+    partial = InformationResponseNormalizer.normalize_for_state(state, InformationQuery(subject=ORE, kind="material_source"), "s", {"answer_kind": "PARTIAL_LEAD", "details": {"clue_location": "48,12"}})
     for lead in [rumour.leads_add_or_update[0], created, partial.leads[0]]:
         assert lead.certainty != LeadCertainty.PRECISE and not has_coordinates(lead.detail)
     assert not has_coordinates(rumour.beliefs_add_or_update[0].claim)
-    assert rumour.leads_add_or_update[0].area_region_id == "hills" and partial.leads[0].area_region_id == "hills"
+    assert partial.leads[0].area_region_id == "hills"
 
 
 def test_both_demotions_of_a_precise_or_stale_lead_drop_the_coordinate():
@@ -134,7 +142,7 @@ def test_a_lead_without_an_area_hashes_as_before():
 def test_a_guild_visit_lead_names_the_guild_region_and_no_coordinate():
     body = _body(1, "hero", 10, 10)
     state = _world(body, nodes=[_node(1, 5, 5), _node(2, 50, 10)])
-    update = GuildAction.visit(body, state, (10.0, 10.0))
+    update = GuildAction.visit(body, state)
     leads = update.entity_updates[1].strategic.leads_add_or_update
     assert [l.id for l in leads] == ["iron_lead_1"], "only the vein in the guild's own region"
     assert leads[0].certainty == LeadCertainty.VAGUE and leads[0].detail == "" and leads[0].area_region_id == "town"
@@ -142,51 +150,73 @@ def test_a_guild_visit_lead_names_the_guild_region_and_no_coordinate():
 
 def test_a_guild_in_a_region_with_no_vein_tells_of_none():
     body = _body(1, "hero", 10, 10)
-    update = GuildAction.visit(body, _world(body, nodes=[_node(2, 50, 10)]), (10.0, 10.0))
+    update = GuildAction.visit(body, _world(body, nodes=[_node(2, 50, 10)]))
     assert update is None or update.entity_updates[1].strategic.leads_add_or_update == []
 
 
 # --- walk, look, mark -------------------------------------------------------------------------------------------------------------
 
-def test_outside_the_region_the_subject_walks_to_the_open_tile_nearest_its_centre():
+def test_outside_the_region_the_subject_walks_to_the_open_tile_nearest_its_centre_and_the_clock_starts_on_arrival():
     body = _miner(10, 10, _told())
     state = _world(body)
     assert material_destination(state, body, ORE) == (50.0, 10.0)
     walled = replace(state, terrain={(50, 10): "WALL"})
     target = region_walk_target(walled, "hills")
     assert target != (50.0, 10.0) and abs(target[0] - 50.0) + abs(target[1] - 10.0) == 1.0
-    assert _step(body, state, 100).cognition.memory.spatial.area_searches == {}, "the clock starts inside the region, not on the way"
+    body = _step(body, state, 100)
+    assert body.cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", taken_tick=100)
+    edge = replace(body, navigation=replace(body.navigation, position=(41.0, 10.0)))
+    assert material_destination(state, edge, ORE) == (50.0, 10.0), "entering the region does not end the walk"
+    arrived = replace(body, navigation=replace(body.navigation, position=(50.0, 10.0)))
+    assert _step(arrived, state, 130).cognition.memory.spatial.area_searches[KEY].started_tick == 130
 
 
-def test_inside_the_region_it_stays_looks_then_marks_and_later_takes_the_lead_up_again():
+def test_a_centre_never_reached_starts_the_clock_after_the_look_time():
+    body = _step(_miner(10, 10, _told()), _world(_miner(10, 10, _told())), 100)
+    due = 100 + SETTINGS.lead_search_ticks
+    assert _step(body, _world(body), due - 1).cognition.memory.spatial.area_searches[KEY].started_tick is None
+    assert _step(body, _world(body), due).cognition.memory.spatial.area_searches[KEY].started_tick == due
+
+
+def test_inside_the_region_it_looks_in_cells_of_that_region_then_marks_and_later_takes_the_lead_up_again():
     body = _miner(45, 5, _told(), _told("l2"))
     state = _world(body)
-    assert material_destination(state, body, ORE) == (45.0, 5.0)
+    first = material_destination(state, body, ORE)
     body = _step(body, state, 100)
-    assert body.cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", started_tick=100)
-    body = _step(body, state, 100 + SETTINGS.lead_search_ticks - 1)
-    assert body.cognition.memory.spatial.area_searches[KEY].expires_tick is None
+    assert body.cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", taken_tick=100, started_tick=100), "no walk when already inside"
+    assert 40 <= first[0] <= 60 and 0 <= first[1] <= 20
+    swept = replace(body.cognition.memory.spatial, swept_cells={cell_of(first, SETTINGS.search_cell_tiles): 100})
+    moved = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=swept)))
+    second = material_destination(state, moved, ORE)
+    assert second != first and 40 <= second[0] <= 60 and 0 <= second[1] <= 20, "a swept cell is not looked at again"
     ended = 100 + SETTINGS.lead_search_ticks
+    assert _step(body, state, ended - 1).cognition.memory.spatial.area_searches[KEY].expires_tick is None
     body = _step(body, state, ended)
     until = ended + SETTINGS.lead_search_recheck_ticks
     assert body.cognition.memory.spatial.area_searches[KEY].expires_tick == until
     assert body.cognition.memory.spatial.to_canonical_dict()["area_searches"][0]["expires_tick"] == until
     assert material_destination(replace(state, tick=until - 1), body, ORE) is None, "the mark covers every lead of this material and region"
     assert material_destination(replace(state, tick=until), body, ORE) is not None
-    outside = replace(body, navigation=replace(body.navigation, position=(10.0, 10.0)))
-    assert _step(outside, state, until).cognition.memory.spatial.area_searches == {}, "the expired mark is removed"
-    assert _step(body, state, until).cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", started_tick=until)
+    assert _step(body, state, until).cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", taken_tick=until, started_tick=until)
+    free = replace(body, strategic=replace(body.strategic, blockers={}))
+    assert _step(free, state, until).cognition.memory.spatial.area_searches == {}, "an expired mark is removed"
 
 
 def test_a_vein_is_a_destination_only_once_the_subject_knows_it_and_that_ends_the_look():
     node = _node(1, 55, 15)
     body = _miner(45, 5, _told())
     state = _world(body, nodes=[node])
-    assert material_destination(state, body, ORE) == (45.0, 5.0), "a vein that stands there but is not known is not chosen"
+    assert material_destination(state, body, ORE) != (55.0, 15.0), "a vein that stands there but is not known is not chosen"
     body = _step(body, state, 100)
     found = _knows(body, node)
     assert material_destination(state, found, ORE) == (55.0, 15.0)
     assert _step(found, state, 101).cognition.memory.spatial.area_searches == {}
+
+
+def test_a_lead_that_names_no_place_does_not_hide_a_region_lead():
+    nowhere = LeadState(id="a0", kind="location", subject=ORE)
+    body = _miner(10, 10, nowhere, _told())
+    assert material_destination(_world(body), body, ORE) == (50.0, 10.0)
 
 
 def test_a_record_of_a_look_ends_when_the_blocker_is_gone_and_an_exhausted_lead_moves_nobody():
@@ -197,6 +227,17 @@ def test_a_record_of_a_look_ends_when_the_blocker_is_gone_and_an_exhausted_lead_
     assert material_destination(_world(spent), spent, ORE) is None
 
 
+def test_a_lead_past_the_staleness_line_is_still_followed_and_a_contradicted_one_is_not():
+    aged = _miner(10, 10, _told())
+    later = _world(aged, tick=1000)
+    assert BeliefCycleSystem.decay_stale_leads(aged, later.tick, state=later).leads_add_or_update == []
+    assert material_destination(later, aged, ORE) == (50.0, 10.0)
+    contradicted = BeliefCycleSystem.apply_contradiction(aged, "l1", "no_vein_there", later).leads_add_or_update[0]
+    assert contradicted.certainty == LeadCertainty.EXHAUSTED
+    spent = _miner(10, 10, contradicted)
+    assert material_destination(_world(spent), spent, ORE) is None
+
+
 def test_a_coordinate_lead_still_gives_its_tile():
     body = _miner(10, 10, LeadState(id="p", kind="location", subject=ORE, detail="48,12", certainty=LeadCertainty.PRECISE))
     assert material_destination(_world(body), body, ORE) == (48.0, 12.0)
@@ -204,17 +245,17 @@ def test_a_coordinate_lead_still_gives_its_tile():
 
 # --- the true column is read-only -------------------------------------------------------------------------------------------------
 
-def test_the_true_column_changes_no_state_and_draws_no_rng(monkeypatch):
-    from src.observability.starvation_record import _true_ways
-    from src.platform.rng import DeterministicRNG
-
-    def _drew(*_a, **_k):
+def test_the_true_column_holds_no_subject_memory_changes_no_state_and_draws_no_rng(monkeypatch):
+    def _drew(*_a: object, **_k: object) -> None:
         raise AssertionError("the true column drew from the RNG")
 
     body = _miner(45, 5)
-    state = _world(body, nodes=[_node(1, 46, 5)])
-    before = (body.cognition.memory.spatial.to_canonical_dict(), state.entities[1])
+    node = ResourceNodeState(id=1, kind="berry_bush", position=(46.0, 5.0), yields_item="berries", remaining_charges=5, max_charges=5, required_ticks=2)
+    state = _world(body, nodes=[node])
+    refused = with_known_places(body, [KnownPlace("node:1", "berry_bush", node.position, 1, PlaceSign(open=False), refused_tick=99)], 8)
+    before = (refused.cognition.memory.spatial.to_canonical_dict(), state.entities[1])
     for name in [n for n in vars(DeterministicRNG) if not n.startswith("_")]:
         monkeypatch.setattr(DeterministicRNG, name, _drew)
-    _true_ways(body, state)
-    assert (body.cognition.memory.spatial.to_canonical_dict(), state.entities[1]) == before and state.entities[1] is body
+    assert WayKind.FORAGE in true_ways_in_reach(refused, state), "a stale, refused memory does not hide what truly stands there"
+    assert WayKind.FORAGE not in ways_in_reach(refused, state), "what the subject believes is shut"
+    assert (refused.cognition.memory.spatial.to_canonical_dict(), state.entities[1]) == before and state.entities[1] is body
