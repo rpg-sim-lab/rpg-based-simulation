@@ -39,7 +39,7 @@ def test_fame_deriver_empty_hierarchy_returns_empty_dict():
     assert result == {}
 
 
-def test_fame_deriver_attributes_two_subjects_distinctly():
+def test_fame_deriver_gives_fame_to_a_deed_subject_and_none_to_a_hero_labelled_death():
     entries = [
         _entry(episode=0, event_type="quest_completed", significance=0.7, subject_id="hero_1"),
         _entry(
@@ -55,17 +55,16 @@ def test_fame_deriver_attributes_two_subjects_distinctly():
     result = FameDeriver.derive(h)
 
     assert "hero_1" in result
-    assert "hero_2" in result
     assert result["hero_1"].fame > 0.0
-    assert result["hero_2"].fame > 0.0
-    assert result["hero_1"].fame != result["hero_2"].fame
+    # A HERO label on a death adds nothing: renown from deeds has no reader at death (item 8 stage 8c, ID-02).
+    assert "hero_2" not in result
 
 
 def test_fame_deriver_only_option_b_events_contribute():
     entries = [
         # quest_completed -- contributes.
         _entry(episode=0, event_type="quest_completed", significance=0.7, subject_id="hero_1"),
-        # entity_death without HERO role -- chronicle-worthy but must not contribute.
+        # entity_death -- chronicle-worthy but must not contribute; a role label contributes nothing either.
         _entry(
             episode=1,
             tick=2,
