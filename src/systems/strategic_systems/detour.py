@@ -32,6 +32,11 @@ def merge_concerns_in_cap_order(stored: List[ConcernState], added: List[ConcernS
     return sorted(dict.fromkeys(stored + added), key=concern_cap_rank)
 
 
+def _names_nowhere(lead: LeadState) -> bool:
+    """A coarse location report with no place in it and no told region (M1 S3): a detour to it would aim at a name and never end."""
+    return lead.kind == "location" and lead.certainty in (LeadCertainty.VAGUE, LeadCertainty.APPROXIMATE) and not lead.detail
+
+
 class DetourSuggestionResult:
     """A single detour suggestion linking a blocker to a lead."""
     __slots__ = ('blocker_id', 'lead_id', 'objective_kind', 'target', 'score')
@@ -258,7 +263,7 @@ class DetourSuggestionSystem:
     @staticmethod
     def _subjects_match(blocker: BlockerState, lead: LeadState) -> bool:
         """Check if a lead might resolve a blocker."""
-        if lead.area_region_id is not None:  # M1 S3: a region lead has no tile to suggest; the material-blocker route walks it
+        if lead.area_region_id is not None or _names_nowhere(lead):  # M1 S3: no tile to suggest; the material-blocker route walks a region lead
             return False
         # Direct subject match
         if blocker.subject == lead.subject:

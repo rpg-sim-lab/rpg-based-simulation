@@ -80,6 +80,8 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 
 2026-12-16, after S9 run q66 (head f0a9157cb), rpg-planner rulings: the twin difference (no out-of-region guild lead) is intended, plan item 2; kit B owes veins-in-guild-region vs veins-in-world and whether out-of-region veins are learned later. Test expectation changes approved: guild pipeline (region + area, empty detail), guild rumor (no coordinate), allowlist row renamed to `_region_vein_leads` (own region only). Not yet ruled: the detour lifecycle test (a coordinate-free rumor lead yields an unreachable detour), the lifecycle pinned-fixture repin (needs the per-event-type trace), the mechanism completeness pin (`told_area.py`, `lead_search.py`). The three certification long-run tests fail on main too (600s budget), accepted.
 
+2026-12-16, rpg-planner: the detour test follows a PRECISE lead; `suggest_detours` skips a VAGUE or APPROXIMATE location lead with neither detail nor region. `BeliefCycleSystem.process_rumor` has no caller in `src/` (grep), so no production path feeds that case today. `lead_search.py` and `told_area.py` are bound under `known_places`.
+
 ## Test Summary
 
 ## Files Changed

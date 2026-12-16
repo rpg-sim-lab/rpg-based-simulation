@@ -32,6 +32,7 @@ from src.scenarios.schema import SimulationScenarioDefinition
 from src.strategy.leads import LeadService
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 from src.town.guild import GuildAction
+from src.systems.strategic_systems.detour import DetourSuggestionSystem
 from tests.named_run_dirs import remove_restored_run_dirs  # noqa: F401
 from tests.unit.engine.checkpoint_helpers import write_checkpoint
 from tests.unit.engine.test_known_places_writer import _body, _region, _state
@@ -248,6 +249,21 @@ def test_a_lead_past_the_staleness_line_is_still_followed_and_a_contradicted_one
 def test_a_coordinate_lead_still_gives_its_tile():
     body = _miner(10, 10, LeadState(id="p", kind="location", subject=ORE, detail="48,12", certainty=LeadCertainty.PRECISE))
     assert material_destination(_world(body), body, ORE) == (48.0, 12.0)
+
+
+def test_a_detour_is_never_suggested_to_a_coarse_lead_that_names_no_place():
+    for certainty in (LeadCertainty.VAGUE, LeadCertainty.APPROXIMATE):
+        nowhere = _miner(10, 10, LeadState(id="n", kind="location", subject=ORE, certainty=certainty))
+        assert DetourSuggestionSystem.suggest_detours(nowhere, current_tick=100) == []
+    precise = _miner(10, 10, LeadState(id="p", kind="location", subject=ORE, certainty=LeadCertainty.PRECISE))
+    assert [s.target for s in DetourSuggestionSystem.suggest_detours(precise, current_tick=100)] == [ORE]  # other certainties keep the name
+
+
+def test_a_vague_lead_with_an_area_is_walked_to_the_region_and_is_no_detour():
+    body = _miner(10, 10, _told())
+    state = _world(body)
+    assert DetourSuggestionSystem.suggest_detours(body, current_tick=100) == []
+    assert material_destination(state, body, ORE) == (50.0, 10.0)
 
 
 # --- the true column is read-only -------------------------------------------------------------------------------------------------
