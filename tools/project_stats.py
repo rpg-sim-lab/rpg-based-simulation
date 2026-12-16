@@ -149,14 +149,15 @@ def ticket_facts(repo: Repo) -> Section:
 def process_facts(repo: Repo) -> Section:
     roles = yaml.safe_load(repo.text("registries/session_roles.yaml")).get("roles", [])
     agents = [Path(p).name for p in repo.under(".claude/agents/", ".md")]
-    cards = repo.under("tools/sessions/cards/", ".md")
+    # cards sat in .claude/agents/ before they moved, and `--check` counts the page's own ref with this code
+    cards = repo.under("tools/sessions/cards/", ".md") or [a for a in agents if a.startswith("session-")]
     skills = {p.split("/")[2] for p in repo.under(".claude/skills/") if p.endswith("/SKILL.md")}
     hooks = json.loads(repo.text(".claude/settings.json")).get("hooks", {})
     per_event = {event: sum(len(group.get("hooks", [])) for group in groups) for event, groups in sorted(hooks.items())}
     return Section("Agents and process", (
         Fact("session roles", str(len(roles)), "entries of `roles:` in `registries/session_roles.yaml`"),
-        Fact("session role cards", str(len(cards)), "`tools/sessions/cards/session-*.md` files (generated)"),
-        Fact("subagents", str(len(agents)), "`.claude/agents/*.md` files"),
+        Fact("session role cards", str(len(cards)), "`session-*.md` files (generated) in `tools/sessions/cards/`, or in `.claude/agents/` at an older ref"),
+        Fact("subagents", str(sum(not a.startswith("session-") for a in agents)), "other `.claude/agents/*.md` files"),
         Fact("skills", str(len(skills)), "directories under `.claude/skills/` that hold a `SKILL.md`"),
         Fact("hooks", f"{sum(per_event.values())} in {len(per_event)} events",
              "command entries under `hooks` in `.claude/settings.json`: " + ", ".join(f"{k} {v}" for k, v in per_event.items())),

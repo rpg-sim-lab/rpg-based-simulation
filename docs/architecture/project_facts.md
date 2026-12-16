@@ -41,8 +41,8 @@ Counts are as of that commit, read from git objects, not from a working tree. Ci
 | What | Count | Counting rule |
 |---|---|---|
 | session roles | 32 | entries of `roles:` in `registries/session_roles.yaml` |
-| session role cards | 32 | `tools/sessions/cards/session-*.md` files (generated) |
-| subagents | 16 | `.claude/agents/*.md` files |
+| session role cards | 32 | `session-*.md` files (generated) in `tools/sessions/cards/`, or in `.claude/agents/` at an older ref |
+| subagents | 16 | other `.claude/agents/*.md` files |
 | skills | 23 | directories under `.claude/skills/` that hold a `SKILL.md` |
 | hooks | 18 in 7 events | command entries under `hooks` in `.claude/settings.json`: ConfigChange 1, PostToolUse 5, PostToolUseFailure 1, PreToolUse 8, SessionStart 1, SubagentStop 1, UserPromptSubmit 1 |
 
