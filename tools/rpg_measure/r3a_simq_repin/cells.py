@@ -1,0 +1,195 @@
+"""The cells of the held-rows re-anchor measurement: the 103 held SIMQ rows (81 keys), the Scope 4 corpus guards, the five #1139 cells and the 11 at_the_line cells, each at offsets k0..k8.
+
+Pure data and pure functions; nothing here runs a simulation. ``held_join.tsv`` and ``grade_anchors.json`` are read from the BASE commit (``git show``), never from a working tree, so the cell list
+cannot drift from the frozen tree the runs use. ``row_key_map.tsv`` (tracked next to this file) is the kit's proof that every held row and every guard cell maps to planned runs; ``selfcheck``
+re-derives it and compares.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+import subprocess
+from pathlib import Path
+from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
+
+BASE = "f7857d119264d9ffea1eb37d5da774b36731fac6"   # R3a branch at its merge of origin/main fdc2e0de3 (planner dispatch 2026-12-17); re-fixed to the pushed R3a head after the GO
+KS: Tuple[int, ...] = tuple(range(0, 9))             # runtime seed = anchor + k; k = 0 is the plain anchor run (the "off0" of the report)
+HELD_JOIN = "agent-working/stored_artifacts/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS/held_join.tsv"
+ANCHORS = "tests/simulation_quality/fixtures/grade_anchors.json"
+AT_THE_LINE = "tests/simulation_quality/fixtures/at_the_line_cells.json"
+GUARD_FILE = "tests/unit/worldassembly/test_corpus_diversity.py"
+MAP_NAME = "row_key_map.tsv"
+MIN_EVENTS = 3
+EXPECTED = {"held_rows": 103, "keys": 81, "runs_planned": 729, "guard_cells": 8, "h1139_cells": 5, "at_the_line_cells": 13}   # asserted at run time by selfcheck
+
+# Scope 4: (label, guard test function, anchor key, the pillars the test asserts). Same five tests as the corpus-guard flip kit; every key is one of the 81.
+GUARDS: Tuple[Tuple[str, str, str, Tuple[str, ...]], ...] = (
+    ("HG42", "test_hero_guild_routing_seed42_1000t_cognition_grade_stability", "hero_guild_routing_seed42_1000t", ("COGNITION",)),
+    ("FE123", "test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_extended_seed123_200t", ("COMBAT", "PROGRESSION", "NARRATIVE")),
+    ("FLW123", "test_frontier_living_world_seed123_200t_combat_narrative_grade_stability", "frontier_living_world_seed123_200t", ("COMBAT", "NARRATIVE")),
+    ("FM42", "test_frontier_marches_seed42_200t_narrative_grade_stability", "frontier_marches_seed42_200t", ("NARRATIVE",)),
+    ("URB42K", "test_urban_political_seed42_1000t_social_grade_stability", "urban_political_seed42_1000t", ("SOCIAL",)),
+)
+
+# The five #1139 cells with the action fixed by the ticket (#634 7753713461 item 4); the kit reports every one and proposes nothing else for them.
+H1139: Tuple[Tuple[str, str, str, str], ...] = (
+    ("urban_political_seed123_500t", "COMBAT", "RE-ANCHOR", "moved by #1139 release of held pursuits; one realization traced"),
+    ("urban_political_seed123_500t", "PROGRESSION", "RE-ANCHOR", "moved by #1139 release of held pursuits; one realization traced"),
+    ("crowded_frontier_seed123_200t", "COMBAT", "RE-ANCHOR", "intended effect: locked pairs now fight"),
+    ("urban_political_seed42_1000t", "SURVIVAL", "HOLD", "no data"),
+    ("urban_political_seed42_1000t", "ECONOMY", "HOLD", "cell 3; owner #1093 7753103306, option B"),
+)
+
+_KEY = re.compile(r"^(?P<profile>.+)_seed(?P<seed>\d+)_(?P<ticks>\d+)t$")
+
+
+class Held(NamedTuple):
+    """One row of held_join.tsv."""
+
+    group: str
+    key: str
+    pillar: str
+
+
+def git_show(repo: str, path: str, ref: str = BASE) -> str:
+    """A tracked file at ``ref`` (read only)."""
+    return subprocess.run(["git", "-C", repo, "show", f"{ref}:{path}"], capture_output=True, text=True, check=True).stdout
+
+
+def parse_held(text: str) -> List[Held]:
+    """The held rows, in file order (group, key, pillar)."""
+    return [Held(r["group"], r["key"], r["pillar"]) for r in csv.DictReader(io.StringIO(text), delimiter="\t")]
+
+
+def ticks_of(key: str) -> int:
+    """The tick count a run key names."""
+    match = _KEY.match(key)
+    if not match:
+        raise ValueError(f"not a run key: {key!r}")
+    return int(match["ticks"])
+
+
+def distinct_keys(held: Sequence[Held]) -> List[str]:
+    """The distinct keys sorted by (ticks, key), so the plan, the pilot and the worker split are reproducible."""
+    return sorted({h.key for h in held}, key=lambda k: (ticks_of(k), k))
+
+
+def all_cells(keys: Sequence[str]) -> List[Tuple[str, int]]:
+    """Every (key, k) run, in plan order: key by key, k0..k8."""
+    return [(key, k) for key in keys for k in KS]
+
+
+def cell_id(key: str, k: int) -> str:
+    """The name of one run (its out dir; the real data/runs id is recorded in its cell.json)."""
+    return f"{key}__k{k}"
+
+
+def pilot_cells(keys: Sequence[str]) -> List[Tuple[str, int]]:
+    """The two pilot runs: k1 of the longest key and k1 of the shortest key. They are ordinary cells (kept, never rerun) and size disk and wall per tick."""
+    ordered = sorted(keys, key=lambda k: (ticks_of(k), k))
+    return [(ordered[-1], 1), (ordered[0], 1)]
+
+
+def partition(cells: Sequence[Tuple[str, int]], workers: int) -> List[List[Tuple[str, int]]]:
+    """Cell i goes to worker i % workers (every worker meets every tick size; the split is a function of the plan only)."""
+    return [list(cells[i::workers]) for i in range(workers)]
+
+
+def at_the_line_cells(text: str) -> List[Tuple[str, str]]:
+    """The 11 cells owner ruling #1093 7695079193 allows to carry the at_the_line label."""
+    return [(c[0], c[1]) for c in json.loads(text)["cells"]]
+
+
+def row_key_map(held: Sequence[Held]) -> List[Dict[str, str]]:
+    """One line per held row and one per guard cell: kind, group, key, pillar, guard test, the planned run names k0..k8 that measure it."""
+    lines: List[Dict[str, str]] = []
+    for h in held:
+        lines.append({"kind": "held", "group": h.group, "key": h.key, "pillar": h.pillar, "guard_test": "", "runs": ",".join(cell_id(h.key, k) for k in KS)})
+    for label, test, key, pillars in GUARDS:
+        for pillar in pillars:
+            lines.append({"kind": "guard", "group": label, "key": key, "pillar": pillar, "guard_test": test, "runs": ",".join(cell_id(key, k) for k in KS)})
+    for key, pillar, action, _why in H1139:
+        lines.append({"kind": "h1139", "group": action, "key": key, "pillar": pillar, "guard_test": "", "runs": ",".join(cell_id(key, k) for k in KS)})
+    return lines
+
+
+MAP_COLUMNS = ("kind", "group", "key", "pillar", "guard_test", "runs")
+
+
+def render_map(lines: Sequence[Dict[str, str]]) -> str:
+    """The text of row_key_map.tsv."""
+    out = io.StringIO()
+    writer = csv.DictWriter(out, fieldnames=MAP_COLUMNS, delimiter="\t", lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(lines)
+    return out.getvalue()
+
+
+def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequence[Tuple[str, str]]) -> Dict[str, Any]:
+    """Assert every held row, guard cell and #1139 cell maps to planned runs, and every key has an anchor; the counts. Raises AssertionError on any gap."""
+    keys = distinct_keys(held)
+    planned = {cell_id(k, off) for k, off in all_cells(keys)}
+    lines = row_key_map(held)
+    for line in lines:
+        runs = line["runs"].split(",")
+        assert runs and all(r in planned for r in runs), f"{line['kind']} {line['key']} {line['pillar']}: not all of its runs are planned"
+    for key in keys:
+        assert key in anchors, f"{key}: no entry in grade_anchors.json"
+    held_cells = {(h.key, h.pillar) for h in held}
+    for _label, _test, key, pillars in GUARDS:
+        for pillar in pillars:
+            assert key in anchors and pillar in anchors[key], f"guard {key} {pillar}: no anchor pillar"
+    for key, pillar, _action, _why in H1139:
+        assert key in anchors and pillar in anchors[key], f"#1139 {key} {pillar}: no anchor pillar"
+    off_held = sorted(c for c in at_the_line if c not in held_cells)
+    counts = {
+        "held_rows": len(held), "keys": len(keys), "runs_planned": len(planned), "rows_mapped": sum(1 for line in lines if line["kind"] == "held"),
+        "guard_cells": sum(1 for line in lines if line["kind"] == "guard"), "h1139_cells": sum(1 for line in lines if line["kind"] == "h1139"),
+        "at_the_line_cells": len(at_the_line), "at_the_line_not_held_rows": off_held,
+        "ticks_total_per_offset": sum(ticks_of(k) for k in keys),
+    }
+    wrong = {name: (counts[name], want) for name, want in EXPECTED.items() if counts[name] != want}
+    assert not wrong, f"selfcheck counts differ from the ruled ones (got, expected): {wrong}"
+    return counts
+
+
+def load(repo: str, ref: str = BASE) -> Tuple[List[Held], Dict[str, Any], List[Tuple[str, str]]]:
+    """held rows, anchors and the at_the_line list, all from ``ref`` in ``repo``."""
+    return (parse_held(git_show(repo, HELD_JOIN, ref)), json.loads(git_show(repo, ANCHORS, ref)), at_the_line_cells(git_show(repo, AT_THE_LINE, ref)))
+
+
+def write_map(repo: str, dest: Path, ref: str = BASE) -> Dict[str, Any]:
+    """Regenerate row_key_map.tsv at ``dest`` from ``ref``; returns the selfcheck counts."""
+    held, anchors, line = load(repo, ref)
+    counts = selfcheck(held, anchors, line)
+    dest.write_text(render_map(row_key_map(held)), encoding="utf-8")
+    return counts
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """``cells.py selfcheck --repo R`` prints the counts and checks the tracked map is current; ``cells.py write-map --repo R`` rewrites it."""
+    import argparse  # noqa: PLC0415
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=("selfcheck", "write-map"))
+    ap.add_argument("--repo", required=True)
+    args = ap.parse_args(argv)
+    here = Path(__file__).resolve().parent / MAP_NAME
+    if args.what == "write-map":
+        print(json.dumps(write_map(args.repo, here), indent=1))
+        return 0
+    held, anchors, line = load(args.repo)
+    try:
+        counts = selfcheck(held, anchors, line)
+    except AssertionError as exc:
+        print(f"SELFCHECK FAILED: {exc}")
+        return 1
+    current = here.exists() and here.read_text(encoding="utf-8") == render_map(row_key_map(held))
+    print(json.dumps({**counts, "row_key_map_current": current}, indent=1))
+    return 0 if current else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
