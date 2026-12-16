@@ -135,7 +135,7 @@ class TestTrackedMoveComplete:
         t = _entity(2, (10.0, 11.0), faction=Faction.MONSTER_HORDE)
         assert REACH(p, _entities(p, t)) is False
 
-    def test_an_untracked_move_that_names_a_target_ends_only_when_that_target_is_dead_or_gone(self):
+    def test_an_untracked_move_that_names_a_target_ends_only_when_that_target_is_dead_or_gone(self) -> None:
         # a guard with no recognised reason, seeking cover, a plain retreat or a wander that carries a target_id:
         # untouched beside a live target (their lifecycles are their own), ended once it is dead or gone
         cases = [
@@ -269,13 +269,13 @@ class TestDispatchers:
         results = default_simulation_worker(packet)
         _assert_completion(results[0].update)
 
-    def test_local_executor_keeps_a_guard_move_with_no_recognised_reason(self):
+    def test_local_executor_ends_a_guard_move_with_no_recognised_reason_whose_target_died(self):
         p = _pursuer(mode=MovementMode.GUARD, reason=None)
         t = _entity(2, (10.0, 30.0), faction=Faction.MONSTER_HORDE, hp=0)
         item = WorkItem(owner_id=1, work_id="5:1:ENTITY_MOVE", work_class=WorkClass.CRITICAL,
                         work_kind="ENTITY_MOVE", payload=p.task.payload)
         results = LocalSequentialExecutor().execute([item], self._state(p, t), DeterministicRNG(42), PROD_SMALL)
-        assert results[0].update.task is None  # not ended: only the recognised guard reasons are tracked
+        _assert_completion(results[0].update)  # untracked, but the entity it names is dead (divergence 2.273)
 
     def test_local_executor_ends_a_guard_obligation_whose_leader_died(self):
         p, leader = _guard_pair(GUARD_OBLIGATION, leader_hp=0)

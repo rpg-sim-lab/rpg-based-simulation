@@ -22,7 +22,10 @@ from src.engine.apply import ApplyPath
 from src.engine.cadence import SystemCadence
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.tactical_objective import _walk_to
-from src.strategy.destination_suppression import reaffirm_move_update, regroup_to_town_update
+from src.strategy.destination_suppression import (
+    reaffirm_move_update,
+    regroup_to_town_update,
+)
 from src.systems.strategic import StrategicIntelligenceSystem
 
 OLD = (14.0, 10.0)
@@ -57,6 +60,7 @@ def _pin(body: EntityState) -> EntityUpdate:
 
 
 def test_a_walk_written_over_a_held_pursuit_ends_it_and_the_new_walk_stands() -> None:
+    """An objective walk over a held pursuit ends it and keeps its own target."""
     body = _holding()
     after = ApplyPath._apply_entity_update(body, _walk(body))
     assert _ended(after)
@@ -64,6 +68,7 @@ def test_a_walk_written_over_a_held_pursuit_ends_it_and_the_new_walk_stands() ->
 
 
 def test_the_town_regroup_merged_over_the_same_ticks_re_emission_ends_it() -> None:
+    """The town walk merged with the same tick's re-emission still ends the held move."""
     body = _holding()
     emitted = reaffirm_move_update(body, OLD, 5)
     update = regroup_to_town_update(1, emitted, NEW, purpose_of(body, None, MovementMode.REGROUP))
@@ -73,6 +78,7 @@ def test_the_town_regroup_merged_over_the_same_ticks_re_emission_ends_it() -> No
 
 
 def test_a_retreat_pin_on_the_own_tile_ends_a_held_pursuit() -> None:
+    """The pin changes the mode, so the pursuit does not walk on under it."""
     body = _holding()
     after = ApplyPath._apply_entity_update(body, _pin(body))
     assert _ended(after)
@@ -88,12 +94,14 @@ def test_a_retreat_pin_on_the_own_tile_ends_a_held_pursuit() -> None:
         task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": NEW, "target_id": QUARRY}))),
 ])
 def test_the_moves_own_refreshes_keep_the_task(name: str, mode: MovementMode, update: Callable[[EntityState], EntityUpdate]) -> None:
+    """A refresh, a same-mode walk or a new move with its task leaves a move held."""
     body = _holding(mode)
     after = ApplyPath._apply_entity_update(body, update(body))
     assert after.task.work_kind == "ENTITY_MOVE", name
 
 
 def test_a_task_update_that_only_carries_the_approach_memory_still_ends_the_move_and_drops_the_memory() -> None:
+    """A task update with no work kind or payload does not protect the move."""
     body = _holding()
     memory = ApproachMemory(QUARRY, 4, OLD, body.navigation.position)
     after = ApplyPath._apply_entity_update(body, replace(_walk(body), task=TaskUpdate(approach_set=memory)))
@@ -102,6 +110,7 @@ def test_a_task_update_that_only_carries_the_approach_memory_still_ends_the_move
 
 @pytest.mark.parametrize("task", [TaskComponent(work_kind="ENTITY_ACT", payload={}), TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": QUARRY})])
 def test_a_body_with_no_held_move_is_untouched(task: TaskComponent) -> None:
+    """The rule reads only held moves."""
     body = replace(_holding(), task=task)
     after = ApplyPath._apply_entity_update(body, _walk(body))
     assert after.task == task
@@ -120,6 +129,7 @@ def _regroups(update: Optional[EntityUpdate]) -> bool:
 
 @pytest.mark.parametrize("slow", [False, True])
 def test_a_held_move_keeps_both_town_fallbacks_quiet_and_an_idle_body_still_walks_home(slow: bool) -> None:
+    """Fast and slow town fallbacks both yield to a held move."""
     held = _holding(items=True)
     assert not _regroups(_pass(held, StateUpdate(), slow=slow))
     idle = replace(held, task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
@@ -152,6 +162,7 @@ def test_no_apply_route_skips_the_rule() -> None:
 
 @pytest.mark.parametrize("target", ["live", "dead", "inactive", "gone"])
 def test_an_untracked_cover_move_ends_when_the_entity_it_names_is_dead_inactive_or_gone(target: str) -> None:
+    """Divergence 2.273: a held move that names a lost entity ends, tracked or not."""
     body = _holding(MovementMode.REPOSITION, reason="SEEK_COVER")
     assert MovementCandidateSelector.tracked_move_kind(body) is None
     threat = V2EntityBuilder(QUARRY).kind("monster").location(20.0, 20.0).build()
