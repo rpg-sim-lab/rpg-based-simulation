@@ -114,7 +114,10 @@ def test_without_approved_head_the_check_is_information(capsys, green):
      pr_view(body="https://claude.ai/code/session_01abc"), "body"),
 ])
 def test_each_failing_check_alone_is_not_ready_and_named(capsys, green, key, result, failed):
-    code, out = run_main(capsys, Fake({key: result}), "--approved-head", APPROVED)
+    answers = {key: result}
+    if key == DIFF.format(HEAD):
+        answers[SINCE] = ok("tools/a.py\n")  # a changed own diff names the file that changed it
+    code, out = run_main(capsys, Fake(answers), "--approved-head", APPROVED)
     assert code == 1, out
     assert out[-1] == f"VERDICT: NOT READY ({failed})"
 
