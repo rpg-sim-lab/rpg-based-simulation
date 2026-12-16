@@ -83,6 +83,7 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 2026-12-16, rpg-planner: the detour test follows a PRECISE lead; `suggest_detours` skips a VAGUE or APPROXIMATE location lead with neither detail nor region. `BeliefCycleSystem.process_rumor` has no caller in `src/` (grep), so no production path feeds that case today. `lead_search.py` and `told_area.py` are bound under `known_places`.
 
 Limits (rpg-planner, 2026-12-16): a region-only lead feeds the material route (`told_area.material_destination` -> `region_walk_target`); an access or danger blocker gets no detour from a region-only lead (S3). Before S3 that detour came from the leaked coordinate, so this is the intended loss of the leak.
+- q67 rulings (rpg-planner, 12-16 16:40Z): `test_strategic_lead_suppression` lead gets a place name (same shape as the three detour tests; it still checks suppression); `mechanism_verification_view.md` regenerated with the `mechanisms.yaml` edit; the `lifecycle_full_coverage_world` re-pin stays held until the per-type trace has run. Main fdc2e0de3 (#1146, #1148) merged.
 
 ## Test Summary
 
