@@ -3402,6 +3402,18 @@
   tags: []
   last_verified: '2026-11-23'
 - type: doc
+  path: docs/plans/systemic_world/m1_kernel_spec_item_8.md
+  title: 'Milestone 1 kernel spec: item 8'
+  status: active
+  layer: architecture
+  authority: P1
+  audience: agent
+  tags:
+  - architecture
+  - world
+  - roadmap
+  last_verified: '2026-12-15'
+- type: doc
   path: docs/plans/systemic_world/m1_kernel_spec_items_2_6.md
   title: 'Milestone 1 kernel spec: items 2-6'
   status: active
@@ -8075,6 +8087,49 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
+  ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
+  title: Every body built in src states its role and faction, and a carry-forward
+    record without them is refused (item 8 stage 8a0)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/certification/scenarios.py, src/domains/campaigns/, src/testing/scenario_runner.py,
+    src/observability/readiness/harness.py, src/core/state.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO.md
+  ticket_id: TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO
+  title: 'A contradicted (EXHAUSTED or tested) PRECISE location lead is still walked
+    to: the coordinate-lead readers in ResolveBlockerScorer and the intelligence material
+    route pick the first matching lead without reading its certainty'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - src/ai/goals/scorers.py:315-350 (ResolveBlockerScorer)
+  - src/systems/strategic_systems/intelligence.py (material route, ~:520-540)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT.md
+  ticket_id: TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT
+  title: 'The species-relation step is not upgrade-only: for a faction pair with no
+    perspective or relationship label, a contextual species entry sets "threat" and
+    skips the alignment fallback that would give "enemy"'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - src/content_semantics/relation.py:225-262
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT.md
   ticket_id: TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
   title: 'The town does not answer a bandit attack inside it: there is no group defence,
@@ -8180,6 +8235,19 @@
   artifact_files: []
   tags:
   - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF.md
+  ticket_id: TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF
+  title: 'R3a, the HERO privilege removals: the HERO role grants no movement priority,
+    tax or conquered debuff, so the four HERO-legacy occupations are safe destinations'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/legality.py, src/engine/occupancy_snapshot.py, src/world/regional_sovereignty.py,
+    data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER.md
   ticket_id: TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER
@@ -16455,6 +16523,18 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP.md
+  ticket_id: TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP
+  title: A hero is a person doing adventuring work, and the guild is a membership
+    people join and leave (decision 63)
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas:
+  - src/core/, guild and membership systems
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261109-A-CROWDED-HERO-STARVES-WITH-NO-WAY-TRIED-AFTER-ITS-LAST-MEAL.md
   ticket_id: TCK-20261109-A-CROWDED-HERO-STARVES-WITH-NO-WAY-TRIED-AFTER-ITS-LAST-MEAL
   title: Crowded_frontier s45 hero 31 starves at t2439 with no way tried after its
@@ -16527,18 +16607,6 @@
   date: '2026-11-09'
   related_code_areas:
   - src/strategy/, src/systems/, decision code
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP.md
-  ticket_id: TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP
-  title: A hero is a person doing adventuring work, and the guild is a membership
-    people join and leave (decision 63)
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas:
-  - src/core/, guild and membership systems
   artifact_files: []
   tags: []
 - type: ticket
@@ -17273,6 +17341,21 @@
   - agent-working/stored_artifacts/TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT.md
+  ticket_id: TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT
+  title: The bravery-quartile behaviour test runs a host-speed-dependent kernel, so
+    it flaps near its floor
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-01'
+  related_code_areas:
+  - tests/integration/scenarios/test_entity_differentiation.py; tests/helpers/kernel_pinning.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT/plan.md
+  - agent-working/stored_artifacts/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261101-PHASE19-CONTRACT-NAMES-ITS-RUNTIME-TEST.md
   ticket_id: TCK-20261101-PHASE19-CONTRACT-NAMES-ITS-RUNTIME-TEST
   title: The phase19 import contract names its runtime test, drops drifting kernel
@@ -17460,18 +17543,6 @@
   related_code_areas:
   - src/engine (navigation, occupancy), src/ai/goals (fatigue scorer), town services
     admission.
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT.md
-  ticket_id: TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT
-  title: The bravery-quartile behaviour test runs a host-speed-dependent kernel, so
-    it flaps near its floor
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-11-01'
-  related_code_areas:
-  - tests/integration/scenarios/test_entity_differentiation.py; tests/helpers/kernel_pinning.py.
   artifact_files: []
   tags: []
 - type: ticket
