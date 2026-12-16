@@ -759,8 +759,12 @@
       "score": 0.18032210228519716
     },
     "FACTION": {
+      "status": "at_the_line",
       "grade": "C",
-      "score": -0.0022271714922048997
+      "score": -0.0162863359484552,
+      "min_events": 3,
+      "events_min": 2,
+      "events_max": 4
     },
     "ECONOMY": {
       "grade": "B",
@@ -1049,8 +1053,9 @@
   },
   "urban_political_seed456_1000t": {
     "COGNITION": {
-      "grade": "B",
-      "score": 0.0007373244633707975
+      "status": "no-data",
+      "reason": "below_min_events",
+      "min_events": 3
     },
     "AGENCY": {
       "status": "no-data",
@@ -1252,8 +1257,9 @@
   },
   "sandbox_world_seed42_2000t": {
     "COGNITION": {
-      "grade": "B",
-      "score": 0.0006426735218508997
+      "status": "no-data",
+      "reason": "below_min_events",
+      "min_events": 3
     },
     "AGENCY": {
       "status": "no-data",
@@ -1300,8 +1306,9 @@
   },
   "frontier_extended_seed42_200t": {
     "COGNITION": {
-      "grade": "B",
-      "score": 0.005076142131979695
+      "status": "no-data",
+      "reason": "below_min_events",
+      "min_events": 3
     },
     "AGENCY": {
       "status": "no-data",
@@ -3512,8 +3519,9 @@
   },
   "generated_frontier_3_42_seed42_200t": {
     "COGNITION": {
-      "grade": "B",
-      "score": 0.005050505050505051
+      "status": "no-data",
+      "reason": "below_min_events",
+      "min_events": 3
     },
     "AGENCY": {
       "grade": "B",
@@ -3659,8 +3667,9 @@
   },
   "generated_frontier_3_42_seed42_1000t": {
     "COGNITION": {
-      "grade": "C",
-      "score": -0.004893964110929853
+      "status": "no-data",
+      "reason": "below_min_events",
+      "min_events": 3
     },
     "AGENCY": {
       "grade": "B",

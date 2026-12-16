@@ -43,7 +43,7 @@ no_data	simq_routing_test_seed456_500t	FACTION	no-data	unchanged				0	1				no da
 no_data	dungeon_crawl_seed42_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 no_data	dungeon_crawl_seed123_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 no_data	dungeon_crawl_seed456_500t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
-held	urban_political_seed123_500t	FACTION	C -0.0022	unchanged				3	4				HELD: straddles min_events, not on the approved list
+at_the_line	urban_political_seed123_500t	FACTION	C -0.0022	at_the_line C -0.0162863359484552 events 2..4	mean of ok k1..k8 (k0 if only k0 ok); grade of the mean		-0.0162863359484552	3	4				13th at_the_line cell (owner #1093 7773801693, Q3); straddles min_events=3 over the nine runs
 no_data	dungeon_crawl_seed123_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 no_data	dungeon_crawl_seed456_1000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 no_data	dungeon_crawl_seed42_2000t	FACTION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
@@ -105,13 +105,13 @@ no_data	lifecycle_full_coverage_world_seed42_200t	FACTION	no-data	unchanged				0
 no_data	simq_routing_test_seed123_500t	SURVIVAL	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 no_data	urban_political_seed42_1000t	COGNITION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 no_data	urban_political_seed123_1000t	COGNITION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
-no_data	urban_political_seed456_1000t	COGNITION	B 0.0007	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
-no_data	sandbox_world_seed42_2000t	COGNITION	B 0.0006	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
-no_data	frontier_extended_seed42_200t	COGNITION	B 0.0051	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+q4_retired	urban_political_seed456_1000t	COGNITION	B 0.0007	no-data	no-data anchor from the nine no-data runs			0	1				no data in 9/9; scored anchor retired (events 2 in every k0..k8; owner #1093 7773801693, u24 #634 7773776766)
+q4_retired	sandbox_world_seed42_2000t	COGNITION	B 0.0006	no-data	no-data anchor from the nine no-data runs			0	1				no data in 9/9; scored anchor retired (events 2 in every k0..k8; owner #1093 7773801693, u24 #634 7773776766)
+q4_retired	frontier_extended_seed42_200t	COGNITION	B 0.0051	no-data	no-data anchor from the nine no-data runs			0	1				no data in 9/9; scored anchor retired (events 2 in every k0..k8; owner #1093 7773801693, u24 #634 7773776766)
 no_data	hero_guild_routing_seed42_500t	COGNITION	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 no_data	resource_dense_basin_seed123_200t	COMBAT	no-data	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
 held	urban_political_seed42_2000t	COGNITION	no-data	unchanged				2	3				HELD: straddles min_events, not on the approved list
-no_data	generated_frontier_3_42_seed42_200t	COGNITION	B 0.0051	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
-no_data	generated_frontier_3_42_seed42_1000t	COGNITION	C -0.0049	unchanged				0	1				no data in 9/9; hold lifted, anchor unchanged
+q4_retired	generated_frontier_3_42_seed42_200t	COGNITION	B 0.0051	no-data	no-data anchor from the nine no-data runs			0	1				no data in 9/9; scored anchor retired (events 2 in every k0..k8; owner #1093 7773801693, u24 #634 7773776766)
+q4_retired	generated_frontier_3_42_seed42_1000t	COGNITION	C -0.0049	no-data	no-data anchor from the nine no-data runs			0	1				no data in 9/9; scored anchor retired (events 2 in every k0..k8; owner #1093 7773801693, u24 #634 7773776766)
 unchanged	urban_political_seed42_1000t	SURVIVAL	B 0.0125	unchanged				6	8				HOLD-fixed; anchor unchanged (HOLD-fixed (no data))
 unchanged	urban_political_seed42_1000t	ECONOMY	B 0.4299	unchanged				9	8				HOLD-fixed; anchor unchanged (HOLD-fixed (cell 3; owner #1093 7753103306, option B))
