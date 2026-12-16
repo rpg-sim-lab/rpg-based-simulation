@@ -369,35 +369,11 @@ rows:
   count: 1
   reason: evolution branches on the hero role
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/engine/legality.py
-  symbol: LegalityServiceV2.get_entity_priority
-  name: EntityRole.HERO
-  count: 1
-  reason: action priority ordered by role (HERO before MONSTER)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/engine/legality.py
-  symbol: LegalityServiceV2.get_entity_priority
-  name: EntityRole.MONSTER
-  count: 1
-  reason: action priority ordered by role (HERO before MONSTER)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/engine/military_conflict.py
   symbol: MilitaryConflictPhase._build_guard_index_by_region
   name: EntityRole.GUARD
   count: 1
   reason: the guard index picks GUARD role entities
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/engine/occupancy_snapshot.py
-  symbol: OccupancySnapshot.from_state
-  name: EntityRole.HERO
-  count: 1
-  reason: occupancy counted separately for HERO and MONSTER roles
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/engine/occupancy_snapshot.py
-  symbol: OccupancySnapshot.from_state
-  name: EntityRole.MONSTER
-  count: 1
-  reason: occupancy counted separately for HERO and MONSTER roles
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/engine/tactical.py
   symbol: TacticalDecisionSystem.evaluate_entity_intent
@@ -698,24 +674,6 @@ rows:
   name: Faction.TOWN_COUNCIL
   count: 1
   reason: region threat bucket, friendly when the faction is TOWN_COUNCIL
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/regional_sovereignty.py
-  symbol: RegionalSovereigntyService.process_taxation
-  name: EntityRole.HERO
-  count: 1
-  reason: sovereignty tax applies to entities by the role HERO
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/regional_sovereignty.py
-  symbol: RegionalSovereigntyService.apply_sovereignty_debuffs
-  name: EntityRole.HERO
-  count: 1
-  reason: sovereignty debuffs apply to entities by the role HERO
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/regional_sovereignty.py
-  symbol: RegionalSovereigntyService.apply_sovereignty_debuffs
-  name: Faction.MONSTER_HORDE
-  count: 1
-  reason: sovereignty debuffs depend on the owning faction MONSTER_HORDE
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/threat.py
   symbol: ThreatService.process_threat_evolution
