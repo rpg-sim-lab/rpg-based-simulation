@@ -1,6 +1,7 @@
 # Compliance IDs: COMB-028, PERF-009, PERF-017
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, NamedTuple, Optional, Tuple
 
 from src.core.calendar import is_night
@@ -352,6 +353,28 @@ class MovementCandidateSelector:
             navigation=NavigationUpdate(target_clear=True),
             task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}),
         )
+
+    @staticmethod
+    def holds_move(entity: "EntityState", ent_upd: Optional[EntityUpdate] = None) -> bool:
+        """True when ``entity`` holds an ``ENTITY_MOVE`` after this tick's pending update. A held move owns the direction: the strategic pass's town
+        fallbacks stay quiet while one is held (the town walk is the default for a body nothing else is driving)."""
+        task_upd = ent_upd.task if ent_upd is not None else None
+        kind = task_upd.work_kind_set if task_upd is not None and task_upd.work_kind_set is not None else entity.task.work_kind
+        return kind == "ENTITY_MOVE"
+
+    @staticmethod
+    def end_overwritten_move(entity: "EntityState", update: EntityUpdate) -> EntityUpdate:
+        """``update``, with the held ``ENTITY_MOVE`` ended (idle task) when it changes the movement mode and decides no task: whoever wrote the new mode
+        replaced the walk, and the held task would re-emit its old point over it and stay untracked (``tracked_move_kind`` reads the mode). Navigation
+        is left as the update has it, so the new target stands. It decides nothing; the apply rule is its one caller
+        (``ApplyPath._apply_entity_update_to_dict``). A same-mode write is not covered: a pursuit's own target refresh has that shape."""
+        nav, task = update.navigation, update.task
+        if (entity.task.work_kind != "ENTITY_MOVE" or nav is None or nav.movement_mode_set is None
+                or nav.movement_mode_set == entity.navigation.movement_mode
+                or (task is not None and (task.work_kind_set is not None or task.payload_set is not None))):
+            return update
+        idle = TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={})
+        return replace(update, task=idle if task is None else replace(task, work_kind_set=idle.work_kind_set, payload_set=idle.payload_set))
 
     @staticmethod
     def select(

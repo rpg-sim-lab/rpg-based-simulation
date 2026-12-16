@@ -4116,3 +4116,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: the inherited weather factor takes melee range 1 below 1 (`TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER`), so under this rule the wake and the completion also stop for melee in rain, storm and blizzard. Latent: nothing in `src` or `data` writes region weather.
 - **Rationale**: **Unified**.
 - **Verification**: `tests/unit/engine/test_held_pursuit_redecided.py::test_wake_completion_and_legality_read_one_reach`.
+
+### 2.272 A Held Move Whose Movement Mode Is Replaced Ends; A Held Move Owns The Direction Against The Town Walk (ch04; COMB-369; TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED)
+- **Legacy Behavior**: a walk, town `REGROUP` or retreat pin written over a held `ENTITY_MOVE` changed only the mode and target; the task re-emitted its old point over the new one, and a pursuit whose mode was replaced was never woken or completed, so a body could hold a move on a dead target for hundreds of ticks. The town fallback wrote its walk over a held pursuit.
+- **New Behavior**: in the apply path such a write ends the held move (idle task, new target kept), so the brain decides next. The strategic pass's two town fallbacks stay quiet while a move is held, and fire once it ends. A retreat pin on the own tile now ends the held move it was written over, so flight keeps the pin instead of walking on.
+- **Limits**: a write in the mode the body already has (a `WANDER` walk over `STALEMATE_BREAK`, a town `REGROUP` over a cohesion `REGROUP`) does not end the move; the re-emission still overwrites its target until the move ends on its own rule.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/unit/engine/test_held_move_mode_overwrite.py`.

@@ -39,6 +39,7 @@ from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
 from src.engine.biological_needs import hunger_after_accrual, need_rates
 from src.engine.cadence import SystemCadence, should_run
+from src.engine.candidate_selector import MovementCandidateSelector
 from src.core.inventory import InventoryService
 from src.core.enums import EntityRole, Faction, ReasonCode, DiplomaticState, PassiveDeathCause
 from src.core.movement_modes import MovementMode
@@ -643,6 +644,7 @@ class ApplyPath:
         Merged v5 logic: handling all components in a single pass.
         """
         from src.engine.patches import extract_patches
+        update = MovementCandidateSelector.end_overwritten_move(entity, update)  # held-move lifecycle: docs/engine/kernel.md, the Sticky-Task Law
         patches = extract_patches(entity.id, update)
         for patch in patches:
             patch.apply(entity, changes)

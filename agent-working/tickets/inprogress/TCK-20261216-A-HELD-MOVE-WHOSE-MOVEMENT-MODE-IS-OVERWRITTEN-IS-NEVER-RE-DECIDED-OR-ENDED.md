@@ -41,9 +41,10 @@ The mechanism is older than #1133 and #1139 (inferred: those arms have no cadenc
 ## Scope
 1. Trace which writer overwrites the movement mode of a held tracking move (code reading first; a probe run only with rpg-planner's slot).
 2. No fix until rpg-planner has read the trace.
+3. Fix (rpg-planner ruling and plan OK, 2026-12-16): the apply-path rule of the plan artifact, and a held move owns the direction against both town fallbacks (Q1 b).
 
 ## Out of Scope
-- The fix.
+- A same-mode write over a held move (stated limit; the kit counts it).
 - The SimQ pillar divisor.
 
 ## Acceptance Criteria
@@ -71,7 +72,7 @@ The mechanism is older than #1133 and #1139 (inferred: those arms have no cadenc
 The held task and `navigation.movement_mode` are separate durable fields on the body; the defect is that one can change without the other. To be detailed by the trace.
 
 ## Implementation Notes
-Writer trace in the investigation artifact (code reading; the two observed writers are inferred by elimination). No fix yet: waits for rpg-planner's reading.
+Writer trace in the investigation artifact (code reading; the two observed writers are inferred by elimination). Plan approved; rule in the apply path (divergence 2.272, COMB-369).
 
 ## Test Summary
 

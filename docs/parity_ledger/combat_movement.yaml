@@ -5214,3 +5214,13 @@
   test_path: tests/unit/engine/test_held_pursuit_redecided.py
   divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.270 and 2.271.
   support_boundary: "The lock ends within a bounded number of decisions in probability, not by a fixed tick count. Inherited latent limit: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER."
+- id: COMB-369
+  text: "TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED: an update that changes movement_mode on a body holding ENTITY_MOVE and decides no task ends the held move in the apply path; the strategic town fallbacks write nothing while a move is held."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (end_overwritten_move, holds_move), src/engine/apply.py (ApplyPath._apply_entity_update_to_dict), src/systems/strategic_systems/intelligence.py (both town fallbacks)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_move_mode_overwrite.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.272.
+  support_boundary: "A same-mode write over a held move does not end it."
