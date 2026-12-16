@@ -8103,6 +8103,30 @@
   - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL.md
+  ticket_id: TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL
+  title: The four campaign death readers stop reading payload entity_role, which nothing
+    writes (item 8 stage 8c steps 3-4)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - the four derivers under src/domains/{chronicle,culture,fame,belief_institution}/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH.md
+  ticket_id: TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH
+  title: 'Renown from deeds has no reader at death: a death earns no posthumous fame,
+    and a death is weighed by no deed record (ID-02)'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/domains/{chronicle,culture,fame,belief_institution}/
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING.md
   ticket_id: TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING
   title: The lead board gets its eighth status pass, the rules page gains the @slow
