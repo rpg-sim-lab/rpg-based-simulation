@@ -153,7 +153,7 @@ def _with_bush(state, *, charges, remembered):
     """``state`` with a berry bush beside the subject; ``remembered`` puts it in the subject's memory as last seen: open, with food."""
     e = state.entities[WHO]
     x, y = e.navigation.position
-    bush = ResourceNodeState(id=901, kind="berry_bush", position=(x + 1.0, y), yields_item="berries", remaining_charges=charges, max_charges=5, required_ticks=2)
+    bush = ResourceNodeState(id=901, kind="berry_bush", position=(x + 1.0, y), yields_item="wild_berries", remaining_charges=charges, max_charges=5, required_ticks=2)
     object.__setattr__(state, "resource_nodes", {901: bush})
     places = [KnownPlace("node:901", "berry_bush", bush.position, 0, PlaceSign(open=True, food_visible=True))] if remembered else []
     object.__setattr__(state, "entities", {WHO: with_known_places(replace(e, cognition=replace(e.cognition, memory=replace(e.cognition.memory, spatial=SpatialMemory()))), places, 8)})

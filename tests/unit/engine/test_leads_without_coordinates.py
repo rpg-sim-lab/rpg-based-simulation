@@ -257,7 +257,7 @@ def test_the_true_column_holds_no_subject_memory_changes_no_state_and_draws_no_r
         raise AssertionError("the true column drew from the RNG")
 
     body = _miner(45, 5)
-    node = ResourceNodeState(id=1, kind="berry_bush", position=(46.0, 5.0), yields_item="berries", remaining_charges=5, max_charges=5, required_ticks=2)
+    node = ResourceNodeState(id=1, kind="berry_bush", position=(46.0, 5.0), yields_item="wild_berries", remaining_charges=5, max_charges=5, required_ticks=2)
     state = _world(body, nodes=[node])
     refused = with_known_places(body, [KnownPlace("node:1", "berry_bush", node.position, 1, PlaceSign(open=False), refused_tick=99)], 8)
     before = (refused.cognition.memory.spatial.to_canonical_dict(), state.entities[1])
@@ -283,6 +283,7 @@ def test_a_region_lead_and_its_search_record_survive_a_checkpoint(tmp_path, monk
     class RecordingKernel:
         def __init__(self, profile: object, state: object, rng: object, *a: object, **k: object) -> None:
             seen["state"] = state
+            self._run_id = "no_run_folder_fake_kernel"  # the autouse restore wrapper reads it
 
     monkeypatch.setattr(kernel_module, "Kernel", RecordingKernel)
     ScenarioCheckpointer.restore(path, SimulationScenarioDefinition(id="s", world_composition="frontier_living_world", perspective="hero_guild_perspective"))

@@ -531,10 +531,11 @@ class StrategicIntelligenceSystem:
                 goal = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
                 if goal is not None and not lodged_stayer:
                     purpose = purpose_of(entity, _staged())
-                    has_nav_update = (reachable := destination_open(entity, goal, state.tick, purpose, _staged())) or has_nav_update  # F2: a suppressed tile is no destination; held too, so the project's creation-time target_position does not pull the walk back
-                    if reachable and entity.navigation.target != goal:
-                        existing_nav = ent_upd.navigation or NavigationUpdate()
-                        ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
+                    if destination_open(entity, goal, state.tick, purpose, _staged()):
+                        has_nav_update = True  # F2: a suppressed tile is no destination; held too, so the project's creation-time target_position does not pull the walk back
+                        if entity.navigation.target != goal:
+                            existing_nav = ent_upd.navigation or NavigationUpdate()
+                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
             
             if not has_nav_update and current_project_id:
                 project = next((p for p in strat_up.projects_add_or_update if p.id == current_project_id), None) or entity.strategic.projects.get(current_project_id)

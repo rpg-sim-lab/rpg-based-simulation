@@ -27,6 +27,10 @@ def _coarse(response: NormalizedInformationResponse, state: Optional["Authoritat
     return replace(response, leads=tuple(without_coordinates(lead, state) for lead in response.leads))
 
 
+# answer kind -> (lead id prefix, the certainty the lead is heard with)
+_LEAD_ANSWERS = {"PARTIAL_LEAD": ("lead", LeadCertainty.APPROXIMATE), "RUMOR": ("rumor", LeadCertainty.VAGUE)}
+
+
 class InformationResponseNormalizer:
     """
     Standardizes information responses into standard types.
@@ -81,30 +85,16 @@ class InformationResponseNormalizer:
                 )
             )
 
-        elif answer_kind == "PARTIAL_LEAD":
-            lead_id = f"lead_{query.subject}_{current_tick}"
+        elif answer_kind in _LEAD_ANSWERS:
+            prefix, lead_certainty = _LEAD_ANSWERS[answer_kind]
             leads.append(
                 LeadState(
-                    id=lead_id,
+                    id=f"{prefix}_{query.subject}_{current_tick}",
                     kind="location",
                     subject=query.subject,
                     detail=details.get("clue_location", ""),
                     discovered_tick=current_tick,
-                    certainty=LeadCertainty.APPROXIMATE,
-                    source_entity_id=source_id if isinstance(source_id, int) else None,
-                )
-            )
-
-        elif answer_kind == "RUMOR":
-            lead_id = f"rumor_{query.subject}_{current_tick}"
-            leads.append(
-                LeadState(
-                    id=lead_id,
-                    kind="location",
-                    subject=query.subject,
-                    detail=details.get("clue_location", ""),
-                    discovered_tick=current_tick,
-                    certainty=LeadCertainty.VAGUE,
+                    certainty=lead_certainty,
                     source_entity_id=source_id if isinstance(source_id, int) else None,
                 )
             )
