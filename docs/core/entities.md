@@ -70,6 +70,7 @@ state:
 - **`role: int`** — an `EntityRole` value (`src/core/enums.py:6-12`): `HERO`, `SHOPKEEPER`,
   `MONSTER`, `CITIZEN`, `WORKER`, `GUARD`.
 - **`faction: int`** — a `Faction` value; see "Factions" below.
+- **Defaults (`role` 0 = HERO, `faction` 0 = HERO_GUILD):** stated on every `src/` path (`tests/static/test_src_builders_state_role_and_faction.py`, empty allowlist); the default goes with TCK-20261117-TEST-FIXTURES-DECLARE-A-SPECIES-THROUGH-A-HELPER-AND-THE-BUILDER-DEFAULT-GOES. `EntityCarryForward.from_dict` refuses a record without a `role` or `faction` key.
 - **`occupation: Optional[str]`** — the role label of the body (`worker`, `guard`, `world_boss`), a display label (decision 50). Since M1 step 4 it is the label the content gave the body (`role_id`, else `profession_id`, on the archetype paths; the population's role on the classic compile), and `None` for a newborn. Appended last and left out of the canonical dict while `None`.
 - **`known_recipes`**, **`craft_target`** — crafting knowledge and current craft target.
 - **`evolution_level`**, **`evolution_points`** — evolution progression state.
