@@ -81,7 +81,7 @@ The mechanism is older than #1133 and #1139 (inferred: those arms have no cadenc
 The held task and `navigation.movement_mode` are separate durable fields on the body; the defect is that one can change without the other. To be detailed by the trace.
 
 ## Problem
-A held move was never re-decided or ended when another writer replaced its movement mode, and an untracked move that named an entity kept going after that entity died (crowded_frontier s42: 846 ticks on a dead threat). Where it was: `tracked_move_kind` / `tracked_move_complete` in src/engine/candidate_selector.py and the town fallbacks in src/systems/strategic_systems/intelligence.py, on fdc2e0de3.
+A held move was never re-decided or ended when another writer replaced its movement mode, and an untracked move that named an entity kept going after that entity died (crowded_frontier s42: 846 ticks on a dead threat). Where it was: `tracked_move_kind` / `tracked_move_complete` in src/engine/candidate_selector.py:276 and the town fallbacks in src/systems/strategic_systems/intelligence.py, on fdc2e0de3.
 
 ## Approach
 End the held move in the apply path when its mode is replaced; end any held move whose named entity is dead, inactive or gone; keep the town fallbacks quiet while a move is held.
