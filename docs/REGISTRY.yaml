@@ -9145,6 +9145,21 @@
   - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR.md
+  ticket_id: TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR
+  title: The PR body carries a SimQ coverage line for RPG behaviour changes
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - tools/delivery/templates/pr_body.md, tools/delivery/pr_render.py
+  - .github/workflows/pr-body-lint.yml and its script
+  - tests/tools/test_delivery_pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
   ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
   title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ
@@ -9230,21 +9245,6 @@
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/plan.md
   - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/test_plan.md
   tags: []
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR.md
-  ticket_id: TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR
-  title: The PR body carries a SimQ coverage line for RPG behaviour changes
-  tier: hotfix
-  ticket_type: feature
-  date: '2026-12-11'
-  related_code_areas:
-  - tools/delivery/templates/pr_body.md, tools/delivery/pr_render.py
-  - .github/workflows/pr-body-lint.yml and its script
-  - tests/tools/test_delivery_pr_render.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
 - type: ticket
   path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER.md
   ticket_id: TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER

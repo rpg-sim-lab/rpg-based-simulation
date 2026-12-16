@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR
-phase: open
+phase: done
 date: 2026-12-11
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 The PR body carries a SimQ coverage line for RPG behaviour changes
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -80,6 +80,12 @@ Design: `## SimQ coverage` is a non-per-ticket filler `simq_coverage`. `pr_rende
 
 ## Test Summary
 
+Ran after the re-anchor seal: `pytest tests/tools/test_delivery_pr_render.py test_pr_body_lint.py test_delivery_templates.py test_lifecycle_section.py test_pr_body_lint_workflow_pinned.py test_ci_workflow_test_coverage.py test_agent_working_paths_guard.py tests/integrity/test_no_duplicate_content_blocks.py`: 253 passed. New tests cover the n/a vs UNFILLED render, ticketless render, `--check` handling, the lint's src/ fail and pass cases, the no-file-list warn-and-pass, and the workflow shape. `ci_lanes --run`: scenario-lane PASS; tools-f-z could not run here (pytest-xdist not installed in this python), so its files were run directly instead (above). Ruff (main venv, `--isolated --select E9,F`): two findings, both on lines this change did not touch (unused `clean` in a test, unused `CommandResult` import).
+
 ## Files Changed
 
+tools/delivery/templates/pr_body.md, .github/pull_request_template.md, tools/delivery/pr_render.py, tools/delivery/pr_body_lint.py, .github/workflows/pr-body-lint.yml, docs/guides/delivery_process.md, tests/tools/test_delivery_pr_render.py, tests/tools/test_pr_body_lint.py, this ticket.
+
 ## Completion Summary
+
+PR bodies now carry a `## SimQ coverage` section: "n/a: no src/ change" without `src/`, an UNFILLED placeholder with it. `pr-body-lint` reads the PR's changed files and fails a template-shaped `src/` PR whose section is absent, empty or still UNFILLED; an unreadable file list warns and passes. delivery_process.md gained the PR Lifecycle rule (#1093 7608097334) and the reworded merge-prediction bullet. Known gap: an open `src/` PR made before this lands (e.g. #1141, #1142) fails the lint on its next push until its body is re-rendered. tools-f-z lane not run locally (no xdist).
