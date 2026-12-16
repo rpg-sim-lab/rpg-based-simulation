@@ -16,7 +16,7 @@ HEAD, BASE, TREE, PARENT = "a" * 40, "b" * 40, "c" * 40, "d" * 40
 WT = "/w"
 SHARD = "agent-working/agent-monitoring/data/2026-W50/x.tools.jsonl"
 CONFLICT_ROWS = "".join(f"100644 {stage * 40} {stage}\tdocs/REGISTRY.yaml\n" for stage in "123")
-MERGE_TREE = ["git", "-C", WT, "-c", "merge.registry-regen.driver=", "merge-tree", "--write-tree", "origin/main", HEAD]
+MERGE_TREE = ["git", "-C", WT, "-c", "merge.registry-regen.driver=git merge-file %A %O %B", "merge-tree", "--write-tree", "origin/main", HEAD]
 
 
 def ok(out=""):
@@ -97,7 +97,7 @@ def test_shards_alone_do_not_make_the_tree_dirty():
     assert line.text.startswith("porcelain clean: 0 tracked-modified, 0 untracked; monitoring shards counted apart: 1 tracked-modified")
 
 
-def test_a_registry_conflict_shows_its_path_and_the_empty_driver_stderr():
+def test_a_registry_conflict_shows_its_path_and_the_first_stderr_line():
     stderr = "error: cannot run : No such file or directory\nerror: second line\n"
     fake = Fake({" ".join(MERGE_TREE): CommandResult(1, f"{TREE}\n{CONFLICT_ROWS}\nAuto-merging docs/REGISTRY.yaml\n", stderr)})
     line = verify_record.merge_tree_line(fake, opts())
@@ -303,3 +303,22 @@ def test_a_real_clean_branch_equals_its_head_tree_and_the_run_changes_nothing(re
     assert state() == before
     assert "equals the head tree" in out and "1 tracked-modified, 1 untracked" in out
     assert "is an ancestor of the head" in out and "src/ diff vs main: 0 file(s), +0/-0" in out
+
+
+@pytest.mark.parametrize("main_text, clean", [
+    ("main\nb\nc\nd\ne\n", True),  # main changed the first line, the branch the last
+    ("a\nb\nc\nd\nmain\n", False),  # both changed the last line
+])
+def test_a_real_registry_with_the_regen_attribute_merges_as_text(repo, capsys, main_text, clean):
+    _run(repo, "switch", "-q", "main")
+    _commit(repo, {".gitattributes": "docs/REGISTRY.yaml merge=registry-regen\n",
+                   "docs/REGISTRY.yaml": "a\nb\nc\nd\ne\n"}, "attribute")
+    _run(repo, "switch", "-q", "-C", "feature")
+    _commit(repo, {"docs/REGISTRY.yaml": "a\nb\nc\nd\nfeature\n"}, "feature edit")
+    _run(repo, "switch", "-q", "main")
+    _commit(repo, {"docs/REGISTRY.yaml": main_text}, "main edit")
+    _run(repo, "switch", "-q", "feature")
+    assert verify_record.main(_args(repo), has_gh=False) == 0
+    out = capsys.readouterr().out
+    expected = "merge-tree clean, result tree" if clean else "merge-tree CONFLICTS in 1 path(s): docs/REGISTRY.yaml"
+    assert expected in out
