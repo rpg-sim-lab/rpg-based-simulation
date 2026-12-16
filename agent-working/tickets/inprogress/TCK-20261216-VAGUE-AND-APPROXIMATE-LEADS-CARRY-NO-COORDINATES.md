@@ -70,6 +70,9 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 - SpatialMemory.area_searches (AreaSearch: material, region_id, started_tick, expires_tick): written only by the known-places phase. Starts when the subject is inside a told region it is blocked for; removed when a node is known or the blocker goes; becomes the searched mark after lead_search_ticks; removed at expires_tick. Visible in the canonical dict and the entity detail view. Checkpoint fill rows added.
 
 ## Implementation Notes
+- 2026-12-16: rpg-planner approved (planner decides pins and fixtures, #1045 7580614369) adding `lead_search_ticks=200, lead_search_recheck_ticks=600` to the hand-built settings in `test_content_hotpath_guard.py` and `test_perception_calibration.py`. No assert changed.
+- `certification/scenarios.py` INTEG_RESOURCE_LOOP: the scenario states "Entity moves to (1,0), harvests, and returns" on a held iron_ore lead. The lead was default-VAGUE with an exact coordinate; it is now PRECISE (accepted by rpg-planner; re-check in the fresh-eyes pass).
+- Allowlist: `S3_LEADS` reclassified (`TELLER_REGION` plus four observer / known-node rows), accepted for now; the fresh-eyes pass checks each row.
 
 ## Test Summary
 
