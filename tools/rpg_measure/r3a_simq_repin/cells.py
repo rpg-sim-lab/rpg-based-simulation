@@ -127,7 +127,23 @@ def render_map(lines: Sequence[Dict[str, str]]) -> str:
     return out.getvalue()
 
 
-def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequence[Tuple[str, str]]) -> Dict[str, Any]:
+GATE_TEST = "tests/simulation_quality/test_grade_regression.py"
+
+
+def gate_keys(repo: str, ref: str = BASE) -> Dict[str, List[str]]:
+    """The run keys the SimQ gate tests assert on at ``ref``, read from the tests themselves (FAST_ANCHOR_KEYS, SLOW_ANCHOR_KEYS and the corpus guards), never typed here."""
+    import ast  # noqa: PLC0415
+
+    found: Dict[str, List[str]] = {}
+    for node in ast.parse(git_show(repo, GATE_TEST, ref)).body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and getattr(node.targets[0], "id", "") in ("FAST_ANCHOR_KEYS", "SLOW_ANCHOR_KEYS"):
+            found[node.targets[0].id] = list(ast.literal_eval(node.value))
+    assert set(found) == {"FAST_ANCHOR_KEYS", "SLOW_ANCHOR_KEYS"}, f"gate key lists not found in {GATE_TEST}: {sorted(found)}"
+    found["GUARDS"] = [key for _l, _t, key, _p in GUARDS]
+    return found
+
+
+def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequence[Tuple[str, str]], gates: Optional[Dict[str, List[str]]] = None) -> Dict[str, Any]:
     """Assert every held row, guard cell and #1139 cell maps to planned runs, and every key has an anchor; the counts. Raises AssertionError on any gap."""
     keys = distinct_keys(held)
     planned = {cell_id(k, off) for k, off in all_cells(keys)}
@@ -150,6 +166,15 @@ def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequen
         "at_the_line_cells": len(at_the_line), "at_the_line_not_held_rows": off_held,
         "ticks_total_per_offset": sum(ticks_of(k) for k in keys),
     }
+    anchored = {k for k in anchors if not k.startswith("_")}
+    counts["anchored_keys"] = len(anchored)
+    counts["anchored_pillar_rows"] = sum(len(anchors[k]) for k in anchored)
+    assert anchored == set(keys), f"measured keys differ from the keys grade_anchors.json holds: only anchored {sorted(anchored - set(keys))}, only measured {sorted(set(keys) - anchored)}"
+    if gates is not None:
+        asserted = {k for ks in gates.values() for k in ks}
+        counts["gate_keys"] = len(asserted)
+        assert asserted <= set(keys), f"gate tests assert keys the kit does not measure: {sorted(asserted - set(keys))}"
+        assert asserted <= anchored, f"gate tests assert keys with no anchor: {sorted(asserted - anchored)}"
     wrong = {name: (counts[name], want) for name, want in EXPECTED.items() if counts[name] != want}
     assert not wrong, f"selfcheck counts differ from the ruled ones (got, expected): {wrong}"
     return counts
@@ -163,7 +188,7 @@ def load(repo: str, ref: str = BASE) -> Tuple[List[Held], Dict[str, Any], List[T
 def write_map(repo: str, dest: Path, ref: str = BASE) -> Dict[str, Any]:
     """Regenerate row_key_map.tsv at ``dest`` from ``ref``; returns the selfcheck counts."""
     held, anchors, line = load(repo, ref)
-    counts = selfcheck(held, anchors, line)
+    counts = selfcheck(held, anchors, line, gate_keys(repo, ref))
     dest.write_text(render_map(row_key_map(held)), encoding="utf-8")
     return counts
 
@@ -182,7 +207,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 0
     held, anchors, line = load(args.repo)
     try:
-        counts = selfcheck(held, anchors, line)
+        counts = selfcheck(held, anchors, line, gate_keys(args.repo))
     except AssertionError as exc:
         print(f"SELFCHECK FAILED: {exc}")
         return 1

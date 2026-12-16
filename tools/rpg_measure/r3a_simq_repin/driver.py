@@ -412,7 +412,7 @@ def tests_problems(collect_rc: int, collected: int, ran: int, failed: Sequence[s
 def plan(repo: str, root: Path, python: str, workers: int, cpus: Sequence[int]) -> List[str]:
     """The planned steps as text (touches nothing)."""
     held, anchors, line = cells.load(repo)
-    counts = cells.selfcheck(held, anchors, line)
+    counts = cells.selfcheck(held, anchors, line, cells.gate_keys(repo))
     lock = subprocess.run(["git", "-C", repo, "show", f"{cells.BASE}:uv.lock"], capture_output=True, text=True, check=False).stdout
     bad = versions.mismatches(versions.locked(lock), versions.installed(python))
     cs = plan_cells(repo)
