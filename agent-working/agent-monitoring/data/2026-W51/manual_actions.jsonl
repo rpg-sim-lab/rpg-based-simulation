@@ -1,6 +1,10 @@
 {"ts":"2026-12-14T04:42:01.395122Z","category":"handover_recovery","source":"sample","session_id":"61ad9519-dd20-40a6-a624-15f867c6176a","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-14T08:29:50.420556Z","category":"handover_recovery","source":"sample","session_id":"e39af7d6-867c-434f-a44f-1aafc1fa88c6","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-14T11:05:36.983234Z","category":"handover_recovery","source":"sample","session_id":"8c7113ee-2fa9-475c-a629-cf8b260aba22","session_role":"rpg-planner","batch":null,"count":1}
+{"ts":"2026-12-15T15:04:11.578771Z","category":"handover_recovery","source":"sample","session_id":"e40dcaf8-bfef-4955-a5a5-54bbfc78ee09","session_role":"rpg-planner-ubuntu","batch":null,"count":1}
+{"ts":"2026-12-15T15:04:35.246162Z","category":"handover_recovery","source":"sample","session_id":"a588b15d-d982-4df2-8ecf-51a5682becd0","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
+{"ts":"2026-12-15T15:04:41.056255Z","category":"handover_recovery","source":"sample","session_id":"a588b15d-d982-4df2-8ecf-51a5682becd0","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
 {"ts":"2026-12-14T14:28:28.035439Z","category":"handover_recovery","source":"sample","session_id":"091b7f08-3a1c-45f3-96cd-2678198acb6d","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-14T16:46:57.499034Z","category":"handover_recovery","source":"sample","session_id":"1e297286-75a5-4513-b82d-95849d413d4d","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-15T15:04:47.558672Z","category":"handover_recovery","source":"sample","session_id":"46ebf7e8-ba37-4d6a-91cb-7970d8f75b21","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-15T15:28:46.365583Z","category":"handover_recovery","source":"sample","session_id":"5e8a9fe9-2ab8-4362-bb3f-7ec7074f7943","session_role":"rpg-planner","batch":null,"count":1}

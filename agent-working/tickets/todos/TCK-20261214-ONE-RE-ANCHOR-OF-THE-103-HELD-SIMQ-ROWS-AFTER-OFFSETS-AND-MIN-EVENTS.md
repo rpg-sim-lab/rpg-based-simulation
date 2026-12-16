@@ -56,10 +56,12 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 ## Acceptance Criteria
 - All 103 rows are re-anchored once, each with its recording-rule label, and the at_the_line set is re-derived and listed.
 - The grade-anchor drift check is green on the merge head.
-- The PR cites owner #1093 7691408432, 7695290727 and 7695079193.
+- The PR cites owner #1093 7691408432, 7695290727, 7695079193 and 7740267040.
+- The 5 #1139 cells are re-anchored or HELD as the closed trace ticket recommends.
 - Every Scope 4 guard cell has a named cause and is either re-anchored or HELD, and test_corpus_diversity's slow guards are green on the merge head or each remaining red has an owner. Before commit, the owner (via the lead) rules on re-anchoring those non-held cells, because moving a failing guard's anchor lets a failing state pass.
 
 ## Related Tickets
+- TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE (precondition, owner #1093 7740267040)
 - TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS
 - TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
 - TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD (done; held the rows)
@@ -78,6 +80,7 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
 
 ## Assumptions / Open Questions
 - Blocked on min_events landing.
+- PRECONDITION (owner #1093 7740267040, 2026-12-15): TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE closes first. Its per-cell re-anchor-or-HOLD recommendation decides these 5 cells: urban s123 500t COMBAT and PROGRESSION, urban s42 1000t ECONOMY and SURVIVAL, crowded s123 200t COMBAT. None of them is pinned before it closes.
 - (rpg-planner 2026-12-14, from lane A's min_events review) at_the_line applies only to the 11 cells listed with #1093 7695079193 (counts.out dd580764), as data next to the fixture. Any other straddling cell found by this re-anchor stays HELD, and each held cell goes to the owner via the lead before commit. A large value change on a listed cell is ruled row by row here.
 - (rpg-planner 2026-12-15) Scope 4 causes come from the ubuntu corpus-guard flip measurement (kit 0356c21bb, results #634 7739324551, seal SHA256SUMS f30862f9). It ran 20/20 cells with 0 VOID.
   - The two arms on b18564299 are identical, so there is no same-commit flip, host effect or hash-seed effect.
@@ -87,6 +90,8 @@ Owner #1093 7691408432 (amends 7690021739): the 103 held rows stay at their comm
   - CI job 152296521089 equals ubuntu's b18564299 values at 4 decimals, so ubuntu's host is valid for this measurement. Caveat: CI prints only the failing pillars.
   - The held-pursuit P1 moves these keys again (q44: urban42_1000t SOCIAL 43.0 to 26.4), so measure after it merges.
 - Known limit (testing-planner, min_events review): a key with a live no-data at_the_line cell computes overall over one pillar fewer than its anchor, and no_data_sets_equal calls the two equal. No gate reads it today; if a gate starts to, it needs a fix first.
+- Trace of the five #1139 cells (TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE, q58, rpg-planner ruling 2026-12-15): urban s123 500t COMBAT and PROGRESSION: RE-ANCHOR with the recording-rule label "moved by #1139 release of held pursuits; one realization traced". crowded s123 200t COMBAT: RE-ANCHOR, label "intended effect: locked pairs now fight". urban s42 1000t SURVIVAL (no-data at off0, below min_events): HOLD, a no-data cell cannot be pinned. urban s42 1000t ECONOMY: HOLD for now: the value comes from a 10-of-30 population (two bandits, 14 and 16, were frozen all run before #1139 and now kill 16 of the 20 deaths, both heroes included); a HOLD-to-re-anchor goes to the owner at the re-anchor's commit.
+- Baseline tension: the current anchors for these five cells were measured with lock-held bodies (before #1139); the re-anchor pins post-release values.
 
 ## Durable state, lifecycle and clocks
 N/A: anchor data only.
