@@ -511,6 +511,17 @@ def starting_places(state: Any, entity: Any, settings: Optional[PerceptionSettin
     return tuple(_person_places(state, entity, settings, tick) + _homed_places(state, entity, settings, tick))
 
 
+def every_standing_place(state: Any, settings: Optional[PerceptionSettings] = None) -> Tuple[KnownPlace, ...]:
+    """Every building, node and carcass of the world, as seen now. For observers only (the starvation record's true column): no decision
+    reads it. Read-only, no RNG."""
+    settings = settings or perception_settings()
+    tick = int(state.tick)
+    places = [_building_place(state.buildings[bid], tick, settings) for bid in sorted(state.buildings)]
+    places += [KnownPlace(f"node:{n.id}", n.kind, (float(n.position[0]), float(n.position[1])), tick, node_sign(n, settings)) for _, n in sorted(state.resource_nodes.items())]
+    places += [KnownPlace(f"carcass:{c.id}", carcass_kind(state, c), (float(c.position[0]), float(c.position[1])), tick, carcass_sign(settings, c)) for _, c in sorted(state.corpses.items())]
+    return tuple(places)
+
+
 def with_known_places(entity: Any, places: Iterable[KnownPlace], per_kind: int) -> Any:
     """``entity`` with ``places`` written into its spatial memory (bounded per kind)."""
     spatial = remember_all(entity.cognition.memory.spatial, places, per_kind)
@@ -721,6 +732,8 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     sight = search_probe(state, e, settings) if due and hunger_project_active(e) else None   # a proximity mark needs a place-perception tick AND the probe (a body that cannot see the far corner marks nothing)
     marks = marks_for(state, e, new_spatial, base.memory.navigation.records, settings, places, perceived_now=sight in (PROBE_OK, PROBE_NIGHT), night_sight=sight == PROBE_NIGHT)
     new_spatial = with_marks(new_spatial, marks, tick, settings)
+    from src.engine.lead_search import with_area_searches  # noqa: PLC0415  # lazy: lead_search reads known places, this phase writes its records
+    new_spatial = with_area_searches(state, e, new_spatial, base, settings)   # S3: the looks in regions a vague lead named
     if new_spatial is base.memory.spatial:
         return None
     new_cognition = replace(base, memory=replace(base.memory, spatial=new_spatial))

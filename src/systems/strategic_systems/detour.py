@@ -99,6 +99,8 @@ class DetourSuggestionSystem:
 
         for blocker in unresolved_blockers:
             for lead in usable_leads:
+                if lead.area_region_id is not None:  # M1 S3: a region lead has no tile to suggest; the material-blocker route walks it
+                    continue
                 if not DetourSuggestionSystem._subjects_match(blocker, lead):
                     continue
 

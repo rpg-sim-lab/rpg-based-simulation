@@ -37,6 +37,12 @@ def _navigation_dto(nav: Any) -> Dict[str, Any]:
     }
 
 
+def _area_searches_field(entity: Any) -> Dict[str, Any]:
+    """The regions a vague lead sent the subject to search (M1 item 4 S3); absent when it has none."""
+    searches = entity.cognition.memory.spatial.area_searches
+    return {"area_searches": [searches[k].to_canonical_dict() for k in sorted(searches)]} if searches else {}
+
+
 def _quest_dto(q: Any) -> Dict[str, Any]:
     """One quest as the API shows it (the detail's `quests` entries and the paged sub-resource's rows)."""
     return {
@@ -181,9 +187,10 @@ class StatePresenter:
                 ],
                 "blockers_resolved_count": len(entity.strategic.blockers) - len(open_blockers),
                 "leads": [
-                    {"id": l.id, "kind": l.kind, "subject": l.subject, "certainty": l.certainty.value if hasattr(l.certainty, 'value') else l.certainty, "tested": l.tested}
+                    {"id": l.id, "kind": l.kind, "subject": l.subject, "certainty": l.certainty.value if hasattr(l.certainty, 'value') else l.certainty, "tested": l.tested, **({"area_region_id": l.area_region_id} if l.area_region_id else {})}
                     for l in entity.strategic.leads.values()
                 ],
+                **_area_searches_field(entity),
                 "contracts": [
                     {"id": c.id, "kind": c.kind.value if hasattr(c.kind, 'value') else c.kind, "status": c.status.value if hasattr(c.status, 'value') else c.status, "target_id": c.target_id}
                     for c in detail_contracts

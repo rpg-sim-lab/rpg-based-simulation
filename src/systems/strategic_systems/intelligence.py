@@ -14,7 +14,7 @@ Covers:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Any, TYPE_CHECKING, cast
+from typing import Dict, List, Optional, Any, TYPE_CHECKING
 import ast
 import logging
 from src.core.cognition import known_place
@@ -131,6 +131,7 @@ from src.systems.strategic_systems.entity_target_objective import close_entity_t
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
+from src.engine.lead_search import material_destination
 from src.systems.strategic_systems.town_targeting import nearest_town_tile
 
 if TYPE_CHECKING:
@@ -310,7 +311,7 @@ class StrategicIntelligenceSystem:
             # --- Belief confirmation / contradiction check ---
             from src.core.strategic import LeadCertainty
             for lead in list(entity.strategic.leads.values()):
-                if lead.kind == "location" and lead.certainty != LeadCertainty.EXHAUSTED and not lead.tested:
+                if lead.kind == "location" and lead.certainty != LeadCertainty.EXHAUSTED and not lead.tested and lead.area_region_id is None:  # a region lead has no tile to confirm
                     # TCK-20260913-LEADSTATE-DETAIL-LOCATION-KIND-CONTRACT-MISMATCH: `detail`
                     # for a `kind="location"` lead is only *usually* a parseable "x,y" coordinate
                     # -- some real producers (src/domains/information/normalizer.py and others)
@@ -356,7 +357,7 @@ class StrategicIntelligenceSystem:
                                     f"via direct observation. Certainty set to 1.0."
                                 )
                             else:
-                                contra_up = BeliefCycleSystem.apply_contradiction(entity, lead.id, "no_hostiles_found")
+                                contra_up = BeliefCycleSystem.apply_contradiction(entity, lead.id, "no_hostiles_found", state)
                                 updated_leads = [replace(l, tested=True, test_outcome="FAILURE") for l in contra_up.leads_add_or_update]
                                 strat_up = strat_up.merge(replace(contra_up, leads_add_or_update=updated_leads))
                                 logger.debug(
@@ -527,16 +528,13 @@ class StrategicIntelligenceSystem:
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
             if mat_blockers:
                 target_mat = mat_blockers[0].subject
-                match_lead = next((l for l in entity.strategic.leads.values() if l.subject == target_mat and l.kind == 'location'), None)
-                if match_lead and not lodged_stayer:
-                    try:
-                        coords = cast('tuple[float, float]', tuple(map(float, match_lead.detail.split(','))))  # type only: a lead's coordinate detail is "x,y"
-                        purpose = purpose_of(entity, _staged())
-                        if entity.navigation.target != coords and destination_open(entity, coords, state.tick, purpose, _staged()):  # F2: a tile near a suppressed give-up anchor is not a destination
-                            has_nav_update = True
-                            existing_nav = ent_upd.navigation or NavigationUpdate()
-                            ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=coords, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
-                    except (ValueError, AttributeError) as lead_ex: logger.debug(f"[Tick {state.tick}] material lead for {target_mat!r} has a non-coordinate detail {match_lead.detail!r}: {lead_ex}")
+                coords = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
+                if coords is not None and not lodged_stayer:
+                    purpose = purpose_of(entity, _staged())
+                    if entity.navigation.target != coords and destination_open(entity, coords, state.tick, purpose, _staged()):  # F2: a tile near a suppressed give-up anchor is not a destination
+                        has_nav_update = True
+                        existing_nav = ent_upd.navigation or NavigationUpdate()
+                        ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=coords, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
             
             if not has_nav_update and current_project_id:
                 project = next((p for p in strat_up.projects_add_or_update if p.id == current_project_id), None) or entity.strategic.projects.get(current_project_id)

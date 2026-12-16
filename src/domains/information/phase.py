@@ -65,6 +65,7 @@ class InformationBeliefPhase:
                     raw_response=r["raw_response"],
                     cost_paid=r.get("cost_paid", 0),
                     current_tick=state.tick,
+                    state=state,
                 )
                 
                 assim = InformationAssimilationService.assimilate(actor, norm, state.tick)

@@ -8,14 +8,18 @@ KnowledgeFact, LeadState, UnknownFact, or contradictions.
 """
 
 from __future__ import annotations
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, TYPE_CHECKING
 
 from src.core.self_model import KnowledgeFact, UnknownFact
 from src.core.strategic import LeadState, LeadCertainty
+from src.domains.information.lead_location import without_coordinates
 from src.domains.information.schema import (
     InformationQuery,
     NormalizedInformationResponse,
 )
+
+if TYPE_CHECKING:
+    from src.core.state import AuthoritativeState
 
 
 class InformationResponseNormalizer:
@@ -30,6 +34,7 @@ class InformationResponseNormalizer:
         raw_response: Dict[str, Any],
         cost_paid: int = 0,
         current_tick: int = 0,
+        state: Optional["AuthoritativeState"] = None,
     ) -> NormalizedInformationResponse:
         """
         Produce a NormalizedInformationResponse from the raw response structure.
@@ -101,7 +106,7 @@ class InformationResponseNormalizer:
             source_id=source_id,
             answer_kind=answer_kind,
             facts=tuple(facts),
-            leads=tuple(leads),
+            leads=tuple(without_coordinates(lead, state) for lead in leads),  # M1 S3: a partial or rumoured lead holds no coordinate
             unknowns=tuple(unknowns),
             certainty=round(certainty, 2),
             contradiction_targets=tuple(contradiction_targets),

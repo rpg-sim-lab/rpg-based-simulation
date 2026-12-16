@@ -16,6 +16,7 @@ from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, Pro
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
+from src.engine.lead_search import material_destination
 from src.engine.need_pull import (
     hunger_pull,
     retreat_pull,
@@ -340,13 +341,7 @@ class ResolveBlockerScorer(GoalScorer):
                 pass
                 
         if blocker.kind == "material":
-            match_lead = next((l for l in entity.strategic.leads.values() if l.subject == blocker.subject and l.kind == 'location'), None)
-            if match_lead:
-                try:
-                    coords = tuple(map(float, match_lead.detail.split(',')))
-                    target_pos = coords
-                except:
-                    pass
+            target_pos = material_destination(state, entity, blocker.subject)
                     
         if target_pos is None:
             target_pos = state.town_center

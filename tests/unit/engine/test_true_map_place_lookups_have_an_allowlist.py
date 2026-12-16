@@ -11,7 +11,7 @@ from pathlib import Path
 
 HELPERS = {"nearest_building", "nearest_resource_node", "get_nodes_near", "nearest_town_tile", "nearest_sale", "nearest_work", "nearest_inn", "nearest_serving"}
 ATTRS = {"buildings", "resource_nodes", "corpses", "town_center", "town_tiles"}
-REASONS = ("WORLD_BUILD", "ARRIVAL_OR_ACTION", "CHOSEN_TARGET", "WORLD_SIM", "OFFLINE_TOOL", "INFRA", "OBSERVER", "KNOWN_PLACE_MODULE", "S3_LEADS")
+REASONS = ("WORLD_BUILD", "ARRIVAL_OR_ACTION", "CHOSEN_TARGET", "WORLD_SIM", "OFFLINE_TOOL", "INFRA", "OBSERVER", "KNOWN_PLACE_MODULE", "TELLER_REGION")
 S2B_II = "S2B_II: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES"
 
 # (file, enclosing function, name) -> reason. Every entry carries one of REASONS or S2B_II (the 15 sites S2b-ii removes: F1 = their count).
@@ -155,7 +155,7 @@ ALLOWLIST = {
     ('src/observability/run_ledger.py', 'RunLedger._count_meat', 'corpses'): 'OBSERVER',
     ('src/observability/run_ledger.py', 'RunLedger._items_that_left', 'corpses'): 'OBSERVER',
     ('src/observability/sleep_ledger.py', 'SleepLedger._lodging', 'buildings'): 'OBSERVER',
-    ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'S3_LEADS',
+    ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'OBSERVER',
     ('src/observability/warehouse/provenance_lookup.py', 'ProvenanceLookupService._resolve_id_key', 'buildings'): 'OBSERVER',
     ('src/observability/warehouse/provenance_lookup.py', 'ProvenanceLookupService.get_building_origin', 'buildings'): 'OBSERVER',
     ('src/perf/scenarios.py', 'build_metropolis_state', 'resource_nodes'): 'WORLD_BUILD',
@@ -171,7 +171,11 @@ ALLOWLIST = {
     ('src/systems/world_systems/harvesting.py', 'HarvestSystem.update', 'resource_nodes'): 'WORLD_SIM',
     ('src/systems/world_systems/navigation.py', 'FlowFieldService.get_flow_direction', 'town_center'): 'CHOSEN_TARGET',
     ('src/systems/world_systems/navigation.py', 'NavigationSystem.get_next_step', 'town_center'): 'CHOSEN_TARGET',
-    ('src/town/guild.py', 'GuildAction.visit', 'resource_nodes'): 'S3_LEADS',
+    ('src/town/guild.py', 'GuildAction.visit', 'resource_nodes'): 'TELLER_REGION',   # S3: the veins in the guild's own region, to name the region only; no coordinate enters a lead
+    ('src/engine/known_places.py', 'every_standing_place', 'buildings'): 'OBSERVER',   # S3: the starvation record's true column
+    ('src/engine/known_places.py', 'every_standing_place', 'resource_nodes'): 'OBSERVER',
+    ('src/engine/known_places.py', 'every_standing_place', 'corpses'): 'OBSERVER',
+    ('src/engine/lead_search.py', '_known_node_of.yields_it', 'resource_nodes'): 'KNOWN_PLACE_MODULE',   # a known node's static item, by id
     ('src/town/home_storage.py', 'HomeStorageService.transfer_from_home', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/town/home_storage.py', 'HomeStorageService.transfer_to_home', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/town/shop.py', 'ShopService.buy_item', 'buildings'): 'ARRIVAL_OR_ACTION',

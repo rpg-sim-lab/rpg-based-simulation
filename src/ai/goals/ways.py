@@ -6,8 +6,8 @@ TCK-20261009-A-STARVATION-DEATH-RECORDS-THE-WAYS-IN-REACH-AND-THE-WAYS-TRIED-M0-
 The food ways (SURV-06) a subject can take now, as one pure read of the state. The hunger scorer and the starvation-death record both ask
 this module, so what the pull judged open and what the record says were open cannot diverge. Nothing here changes state or behaviour.
 
-`ways_in_reach` is the TRUE-MAP set. Until M1's honest-perception child lands, what the subject's pull judged open (H6 column a) equals it;
-the record keeps both columns and a test pins that they are equal until then.
+`ways_in_reach` reads what the subject knows and perceives (M1 item 4). The starvation record's true column runs the same function on a copy of
+the subject that knows every standing place.
 """
 from __future__ import annotations
 

@@ -150,7 +150,9 @@ Entities maintain a mental map of the world through two primary data structures.
 ### Leads (Knowledge)
 A `Lead` is a stored piece of information about a resource or location.
 *   **Subject**: What the lead is about (e.g., "Iron Ore").
-*   **Detail**: Where it is located (e.g., `(45, 12)`).
+*   **Detail**: Where it is located (e.g., `(45, 12)`). Only a PRECISE lead may hold a coordinate. A VAGUE or APPROXIMATE lead names a region (`area_region_id`) and no coordinate, on every writer and every demotion (KNOW-05). Until the area band lands (TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION), APPROXIMATE carries the same information as VAGUE.
+*   **A region lead for a material the subject is blocked on**: outside the region it walks to the open tile nearest the region's centre; inside, it looks for at most `lead_search_ticks` (200). A node it then knows becomes the destination. A look that finds nothing marks (material, region) searched in its spatial memory for `lead_search_recheck_ticks` (600), and no lead for that pair is taken up until then. Both numbers are unmeasured guesses (data: `perception_settings.yaml`). A region lead gives no detour suggestion.
+*   **Guild visit**: tells only of veins in the guild's own region, as VAGUE region leads.
 *   **Certainty**: High, Medium, or Low. Certainty decays over time if the information is not refreshed.
 
 ### Lead Contradiction Testing (E42D; TCK-20260824-LEAD-CONTRADICTION-WIRING)

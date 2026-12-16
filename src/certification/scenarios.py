@@ -465,7 +465,7 @@ class GameplayInjector:
             EntityState, ResourceNodeState, InteractionComponent, 
             InventoryComponent, IdentityComponent, NavigationComponent
         )
-        from src.core.strategic import StrategicComponent, BlockerState, LeadState
+        from src.core.strategic import StrategicComponent, BlockerState, LeadState, LeadCertainty
         from dataclasses import replace
         
         # 1. Resource Node at (1.0, 0.0)
@@ -486,7 +486,7 @@ class GameplayInjector:
             )
             .navigation(target=(0.0, 0.0))
             .strategic(leads={
-                "lead_ore": LeadState(id="lead_ore", kind="location", subject="iron_ore", detail="1.0,0.0")
+                "lead_ore": LeadState(id="lead_ore", kind="location", subject="iron_ore", detail="1.0,0.0", certainty=LeadCertainty.PRECISE)
             })
             .inventory(
                 max_slots=10, 

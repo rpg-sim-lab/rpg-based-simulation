@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing import Optional
 from src.core.state import EntityState
 from src.core.strategic import LeadState, LeadCertainty
+from src.domains.information.lead_location import without_coordinates
 
 
 class LeadService:
@@ -38,7 +39,7 @@ class LeadService:
                 elif trust_entry.trust > 0.4:
                     certainty = LeadCertainty.APPROXIMATE
         
-        return LeadState(
+        return without_coordinates(LeadState(
             id=f"lead_{kind}_{subject}_{tick}",
             kind=kind,
             subject=subject,
@@ -46,12 +47,12 @@ class LeadService:
             discovered_tick=tick,
             certainty=certainty,
             source_entity_id=source_id
-        )
+        ))
 
     @staticmethod
     def evaluate_lead_outcome(lead: LeadState, success: bool) -> LeadState:
         """Update lead state based on a test/investigation outcome."""
-        return LeadState(
+        return without_coordinates(LeadState(
             id=lead.id,
             kind=lead.kind,
             subject=lead.subject,
@@ -60,5 +61,6 @@ class LeadService:
             certainty=LeadCertainty.EXHAUSTED if not success else lead.certainty,
             source_entity_id=lead.source_entity_id,
             tested=True,
-            test_outcome="SUCCESS" if success else "FAILURE"
-        )
+            test_outcome="SUCCESS" if success else "FAILURE",
+            area_region_id=lead.area_region_id,
+        ))

@@ -7,6 +7,7 @@ from src.core.registries import ResourceRegistry
 from src.core.strategic import LeadState, LeadCertainty, has_project_capacity
 from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
 from src.core.enums import Domain
+from src.engine.spatial_query import SpatialQueryService
 from src.platform.rng import DeterministicRNG
 
 # TCK-20260913-GUILD-LEAD-RESOURCE-ID-HARDCODE-SHAPE: the single resource kind GuildAction.visit()
@@ -26,14 +27,14 @@ class GuildAction:
     """Action to visit the Guild for quests and world intelligence."""
 
     @staticmethod
-    def visit(entity: EntityState, state: AuthoritativeState) -> Optional[StateUpdate]:
+    def visit(entity: EntityState, state: AuthoritativeState, guild_position: Optional[tuple[float, float]] = None) -> Optional[StateUpdate]:
         """
-        Scan world state and provide 1-2 new strategic leads.
-        Deterministic: Uses world state and entity identity.
+        Provide 1-2 new strategic leads: VAGUE, naming only the guild's own region (M1 item 4 S3, spec item 4). No coordinate is read
+        into a lead. Deterministic: uses world state and entity identity.
         """
-        # 1. Gather potential intelligence
-        # Find some resource nodes the entity doesn't have leads for
+        # 1. Gather potential intelligence: the veins in the guild's own region (until the guild keeps records, that is what it can tell of).
         potential_leads = []
+        region = SpatialQueryService.get_region_at(state, guild_position or entity.navigation.position)
 
         # Example: Find Iron Nodes
         # TCK-20260913-KNOWLEDGE-LAYER-CONNECT-GUILD-VISIT-PATH: was "iron" -- the real content
@@ -49,7 +50,8 @@ class GuildAction:
         # same registry lookup the scarcity block below already performs, rather than a second
         # independent literal.
         for node in state.resource_nodes.values():
-            if node.kind == GUILD_LEAD_RESOURCE_KIND:
+            node_region = SpatialQueryService.get_region_at(state, node.position) if node.kind == GUILD_LEAD_RESOURCE_KIND else None
+            if region is not None and node_region is not None and node_region.id == region.id:
                 lead_id = f"iron_lead_{node.id}"
                 if lead_id not in entity.strategic.leads:
                     lead_subject = (
@@ -61,23 +63,10 @@ class GuildAction:
                             id=lead_id,
                             kind="location",
                             subject=lead_subject,
-                            # TCK-20260913-LEADSTATE-DETAIL-LOCATION-KIND-CONTRACT-MISMATCH: was
-                            # free narrative text ("Rumors of iron near {node.position}"), which
-                            # every real `kind="location"` consumer that resolves a material
-                            # blocker by navigation (intelligence.py, redirection.py, scorers.py)
-                            # parses as "x,y" floats -- confirmed via a real instrumented run that
-                            # this threw every tick, silently caught, for the life of every such
-                            # lead. `detail` now carries the parseable coordinate the real
-                            # consumers already assume, matching the same format
-                            # certification/scenarios.py's own fixture uses ("1.0,0.0"). The
-                            # region-matching consumers (phase.py/contradiction.py) parse this same
-                            # coordinate via the shared src/domains/information/lead_location.py ::
-                            # resolve_location_lead_region_id() -- see
-                            # TCK-20260913-LEADSTATE-DETAIL-UNTYPED-POLYMORPHIC-STRING.
-                            detail=f"{node.position[0]},{node.position[1]}",
                             discovered_tick=state.tick,
                             certainty=LeadCertainty.VAGUE,
-                            source_entity_id=None # GUILD
+                            source_entity_id=None, # GUILD
+                            area_region_id=region.id,  # M1 S3: a guild report names the area, never the vein's tile
                         )
                     )
                     

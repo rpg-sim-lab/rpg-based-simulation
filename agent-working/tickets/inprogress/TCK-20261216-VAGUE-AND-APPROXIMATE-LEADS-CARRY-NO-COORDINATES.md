@@ -1,0 +1,78 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+phase: open
+date: 2026-12-16
+tags: []
+---
+
+# TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+
+## Title
+A vague or approximate lead carries no coordinates; a guild visit names only its region (M1 item 4, slice S3)
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Request Summary
+Slice S3 of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY. Dispatched by rpg-planner on 2026-12-16; owner go relayed by the lead. It merges only after the one SimQ re-anchor lands.
+
+## Scope
+1. F3 = 0: one rule at every writer and every demotion of a lead.
+2. GuildAction.visit gives VAGUE region leads for veins in the guild's own region.
+3. A region lead: walk to the region's centre, look for a bounded time, mark searched, take up again after a recheck window (rpg-designer Q2 = A).
+4. The starvation record's true column is the true set again (column a already reads known places and perception since S2a).
+5. APPROXIMATE carries a region id only, band deferred (rpg-designer Q1 = A); follow-up TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION filed here.
+
+## Out of Scope
+Movement, held-pursuit and combat files; grade_anchors.json; the area band; guild records.
+
+## Acceptance Criteria
+- No VAGUE or APPROXIMATE lead holds an exact coordinate (unit and static tests; F3 = 0 in the run).
+- A guild-visit lead holds no exact true-map coordinate.
+- A vein is a destination only once the subject knows it; a fruitless look is bounded and marked in typed memory.
+- Building the starvation record's true column changes no state and draws no RNG.
+- F8 hard liveness = 0; the 11-19 hunger rows and starvation per world (base vs fix, deaths split known/perceived/unknown) at the top of the S10.
+- S9 reports veins per guild region, and region searches started, found, timed out and re-taken per world.
+
+## Related Tickets
+- TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY
+- TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION
+- TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE (filing only, rides this PR)
+
+## Related Docs
+docs/plans/systemic_world/m1_kernel_spec_items_2_6.md; docs/mechanics/04_strategic_cognition.md (Leads); docs/guidelines/intentional_divergences.md 2.272; docs/parity_ledger/strategic_cognition.yaml STRAT-374.
+
+## Related Stored Artifacts
+agent-working/staging_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/
+
+## Related Code Areas
+src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/observability/starvation_record.py
+
+## Assumptions / Open Questions
+- The a == b pin in tests/unit/observability/test_starvation_death_record.py is unchanged until the owner answers (option A: replace with "judged within true while memory is current", with unknown-food and stale-node rows; option B: keep, which leaves no true column).
+- lead_search_ticks 200 and lead_search_recheck_ticks 600 are unmeasured guesses.
+
+## Durable state, lifecycle and clocks
+- LeadState.area_region_id: set by the writer or demotion that drops a coordinate; lives with the lead.
+- SpatialMemory.area_searches (AreaSearch: material, region_id, started_tick, expires_tick): written only by the known-places phase. Starts when the subject is inside a told region it is blocked for; removed when a node is known or the blocker goes; becomes the searched mark after lead_search_ticks; removed at expires_tick. Visible in the canonical dict and the entity detail view. Checkpoint fill rows added.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

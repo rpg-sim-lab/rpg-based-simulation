@@ -8103,6 +8103,19 @@
   - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE.md
+  ticket_id: TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE
+  title: Two tests marked `xfail(strict=False)` XPASS in the kits' runs, and their
+    xfail reasons no longer describe the code
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-16'
+  related_code_areas:
+  - tests/integration/scenarios/test_content_foundation.py
+  - tests/mechanic_scenarios/test_hunting_kill_to_meat.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING.md
   ticket_id: TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING
   title: The lead board gets its eighth status pass, the rules page gains the @slow

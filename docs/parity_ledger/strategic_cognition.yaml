@@ -4972,3 +4972,14 @@
     a guard teaches no more than seeing the wolf. Follow-up: TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW (held for
     after M1, cognition milestone). Found by TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.'
   support_boundary: null
+
+- id: STRAT-374
+  text: 'M1 item 4 S3 (KNOW-05, TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES): a VAGUE or APPROXIMATE lead carries no exact coordinate, on every writer and every demotion; it names a region (LeadState.area_region_id). A guild visit tells only of veins in the guild''s own region. A subject blocked on a material walks to the open tile nearest a told region''s centre, looks there for at most lead_search_ticks, marks (material, region) searched in SpatialMemory.area_searches for lead_search_recheck_ticks, and takes a vein as a destination only once it knows it. The starvation record''s column (b) is the true set again; column (a) is what the subject believed open.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/domains/information/lead_location.py (without_coordinates), src/engine/lead_search.py, src/core/cognition.py (AreaSearch), src/town/guild.py, src/observability/starvation_record.py (_true_ways), docs/mechanics/04_strategic_cognition.md Leads, docs/guidelines/intentional_divergences.md Section 2.272.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_leads_without_coordinates.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.272.
+  support_boundary: 'Unit rows. APPROXIMATE carries the same information as VAGUE until the area band lands. 200 and 600 ticks are unmeasured guesses. Guild visits run only where ENABLE_GUILD_QUEST_GENERATION is ON. Paired measurement pending.'

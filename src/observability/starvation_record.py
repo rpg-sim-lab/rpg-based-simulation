@@ -11,9 +11,9 @@ Observational only (no state field, no behaviour change). The per-subject trail 
 state and update streams each run, cleared by `reset_run_state()`, like the extractor's own `_emitted_*` sets.
 
 * column (a): the UNION of the ways the subject's pull judged open and in reach, sampled on its strategic re-decision ticks while it is
-  hungry enough to escalate, since its last meal. Until M1's honest-perception child lands the pull sees the true map, so a sample's judged set
-  equals the true-map set (`_judged_ways` is that one seam; a test pins the equality).
-* `ways_in_reach_at_death`: the true-map set on the state before the fatal tick (column b).
+  hungry enough to escalate, since its last meal. The pull reads the subject's own known places and what it perceives (M1 item 4), so this is
+  what the subject believed open (`_judged_ways`); a stale memory can hold a way that is no longer truly open.
+* `ways_in_reach_at_death`: the true set on the state before the fatal tick (column b, `_true_ways`); observer only.
 * `ways_attempted`: the ways the subject tried since its last meal, from the resolver's accepted and rejected transfers.
 
 Records, the header and the tally carry severity WARNING so the recorder's DEGRADED and PRESSURE modes (which drop or sample INFO) cannot lose them;
@@ -32,6 +32,7 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from src.ai.goals.ways import WayKind, ways_in_reach
 from src.core.enums import PassiveDeathCause
 from src.core.items import food_hunger_recovery
+from src.engine.known_places import every_standing_place, with_known_places
 from src.core.state import AuthoritativeState, EntityState
 from src.observability.events import SimulationEvent
 
@@ -112,8 +113,15 @@ class StarvationDeathRecord:
 
 
 def _judged_ways(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:
-    """What the subject's pull judges open. The true map until M1's honest-perception child gives the subject its own picture."""
+    """What the subject's pull judges open, from its own known places and perception."""
     return ways_in_reach(entity, state)
+
+
+def _true_ways(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:
+    """Column (b): the ways that are truly open, by the same ``ways_in_reach`` run on a copy of the subject that knows every standing place
+    (HUNT stays what it perceives). The copy is read and dropped: nothing is written back and no RNG is drawn."""
+    places = every_standing_place(state)
+    return ways_in_reach(with_known_places(entity, places, len(places)), state)
 
 
 def _ordered(ways: Set[WayKind]) -> Tuple[WayKind, ...]:
@@ -255,7 +263,7 @@ class StarvationRecorder:
         cls._recorded.add(entity.id)
         cls._deaths_seen += 1
         cls._records_emitted += 1
-        at_death = ways_in_reach(prior_ent, prior)
+        at_death = _true_ways(prior_ent, prior)
         union = set(cls._union.pop(entity.id, set())) | set(_judged_ways(prior_ent, prior))
         attempted = cls._attempted.pop(entity.id, set())
         return StarvationDeathRecord(

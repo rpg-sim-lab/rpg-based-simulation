@@ -4116,3 +4116,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: the inherited weather factor takes melee range 1 below 1 (`TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER`), so under this rule the wake and the completion also stop for melee in rain, storm and blizzard. Latent: nothing in `src` or `data` writes region weather.
 - **Rationale**: **Unified**.
 - **Verification**: `tests/unit/engine/test_held_pursuit_redecided.py::test_wake_completion_and_legality_read_one_reach`.
+
+### 2.272 A Vague Report Names A Region, Not A Tile (ch04; KNOW-05; STRAT-374; TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES)
+- **Legacy Behavior**: a guild visit wrote VAGUE leads holding the true coordinates of any iron vein in the world. Demoted leads kept their coordinates. A blocked subject walked straight to the tile.
+- **New Behavior**: VAGUE and APPROXIMATE leads hold a region id and no coordinate. The guild tells only of veins in its own region. The subject walks to the region (only when outside it), looks for a bounded time, marks the region searched when it finds nothing, and takes a vein only once it knows it. A region lead gives no detour suggestion.
+- **Limits**: until the area band lands (TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION), APPROXIMATE carries the same information as VAGUE, so evidence cannot narrow a lead step by step. `lead_search_ticks` 200 and `lead_search_recheck_ticks` 600 are unmeasured guesses. A guild whose region holds no vein tells of none.
+- **Rationale**: **Enforced** (KNOW-05, KNOW-02).
+- **Verification**: `tests/unit/engine/test_leads_without_coordinates.py`.
