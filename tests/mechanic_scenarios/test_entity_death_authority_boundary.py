@@ -177,7 +177,17 @@ def test_hazard_drain_no_longer_destroys_a_same_tick_combat_kill_record():
     )
 
 
-# The corpus run ends at the first terminal DEFEAT or at this many ticks, whichever comes first. It runs `frontier_marches` seed 45 (CORPUS_SEED).
+# The corpus run ends at the first terminal DEFEAT or at this many ticks, whichever comes first. It runs `frontier_marches` with the seeds of CORPUS_SEEDS in order and stops
+# at the first seed that records a DEFEAT, so a passing run costs one seed's run (seed 42, first DEFEAT t102 on main 9e5e06b1d).
+# Re-sized as a seed sweep (TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN; rpg-designer's sweep ruling 2026-12-15, amending 1d139b12 for this test
+# only; rpg-planner, owner #1045 7580614369): seed 45 had no DEFEAT in 400 ticks on main after #1123 (kinds rest by time of day, 5f3a0d0f1) and #1139 (held pursuits are re-decided,
+# 9e5e06b1d); this test has now been re-sized four times, each by a behaviour change, so one seed is one observation of a code state. The whole 400-tick window is one night (is_night is
+# true on every tick in the three arms measured), so #1123's rest rule applies throughout; #1139's reach-based decision-32 wake moves bodies from tick 2. The law the test proves is
+# unchanged: DEFEATs still occur past 400 ticks (s45 t417 on 5f3a0d0f1, t625 on 9e5e06b1d). Measured with this test's own path and pinned kernel, first terminal DEFEAT tick up to 1200
+# (host run q61, kit sha256 c58ef3710c55): main 9e5e06b1d: s42 102 (body 19, a SHOPKEEPER), s43 none, s44 295, s45 625, s46 none; for reference 5f3a0d0f1 (#1123 only): s42 311,
+# s43 632, s44 1036, s45 417, s46 491. The earlier premise (s45 t87, bandit 16 killed by escort 20) no longer holds, not even on 22a3deb6d, where the first DEFEAT is t141 (body 40, hit
+# by 49). If no seed in 42-46 records a DEFEAT within the window, that is a finding to report, not a reason to widen the window.
+# History, the earlier sizings follow (each ran one seed).
 # Re-sized for the caravan road fix (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION: bandit_road's hazard 2.0 -> 0, owner
 # #1045 7410894649; this re-size owner #1045 7417469589). Measured on branch 71885a45f (S9 #1045 7416844541; this test's own path and pinned kernel, to t2400),
 # first terminal DEFEAT tick: s42 131, s43 96, s44 428, s45 87, s46 1418; no DEFEAT was hazard-only. rpg-designer's rule (fixed before the results,
@@ -190,7 +200,7 @@ def test_hazard_drain_no_longer_destroys_a_same_tick_combat_kill_record():
 # a first DEFEAT at or before t200 keeps the window at 400, the earliest such seed wins: seed 44. Seed 44 is a seed the interim values did not move, so the
 # new seed is not evidence that DEFEAT timing is unchanged (s42 and s43 moved later).
 # Earlier sizing (S1, 2.204; rpg-designer ruling, 2026-11-12): seed 43, 1 DEFEAT by tick 400, the first at tick 110 on the fix tree.
-CORPUS_SEED = 45
+CORPUS_SEEDS = (42, 43, 44, 45, 46)
 CORPUS_DEFEAT_WINDOW = 400
 
 
@@ -202,33 +212,47 @@ def test_defeat_deaths_are_recorded_in_unscripted_corpus_play():
     death_reason. Now every terminal DEFEAT is a recorded death with its own reason, deactivated by resolve_lifecycle (hero rebirth was
     retired).
 
-    The claim is that EVERY DEFEAT that occurs is a recorded death, not that one occurs by a given tick: the run goes on until the first
-    DEFEAT, bounded at `CORPUS_DEFEAT_WINDOW` ticks, and a run with no DEFEAT inside the bound still fails (so the test cannot pass
-    vacuously). The window and seed are sized by the figures in the comment above CORPUS_DEFEAT_WINDOW (rpg-designer's rule 1d139b12, step 1; owner #1045 7417469589).
+    The claim is that EVERY DEFEAT that occurs is a recorded death, not that one occurs by a given tick: for each seed of `CORPUS_SEEDS`, in order, the
+    run goes on until the first DEFEAT, bounded at `CORPUS_DEFEAT_WINDOW` ticks, and the sweep stops at the first seed that records one. A sweep with no
+    DEFEAT in any seed inside the bound still fails (so the test cannot pass vacuously), and the message lists each seed's first-DEFEAT tick or "none".
 
-    The premise rests on one DEFEAT (s45, t87 on branch 71885a45f: bandit 16 killed by the caravan escort 20 on bandit_road; see the comment above
-    CORPUS_DEFEAT_WINDOW). If a later change removes it, re-size from measured cells per this ruling. Do not delete the test or script the DEFEAT.
+    The premise rests on one DEFEAT (s42, t102 on main 9e5e06b1d: body 19, a SHOPKEEPER; see the comment above CORPUS_DEFEAT_WINDOW). If a later change
+    removes it the sweep goes on to the next seed; if no seed records one, report it, do not widen the window. Do not delete the test or script the DEFEAT.
 
     The remaining combat-dead / lifecycle-active / unrecorded residue is the hazard route
     (world_dynamics.py:39 overwrites outcome_kind), owned by
     TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND; pinned so its fix is visible."""
     repo = WorldRepository(os.path.join("data", "worlds"))
     spec, context = repo.load_world_with_context("frontier_marches")
-    state, _report = WorldCompiler.compile(spec, CORPUS_SEED, context=context)
 
-    kernel = _pinned_kernel(state, CORPUS_SEED)
-    try:
-        for _ in range(CORPUS_DEFEAT_WINDOW):
-            kernel.tick_once()
-            if any(e.lifecycle.death_reason == "DEFEAT" for e in kernel._state.entities.values()):
-                break
-        entities = list(kernel._state.entities.values())
-    finally:
-        kernel.shutdown()
+    first_defeat_by_seed = {}
+    entities = []
+    defeated = []
+    for seed in CORPUS_SEEDS:
+        state, _report = WorldCompiler.compile(spec, seed, context=context)
+        kernel = _pinned_kernel(state, seed)
+        try:
+            for _ in range(CORPUS_DEFEAT_WINDOW):
+                kernel.tick_once()
+                if any(e.lifecycle.death_reason == "DEFEAT" for e in kernel._state.entities.values()):
+                    break
+            entities = list(kernel._state.entities.values())
+            defeated = [e for e in entities if e.lifecycle.death_reason == "DEFEAT"]
+            first_defeat_by_seed[seed] = min((e.lifecycle.death_tick for e in defeated if e.lifecycle.death_tick is not None), default=None)
+        finally:
+            kernel.shutdown()
+        if defeated:
+            break
 
-    defeated = [e for e in entities if e.lifecycle.death_reason == "DEFEAT"]
-    assert defeated, f"expected at least one terminal DEFEAT within {CORPUS_DEFEAT_WINDOW} ticks of the corpus run"
-    assert all(e.lifecycle.active is False and e.combat.alive is False for e in defeated)
+    assert defeated, (
+        f"expected at least one terminal DEFEAT within {CORPUS_DEFEAT_WINDOW} ticks in one of the seeds {CORPUS_SEEDS}; first DEFEAT tick by seed: "
+        + ", ".join(f"s{seed} {tick if tick is not None else 'none'}" for seed, tick in first_defeat_by_seed.items())
+    )
+    for victim in defeated:  # the record itself: who, when, why, and that the death is deactivated
+        where = f"DEFEAT victim {victim.id} (seed {seed}, death_tick {victim.lifecycle.death_tick})"
+        assert victim.lifecycle.death_reason == "DEFEAT", where
+        assert victim.lifecycle.death_tick is not None and 0 < victim.lifecycle.death_tick <= CORPUS_DEFEAT_WINDOW, f"{where} has no death tick inside the window"
+        assert victim.lifecycle.active is False and victim.combat.alive is False, f"{where} is not recorded as inactive and not alive"
 
     # Tightened by TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND and
     # TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION: hazard deaths are recorded and

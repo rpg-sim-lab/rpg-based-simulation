@@ -112,8 +112,8 @@ def test_7_a_still_hostile_beside_the_subject_no_longer_holds_the_pair_engaged_s
     names_walker = _closer(moved=0, pos=(10.0, 11.0), came_from=(10.0, 12.0))
     names_walker = replace(names_walker, task=replace(names_walker.task, payload={"action": "ATTACK", "target_id": 1}))
     ents = {1: walker, 2: names_walker}
-    recent = MCS.unengaged_adjacent_hostile(walker, ents, None, False, 1)
-    lapsed = MCS.unengaged_adjacent_hostile(walker, ents, None, False, W + 1)
+    recent = MCS.unengaged_adjacent_hostile(walker, ents, None, (False, 1))
+    lapsed = MCS.unengaged_adjacent_hostile(walker, ents, None, (False, W + 1))
     assert recent is False  # it just came up beside the walker: engaged, held (CONFLICT-04)
     assert lapsed is True  # it closed once and has stood since: unengaged, so the brain is woken within the cooldown
 

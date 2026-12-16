@@ -483,7 +483,7 @@ def test_the_step_clock_survives_apply_and_a_later_position_move():
 # function name -> the index of its `tick` among the positional arguments (a call may also name it `tick=`)
 _TICK_POSITION = {
     "emitted_signals": 2, "get_entity_signals": 1, "perceives": 3, "appraise": 3, "relation": 4, "faction_hostile": 4, "perceived_hostile": 4,
-    "classify_neighbours": 4, "_has_tactical_hostiles": 3, "unengaged_adjacent_hostile": 4, "attack_allowed": 3, "_adjacent_hostile": 4, "_prey_in_sight": 3, "_need_path_first": 2,
+    "classify_neighbours": 4, "_has_tactical_hostiles": 3, "unengaged_adjacent_hostile": 3, "attack_allowed": 3, "_adjacent_hostile": 4, "_prey_in_sight": 3, "_need_path_first": 2,
 }
 # The only production caller that passes no tick, so every body it looks at reads STILL. 02b migrates it onto perceived_neighbours and removes this list.
 _UNDATED_UNTIL_02B = {

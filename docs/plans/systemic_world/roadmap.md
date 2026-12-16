@@ -631,6 +631,8 @@ signal, the grief trigger for trusted allies, and a set of developer-only observ
 runtime mechanism -- the whole section is headed "Status: declared, not yet implemented," and
 parity ledger `STRAT-273` (`status: missing`) independently confirms it.
 
+**Correction 2026-12-14 (TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING):** this is out of date. #190 (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER) built §13 and turned `ENABLE_COMBAT_ENGAGEMENT` on by default; `OpponentModel` storage is `cognition.memory.combat.opponent_stats`. STRAT-273 is verified. Only §13.7's learning half is missing (STRAT-373).
+
 **Answer 3 (situated encounterability, kept strictly separate from Answer 2)**: the grief trigger
 (`src/observability/event_extractor.py:1722-1762`) is the ONLY real trace any runtime consumer
 legitimately receives from a combat death, and only for a bonded observer

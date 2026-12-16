@@ -150,9 +150,16 @@ step after M1 (divergence 2.139).
 The same holds for every walk, not only the fighter's own: an entity with an engaged, perceived, hostile entity orthogonally
 adjacent takes no step from a stored navigation target (an idle walk toward an objective, a held move); it steps only on a target
 a decision sets that tick (`MovementCandidateSelector.movement_target`).
-A hostile it is not engaged with, coming adjacent, prompts a fresh decision within two ticks (owner decision 32, "notice and decide"): the scheduler wakes the
+A hostile it is not engaged with, coming within its attack reach (adjacent, for a melee body; divergence 2.270), prompts a fresh decision within two ticks (owner decision 32, "notice and decide"): the scheduler wakes the
 subject's brain ahead of its cadence and the decision follows its own combat-engagement verdict toward that hostile (ignore keeps walking, avoid steps away, watch stands and observes as a typed wait, anything else as the
 tactical pass has always chosen).
+
+**Who gets a verdict (2.269).** The engagement phase appraises one body per actor per tick, judged by the test tactical targeting uses
+(`engine/hostility.relation`, decision 47). In order: the nearest attack target (faction-hostile or prey) gets a posture; with none, a wild pair
+with a recent hit does; with neither, the nearest wary-of or threatening body updates the actor's combat-risk belief and opponent memory and gets
+no posture. Legality is wider: it also permits a strike after a recent hit for any pair, and lets prey strike its hunter. The recent-hit wild
+fallback has no perception check: a wild body that hit the actor, or that the wild actor hit, gets the posture even when the actor does not
+perceive it. When there is no attack target, a posture and posture target stored from an earlier tick are cleared.
 
 *   **Consumption**: A successful attack resets readiness by **-100.0** (a full reset). Movement
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it
@@ -231,8 +238,13 @@ tactical pass has always chosen).
     every reach check measures one distance: the Manhattan distance between the tiles the two
     positions stand on (`LegalityServiceV2.get_manhattan_dist`, each coordinate read as `int(pos)`,
     as occupancy, terrain and building lookups read it). Attack legality (`verify_attack_legality`)
-    and pursuit completion (`MovementCandidateSelector._target_in_attack_reach`) both call it, so
-    a pursuer stops exactly when the swing is legal. The long-distance flow-field step toward the
+    and pursuit completion (`MovementCandidateSelector._target_in_attack_reach`) both call it. The
+    range they compare it with is one too (divergence 2.270): `LegalityServiceV2.effective_attack_range`
+    (range x the weather perception factor of the attacker's region) judged by `in_attack_reach` (melee
+    needs distance 1), read by attack legality, pursuit completion and the decision-32 wake, so
+    a pursuer stops exactly when the range allows a swing. Known inherited limit: the factor takes a
+    melee range of 1 below 1, so adjacent melee is out of range in rain, storm and blizzard
+    (`TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER`; latent, nothing writes weather). The long-distance flow-field step toward the
     town centre (`NavigationSystem.get_next_step`) is a one-tile step along the flow vector's
     dominant axis (a tie takes the y axis, as the local step does); it used to add a unit vector
     and leave the entity between tiles, where the truncated legality distance and the float

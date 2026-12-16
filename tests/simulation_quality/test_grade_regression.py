@@ -36,7 +36,8 @@ To update anchors after an intentional scoring change:
   3. Edit ``tests/simulation_quality/fixtures/grade_anchors.json`` with new
      ``{"grade": ..., "score": ...}`` values (a pillar the scorer reports as ``no-data`` is anchored as
      ``{"status": "no-data", "reason": "below_min_events", "min_events": k}``, never with a grade or score; a change of
-     status is a moved row that needs an owner ruling, ``simq_reanchor`` writes both shapes)
+     status is a moved row that needs an owner ruling, ``simq_reanchor`` writes both shapes. A cell whose measured runs straddle ``min_events`` is
+     ``{"status": "at_the_line", "grade", "score", "min_events", "events_min", "events_max"}``, written only by ``simq_reanchor --combined``)
   4. Run this file to confirm all pass
   5. Commit both fixture and calibration data together
 
@@ -58,7 +59,7 @@ from typing import Any
 import pytest
 
 from src.simulation_quality.pillars import PillarId
-from tools.test_architecture.simq_pillar_compare import BAND, SCORE, compare_report, parse_anchor, parse_report_pillar
+from tools.test_architecture.simq_pillar_compare import BAND, SCORE, at_the_line_line, compare_report, parse_anchor, parse_report_pillar
 from tools.test_architecture.simq_run_record import load_sidecar
 
 # ---------------------------------------------------------------------------
@@ -273,6 +274,10 @@ def _pillar_failures(run_key: str, anchors: dict, report: dict[str, Any], manife
             score.append(f"  {verdict.message}{_ceiling_note(run_key, verdict.pillar)}")
         else:
             other.append(f"  {verdict.message}")
+    at_the_line = at_the_line_line(run_key, sets["at_the_line"])
+    print(at_the_line)  # printed for every compare; warned too when a cell is at the line, so a passing run shows it
+    if sets["at_the_line"]:
+        warnings.warn(at_the_line, stacklevel=2)
     if sets["anchor_no_data"] or sets["live_no_data"]:
         warnings.warn(f"{run_key}: no-data pillars: anchor={sets['anchor_no_data']} live={sets['live_no_data']}", stacklevel=2)
     return band, score, other
@@ -491,7 +496,7 @@ def test_grade_anchor_file_exists_and_valid(grade_anchors: dict) -> None:
 
     Each entry must have exactly the eleven pillars of ``PillarId``, each an anchor of exactly one of two shapes
     (``simq_pillar_compare.parse_anchor``): ``{"grade", "score"}`` (``"status": "ok"`` allowed) with grade in GRADE_ORDER and a numeric
-    normalized_score, or ``{"status": "no-data", "reason": "below_min_events", "min_events": k}`` with no grade or score.
+    normalized_score, ``{"status": "no-data", "reason": "below_min_events", "min_events": k}`` with no grade or score, or the ``at_the_line`` shape.
     """
     assert FIXTURE_PATH.exists(), f"Grade anchors fixture missing: {FIXTURE_PATH}"
 
@@ -502,7 +507,7 @@ def test_grade_anchor_file_exists_and_valid(grade_anchors: dict) -> None:
         entry = grade_anchors[run_key]
         assert set(entry) == {p.value for p in PillarId}, f"{run_key}: expected the pillars of PillarId, got {list(entry.keys())}"
         for pillar, value in entry.items():
-            parse_anchor(f"{run_key}/{pillar}", value)  # exactly one of the two anchor shapes (ok {grade, score}, or no-data {status, reason, min_events}); raises otherwise
+            parse_anchor(f"{run_key}/{pillar}", value)  # exactly one of the three anchor shapes (ok, no-data, at_the_line); raises otherwise
 
     # Field-confusion guard: catches an implementer wiring raw_score instead of
     # normalized_score into the "score" field (the two differ by an order of magnitude).

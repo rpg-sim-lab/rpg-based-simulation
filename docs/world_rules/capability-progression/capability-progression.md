@@ -45,7 +45,7 @@ Passes the admission test: no earlier Rule states that capability acquisition/lo
 to a declared mechanism *and* that multiple, non-unified mechanisms are legitimate — CAP-01–05
 (Batch 03) establish eligibility semantics, not acquisition/loss plurality.
 
-**Repository evidence: SUPPORTED, by real plurality.** At least five independent, non-unified
+**Repository evidence: SUPPORTED, by real plurality** (as written 2026-10-01; the HERO split it names in (1) and (2) is history for the rule, amended below, and is still the code). At least five independent, non-unified
 mechanisms exist in this repository: (1) XP/Level → `LevelingService._execute_level_up()`
 grants `+5` Attribute Points and level-gated skill unlocks for `EntityRole.HERO`; (2) direct
 attribute deltas (`vitality`/`strength`/`endurance`, scaled by `entity.aptitude`) for non-HERO
@@ -57,6 +57,10 @@ registries (ad hoc attribute bonuses, `apply_bonuses()`); (5) `WoundState`/`Scar
 mechanisms is required to route through any other; a future capability-affecting mechanism may
 add a sixth without touching the other five — this is this repository's own current instance
 of the Rule's own permissive claim, not the claim itself.
+
+- **Amendment, who chooses its growth (item 8; accepted by the owner 2026-12-02, #1045 7332882672, Q6 A; not implemented: the code stages of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP).**
+  > Every subject that rises a level grows. A subject whose wits band is medium or more receives points and spends them by its own choice; any other grows by its body's aptitude, as now. Wits is a declared property of the kind; no class of person decides it.
+  - **Repository evidence: CONFLICTING** (inspected at 150f27a67): `EvolutionSystem.evaluate()` (`src/engine/evolution.py:99`) still gives points by `role == EntityRole.HERO`. `LevelingService._execute_level_up()` (`src/progression/leveling.py:63`) gives points with no role read, so the two level-up paths disagree; that is TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE.
 
 **Scenarios:** [CP-S01](../scenarios/capability-progression-batch-07.md#cp-s01) (practice
 creates capability), [CP-S07](../scenarios/capability-progression-batch-07.md#cp-s07)

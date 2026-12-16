@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-15T17:34:37.407948Z", "ticket_id": "TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN", "title": "The slow defeat corpus test sweeps seeds 42-46", "status": "DONE", "summary": "q60 still red, q61 trace, q63 check; seed sweep 42-46 at window 400, known-red entry deleted", "artifacts_path": "agent-working/"}

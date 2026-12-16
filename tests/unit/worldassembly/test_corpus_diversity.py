@@ -106,7 +106,9 @@ from typing import Any
 import pytest
 import yaml
 
-from tools.test_architecture.simq_pillar_compare import Pillar, PillarContractError, compare_pillar, parse_anchor, parse_report_pillar
+from tools.test_architecture.simq_pillar_compare import (
+    AT_THE_LINE, Pillar, PillarContractError, at_the_line_entries, at_the_line_line, compare_pillar, parse_anchor, parse_report_pillar,
+)
 
 pytestmark = pytest.mark.worldassembly
 
@@ -127,16 +129,19 @@ def _anchor(run_key: str, pillar: str) -> dict:
 
     if not _ANCHOR_FIXTURE:
         _ANCHOR_FIXTURE.update(json.loads(FIXTURE_PATH.read_text(encoding="utf-8")))
-    entry = parse_anchor(f"{run_key}/{pillar}", _ANCHOR_FIXTURE[run_key][pillar])  # strict: one of the two anchor shapes, no default
+    entry = parse_anchor(f"{run_key}/{pillar}", _ANCHOR_FIXTURE[run_key][pillar])  # strict: one of the three anchor shapes, no default
     if entry.status == "no-data":
         return {"status": "no-data", "min_events": entry.min_events, "abs_floor": 0.05}
+    if entry.status == AT_THE_LINE:
+        return {"status": AT_THE_LINE, "grade": entry.grade, "score": entry.score, "min_events": entry.min_events,
+                "events_min": entry.events_min, "events_max": entry.events_max, "abs_floor": 0.05}
     return {"status": "ok", "grade": entry.grade, "score": entry.score, "abs_floor": 0.05}
 
 
 def _live_pillar(snap) -> Pillar:
     """A hub pillar snapshot read through the shared pillar parser (a snapshot with no ``status`` attribute is an ok pillar only with a letter grade and a numeric score)."""
     data = {"grade": snap["grade"] if isinstance(snap, dict) else snap.grade, "normalized_score": snap["normalized_score"] if isinstance(snap, dict) else snap.normalized_score}
-    for key in ("status", "min_events"):
+    for key in ("status", "min_events", "event_count"):
         value = snap.get(key) if isinstance(snap, dict) else getattr(snap, key, None)
         if value is not None:
             data[key] = value
@@ -147,12 +152,15 @@ def _snap_failure(label: str, target: dict, snap, band: int = 1) -> str | None:
     """The four-way status/band failure of one trial's pillar against its anchor (None when it passes; the score tolerance stays with the caller's mean over trials).
 
     Anchor no-data / live no-data with the same ``min_events`` passes; a lost or gained data status, a changed ``min_events`` and a malformed snapshot fail."""
-    anchor = Pillar(target["status"], target.get("grade"), target.get("score"), target.get("min_events"))
+    anchor = Pillar(target["status"], target.get("grade"), target.get("score"), target.get("min_events"), target.get("events_min"), target.get("events_max"))
+    at_the_line = anchor.status == AT_THE_LINE
     try:
         live = _live_pillar(snap)
     except PillarContractError as exc:
         return f"  {label}: contract failure: {exc}"
-    verdict = compare_pillar(label, anchor, live, band=band, check_score=False)
+    print(at_the_line_line(label, at_the_line_entries({label: anchor}, {label: live})))
+    # at_the_line has no mean-over-trials score check (a trial may be no-data), so compare_pillar checks each scored trial's score here
+    verdict = compare_pillar(label, anchor, live, band=band, abs_floor=target.get("abs_floor", 0.05), check_score=at_the_line)
     return None if verdict.ok else f"  {verdict.message}"
 
 
@@ -2061,6 +2069,14 @@ def test_snap_failure_four_way_on_hub_snapshots():
     assert "contract failure" in _snap_failure("t X", _ND_TARGET, _Snap("C", None, status="no-data", min_events=3))
     assert _snap_failure("t X", _OK_TARGET, {"grade": "B", "normalized_score": 1.0, "status": None, "min_events": None}) is None  # the dict form (_audit_cognition)
     assert _score_applies(_OK_TARGET) and not _score_applies(_ND_TARGET)
+
+
+def test_snap_failure_on_an_at_the_line_anchor_accepts_no_data_and_checks_each_scored_trial():
+    target = {"status": "at_the_line", "grade": "B", "score": 1.0, "min_events": 3, "events_min": 1, "events_max": 5, "abs_floor": 0.05}
+    assert _snap_failure("t X", target, _Snap(None, None, status="no-data", min_events=3, event_count=2)) is None
+    assert _snap_failure("t X", target, _Snap("B", 1.0, status="ok", min_events=3, event_count=4)) is None
+    assert "outside tolerance" in _snap_failure("t X", target, _Snap("B", 2.0, status="ok", min_events=3, event_count=4))
+    assert not _score_applies(target)
 
 
 def test_mean_score_is_computed_only_where_the_score_tolerance_applies():

@@ -1,0 +1,99 @@
+---
+status: active
+layer: engine
+authority: P1
+audience: agent
+ticket_id: TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF
+phase: open
+date: 2026-12-15
+tags: []
+---
+
+# TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF
+
+## Title
+R3a, the HERO privilege removals: the HERO role grants no movement priority, tax or conquered debuff, so the four HERO-legacy occupations are safe destinations
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 8; src 1-150; layers 2
+
+## Request Summary
+Stage R3a of item 6 stage R3 (child of TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES). Split out by rpg-planner (u24), ruling A of #634 7739331577, so that item 8 stage 8c (TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP) has a named stage to wait for (#634 7738824590). Ubuntu builds it. Drafted by rpg-planner-ubuntu on 2026-12-15; rpg-planner (u24) reviews it with the item 8 plan. No owner ask: R3 point 2 is accepted kernel spec (`docs/plans/systemic_world/m1_kernel_spec_items_2_6.md`, R3 point 2 bullets 1 and 3).
+
+## Scope
+1. **Movement priority (category 1, removed).** `LegalityServiceV2.get_entity_priority` (`src/engine/legality.py:519-520`) and `OccupancySnapshot.from_state` (`src/engine/occupancy_snapshot.py:32-35`) stop adding HERO 100 and MONSTER 50. Equal priority, with the existing deterministic id tie-break (owner Q9(a), #715 6937049127). The read site is `src/engine/movement.py:330`. The low-hp term (`hp_ratio < 0.3`, +100) is not a name branch and stays (drafter's reading; see Open Questions).
+2. **Hero-only tax and conquered debuff (category 1, removed).** `RegionalSovereigntyService.process_taxation` (`src/world/regional_sovereignty.py:48`) and `apply_sovereignty_debuffs` (`:82`). Shown run-neutral with evidence: no caller in `src/` (record the grep and its output in the investigation), not asserted. Delete the dead int-keyed treasury key spelling `faction_{owner_faction_id}_gold` (`:72`) with it. The MONSTER_HORDE branch at `:88` is R2's; if the whole service goes, say so in R2's ticket.
+3. **The four HERO-legacy occupations.** `data/content/social/roles.yaml` declares `legacy_engine_role: "HERO"` for hero (`:9`), mage (`:126`), hunter (`:180`) and shaman (`:189`). After points 1 and 2, holding any of them grants no privilege. A test per occupation shows it (same movement priority as a non-HERO body at equal hp; no tax or debuff path).
+4. **STRAT-243 cite fix** (`docs/parity_ledger/strategic_cognition.yaml:3050`). Its `text` still names the deleted `AdventureDecisionPhase.apply()`, and its `test_path` does not test adventure eligibility. Rewrite the text to the current gates (its own `v2_evidence` addendum names them) and point `test_path` at a test that does.
+5. Bible, parity ledger and `tests/architecture/name_switch_allowlist.yaml` rows for these sites updated in the same change (allowlist edits via testing-planner, which owns `tests/architecture/**`).
+
+## Out of Scope
+- Everything else in R3 (it stays in the parent): adventure routing and capability matching, level-up gains, calamity on a hero death, routine boosts, birth combat lean, `_PERSON_ROLES`, stronghold aura, perception `kind` reads, reporting labels, `EntityRole`'s end state, the camp tether.
+- `role_set` writing and `EntityRole.HERO` deletion (item 8 stage 8e and R3).
+- Any combat, held-pursuit or scheduler wake code beyond the two priority sites.
+
+## Acceptance Criteria
+- No decision path adds priority for EntityRole HERO or MONSTER; two bodies at equal hp have equal priority and the id tie-break decides.
+- `process_taxation`, `apply_sovereignty_debuffs` and the `faction_<id>_gold` key are gone, with no-caller evidence recorded.
+- A body of each of hero, mage, hunter and shaman gets no privilege from its occupation (tests).
+- STRAT-243's text and test_path match the code.
+- The SimQ moves this causes are re-pinned in this ticket's own PR and attributed to it (rule a, #634 7739331577).
+- Probe allowlist rows for these sites are removed (ratchet down).
+
+## Related Tickets
+- Parent: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- Waits on it: TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP (stage 8c; 8a offers no HERO-legacy destination until this lands, ruling D)
+- Merge gate: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
+- TCK-20261001-EPIC-DEHERO-ROLE-GATED-PRIVILEGE-INVENTORY (method)
+
+## Related Docs
+- docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (R3 point 2)
+- docs/plans/systemic_world/m1_kernel_spec_item_8.md (inventory table rows for legality/occupancy and regional_sovereignty)
+- docs/mechanics/regional_sovereignty.md; docs/world/regional_sovereignty_runtime_contract.md
+- docs/parity_ledger/strategic_cognition.yaml (STRAT-243)
+
+## Related Stored Artifacts
+- agent-working/staging_artifacts/TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP/investigation.md (Q1, R3, R4: the no-caller finding and the four occupations)
+
+## Related Code Areas
+src/engine/legality.py, src/engine/occupancy_snapshot.py, src/world/regional_sovereignty.py, data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
+
+## Assumptions / Open Questions
+- Order (ruling A): code may start after the held-pursuit P1 merges; this merges only after the ONE re-anchor, since it edits movement files and moves grades. Open: which ticket is "the held-pursuit P1" (u24 to name).
+- The low-hp +100 term stays (not a name branch). u24 to confirm.
+- Measurement tier is stated at dispatch (parent ticket's floor applies).
+
+## Durable state, lifecycle and clocks
+No new durable state. Removes one dead write to a `faction_<id>_gold` key that nothing reads.
+
+## Problem
+A body whose role is HERO moves ahead of others and is the only one taxed or debuffed by region owner, with no in-world reason (ID-02: the word names no power). Item 8 lets people take up the four HERO-legacy occupations by choice, which would hand them these privileges.
+
+## Approach
+Delete the two role terms from both priority sites, delete the dead sovereignty service paths with evidence, add one test per HERO-legacy occupation, fix STRAT-243, re-pin the SimQ moves in the same PR.
+
+## Revert Path
+Revert the PR: the priority terms and the dead service come back unchanged; the re-pins revert with it.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

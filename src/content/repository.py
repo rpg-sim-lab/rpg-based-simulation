@@ -74,6 +74,7 @@ from src.content.schema import (
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
+    PursuitSettingsDefinition,
     DefaultCompileProfile,
     ItemDefinition,
     RecipeDefinition,
@@ -157,6 +158,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     # 6. Defaults & Legacy
     ContentFamilySpec("defaults", "defaults.yaml", DefaultCompileProfile, "defaults", required=False),
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
@@ -368,6 +370,7 @@ class CatalogRepository(ProfileLookups):
         self.perception_settings: Dict[str, PerceptionSettingsDefinition] = {}
         self.progression_settings: Dict[str, ProgressionSettingsDefinition] = {}
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
+        self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
 
     def _yaml_rel_paths(self) -> Iterator[str]:
         """The yaml files under the content directory, as paths relative to it with forward slashes."""
@@ -652,8 +655,9 @@ class CatalogRepository(ProfileLookups):
         return self.legacy_enemy_projections.get(def_id)
 
     # Repository Metadata Queries
-    def get_all_ids_by_type(self, type_name: str) -> List[str]:
-        mapping = {
+    def _registries_by_kind(self) -> Dict[str, Dict[str, Any]]:
+        """Every definition registry by its content-kind name: the one table the id and the deprecation queries read."""
+        return {
             "material": self.materials,
             "trait": self.traits,
             "theme": self.themes,
@@ -698,61 +702,15 @@ class CatalogRepository(ProfileLookups):
             "perception_settings": self.perception_settings,
             "progression_settings": self.progression_settings,
             "wayround_settings": self.wayround_settings,
+            "pursuit_settings": self.pursuit_settings,
             "legacy_enemy_projection": self.legacy_enemy_projections,
         }
-        return list(mapping.get(type_name.lower(), {}).keys())
+
+    def get_all_ids_by_type(self, type_name: str) -> List[str]:
+        return list(self._registries_by_kind().get(type_name.lower(), {}).keys())
 
     def get_deprecated_ids(self) -> Dict[str, List[str]]:
-        deprecated_map: Dict[str, List[str]] = {}
-        for cat_name, registry in [
-            ("material", self.materials),
-            ("trait", self.traits),
-            ("theme", self.themes),
-            ("relationship_axis", self.relationship_axes),
-            ("attribute", self.attributes),
-            ("element", self.elements),
-            ("species", self.species),
-            ("need_profile", self.need_profiles),
-            ("reproduction_profile", self.reproduction_profiles),
-            ("risen_profile", self.risen_profiles),
-            ("sense_profile", self.sense_profiles),
-            ("body_model", self.body_models),
-            ("drive_profile", self.drive_profiles),
-            ("cognition_profile", self.cognition_profiles),
-            ("stats_profile", self.stats_profiles),
-            ("combat_profile", self.combat_profiles),
-            ("inventory_profile", self.inventory_profiles),
-            ("skill_profile", self.skill_profiles),
-            ("population", self.populations),
-            ("entity_archetype", self.entity_archetypes),
-            ("role", self.roles),
-            ("faction", self.factions),
-            ("perspective", self.perspectives),
-            ("faction_relationship", self.faction_relationships),
-            ("building", self.buildings),
-            ("terrain", self.terrain),
-            ("service_profile", self.services),
-            ("region", self.regions),
-            ("recipe", self.recipes),
-            ("resource", self.resources),
-            ("item", self.items),
-            ("biome", self.biomes),
-            ("ecology", self.ecologies),
-            ("spawn_table", self.spawn_tables),
-            ("class_table", self.class_tables),
-            ("defaults", self.defaults),
-            ("blocker_settings", self.blocker_settings),
-            ("navigation_experience_settings", self.navigation_experience_settings),
-            ("engagement_settings", self.engagement_settings),
-            ("activity_settings", self.activity_settings),
-            ("interruption_settings", self.interruption_settings),
-            ("perception_settings", self.perception_settings),
-            ("progression_settings", self.progression_settings),
-            ("wayround_settings", self.wayround_settings),
-            ("legacy_enemy_projection", self.legacy_enemy_projections),
-        ]:
-            deprecated_map[cat_name] = [item_id for item_id, obj in registry.items() if obj.deprecated]
-        return deprecated_map
+        return {kind: [item_id for item_id, obj in registry.items() if obj.deprecated] for kind, registry in self._registries_by_kind().items()}
 
     def get_lowest_cost_for_type(self, content_type: str) -> Dict[str, Any]:
         """Return catalog entries for content_type, ordered cheapest-first.

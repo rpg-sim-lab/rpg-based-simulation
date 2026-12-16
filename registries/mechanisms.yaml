@@ -219,6 +219,8 @@ mechanisms:
       - src/engine/tactical_hold.py::held_swing_update
       - src/engine/tactical_hold.py::stalemate_break_update
       - src/engine/tactical_hold.py::notice_unengaged_hostile
+      - src/engine/tactical_approach.py::await_quarry_update
+      - src/engine/tactical_approach.py::remember_approach
       - src/engine/tactical_flight_guard.py::flight_weighs_free_swing
       - src/engine/hostility.py::perceived_hostile
       - src/engine/rpg_depth.py::LeashService
@@ -331,13 +333,19 @@ mechanisms:
         divergence 2.253):** closing is an act only while recent: `closed_the_distance` reads a closing step only
         while the other moved within `closing_recent_ticks` (data, 10) of the tick, so a hostile that closed and
         then stands still or sleeps stops acting, engaging and targeting. The verdict and its date are unchanged.
+
+        **Note, added 2026-12-15 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN,
+        divergence 2.270):** a held pursuit is re-decided by the brain: the holder is woken every `redecide_cadence_ticks`
+        (data, 10); a body that perceives its quarry in motion and has not closed the distance makes one bravery-weighted
+        seeded draw, press on or a one-decision typed hold (`AWAIT_QUARRY`), from a typed approach memory
+        (`TaskComponent.approach`) with its settings in `pursuit_settings.yaml`. The verdict and its date are unchanged.
   - id: combat_engagement
     layer: entity
     summary: "Before a creature starts a fight it sizes up the odds, and it skips a fight that looks too risky for its nature. This only changes outcomes in busy, combat-heavy worlds, because in most worlds few attacks are chosen at all."
     systems: [combat]
     depends_on: [personality]
     state: done
-    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService]
+    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate]
     verified:
       instrument: scenario
       verdict: observed
