@@ -4123,3 +4123,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: a write in the mode the body already has (a `WANDER` walk over `STALEMATE_BREAK`, a town `REGROUP` over a cohesion `REGROUP`) does not end the move; the re-emission still overwrites its target until the move ends on its own rule.
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/unit/engine/test_held_move_mode_overwrite.py`.
+
+### 2.273 A Held Move That Names An Entity Ends When That Entity Is Dead, Inactive Or Gone (ch04; COMB-370; TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED)
+- **Legacy Behavior**: only the entity-tracking kinds (pursuit, intercept, bracketing, kiting, the two group guard moves) ended on a dead target. An untracked move that named one, such as `SEEK_COVER`, held until a need or a hostile woke the body (measured: 846 and 849 ticks on a threat that had died).
+- **New Behavior**: any held `ENTITY_MOVE` whose payload names a `target_id` ends when that entity is dead, inactive or gone. Reach and group-obligation completion still apply to tracked kinds only.
+- **Limits**: an untracked move with no `target_id` (`STALEMATE_BREAK`) has no such end.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/unit/engine/test_held_move_mode_overwrite.py`, `tests/unit/engine/test_pursuit_completion.py`.

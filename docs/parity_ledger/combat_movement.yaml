@@ -5219,8 +5219,18 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/engine/candidate_selector.py (end_overwritten_move, holds_move), src/engine/apply.py (ApplyPath._apply_entity_update_to_dict), src/systems/strategic_systems/intelligence.py (both town fallbacks)."
+  v2_evidence: "src/engine/candidate_selector.py (end_overwritten_move), src/core/movement_modes.py (holds_move), src/engine/apply.py (ApplyPath._apply_entity_update_to_dict), src/systems/strategic_systems/intelligence.py (both town fallbacks)."
   proof_type: regression
   test_path: tests/unit/engine/test_held_move_mode_overwrite.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.272.
   support_boundary: "A same-mode write over a held move does not end it."
+- id: COMB-370
+  text: "TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED: a held ENTITY_MOVE that names a target_id ends when that entity is dead, inactive or gone, whatever its movement mode or reason."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (MovementCandidateSelector.tracked_move_complete, reached from both move dispatchers through move_ends_here)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_move_mode_overwrite.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.273.
+  support_boundary: "An untracked move with no target_id is not covered."

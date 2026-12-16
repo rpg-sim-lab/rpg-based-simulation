@@ -42,6 +42,7 @@ The mechanism is older than #1133 and #1139 (inferred: those arms have no cadenc
 1. Trace which writer overwrites the movement mode of a held tracking move (code reading first; a probe run only with rpg-planner's slot).
 2. No fix until rpg-planner has read the trace.
 3. Fix (rpg-planner ruling and plan OK, 2026-12-16): the apply-path rule of the plan artifact, and a held move owns the direction against both town fallbacks (Q1 b).
+4. (rpg-planner ruling after q71, fix A) a held move that names an entity ends when that entity is dead, inactive or gone, whatever its mode or reason; `holds_move` lives in `src/core/movement_modes.py` so `systems` does not import `engine` (q69 boundary red). Ending untracked holds on arrival is not in scope.
 
 ## Out of Scope
 - A same-mode write over a held move (stated limit; the kit counts it).
@@ -73,6 +74,7 @@ The held task and `navigation.movement_mode` are separate durable fields on the 
 
 ## Implementation Notes
 Writer trace in the investigation artifact (code reading; the two observed writers are inferred by elimination). Plan approved; rule in the apply path (divergence 2.272, COMB-369).
+q69: import boundary red (fixed by item 4); crowded_frontier body 12 held a `SEEK_COVER` move on a dead threat on both arms (q71 probe: created tick 238 by `tactical.py`, never overwritten, ends at 1148 on the need wake). Fix A (divergence 2.273, COMB-370) covers it.
 
 ## Test Summary
 

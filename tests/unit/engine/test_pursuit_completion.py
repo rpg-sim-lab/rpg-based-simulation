@@ -135,9 +135,9 @@ class TestTrackedMoveComplete:
         t = _entity(2, (10.0, 11.0), faction=Faction.MONSTER_HORDE)
         assert REACH(p, _entities(p, t)) is False
 
-    def test_moves_that_are_not_tracked_kinds_keep_their_own_lifecycle(self):
+    def test_an_untracked_move_that_names_a_target_ends_only_when_that_target_is_dead_or_gone(self):
         # a guard with no recognised reason, seeking cover, a plain retreat or a wander that carries a target_id:
-        # untouched even when the target is adjacent, dead or gone (their lifecycles are their own tickets')
+        # untouched beside a live target (their lifecycles are their own), ended once it is dead or gone
         cases = [
             (MovementMode.GUARD, None),
             (MovementMode.REPOSITION, "SEEK_COVER"),
@@ -152,8 +152,8 @@ class TestTrackedMoveComplete:
             live = _entity(2, (10.0, 11.0), faction=Faction.MONSTER_HORDE)
             dead = _entity(2, (10.0, 11.0), faction=Faction.MONSTER_HORDE, hp=0)
             assert REACH(p, _entities(p, live)) is False, (mode, reason, "live")
-            assert REACH(p, _entities(p, dead)) is False, (mode, reason, "dead")
-            assert REACH(p, {p.id: p}) is False, (mode, reason, "missing")
+            assert REACH(p, _entities(p, dead)) is True, (mode, reason, "dead")
+            assert REACH(p, {p.id: p}) is True, (mode, reason, "missing")
 
     def test_pursuit_without_a_target_id_is_unchanged(self):
         p = _pursuer()
