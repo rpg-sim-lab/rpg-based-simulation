@@ -8326,6 +8326,18 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS.md
+  ticket_id: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
+  title: One re-anchor of the 103 held SimQ rows (81 FACTION + 22 score/no-score flips),
+    after the offsets and min_events tickets land
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - config/simulation_quality/, tools/calibrate_simq.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD.md
   ticket_id: TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD
   title: SimQ grade anchors are re-measured after the day/night change, and the score/no-score
@@ -8530,18 +8542,6 @@
   - src/ai/goals/live_record_route.py
   - REST_HERE_TARGET_ID
   - tests/unit/strategic/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS.md
-  ticket_id: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
-  title: One re-anchor of the 103 held SimQ rows (81 FACTION + 22 score/no-score flips),
-    after the offsets and min_events tickets land
-  tier: standard
-  ticket_type: chore
-  date: '2026-12-14'
-  related_code_areas:
-  - config/simulation_quality/, tools/calibrate_simq.py
   artifact_files: []
   tags: []
 - type: ticket
