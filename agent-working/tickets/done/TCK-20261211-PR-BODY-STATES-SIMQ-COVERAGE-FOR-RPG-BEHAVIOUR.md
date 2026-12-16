@@ -88,4 +88,7 @@ tools/delivery/templates/pr_body.md, .github/pull_request_template.md, tools/del
 
 ## Completion Summary
 
-PR bodies now carry a `## SimQ coverage` section: "n/a: no src/ change" without `src/`, an UNFILLED placeholder with it. `pr-body-lint` reads the PR's changed files and fails a template-shaped `src/` PR whose section is absent, empty or still UNFILLED; an unreadable file list warns and passes. delivery_process.md gained the PR Lifecycle rule (#1093 7608097334) and the reworded merge-prediction bullet. Known gap: an open `src/` PR made before this lands (e.g. #1141, #1142) fails the lint on its next push until its body is re-rendered. tools-f-z lane not run locally (no xdist).
+PR bodies now carry a `## SimQ coverage` section: "n/a: no src/ change" without `src/`, an UNFILLED placeholder with it. `pr-body-lint` reads the PR's changed files and fails a template-shaped `src/` PR whose section is absent, empty or still UNFILLED; an unreadable file list warns and passes. delivery_process.md gained the PR Lifecycle rule (#1093 7608097334) and the reworded merge-prediction bullet.
+
+- Known gap: an open `src/` PR made before this lands (e.g. #1141, #1142) fails the lint on its next push until its body is re-rendered.
+- Known gap: the tools-f-z CI lane was not run locally (no pytest-xdist here); its touched files were run directly instead.
