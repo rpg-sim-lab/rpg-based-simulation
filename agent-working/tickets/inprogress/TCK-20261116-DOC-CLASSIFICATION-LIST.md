@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-DOC-CLASSIFICATION-LIST
-phase: open
+phase: inprogress
 date: 2026-11-16
 tags: [ai, governance]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance]
 A read-only script lists every non-archive document with its status, last change, dead-path count and any document that restates it.
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -65,13 +65,17 @@ Docs-truth track of the SDLC plan (`docs/plans/agent_infrastructure/AI_FIRST_SDL
 - The restatement column is a heuristic. Say so in the output.
 
 ## Implementation Notes
-(to be filled by the implementer)
+- Rides the TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY PR (ride-along (a)). The tool lives in `tools/search/` (planner ruling R4).
+- The stored list is pinned at origin/main f5eabfcb30547d3de152ecff10f3178b05c5873b, so the commit survives the squash merge: 777 documents, 17 with no status (14 of them under docs/brainstorm/), 244 with at least one dead path, 40 restated.
+- Dead-path measure: docs_truth_plan.md section 6, plus one stated choice: command arguments, `::test` and `:<line>` are cut off before the check, so a backticked command line is not counted as a dead path.
 
 ## Test Summary
 (to be filled by the implementer)
 
 ## Files Changed
-(to be filled by the implementer)
+- tools/search/doc_classification_list.py (new)
+- tests/tools/test_doc_classification_list.py (new)
+- agent-working/stored_artifacts/TCK-20261116-DOC-CLASSIFICATION-LIST/classification_list.md (new)
 
 ## Completion Summary
 (to be filled by the implementer)
