@@ -2704,14 +2704,15 @@
   support_boundary: null
 - id: SOC-CHRON-001
   text: 'EventSignificanceScorer classifies NarrativeLedgerEntry objects for Chronicle
-    inclusion. score() returns BASE_SIGNIFICANCE.get(event_type, 0.1) + hero_bonus
-    (0.3 if payload["entity_role"]=="HERO"), capped at 1.0. is_chronicle_worthy()
+    inclusion. score() returns BASE_SIGNIFICANCE.get(event_type, 0.1), capped at 1.0
+    (no role label adds weight: the hero_bonus read a payload["entity_role"] nothing
+    writes, removed in item 8 stage 8c). is_chronicle_worthy()
     returns True when score >= CHRONICLE_THRESHOLD (0.5). Known event type weights:
     entity_death=0.5, faction_destroyed=0.9, quest_completed=0.7, calamity=0.85, LEGENDARY_ARRIVAL=0.75,
     KNOWN_TRAITOR_SPOTTED=0.6, betrayal_desertion=0.7, INFLATION_SPIRAL=0.5. Faction
     war/diplomatic weights (E53Da): war_declared=0.95, siege_begins=0.80, territory_transferred=0.85,
-    alliance_formed=0.80, peace_treaty=0.75, betrayal=0.85. Hero death scores 0.8
-    (entity_death 0.5 + 0.3 hero_bonus). Unknown types default to 0.1 (below threshold).
+    alliance_formed=0.80, peace_treaty=0.75, betrayal=0.85. A hero death scores 0.5,
+    the same as any death. Unknown types default to 0.1 (below threshold).
     Scorer is stateless and deterministic.
 
     '
