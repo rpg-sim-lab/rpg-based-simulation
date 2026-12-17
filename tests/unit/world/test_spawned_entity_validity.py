@@ -34,7 +34,7 @@ def test_a_calamity_world_boss_has_the_boss_kind_the_monster_role_and_a_tier_fou
 
 
 @pytest.mark.parametrize("kind", ["monster", "goblin", "world_boss"])
-def test_a_spawned_monster_has_a_home_at_the_spawn_point_and_no_leash(kind):
+def test_a_spawned_monster_has_a_home_at_the_spawn_point_and_no_leash(kind: str) -> None:
     mob = EntityGenerator(42).spawn_monster(pos=(12.0, 7.0), species=kind, occupation=kind)
 
     assert mob.navigation.home_position == (12.0, 7.0)
@@ -42,7 +42,8 @@ def test_a_spawned_monster_has_a_home_at_the_spawn_point_and_no_leash(kind):
 
 
 @pytest.mark.parametrize("spawn", ["spawn_magical_demonic_entity", "spawn_goblin"])
-def test_the_other_spawners_set_a_home_and_no_leash(spawn):
+def test_the_other_spawners_set_a_home_and_no_leash(spawn: str) -> None:
+    """No spawn call sets a leash radius (divergence 2.276)."""
     mob = getattr(EntityGenerator(42), spawn)(pos=(12.0, 7.0))
 
     assert mob.navigation.home_position == (12.0, 7.0)
