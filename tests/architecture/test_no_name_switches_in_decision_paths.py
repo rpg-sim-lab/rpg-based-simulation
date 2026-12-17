@@ -5,8 +5,8 @@ this test holds the list from growing. It is a ratchet, like ``test_spawn_sites_
 run is a row of ``name_switch_allowlist.yaml`` that cites the retirement ticket. A new switch fails. A row whose switch is gone, or whose count is lower, fails
 too, so the list only shrinks. "Done" is an empty allowlist.
 
-The same ratchet holds three design-principle shapes (``context``, ``narrow_exception``, ``world_id``). Their row names carry the shape and they cite the ticket that
-added them, not the retirement ticket: a physical limit among them may stay.
+The same ratchet holds three design-principle shapes (``context``, ``narrow_exception``, ``world_id``). Their row names carry the shape. A row ruled fine (a physical
+limit, an existence check) cites the ticket that added it and may stay; a row that records debt cites the open ticket that retires it.
 
 What the scan does not see, on purpose: a switch spelt some other way (``monster_type == "goblin"``), a name read through ``EntityRole.__members__``, a
 ``kind`` on a receiver that is not entity-like, and the other limits listed in the scanner's docstring. src/world and src/core gate (rpg-planner, #918 6889044816). The report-only list is empty but keeps its machinery,
@@ -32,6 +32,11 @@ ALLOWLIST = REPO / "tests" / "architecture" / "name_switch_allowlist.yaml"
 RETIRE_TICKET = "TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES"
 PRINCIPLE_TICKET = "TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES"
 PRINCIPLE_PREFIXES = ("context:", "narrow_exception:", "world_id:")
+# A principle row that records debt names the open ticket that retires it, not the probe ticket (which only says where a ruled-fine row came from).
+PRINCIPLE_DEBT = {
+    ("src/ai/goals/scorers.py", "context:night"): "TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR",
+    ("src/world/environment.py", "context:weather"): "TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE",
+}
 
 
 def _rows() -> list:
@@ -58,7 +63,8 @@ def test_every_allowlist_row_has_a_reason_and_cites_its_ticket():
     keys = [(r["file"], r["symbol"], r["name"]) for r in rows]
     assert len(keys) == len(set(keys)), "a (file, symbol, name) appears twice: merge the rows and add the counts"
     for r in rows:
-        assert r["ticket"] == (PRINCIPLE_TICKET if r["name"].startswith(PRINCIPLE_PREFIXES) else RETIRE_TICKET), r
+        owner = PRINCIPLE_DEBT.get((r["file"], r["name"]), PRINCIPLE_TICKET) if r["name"].startswith(PRINCIPLE_PREFIXES) else RETIRE_TICKET
+        assert r["ticket"] == owner, r
         assert r["reason"].strip() and "\n" not in r["reason"], r
         assert int(r["count"]) >= 1, r
         assert (REPO / r["file"]).exists(), r

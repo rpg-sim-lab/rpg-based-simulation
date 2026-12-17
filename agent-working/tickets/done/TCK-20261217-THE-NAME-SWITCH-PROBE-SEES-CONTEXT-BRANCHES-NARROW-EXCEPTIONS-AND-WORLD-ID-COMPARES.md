@@ -85,7 +85,7 @@ Revert the PR; the allowlist rows go with it.
 ## Implementation Notes
 - Predicate spellings (`is_night(t)`, `getattr(x, "night")`, `ctx.get("night")`, also inside `bool()`) count as context reads: two real night branches are spelt that way.
 - Any ordering compare counts as a threshold, because tuned thresholds are setting names.
-- Row names carry the shape (`context:night`), so they never merge with a name row. New rows cite this ticket, not the retirement ticket.
+- Row names carry the shape (`context:night`), so they never merge with a name row. Rows ruled fine cite this ticket, not the name-retirement ticket. Rows 5 (night) and 6 (weather) are debt and cite their retirement tickets `TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR` and `TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE` (rpg-planner, PR #1160 comment 7801919018).
 - rpg-planner ruled all 6 rows (AC4): PR #1160 comment 7801800580. Rows 5 (`scorers`) and 6 (`environment`) are baseline debt.
 - AC2's test is `test_world_ids_are_read_from_the_scan_root`. Content ids of the name shapes are still read from the repository (the held nit ticket).
 

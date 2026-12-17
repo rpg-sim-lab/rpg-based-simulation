@@ -758,8 +758,8 @@ rows:
   symbol: _hunger_without_open_way
   name: 'context:night'
   count: 1
-  reason: "M1 baseline: a data factor applied on a night step; becomes a shared day/night score factor in the cognition milestone (#1093 7651559173, 7651336050)"
-  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+  reason: "M1 baseline: a data factor applied on a night step; becomes a shared day/night score factor in the cognition milestone (#1093 7651559173, 7651336050); baseline added by the probe ticket, retired by the ticket below"
+  ticket: TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR
 - file: src/engine/known_places.py
   symbol: search_probe
   name: 'context:is_night'
@@ -782,8 +782,8 @@ rows:
   symbol: EnvironmentService.get_weather_multipliers
   name: 'context:weather'
   count: 4
-  reason: "baseline debt: weather-to-multiplier numbers belong in data as one table (P3/P7); not to be copied; moves to data after M1"
-  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+  reason: "baseline debt: weather-to-multiplier numbers belong in data as one table (P3/P7); not to be copied; moves to data after M1; baseline added by the probe ticket, retired by the ticket below"
+  ticket: TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE
 - file: src/world/perception/gate.py
   symbol: PerceptionGate.can_perceive
   name: 'context:night'

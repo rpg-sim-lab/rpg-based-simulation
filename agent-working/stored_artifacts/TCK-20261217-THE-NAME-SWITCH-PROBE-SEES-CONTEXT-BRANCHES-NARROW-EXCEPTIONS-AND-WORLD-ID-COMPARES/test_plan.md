@@ -27,3 +27,5 @@ All in `tests/architecture/test_no_name_switches_in_decision_paths.py`.
 - Level: unit (static scan on snippets and on the real tree).
 - Proof kind: positive and negative cases per shape, plus the real-tree ratchet.
 - Oracle source: P3, P4 and P8 in `docs/world_rules/design_principles.md`; the ticket's Scope list.
+- Expected effect: a new context branch, narrow exception or world-id compare in a gating package fails the architecture test.
+- Selected commands: `pytest tests/architecture -n 1`; `mypy tools/test_architecture/name_switch_scan.py`; `make code-health`.
