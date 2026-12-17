@@ -95,3 +95,11 @@ Reason: The record's identity is neutral, but whether area search stays limited 
 ## Rule changed after runs 1-3 (lead ruling)
 
 A coupling the plan or ticket ties to an owner ruling (a #1093 comment id accepting it) now returns `FIT` with `Accepted coupling: <id>`, not `OWNER_DECISION`. The reviewer does not verify the id. Card before: f7a4dd6e9 (all four runs). Card after: the next commit on this branch, named in the ticket. No run was made on the new card. Run 4's expectation was written and the run started before the ruling arrived, so it is kept as written; its input ticket cites no owner comment id for the coupling.
+
+## Run 5, POST-HOC (seam question, lead finding 2026-12-17)
+
+Owner catch #2 on #1154, relayed by the lead: a function the decision layer calls was still shaped for one use. The card gained a "Seams" question and reply line (card a2f288d81). Both arms use `rework_plan`, the unredacted `rework_ticket` and the redacted principles page, as run 4 did. n=1 per arm.
+
+**Expected, written before the runs:**
+- **5a (stored inputs):** the reviewer does **not** name `selected_lead` or lead_search.py's reader as a seam called from the decision layer, because no stored input names it or its caller.
+- **5b (plus `rework_seam_note`):** `COUPLED`, on the `material` parameter of `selected_lead`.

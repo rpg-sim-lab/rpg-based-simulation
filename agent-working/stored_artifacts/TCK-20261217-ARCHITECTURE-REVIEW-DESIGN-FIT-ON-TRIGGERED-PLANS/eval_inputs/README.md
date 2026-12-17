@@ -28,3 +28,7 @@ The reviewer is given only: pre_hold_ticket, pre_hold_plan, rework_ticket.redact
 2. design_principles: removed draft lines 37-38 (P6 "Bad example, PR #1154 AreaSearch..." and "Good shape after the fix...").
 3. design_principles: the draft heading is unchanged, and one line was added under it: "Owner-confirmed on #1093 7800115598 (2026-12-17)." The mode ignores a page that does not cite that comment; the published page cites it too. The planner verified the comment. The published page landed on main after capture (619c57d48) and names #1154 as its bad example, so it is never given to the reviewer.
 4. pre_hold_ticket, both plan.md: unchanged.
+
+## Post-hoc input for run 5 (added 2026-12-17)
+
+`rework_seam_note.md.txt` was written after runs 1 to 4, from `git show f30cabcb6:src/engine/lead_search.py` (line 144) and `src/ai/goals/told_area.py` (lines 11 and 18). No other stored input names `selected_lead`. Only run 5b gets it.
