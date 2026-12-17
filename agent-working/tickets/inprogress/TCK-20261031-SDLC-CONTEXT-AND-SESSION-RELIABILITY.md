@@ -100,6 +100,8 @@ Built on branch agent-working-context-session-reliability from plan.md, with pla
 - Item 6: code and one doc line only. Nothing under `~/.claude/projects` was touched.
 - Not edited: `docs/engine/contracts/context_packet_contract.md` cites line numbers in `tools/hybrid_retrieval.py` that this change moves, and `docs/parity_ledger/infrastructure.yaml` cites the same file by line; this dispatch excludes both trees.
 - R3, row C4 of `docs/architecture/doc_topic_map.md` (not edited; corrected text for the lead): "implement-ticket phase count: `docs/ai/ticket-lifecycle.md:23`, `docs/ai/system_overview.md` and `docs/guides/delivery_process.md` all say 11-phase; `CLAUDE.md` no longer states a count. Resolved by TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT."
+- Moved line cites in `tools/hybrid_retrieval.py` (old at f5eabfcb3 -> new), for the owning seat: `context_packet_contract.md` lines 232-233 and 431-432: 59-77 -> 67-85, 37 -> 38, 224-331 -> 287-416. `infrastructure.yaml` v2_evidence near line 6999: 59-76 -> 67-84, 104-120 -> 112-128, 127-150 -> 190-213, 164-183 -> 227-246, 193-210 -> 256-273, 224-317 -> 287-402.
+- Push approval: planner go of 12-17 for 79ee7c0a3 or a later head adding only shards; pushed 055275d19.
 
 ## Test Summary
 (to be filled by the implementer)
