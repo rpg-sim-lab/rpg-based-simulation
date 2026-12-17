@@ -56,7 +56,7 @@ The original hypothesis (contract parties held in locked pursuits let offers exp
 4. Repeat steps 1-2 on urban_political_seed42_1000t only if 200t does not explain the pattern.
 
 ## Out of Scope
-- Tuning contract values, offer windows or rewards (balance never blocks, owner #1093 7506452892).
+- Tuning contract values, offer windows or rewards (balance never blocks, owner #715 7186989213).
 - The ONE re-anchor itself (TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS). The trace result goes into that ticket's notes.
 
 ## Acceptance Criteria
