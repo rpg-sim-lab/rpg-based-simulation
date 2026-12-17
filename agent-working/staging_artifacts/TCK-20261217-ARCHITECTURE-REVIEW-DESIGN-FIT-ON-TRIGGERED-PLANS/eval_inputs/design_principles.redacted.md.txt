@@ -1,4 +1,6 @@
-# Simulation design principles (owner-confirmed, #1093 7800115598)
+# Simulation design principles (DRAFT for owner confirmation)
+
+Owner-confirmed on #1093 7800115598 (2026-12-17).
 
 Drafted by rpg-planner on 2026-12-17 for #1093 7800006115. This is a one-page distillation of the owner's design rulings. It adds no new rule. Each principle cites the ruling it comes from, a check a reviewer can apply to a plan or diff, and a worked example. Once confirmed, it moves to `docs/world_rules/design_principles.md`, and architecture-reviewer checks plans against it.
 
