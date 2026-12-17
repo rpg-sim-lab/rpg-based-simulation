@@ -88,6 +88,7 @@ Owner decision 2026-11-15 (#715 6889309909, 6889318166): this is the epic's next
   - Item 2's brainstorm part needs TCK-20261116-DOC-CLASSIFICATION-LIST's list first; the history down-weighting part does not.
 - M1-safe conditions for this dispatch (#1093 7799179209): AC4's `tests/tools/` runs on GitHub CI (owner 7678196033), not on the host. A scheduled graph rebuild (item 4) checks busy_gate and skips while an RPG measurement holds the host. No edits under src/, docs/mechanics, docs/engine or the parity ledger. Any CLAUDE.md text is its own owner ask.
 - Item 6 (lead, 2026-12-17): any move, merge or delete under `~/.claude/projects/*/memory` is a data change outside the repo and holds every seat's memory. Read-only analysis is allowed; any change is an owner ask via lead-planner-u24 with the exact file list, before anything touches those directories.
+- PARKED item 7 (owner priority #1093 7799232948: process first; privacy and guardrail work later). Provenance labels on injected content (the plan's context-layer rule 6, "injected blocks carry a source label and an age; GitHub text is marked external") is an untrusted-content guardrail, not process work. It is out of this dispatch, and so is AC wording that depends on it. Items 2-6 and 8 stay.
 
 ## Implementation Notes
 (to be filled by the implementer)
