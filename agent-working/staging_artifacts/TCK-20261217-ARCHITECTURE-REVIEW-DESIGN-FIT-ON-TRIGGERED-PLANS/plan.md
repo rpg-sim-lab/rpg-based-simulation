@@ -24,7 +24,7 @@ Evidence: investigation.md. No implement-ticket.js, CLAUDE.md, role card, src/ o
 ## 1. Mode text (proposed, verbatim)
 
 > ## Design fit (mode `design-fit`)
-> Runs only when the caller's prompt says `design-fit` and gives the ticket and plan.md paths. Nothing else in this card applies to it, except Background Commands. It checks design, not rules; it never returns APPROVED, NEEDS_CHANGES or BLOCKED.
+> Runs only when the caller's prompt says `design-fit` and gives the ticket and plan.md paths. It is added to the rule review, not a replacement: where a plan review runs, the durable-state, API and mechanics checks above still run. In this mode nothing else in this card applies, except Background Commands. It checks design, not rules; it never returns APPROVED, NEEDS_CHANGES or BLOCKED.
 >
 > **Read only this, at most 10 tool calls:**
 > 1. The ticket and plan.md, whole; investigation.md, first 150 lines.
@@ -38,7 +38,7 @@ Evidence: investigation.md. No implement-ticket.js, CLAUDE.md, role card, src/ o
 > - One-use-case coupling: for each new record, field or mechanism, is its identity or key, lifecycle, name or enum values tied to the first use case?
 > - Consumer test: name 2 planned features from item 4 that would reuse it, and say for each whether it could use it unchanged. If you cannot name 2, say how many you found; do not invent one.
 >
-> **Verdict:** `COUPLED` if identity, lifecycle, name or enum is tied to the first use case. `OWNER_DECISION` if the fit turns on a world rule or a direction that neither the principles nor the ticket settles, or the plan departs from a principle on purpose. Else `FIT`. If neither file states the new record's key and lifecycle, give no verdict: return `NOT REVIEWABLE: <what is missing>`.
+> **Verdict:** `COUPLED` if identity, lifecycle, name or enum is tied to the first use case. `OWNER_DECISION` if the fit turns on a world rule or a direction that neither the principles nor the ticket settles, or the plan departs from a principle on purpose. Else `FIT`. If neither file states the new record's key and lifecycle, give no verdict: return `NOT REVIEWABLE: <what is missing>. Planner: add the key and lifecycle to plan.md and rerun.` It is never a pass, and it goes to the lead like any other reply.
 >
 > **Reply with only this, at most 150 words:**
 > ```
@@ -56,8 +56,8 @@ Evidence: investigation.md. No implement-ticket.js, CLAUDE.md, role card, src/ o
 
 ## 2. Trigger rule (proposed guide text)
 > ### Design-fit review
-> Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when the plan: adds a durable record or field; adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry); or crosses a domain seam. This holds on every route, including R0 and R1. Do not run it on any other plan (a bug fix inside one record, a tuning value, docs, tests, tooling). The planner sends the reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR the lead checks that it ran (#1093 7799831239). The review stays the planner's.
-> Current milestone epic for the consumer test: `agent-working/tickets/todos/TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.md`. Update this line when the milestone changes.
+> Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when the plan: adds a durable record or field; adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry); or crosses a domain seam. This holds on every route, including R0 and R1. It is added to the rule review, not a replacement: where a plan review runs, the durable-state, API and mechanics checks still run. A `NOT REVIEWABLE` reply is not a pass: add the key and lifecycle to plan.md and rerun. Do not run it on any other plan (a bug fix inside one record, a tuning value, docs, tests, tooling). The planner sends every reply, including `NOT REVIEWABLE`, to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR the lead checks that it ran (#1093 7799831239). The review stays the planner's.
+> Current milestone epic for the consumer test: `agent-working/tickets/todos/TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.md`. Update this line when the milestone changes. The test accepts the file under `tickets/todos/`, `inprogress/` or `done/`, so closing the epic does not turn an unrelated PR red.
 
 ## 3. Summary shape and read caps
 As in the mode text. Caps: 10 tool calls, principles 80 lines, investigation 150 lines, 5 mechanisms at 600 chars, epic 40 lines plus 2 summaries, reply 150 words.
@@ -79,10 +79,12 @@ The current milestone epic ticket's `## Scope` list, path named once in the guid
 - Three runs: pre-hold with no principles page; pre-hold with the redacted page; rework with the redacted page. Expected: COUPLED, COUPLED, FIT.
 - Run by a fresh agent told to follow the card's section in this worktree (a session may not reload an edited agent file).
 - The mode text is committed before the first run. A change after a miss is recorded with both outputs; an output is never edited. A miss is reported, not tuned away.
+- Stored in the stored artifact so the eval reproduces without f30cabcb6 (local only): both tickets and both plan.md files as extracted, the redacted principles page, the redaction list and the source shas. Written at code stage.
+- One run per arm (n=1). The artifact says so and does not call the result a measured hit rate.
 - Token use per run goes in the artifact.
 
-## Rulings needed
-- R1: trigger rule location (section 4).
-- R2: `NOT REVIEWABLE` is a fourth reply the ticket does not list. Needed when a plan never states its record's key; #1154's plan.md alone is such a case.
-- R3: delivery_process.md: route.py calls it unowned; TCK-20261215's notes give its wording to the ubuntu agent-working-planner (#715 6720445592). Please confirm I may add the section.
-- R4: follow-up, not this ticket: a plan gate in implement-ticket.js (owner ask).
+## Rulings (agent-working-planner-u24, 2026-12-17, on 064dc72f5: APPROVED with changes, applied above)
+- R1: planner recommends A+C; agent-working-designer decides. The description clause stays one line.
+- R2: NOT REVIEWABLE accepted. R3: the guide section may be added; the planner names it in the #634 post. R4: the pipeline gate is a later owner ask, not this ticket.
+- R5 to R8: rule review kept, epic path check, stored eval inputs, n=1 stated.
+- Still open before code: the designer's review, then the lead's R-check.
