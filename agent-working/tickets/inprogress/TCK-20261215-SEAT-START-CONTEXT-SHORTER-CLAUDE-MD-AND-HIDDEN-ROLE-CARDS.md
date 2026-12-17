@@ -83,6 +83,8 @@ Part A (role cards): cards in tools/sessions/cards, launch.py passes the one sea
 
 Review finding (implementer, ruled into #1150 by agent-working-planner-u24): moving the cards out of `.claude/agents` took them out of the launch preflight, so a worktree holding old cards launched without refusal (only the SessionStart warning covered `tools/sessions`). `settings_freshness._ref_files` now compares `tools/sessions/cards` too; test `test_a_worktree_whose_role_card_differs_is_refused_without_allow_stale`.
 
+Part B (2026-12-17, branch agent-working-claude-md-shorter): all 31 rows of claude_md_map.md checked against main 3699fa408; duplicates marked. The proposal now keeps the merged chapter-status line; the parity-ledger row is not a removal. Proposed CLAUDE.md: 34741 to 30776 characters (3965 saved, about 1000 tokens, estimate). CLAUDE.md is not edited before the owner approves the text.
+
 ## Test Summary
 AC3 passed 2026-12-17, Part A at c5243a28c. Run by the lead seat for the owner (reported by agent-working-planner-u24): seat testing-designer, probe worktree, `--allow-stale`.
 - Fresh (Claude Code 2.1.347): banner `@session-testing-designer`; asked to list every `session-*` agent type in its Agent tool, it answered "session-testing-designer is the only one"; it quoted the card sentence "You are testing-designer (unstaffed, held by testing-planner)." from its system prompt.
