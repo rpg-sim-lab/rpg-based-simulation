@@ -17,14 +17,14 @@ Line numbers in the first column are CLAUDE.md today. "Kept" means the text that
 | Version | Chars | Saved |
 |---|---|---|
 | CLAUDE.md today (main, after #1150) | 34741 | - |
-| Main proposal (`claude_md_proposed.md`) | 30776 | 3965 |
+| Main proposal (`claude_md_proposed.md`) | 30887 | 3854 |
 | Coordination group (not in the proposal; after M1) | - | about 7235 more |
 
-At about 4 chars per token the main proposal saves about 991 tokens. These are estimates; AC4 needs the measured first-row usage.
+At about 4 chars per token the main proposal saves about 963 tokens. These are estimates; AC4 needs the measured first-row usage.
 
 ## Main proposal
 
-Row check 2026-12-17 (implementer, main 3699fa408): all 31 passage rows (18 main, 5 optional, 8 coordination) checked against the current CLAUDE.md, the proposal diff and the target files. Two main rows changed (chapter status and parity ledger are not removals); three line ranges corrected. Every removal in the diff has a row. The tests table: the six readers hold; the other test files naming CLAUDE.md only mention it in comments or use it as a path string.
+Row check 2026-12-17 (implementer, main 3699fa408): all 31 passage rows (18 main, 5 optional, 8 coordination) checked against the current CLAUDE.md, the proposal diff and the target files. Three main rows changed (chapter status, parity ledger and the PR ride-along rule are not removals); three line ranges corrected. Every removal in the diff has a row. The tests table: the six readers hold; the other test files naming CLAUDE.md only mention it in comments or use it as a path string.
 
 | Removed passage (line, first words) | Target file:line | Same meaning? |
 |---|---|---|
@@ -45,7 +45,7 @@ Row check 2026-12-17 (implementer, main 3699fa408): all 31 passage rows (18 main
 | Proactive rows 366-367 (Step 1/2/3) | Kept: Context Scan, CLAUDE.md:30-39, and Hard Rules:24 | dup -> CLAUDE.md §Context Scan and §Hard Rules |
 | CI triage, 386-389 list of what the tree covers | docs/guides/delivery_process.md:451-469 | same meaning |
 | PR Lifecycle, 393-396 step chain | docs/guides/delivery_process.md:499-600 | same meaning; the squash-merge and no-attribution rules are now stated inline |
-| PR rule, 398 examples "seat-ticket notes ... doc wording, monitoring week..." | docs/guides/delivery_process.md:481-491 | verbatim |
+| PR rule, 398 examples "seat-ticket notes ... doc wording, monitoring week..." | docs/guides/delivery_process.md:481-491 | kept: owned by the ubuntu agent-working-planner (not shortened) |
 
 Edited, nothing removed: 406 and 411 (absorb the merged rows).
 

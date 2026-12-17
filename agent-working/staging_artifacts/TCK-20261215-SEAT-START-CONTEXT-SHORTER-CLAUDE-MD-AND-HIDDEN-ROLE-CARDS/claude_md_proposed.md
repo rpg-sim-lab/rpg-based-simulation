@@ -366,7 +366,7 @@ Full steps: `docs/guides/delivery_process.md` ("PR Lifecycle"; render the title/
 `tools/delivery/pr_render.py`). A squash-merged branch is finished and is never pushed to again. PR
 bodies carry no attribution trailer.
 
-Every PR closes at least one completed ticket. Ticket filings and small no-code changes ride in the next PR on their track, each closing its own ticket; a PR stands alone only when it changes `src/` behaviour, carries evidence, unblocks a waiting seat, or is the only open PR on its track (full rule and exceptions: `docs/guides/delivery_process.md`, "PR Lifecycle").
+Every PR closes at least one completed ticket. Ticket filings, seat-ticket notes and small no-code changes (doc wording, monitoring week close-outs and re-closes, glossary, registry or summary text) ride in the next PR on their track, each closing its own ticket; a PR stands alone only when it changes `src/` behaviour, carries evidence, unblocks a waiting seat, or is the only open PR on its track (full rule and exceptions: `docs/guides/delivery_process.md`, "PR Lifecycle").
 
 ---
 
