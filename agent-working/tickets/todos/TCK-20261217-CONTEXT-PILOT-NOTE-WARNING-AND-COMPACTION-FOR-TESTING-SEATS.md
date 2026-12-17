@@ -37,7 +37,7 @@ Owner decision #1093 7804351652 (2026-12-17), relayed by lead-planner-u24, based
 (1) one reset threshold, 250k, for planners and implementers;
 (2) an implementer resets at a ticket boundary when the next full cycle won't fit under 250k, even below the threshold;
 (3) agent-working runs a pilot on testing-planner and testing-implementer only.
-The study's levers are writing the note before the crossing (about -8%/day) and compaction instead of /clear (about -13%/day, provided the note is current). The baseline from crossing to reset is a median of 11 requests and 0.32M ITE, worst 1.88M. Off the M1 path.
+The study's levers are writing the note before the crossing (about -8%/day) and compaction instead of /clear (about -13%/day, provided the note is current). The baseline from crossing to reset is a median of 11 requests and 0.32M ITE, worst 1.88M. Off the M1 path. Queue (lead, 2026-12-17): planned together with RESET-LOSS, ahead of the DESIGN-FIT trigger detector.
 
 ## Scope
 1. **Note warning at ~225k** (pilot seats only). `context_size.context_warning()` already warns at 250k through `seat_hook.py`. Add an earlier, once-per-session line at ~225k: "bring the handover note up to date now (Reconciled line, open items); reset or compaction follows at 250k". The threshold is a named constant, and the pilot seat list is one place.
@@ -45,10 +45,10 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
 3. **PreCompact hook.**
    - It checks that the seat's handover note is current: the Reconciled line is newer than the last commit or dispatch the seat made, the open-items block is present, and `seat_notes.py check` passes. Reuse that checker; do not write a second one.
    - Its stdout steers the compact summary: keep the open items, the branch heads and the ids.
-   - On a stale note it may block with exit 2, with one line saying what to update. Whether it blocks or only warns in the pilot is a plan decision, stated with its reason.
+   - Default (lead, 2026-12-17): on a stale note, warn and steer the summary; do not block. A blocked auto-compaction on an idle seat lets the seat keep growing with nobody watching, which is the waste this pilot cuts. Exit 2 only if the plan states what happens when nobody is at the seat, and the lead agrees.
    - Registering the hook in `.claude/settings.json` is an **owner ask via the lead with the exact diff**.
 4. **Start after compaction.** SessionStart `source=compact` already rereads the note and the rules page (`session_start_hook.py` REREAD_SOURCES, from TCK-20261213-SEAT-NOTES). Verify it on a pilot seat; add only what is missing (e.g. an open-items restate line, coordinated with RESET-LOSS scope 1).
-5. **Standing rule text.** In `docs/guides/agent_session_reset_boundaries.md` ("Over 250k context"): one 250k threshold for every seat, and an implementer resets at a ticket boundary when the next full cycle won't fit under 250k. Cite #1093 7804351652. The rules_in_force row is the lead's (domain lead); send the row text to the lead.
+5. **Standing rule text.** In `docs/guides/agent_session_reset_boundaries.md` ("Over 250k context"): one 250k threshold for every seat, and an implementer resets at a ticket boundary when the next full cycle won't fit under 250k. Cite #1093 7804351652. The rules_in_force row already carries it (lead, 2026-12-17); no row text is needed.
 6. **Pilot report** after the pilot window (the plan proposes its length; at least 5 working days or 10 compactions on the two seats, whichever comes first). The report covers:
    - for each testing-implementer compaction, whether it landed mid-ticket (between dispatch and close) or at a boundary. This is the evidence for or against a separate implementer threshold.
    - requests and ITE from crossing to reset or compaction, vs the study baseline (median 11 requests / 0.32M).
@@ -64,10 +64,10 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
 
 ## Acceptance Criteria
 1. The 225k warning fires once per session on a pilot seat only, with tests at 224k, 225k and 250k and for a non-pilot seat.
-2. The PreCompact check returns current, stale or missing for fixture notes, with tests, and prints the steering text. Its block or warn behaviour matches the plan.
+2. The PreCompact check returns current, stale or missing for fixture notes, with tests, and prints the steering text. On a stale note it warns and does not block, unless the plan's exit-2 case was agreed by the lead.
 3. The settings/launcher diffs for scope 2 and 3 go to the lead as one owner ask, exact diff. Nothing is applied before the owner's yes.
-4. Scope 4 is verified on a live compaction, or the gap is named.
-5. The guide states the standing rule, citing #1093 7804351652. The rules_in_force row text goes to the lead.
+4. Scope 4 is verified on one live compaction and recorded in the pilot report, or the gap is named.
+5. The guide states the standing rule, citing #1093 7804351652.
 6. The pilot report exists with the four measures in scope 6, and its summary went to the lead.
 7. tests/tools passes on GitHub CI.
 
