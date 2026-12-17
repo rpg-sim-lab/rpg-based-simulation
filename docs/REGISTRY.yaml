@@ -8159,6 +8159,21 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST.md
+  ticket_id: TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST
+  title: A tuning-literal probe holds new numbers in decision code to a ruled allowlist
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/test_architecture/tuning_literal_scan.py (new); tests/architecture/tuning_literal_allowlist.yaml
+    (new); tests/architecture/test_no_new_tuning_literals_in_decision_paths.py (new);
+    tests/tools/ (scan unit tests).
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-THE-NAME-SWITCH-PROBE-LABELS-ONLY-ENTITY-ROLE-SUBJECTS-AND-READS-IDS-FROM-ITS-SCAN-ROOT.md
   ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-LABELS-ONLY-ENTITY-ROLE-SUBJECTS-AND-READS-IDS-FROM-ITS-SCAN-ROOT
   title: The name-switch probe labels only entity-role subjects as EntityRole and
@@ -8171,6 +8186,22 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES.md
+  ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+  title: The name-switch probe sees context branches, narrow exceptions and world-id
+    compares
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/test_architecture/name_switch_scan.py; tests/architecture/name_switch_allowlist.yaml;
+    tests/architecture/test_no_name_switches_in_decision_paths.py; tests/tools/ (scan
+    unit tests).
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
 - type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
