@@ -4444,6 +4444,17 @@
   - content
   last_verified: '2026-10-09'
 - type: doc
+  path: docs/world_rules/design_principles.md
+  title: Simulation design principles
+  status: authoritative
+  layer: architecture
+  authority: P1
+  audience: agent
+  tags:
+  - architecture
+  - cognition
+  last_verified: '2026-12-17'
+- type: doc
   path: docs/world_rules/foundations/authority.md
   title: 'World Rule Family: Authority'
   status: authoritative
@@ -8130,6 +8141,32 @@
   tags:
   - agent-monitoring
   - retro
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-SIMULATION-DESIGN-PRINCIPLES-PAGE.md
+  ticket_id: TCK-20261217-SIMULATION-DESIGN-PRINCIPLES-PAGE
+  title: Publish the owner-confirmed simulation design principles page
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-17'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - architecture
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE.md
+  ticket_id: TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE
+  title: Before an area search gets a second intent kind, its sight check moves into
+    the policy and the brain picks the search across kinds
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py.
+  artifact_files: []
+  tags:
+  - cognition
+  - architecture
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS.md
   ticket_id: TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS
