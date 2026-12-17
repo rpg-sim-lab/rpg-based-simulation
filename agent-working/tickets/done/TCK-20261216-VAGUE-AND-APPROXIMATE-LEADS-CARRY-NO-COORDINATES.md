@@ -62,7 +62,7 @@ Movement, held-pursuit and combat files; grade_anchors.json; the area band; guil
 - TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE (filing only, rides this PR)
 
 ## Related Docs
-docs/plans/systemic_world/m1_kernel_spec_items_2_6.md; docs/mechanics/04_strategic_cognition.md (Leads); docs/guidelines/intentional_divergences.md 2.274; docs/parity_ledger/strategic_cognition.yaml STRAT-374.
+docs/plans/systemic_world/m1_kernel_spec_items_2_6.md; docs/mechanics/04_strategic_cognition.md (Leads); docs/guidelines/intentional_divergences.md 2.275; docs/parity_ledger/strategic_cognition.yaml STRAT-374.
 
 ## Related Stored Artifacts
 agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/
@@ -96,7 +96,9 @@ Limits (rpg-planner, 2026-12-16): a region-only lead feeds the material route (`
 
 2026-12-17, lifecycle re-pin (rpg-planner ruling, #1045 7580614369): `lifecycle_full_coverage_world` rows of `kernel_runs.jsonl` regenerated on head b9cc4c0a1 (run q83). Per-mode diff against main 16ec20007: only `lead_certainty_updated`, `lead_certainty_changed`, `belief_stale`, `biological_state_changed` and `progression_plateau_detected` moved (`as_built` and `default_flags` move none). Cause: a VAGUE lead about a fixed place no longer ages to EXHAUSTED, so those lines go, and on the two ticks where that write was a body's only change the extractor no longer visits it (inferred from `event_extractor.py` and the trace). 82 pinned rows changed, none added or removed; `unit_corpus.jsonl` unchanged.
 
-Divergence section: S3 is 2.274 after merging main (#1151 took 2.272 and 2.273). #1153 also uses 2.274; whichever merges second renumbers to 2.275.
+Divergence section: S3 is 2.275 after merging main (#1151 took 2.272 and 2.273, #1153 took 2.274).
+
+Region search clock (rpg-planner fresh-eyes findings 1 and 2): only ticks inside the region with the navigation target at the search destination count (`lead_search_ticks` 200 marks it searched); a region sought for `lead_search_give_up_ticks` 800 without them is given up (typed `gave_up_tick`), not searched; the selected region keeps the selection until one of those; recheck 600. 800/200/600 are unmeasured. A coordinate lead earlier in order still preempts a held region and may never end (limits line in 2.275; TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS).
 
 ## Test Summary
 - World measurement, q74 (head 89897acdb, base fdc2e0de3): region walks 0, looks 0 in every cell of both arms; SimQ: no pillar inside its anchor on main and out on head; spy neutral 6/6; hunger rows equal per species in crowded_frontier, frontier_living_world and urban_political (s42, 5000t), 0 starvation deaths in both arms, so the known/perceived/unknown split is 0/0/0; hunger verdicts PASS (P0 gate skipped per rpg-planner). INFORMATION score head >= main in all 6 cells; its event count fell 223 to 180 (the removed decay penalty).
@@ -108,7 +110,7 @@ Divergence section: S3 is 2.274 after merging main (#1151 took 2.272 and 2.273).
 - Not shown: no gate world exercises the region walk or search; the scenario with an injected blocker is the only thing that does. F8 hard liveness is undefined for this slice.
 
 ## Files Changed
-Source: `src/domains/information/`, `src/engine/{lead_search,known_places,checkpoint_fields,legality,search_cells}.py`, `src/town/guild.py`, `src/core/{cognition,state,strategic}.py`, `src/ai/goals/`, `src/strategy/leads.py`, `src/systems/strategic_systems/`, `src/observability/starvation_record.py`, `src/content/`, `src/api/presenters/state_presenter.py`, `src/certification/scenarios.py`, `data/content/perception/perception_settings.yaml`. Tests: unit, one mechanic scenario, the lifecycle pin fixture. Docs: ch04, KNOW-05, divergence 2.274, STRAT-374, kernel spec items 2-6, mechanisms registry and view.
+Source: `src/domains/information/`, `src/engine/{lead_search,known_places,checkpoint_fields,legality,search_cells}.py`, `src/town/guild.py`, `src/core/{cognition,state,strategic}.py`, `src/ai/goals/`, `src/strategy/leads.py`, `src/systems/strategic_systems/`, `src/observability/starvation_record.py`, `src/content/`, `src/api/presenters/state_presenter.py`, `src/certification/scenarios.py`, `data/content/perception/perception_settings.yaml`. Tests: unit, one mechanic scenario, the lifecycle pin fixture. Docs: ch04, KNOW-05, divergence 2.275, STRAT-374, kernel spec items 2-6, mechanisms registry and view.
 
 ## Completion Summary
 Vague and approximate leads carry a region and no coordinate. A guild visit tells of every vein by region only (owner #1093 7791882043, a stopgap until member-report records). A subject blocked on a material walks to the told region, looks for a bounded time and marks it searched. In the measured worlds nothing opens a material need that reaches this path; it starts when plan templates do (cognition milestone). APPROXIMATE carries the same information as VAGUE until the area band lands.

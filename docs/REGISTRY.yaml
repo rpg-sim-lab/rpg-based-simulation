@@ -8087,6 +8087,50 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
+  ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
+  title: A held move with no target and no arrival rule never ends
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - src/engine/candidate_selector.py (tracked_move_complete); src/engine/tactical.py;
+    src/engine/tactical_hold.py; src/core/movement_modes.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/test_plan.md
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS.md
+  ticket_id: TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS
+  title: test_generate_retro's end-to-end main() test reads the real tools corpus
+    and runs out of memory
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - main
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS.md
+  ticket_id: TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS
+  title: Six test_generate_retro tests still load the whole real tools corpus, so
+    a local run of the file needs GBs
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/tools/test_generate_retro.py.
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
   title: A held move whose movement mode is overwritten is never re-decided or ended
@@ -8101,6 +8145,18 @@
   - agent-working/stored_artifacts/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED/test_plan.md
   tags:
   - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED.md
+  ticket_id: TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED
+  title: CLAUDE.md says every Mechanics Bible chapter is Certified Level 1; chapter
+    05 is only Partially Verified
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
   ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
@@ -8240,6 +8296,20 @@
   - simulation-quality
   - combat
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
+  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
+  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
+    launcher-only role cards stay out of the agent-type list'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
+    tests/tools/ (launcher and card tests)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
   ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
   title: In rain, storm, snow or blizzard a melee attacker standing next to its target
@@ -8300,20 +8370,6 @@
     data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
-  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
-  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
-    launcher-only role cards stay out of the agent-type list'
-  tier: standard
-  ticket_type: chore
-  date: '2026-12-15'
-  related_code_areas:
-  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
-    tests/tools/ (launcher and card tests)
-  artifact_files: []
-  tags:
-  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND.md
   ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND

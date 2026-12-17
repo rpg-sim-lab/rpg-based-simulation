@@ -24,7 +24,7 @@ def _within_a_tile(position: tuple, target: object) -> bool:
     return target is not None and manhattan_tile_distance(position, target) <= 1  # type: ignore[arg-type]
 
 
-# Held moves that end when the entity reaches their target and hand it back to the brain; every other held move runs on without one. A creature that
+# Held moves that end within a tile of their point and hand the entity back to the brain. A creature that
 # fled or kept its distance and then stood frozen in the held move would never forage again (measured: a plant-eater starved 1900 ticks after one flight).
 ARRIVAL_ENDS_MOVE_REASONS = frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})
 
@@ -223,9 +223,12 @@ class MovementCandidateSelector:
 
     @staticmethod
     def arrived_in_area(entity: "EntityState") -> bool:
-        """True when a held move has reached the AREA it was issued for: a step away (KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE, PANIC_RETREAT, SAFETY_PRESSURE_RETREAT) within a tile of its
+        """True when a held move has arrived where it was issued to go.
+
+        A move with an arrival rule of its own keeps it: a step away (KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE, PANIC_RETREAT, SAFETY_PRESSURE_RETREAT) within a tile of its
         clamped point (a cornered flight's point is its own tile: it ends at once and the brain decides again), a LEASH_RETURN inside the home area (``LeashService.in_home_area``), a REGROUP within the cohesion radius the move was issued
-        with (``arrival_radius``) of the anchor it was sent to. Other reasons have no area and end only as ``move_ends_here`` says."""
+        with (``arrival_radius``) of the anchor it was sent to, a KEEP_WALKING on its exact point (decision 32). A move with none of these that
+        names no entity ends within a tile of its point (divergence 2.274): otherwise nothing ends it and the body stands until an unrelated wake."""
         payload = entity.task.payload
         reason = payload.get("reason")
         position, target = entity.navigation.position, payload.get("target_position")
@@ -236,7 +239,9 @@ class MovementCandidateSelector:
         if reason == "REGROUP" and target is not None and payload.get("arrival_radius") is not None:
             radius = float(payload["arrival_radius"])
             return bool((position[0] - target[0]) ** 2 + (position[1] - target[1]) ** 2 <= radius ** 2)
-        return False
+        if reason == "KEEP_WALKING":
+            return bool(position == target)
+        return payload.get("target_id") is None and _within_a_tile(position, target)
 
     @staticmethod
     def move_ends_here(
@@ -256,10 +261,8 @@ class MovementCandidateSelector:
             return False
         if MovementCandidateSelector.tracked_move_complete(entity, entities, context) or must_collapse(entity.biological.sleep_debt):
             return True  # (a subject whose sleep debt reached the collapse line stops where it stands, decision 41)
-        if entity.task.payload.get("reason") == "KEEP_WALKING" and entity.navigation.position == entity.task.payload.get("target_position"):
-            return True  # a walk the brain chose to keep (decision 32) ends on arrival
         if MovementCandidateSelector.arrived_in_area(entity):
-            return True  # a move ends on arriving in its area, not on its exact tile (divergence 2.113)
+            return True  # a move ends on arriving (divergences 2.113, 2.274)
         return (not MovementCandidateSelector.is_decided_flight(entity)
                 and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, when))
 

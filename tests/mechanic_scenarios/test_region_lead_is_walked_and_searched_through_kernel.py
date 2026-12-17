@@ -1,5 +1,5 @@
 """A body that needs a material and holds only a region lead walks to that region and searches it, through the real kernel
-(TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; KNOW-05; divergence 2.274).
+(TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; KNOW-05; divergence 2.275).
 
 World: one compiled body of ``frontier_extended`` (seed 42), alone, by day, needs zeroed and inventory empty, given at t0 (setup only, nothing is forced per tick) an unresolved
 ``iron_ore`` material blocker and one VAGUE lead naming a region it does not stand in. The blocker is injected because no producer in a normal run files one for an item
