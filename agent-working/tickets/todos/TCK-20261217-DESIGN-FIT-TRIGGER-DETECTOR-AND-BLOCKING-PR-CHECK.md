@@ -59,6 +59,7 @@ Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT
 
 6. **Reviewer controls before any blocking** (lead ruling, 2026-12-17, after the DESIGN-FIT eval: both pre-hold arms COUPLED, and the rework control COUPLED, not FIT). A reviewer that has never returned FIT may always answer COUPLED, and T1 would then block everything. The plan pre-registers at least 2 FIT controls, from done tickets that added a clearly neutral durable record or mechanism, plus 1 more COUPLED case if one exists. Each expectation is written before its run. T1 stays report-only until the reviewer returns FIT on them. The lead's 12-31 count of live replies adds evidence but is not a control.
 7. **Accepted coupling.** A reply that returns FIT with "Accepted coupling: <id>" (DESIGN-FIT's rule after the lead's ruling) passes only if `<id>` resolves to a comment on #1093 (read-only `gh api`).
+8. **Plan-to-code seam drift** (lead finding 2026-12-17, owner catch #2 on #1154: `selected_lead(state, entity, material: str)` appeared at code time, not in the plan). A deterministic diff check: a new public function in `src/` that another package imports, and that the plan's seam list (DESIGN-FIT's required list of added functions or seams that code outside the module calls, with signatures) does not name, is flagged report-only, and the planner reruns design-fit on the diff. This check stays report-only even after scope 2 goes blocking, unless the owner rules otherwise.
 
 ## Out of Scope
 - T0 fitness functions (testing-planner).
@@ -75,6 +76,7 @@ Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT
 4. Trigger counts are reported per PR.
 5. Blocking starts only after the scope 6 controls return FIT, recorded in a stored artifact. No open M1 PR turns red because of this change. The rollout in scope 5 is applied and stated in the PR body.
 6. tests/tools passes on GitHub CI, and the new job runs in CI with zero LLM calls.
+7. The seam-drift check (scope 8) flags a fixture diff that adds an imported public function the seam list does not name (the #1154 `selected_lead` case), stays quiet when the list names it, and is report-only. Each has a test.
 
 ## Related Tickets
 - TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS (T2; D3 seam test; R4)
