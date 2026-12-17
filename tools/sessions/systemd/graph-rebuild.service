@@ -1,0 +1,15 @@
+# TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY item 4. Template: replace @REPO@ with this host's MAIN checkout. The owner installs it;
+# no seat installs, enables or starts it.
+[Unit]
+Description=Rebuild the shared graphify graph in the main checkout (graph_rebuild.py)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python tools/sessions/graph_rebuild.py
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%
+# Provisional: set from a measured rebuild (time and peak memory) before the owner installs it.
+MemoryMax=2G
+TimeoutStartSec=30min

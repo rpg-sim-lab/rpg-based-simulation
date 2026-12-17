@@ -351,6 +351,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   that week.
 - `retro_nudge_hook.py` adds a report-only line when a finished week still holds shards. It never blocks
   and the close is never scheduled: one session closes one week, and the implementer commits it.
+- The same hook warns, on every call and outside its once-per-session gate, when a Write, Edit or shell command leaves
+  a seat handover note over the 8000 characters SessionStart shows.
 
 - **Retro tool rows are selected by their own `ts`** (`TCK-20261110-RETRO-READERS-SELECT-TOOL-ROWS-BY-TS`). Tool rows have carried
   `run_id=None` since W42 (adhoc-null attribution), so `generate_retro.py` picks a week's or `--days` window's tool rows with

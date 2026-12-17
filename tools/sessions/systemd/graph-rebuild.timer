@@ -1,0 +1,11 @@
+# TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY item 4. Nightly; a run that finds the host busy skips until the next night.
+[Unit]
+Description=Nightly graph_rebuild.py run
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

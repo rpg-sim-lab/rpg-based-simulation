@@ -4,7 +4,7 @@ layer: guidelines
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT
-phase: open
+phase: inprogress
 date: 2026-12-17
 tags: [documentation, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [documentation, process-improvement]
 The delivery-process tier table names the phases the pipeline actually runs
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -79,13 +79,16 @@ Correct the table from implement-ticket.js's phase list; grep for other stale co
 Revert the doc commit.
 
 ## Implementation Notes
-(to be filled by the implementer)
+- Rides the TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY PR (ride-along (b)).
+- Fixed the delivery guide's tier table and `docs/plans/agent_infrastructure/session_layer_working_process.md` (the other "10-phase").
+- AC2, one remaining "10-phase": `docs/architecture/doc_topic_map.md` row C4 quotes CLAUDE.md's old wording. Owner of that file: ubuntu's agent-working seats; corrected row text is in the context ticket's Implementation Notes (ruling R3).
 
 ## Test Summary
 (to be filled by the implementer)
 
 ## Files Changed
-(to be filled by the implementer)
+- docs/guides/delivery_process.md
+- docs/plans/agent_infrastructure/session_layer_working_process.md
 
 ## Completion Summary
 (to be filled by the implementer)

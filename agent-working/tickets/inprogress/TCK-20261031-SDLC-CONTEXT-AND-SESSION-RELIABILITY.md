@@ -91,7 +91,15 @@ Owner decision 2026-11-15 (#715 6889309909, 6889318166): this is the epic's next
 - PARKED item 7 (owner priority #1093 7799232948: process first; privacy and guardrail work later). Provenance labels on injected content (the plan's context-layer rule 6, "injected blocks carry a source label and an age; GitHub text is marked external") is an untrusted-content guardrail, not process work. It is out of this dispatch, and so is AC wording that depends on it. Items 2-6 and 8 stay.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Built on branch agent-working-context-session-reliability from plan.md, with planner rulings R1-R5 (12-17).
+- Item 2: a doc_id counts once per channel; then history keeps half its score (`DOWNWEIGHT_FACTOR`). The wider reading (done tickets, investigations, working-log rows) is `DOWNWEIGHT_WIDER_HISTORY`, off (R1). A query names a document by id, path, or every non-numeric word of its file name, so a one-word file name (`kernel.md`) is named by any query using that word.
+- Item 2, lexical-only rows: the row shown for a repeated doc_id is still the first one stored, not the best-scoring one; only the score counts once.
+- Item 3: `not_indexed` is added when the server's checkout does not own the index.
+- Item 4: `tools/sessions/graph_rebuild.py` with systemd templates (R2: the owner installs; no seat does). A missing gate file skips the run. `MemoryMax=2G` in the unit is provisional until a measured rebuild.
+- Item 5: the cap is `HANDOVER_CAP_CHARS` in `tools/handover_home.py` (unowned), shared by SessionStart and the write-time warning.
+- Item 6: code and one doc line only. Nothing under `~/.claude/projects` was touched.
+- Not edited: `docs/engine/contracts/context_packet_contract.md` cites line numbers in `tools/hybrid_retrieval.py` that this change moves, and `docs/parity_ledger/infrastructure.yaml` cites the same file by line; this dispatch excludes both trees.
+- R3, row C4 of `docs/architecture/doc_topic_map.md` (not edited; corrected text for the lead): "implement-ticket phase count: `docs/ai/ticket-lifecycle.md:23`, `docs/ai/system_overview.md` and `docs/guides/delivery_process.md` all say 11-phase; `CLAUDE.md` no longer states a count. Resolved by TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT."
 
 ## Test Summary
 (to be filled by the implementer)
