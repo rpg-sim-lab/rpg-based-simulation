@@ -130,7 +130,9 @@ def test_cli_query_is_silent_on_a_current_index(corpus, capsys):
 
 def _mcp(monkeypatch, db, root, results):
     mod = _load("search_mcp_staleness_under_test", _REPO_ROOT / "tools" / "search_mcp.py")
-    monkeypatch.setattr(mod, "_ks", types.SimpleNamespace(index_staleness=lambda p: _ks.index_staleness(p, root)))
+    stub = types.SimpleNamespace(index_staleness=lambda p: _ks.index_staleness(p, root),
+                                 not_indexed_note=lambda p, checkout: None)
+    monkeypatch.setattr(mod, "_ks", stub)
     monkeypatch.setattr(mod, "_DB_PATH", db)
     monkeypatch.setattr(mod, "_search", lambda *a, **k: results)
     return mod
@@ -221,6 +223,7 @@ def test_cli_query_and_mcp_agree(two_checkouts, capsys, monkeypatch):
     main, _, db = two_checkouts
     mod = _load("search_mcp_staleness_agree", _REPO_ROOT / "tools" / "search_mcp.py")
     monkeypatch.setattr(mod, "_ks", _ks)
+    monkeypatch.setattr(mod, "_TOOLS_DIR", main / "tools")  # the server of the checkout that owns the index
     monkeypatch.setattr(mod, "_DB_PATH", db)
     monkeypatch.setattr(mod, "_search", lambda *a, **k: [{"doc_id": "d"}])
 
@@ -236,3 +239,23 @@ def test_cli_query_and_mcp_agree(two_checkouts, capsys, monkeypatch):
     _bump(main / "docs" / "mechanics" / "one.md")
     assert "knowledge index is stale: 1 changed" in cli_err()
     assert mod._run_search("q", with_staleness=True)["stale"] == {"changed": 1, "new": 0, "removed": 0}
+
+
+def test_a_checkout_that_does_not_own_the_index_says_its_branch_is_not_indexed(two_checkouts, monkeypatch):
+    main, wt, db = two_checkouts
+    mod = _load("search_mcp_not_indexed", _REPO_ROOT / "tools" / "search_mcp.py")
+    monkeypatch.setattr(mod, "_ks", _ks)
+    monkeypatch.setattr(mod, "_DB_PATH", db)
+    monkeypatch.setattr(mod, "_search", lambda *a, **k: [{"doc_id": "d"}])
+    monkeypatch.setattr(mod, "_TOOLS_DIR", wt / "tools")
+
+    out = mod._run_search("q", with_staleness=True)
+    assert out == {"results": [{"doc_id": "d"}], "not_indexed": _ks.not_indexed_note(db, wt)}
+    assert str(main) in out["not_indexed"]
+    assert mod._run_search("q") == [{"doc_id": "d"}]
+    assert mod._run_health()["not_indexed"] == out["not_indexed"]
+
+    _bump(main / "docs" / "mechanics" / "one.md")
+    both = mod._run_search("q", with_staleness=True)
+    assert both["stale"]["changed"] == 1 and both["not_indexed"] == out["not_indexed"]
+    assert _ks.not_indexed_note(db, main) is None
