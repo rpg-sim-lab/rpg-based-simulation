@@ -58,7 +58,7 @@ live target is in attack reach (`docs/engine/contracts/tactical_contract.md` sec
 (`payload["target_id"]`), tracked or not, whatever its movement mode or reason, also ends when that entity is dead, inactive or
 gone (divergence 2.273: a cover move held for hundreds of ticks on a dead threat). A held move that names no entity and has no arrival rule of its
 own (`STALEMATE_BREAK`) ends within one tile of its `target_position` (divergence 2.274). Limit: a walk that never gets there is not
-bounded by this rule. Ending returns the entity to the idle task so the
+bounded by this rule; a `SEEK_COVER` move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER). Ending returns the entity to the idle task so the
 brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends. A held entity-tracking move is also woken for the brain every `redecide_cadence_ticks` while it is held (divergence 2.270), so a pursuit that never completes is still re-decided.
 
 **A held move whose movement mode is replaced ends** (`TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED`). The held task re-emits its own point, so a mode written over it by anything that

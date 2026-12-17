@@ -9,8 +9,8 @@ move home), so the scenario measures the land and not the decision. No hostiles,
 the MAIN arm goes to the wild-food node in `near_forest`, across the second town (`trading_hometown`), and home; the CONTROL arm goes
 into `deep_forest`. The world is `frontier_extended`, which compiles the home town, the second town, `near_forest` with a thicket,
 and `deep_forest`. Everything is read from authoritative state, per tick, through the real kernel.
-The test keeps ordering this walk; a brain-free hold no longer exists (divergence 2.274): the move is reissued after each tick
-where the arm's goal is unmet.
+The test keeps ordering this walk; a move with no arrival rule is no longer held for ever (divergence 2.274): the move is
+reissued after each tick where the arm's goal is unmet.
 """
 from __future__ import annotations
 
