@@ -180,6 +180,8 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 
 ## Item 6, stage R1 (run 2). The camp tether becomes a home range (decision 57)
 
+> **M1 scope (owner #1093 7799757328):** R1 ships only the removal of the per-spawn leash radii; `home_range` stays declared. Kernel points 2-4 and counts R1b and R1c (the pull home) move to after M1.
+
 ### Catalog text (amends SURV-06's tether sentence)
 > **A kind that keeps a home keeps to a home range its kind declares (small, medium or large). A subject strays from it for a need or a chase and drifts back when nothing pulls it away; there is no fixed leash, and a role never sets the range.**
 
