@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: guidelines
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT
-phase: inprogress
+phase: done
 date: 2026-12-17
 tags: [documentation, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [documentation, process-improvement]
 The delivery-process tier table names the phases the pipeline actually runs
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -84,11 +84,11 @@ Revert the doc commit.
 - AC2, one remaining "10-phase": `docs/architecture/doc_topic_map.md` row C4 quotes CLAUDE.md's old wording. Owner of that file: ubuntu's agent-working seats; corrected row text is in the context ticket's Implementation Notes (ruling R3).
 
 ## Test Summary
-(to be filled by the implementer)
+Docs only; tests/docs runs on the PR CI (AC3).
 
 ## Files Changed
 - docs/guides/delivery_process.md
 - docs/plans/agent_infrastructure/session_layer_working_process.md
 
 ## Completion Summary
-(to be filled by the implementer)
+The tier table names the 11 phases and Document-Update for hotfix; the one other "10-phase" in docs/plans is fixed. The remaining one (doc_topic_map.md row C4) is listed above with its owner.

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-DOC-CLASSIFICATION-LIST
-phase: inprogress
+phase: done
 date: 2026-11-16
 tags: [ai, governance]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance]
 A read-only script lists every non-archive document with its status, last change, dead-path count and any document that restates it.
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -64,13 +64,22 @@ Docs-truth track of the SDLC plan (`docs/plans/agent_infrastructure/AI_FIRST_SDL
 ## Assumptions / Open Questions
 - The restatement column is a heuristic. Say so in the output.
 
+## Problem
+Nothing listed which documents have no status, point at dead paths or restate each other.
+
+## Approach
+A read-only script writes that list; its output is stored at a pinned commit.
+
+## Revert Path
+Revert the script, its test and the stored list.
+
 ## Implementation Notes
 - Rides the TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY PR (ride-along (a)). The tool lives in `tools/search/` (planner ruling R4).
 - The stored list is pinned at origin/main f5eabfcb30547d3de152ecff10f3178b05c5873b, so the commit survives the squash merge: 777 documents, 17 with no status (14 of them under docs/brainstorm/), 244 with at least one dead path, 40 restated.
 - Dead-path measure: docs_truth_plan.md section 6, plus one stated choice: command arguments, `::test` and `:<line>` are cut off before the check, so a backticked command line is not counted as a dead path.
 
 ## Test Summary
-(to be filled by the implementer)
+tests/tools/test_doc_classification_list.py passed on u24desktop on 2026-12-18 (part of 179 passed, 1 skipped over 7 files).
 
 ## Files Changed
 - tools/search/doc_classification_list.py (new)
@@ -78,4 +87,4 @@ Docs-truth track of the SDLC plan (`docs/plans/agent_infrastructure/AI_FIRST_SDL
 - agent-working/stored_artifacts/TCK-20261116-DOC-CLASSIFICATION-LIST/classification_list.md (new)
 
 ## Completion Summary
-(to be filled by the implementer)
+List stored at f5eabfcb3: 777 documents, 17 with no status (14 under docs/brainstorm/), 244 with a dead path, 40 restated. The 14 were sent to rpg-planner-ubuntu on 2026-12-18 (delivery not confirmed by the route).
