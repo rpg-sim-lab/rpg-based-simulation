@@ -36,6 +36,7 @@ def test_description_names_the_mode() -> None:
     """The agent description advertises the mode."""
     frontmatter = yaml.safe_load(_CARD.split("---")[1])
     assert "design-fit" in frontmatter["description"]
+    assert "a plan that changes src/" in frontmatter["description"]
 
 
 def test_mode_asks_the_three_questions() -> None:
@@ -67,6 +68,20 @@ def test_reply_shape_and_verdicts() -> None:
     assert "NOT REVIEWABLE: <what is missing>" in _MODE
     assert "add the key and lifecycle to plan.md or that section and rerun" in _MODE
     assert "It is never a pass" in _MODE
+
+
+def test_an_owner_accepted_coupling_is_not_escalated_again() -> None:
+    """An owner-ruled coupling is FIT with its id, which the reviewer does not verify."""
+    assert "Accepted coupling: <id> | none" in _MODE
+    assert "is `FIT` with `Accepted coupling: <id>`" in _MODE
+    assert "do not verify the id" in _MODE
+
+
+def test_guide_limits_the_review_to_src_plans() -> None:
+    """A tooling-only plan is not triggered, and the merge-command lead seat checks it ran."""
+    assert "when a plan that changes `src/` adds a durable record or field" in _RULE
+    assert "a plan whose files are all outside `src/`" in _RULE
+    assert "the lead seat that hands the owner its merge command checks that it ran" in _RULE
 
 
 def test_mode_is_a_separate_run_from_the_rule_review() -> None:
