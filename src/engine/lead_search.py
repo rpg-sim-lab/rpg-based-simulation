@@ -154,7 +154,7 @@ def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[Lead
     return next((pick for pick in picks if pick[0].area_region_id == held), first)
 
 
-def _material_wanted(entity: Any, state: Any) -> Iterator[Tuple[str, str]]:
+def _material_wanted(state: Any, entity: Any) -> Iterator[Tuple[str, str]]:
     """(material, region) for each region lead that answers an unresolved material blocker."""
     materials = {b.subject for b in entity.strategic.blockers.values() if b.kind == "material" and not b.resolved}
     if not materials:
@@ -182,7 +182,7 @@ def _material_selected(state: Any, holder: Any) -> Optional[Tuple[str, str]]:
 
 class SearchPolicy(NamedTuple):
     """What the lifecycle asks of one intent kind."""
-    wanted: Callable[[Any, Any], Iterator[Tuple[str, str]]]        # (body, state) -> the (subject, region_id) searches
+    wanted: Callable[[Any, Any], Iterator[Tuple[str, str]]]        # (state, body) -> the (subject, region_id) searches
     found: Found
     selected: Callable[[Any, Any], Optional[Tuple[str, str]]]      # (state, holder) -> the one search this kind sends the body on
 
@@ -206,7 +206,7 @@ def _carried_over(state: Any, holder: Any, record: AreaSearch, wanted: bool, fou
 def _wanted_by_key(state: Any, entity: Any) -> Dict[str, Tuple[SearchIntentKind, str, str]]:
     """``key -> (intent kind, subject, region)`` over every policy."""
     return {area_search_key(kind, subject, region_id): (kind, subject, region_id)
-            for kind in sorted(SEARCH_POLICIES) for subject, region_id in SEARCH_POLICIES[kind].wanted(entity, state)}
+            for kind in sorted(SEARCH_POLICIES) for subject, region_id in SEARCH_POLICIES[kind].wanted(state, entity)}
 
 
 def _selected_key(state: Any, holder: Any) -> Optional[str]:

@@ -102,6 +102,13 @@ Divergence section: S3 is 2.275 after merging main (#1151 took 2.272 and 2.273, 
 
 Region search clock (rpg-planner fresh-eyes findings 1 and 2): only ticks inside the region with the navigation target at the search destination count (`lead_search_ticks` 200 marks it searched); a region sought for `lead_search_give_up_ticks` 800 without them is given up (typed `gave_up_tick`), not searched; the selected region keeps the selection until one of those; recheck 600. 800/200/600 are unmeasured. A coordinate lead earlier in order still preempts a held region and may never end (limits line in 2.275; TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS).
 
+2026-12-17, design review of 7f6680fb8..f30cabcb6 (owner rule #1093 7799831239). Verdict line: "Verdict: CONCERNS. Nothing blocks the merge." Record: main checkout `.claude/handover/drafts/rpg-planner-s3-neutral-areasearch-design-review.md`. rpg-planner rulings: fixed now, `SearchPolicy.wanted` takes state first like `found` and `selected`; `ActionIntent.intent_kind` rename skipped. Recorded limits:
+- The "looked at" check is material-only (`known_places.py`: CLASS_NODE / `_vein_perceived`). A second kind must get its sight check from its policy.
+- Which search wins across intent kinds is enum order, a placeholder. Before a second `SearchIntentKind` lands, the choice must come from the brain (the goal or blocker that wants each search), and the selection must stay held across kinds.
+- Searches are for fixed things only; stated in docs, not enforced in code.
+
+2026-12-17, disk: under S13 (#1045 7577378784) my verified archive copies `s10_v7/{tree,tree_main}` and `repin_v2/{tree,tree_main}` under `/mnt/data2/rpg-measure/places-s3/` were deleted (each logged in its run dir's `delete_log.txt`; `.out` files kept).
+
 ## Test Summary
 - World measurement, q74 (head 89897acdb, base fdc2e0de3): region walks 0, looks 0 in every cell of both arms; SimQ: no pillar inside its anchor on main and out on head; spy neutral 6/6; hunger rows equal per species in crowded_frontier, frontier_living_world and urban_political (s42, 5000t), 0 starvation deaths in both arms, so the known/perceived/unknown split is 0/0/0; hunger verdicts PASS (P0 gate skipped per rpg-planner). INFORMATION score head >= main in all 6 cells; its event count fell 223 to 180 (the removed decay penalty).
 - q77 (cab39c9ca): tools, unit, architecture, region scenario 2/2, touched slow tests.
