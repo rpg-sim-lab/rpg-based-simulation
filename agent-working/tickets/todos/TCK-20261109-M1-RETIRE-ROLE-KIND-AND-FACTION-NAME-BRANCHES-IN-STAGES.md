@@ -86,6 +86,14 @@ src/strategy/, src/systems/, decision code
     - HERO_KILL is category 1, removed under TCK-20261203-KILL-GOLD (no double level pay, item 2 S5). EntityRole.HERO goes last.
   - **Probe gaps** (enum aliases, int literals, tables with no role word in the name): sent to testing-planner 12-17. They must be closed before R3 closes.
   - **R1 is dispatched to lane B 12-17:** plan and kit first. Owner pace is #1093 7799439206.
+  - **R1 = option C** (owner #1093 7799757328): delete only the per-spawn tether numbers; home_range stays declared in data; the drift-back pull (RETURN_TO_RANGE, R1b, R1c) moves after M1 with a disclosure line. The test expectation change `test_spawned_entity_validity.py:40-41` (> 0 becomes == 0) is approved by rpg-planner. Lane B code is at 1efba9eab.
+  - **R2 rulings (rpg-designer 12-17, from lane B's wolf read):**
+    - One species field `eats_own_kind` (default false) replaces both `hostility.py:103-104` (same-species NONE) and `known_places.py:550` (no scavenging own kind).
+    - wild_beast_pack declares no alliance, so diet plus the appraisal decide between its species. R2 reads the declared relation inside `relation()`'s appraisal branch.
+    - A hungry troll may hunt a same-faction wolf: new ecology, accepted.
+    - Bars: predation is reported by kind pair, and any new pair goes to rpg-designer before merge. An extinction in a gate world is a stop and goes back to rpg-designer.
+    - Pins: (a) troll next to a same-faction wolf: predation; (b) the same pair with the faction declared allied: none; (c) two hungry trolls: none; (d) a scavenger next to its own kind's corpse: no scavenging.
+    - R2 gets a plan-stage design review, because it adds a species field.
   - **Item 8 overlap:** party_composition is live (confirmed by ubuntu). 8a's occupation writer shifts party roles, and R3 owns re-grounding that read.
 - 2026-11-17 (M1 step 4, rpg-designer 3045e98a and the Q2 ruling): (1) **stronghold**: no entity writer has existed since D71. The step-3 reader (`src/world/environment.py:86`, now on `occupation`) and the `tests/unit/world/test_aura.py` fixture stay as a dead branch in the kind=species item; remove them in one of these stages. (2) **A species-valued label on a camp spawn**: a wolf, spider, troll or slime camp spawn writes `occupation` = the species string (what `CampService.spawn_kind` returns where the species declares no `camp_spawn_kind`), so the label equals the species. Clean that label up in these stages (goblin_warrior and orc_warrior come from the species' own `camp_spawn_kind`).
 
