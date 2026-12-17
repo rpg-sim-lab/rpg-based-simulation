@@ -109,7 +109,7 @@ agent-working/stored_artifacts/TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TR
 4. #1154 S3's pre-hold plan text: locate it (the branch history or staging artifacts) without checking out the branch.
 
 Answers (lead-planner-u24, 2026-12-17):
-- (1) The principles page is `docs/world_rules/design_principles.md`. The owner approved it (#1093 7800115598): 9 principles, P1-P9, with P7 citing #715 6997644382. rpg-planner publishes it. Until it is published, the draft is `.claude/handover/drafts/rpg-planner-simulation-design-principles-draft.md` (main checkout, untracked). The card cites the docs/ path only.
+- (1) The principles page is `docs/world_rules/design_principles.md`. The owner approved it (#1093 7800115598): 9 principles, P1-P9, with P7 citing #715 6997644382. rpg-planner publishes it. The page is present: it landed on main in #1157 (619c57d48). The card cites the docs/ path only, and the CLAUDE.md Architecture Rule fallback is only the missing-page path.
 - (2) The trigger rule's location is agent-working-designer's call. It must sit where every domain planner reads it at plan stage.
 - (3) Roadmap source, for now: the M1 status file `/mnt/data2/rpg-measure/status/m1_status_and_backlog_1217.md` (outside the repo) plus the M1 epic's todos folder. The plan names a stable in-repo source for the card.
 - Eval pair (scope 5): #1154's pre-hold plan must return COUPLED. The FIT control is the reworked design at f30cabcb6 (rework 7f6680fb8..f30cabcb6). The owner accepted it, with a tripwire test, at #1093 7800077363.
@@ -151,7 +151,7 @@ Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 - ticket, stored artifacts, monitoring, docs/REGISTRY.yaml
 
 ## Completion Summary
-The architecture reviewer has a triggered design-fit mode, and the delivery guide says when a domain planner runs it and who checks that it ran. It now also needs a seam list and flags a seam named for one use.
+The architecture reviewer has a triggered design-fit mode, and the delivery guide says when a domain planner runs it and who checks that it ran. It now also needs a seam list and flags a seam named for one use. The owner-confirmed principles page is present (#1157); the fallback applies only if it is missing.
 Acceptance: 1, 2 and 4 met. 3 not met. 5 is checked by CI on the PR.
 Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 Hypothesis for the miss, untested: the rework kept a lifecycle tie on purpose (#1093 7800077363), and with the decision note redacted the reviewer could only see an unstated coupling.

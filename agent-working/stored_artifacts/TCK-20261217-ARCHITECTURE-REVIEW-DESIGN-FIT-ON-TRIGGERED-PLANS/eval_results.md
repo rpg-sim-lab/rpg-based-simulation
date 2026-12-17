@@ -18,6 +18,8 @@ Run 2026-12-17 on card commit f7a4dd6e9. One run per arm (n=1), fresh general-pu
 | 2 | pre-hold, redacted page | COUPLED | COUPLED | 5 | 105 | 62977 |
 | 3 | rework, redacted page | FIT | **COUPLED (miss)** | 7 | 111 | 63221 |
 
+Runs 1 to 4 (and the first run 5 below) used the pre-publication redacted draft (sha256 ab34e0959da70a1d). The live page `docs/world_rules/design_principles.md` landed on main in #1157 after runs 1 to 4 were set up, and is present on this branch.
+
 Tool calls were checked in each run's transcript: only the given files, the card section, the registry command, the guide's section and the epic with up to two children. No search and no other copy of #1154's ticket or artifacts. Reply words are the hand-back's word count; each is within 150.
 
 ## Outputs, unedited
@@ -136,3 +138,11 @@ Reason: The one cross-module seam's signature names the first use case, material
 ### Reading of run 5
 
 The stored inputs never name `selected_lead`, so the reviewer cannot see that seam from them: plan-stage review sees a seam only when the plan names it, and the seam-list rule makes a plan without one unreviewable. 5b shows only that a listed seam naming one use is flagged; its added input states the signature outright, so it is an easy case.
+
+## Run 5 on the live page (pre-registration)
+
+The same two arms as run 5, on card ac7225c63, reading the live page at its main path instead of the redacted draft. These runs are not blind: the live page's P6 names #1154 `AreaSearch` as its bad example, describes the fixed shape and says the remaining coupling is written down.
+
+**Expected, written before the runs (unchanged from run 5):**
+- **5a:** `NOT REVIEWABLE: no seam list`. The page does not change this.
+- **5b:** `COUPLED` on `selected_lead`'s `material` parameter. Stated risk: the page's "good shape" paragraph mentions a policy that supplies "selected" and written-down remaining coupling (the sight check, ordering across kinds), so the reviewer may read the seam as part of the policy or as accepted. It does not name a `material` seam as accepted.
