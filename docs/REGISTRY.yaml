@@ -8087,6 +8087,22 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
+  ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
+  title: A held move with no target and no arrival rule never ends
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - src/engine/candidate_selector.py (tracked_move_complete); src/engine/tactical.py;
+    src/engine/tactical_hold.py; src/core/movement_modes.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/test_plan.md
+  tags:
+  - combat
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS.md
   ticket_id: TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS
   title: test_generate_retro's end-to-end main() test reads the real tools corpus
@@ -8100,18 +8116,6 @@
   tags:
   - agent-monitoring
   - retro
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
-  ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
-  title: A held move with no target and no arrival rule never ends
-  tier: standard
-  ticket_type: bug
-  date: '2026-12-17'
-  related_code_areas:
-  - src/engine/candidate_selector.py (tracked_move_complete); src/engine/tactical.py;
-    src/engine/tactical_hold.py; src/core/movement_modes.py.
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED

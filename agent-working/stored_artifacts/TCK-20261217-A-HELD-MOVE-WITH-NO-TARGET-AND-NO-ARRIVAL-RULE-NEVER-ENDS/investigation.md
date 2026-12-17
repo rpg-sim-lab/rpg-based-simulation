@@ -20,3 +20,7 @@ All have an arrival rule except STALEMATE_BREAK. Wakes only re-decide; an empty 
 
 ## Observed (crowded_frontier s42, q72 body dumps)
 Body 19 on 30186b082: STALEMATE_BREAK for 690 ticks on its own tile. Base body 9: 40 ticks, fractional point.
+
+## Found after q75
+
+The near-wild walk harness staged a no-target move and relied on it being held for ever (q79 trace). It now keeps ordering `KEEP_WALKING`.
