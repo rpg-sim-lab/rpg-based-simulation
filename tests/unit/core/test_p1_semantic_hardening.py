@@ -182,7 +182,8 @@ def test_strategic_lead_suppression():
     """
     h1 = create_mock_entity(1)
     # Failed lead
-    lead = LeadState(id="bad_lead", kind="location", subject="town", tested=True, test_outcome="FAILURE", failure_count=1)
+    # The place name matters: a coarse lead that names no place drives no detour.
+    lead = LeadState(id="bad_lead", kind="location", subject="town", detail="the old town", tested=True, test_outcome="FAILURE", failure_count=1)
     h1 = replace(h1, strategic=replace(h1.strategic, leads={"bad_lead": lead}))
     
     # Blocker that matches the lead

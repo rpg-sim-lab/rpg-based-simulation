@@ -52,6 +52,9 @@ class PerceptionSettings:
     search_night_reach_tiles: float  # the reach its classes must still be perceived at
     search_night_utility_factor: float  # scales the escalation part of a night search's pull
     search_night_mark_forget_ticks: int  # life of a mark written under a night search
+    lead_search_ticks: int  # S3: the counted ticks that mark a told region searched
+    lead_search_recheck_ticks: int  # S3: how long the searched mark stands
+    lead_search_give_up_ticks: int  # S3: how long a told region stays the destination before it is given up
 
     @property
     def undeclared_visibility(self) -> str:
@@ -75,4 +78,5 @@ def perception_settings(catalog: Optional[Any] = None) -> PerceptionSettings:
         int(record.search_region_rings_max), int(record.search_ring_gap_tiles), int(record.search_stall_ticks), int(record.search_stuck_ticks), int(record.search_look_wait_cells), int(record.place_recheck_ticks),
         float(record.search_widen_hunger_onset), float(record.search_widen_hunger_step), int(record.search_widen_rings_cap), float(record.search_night_hunger_line),
         float(record.search_night_reach_tiles), float(record.search_night_utility_factor), int(record.search_night_mark_forget_ticks),
+        int(record.lead_search_ticks), int(record.lead_search_recheck_ticks), int(record.lead_search_give_up_ticks),
     )
