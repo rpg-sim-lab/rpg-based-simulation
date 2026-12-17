@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS
-phase: inprogress
+phase: done
 date: 2026-12-17
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Architecture review checks design fit on plans that add a durable record, a reusable mechanism or a cross-domain seam
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -96,7 +96,7 @@ Today `.claude/agents/architecture-reviewer.md` checks rules only: durable state
 - docs/design_patterns.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS/ (investigation, plan, test plan, eval inputs and results)
 
 ## Related Code Areas
 - .claude/agents/architecture-reviewer.md
@@ -129,13 +129,28 @@ Add a triggered design-fit mode to architecture-reviewer, with bounded inputs an
 Revert the PR; the reviewer card and the guide text return as they were.
 
 ## Implementation Notes
-(to be filled by the implementer)
+- Reviews: planner plan review, designer (#634 7800810151, D1-D6 applied), lead R-check (#634 7800825122).
+- Guide text: planner wording, then E1 and E2 verbatim from #634 7801467034. The trigger covers only plans that change `src/`, so scope item 4's three triggers apply within that.
+- Lead ruling after eval runs 1-3 changed the card: a coupling tied to an owner ruling is FIT with `Accepted coupling: <id>`. Card at eval f7a4dd6e9, card after the change 5d9f612a9. No eval run was made on the new card.
+- "With several couplings, the worst verdict wins" was added by the implementer to order the new verdict against the others.
+- Docs step: docs search named `docs/guides/delivery_process.md` (updated) and three plan or pilot records that mention the card in passing (not updated).
 
 ## Test Summary
-(to be filled by the implementer)
+New `tests/tools/test_architecture_reviewer_design_fit.py`, 9 tests; pytest runs on GitHub CI only. Its functions were called directly and passed; ruff passed.
+Eval (n=1 per arm, not a hit rate): pre-hold runs COUPLED twice as expected; rework control COUPLED (expected FIT); a post-hoc run with the owner-decision note restored OWNER_DECISION as expected.
+Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 
 ## Files Changed
-(to be filled by the implementer)
+- .claude/agents/architecture-reviewer.md
+- docs/guides/delivery_process.md
+- docs/ai/agents.md
+- docs/ai/ticket-lifecycle.md
+- tests/tools/test_architecture_reviewer_design_fit.py
+- ticket, stored artifacts, monitoring, docs/REGISTRY.yaml
 
 ## Completion Summary
-(to be filled by the implementer)
+The architecture reviewer has a triggered design-fit mode, and the delivery guide says when a domain planner runs it and who checks that it ran.
+Acceptance: 1, 2 and 4 met. 3 not met. 5 is checked by CI on the PR.
+Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
+Hypothesis for the miss, untested: the rework kept a lifecycle tie on purpose (#1093 7800077363), and with the decision note redacted the reviewer could only see an unstated coupling.
+Follow-up: a real FIT control is still missing; the lead's 2026-12-31 count of live replies can serve as one.
