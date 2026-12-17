@@ -56,8 +56,9 @@ this reason, even though the policy it implemented was correct.
 (`TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK`, 1953 of 1953 sampled). A pursuit now ends when its
 live target is in attack reach (`docs/engine/contracts/tactical_contract.md` section 3). Any held move that names an entity
 (`payload["target_id"]`), tracked or not, whatever its movement mode or reason, also ends when that entity is dead, inactive or
-gone (divergence 2.273: a cover move held for hundreds of ticks on a dead threat). Limit: a held move with no `target_id` still ends by sleep
-collapse, `KEEP_WALKING` arrival, area arrival or the engaged-adjacent end, but has no end of its own otherwise (`TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS`). Ending returns the entity to the idle task so the
+gone (divergence 2.273: a cover move held for hundreds of ticks on a dead threat). A held move that names no entity and has no arrival rule of its
+own (`STALEMATE_BREAK`) ends within one tile of its `target_position` (divergence 2.274). Limit: a walk that never gets there is not
+bounded by this rule. Ending returns the entity to the idle task so the
 brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends. A held entity-tracking move is also woken for the brain every `redecide_cadence_ticks` while it is held (divergence 2.270), so a pursuit that never completes is still re-decided.
 
 **A held move whose movement mode is replaced ends** (`TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED`). The held task re-emits its own point, so a mode written over it by anything that

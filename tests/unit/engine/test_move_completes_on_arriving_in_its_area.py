@@ -57,17 +57,27 @@ def test_an_unleashed_entity_is_in_no_home_area():
 def test_a_regroup_ends_within_the_cohesion_radius_it_was_issued_with():
     assert _ends(_held("REGROUP", (33.0, 34.0), (30.0, 30.0), arrival_radius=5.0)) is True      # 5.0 away
     assert _ends(_held("REGROUP", (33.0, 35.0), (30.0, 30.0), arrival_radius=5.0)) is False     # 5.83 away
-    assert _ends(_held("REGROUP", (30.0, 30.0), (30.0, 30.0))) is False                         # no radius recorded: not an area move
+    assert _ends(_held("REGROUP", (30.0, 30.0), (30.0, 30.0))) is True                          # no radius recorded: no rule of its own, ends on its point
 
 
-@pytest.mark.parametrize("reason", ["WANDER", "OBJECTIVE", None])
-def test_a_move_without_an_area_is_not_ended_by_standing_near_its_point(reason):
-    assert _ends(_held(reason, (30.0, 30.0), (30.0, 31.0))) is False
+@pytest.mark.parametrize("reason", ["STALEMATE_BREAK", "WANDER", "OBJECTIVE", None])
+def test_a_move_with_no_arrival_rule_and_no_named_entity_ends_within_a_tile_of_its_point(reason: str) -> None:
+    """Divergence 2.274: nothing else ends such a move."""
+    assert _ends(_held(reason, (30.0, 30.0), (30.0, 31.0))) is True
+    assert _ends(_held(reason, (30.0, 30.0), (30.0, 30.0))) is True
+    assert _ends(_held(reason, (30.0, 30.0), (30.0, 33.0))) is False
 
 
 def test_keep_walking_still_ends_only_on_its_exact_tile():
     assert _ends(_held("KEEP_WALKING", (30.0, 30.0), (30.0, 30.0))) is True
     assert _ends(_held("KEEP_WALKING", (30.0, 30.0), (30.0, 31.0))) is False
+
+
+def test_a_move_that_names_a_live_entity_gets_no_arrival_end() -> None:
+    """A cover or guard hold on its point stays held while the entity it names lives."""
+    held = _held("SEEK_COVER", (30.0, 30.0), (30.0, 30.0), target_id=2)
+    other = V2EntityBuilder(2).kind("goblin").location(35.0, 30.0).build()
+    assert MCS.move_ends_here(held, {1: held, 2: other}) is False
 
 
 def _worker_update(e):
@@ -136,6 +146,7 @@ def test_control_the_other_flights_still_end_within_a_tile_and_not_two_tiles_awa
     assert _ends(_held(reason, (41.0, 15.0), FRACTIONAL)) is False
 
 
-def test_control_a_move_with_no_reason_is_unchanged_and_the_arrival_set_is_not_widened():
-    assert _ends(_held(None, (40.0, 14.0), FRACTIONAL)) is False
+def test_control_a_move_with_no_reason_ends_on_its_point_and_the_arrival_set_is_not_widened() -> None:
+    assert _ends(_held(None, (40.0, 14.0), FRACTIONAL)) is True
+    assert _ends(_held(None, (41.0, 15.0), FRACTIONAL)) is False
     assert ARRIVAL_ENDS_MOVE_REASONS == frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})
