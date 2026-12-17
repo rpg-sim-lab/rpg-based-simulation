@@ -46,6 +46,7 @@ Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT
    - a new `registries/mechanisms.yaml` entry;
    - a seam crossing, using the DESIGN-FIT ticket's D3 test word for word: the changed files route to more than one domain under `tools/sessions/route.py`, or the PR adds a field that code owned by another domain reads. The guide and the detector share one function, so they cannot disagree.
    It prints which rule fired and on which path or line.
+   It fires only when the PR changes `src/`, matching the guide's rule (E1, #634 7801467034; lead ruling: src only, per owner 7799831239). A PR whose files are all outside `src/` is never triggered.
 2. **Blocking CI check.** A triggered PR must carry a recorded design-fit reply in its ticket's staging or stored artifacts (proposed: `design_fit.md`) holding the 150-word reply and its `Verdict:` line.
    - Fail: missing, `NOT REVIEWABLE`, or `COUPLED` without a gate_ledger override (`tools/agent-monitoring/gate_ledger.py`).
    - Pass: `FIT` (with any `Accepted coupling` id resolved, scope 7), or `OWNER_DECISION` citing the owner's #1093 comment id.
