@@ -42,6 +42,11 @@ search (`lead_search.py`, `told_area.py`). rpg-planner ruled them out of that PR
    searched again without looking.
 2. **An unmarkable cell (suspected):** a cell that cannot be marked (dark, unreachable) may hold the whole look.
 3. **A stale target (suspected):** after a look ends, the project's old `target_position` may pull the subject back.
+4. **A coordinate lead can preempt a region search for ever (found by lane A on S3 head 975af9586, added 12-17):** `selected_lead`
+   returns a coordinate (PRECISE) lead first in lead order over a held region, and `_taken_up` returns True for every coordinate
+   lead. The only end is the arrival check (`intelligence.py` ~313-359: within 1 tile and no hostile -> contradiction demotes it to
+   a region lead). It stays first when (a) its tile is never reached, (b) a hostile is seen on arrival (never rechecked), or
+   (c) it is EXHAUSTED by `lead_contradiction` (certainty is not read for coordinate leads; main did the same before S3).
 
 ## Scope
 1. Make the recheck and forget windows agree, so that a recheck finds cells to look at again, or so that a region whose cells are
@@ -49,7 +54,9 @@ search (`lead_search.py`, `told_area.py`). rpg-planner ruled them out of that PR
 2. Confirm or rule out 2 and 3 with a unit test each, and fix any that is confirmed.
 3. Tune `lead_search_give_up_ticks` (800, unmeasured, set in #1154: the absolute budget from `sought_tick` after which a selected
    region search gives up without being marked searched) against real walks once C2/C3 produces them.
-4. Docs: the knowledge-information world rule and the S3 divergence entry (2.274 or 2.275, whichever S3 lands as).
+4. Gap 4: an EXHAUSTED coordinate lead is not taken up (one rule for all leads, no per-case exception), and a coordinate lead
+   that cannot be reached or confirmed ends by the same kind of budget as a region search. Measure it: it changes every coordinate lead.
+5. Docs: the knowledge-information world rule and the S3 divergence entry (2.274 or 2.275, whichever S3 lands as).
 
 ## Out of Scope
 - The search clock rule (a clock advances only while the subject is in the region and doing that search's walk or look). It is
@@ -59,6 +66,9 @@ search (`lead_search.py`, `told_area.py`). rpg-planner ruled them out of that PR
 ## Acceptance Criteria
 - A retry of a fully swept region inside the forget window either looks at cells again or is not counted as searched; unit test.
 - Gaps 2 and 3 are each confirmed or ruled out by a unit test, and confirmed ones are fixed.
+- Gap 4: an EXHAUSTED coordinate lead never selects (unit test); a coordinate lead whose tile is unreachable, or that saw a
+  hostile on arrival, stops preempting a held region within a bounded number of ticks (unit test); the 2.275 limits sentence is
+  removed or narrowed.
 - Once C2/C3 triggers region walks in a gate world: no region is marked searched with zero looks (spy count).
 
 ## Related Tickets
