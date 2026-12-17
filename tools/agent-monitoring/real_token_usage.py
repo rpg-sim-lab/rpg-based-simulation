@@ -41,7 +41,7 @@ import json
 import os
 import re
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
 
@@ -56,6 +56,11 @@ _CONTEXT_BUCKETS = [
     ("200-500k", 500_000),
     (">=500k", float("inf")),
 ]
+
+
+def context_of(usage: dict) -> int:
+    """The context one request held, from its `message.usage`: input + cache write + cache read (never output)."""
+    return sum(int(usage.get(key) or 0) for key in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
 
 
 @dataclass(frozen=True)
@@ -78,7 +83,8 @@ class RequestRecord:
 
     @property
     def context_tokens(self) -> int:
-        return self.in_tokens + self.cache_write + self.cache_read
+        return context_of({"input_tokens": self.in_tokens, "cache_creation_input_tokens": self.cache_write,
+                           "cache_read_input_tokens": self.cache_read})
 
 
 def iter_transcript_files(
@@ -146,7 +152,7 @@ def parse_transcript_file(
     is_sub = "subagents" in rel_parts
     sub_name = rel_parts[-1].replace(".jsonl", "") if is_sub else ""
 
-    seen_request_ids = set()
+    record_index_by_key: Dict[str, int] = {}
     tool_use_names_by_id: Dict[str, str] = {}
 
     try:
@@ -196,9 +202,20 @@ def parse_transcript_file(
                 if since is not None and ts_day and ts_day < since:
                     continue
                 key = row.get("requestId") or message.get("id")
-                if key in seen_request_ids:
+                if key in record_index_by_key:
+                    # One API request is written as several assistant lines (one content block each,
+                    # same requestId). Usage stays the first line's; tools and Bash commands from
+                    # the later lines belong to the same request.
+                    if this_msg_tools:
+                        idx = record_index_by_key[key]
+                        prior = records[idx]
+                        records[idx] = replace(
+                            prior,
+                            tools=prior.tools + tuple(this_msg_tools),
+                            bash_commands=prior.bash_commands + tuple(this_msg_bash),
+                        )
                     continue
-                seen_request_ids.add(key)
+                record_index_by_key[key] = len(records)
 
                 usage = message["usage"]
                 records.append(RequestRecord(

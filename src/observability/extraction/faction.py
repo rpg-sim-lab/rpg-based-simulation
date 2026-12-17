@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.core.faction_thresholds import DEFEND_BORDER_TENSION
 from src.observability.events import SimulationEvent
 from src.observability.extraction.context import ExtractContext
 
@@ -94,19 +95,28 @@ def _territory_events(ctx: ExtractContext, upd: Any, fid: Any) -> list[Simulatio
     return events
 
 
-def _tension_events(ctx: ExtractContext, upd: Any, fid: Any) -> list[SimulationEvent]:
-    """faction_tension_delta."""
-    tick = ctx.tick
-    events: list[SimulationEvent] = []
-    # FACTION: faction_tension_delta (PP-09) — any non-zero delta
-    if getattr(upd, "tension_delta", 0.0) != 0.0:
-        events.append(SimulationEvent(
-            event_type="faction_tension_delta", event_category="faction",
-            tick=tick, entity_id=None, severity="INFO",
-            source_system="event_extractor", message="",
-            payload={"faction_id": fid, "delta": upd.tension_delta},
-        ))
-    return events
+def tension_events(prior_state: Any, upd: Any, tick: int, levels: dict[Any, float], source_system: str) -> list[SimulationEvent]:
+    """faction_tension_delta; `threshold_crossed` is set only when this update lifts the faction past the level.
+
+    `levels` carries each faction's tension across this tick's updates: one tick can hold several for one faction.
+    """
+    if getattr(upd, "tension_delta", 0.0) == 0.0:
+        return []
+    fid = upd.faction_id
+    if fid not in levels:
+        prior = (getattr(prior_state, "factions", None) or {}).get(fid)
+        levels[fid] = prior.tension_level if prior is not None else 0.0
+    before = levels[fid]
+    levels[fid] = max(0.0, min(1.0, before + upd.tension_delta))
+    payload = {"faction_id": fid, "delta": upd.tension_delta}
+    if before <= DEFEND_BORDER_TENSION < levels[fid]:
+        payload["threshold_crossed"] = True
+    return [SimulationEvent(
+        event_type="faction_tension_delta", event_category="faction",
+        tick=tick, entity_id=None, severity="INFO",
+        source_system=source_system, message="",
+        payload=payload,
+    )]
 
 
 def faction_update_events(ctx: ExtractContext) -> list[SimulationEvent]:
@@ -122,6 +132,7 @@ def faction_update_events(ctx: ExtractContext) -> list[SimulationEvent]:
     # is migrated — no partial-condition case here. faction_extinct (a separate block, below)
     # is explicitly DEFERRED, not migrated, and stays fully unconditional.
     _seen_diplo_pairs: set = set()
+    _tension_levels: dict = {}
     _faction_upds = getattr(update, "faction_updates", None)
     if not isinstance(_faction_upds, (list, tuple)) or _push_shapers_active:
         _faction_upds = ()
@@ -129,7 +140,7 @@ def faction_update_events(ctx: ExtractContext) -> list[SimulationEvent]:
         fid = upd.faction_id
         events.extend(_diplomatic_events(ctx, upd, fid, _seen_diplo_pairs))
         events.extend(_territory_events(ctx, upd, fid))
-        events.extend(_tension_events(ctx, upd, fid))
+        events.extend(tension_events(ctx.prior_state, upd, ctx.tick, _tension_levels, "event_extractor"))
     return events
 
 

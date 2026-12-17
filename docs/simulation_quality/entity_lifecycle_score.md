@@ -137,7 +137,8 @@ adjusts the raw `dominant_shape_share`/`distinct_shapes` numbers — only their 
 The real production default (`ObservabilityMode.LIGHT`) suppresses `movement` and every event
 this session's own entity-observability-gap tickets added (vitals/attributes/equipment/identity)
 — confirmed via direct code inspection, not assumed. This tool forces `SIM_OBS_MODE=NORMAL`
-(config-driven, `default_obs_mode`) before running a fresh simulation — confirmed via a real
+(config-driven, `default_obs_mode`) for the duration of a fresh simulation and restores the variable's previous state afterwards
+(TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS: it used to leave NORMAL set for the rest of the process) — confirmed via a real
 flag-mapping diff that NORMAL adds genuinely useful signal (`OBS_BEHAVIOR_NORMALIZATION`/
 `TIMELINE`/`METRICS`) with no real cost (`OBS_WAREHOUSE_INGEST`, NORMAL's one seemingly-risky
 flag, has zero consumers anywhere in `src/` — dead code, confirmed via direct grep).

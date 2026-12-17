@@ -5194,3 +5194,54 @@
   test_path: tests/unit/engine/test_xp_without_a_level_does_not_refill.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.259.
   support_boundary: "A killer that dies in the same tick and a wound plus a real level rise (still refills) are unchanged; creature territory maturity is not exercised in the gate worlds (flag OFF) and is carried by a direct unit row."
+- id: COMB-367
+  text: "TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED: the engagement phase appraises bodies with the targeting test `hostility.relation` (decision 47; legality is wider: a recent hit on any pair, and prey striking its hunter); a relation() attack target wins over a nearer danger and over a wild creature that just hit the actor and gets the posture; with none, a wild pair with a recent hit gets it; otherwise a wary-of body informs the risk belief and opponent memory only. With no attack target the actor's old posture and target are cleared."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/engagement_candidates.py (select_engagement_candidate), injected into src/domains/combat_engagement/phase.py (CombatEngagementPhase.apply) by src/engine/pipeline.py."
+  proof_type: regression
+  test_path: tests/unit/domains/combat_engagement/test_engagement_candidates.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.269.
+  support_boundary: "One body per actor per tick; the phase's ActionIntent is still discarded."
+- id: COMB-368
+  text: "TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN: a held entity-tracking move is woken for the brain on a data-configured cadence; a closing move records the quarry's distance and position (TaskComponent.approach); an approach that does not close toward a perceived, moving, not receding quarry is weighed (bravery-weighted seeded draw) between pressing on and a one-decision HOLD; attack legality, pursuit completion and the decision-32 wake read one reach rule."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/scheduler.py (_is_pursuit_woken), src/engine/tactical_approach.py (await_quarry_update, remember_approach), src/core/approach_memory.py, src/engine/legality.py (effective_attack_range, in_attack_reach), data/content/movement/pursuit_settings.yaml."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_pursuit_redecided.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.270 and 2.271.
+  support_boundary: "The lock ends within a bounded number of decisions in probability, not by a fixed tick count. Inherited latent limit: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER."
+- id: COMB-369
+  text: "TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED: an update that changes movement_mode on a body holding ENTITY_MOVE and decides no task ends the held move in the apply path; the strategic town fallbacks write nothing while a move is held."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (end_overwritten_move), src/core/movement_modes.py (holds_move), src/engine/apply.py (ApplyPath._apply_entity_update_to_dict), src/systems/strategic_systems/intelligence.py (both town fallbacks)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_move_mode_overwrite.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.272.
+  support_boundary: "A same-mode write over a held move does not end it."
+- id: COMB-370
+  text: "TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED: a held ENTITY_MOVE that names a target_id ends when that entity is dead, inactive or gone, whatever its movement mode or reason."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (MovementCandidateSelector.tracked_move_complete, reached from both move dispatchers through move_ends_here)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_move_mode_overwrite.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.273.
+  support_boundary: "A held move with no target_id is covered by COMB-371, not here."
+- id: COMB-371
+  text: "TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS: a held ENTITY_MOVE with no target_id and no arrival rule of its own ends within one tile of its target_position."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (MovementCandidateSelector.arrived_in_area, reached from both move dispatchers through move_ends_here)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_move_completes_on_arriving_in_its_area.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.274.
+  support_boundary: "A walk that never gets within a tile of its point is not bounded; a SEEK_COVER move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER)."
+  support_boundary: "A walk that never reaches its point is not bounded."

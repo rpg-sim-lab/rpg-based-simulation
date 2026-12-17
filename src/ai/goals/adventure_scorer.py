@@ -278,10 +278,9 @@ class AdventureGoalScorer(GoalScorer):
         from src.domains.adventure.schema import RouteFamily as _RF
 
         if family == _RF.RECOVER:
-            # Same source as RecoverScorer's own no-target_node_id path (scorers.py:181-186):
-            # nearest inn if one exists, else town_center. "Recovering" plausibly means going to
-            # a place of rest, not staying in place -- mirrors the existing scorer exactly rather
-            # than inventing a new convention.
+            # Nearest inn at any distance, else town_center. This no longer matches the recover
+            # goal, which takes an inn only within bed reach and otherwise rests where it stands
+            # (divergence 2.268, its Limits).
             from src.engine.spatial_query import SpatialQueryService
             best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
             return best_bldg.position if best_bldg else state.town_center

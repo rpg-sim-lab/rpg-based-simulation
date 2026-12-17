@@ -1,0 +1,209 @@
+== before: 4 distinct runs among k1..k7: [[1], [2, 3, 5, 6], [4], [7]]
+--- before k1
+  damaging hits by (attacker faction, target faction): {('town_council', 'wild_fauna'): 7}
+    t829 e2(town_council) -> e23(wild_fauna) attacker hunger 41.4
+    t841 e10(town_council) -> e23(wild_fauna) attacker hunger 42.0
+    t931 e10(town_council) -> e23(wild_fauna) attacker hunger 46.5
+    t963 e10(town_council) -> e22(wild_fauna) attacker hunger 48.1
+    t974 e10(town_council) -> e22(wild_fauna) attacker hunger 48.65
+    t991 e6(town_council) -> e25(wild_fauna) attacker hunger 49.5
+    t992 e9(town_council) -> e25(wild_fauna) attacker hunger 49.55
+  town-game pair-ticks: within 10 13735, within 1.5 613; awake hungry body-ticks 2220; hungry pair-ticks within 10 2263
+  band: hungry% of town body-ticks | game alive | hungry pair-ticks near | min hungry distance
+    t   0   0% |   6.0 |     0 |    inf
+    t 100   0% |   6.0 |     0 |    inf
+    t 200   0% |   6.0 |     0 |    inf
+    t 300   0% |   6.0 |     0 |    inf
+    t 400   0% |   6.0 |     0 |    inf
+    t 500   0% |   6.0 |     0 |    inf
+    t 600   0% |   7.4 |     0 |    inf
+    t 700   1% |   8.0 |    13 |    2.8
+    t 800  85% |   8.0 |   976 |    1.0
+    t 900  85% |   8.0 |  1274 |    1.0
+  game positions (id:x,y/target): 
+    t   1 e19:50,21/None e20:85,14/None e21:62,13/None e22:69,20/None e23:75,17/None e24:48,10/None
+    t 200 e19:11,31/None e20:14,34/None e21:14,32/None e22:27,39/None e23:30,21/None e24:40,26/None
+    t 400 e19:48,23/10012 e20:35,35/None e21:41,31/None e22:48,22/10012 e23:47,22/10012 e24:40,30/None
+    t 600 e19:49,23/10012 e20:72,13/None e21:57,18/10009 e22:48,22/10012 e23:48,23/None e24:47,19/10007
+    t 700 e19:49,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:25,21/None e24:35,21/None e25:12,23/None e26:23,24/None
+    t 800 e19:48,23/None e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:19,25/None e24:49,22/10012 e25:41,31/None e26:40,32/None
+    t 900 e19:48,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:39,31/None e24:49,23/10012 e25:41,31/None e26:15,37/None
+    t1000 e19:48,22/10012 e20:72,13/10011 e21:49,21/None e22:36,22/None e23:78,15/None e24:46,27/None e25:21,25/None e26:48,39/10005
+--- before k2,3,5,6
+  damaging hits by (attacker faction, target faction): {('town_council', 'wild_fauna'): 4}
+    t824 e7(town_council) -> e23(wild_fauna) attacker hunger 41.15
+    t826 e11(town_council) -> e23(wild_fauna) attacker hunger 41.25
+    t828 e13(town_council) -> e23(wild_fauna) attacker hunger 41.35
+    t832 e9(town_council) -> e23(wild_fauna) attacker hunger 41.55
+  town-game pair-ticks: within 10 10710, within 1.5 440; awake hungry body-ticks 1894; hungry pair-ticks within 10 309
+  band: hungry% of town body-ticks | game alive | hungry pair-ticks near | min hungry distance
+    t   0   0% |   6.0 |     0 |    inf
+    t 100   0% |   6.0 |     0 |    inf
+    t 200   0% |   6.0 |     0 |    inf
+    t 300   0% |   6.0 |     0 |    inf
+    t 400   0% |   6.0 |     0 |    inf
+    t 500   0% |   6.0 |     0 |    inf
+    t 600   0% |   6.0 |     0 |    inf
+    t 700   1% |   6.0 |     7 |    1.0
+    t 800  76% |   5.3 |   275 |    1.0
+    t 900  69% |   5.0 |    27 |    2.8
+  game positions (id:x,y/target): 
+    t   1 e19:50,21/None e20:85,14/None e21:62,13/None e22:69,20/None e23:75,17/None e24:48,10/None
+    t 200 e19:11,31/None e20:14,34/None e21:14,32/None e22:27,39/None e23:30,21/None e24:40,26/None
+    t 400 e19:48,23/10012 e20:35,35/None e21:41,31/None e22:48,22/10012 e23:47,22/10012 e24:40,30/None
+    t 600 e19:49,23/10012 e20:72,13/None e21:57,18/10009 e22:48,22/10012 e23:48,23/None e24:47,19/10007
+    t 700 e19:49,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:32,34/None e24:35,21/None
+    t 800 e19:48,23/None e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:35,26/None e24:49,22/10012
+    t 900 e19:49,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e24:49,22/10012
+    t1000 e19:49,23/10012 e20:72,13/10011 e21:49,21/None e22:48,22/10012 e24:37,25/None
+--- before k4
+  damaging hits by (attacker faction, target faction): {('town_council', 'wild_fauna'): 6}
+    t824 e7(town_council) -> e23(wild_fauna) attacker hunger 41.15
+    t826 e11(town_council) -> e23(wild_fauna) attacker hunger 41.25
+    t828 e13(town_council) -> e23(wild_fauna) attacker hunger 41.35
+    t832 e9(town_council) -> e23(wild_fauna) attacker hunger 41.55
+    t910 e3(town_council) -> e26(wild_fauna) attacker hunger 45.45
+    t994 e1(town_council) -> e27(wild_fauna) attacker hunger 49.65
+  town-game pair-ticks: within 10 12612, within 1.5 567; awake hungry body-ticks 1894; hungry pair-ticks within 10 1440
+  band: hungry% of town body-ticks | game alive | hungry pair-ticks near | min hungry distance
+    t   0   0% |   6.0 |     0 |    inf
+    t 100   0% |   6.0 |     0 |    inf
+    t 200   0% |   6.0 |     0 |    inf
+    t 300   0% |   6.0 |     0 |    inf
+    t 400   0% |   6.0 |     0 |    inf
+    t 500   0% |   6.0 |     0 |    inf
+    t 600   0% |   6.0 |     0 |    inf
+    t 700   1% |   7.5 |    17 |    1.0
+    t 800  76% |   8.3 |   843 |    1.0
+    t 900  69% |   8.0 |   580 |    1.0
+  game positions (id:x,y/target): 
+    t   1 e19:50,21/None e20:85,14/None e21:62,13/None e22:69,20/None e23:75,17/None e24:48,10/None
+    t 200 e19:11,31/None e20:14,34/None e21:14,32/None e22:27,39/None e23:30,21/None e24:40,26/None
+    t 400 e19:48,23/10012 e20:35,35/None e21:41,31/None e22:48,22/10012 e23:47,22/10012 e24:40,30/None
+    t 600 e19:49,23/10012 e20:72,13/None e21:57,18/10009 e22:48,22/10012 e23:48,23/None e24:47,19/10007
+    t 700 e19:49,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:32,34/None e24:35,21/None
+    t 800 e19:48,23/None e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:35,26/None e24:49,22/10012 e25:47,19/10007 e26:22,30/None e27:51,31/None
+    t 900 e19:49,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e24:49,22/10012 e25:47,19/10007 e26:28,19/None e27:17,39/None
+    t1000 e19:49,23/10012 e20:72,13/10011 e21:49,21/None e22:48,22/10012 e24:29,16/None e25:47,19/10007 e26:57,31/None e27:13,31/None
+--- before k7
+  damaging hits by (attacker faction, target faction): {('town_council', 'wild_fauna'): 5}
+    t824 e7(town_council) -> e23(wild_fauna) attacker hunger 41.15
+    t826 e11(town_council) -> e23(wild_fauna) attacker hunger 41.25
+    t828 e13(town_council) -> e23(wild_fauna) attacker hunger 41.35
+    t832 e9(town_council) -> e23(wild_fauna) attacker hunger 41.55
+    t968 e1(town_council) -> e25(wild_fauna) attacker hunger 48.35
+  town-game pair-ticks: within 10 12436, within 1.5 509; awake hungry body-ticks 1832; hungry pair-ticks within 10 1170
+  band: hungry% of town body-ticks | game alive | hungry pair-ticks near | min hungry distance
+    t   0   0% |   6.0 |     0 |    inf
+    t 100   0% |   6.0 |     0 |    inf
+    t 200   0% |   6.0 |     0 |    inf
+    t 300   0% |   6.0 |     0 |    inf
+    t 400   0% |   6.0 |     0 |    inf
+    t 500   0% |   6.0 |     0 |    inf
+    t 600   0% |   8.0 |     0 |    inf
+    t 700   1% |   8.0 |    10 |    1.0
+    t 800  76% |   7.3 |   930 |    1.0
+    t 900  68% |   7.0 |   230 |    1.0
+  game positions (id:x,y/target): 
+    t   1 e19:50,21/None e20:85,14/None e21:62,13/None e22:69,20/None e23:75,17/None e24:48,10/None
+    t 200 e19:11,31/None e20:14,34/None e21:14,32/None e22:27,39/None e23:30,21/None e24:40,26/None
+    t 400 e19:48,23/10012 e20:35,35/None e21:41,31/None e22:48,22/10012 e23:47,22/10012 e24:40,30/None
+    t 600 e19:49,23/10012 e20:72,13/None e21:57,18/10009 e22:48,22/10012 e23:48,23/None e24:47,19/10007
+    t 700 e19:49,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:32,34/None e24:35,21/None e25:21,20/None e26:32,14/None
+    t 800 e19:48,23/None e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e23:35,26/None e24:49,22/10012 e25:14,31/None e26:24,38/None
+    t 900 e19:49,23/10012 e20:72,13/10011 e21:57,18/10009 e22:48,22/10012 e24:49,22/10012 e25:64,31/None e26:60,31/None
+    t1000 e19:49,23/10012 e20:72,13/10011 e21:49,21/None e22:48,22/10012 e24:37,25/None e25:44,30/None e26:61,33/10008
+== after: 3 distinct runs among k1..k7: [[1], [2, 3, 4, 5, 6], [7]]
+--- after k1
+  damaging hits by (attacker faction, target faction): {('town_council', 'wild_fauna'): 5}
+    t805 e6(town_council) -> e26(wild_fauna) attacker hunger 40.2
+    t865 e4(town_council) -> e26(wild_fauna) attacker hunger 43.2
+    t872 e5(town_council) -> e26(wild_fauna) attacker hunger 43.55
+    t956 e5(town_council) -> e22(wild_fauna) attacker hunger 47.75
+    t995 e4(town_council) -> e26(wild_fauna) attacker hunger 49.7
+  town-game pair-ticks: within 10 11510, within 1.5 465; awake hungry body-ticks 1215; hungry pair-ticks within 10 945
+  band: hungry% of town body-ticks | game alive | hungry pair-ticks near | min hungry distance
+    t   0   0% |   6.0 |     0 |    inf
+    t 100   0% |   6.0 |     0 |    inf
+    t 200   0% |   6.0 |     0 |    inf
+    t 300   0% |   6.0 |     0 |    inf
+    t 400   0% |   6.0 |     0 |    inf
+    t 500   0% |   6.0 |     0 |    inf
+    t 600   0% |   7.4 |     0 |    inf
+    t 700   0% |   8.0 |     5 |    2.2
+    t 800  46% |   8.0 |   345 |    1.0
+    t 900  47% |   8.0 |   595 |    1.0
+  game positions (id:x,y/target): 
+    t   1 e19:50,21/None e20:85,14/None e21:62,13/None e22:69,20/None e23:75,17/None e24:48,10/None
+    t 200 e19:11,35/None e20:18,14/None e21:10,34/None e22:14,18/None e23:11,40/None e24:31,20/None
+    t 400 e19:48,22/None e20:72,13/10011 e21:13,33/None e22:47,19/10007 e23:12,34/None e24:48,20/10007
+    t 600 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,22/10012 e24:48,19/None
+    t 700 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:48,23/10012 e24:48,20/None e25:11,33/None e26:32,21/None
+    t 800 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,23/10012 e24:48,20/None e25:14,32/None e26:17,27/None
+    t 900 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/None e23:49,23/10012 e24:48,19/None e25:11,34/None e26:45,31/None
+    t1000 e19:49,23/None e20:72,13/10011 e21:51,21/None e22:56,22/None e23:20,29/None e24:47,14/None e25:12,32/None e26:47,39/None
+--- after k2,3,4,5,6
+  damaging hits by (attacker faction, target faction): {}
+  town-game pair-ticks: within 10 8508, within 1.5 233; awake hungry body-ticks 884; hungry pair-ticks within 10 0
+  band: hungry% of town body-ticks | game alive | hungry pair-ticks near | min hungry distance
+    t   0   0% |   6.0 |     0 |    inf
+    t 100   0% |   6.0 |     0 |    inf
+    t 200   0% |   6.0 |     0 |    inf
+    t 300   0% |   6.0 |     0 |    inf
+    t 400   0% |   6.0 |     0 |    inf
+    t 500   0% |   6.0 |     0 |    inf
+    t 600   0% |   6.0 |     0 |    inf
+    t 700   0% |   6.0 |     0 |   12.6
+    t 800  36% |   6.0 |     0 |   11.3
+    t 900  31% |   6.0 |     0 |   11.3
+  game positions (id:x,y/target): 
+    t   1 e19:50,21/None e20:85,14/None e21:62,13/None e22:69,20/None e23:75,17/None e24:48,10/None
+    t 200 e19:11,35/None e20:18,14/None e21:10,34/None e22:14,18/None e23:11,40/None e24:31,20/None
+    t 400 e19:48,22/None e20:72,13/10011 e21:13,33/None e22:47,19/10007 e23:12,34/None e24:48,20/10007
+    t 600 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,22/10012 e24:48,19/None
+    t 700 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,22/10012 e24:48,20/None
+    t 800 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,22/None e24:48,20/None
+    t 900 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/None e23:49,23/None e24:48,19/None
+    t1000 e19:48,22/10012 e20:72,13/10011 e21:49,21/None e22:47,20/None e23:49,23/None e24:47,19/None
+--- after k7
+  damaging hits by (attacker faction, target faction): {('town_council', 'wild_fauna'): 6}
+    t861 e4(town_council) -> e25(wild_fauna) attacker hunger 43.0
+    t876 e7(town_council) -> e25(wild_fauna) attacker hunger 43.75
+    t893 e8(town_council) -> e26(wild_fauna) attacker hunger 44.6
+    t913 e8(town_council) -> e25(wild_fauna) attacker hunger 45.6
+    t979 e4(town_council) -> e25(wild_fauna) attacker hunger 48.9
+    t996 e7(town_council) -> e24(wild_fauna) attacker hunger 49.75
+  town-game pair-ticks: within 10 11121, within 1.5 343; awake hungry body-ticks 870; hungry pair-ticks within 10 575
+  band: hungry% of town body-ticks | game alive | hungry pair-ticks near | min hungry distance
+    t   0   0% |   6.0 |     0 |    inf
+    t 100   0% |   6.0 |     0 |    inf
+    t 200   0% |   6.0 |     0 |    inf
+    t 300   0% |   6.0 |     0 |    inf
+    t 400   0% |   6.0 |     0 |    inf
+    t 500   0% |   6.0 |     0 |    inf
+    t 600   0% |   8.0 |     0 |    inf
+    t 700   0% |   8.0 |     3 |    6.3
+    t 800  36% |   8.0 |   214 |    1.0
+    t 900  30% |   7.8 |   358 |    1.0
+  game positions (id:x,y/target): 
+    t   1 e19:50,21/None e20:85,14/None e21:62,13/None e22:69,20/None e23:75,17/None e24:48,10/None
+    t 200 e19:11,35/None e20:18,14/None e21:10,34/None e22:14,18/None e23:11,40/None e24:31,20/None
+    t 400 e19:48,22/None e20:72,13/10011 e21:13,33/None e22:47,19/10007 e23:12,34/None e24:48,20/10007
+    t 600 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,22/10012 e24:48,19/None
+    t 700 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,22/10012 e24:48,20/None e25:24,23/None e26:26,20/None
+    t 800 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/10007 e23:49,22/None e24:48,20/None e25:25,16/None e26:24,32/None
+    t 900 e19:48,22/10012 e20:72,13/10011 e21:57,18/10009 e22:47,19/None e23:49,23/None e24:48,19/None e25:14,32/None e26:17,31/None
+    t1000 e19:48,22/10012 e20:72,13/10011 e21:49,21/None e22:47,20/None e23:49,23/None e24:25,21/None e26:11,40/None
+== first tick where before and after differ, same k (bodies' pos hp asleep work reason target)
+  k1: t56, 2 differing fields
+    e7 pos: before=[15.0, 29.0] after=[15.0, 30.0] faction=town_council
+    e13 pos: before=[16.0, 30.0] after=[15.0, 29.0] faction=town_council
+  k2: t56, 2 differing fields
+    e7 pos: before=[15.0, 29.0] after=[15.0, 30.0] faction=town_council
+    e13 pos: before=[16.0, 30.0] after=[15.0, 29.0] faction=town_council
+  k7: t56, 2 differing fields
+    e7 pos: before=[15.0, 29.0] after=[15.0, 30.0] faction=town_council
+    e13 pos: before=[16.0, 30.0] after=[15.0, 29.0] faction=town_council
+== the game animal of the old first hunt (before k2's first damaging target): pos/reason/target per 50 ticks, k2
+  before e23: t50:61,23:None:None t100:26,20:KEEP_DISTANCE:None t150:26,15:None:None t200:30,21:None:None t250:39,31:None:None t300:47,22:None:10012 t350:47,22:None:10012 t400:47,22:None:10012 t450:47,22:None:10012 t500:47,22:None:10012 t550:47,22:None:10012 t600:48,23:None:None t650:28,29:FLEE_THREAT:None t700:32,34:KEEP_DISTANCE:None t750:36,35:None:None t800:35,26:FLEE_THREAT:None
+  after e23: t50:61,23:None:None t100:30,26:FLEE_THREAT:None t150:20,34:None:None t200:11,40:None:None t250:22,32:None:None t300:13,35:KEEP_DISTANCE:None t350:10,37:None:None t400:12,34:None:None t450:29,21:KEEP_DISTANCE:None t500:49,21:None:10012 t550:49,21:None:10012 t600:49,22:None:10012 t650:49,22:None:10012 t700:49,22:None:10012 t750:49,22:None:10012 t800:49,22:None:None t850:49,23:None:None t900:49,23:None:None t950:49,23:None:None t1000:49,23:None:None

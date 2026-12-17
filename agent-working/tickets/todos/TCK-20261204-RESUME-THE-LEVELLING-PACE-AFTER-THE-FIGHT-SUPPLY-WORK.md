@@ -76,6 +76,7 @@ Read the leader deaths, wait for the fight-supply work, then re-measure.
 N/A until a change is proposed.
 
 ## Implementation Notes
+- 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. Its known-red entry (frontier_extended s123 200t) passed and is retired. Closing this ticket is rpg-planner's call.
 
 ## Test Summary
 

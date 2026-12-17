@@ -33,6 +33,9 @@ SEEK_WORK_TARGET_ID = "town_center"
 SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, designer Q5): a need project on it is pre-empted by any step that opens a known way
 
 
+REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open.
+
+
 class ProjectEnd(str, Enum):
     """Why a project was ended: a typed reason set once by `end_record` together with the terminal status, never cleared or rewritten (TCK-20261027-CAPACITY-GATE-FIRST-RECORD-OF-KIND-IS-DEAD-SO-LIVE-SIBLING-NEVER-RESUMED; widened by TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT).
 

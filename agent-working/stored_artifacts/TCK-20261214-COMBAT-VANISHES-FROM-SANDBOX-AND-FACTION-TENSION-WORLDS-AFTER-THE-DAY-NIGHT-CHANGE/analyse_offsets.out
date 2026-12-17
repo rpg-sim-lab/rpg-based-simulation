@@ -1,0 +1,28 @@
+######## sandbox_world_seed42_1000t
+  before: kept end_state_hash groups, k1..k8: [[1], [2], [3], [4], [5], [6], [7], [8]]
+  before: capture groups, k1..k7: [[1], [2, 3, 5, 6], [4], [7]]
+    k1 vs k2: first differing tick 631
+    k1 vs k4: first differing tick 631
+    k1 vs k7: first differing tick 601
+    k2 vs k4: first differing tick 751
+    k2 vs k7: first differing tick 601
+    k4 vs k7: first differing tick 601
+  after: kept end_state_hash groups, k1..k8: [[1], [2], [3], [4], [5], [6], [7], [8]]
+  after: capture groups, k1..k7: [[1], [2, 3, 4, 5, 6], [7]]
+    k1 vs k2: first differing tick 631
+    k1 vs k7: first differing tick 601
+    k2 vs k7: first differing tick 601
+######## unit_faction_tension_seed42_1000t
+  before: kept end_state_hash groups, k1..k8: [[1], [2], [3], [4], [5], [6], [7], [8]]
+  before: capture groups, k1..k7: [[1], [2, 3, 5, 6], [4], [7]]
+    k1 vs k2: first differing tick 631
+    k1 vs k4: first differing tick 631
+    k1 vs k7: first differing tick 601
+    k2 vs k4: first differing tick 751
+    k2 vs k7: first differing tick 601
+    k4 vs k7: first differing tick 601
+  after: kept end_state_hash groups, k1..k8: [[1], [2], [3], [4], [5], [6], [7], [8]]
+  after: capture groups, k1..k7: [[1], [2, 3, 4, 5, 6], [7]]
+    k1 vs k2: first differing tick 631
+    k1 vs k7: first differing tick 601
+    k2 vs k7: first differing tick 601

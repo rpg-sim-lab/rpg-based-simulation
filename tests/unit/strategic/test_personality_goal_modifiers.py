@@ -92,7 +92,7 @@ def test_life_stage_multipliers():
         .kind("human")  # a coin-keeping kind: D43, 2.224 (admission now includes the coin trait)
         .location(0.0, 0.0)
         .identity(life_stage=LifeStage.CHILD)
-        .biological(sleep_debt=50.0)
+        .biological(sleep_debt=80.0)
         .inventory(gold=10)  # [TAG A FUND] holds the bed's price (REST_PRICE_GOLD): the test is about life-stage multipliers, not payment (decision 73) (a coin-keeping kind: D43, 2.224)
         .build())
         
@@ -100,7 +100,7 @@ def test_life_stage_multipliers():
         .kind("human")  # a coin-keeping kind: D43, 2.224
         .location(0.0, 0.0)
         .identity(life_stage=LifeStage.ELDER)
-        .biological(sleep_debt=50.0)
+        .biological(sleep_debt=80.0)
         .inventory(gold=10)  # [TAG A FUND] holds the bed's price
         .build())
 
@@ -116,7 +116,7 @@ def test_life_stage_multipliers():
     score_child = upd_child.projects_add_or_update[0].score
     score_elder = upd_elder.projects_add_or_update[0].score
     
-    # Elder multiplier is 1.5, Child is 0.8. Base utility is 50 + 30 (night) = 80.
+    # Elder multiplier is 1.5, Child is 0.8. Base utility is the sleep debt, 80 (no night addition).
     assert score_elder > score_child
     assert score_elder == pytest.approx(80.0 * 1.5)
     assert score_child == pytest.approx(80.0 * 0.8)

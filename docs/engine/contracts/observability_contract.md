@@ -13,6 +13,7 @@ This contract ensures the engine is inspectable without observability itself bec
 ## 1. Profile-Aware Observability
 - **Budget Compliance**: Observability logic (sampling, trending, surfacing) must not exceed the profile's `max_observability_budget_percent`.
 - **Waterfall Degradation**: When system pressure hits `DEGRADED`, observability richness must be automatically reduced (e.g., stop tracing, increase sampling interval).
+- **Never-sampled events**: `meal_eaten` and `body_died` are not sampled or dropped when the event recorder is in `PRESSURE` or `DEGRADED` (the SimQ SURVIVAL pillar reads them). With the queue full (`SURVIVAL` mode) they are dropped like every event, the three `WARNING` hunger events included.
 
 ## 2. Required Runtime Signals
 The following signals must be exposed in a stable `RuntimeSnapshot`:
@@ -42,3 +43,6 @@ The following signals must be exposed in a stable `RuntimeSnapshot`:
 ## 6. Stability of Surfaced State
 - **Naming**: Signal names in the snapshot are frozen.
 - **Meaning**: The units and derivation of signals must remain consistent across versions.
+
+## 7. Known Limits
+- **Observer ledgers are process-wide.** Building a second kernel in one process (today: the scenario restore route) resets the running kernel's observer counts and replaces its live and watch settings. As far as inspected this is observer state only, not simulation state. TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS.

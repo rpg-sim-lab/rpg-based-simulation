@@ -23,6 +23,7 @@ from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, decode_owner_faction_id_set
 from src.observability.config import ObservabilityMode
+from src.observability.lifecycle_payloads import birth_payload, mortality_payload, reportable_removal, spawn_source_of
 from src.observability.divergence_episode import DivergenceEpisodes, against_top_danger
 from src.core.species import occupation_of, species_of
 from src.observability.entity_kind_constants import BOSS_ENTITY_OCCUPATIONS, SPAWN_CADENCE_EXCLUDED_OCCUPATIONS
@@ -33,6 +34,7 @@ from src.observability.event_extractor import (
     _XP_PLATEAU_TICKS,
 )
 from src.observability.events import SimulationEvent, QuestEvent
+from src.observability.extraction.faction import tension_events
 from src.observability.extraction.strategy import cognition_update_events
 from src.core.quests import QuestState
 from src.core.strategic import ProjectStatus
@@ -529,6 +531,7 @@ class FactionShaper:
         # `mode` accepted for EventShaper protocol conformance only.
         events: List[SimulationEvent] = []
         seen_diplo_pairs: set = set()
+        tension_levels: dict = {}
 
         faction_upds = getattr(update, "faction_updates", None)
         if not isinstance(faction_upds, (list, tuple)):
@@ -598,13 +601,7 @@ class FactionShaper:
                         payload={"faction_id": fid, "region_id": region_id, "tick": tick},
                     ))
 
-            if getattr(upd, "tension_delta", 0.0) != 0.0:
-                events.append(SimulationEvent(
-                    event_type="faction_tension_delta", event_category="faction",
-                    tick=tick, entity_id=None, severity="INFO",
-                    source_system="event_shapers", message="",
-                    payload={"faction_id": fid, "delta": upd.tension_delta},
-                ))
+            events.extend(tension_events(prior_state, upd, tick, tension_levels, "event_shapers"))
 
             # faction_trajectory_stagnant (TCK-20260806-SIMQ-FACTION-LIFECYCLE-TRAJECTORY):
             # mirrors WORLD's own trauma_hazard_broken pattern -- a trend flat (territory
@@ -1149,7 +1146,7 @@ class WorldDynamicsShaper:
         entity_updates = getattr(update, "entity_updates", None) or {}
         for rem_eid in sorted(getattr(update, "entities_remove", None) or [], key=lambda _id: _id):
             prior_ent = prior_state.entities.get(rem_eid)
-            if prior_ent is None:
+            if not reportable_removal(prior_ent):
                 continue
             e_upd = entity_updates.get(rem_eid)
             if _real_combat_update(e_upd) is not None:
@@ -1158,7 +1155,7 @@ class WorldDynamicsShaper:
                 event_type="demographic_mortality", event_category="lifecycle",
                 tick=tick, entity_id=rem_eid, severity="INFO",
                 source_system="event_shapers", message="",
-                payload={"kind": getattr(prior_ent, "kind", None)},
+                payload=mortality_payload(prior_ent),
             ))
         for new_ent in (getattr(update, "entities_add", None) or []):
             kind = getattr(new_ent, "kind", None)
@@ -1168,7 +1165,7 @@ class WorldDynamicsShaper:
                 event_type="demographic_birth", event_category="lifecycle",
                 tick=tick, entity_id=new_eid, severity="INFO",
                 source_system="event_shapers", message="",
-                payload={"kind": kind},
+                payload=birth_payload(new_ent, spawn_source_of(update, new_eid)),
             ))
             if occupation in self._BOSS_KINDS:
                 events.append(SimulationEvent(

@@ -8,6 +8,12 @@ from src.observability.config import ObservabilityMode
 from src.observability.events import LifecycleEvent, MovementEvent, SimulationEvent
 from src.observability.extraction.combat import real_combat_update
 from src.observability.extraction.context import ExtractContext
+from src.observability.lifecycle_payloads import (
+    birth_payload,
+    mortality_payload,
+    reportable_removal,
+    spawn_source_of,
+)
 
 
 def despawn_events(ctx: ExtractContext, eid: int, prior_ent: Any) -> list[SimulationEvent]:
@@ -30,12 +36,12 @@ def despawn_events(ctx: ExtractContext, eid: int, prior_ent: Any) -> list[Simula
         if not _push_shapers_phase2_active:
             e_upd = update.entity_updates.get(eid) if update and hasattr(update, "entity_updates") else None
             has_attacker = real_combat_update(e_upd) is not None
-            if not has_attacker:
+            if not has_attacker and reportable_removal(prior_ent):
                 events.append(SimulationEvent(
                     event_type="demographic_mortality", event_category="lifecycle",
                     tick=tick, entity_id=eid, severity="INFO",
                     source_system="event_extractor", message="",
-                    payload={"kind": prior_ent.kind},
+                    payload=mortality_payload(prior_ent),
                 ))
     return events
 
@@ -57,7 +63,7 @@ def spawn_events(ctx: ExtractContext, eid: int, entity: Any) -> list[SimulationE
             event_type="demographic_birth", event_category="lifecycle",
             tick=tick, entity_id=eid, severity="INFO",
             source_system="event_extractor", message="",
-            payload={"kind": entity.kind},
+            payload=birth_payload(entity, spawn_source_of(ctx.update, eid)),
         ))
     return events
 

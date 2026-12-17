@@ -50,6 +50,8 @@ Key source files:
 | `DEGRADED` | 90–100% | INFO/DEBUG dropped; WARNING+ recorded |
 | `SURVIVAL` | ≥ 100% | Counter-only — no queue push, no I/O |
 
+`meal_eaten` and `body_died` (`NEVER_SAMPLED_TYPES`, read by the SimQ SURVIVAL pillar) are never sampled or dropped in `PRESSURE` or `DEGRADED`; `SURVIVAL` mode drops them like every other event. A single-episode calibration run that lost any event to a mode fails its integrity check; campaign-mode calibration (`_run_campaign_engine`) has no such check and writes no run-health record.
+
 Mode transitions are logged at INFO level. Check current pressure at runtime:
 
 ```bash
@@ -121,6 +123,8 @@ The goal competition (which goal kind won at tier 5 and which came next, with th
 modifier passes) is a separate, opt-in record: set `OBS_GOAL_CHOICE_TRACE=1` and read `data/runs/<run_id>/goal_choice_trace.jsonl`; it is
 off in every observability mode by default. Contract:
 [`docs/observability/goal_choice_trace_contract.md`](../observability/goal_choice_trace_contract.md).
+
+Every action a fixed rule sets before the goal competition (a reflex: flee, rest, eat, guard, kite, attack and the rest of the tactical pass's fixed order) has its own opt-in record: set `OBS_REFLEX_TRACE=1` and read `data/runs/<run_id>/reflex_trace.jsonl` (off in every mode by default; a separate flag because it writes a record per brain decision). Contract: the "Reflex records" section of [`docs/observability/goal_choice_trace_contract.md`](../observability/goal_choice_trace_contract.md).
 
 ---
 

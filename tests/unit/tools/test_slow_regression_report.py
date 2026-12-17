@@ -4,11 +4,13 @@ Proves the mechanism reports a seeded failure and decides the run's verdict: JUn
 records what would have been posted to GitHub."""
 
 import datetime as dt
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
 
+from tools.test_architecture import slow_new_red
 from tools.test_architecture import slow_regression_report as srr
 
 TODAY = dt.date(2026, 10, 7)
@@ -34,8 +36,9 @@ def _issue(body, number=7, user=srr.BOT_LOGIN, labels=(srr.LABEL,), created_at="
 
 
 class FakeClient:
-    def __init__(self, issues=None, comments=None):
+    def __init__(self, issues=None, comments=None, closed_body=None):
         self.issues = issues or []
+        self.closed_body = closed_body
         self.comment_bodies = [WEEK_MARKER] if comments is None else comments
         self.created = []
         self.updated = []
@@ -50,6 +53,10 @@ class FakeClient:
 
     def create_issue(self, title, body):
         self.created.append((title, body))
+        return 9
+
+    def latest_closed_body(self):
+        return self.closed_body
 
     def update_issue(self, number, title, body):
         self.updated.append((number, title, body))
@@ -92,6 +99,7 @@ def _run(client, failing, steps=ALL_STEPS, known=KNOWN, **extra):
     return srr.run_report(client, failing, steps, known, unmeasured=extra.pop("unmeasured", None), **{**KW, **extra})
 
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
 MAPPED = "tests.perf.test_perf_combat::test_a"
 REAL_KNOWN_REDS = Path(srr.__file__).with_name("slow_known_reds.yaml")
 CORPUS = "tests.unit.worldassembly.test_corpus_diversity::test_"
@@ -104,10 +112,12 @@ def test_seeded_new_failure_yields_a_new_comment_with_the_test_id():
     previous = {MAPPED: "slow tests"}
     client = FakeClient([_issue_with(previous)])
     result = _run(client, {**previous, "tests.unit.x::test_seeded": "slow tests"})
-    assert len(client.comments) == 1
-    text = client.comments[0][1]
-    assert text.startswith("NEW: ") and "tests.unit.x::test_seeded" in text
+    assert len(client.comments) == 2  # the NEW line, and the unowned id's ticket block in a comment of its own
+    [text] = [t for _, t in client.comments if t.startswith("NEW: ")]
+    assert "tests.unit.x::test_seeded" in text
     assert "111" in text and "a" * 40 in text
+    [blocks] = [t for _, t in client.comments if slow_new_red.MARKER in t]
+    assert [b["test_id"] for b in slow_new_red.parse_blocks(blocks)] == ["tests.unit.x::test_seeded"]
     assert result.exit_code == 1  # that new id matches no entry: UNOWNED
 
 
@@ -193,14 +203,10 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
         "urban_political_seed123_1000t_social_economy",
         # urban_political_seed123_1000t_social_economy: known-red entry removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES,
         # owner #1045 7551489695 / 7554399831): no yaml entry may quietly re-own it; a new red is triaged to a ticket and any entry needs its own owner exemption.
-        # frontier_extended_seed42_200t_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
-        # (owner #1045 7441616188 Q1, exemption Q2 (b)).
-        # urban_political_seed42_1000t_social exempt: owned broken under TCK-20261202-SLOW-URBAN-POLITICAL-SEED42-1000T-SOCIAL-GRADE-UNOWNED
-        # (owner #1045 7410894649 B5 (ii), exemption #1045 7411265419); any other exemption is its own owner ask.
-        # unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative exempt: owned broken under TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
-        # (owner #1045 7436251301 item 5, exemption #1045 7436468808 Q1).
-        # simq_routing_test_seed42_1000t_cognition exempt: owned broken under TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS
-        # (owner #1045 7436251301 item 3, exemption #1045 7436468808 Q1, owner moved #1045 7441663650).
+        "frontier_extended_seed42_200t_narrative",
+        "urban_political_seed42_1000t_social",
+        # The two above: known-red entries retired 2026-12-12 (rpg-planner's ruling; both passed every nightly that ran them
+        # from db574c48b to 6eea61b4c). A new red is triaged to a ticket, like any other.
     ],
 )
 def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor(anchor):
@@ -212,22 +218,23 @@ def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanch
     assert owner is None or owner["kind"] == "flaky"
 
 
-CORPUS_GUARDS_RE_OWNED_AS_BROKEN = (
-    # urban_political_seed123_1000t_social_economy removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner #1045 7551489695 / 7554399831): its
-    # known-red entry was removed after the S2a re-anchor; it is guarded by the no-owner test above. The test keeps its name (history compares by test id).
-    ("generated_frontier_3_42_seed123_200t_combat_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
-    ("frontier_extended_seed42_200t_narrative", "TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT"),
-    ("frontier_extended_seed123_200t_combat_progression_narrative", "TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK"),
+# Retired at the combined re-anchor (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL, rpg-planner): all eight passed on the re-anchored head.
+RETIRED_AT_THE_COMBINED_REANCHOR = (
+    "hero_guild_routing_seed42_1000t_cognition",
+    "urban_political_selfmodel_probe_seed42_200t_social_world",
+    "generated_frontier_3_42_seed123_200t_combat_narrative",
+    "frontier_extended_seed123_200t_combat_progression_narrative",
+    "simq_routing_test_seed42_500t_cognition",
+    "simq_routing_test_seed42_1000t_cognition",
+    "urban_political_seed123_500t_cognition",
+    "unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative",
 )
 
 
-@pytest.mark.parametrize("guard, ticket", CORPUS_GUARDS_RE_OWNED_AS_BROKEN)
-def test_real_file_owns_each_four_corpus_guard_as_broken_under_its_real_owning_ticket(guard, ticket):
-    # TCK-20261205-THE-FOUR-CORPUS-REDS-FILED-AS-FLAKY-ARE-RE-OWNED-AS-BROKEN: the 2026-11-23 flaky filing misread gate skips as passes; owner #1045 7441616188 Q2 (a).
+@pytest.mark.parametrize("guard", RETIRED_AT_THE_COMBINED_REANCHOR)
+def test_real_file_no_longer_owns_a_corpus_guard_retired_at_the_combined_reanchor(guard):
     known = srr.load_known_reds(REAL_KNOWN_REDS)
-    owner = srr.owner_of(f"{CORPUS}{guard}_grade_stability", known)
-    assert owner is not None and owner["kind"] == "broken" and owner["owner"] == "rpg-planner"
-    assert owner["ticket"] == ticket and owner["expires_on"] == "2026-12-31"
+    assert srr.owner_of(f"{CORPUS}{guard}_grade_stability", known) is None
 
 
 HELD_V1_KEYS = {
@@ -242,20 +249,6 @@ def test_real_file_no_longer_owns_a_held_v1_anchor_band_key(test_name, key):
     # Retired at their 2026-11-29 expiry (TCK-20261123-RETIRE-THE-HELD-ROW-ENTRIES-THAT-OWN-ONLY-SKIPPED-ANCHOR-BAND-TESTS): these tests never run in the slow job.
     known = srr.load_known_reds(REAL_KNOWN_REDS)
     assert srr.owner_of(f"tests.simulation_quality.test_grade_regression::{test_name}[{key}]", known) is None
-
-
-def test_real_file_owns_the_one_corpus_test_that_reads_a_held_row_by_its_exact_id():
-    known = srr.load_known_reds(REAL_KNOWN_REDS)
-    test_id = f"{CORPUS}hero_guild_routing_seed42_1000t_cognition_grade_stability"
-    entry = srr.owner_of(test_id, known)
-    assert entry is not None and entry["match"] == test_id and entry["kind"] == "broken"
-    assert entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS" and str(entry["expires_on"]) == "2026-12-31"  # #1045 7436473131; owner moved #1045 7453327418 row 6 (owner #1045 7457466703)
-    # the other two former catch-all keys read re-anchored COGNITION rows; they are owned broken under the concern-lifecycle ticket, not the
-    # held-row ticket (#1045 7436251301 item 3, pin #1045 7436468808 Q2; owner moved #1045 7441663650)
-    for other in ("simq_routing_test_seed42_500t", "simq_routing_test_seed42_1000t"):
-        other_entry = srr.owner_of(f"{CORPUS}{other}_cognition_grade_stability", known)
-        assert other_entry is not None and other_entry["kind"] == "broken"
-        assert other_entry["ticket"] == "TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS"
 
 
 def test_real_file_no_longer_owns_the_arena_tests_whose_gold_assertions_were_fixed():
@@ -613,3 +606,81 @@ def test_an_expired_reason_names_every_test(tmp_path):
     result = _run(FakeClient([]), dict(expired), known=known)
     named = "".join(r for r in result.reasons if "EXPIRED" in r)
     assert all(test_id in named for test_id in expired)
+
+
+# ── new unowned reds (TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT) ──
+
+
+def _new_red_blocks(client):
+    return [b for _, text in client.comments for b in slow_new_red.parse_blocks(text)]
+
+
+def _tracked(failing, measured_sha=None, unmeasured=None):
+    measured_sha = measured_sha or {step: "c" * 40 for step in ALL_STEPS}
+    return _issue(srr.render_body(failing, KNOWN, "o/r", "99", "c" * 40, {}, TODAY, measured_sha, unmeasured))
+
+
+def test_one_block_for_each_new_unowned_id_and_none_for_owned_or_already_listed_ones():
+    old, new, other = (f"tests.perf.test_perf_economy::{n}" for n in ("old", "new", "other"))
+    client = FakeClient([_tracked({old: "slow tests"})])
+    _run(client, {old: "slow tests", new: "slow tests", other: "legacy regression", MAPPED: "slow tests"},
+         messages={new: "assert 1 == 2\n@someone"})
+    blocks = _new_red_blocks(client)
+    assert [b["test_id"] for b in blocks] == sorted([new, other])
+    first = blocks[0]
+    assert (first["last_green_sha"], first["first_red_sha"]) == ("c" * 40, "a" * 40)
+    assert first["compare_url"] == f"https://github.com/o/r/compare/{'c' * 40}...{'a' * 40}"
+    assert first["message"] == ["assert 1 == 2", "@someone"]
+
+
+def test_a_message_and_its_at_sign_stay_inside_a_code_fence():
+    test_id = "tests.perf.test_perf_economy::new"
+    client = FakeClient([_tracked({})])
+    _run(client, {test_id: "slow tests"}, messages={test_id: "```\n@someone"})
+    text = next(t for _, t in client.comments if slow_new_red.MARKER in t)
+    outside = re.sub(r"^```json\n.*?\n```$", "", text, flags=re.S | re.M)
+    assert "@someone" not in outside and test_id not in outside
+    assert [line for line in text.splitlines() if line.startswith("```")] == ["```json", "```"]
+
+
+@pytest.mark.parametrize("state", [{"unmeasured": True}, {"unmeasured": False}])
+def test_last_green_is_unknown_for_an_unmeasured_id_and_for_a_state_without_a_sha(state):
+    test_id = "tests.perf.test_perf_economy::new"
+    if state["unmeasured"]:
+        issue = _tracked({}, unmeasured={test_id})
+    else:
+        issue = _issue(_body({}))
+    client = FakeClient([issue])
+    _run(client, {test_id: "slow tests"})
+    assert [b["last_green_sha"] for b in _new_red_blocks(client)] == [None]
+
+
+def test_the_state_keeps_the_sha_of_a_step_that_did_not_run():
+    client = FakeClient([_tracked({})])
+    _run(client, {}, steps=ALL_STEPS - {"legacy regression"}, unmeasured={"a.b::c"})
+    state = _state(client) if client.updated else srr.parse_state(client.created[0][1])
+    assert state["measured_sha"]["legacy regression"] == "c" * 40
+    assert state["measured_sha"]["slow tests"] == "a" * 40
+    assert state["unmeasured"] == ["a.b::c"]
+
+
+def test_a_new_tracker_takes_last_green_from_the_closed_one():
+    test_id = "tests.perf.test_perf_economy::new"
+    closed = _tracked({})["body"]
+    client = FakeClient([], closed_body=closed)
+    _run(client, {test_id: "slow tests"})
+    assert [(n, b["last_green_sha"]) for n, t in client.comments for b in slow_new_red.parse_blocks(t)] == [(9, "c" * 40)]
+
+
+def test_many_blocks_split_into_comments_each_under_the_limit():
+    blocks = [slow_new_red.build_block(f"x.y::t{i}", "slow tests", "o/r", "1", "b" * 40, None, "m" * 5000, REPO_ROOT)
+              for i in range(60)]
+    bodies = slow_new_red.render_comments(blocks, max_chars=20000)
+    assert len(bodies) > 1 and all(len(b) <= 20000 for b in bodies)
+    assert [b["test_id"] for body in bodies for b in slow_new_red.parse_blocks(body)] == [f"x.y::t{i}" for i in range(60)]
+    assert blocks[0]["message"][-1] == "[cut; the rest is in the junit text]"
+
+
+def test_failure_messages_are_read_from_the_step_files(tmp_path):
+    _junit(tmp_path / "slow_tests.xml", [("a.b", "one", "fail"), ("a.b", "two", "pass")])
+    assert srr.failure_messages(tmp_path) == {"a.b::one": "boom"}

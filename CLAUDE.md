@@ -108,11 +108,12 @@ Ticket must include: title, summary, scope, out of scope, acceptance criteria, r
   python3 tools/agent-monitoring/record_hand_orchestrated_closure.py --ticket-id <TCK-ID> --tier <hotfix|standard|epic> --path-reason <pipeline_unavailable|native_port_blocked|small_change|owner_directed|batch_hand_close|investigation_only|other> --events '[{"phase":"Scope","status":"ok","summary":"..."},{"phase":"Implement","status":"ok","summary":"..."},{"phase":"Test","status":"ok","summary":"..."},{"phase":"Parity","status":"skipped","skip_reason":"condition_false","summary":"..."},{"phase":"Verify","status":"ok","summary":"..."},{"phase":"Finalize","status":"ok","summary":"..."}]'
   ```
   After the planner's PR review comment exists, record it: `python3 tools/agent-monitoring/record_review.py --ticket-id <TCK-ID> --review-ref <PR#>#<comment id>` (standard tier; without it Review stays skipped).
-  (or call `record_run.py`/`record_events.py` directly if you need finer control — that path does not append the working_log row, so the bullet above still applies). Monitoring write failure must never fail the workflow, same as the formal pipeline's own rule. To run done-checker's static conditions by hand (e.g. after a hand-orchestrated Finalize), `python3 tools/gate_checks/done_checker_static.py --ticket-id <TCK-ID>` now has a real CLI (`TCK-20260914-DONE-CHECKER-UNREACHABLE-FROM-HAND-ORCHESTRATED-CLOSURE`) — it prints a readable PASS/FAIL per condition and exits non-zero on any failure, including `working_log_exactly_one_row`.
+  (or call `record_run.py`/`record_events.py` directly if you need finer control — that path does not append the working_log row, so the bullet above still applies). Monitoring write failure must never fail the workflow, same as the formal pipeline's own rule. To run done-checker's static conditions by hand (e.g. after a hand-orchestrated Finalize), `python3 tools/gate_checks/done_checker_static.py --ticket-id <TCK-ID>` now has a real CLI (`TCK-20260914-DONE-CHECKER-UNREACHABLE-FROM-HAND-ORCHESTRATED-CLOSURE`) — it prints a readable PASS/FAIL per condition and exits non-zero on any FAIL; the working-log row, docs-coverage, staging-artifacts and migration checks only report (WARN).
   `record_hand_orchestrated_closure.py --path-reason owner_directed` needs `--path-note "<why>"`: without a note the tool refuses the closure.
 - **Also run the mechanism-registry changed-code advisory** (`TCK-20260920-MECHANISM-REGISTRY-CHANGED-CODE-ADVISORY-AT-CLOSE`): `python3 tools/mechanism_registry/mechanism_registry_changed_code_check.py --ticket-id <TCK-ID>` — flags a mechanism whose `implemented_by`-cited code changed in this ticket's own commits (or is still uncommitted in the working tree) without the mechanism's own registry entry changing too. **Non-blocking, report-only, no exit-code implication** — read what it prints, judge for yourself whether the named mechanism's entry needs a look, and close regardless of what it says. Safe to run before or after your own final closing commit (it checks the working tree too). Reachable only via this manual step for a hand-orchestrated close — `implement-ticket.js`'s own Finalize runs the same check automatically for the pipeline path.
 - **Hand-orchestrated closes get the doc step too:** run doc-updater, or the docs search (`python3 tools/gate_checks/docs_search.py`), before closing, and update the docs it names (detail: `docs/guides/delivery_process.md`, "Docs as the review source").
 - Before proposing `/clear` or ending a session at a natural stopping point — a ticket closed, a `Workflow` run finished and its results recorded, a plan or batch handed off, or a wait begun on another session's report — evaluate the reset boundary per `docs/guides/agent_session_reset_boundaries.md` — don't assume a stopping point is safe without checking it against that map.
+- Over 250k context: reset at the next non-critical stop and take no new step or task until reset. Send heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary (`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context").
 
 ### Commit Convention
 
@@ -169,6 +170,8 @@ tags: []
 ## Tier           (hotfix | standard | epic)
 ## Type           (bug | feature | refactor | chore | repair)
 ## Priority       (P0 | P1 | P2 | P3)
+## Route          (R0 | R1 | R2 | R3)
+## Estimate       (files <n>; src <band>; layers <n>)
 ## Request Summary
 ## Scope
 ## Out of Scope
@@ -188,7 +191,7 @@ tags: []
 ## Completion Summary
 ```
 
-`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from 2026-12-07, epic exempt.
+`## Problem`, `## Approach` and `## Revert Path` feed the PR body (`tools/delivery/templates/pr_body.md`): a few lines each, the diff shows the rest; required from 2026-12-07, epic exempt. `## Route` and `## Estimate` are required on tickets dated 2026-12-14 or later, epic exempt; the close check reports and never blocks.
 
 Frontmatter block is required as the first element. Fill `layer` and `tags` based on scope; leave `tags: []` if uncertain.
 
@@ -275,7 +278,7 @@ The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/
 
 ### Mechanics Bible — `docs/mechanics/`
 
-All chapters are Certified Level 1 (Authoritative). Every formula is verified for bit-identical parity with source code.
+Chapters 01–04, 06 and 07 are Certified Level 1 (Authoritative): every formula is verified for bit-identical parity with source code. Chapter 05 is Partially Verified: 2 numeric constants (resource respawn interval, trauma delta per death) are not yet verified against source (`docs/mechanics/README.md`, "Compliance Status").
 
 | Chapter | File | Covers |
 |---|---|---|

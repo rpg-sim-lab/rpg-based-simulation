@@ -237,6 +237,8 @@ class SpeciesDefinition(CatalogBaseDefinition):
     risen_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced RisenProfileDefinition ID; absent means no corpse rises as this kind")
     newborn_archetype: Optional[str] = Field(None, min_length=1, description="Optional, and applies only to a species with a reproduction_profile. Referenced EntityArchetypeDefinition ID whose body (stats, attributes, body model) a newborn of this species takes, with no role, occupation, equipment, inventory or job traits. Required when reproduction_profile is set, refused when it is not; absent otherwise. The archetype must belong to this species")
     sense_profile: str = Field(..., description="Referenced SenseProfileDefinition ID")
+    active_peak_hour: int = Field(..., ge=0, le=23, strict=True, description="The hour of the day at which this kind is most active (SURV-08); read through src.core.activity")
+    rhythm_strength: float = Field(..., ge=0.0, le=1.0, description="How much time of day moves this kind's goal scores; 0 = not at all")
     cognition_profile: str = Field(..., description="Referenced CognitionProfileDefinition ID")
     drive_profile: str = Field(..., description="Referenced DriveProfileDefinition ID")
     intelligence_tier: str = Field(..., description="Species cognitive-sophistication classification: 'high' or 'low', anchored via tool_user presence in natural_traits (see docs/mechanics species-tier note if authored) with explicitly justified exceptions.")
@@ -497,6 +499,55 @@ class EngagementSettingsDefinition(CatalogBaseDefinition):
     closing_recent_ticks: int = Field(..., ge=1, strict=True, description="Ticks after a body's last move that its closing step still counts as an act (a hostile that closed and then stands still or sleeps stops acting on the subject); an integer >= 1")
 
 
+class StimulusSpec(BaseModel):
+    """One stimulus of the interruption rule."""
+    model_config = ConfigDict(extra="forbid")
+    check_every_ticks: int = Field(..., ge=1, strict=True, description="ticks between checks, staggered by entity id")
+    strength: Optional[float] = Field(None, ge=0.0, description="the stimulus's strength, for one that is not read as a value off the body")
+
+
+class InterruptionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the interruption rule's numbers: a one-record family, so they are part of the catalog fingerprint."""
+    holds: Dict[str, float] = Field(..., description="held action -> the strength a stimulus needs to interrupt it")
+    stimuli: Dict[str, StimulusSpec] = Field(..., description="stimulus name -> how it is checked")
+
+    @model_validator(mode="after")
+    def a_hit_has_a_strength(self) -> "InterruptionSettingsDefinition":
+        """A hit stimulus must carry its own strength."""
+        if "hit" in self.stimuli and self.stimuli["hit"].strength is None:
+            raise ValueError("the hit stimulus needs a strength: it is not a value read off the body")
+        return self
+
+
+class GoalRhythm(BaseModel):
+    """One goal's multipliers by time of day; never above 1, so time of day only turns a goal down."""
+    model_config = ConfigDict(extra="forbid")
+    active: float = Field(..., ge=0.0, le=1.0, description="multiplier at the kind's active peak")
+    rest: float = Field(..., ge=0.0, le=1.0, description="multiplier in the kind's deepest rest")
+
+
+class SleepNumbers(BaseModel):
+    """When a sleep ends and where its pull escalates."""
+    model_config = ConfigDict(extra="forbid")
+    rested_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt below which a sleeper is rested and its sleep ends")
+    pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
+    pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
+
+    @model_validator(mode="after")
+    def onset_below_full(self) -> "SleepNumbers":
+        """The escalation must start below where it is full."""
+        if self.pull_onset >= self.pull_full:
+            raise ValueError("pull_onset must be below pull_full")
+        return self
+
+
+class ActivitySettingsDefinition(CatalogBaseDefinition):
+    """Schema for the time-of-day goal table: a one-record family, so its values are part of the catalog fingerprint. That every goal kind is listed is checked by `src.content.activity_settings`."""
+    twilight_ticks: int = Field(..., ge=1, le=600, strict=True, description="ticks each side of a crossing (a quarter day from the peak) over which a kind's activity changes")
+    goals: Dict[str, GoalRhythm] = Field(..., description="goal kind -> its multipliers")
+    sleep: SleepNumbers = Field(..., description="when a sleep ends and where its pull escalates")
+
+
 class PerceptionSettingsDefinition(CatalogBaseDefinition):
     """Schema for the perception gate's calibration (PERC 3a): a one-record family like `navigation_experience_settings`, so the values are part of the catalog fingerprint (the run's identity).
     The shape checks live here; the checks that need the gate's ladder and the derived still signals (the threshold above the still-body ceiling, the floor that never admits) are
@@ -519,6 +570,14 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     search_stall_ticks: int = Field(..., ge=1, strict=True, description="SLOW_SEARCH, information only: no new mark for this many ticks while SEARCH is current")
     search_stuck_ticks: int = Field(..., ge=1, strict=True, description="STUCK, the hard bar (0 allowed): no new mark for this many ticks while reachable unswept cells remain")
     search_look_wait_cells: int = Field(..., ge=1, strict=True, description="a look target (the town centre, a known settlement place) in a farther search tier opens once the body holds this many unexpired marks in the nearer tiers, or all of their cells are swept (designer, owner bundle Q-near); it counts marks, not a distance, so it is independent of the cell + mark <= DEFAULT_RADIUS load check")
+    search_widen_hunger_onset: float = Field(..., ge=0, description="desperation widens the search (owner 2026-12-11): from this hunger on, a search takes more rings of regions than search_region_rings_max")
+    search_widen_hunger_step: float = Field(..., gt=0, description="one more ring for every this much hunger above the onset")
+    search_widen_rings_cap: int = Field(..., ge=0, strict=True, description="the most extra rings hunger can add")
+    search_night_hunger_line: float = Field(..., ge=0, description="from this hunger on, a body the dark would stop may search on at a reduced reach (owner 2026-12-11)")
+    search_night_reach_tiles: float = Field(..., gt=0, description="the distance at which every searchable class must be perceived at night for that reduced search; at most search_cell_tiles + search_mark_tiles (checked at gate construction)")
+    search_night_utility_factor: float = Field(..., gt=0, le=1.0, description="a night search scores raw hunger + this x (escalated pull - raw hunger), so rest can beat it while it still beats ordinary goals")
+    search_night_mark_forget_ticks: int = Field(..., ge=1, strict=True, description="a mark written under a night search expires after this many ticks; checked against search_cell_forget_ticks at gate construction")
+    place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival found it unable to hire or buy (KnownPlace.refused_tick) is not chosen again for this many ticks; must be at least twice known_place_refresh_ticks")
     home_food_radius_tiles: float = Field(..., gt=0.0, strict=True, description="the reach in tiles of a homed creature's STARTING knowledge of food places around its home (M1 item 4 S1, rpg-designer Q1(i)); read only by starting knowledge, never by perception (perceived_neighbours' DEFAULT_RADIUS is a different value with other readers). Interim until M1 item 6's home-range tiles.")
     place_signals: Dict[str, Dict[str, Any]] = Field(..., description="What each place kind (building, resource_node, carcass) gives off: visibility and optional scent on the signal ladder, and food_visible (true, false or null = derived)")
 
@@ -643,6 +702,23 @@ class WayroundSettingsDefinition(CatalogBaseDefinition):
     """Schema for the way-round law's two numbers (F1, divergence 2.213): a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity). Both are integers >= 1; there is no cross-check between them (one counts steps, the other ticks)."""
     wayround_limit: int = Field(..., ge=1, strict=True, description="Way-round steps allowed on one target with no net progress before the oscillation replan is the real one; an integer >= 1")
     wayround_quiet_ticks: int = Field(..., ge=1, strict=True, description="The longest gap, in ticks, between two events of one pursuit; past it the next event opens a fresh count; an integer >= 1")
+
+
+class PursuitSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the held-pursuit law's numbers (divergence 2.270): a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity)."""
+    redecide_cadence_ticks: int = Field(..., ge=1, strict=True, description="Ticks between the brain wakes of a holder of an entity-tracking move")
+    quarry_motion_window_ticks: int = Field(..., ge=1, strict=True, description="The quarry reads as moving if it stepped within this many ticks")
+    press_on_base: float = Field(..., ge=0.0, le=1.0, description="Chance to press on when an approach does not close, at bravery 0.5")
+    press_on_bravery_weight: float = Field(..., ge=0.0, description="Change of that chance per unit of bravery away from 0.5")
+    press_on_min: float = Field(..., ge=0.0, le=1.0, description="Lower bound of the chance to press on")
+    press_on_max: float = Field(..., ge=0.0, le=1.0, description="Upper bound of the chance to press on")
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> "PursuitSettingsDefinition":
+        """Reject a lower bound above the upper one."""
+        if self.press_on_min > self.press_on_max:
+            raise ValueError("press_on_min must not exceed press_on_max")
+        return self
 
 
 class ItemDefinition(CatalogBaseDefinition):

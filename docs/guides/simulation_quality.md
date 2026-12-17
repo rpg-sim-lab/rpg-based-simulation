@@ -47,7 +47,7 @@ flowchart LR
     InProcess --> Hub["QualityHub<br/>.on_envelope()"]
     Broker --> Hub
 
-    Hub --> Pillars["10 pillar scorers<br/><small>Cognition · Agency · Combat · Faction · Economy<br/>Progression · Social · Information · World Dynamics · Narrative</small>"]
+    Hub --> Pillars["11 pillar scorers<br/><small>Cognition · Agency · Combat · Faction · Economy<br/>Progression · Social · Information · World Dynamics · Narrative · Survival</small>"]
 
     Pillars --> Grades["Normalized scores<br/>→ letter grades"]
 
@@ -125,7 +125,7 @@ Grades are assigned per pillar using the **normalized score** computed as:
 ```
 floor_tick       = max(1, current_tick // 4)
 effective_denom  = max(floor_tick, last_event_tick)  # if any events fired
-normalized_score = raw_score / effective_denom
+normalized_score = (positive_score * V0 / V + negative_score) / effective_denom   # V = V0 until a row is added (contract §7.2.1)
 ```
 
 This formula (introduced TCK-20260702-SIMQ-UPLIFT-GRADE-DECAY) prevents tick-dilution artifacts:
@@ -147,7 +147,7 @@ Do not hardcode them in scorers.
 
 ---
 
-## The 10 pillars
+## The 11 pillars
 
 | Pillar ID | What it measures | Key positive events | Key failure signals |
 |---|---|---|---|
@@ -161,6 +161,7 @@ Do not hardcode them in scorers.
 | `INFORMATION` | Knowledge discovery and propagation | `knowledge_discovered`, `strategic_goal_changed` | `knowledge_default_fallback`, `information_stasis` |
 | `WORLD_DYNAMICS` | Ecological and environmental change | `ecology_event`, `calamity_started`, `world_emergence_event` | `ecology_cadence_broken`, `world_stasis` |
 | `NARRATIVE` | Story milestones and chronicle events | `chronicle_entry_created`, `narrative_milestone`, `hero_death_unrecorded` | `zero_chronicle`, `zero_emergence` |
+| `SURVIVAL` | Hunger, meals and need deaths (graded and counted in the overall score) | `meal_eaten` | `hunger_starving_entered`, `starving_ticks_milestone`, `body_died` (starvation, sleep, hazard) |
 
 ---
 
@@ -178,7 +179,7 @@ curl http://localhost:8000/api/v1/quality/status
 
 ### GET /api/v1/quality/pillars
 
-All 10 pillar summaries: normalized score, grade, event count, loop detection flag.
+All 11 pillar summaries: normalized score, grade, event count, loop detection flag.
 
 ```bash
 curl http://localhost:8000/api/v1/quality/pillars
@@ -367,7 +368,6 @@ COMBAT:
   attrition_spiral: -20.0
   extinction_degenerate: -50.0
   combat_dormant: -15.0
-  combat_unresolved: -8.0
   combat_hard_law: -30.0
 ```
 
@@ -434,7 +434,8 @@ Payload-conditional remaps (`_TRANSLATE_CONDITIONAL`):
 
 1. Find the relevant pillar scorer in `src/simulation_quality/scorers/` (e.g. `combat.py`).
 2. Add the event type to the scorer's `EVENT_TYPES` class attribute.
-3. Add the score delta to `config/simulation_quality/scoring_weights.yaml` under the pillar.
+3. Add one row to `config/simulation_quality/scoring_weights.yaml` (`pillar`, `rule`, `events`, a `category` or an own `weight`, and `rate`
+   on a positive row). See the contract §7.2 and §7.2.1 for what `rate` does and when a change needs a re-anchor.
 4. In the scorer's `score()` method, handle the new event type and return a `ScoreRecord`.
 5. If the engine emits the event under a different name, add a translation entry in
    `quality_hub.py` (`_TRANSLATE_SIMPLE` or `_TRANSLATE_CONDITIONAL`).

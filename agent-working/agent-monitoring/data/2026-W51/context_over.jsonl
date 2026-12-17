@@ -1,0 +1,12 @@
+{"ts":"2026-12-14T08:04:48Z","session_id":"61ad9519-dd20-40a6-a624-15f867c6176a","session_role":"rpg-planner","context":250265,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-14T11:02:18Z","session_id":"e39af7d6-867c-434f-a44f-1aafc1fa88c6","session_role":"rpg-planner","context":250197,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-15T15:03:14Z","session_id":"c7995274-9e8e-473e-96c7-d64decb3d661","session_role":"rpg-planner-ubuntu","context":250791,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-15T14:14:36Z","session_id":"dda75598-5184-4652-8389-f8b0cdca37b7","session_role":"rpg-implementer-ubuntu","context":322354,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-15T15:01:29Z","session_id":"dda75598-5184-4652-8389-f8b0cdca37b7","session_role":"rpg-implementer-ubuntu","context":254639,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-14T12:31:05Z","session_id":"8c7113ee-2fa9-475c-a629-cf8b260aba22","session_role":"rpg-planner","context":250940,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-15T03:54:33Z","session_id":"1e297286-75a5-4513-b82d-95849d413d4d","session_role":"rpg-planner","context":250866,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-15T15:03:36Z","session_id":"80008d11-1320-41ec-96a3-0d3716085570","session_role":"lead-planner","context":251309,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-15T17:09:07Z","session_id":"a588b15d-d982-4df2-8ecf-51a5682becd0","session_role":"rpg-implementer-ubuntu","context":251331,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-15T15:15:40Z","session_id":"1e297286-75a5-4513-b82d-95849d413d4d","session_role":"rpg-planner","context":252847,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-16T07:16:22Z","session_id":"a1e3303e-3e42-4cc1-82e3-b8f50c6b0a65","session_role":"rpg-implementer-ubuntu","context":252263,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-15T15:13:20Z","session_id":"a09b2413-714e-49cb-9e79-a0b3ee10d582","session_role":"agent-working-planner","context":250070,"limit":250000,"event":"PostToolUse"}

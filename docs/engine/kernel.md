@@ -54,9 +54,19 @@ this reason, even though the policy it implemented was correct.
 **A sticky task needs a completion condition.** The law means a task that nothing ends is never re-decided. A pursuit
 `ENTITY_MOVE` had none, so entities adjacent to a live target at full readiness never reached the decision pass
 (`TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK`, 1953 of 1953 sampled). A pursuit now ends when its
-live target is in attack reach, and any entity-tracking move (pursuit, intercept, bracketing, kiting, and the two group guard moves) also ends when its target is
-dead, inactive or gone (`docs/engine/contracts/tactical_contract.md` section 3), returning the entity to the idle task so the
-brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends.
+live target is in attack reach (`docs/engine/contracts/tactical_contract.md` section 3). Any held move that names an entity
+(`payload["target_id"]`), tracked or not, whatever its movement mode or reason, also ends when that entity is dead, inactive or
+gone (divergence 2.273: a cover move held for hundreds of ticks on a dead threat). A held move that names no entity and has no arrival rule of its
+own (`STALEMATE_BREAK`) ends within one tile of its `target_position` (divergence 2.274). Limit: a walk that never gets there is not
+bounded by this rule; a `SEEK_COVER` move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER). Ending returns the entity to the idle task so the
+brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends. A held entity-tracking move is also woken for the brain every `redecide_cadence_ticks` while it is held (divergence 2.270), so a pursuit that never completes is still re-decided.
+
+**A held move whose movement mode is replaced ends** (`TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED`). The held task re-emits its own point, so a mode written over it by anything that
+decides no task (an objective walk, the town `REGROUP`, a retreat pin, the craft-complete `WANDER` in `blacksmith.py`) left the new target overwritten and, the mode no longer naming a tracked kind,
+the move neither woken nor completed. The apply path now ends such a move: an update that changes `movement_mode` on a body holding `ENTITY_MOVE`, and
+carries no work kind or payload, also sets the idle task (`MovementCandidateSelector.end_overwritten_move`). The new target stands. While a move is
+held the strategic pass writes no town walk over it (`holds_move`, `src/core/movement_modes.py`). Limit: a write in the mode the body already has does not
+end the move and is still overwritten by the re-emission.
 
 **An ending task must also stop the walk in the same tick.** The completion update clears the navigation target, but
 `MovementPhase.route_movement_intent` (`src/engine/pipeline_phases/movement.py`) reads the tick-start target, so until

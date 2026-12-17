@@ -82,31 +82,33 @@ subdirectory.
 | `standard` | Full 10-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
 | `epic` | Scope only — tracks child tickets | Large multi-ticket initiative; no direct implementation |
 
-### Delivery routes (report-only, v1)
+### Delivery routes (report-only)
 
 `tools/delivery/route_select.py` computes a delivery route from a branch's diff against its merge base with `origin/main`
 (owner, #1045 7506452892; design `route_design_v2`). The routes are R0 no-code, R1 small, R2 medium and R3 heavy. The
 triggers and caps live in `tools/delivery/delivery_routes.yaml`, the heaviest trigger wins, and a route only escalates:
 
 - **R0:** only docs, `agent-working/`, agent-monitoring or handover paths change.
-- **R2:** src 151-400 changed lines, more than 5 src files, more than one src layer, `src/api/`, `.github/workflows/`,
-  or a new public src symbol.
+- **R2:** src 151-400 changed lines, more than 5 src files, more than one src layer, `src/api/`, `.github/workflows/`, a new public src symbol, a changed file a mechanism lists in `implemented_by`, or a test file that loses asserts or tests, is deleted, or gains skip/xfail.
 - **R3:** `data/`, `config/`, `content/`, `src/core/state.py` or a migration, `tests/fixtures/` or `codebase/baselines/`,
-  src over 400 lines, or a hunk inside a symbol a parity ledger entry cites.
+  src over 400 lines, or a hunk inside a symbol a parity ledger entry cites (as a backticked symbol or as `path::symbol`).
 - **R1:** anything else. Size, file and layer triggers count `src/` only, so a large `tools/` or `tests/` change is R1.
 
-Two triggers ship switched off and print as info reasons only: `r3_mechanisms` (a changed `implemented_by` file) and
-`r3_test_weakening` (a test file losing asserts or tests, deleted, or gaining skip/xfail) (#1045 7506585716,
-7510371112). The owner decides each trigger from the measured shares before v2.
+The levels of the `path::symbol` parity pair (R3), `implemented_by` (R2) and test weakening (R2) are data in
+`delivery_routes.yaml` (`triggers:`), decided by the owner from the measured shares (#1045 7575476399, 7575481038). A
+changed src literal constant is not a trigger.
 
 **Where it shows.** `pr_render.py` prints a `Route:` line under the PR body's Tickets table, and the post-close check
 prints a route line at info level. A failure prints `Route: unknown (<reason>)` and never stops a render. By hand:
 `python3 tools/delivery/route_select.py [--base origin/main] [--json] [--expect R1]` (`--expect` exits 3 when the
 computed route is heavier).
 
-**Report-only.** Nothing blocks on the route in v1, and tier still picks the pipeline. Ticket `## Route` fields, the
-`route_consistent` close check and route-dependent staging artifacts come with
-`TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY`.
+**Report-only.** Nothing blocks on the route, and tier still picks the pipeline; the short path below changes only the messages between seats. A ticket declares `## Route` and
+`## Estimate` (and optionally `## Escape Of`); the done checker reports a declared route lighter than the computed one
+(`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
+all three; without `## Route` the tier rule applies). Blocking is a later owner call.
+
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. The owner merges as before. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 
@@ -118,7 +120,7 @@ evidence (a commit SHA, a `file:line` reference, or a fenced block of pasted run
 present and valid, and no `src/` change attributed to the ticket (its own commits or anything
 uncommitted), `done_checker_static.py`'s `migration_complete` passes without
 `plan.md`/`investigation.md`/`test_plan.md`; a missing value, missing or empty rationale, an
-uncited rationale, or an attributed `src/` change fails it and names which. Absent `## Disposition`
+uncited rationale, or an attributed `src/` change warns on it and names which. Absent `## Disposition`
 means a normal implementation closure. `grep -A1 '^## Disposition$' agent-working/tickets/done/*.md` lists every
 disposition closure.
 
@@ -160,7 +162,7 @@ or `agent-working/tickets/` path the ticket cites that exists locally but is git
 or untracked, so it would be absent from a clean checkout. `.gitignore` drops
 `agent-working/stored_artifacts/**/*.json` except `manifest.json`, so store machine-readable evidence as `.jsonl`.
 Advisories never affect the `RESULT:` line or the exit code, and are not part of
-`run_static_precheck()`'s PASS/FAIL/NA list.
+`run_static_precheck()`'s PASS/WARN/FAIL/NA list.
 
 ### After a native Workflow run: re-run the gates yourself
 
@@ -456,7 +458,7 @@ Checking CI status and diagnosing a failure is read-only — do it proactively o
    - To rule out "the push simply never arrived" before concluding the run is genuinely absent: `git ls-remote origin <branch>` and compare its reported SHA against the PR's own `headRefOid` — a cheap, read-only disambiguator between "push didn't land" and "push landed, no run was ever going to be created for it."
 2. **Never conclude root cause from the job name or a guess.** Pull real logs (`gh api repos/{owner}/{repo}/actions/jobs/{id}/logs`) for every failing job. Do not assume it's a known local-sandbox quirk (e.g. bare `python3` lacking `pydantic`) without checking the actual CI log first — CI runs in a clean `astral-sh/setup-uv` + `uv sync --locked --no-install-project` environment and does not share the sandbox's gaps.
    - **If log fetching itself fails with a TLS/cert error** (`gh run view --log`, `gh api .../logs`, or a raw `curl` to the redirect target all fail the same way): check `echo | openssl s_client -connect <host>:443 -showcerts | grep issuer` (or `... | openssl x509 -noout -subject -issuer`). Two patterns have been seen. (1) A network filter block page (e.g. `O = Fortinet, CN = Fortiguard SDNS Blocked Page`) in place of the real host: raw log fetching is blocked at the sandbox's network layer for that host (`results-receiver.actions.githubusercontent.com`, `*.blob.core.windows.net`). (2) On u24desktop, `api.github.com` and the Actions hosts present certificates from a corporate intercepting CA (`DC=vn, DC=com, DC=tma, CN=tma-ADCA-CA`), with intermittent handshake timeouts and 502s: the host is reachable but flaky, and the same call often works on a retry. Either way it is not an SSL misconfiguration you can fix. Do not keep retrying variations of the same fetch. Instead: (a) try `gh api repos/{owner}/{repo}/check-runs/{job_id}/annotations` first — sometimes enough on its own; (b) reproduce the failing job locally by running the exact same command from the relevant `.github/workflows/*.yml` job block (e.g. `pytest tests/api tests/cli tests/tools ... -m "not slow and not extra_slow"`) — this is usually more actionable than the raw log anyway. A local repro will include environment-only noise (e.g. live-server tests failing for lack of a running server) that the real CI runner doesn't hit — cross-check any suspicious failure by fetching the job list (`gh run list --workflow=test.yml --json databaseId,conclusion`) for the last known-green run on the base branch and confirming that job passed there, before treating a locally-reproduced failure as real.
-   - **Predict GitHub's mergeability with a driverless merge, never with the registry driver.** `git merge-tree --write-tree origin/main HEAD` reports what GitHub will see. A local merge or merge-tree that runs the registry driver (`merge.registry-regen.driver true`, which keeps our side) reads clean and proves nothing, because GitHub never runs that driver (shown on #589: clean locally, `CONFLICTING` on GitHub). A `docs/REGISTRY.yaml` conflict is still fixed by the plain local merge of `origin/main` plus a push, where the driver or `make docs-registry` regenerates it.
+   - **Predict GitHub's mergeability with a text merge, never with the registry driver that keeps our side.** `git merge-tree --write-tree origin/main HEAD` reports what GitHub will see. A local merge or merge-tree that runs the registry driver (`merge.registry-regen.driver true`, which keeps our side) reads clean and proves nothing, because GitHub never runs that driver (shown on #589: clean locally, `CONFLICTING` on GitHub). What each tool runs: `tools/delivery/merge_ready.py` and `tools/delivery/verify_record.py` predict GitHub's merge with a text merge of `docs/REGISTRY.yaml` (`merge.registry-regen.driver=git merge-file %A %O %B`), as GitHub does; `tools/delivery/resync_main.sh` keeps the empty driver on purpose (#1129): there `docs/REGISTRY.yaml` always conflicts and is regenerated from the merged tree, never text-merged, because a text-merged registry can come out clean but wrong when both sides add entries, and any other conflict aborts the resync. A `docs/REGISTRY.yaml` conflict is still fixed by the plain local merge of `origin/main` plus a push, where the driver or `make docs-registry` regenerates it.
    - **Step-level conclusions stay readable even when raw logs are unreachable** (`gh api repos/{owner}/{repo}/actions/jobs/{job_id} --jq '.steps[]'`): each step's own name and `conclusion` (`success`/`failure`/`skipped`) is metadata, not a log, so it is never subject to the TLS block above. This alone can localize a failure — e.g. "`Build: success`, `Configure Pages: failure`, everything after skipped" identifies the exact failing stage with zero log access, and is why a job that runs many test paths in one combined step (e.g. `unit-infra` before `TCK-20260916-CI-PER-DIRECTORY-STEPS-FOR-BLOCKED-LOGS` split it) is much harder to diagnose blind than one split into a step per directory with `if: always()` on each — a diagnostic technique confirmed twice in this repo on 2026-09-16 before any test file was touched. `tools/delivery/pr_status.py`'s `FAILING` verdict fetches exactly this metadata for every failing job automatically, without ever reading a log body.
    - **A partial log fetch is not evidence that log fetching works.** The TLS block above is per-job-blob-shard and unpredictable, not all-or-nothing: a fetch across several jobs in one run can silently return logs for some and omit exactly the ones that failed, reading as a successful fetch rather than a blocked one. Confirm every job you actually needed a log for came back — an empty or missing result for one specific job, sitting among several that returned real content, is not "fetching is broken," it is that job's own log being blocked while its siblings' were not.
 3. **Classify each failure before acting.** The evidence record, failure classes and prohibitions live in `docs/testing/regression_policy.md` §13; use those. The CI-specific cases:
@@ -483,6 +485,8 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 `pr_render.py` keeps its ticketless path for the two exceptions and warns on stderr when it is used; nothing blocks.
 
 **Decisions named on role cards (TCK-20261114-ROLE-CARD-DECISION-CITATION-INDEX).** A PR that accepts or amends an ADR or other recorded decision lists the role cards it affects in its body and updates them in the same change. Take the list from `python3 -m tools.sessions.card_citation_check` (report-only, always exit 0): it names each card source that cites a decision this doc amends without citing this doc, with the seat ids to relaunch. The amending doc states what it amends in an optional frontmatter key `amends: [path#heading-slug, ...]` and gets an entry in `registries/session_decisions.yaml`; a card lists the names it uses under `## Cites`. `generate_agents --check` prints one advisory line when the check finds anything, and nothing otherwise. After the merge, lead relaunches or clears the named seats (`docs/guides/agent_session_reset_boundaries.md`, "After a card-changing merge").
+
+**SimQ coverage (owner decision, #1093 7608097334).** A PR whose diff touches `src/` states in `## SimQ coverage` which SimQ event or pillar covers the behaviour it adds or changes, or "none, on purpose, because ...". `pr_render.py` writes `n/a: no src/ change` without `src/` and an UNFILLED placeholder with it; `pr_body_lint.py` reads the PR's changed files (`gh api .../pulls/N/files` in `pr-body-lint.yml`) and fails a template-shaped body of a `src/` PR whose section is absent, empty, still the placeholder, or still the `n/a: no src/ change` text from a body rendered before the branch's first `src/` commit; a PR with no `src/` path passes whatever the section says, and an unreadable file list warns and passes. An open `src/` PR made before this landed fails the lint on its next push until its body is re-rendered. The fresh-eyes reviewer judges whether what is written is right.
 
 **Ride-along (owner rule, 2026-11-11, #715 6793205403).** Small no-code changes ride in the next PR on their track instead of a PR of their own: doc wording, monitoring week close-outs and re-closes, and glossary, registry or summary text. Each still closes its own ticket. A PR stands alone only when it changes `src/` behaviour, carries evidence (a measurement or proof run the PR is for), unblocks a seat that is waiting on it, or is the only open PR on its track. Why: every merge costs a full CI run, an owner merge, and a REGISTRY resync for every other open PR.
 

@@ -110,7 +110,7 @@ reads the leading backtick-wrapped path at the start of a bulleted line — it n
 reasoning text that follows the colon. So if an excluded doc is written using Format 1's bullet
 shape (even with prose right after explaining it's excluded), the parser cannot distinguish it from
 a doc that must change: it extracts the path, expects `git status` to later show that path
-modified, and fails with `git status shows no changes to these path(s)` when the doc was
+modified, and warns with `git status shows no changes to these path(s)` when the doc was
 deliberately left untouched. This exact false positive has already been hit and manually worked
 around on `TCK-20260821-VISUAL-VARIANTS-METRIC` (caught reactively at Verify, cost a
 BLOCKED→fix→re-verify round trip) and `TCK-20260821-VISUAL-GRADE-SCORER` (caught pre-emptively
@@ -156,7 +156,7 @@ implementation, condition not met" anywhere in the bullet's own reason/continuat
 insensitive, tolerates line wraps and markdown bold/em-dash). `done-checker`'s
 `check_docs_to_update_coverage` recognizes this marker (`_RESOLVED_CONDITION_MARKER_RE` via
 `_bullet_blocks()`) and PASSes the bullet without requiring its doc be touched, while still
-hard-failing any sibling unconditional bullet in the same section. This is distinct from Format 2:
+warning on any sibling unconditional bullet in the same section. This is distinct from Format 2:
 Format 2 is a doc considered and excluded at investigation time itself; this marker resolves a
 bullet that was correctly conditional at investigation time and only became resolvable later.
 

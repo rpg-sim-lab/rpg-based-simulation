@@ -11,6 +11,17 @@ tags: []
 Tools for the paired-arm and own-job measurements the RPG track runs on frozen trees: `paired.py` (paired arms), `arm_child.py` (one arm, one run), `env_digest.py`
 (the installed-distributions digest of the running interpreter), `stats.py`, and `kit_preflight.py` (below).
 
+## Where a measurement stage runs (TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS)
+
+A stage runs either on the development host or on GitHub Actions (`.github/workflows/rpg-stage.yml`, manual dispatch, one job per cell). **A stage never mixes host and
+CI cells, and its stage header names where it runs** (`host`, or `GitHub Actions run <id>`). Cells of the two places are compared only to calibrate the route: the same cell run on
+both must give the same `final_hash`, with the Python patch version and the `uv.lock` hash recorded for both; a mismatch stops the route and is reported.
+The calibration also compares the full Python build string (`sys.version`, in each cell's `identity.json`). `env_digest` differs from the host by design (the runner syncs
+with `--no-group lint`), so that difference is not a mismatch. Open risk: an arm tree from before the `lint` dependency group may reject `--no-group lint`; the first
+calibration dispatch shows it.
+
+The CI kit is not on main: it lives on the evidence branch `evidence/measurement-stage-ci-kit` (directory `tools/rpg_measure/measurement_stage_ci`) and each dispatch names its commit sha.
+
 ## Kit preflight (TCK-20261118-A-DIAGNOSTIC-KIT-PREFLIGHT-CHECKS-EACH-KIT-ON-BOTH-FROZEN-TREES-BEFORE-ITS-RUN)
 
 Every measurement kit (spy, probe, runner, summarizer) is proven on BOTH frozen trees before its S9 run, by a short fixture run, and the table goes in the S9 packet.
@@ -95,12 +106,14 @@ Writes `three_lives.html`, `ledger_<id>.html` per body and `survey.html`. `--aut
 Read-only, standard library only (nothing from `src`). Gives per-run numbers on what bodies are doing. It sets no target or pass line.
 
 ```
-python -m tools.rpg_measure.cognition_metrics --replay <dir of chunk_NNNN.json> --out <dir> [--state <name>.canonical.json.gz] [--label <name>]
+python -m tools.rpg_measure.cognition_metrics --replay <dir of chunk_NNNN.json> --out <dir> [--state <name>.canonical.json.gz] [--reflex-trace <run dir>/reflex_trace.jsonl] [--label <name>]
 ```
 
 Writes two files into `--out`: `cognition_metrics.json` (every number) and `cognition_metrics.md` (the same as tables: goal time, class share, projects created by kind vs ever held as current, movement purpose, variety, directives, per body kind, end state). Without `--state`, beliefs, known facts and the within-kind spread show "not available". Exit 2 on an unreadable replay. Equal input gives equal bytes. Tests: `tests/tools/test_cognition_metrics.py`.
 
 **Goal time is the held project.** A body's goal at a tick is the project it holds, with the kind from `projects_add_or_update`. The replay writes every optional update field, so reader rules matter: `current_project_id_set` of `None` (JSON `null`) means **unchanged**, never cleared; `""` means **no project**; any other string takes that project. Ticks before a body's first such write are "(not yet seen)".
+
+**Reflex firings** (`--reflex-trace`, the file a run writes with `OBS_REFLEX_TRACE` on) are counted by reflex id, next to goal variety. Without the option they show "not measured", which is not zero. No share is reported: nothing here counts every action taken.
 
 **Movement purpose is a different measure** and is shown in its own table: the project kind recorded with a body's movement target (`target_purpose_set`). Clearing a target does not clear the project. Do not read this table as goal time.
 

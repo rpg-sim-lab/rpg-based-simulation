@@ -322,7 +322,7 @@ def test_reach_location_arrival_behavior_unchanged():
 
 
 # ── target_position fallback (TCK-20260807-TOWN-RETURN-TARGET-RESOLUTION-BUG) ──────────────
-# TownScorer/RecoverScorer set target="town_center" (not int-castable, not a coordinate
+# TownScorer sets target="town_center" (not int-castable, not a coordinate
 # string) but target_position=state.town_center (a real tuple). Prior to this fix,
 # _resolve_target_position only ever looked at `target`, so these objectives never resolved a
 # position and the entity never navigated toward it.

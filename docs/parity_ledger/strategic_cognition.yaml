@@ -3350,9 +3350,9 @@
   text: TOWN_RETURN/RECOVER/RESOLVE_BLOCKER's reach_location objectives now resolve
     a real navigable position via a target_position fallback in TacticalDecisionSystem._resolve_target_position();
     previously these projects won the goal competition but the entity never actually
-    navigated anywhere, since target_id values like "town_center" (TownScorer/RecoverScorer's
-    no-inn fallback) or a blocker id (ResolveBlockerScorer) were never int-castable
-    or a coordinate string.
+    navigated anywhere, since target_id values like "town_center" (TownScorer), "rest_here"
+    (RecoverScorer and SleepScorer with no bed, divergence 2.268) or a blocker id (ResolveBlockerScorer)
+    were never int-castable or a coordinate string.
   status: divergent
   priority: P2
   legacy_evidence: null
@@ -4333,22 +4333,21 @@
     specified in docs/mechanics/04_strategic_cognition.md Section 13, completing and
     enabling the existing src/domains/combat_engagement/ domain rather than a new
     mechanism.
-  status: missing
+  status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: null
-  proof_type: null
-  test_path: null
-  divergence_note: 'Declared 2026-09-13 (TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER).
-    Most of the underlying machinery already exists in src/domains/combat_engagement/
-    (OpponentPerceptionService, CombatLearning, EngagementRiskEvaluator, CombatPosture)
-    but is gated behind ENABLE_COMBAT_ENGAGEMENT (default OFF) and has never run in
-    a real corpus profile. `status: missing` here means the LAW as specified in Section
-    13 (power-gap-driven observation error, the apparent-power/condition seam, salience-based
-    OpponentModel eviction, the witnessed-combat tier) is not yet implemented -- not
-    that no related code exists. See Section 13''s own Source citation for the real,
-    dormant code this entry tracks completion of.'
-  support_boundary: null
+  v2_evidence: 'Built by TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER (1e075b807, #190), which also turned ENABLE_COMBAT_ENGAGEMENT
+    ON by default (src/domains/optimization/feature_flags.py); the ledger entry was left missing until TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.
+    src/domains/combat_engagement/power.py (true_power, apparent_power: condition seam Section 13.2; gap_uncertainty: power-gap
+    driven error Section 13.3), perception.py (OpponentPerceptionService.estimate uses the gap), memory_store.py (store_opponent_model
+    evicts the lowest salience at the bound of 8, compute_salience: Section 13.6; storage cognition.memory.combat.opponent_stats).'
+  proof_type: parity
+  test_path: tests/unit/domains/combat_engagement/test_power.py; tests/unit/domains/combat_engagement/test_phase4_opponent_perception.py;
+    tests/unit/domains/combat_engagement/test_memory_store.py::test_eviction_is_by_lowest_salience_not_oldest
+  divergence_note: null
+  support_boundary: 'Covers Sections 13.2, 13.3 and 13.6 at unit level. The witnessed-combat tier (Section 13.7) is STRAT-373, and the noise
+    placement (Section 13.9) is STRAT-372. Section 13.6 names an engage, withdraw, engage-again acceptance test; none exists in tests/.
+    Re-assessed 2026-12-14 by reading code and tests (a read-only audit plus a planner spot-check); the four cited test files then ran green (32 passed, host queue q17).'
   evidence_kind: null
 - id: STRAT-274
   text: The objective kind a goal scorer decides is the objective kind the winning
@@ -4502,11 +4501,12 @@
 - id: STRAT-280
   text: 'TCK-20261007-BIOLOGICAL-NEEDS-ESCALATE-ABOVE-ORDINARY-GOALS-BEFORE-THE-CONSEQUENCE-LINE-SURV-07
     (world rule SURV-07, Decision 24): the hunger and fatigue goals score the raw
-    need plus a smoothstep from 0.6 to 0.85 of the consequence line (up to +60) evaluated
+    need plus a smoothstep from 0.6 to 0.85 of the consequence line (sleep: 0.85 to 1.0,
+    data, divergence 2.267) (up to +60) evaluated
     on the level the subject will have on arrival at the inn, with the kind''s own
     need rate (SURV-05); the escalation gives way to a present threat (a perceived
     hostile plus AGENCY-07''s present_threat_terms; a wound alone is not one); a subject
-    that cannot reach a bed before its sleep debt reaches 0.85 of the line, or has
+    that cannot reach a bed before its sleep debt reaches sleep''s full line (1.0, divergence 2.267), or has
     none, dispatches REST with reason REST_IN_PLACE when no present threat holds.'
   status: verified
   priority: P1
@@ -4536,7 +4536,7 @@
   text: 'A need with no open way pulls toward the step that opens one (SURV-07 amendment, owner decision 27):
     a hungry subject with no inn within reach carries a typed `NeedAccess` (`NO_AFFORDABLE_WAY` is defined and produced only by the parked free-meal removal), the pull goes to the first open
     opening step (forage, scavenge, hunt, earn-then-buy, ask, then seek-work), and with no open step the goal keeps the raw
-    hunger and says `no_open_step`. SEEK_WORK (decision 73, divergence 2.218) is the last step: a subject that keeps coin and has no other step goes to the town centre as a HUNGER goal, so the escalated need is admitted at a full cap through the need; on arrival the project ends WAY_CLOSED and the subject re-decides.'
+    hunger and says `no_open_step`. SEEK_WORK (decision 73, divergence 2.218) was the last step; since M1 item 4 S2b-i (owner Q1(a) #1045 7580116693) it is closed for good (`SEEK_WORK_CLOSED`): the earn step finds its workplace or shop from the known places by the sign, and a subject that knows none runs the SEARCH step.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4546,7 +4546,7 @@
   proof_type: parity
   test_path: tests/unit/ai/test_opening_steps.py
   divergence_note: 'Intentional divergence 2.91 (Intentional Gameplay Change).'
-  support_boundary: 'Held out: the ask step is a stub that reports why it is closed. SEEK_WORK targets the town centre, not a known building: a known-building target waits for a building-knowledge fact type (none exists in code).'
+  support_boundary: 'Held out: the ask step is a stub that reports why it is closed. SEEK_WORK no longer targets the town centre (closed for good, S2b-i); the kind and its target constant stay for the arrival-end code, a dead-path candidate.'
 - id: STRAT-282
   text: 'TCK-20261009-HEROES-ON-A-LEASH-NEVER-SEEK-FOOD-AND-STARVE-WITHOUT-ONE-EAT-ATTEMPT: a pressing biological need (hunger or sleep debt at or past ESCALATION_ONSET of its consequence line) wakes the brain of an entity holding ENTITY_MOVE every strategic-cadence tick (staggered by id), so the need goal it already ranks first can displace the held move; a present threat to life re-issues the flight in the re-decision.'
   status: verified
@@ -4591,7 +4591,7 @@
   support_boundary: 'Paired against 7b1528861 (seeds 42-46): no drift in any world; extinction stop in crowded (guard, merchant), accepted by the owner (v1 disclosure N7). Flight rises on the frontier from live threats no longer crowded out of attention by corpses.'
 
 - id: STRAT-286
-  text: 'TCK-20261020-A-ESCALATED-NEED-IS-NEVER-REFUSED-FOR-CAPACITY (SURV-07, memo row 84 (2)): a hunger or sleep goal that wins scoring at or past its escalation onset (0.6 of its line) is admitted when project capacity is full (escalated_need_wins); one live hunger and one live sleep project (the current one, else the newest by created_tick) are outside both capacity trims (bandwidth trim and CapacityEnforcementPhase); every other live need project counts and is trimmed. Below the onset the cap applies as before.'
+  text: 'TCK-20261020-A-ESCALATED-NEED-IS-NEVER-REFUSED-FOR-CAPACITY (SURV-07, memo row 84 (2)): a hunger or sleep goal that wins scoring at or past its escalation onset (0.6 of its line for hunger, 0.85 for sleep) is admitted when project capacity is full (escalated_need_wins); one live hunger and one live sleep project (the current one, else the newest by created_tick) are outside both capacity trims (bandwidth trim and CapacityEnforcementPhase); every other live need project counts and is trimmed. Below the onset the cap applies as before.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4702,14 +4702,14 @@
   support_boundary: 'Only the inn declares beds (no home kind in content). A lodger leaves the tick its rest ends. Main merges the bed delivery twice per hold; the lodging path reproduces it (separate ticket).'
 
 - id: STRAT-297
-  text: 'TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED (SURV-07 LAW P, memo row 88, shape S1 with the hunt exemption): with a hostile in sight and none acting on the subject (need_yields), a subject past its need''s escalation onset (need_is_pressing) runs its need path before the presence test, role obligation, cohesion and target selection (a follower included): in-place survival, then the objective step of a hunger or fatigue project; the need project is not suspended. tactical_rest.py keeps the AGENCY-07 present_threat_terms (S1); a fatigue arrival under the need path dispatches REST only when lodging.rest_would_lodge or the terms are clear. A subject whose project is not a need project waits instead of engaging a non-acting hostile. Hunt exemption: with HUNGER pressing and prey in sight (Relation.PREDATION) and none acting, the subject skips the need-first branch and takes its target from the prey only; it does not apply to a subject with an active need project whose objective names no living target; a hunger or fatigue project naming a living prey is not suspended by it; COMBAT_ENGAGE keeps its suspension; sleep alone pressing is not exempt. The project''s served meal on arrival is taken with a non-acting hostile in sight below the consequence line too (owner reading 2); the emotional panic branch (`_panic_holds`) runs before need_first, and need_first runs ahead of the hp < 15% retreat; past the consequence line a badly hurt pressing subject takes its need path, below it the panic branch holds (owner reading 3 as corrected, #715 6697215821). Readings 1 and 2: #715 6697054601. Below the onset and when a hostile acts on the subject the behaviour is unchanged; flight keeps present_threat_terms.'
+  text: 'TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED (SURV-07 LAW P, memo row 88, shape S1 with the hunt exemption): with a hostile in sight and none acting on the subject (need_yields), a subject past its need''s escalation onset (need_is_pressing) runs its need path before the presence test, role obligation, cohesion and target selection (a follower included): in-place survival, then the objective step of a hunger or fatigue project; the need project is not suspended. tactical_rest.py keeps the AGENCY-07 present_threat_terms (S1) for rest in place, and for eat-carried and eat-at-corpse below the starving line; at or past it (hunger >= STARVING_LINE, 95) those two yield only to a hostile acting on the subject (meal_is_held_back -> need_yields; owner #1093 7651230714, TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT). A fatigue arrival under the need path dispatches REST only when lodging.rest_would_lodge or the terms are clear. A subject whose project is not a need project waits instead of engaging a non-acting hostile. Hunt exemption: with HUNGER pressing and prey in sight (Relation.PREDATION) and none acting, the subject skips the need-first branch and takes its target from the prey only; it does not apply to a subject with an active need project whose objective names no living target; a hunger or fatigue project naming a living prey is not suspended by it; COMBAT_ENGAGE keeps its suspension; sleep alone pressing is not exempt. The project''s served meal on arrival is taken with a non-acting hostile in sight below the consequence line too (owner reading 2); the emotional panic branch (`_panic_holds`) runs before need_first, and need_first runs ahead of the hp < 15% retreat; past the consequence line a badly hurt pressing subject takes its need path, below it the panic branch holds (owner reading 3 as corrected, #715 6697215821). Readings 1 and 2: #715 6697054601. Below the onset and when a hostile acts on the subject the behaviour is unchanged; flight keeps present_threat_terms.'
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/engine/tactical.py (need_first branch, hunt_prey, _need_way_is_not_a_hunt, _hunt_project_names_prey, _prey_in_sight, _serves_a_need), src/engine/tactical_objective.py (pursue_objective, _fatigue_arrival_waits), src/engine/lodging.py (rest_would_lodge), src/engine/tactical_threat.py (need_yields), src/engine/need_pull.py (entity_need_is_pressing, entity_hunger_is_pressing), src/ai/goals/present_threat.py (acting_threat_to), docs/mechanics/04_strategic_cognition.md section 1. Ticket TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED.'
+  v2_evidence: 'src/engine/tactical.py (need_first branch, hunt_prey, _need_way_is_not_a_hunt, _hunt_project_names_prey, _prey_in_sight, _serves_a_need), src/engine/tactical_objective.py (pursue_objective, _fatigue_arrival_waits), src/engine/lodging.py (rest_would_lodge), src/engine/tactical_threat.py (need_yields), src/engine/need_pull.py (entity_need_is_pressing, entity_hunger_is_pressing), src/ai/goals/present_threat.py (acting_threat_to), src/engine/tactical_rest.py (meal_is_held_back), docs/mechanics/04_strategic_cognition.md section 1. Ticket TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED.'
   proof_type: regression
-  test_path: tests/unit/tactical/test_surv07_precedence_grid.py, tests/unit/tactical/test_low_hp_retreat_gate.py::test_a_panic_freeze_with_prey_in_sight_holds_and_does_not_attack_the_prey
-  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.157.
+  test_path: tests/unit/tactical/test_surv07_precedence_grid.py, tests/unit/tactical/test_low_hp_retreat_gate.py::test_a_panic_freeze_with_prey_in_sight_holds_and_does_not_attack_the_prey, tests/unit/engine/test_a_starving_body_eats_with_an_idle_enemy_in_sight.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.157 and 2.266.
   support_boundary: 'Unit grids ({pressing y/n} x {no hostile, perceived only, present and not acting, acting} for the presence skip, rest in place and eat carried; the hunt rows: walk at 3 tiles, strike at 1 tile, combat-engage project, no project, sleep-only, prey plus non-prey, guard rows for inn/fatigue/carcass projects, project stays current and ends with its target) plus paired4 (15x2, 5000t, sequential reference). Unit coverage of the owner readings: reading 2 tests/unit/tactical/test_surv07_precedence_grid.py::test_reading_2_the_served_meal_on_arrival_is_taken_below_the_consequence_line_with_a_non_acting_hostile_in_sight; reading 3 tests/unit/tactical/test_surv07_precedence_grid.py::test_reading_3_past_the_consequence_line_a_badly_hurt_subject_with_nothing_acting_takes_the_need_path (hunger 96 eats) and tests/unit/tactical/test_surv07_precedence_grid.py::test_reading_3_below_the_consequence_line_a_panic_with_nowhere_to_go_does_not_freeze_against_a_pressing_need (hunger 80, no destination: eats; closed by divergence 2.200); control, not reading 3: tests/unit/tactical/test_surv07_precedence_grid.py::test_control_not_reading_3_above_the_panic_health_a_pressing_subject_eats (hp 20 and 30 eat). No trace isolates readings 2 or 3: paired4 shows them only in aggregate. Not taken by the owner: group defence, predator avoidance. Open: wild_creature collapses frontier, frontier s42 people held off the inn by avoided predators, urban s44 deaths to one scout (PR body).'
 - id: STRAT-299
   text: 'TCK-20261028-LOW-HP-RETREAT-BRANCH-HOLDS-A-STARVING-SUBJECT-IN-PLACE-BESIDE-A-NON-ACTING-HOSTILE (SURV-07 LAW P, memo row 88 (2) and (5)): a retreat with nowhere to go is not taken. Below 15% health the pure retreat with no destination stamps no PANIC_RETREAT task and holds the subject''s own tile in RETREAT mode with no task; with a destination it flees as before. The emotional panic branch with no destination does not freeze against a pressing need while nothing acts on the subject and no prey is in sight: the tick takes the need path (one computation, tactical._need_path_first, shared with the main order). A panic with a destination still flees.'
@@ -4755,7 +4755,7 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.214.
   support_boundary: 'Unit rows only until the own-job counts (B1-B6, not vacuous) on the three gate worlds, s42, 5000 ticks are read. 100, 800 and 200 are BALANCE values. The material (resource) and social (suitable_partner) blockers are out of scope (own ticket).'
 - id: STRAT-351
-  text: 'TCK-20261115-THE-NIGHT-CHECK-READS-RAW-WORLD-TIME-SO-EVERY-TICK-AFTER-1800-IS-NIGHT (SURV-08 clock amendment, memo row 98 Q1, divergence 2.209): night is the night half of the time of day (world_time % 2400: ticks 1800-2399 and 0-599), so tick 2400+k is classified as tick k. The sleep bias (SleepScorer +30, routine sleep urgency +0.3, routine sleep boost x2) applies in the night half of every day; the old raw-clock rule agrees with this below t=3000, and from t=3000 it counted every tick as night.'
+  text: 'TCK-20261115-THE-NIGHT-CHECK-READS-RAW-WORLD-TIME-SO-EVERY-TICK-AFTER-1800-IS-NIGHT (SURV-08 clock amendment, memo row 98 Q1, divergence 2.209): night is the night half of the time of day (world_time % 2400: ticks 1800-2399 and 0-599), so tick 2400+k is classified as tick k. The sleep bias (SleepScorer +30, routine sleep urgency +0.3, routine sleep boost x2) applies in the night half of every day; the old raw-clock rule agrees with this below t=3000, and from t=3000 it counted every tick as night. Divergence 2.267 later removed the +30 and the x2 and made the routine sleep concern independent of the hour; the calendar rule stays.'
   status: verified
   priority: P1
   legacy_evidence: null
@@ -4865,7 +4865,7 @@
   proof_type: regression
   test_path: tests/unit/engine/test_known_places_writer.py
   divergence_note: null
-  support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close.'
+  support_boundary: 'Writer landed; status stays missing until the readers move (S2a/S2b/S3), because the claim "a subject finds a place only from what it perceives or remembers" is not yet true. Executed evidence is recorded at close. TCK-20261211-THE-SEARCH-PROBE-...: a carcass shows food only while it holds a food item (tests/unit/engine/test_known_places_gone_and_carcass_sign.py).'
 - id: STRAT-364
   text: 'TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT (ch04 Project Capacity): a rewarded quest ends its project record COMPLETED and frees its live-project slot; every quest builder writes ProjectKind.QUEST. Pursuit of a held quest is not part of this claim (TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD).'
   status: verified
@@ -4885,4 +4885,90 @@
   proof_type: regression
   test_path: tests/unit/engine/test_known_place_of.py
   divergence_note: null
-  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close. The SEARCH and SEEK_WORK objective follows the open step''s target position (live_record_route.retarget_search_objective; same project and objective id). Rule 0 filters by LeashService.way_in_range for a homed body.'
+  support_boundary: 'Readers moved, including the two harvest-project checks in src/systems/strategic_systems/intelligence.py (chosen-id reads through seen_state). Status stays missing until the S2b money/town readers move, and the measured-run evidence (hunger rows, F8 = 0, NO_KNOWN_WAY report) is recorded at close. The SEARCH and SEEK_WORK objective follows the open step''s target position (live_record_route.retarget_search_objective; same project and objective id). Rule 0 filters by LeashService.way_in_range for a homed body. TCK-20261211-THE-SEARCH-PROBE-...: a lodged body writes no proximity mark and a refusal dated after the current tick locks nothing (tests/unit/engine/test_search_cells.py). TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT: the search area grows with hunger and a starving body may search at night at a reduced reach, using only what it normally senses at night (tests/unit/ai/test_starving_search.py).'
+- id: STRAT-366
+  text: 'TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (ch04 Reflex paths (limits); owner direction 2026-12-09: every action should come from the brain): the tactical pass runs a fixed order of rules before the goal path (collapse, goal hold, panic flight, leash return, safety retreat, avoid, rest/eat in place, need-first step, objective step, guard, regroup, then the target ladder from stalemate break to pursuit); the first that fires sets the action, with code constants and the same order for every kind unless a property gates it. This is a documented limit, not a verdict: no behaviour changed. Every firing is traced as a typed ReflexId under OBS_REFLEX_TRACE; the rework into scored behaviour is the cognition milestone.'
+  status: missing
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/engine/tactical.py (TacticalDecisionSystem.evaluate_entity_intent), src/engine/tactical_rest.py, src/engine/tactical_avoid.py, src/engine/tactical_hold.py, src/engine/tactical_flight_guard.py, src/core/reflex_id.py, docs/mechanics/04_strategic_cognition.md (Reflex paths (limits)), agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/reflex_paths_inventory.md.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_reflex_trace_sites.py
+  divergence_note: null
+  support_boundary: 'Status stays missing until the tests have executed (flipped to verified at close with the executed evidence). The claim is that every reflex path is listed and traced, not that the order is right: the order, the constants and which kinds they apply to are the cognition rework.'
+- id: STRAT-367
+  text: 'TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE: time of day multiplies a goal score by a per-kind, per-goal factor never above 1, before the other modifiers; a pressing need''s addition is never reduced and the winner floor reads the score without the factor.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/activity.py, src/ai/score_modifiers.py, src/ai/goals/base.py (GoalScore.escalation, unfactored_utility), data/content/strategy/activity_settings.yaml, data/content/living/species.yaml'
+  proof_type: regression
+  test_path: tests/unit/core/test_activity.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-368
+  text: 'TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE: a held sleep is interrupted when a stimulus is at or above its hold: hunger (its value, every 10 ticks) or a hit that took health (100, the next tick), numbers in data.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/interruption.py, src/engine/scheduler.py (_is_need_woken), data/content/strategy/interruption_settings.yaml'
+  proof_type: regression
+  test_path: tests/unit/engine/test_a_hit_wakes_a_sleeper.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-369
+  text: 'TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE: with no bed to offer the sleep goal targets the body''s own tile and it rests there; an opened bed takes over the same project.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (SleepScorer), src/engine/tactical_rest.py, src/ai/goals/live_record_route.py'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_a_body_with_no_bed_chooses_to_rest_where_it_stands.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-370
+  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the recover goal targets an inn only when it admits the subject and is within bed reach; otherwise the subject''s own tile.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (_bed_is_a_way, RecoverScorer), src/ai/goals/live_record_route.py (retarget, resume, make-current and orphan paths; bed re-point)'
+  proof_type: regression
+  test_path: tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.268.
+  support_boundary: 'Recovering still emits no rest and never completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES).'
+- id: STRAT-371
+  text: 'TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE: the tick a sleep ends because the body is rested completes its current fatigue project, so that project does not rest it again from the wake line (a suspended fatigue project is not covered).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/pipeline_phases/actions.py (_rested_sleep_ends_fatigue), src/systems/strategic_systems/intelligence.py (the strategic pass, backstop)'
+  proof_type: regression
+  test_path: tests/unit/engine/test_rest_in_place.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
+  support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
+- id: STRAT-372
+  text: A witness's impression of a fight carries the observation noise into its opponent memory, while a fresh look at an
+    opponent during an engagement decision carries no noise (docs/mechanics/04_strategic_cognition.md Section 13.9).
+  status: verified
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate passes state), service.py (the normal evaluate path passes none), perception.py (noise only when state is given)'
+  proof_type: regression
+  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py
+  divergence_note: null
+  support_boundary: 'Covers only where the noise applies. The fear-avoidance branch also applies it and is not tested here. STRAT-273 (Section 13 as a whole) is not re-assessed.'
+- id: STRAT-373
+  text: A witness to a real fight (within perception radius of a participant, Section 13.7) learns from it better than passive
+    observation and worse than personal combat (docs/mechanics/04_strategic_cognition.md Section 13.7).
+  status: missing
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: 'src/domains/combat_engagement/phase.py (_apply_witnessed_combat) finds the witnesses and writes an OpponentModel for
+    both participants, but the model is a plain passive OpponentPerceptionService.estimate (with the observation noise of STRAT-372)
+    and uses nothing from the fight; only its salience is raised (outcome_severity=0.3).'
+  proof_type: null
+  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py
+  divergence_note: 'Witness selection is built and tested; the "better than passive observation" half is missing: seeing a wolf kill
+    a guard teaches no more than seeing the wolf. Follow-up: TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW (held for
+    after M1, cognition milestone). Found by TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.'
+  support_boundary: null

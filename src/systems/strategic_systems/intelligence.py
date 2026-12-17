@@ -20,6 +20,7 @@ import logging
 from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
+from src.content.activity_settings import is_rested_enough
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
-from src.core.movement_modes import MovementMode
+from src.core.movement_modes import MovementMode, holds_move
 from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
 from src.systems.world_systems.routine import RoutineService
@@ -295,7 +296,7 @@ class StrategicIntelligenceSystem:
                     if not lodged_stayer and not (active_obj and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's active objective with a point OR an entity target owns the direction, as on the slow path (~:663); the objective's own status is not checked here (pre-existing, see TCK-20261101-FUSED-STRATEGIC-PASS-RESTRUCTURE)
                         town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
                         purpose = purpose_of(entity, ent_upd, MovementMode.REGROUP)
-                        if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target and destination_open(entity, town_target, state.tick, purpose, ent_upd):
+                        if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target and destination_open(entity, town_target, state.tick, purpose, ent_upd) and not holds_move(entity, ent_upd):  # last: a held move owns the direction
                             refined_entity_updates[e_id] = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
                     fast_hits += 1
                     continue
@@ -562,7 +563,7 @@ class StrategicIntelligenceSystem:
                 town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
                 purpose = purpose_of(entity, _staged(), MovementMode.REGROUP)
                 if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and destination_open(entity, town_target, state.tick, purpose, _staged()):
-                    if entity.navigation.target != town_target:
+                    if entity.navigation.target != town_target and not holds_move(entity, _staged()):  # a held move owns the direction
                         has_nav_update = True
                         ent_upd = regroup_to_town_update(e_id, ent_upd, town_target, purpose)
             
@@ -1180,7 +1181,7 @@ class StrategicIntelligenceSystem:
                         leads_add_or_update=memory_upd.leads_add_or_update,
                         leads_remove=memory_upd.leads_remove
                     )
-                if project.kind == "fatigue" and entity.biological.sleep_debt < 20.0:
+                if project.kind == "fatigue" and is_rested_enough(entity.biological.sleep_debt):
                     return StrategicUpdate(
                         projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
                         current_project_id_set="",
@@ -1325,7 +1326,7 @@ class StrategicIntelligenceSystem:
         
         best_candidate = None
         for g_score in modified_scores:
-            if g_score.utility < TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
+            if g_score.floor_utility < TIER5_WINNER_UTILITY_FLOOR or (g_score.target_id is None and g_score.target_pos is None):
                 continue
             best_candidate = g_score
             break

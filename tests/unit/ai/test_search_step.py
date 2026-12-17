@@ -8,7 +8,7 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import NeedAccess, OpeningStepKind
-from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, TOO_DARK, first_open_step, opening_steps
+from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEEK_WORK_CLOSED, TOO_DARK, first_open_step, opening_steps
 from src.ai.goals.scorers import EatScorer
 from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
@@ -187,8 +187,13 @@ def test_search_does_not_open_when_a_known_way_to_earn_is_blocked_only_by_a_pres
     from src.engine import work_shift
     from tests.unit.engine.test_earn_shift import _hall, _state as _earn_state, _worker
 
+    from src.engine.known_places import _building_place
     worker = _worker(hunger=70.0, pos=(0.0, 0.0))   # a broke, hungry human standing on the town centre (so SEEK_WORK is closed) beside a hiring workplace it can reach
-    state = _earn_state(worker, _hall())
+    hall = _hall()
+    state = _earn_state(worker, hall)
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the finders read the subject's KNOWN places, so the worker knows the hall it could reach, with S1's own record constructor (the S2a known-inn device). Nothing else changes.
+    worker = with_known_places(worker, [_building_place(hall, int(state.tick), perception_settings())], 8)
+    state = _earn_state(worker, hall)
     monkeypatch.setattr(work_shift, "held_work_is_threatened", lambda e, s: True)   # the shift is not takeable now: only the threat blocks it
     blocked = _search(worker, state)
     assert not blocked.available and "threat" in blocked.reason
@@ -408,16 +413,50 @@ def test_look_near_before_far_a_coin_keeper_in_a_non_town_region_searches_its_ow
     tiers = sc.area_tiers(state, keeper, settings)
     assert tiers[0][1]((50.0, 20.0)) is False and tiers[1][1]((50.0, 20.0)) is True    # the centre is in tier 1
     work, search = _seek_work(keeper, state), _search(keeper, state)
-    assert not work.available and "look near before far" in work.reason
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (a body that knows no hiring place runs SEARCH), so it never opens at the centre; the intent (tier 0's cells are searched first, tier 1 after) is kept on SEARCH.
+    assert not work.available and work.reason == SEEK_WORK_CLOSED and work.target_pos is None
     assert search.available and sc.cell_of(search.target_pos, settings.search_cell_tiles) in tiers[0][0]   # a tier-0 cell first
     swept = {cell: 500 for cell in tiers[0][0]}
     done = replace(keeper, cognition=replace(keeper.cognition, memory=replace(keeper.cognition.memory, spatial=replace(keeper.cognition.memory.spatial, swept_cells=swept))))
     opened = _seek_work(done, state)
-    assert opened.available and opened.target_pos == (50.0, 20.0)                         # tier 0 is swept: the look step opens
+    assert not opened.available and opened.reason == SEEK_WORK_CLOSED                   # closed for good, swept or not
+    onward = _search(done, state)
+    assert onward.available and sc.cell_of(onward.target_pos, settings.search_cell_tiles) not in tiers[0][0]   # tier 0 is swept: SEARCH moves on to a later tier
 
 
 def test_look_near_before_far_a_town_start_is_unchanged_the_centre_in_tier_0_opens_seek_work_at_once():
     keeper = _coin_keeper((70.0, 30.0))
     state = _two_region_state(keeper)
     step = _seek_work(keeper, state)
-    assert step.available and step.target_pos == (50.0, 20.0)
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK no longer walks to the true town centre; it is closed for good, whatever the tier.
+    assert not step.available and step.reason == SEEK_WORK_CLOSED and step.target_pos is None
+
+
+# --- TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE (review items 5a, 5c): neither reproduced; these pin why ---
+
+def test_every_coin_keeping_species_has_a_searchable_diet_class_so_the_mark_pass_and_the_step_probe_agree():
+    """Review item 5a: the SEARCH step of an earn errand probes with CLASS_BUILDING extra, the mark pass without. The extra counts only for a body whose diet leaves nothing searchable, so the two agree while no coin keeper is such a body.
+    A species that breaks this gets SEARCH opened and writes no proximity mark."""
+    import yaml
+
+    from src.engine.known_places import searchable_classes
+    from src.engine.serves import keeps_coin
+
+    ids = [r["id"] for r in yaml.safe_load(open("data/content/living/species.yaml")) if isinstance(r, dict) and "id" in r]
+    bodies = {sid: V2EntityBuilder(1).kind(sid).location(10.0, 10.0).build() for sid in ids}
+    keepers = [sid for sid, body in bodies.items() if keeps_coin(body)]
+    assert keepers   # not vacuous
+    assert [sid for sid in keepers if not searchable_classes(bodies[sid], perception_settings())] == []
+
+
+@pytest.mark.parametrize("refused_tick, blocked", [(None, True), (499, False)])
+def test_a_workplace_the_door_refused_is_not_a_known_way_that_only_a_threat_blocks(monkeypatch, refused_tick, blocked):
+    """Review item 5c: a workplace that could not pay is refused at the door, and the refusal window already drops it from the blocker's known workplace. A threatened body with no other way may then search."""
+    import src.ai.goals.opening_steps as steps_mod
+
+    monkeypatch.setattr(steps_mod.work_shift, "held_work_is_threatened", lambda entity, state: True)
+    monkeypatch.setattr(steps_mod.work_shift, "shift_survivable", lambda entity, state, pos: True)
+    body = V2EntityBuilder(1).kind("human").location(5.0, 5.0).build()
+    place = KnownPlace("building:7", "smithy", (8.0, 5.0), 1, PlaceSign(open=True, work_offered=True), refused_tick=refused_tick)
+    body = with_known_places(body, [place], 8)
+    assert (steps_mod._search_blocker(body, _state(body)) is not None) is blocked

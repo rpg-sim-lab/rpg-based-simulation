@@ -38,6 +38,11 @@ WAGE_GOLD = 6
 SHIFT_START = "shift_start"  # the tick the shift began, carried by the held WORK task's payload
 
 
+def shift_payable(state: Any, building: Any) -> bool:
+    """True when ``building`` can pay a shift now (its own purse covers the wage): the public name of the check the door and the shift start both read (M1 item 4 S2b-i)."""
+    return _can_pay_shift(state, building)
+
+
 def _can_pay_shift(state: Any, building: Any) -> bool:
     """Whether `building` can pay one wage now. Maintenance is paid first, from the purse and topped up from the holding treasury; commercial work
     from the purse alone (ruling 66)."""
@@ -113,13 +118,17 @@ def shift_takeable(entity: Any, state: Any, work_pos: Any) -> bool:
     ``(STARVING_LINE - hunger) / rate`` (0 once past it); the health lost on the way is ``ticks_past_line / hp_loss_period``; the step is takeable while
     ``hp - that`` stays above 0. No new constant, no margin. One definition for the open step, the arrival action and the wake: a shift is never started that the
     next tick would interrupt."""
+    return shift_survivable(entity, state, work_pos) and not held_work_is_threatened(entity, state)
+
+
+def shift_survivable(entity: Any, state: Any, work_pos: Any) -> bool:
+    """The health half of :func:`shift_takeable`, apart from any present threat: the subject would reach the meal ALIVE after the walk, the shift and the walk on. The SEARCH blocker reads it, so a known workplace counts as "a way to earn
+    blocked only by a threat" only when the earn step would open once the threat is gone (S2b-i, rpg-planner rule)."""
     ticks_to_meal = step_travel_tiles(entity.navigation.position, work_pos, float(SHIFT_TICKS), meal_position_after(state, work_pos, entity)) * TICKS_PER_TILE
     rate = need_rates(entity)[0]
     ticks_before_line = max(0.0, (STARVING_LINE - entity.biological.hunger) / rate) if rate > 0 else float("inf")
     ticks_past_line = max(0.0, ticks_to_meal - ticks_before_line)
-    if entity.combat.hp - ticks_past_line / hp_loss_period(entity.combat.max_hp) <= 0:
-        return False
-    return not held_work_is_threatened(entity, state)
+    return bool(entity.combat.hp - ticks_past_line / hp_loss_period(entity.combat.max_hp) > 0)
 
 
 def shift_startable(state: Any, entity: Any, building: Any) -> bool:
@@ -127,19 +136,6 @@ def shift_startable(state: Any, entity: Any, building: Any) -> bool:
     before the starvation line with no threat present (:func:`shift_takeable`). The ONE predicate for the open earn step (`work_in_reach`), the arrival action
     (`building_arrival`) and the held shift's own checks; no occupancy test, a tile in reach is a separate matter."""
     return offers_work(building) and _can_pay_shift(state, building) and serves(state, entity, building) and shift_takeable(entity, state, building.position)
-
-
-def nearest_work(state: Any, entity: Any) -> Optional[Any]:
-    """The nearest functional building that offers `entity` a shift (it serves it, owner decision 43) and can pay one wage, or None. Ties keep the lower id."""
-    px, py = entity.navigation.position
-    best, best_key = None, None
-    for building in state.buildings.values():
-        if not offers_work(building) or not _can_pay_shift(state, building) or not serves(state, entity, building):
-            continue
-        key = (abs(building.position[0] - px) + abs(building.position[1] - py), building.id)
-        if best_key is None or key < best_key:
-            best, best_key = building, key
-    return best
 
 
 def shift_done(update: Optional[EntityUpdate]) -> bool:

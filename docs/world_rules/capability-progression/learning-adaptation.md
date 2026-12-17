@@ -69,6 +69,8 @@ declare only success (combat/quest) as a capability-affecting experience-type, a
 failure/repetition/exposure exclusively to the epistemic output — a specific, narrow instance
 of what this Rule permits generally, not the Rule's own requirement.
 
+**Correction 2026-12-14 (TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING):** this is out of date. #190 (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER) built §13 and turned `ENABLE_COMBAT_ENGAGEMENT` on by default; `OpponentModel` storage is `cognition.memory.combat.opponent_stats`. STRAT-273 is verified. Only §13.7's learning half is missing (STRAT-373).
+
 **Scenarios:** [CP-S01](../scenarios/capability-progression-batch-07.md#cp-s01),
 [CP-S02](../scenarios/capability-progression-batch-07.md#cp-s02),
 [CP-S03](../scenarios/capability-progression-batch-07.md#cp-s03) (failure teaches),

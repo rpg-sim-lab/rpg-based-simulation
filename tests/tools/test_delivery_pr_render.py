@@ -1434,8 +1434,8 @@ def _render_tickets(tmp_path, ids, files=None, template=None, **kw):
 
 def test_t1_template_parsing_reads_order_caps_and_optional_sections_from_the_file():
     sections = pr_render.load_template()
-    assert [s.heading for s in sections][:6] == [
-        "## Summary", "## Problem", "## Change", "## Behaviour change", "## Verification", "## Revert path"]
+    assert [s.heading for s in sections][:7] == [
+        "## Summary", "## Problem", "## Change", "## Behaviour change", "## SimQ coverage", "## Verification", "## Revert path"]
     assert {s.heading: s.cap for s in sections if s.cap} == {
         "## Summary": 2, "## Problem": 4, "## Change": 4, "## Behaviour change": 3, "## Verification": 3, "## Revert path": 2}
     assert [s.heading for s in sections if s.optional] == ["## Governing paths touched"]
@@ -1452,6 +1452,33 @@ def test_t1_template_parsing_reads_order_caps_and_optional_sections_from_the_fil
 def test_t1_a_malformed_template_raises_template_error(text, message):
     with pytest.raises(pr_render.TemplateError, match=re.escape(message)):
         pr_render.parse_template(text)
+
+
+def test_simq_coverage_renders_na_without_src_and_unfilled_with_it(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, Problem="a")
+    docs_only = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["docs/guides/x.md"])["body"]
+    assert "## SimQ coverage\nn/a: no src/ change\n" in docs_only
+    with_src = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["src/core/x.py"])["body"]
+    assert f"## SimQ coverage\n{pr_render.SIMQ_PLACEHOLDER}\n" in with_src
+    assert "n/a: no src/ change" not in with_src
+
+
+def test_simq_coverage_ticketless_render_follows_the_same_rule(tmp_path):
+    for files, expected in ((["docs/a.md"], "n/a: no src/ change"), (["src/a.py"], pr_render.SIMQ_PLACEHOLDER)):
+        runner = FakeRunner([_git_log_rule([]), _git_diff_rule(files)])
+        body = pr_render.render(tickets_root=tmp_path / TICKETS, run_command=runner, theme="t", scope="ai", why="w")["body"]
+        assert f"## SimQ coverage\n{expected}\n" in body
+
+
+def test_check_ignores_a_hand_written_simq_section_but_compares_the_na_text():
+    sections = pr_render.load_template()
+    rendered_src = f"## SimQ coverage\n{pr_render.SIMQ_PLACEHOLDER}\n\nCloses: X"
+    assert "## SimQ coverage" not in pr_render.compare_generated_body(
+        "## SimQ coverage\nnone, on purpose, because no behaviour change\n\nCloses: X", rendered_src, sections)["differing_sections"]
+    rendered_na = "## SimQ coverage\nn/a: no src/ change\n\nCloses: X"
+    assert "## SimQ coverage" in pr_render.compare_generated_body(
+        "## SimQ coverage\nsomething else\n\nCloses: X", rendered_na, sections)["differing_sections"]
 
 
 def test_t2_reordering_or_recapping_in_a_template_needs_no_code_change(tmp_path):

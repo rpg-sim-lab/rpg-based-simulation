@@ -78,6 +78,9 @@ No code.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Red in 11 runs and then PASSED in 47299646558 (12-04, e12635d26). The known entry (#1062, expires 12-31) belongs to this ticket, and the SOCIAL breakdown is under way on ubuntu (GO #1045 7417375906). Disposition: no testing action. The breakdown is the decision point, and the 12-04 pass is reported to it.
 
+- 2026-12-12 (rpg-planner's ruling, forwarded by testing-planner): the known-red entry for `test_urban_political_seed42_1000t_social_grade_stability` is retired in `slow_known_reds.yaml`. It passes from db574c48b; the likely cause is bc84b796b (#1076). It passed every nightly that ran it from db574c48b to 6eea61b4c (12-12); #1091 is not the cause. This ticket stays open.
+- 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. urban_political s42 1000t SOCIAL is in band on its anchor (48.99). Closing this ticket is rpg-planner's call.
+
 ## Test Summary
 
 ## Files Changed

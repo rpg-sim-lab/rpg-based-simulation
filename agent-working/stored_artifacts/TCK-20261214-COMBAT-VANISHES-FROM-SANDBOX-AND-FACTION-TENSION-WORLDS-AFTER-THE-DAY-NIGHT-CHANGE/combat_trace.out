@@ -1,0 +1,191 @@
+######## sandbox_world_seed42_1000t
+== COMBAT records per run (tick entity type)
+  before k0 n=7: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved; 851 e25 combat_initiated; 860 e26 combat_initiated
+  before k1 n=5: 829 e23 combat_initiated; 931 e23 combat_initiated; 963 e22 combat_initiated; 974 e22 near_death_survival; 991 e25 combat_initiated
+  before k2 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k3 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k4 n=7: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved; 910 e26 combat_initiated; 994 e27 combat_initiated
+  before k5 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k6 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k7 n=6: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved; 968 e25 combat_initiated
+  before k8 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  after  k0 n=0: 
+  after  k1 n=4: 805 e26 combat_initiated; 865 e26 combat_initiated; 956 e22 combat_initiated; 995 e26 combat_initiated
+  after  k2 n=0: 
+  after  k3 n=0: 
+  after  k4 n=0: 
+  after  k5 n=0: 
+  after  k6 n=0: 
+  after  k7 n=5: 861 e25 combat_initiated; 893 e26 combat_initiated; 979 e25 entity_killed; 979 e25 combat_resolved; 996 e24 combat_initiated
+  after  k8 n=2: 913 e25 combat_initiated; 949 e26 combat_initiated
+== records per (pillar, event_type), summed over k0..k8: before after
+  COGNITION    belief_updated                                9      9
+  COGNITION    decision_divergence_detected                  1      0
+  COGNITION    self_model_updated                            9      9
+  COMBAT       combat_initiated                             17      9
+  COMBAT       combat_resolved                              16      1
+  COMBAT       entity_killed                                 8      1
+  COMBAT       near_death_survival                           9      0
+  ECONOMY      conservation_law_verified                     0     19
+  ECONOMY      gold_transferred                            157    178
+  ECONOMY      resource_harvested                          410    652
+  ECONOMY      resource_node_depleted                       45     27
+  ECONOMY      shop_transaction                              0     27
+  ECONOMY      trade_executed                                0     27
+  INFORMATION  belief_assimilated                            9      9
+  NARRATIVE    quest_started                               137    145
+  NARRATIVE    world_emergence_event                       127     58
+  PROGRESSION  capability_growth_stalled                   220    219
+  PROGRESSION  level_up                                      1      1
+  PROGRESSION  near_death_survival                           9      0
+  PROGRESSION  progression_plateau_detected                  9      9
+  PROGRESSION  xp_granted                                   49     17
+  SOCIAL       contract_completed                         1099    764
+  SOCIAL       contract_expired_offer                      441    465
+  SOCIAL       contract_milestone_completed               3382   2328
+  SOCIAL       contract_offer_accepted                    1180    781
+  SOCIAL       cooperation_event                         44989  24709
+  SOCIAL       group_expelled                              611    316
+  SOCIAL       group_joined                                652    338
+  SOCIAL       social_memory_created                         6      0
+  SURVIVAL     body_died                                     1      0
+  SURVIVAL     hunger_weakened_entered                       1      0
+  SURVIVAL     meal_eaten                                  190    246
+  WORLD        demographic_birth                             9      7
+  WORLD        ecology_cycle_completed                     135    135
+  WORLD        hazard_drain_applied                          5      0
+== rest and death records per run (type: tick/entity)
+  before k0: none
+  before k1: none
+  before k2: none
+  before k3: none
+  before k4: none
+  before k5: none
+  before k6: none
+  before k7: body_died n=1 [939/e3]
+  before k8: none
+  after  k0: none
+  after  k1: none
+  after  k2: none
+  after  k3: none
+  after  k4: none
+  after  k5: none
+  after  k6: none
+  after  k7: none
+  after  k8: none
+== the before-run fighters of the same k: their non-SOCIAL records from tick 500, both sides
+  k0 e23 before n=7: 578:meal_eaten 608:meal_eaten 824:combat_initiated 828:near_death_survival 828:near_death_survival 832:entity_killed 832:combat_resolved
+  k0 e23 after  n=11: 574:resource_harvested 578:meal_eaten 655:resource_harvested 743:resource_harvested 778:meal_eaten 808:meal_eaten 966:resource_harvested 974:resource_harvested 982:resource_harvested 990:resource_harvested 998:resource_harvested
+  k0 e25 before n=5: 721:demographic_birth 796:quest_started 827:quest_started 851:combat_initiated 891:xp_granted
+  k0 e25 after  n=0: 
+  k0 e26 before n=5: 721:demographic_birth 804:quest_started 845:quest_started 860:combat_initiated 900:xp_granted
+  k0 e26 after  n=0: 
+  k0 e3 before n=1: 709:combat_resolved
+  k0 e3 after  n=5: 688:gold_transferred 688:shop_transaction 688:trade_executed 768:gold_transferred 768:meal_eaten
+  k1 e22 before n=9: 531:resource_harvested 579:meal_eaten 656:resource_harvested 779:meal_eaten 856:resource_harvested 963:combat_initiated 974:near_death_survival 974:near_death_survival 989:meal_eaten
+  k1 e22 after  n=8: 579:meal_eaten 656:resource_harvested 744:resource_harvested 779:meal_eaten 829:meal_eaten 950:resource_harvested 956:combat_initiated 996:xp_granted
+  k1 e23 before n=7: 578:meal_eaten 608:meal_eaten 638:meal_eaten 829:combat_initiated 881:xp_granted 931:combat_initiated 971:level_up
+  k1 e23 after  n=8: 574:resource_harvested 578:meal_eaten 655:resource_harvested 658:meal_eaten 754:resource_harvested 758:meal_eaten 866:resource_harvested 928:meal_eaten
+  k1 e25 before n=4: 631:demographic_birth 722:quest_started 937:capability_growth_stalled 991:combat_initiated
+  k1 e25 after  n=3: 631:demographic_birth 766:quest_started 937:capability_growth_stalled
+  k2 e23 before n=7: 578:meal_eaten 608:meal_eaten 824:combat_initiated 828:near_death_survival 828:near_death_survival 832:entity_killed 832:combat_resolved
+  k2 e23 after  n=11: 574:resource_harvested 578:meal_eaten 655:resource_harvested 743:resource_harvested 778:meal_eaten 808:meal_eaten 966:resource_harvested 974:resource_harvested 982:resource_harvested 990:resource_harvested 998:resource_harvested
+  k2 e3 before n=1: 709:combat_resolved
+  k2 e3 after  n=5: 688:gold_transferred 688:shop_transaction 688:trade_executed 768:gold_transferred 768:meal_eaten
+== end_state: tick, entities
+  before k1=1000/26 k2=1000/24 k3=1000/24 k4=1000/27 k5=1000/24 k6=1000/24 k7=1000/26 k8=1000/24
+  after  k1=1000/26 k2=1000/24 k3=1000/24 k4=1000/24 k5=1000/24 k6=1000/24 k7=1000/26 k8=1000/27
+######## unit_faction_tension_seed42_1000t
+== COMBAT records per run (tick entity type)
+  before k0 n=7: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved; 851 e25 combat_initiated; 860 e26 combat_initiated
+  before k1 n=5: 829 e23 combat_initiated; 931 e23 combat_initiated; 963 e22 combat_initiated; 974 e22 near_death_survival; 991 e25 combat_initiated
+  before k2 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k3 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k4 n=7: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved; 910 e26 combat_initiated; 994 e27 combat_initiated
+  before k5 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k6 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  before k7 n=6: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved; 968 e25 combat_initiated
+  before k8 n=5: 709 e3 combat_resolved; 824 e23 combat_initiated; 828 e23 near_death_survival; 832 e23 entity_killed; 832 e23 combat_resolved
+  after  k0 n=0: 
+  after  k1 n=4: 805 e26 combat_initiated; 865 e26 combat_initiated; 956 e22 combat_initiated; 995 e26 combat_initiated
+  after  k2 n=0: 
+  after  k3 n=0: 
+  after  k4 n=0: 
+  after  k5 n=0: 
+  after  k6 n=0: 
+  after  k7 n=5: 861 e25 combat_initiated; 893 e26 combat_initiated; 979 e25 entity_killed; 979 e25 combat_resolved; 996 e24 combat_initiated
+  after  k8 n=2: 913 e25 combat_initiated; 949 e26 combat_initiated
+== records per (pillar, event_type), summed over k0..k8: before after
+  COGNITION    decision_divergence_detected                  1      0
+  COMBAT       combat_initiated                             17      9
+  COMBAT       combat_resolved                              16      1
+  COMBAT       entity_killed                                 8      1
+  COMBAT       near_death_survival                           9      0
+  ECONOMY      conservation_law_verified                     0     19
+  ECONOMY      gold_transferred                            157    178
+  ECONOMY      resource_harvested                          410    652
+  ECONOMY      resource_node_depleted                       45     27
+  ECONOMY      shop_transaction                              0     27
+  ECONOMY      trade_executed                                0     27
+  NARRATIVE    quest_started                               137    145
+  NARRATIVE    world_emergence_event                       127     58
+  PROGRESSION  capability_growth_stalled                   220    219
+  PROGRESSION  level_up                                      1      1
+  PROGRESSION  near_death_survival                           9      0
+  PROGRESSION  progression_plateau_detected                  9      9
+  PROGRESSION  xp_granted                                   49     17
+  SOCIAL       contract_completed                         1099    764
+  SOCIAL       contract_expired_offer                      441    465
+  SOCIAL       contract_milestone_completed               3382   2328
+  SOCIAL       contract_offer_accepted                    1180    781
+  SOCIAL       cooperation_event                         44989  24709
+  SOCIAL       group_expelled                              611    316
+  SOCIAL       group_joined                                652    338
+  SOCIAL       social_memory_created                         6      0
+  SURVIVAL     body_died                                     1      0
+  SURVIVAL     hunger_weakened_entered                       1      0
+  SURVIVAL     meal_eaten                                  190    246
+  WORLD        demographic_birth                             9      7
+  WORLD        ecology_cycle_completed                     135    135
+  WORLD        hazard_drain_applied                          5      0
+== rest and death records per run (type: tick/entity)
+  before k0: none
+  before k1: none
+  before k2: none
+  before k3: none
+  before k4: none
+  before k5: none
+  before k6: none
+  before k7: body_died n=1 [939/e3]
+  before k8: none
+  after  k0: none
+  after  k1: none
+  after  k2: none
+  after  k3: none
+  after  k4: none
+  after  k5: none
+  after  k6: none
+  after  k7: none
+  after  k8: none
+== the before-run fighters of the same k: their non-SOCIAL records from tick 500, both sides
+  k0 e23 before n=7: 578:meal_eaten 608:meal_eaten 824:combat_initiated 828:near_death_survival 828:near_death_survival 832:entity_killed 832:combat_resolved
+  k0 e23 after  n=11: 574:resource_harvested 578:meal_eaten 655:resource_harvested 743:resource_harvested 778:meal_eaten 808:meal_eaten 966:resource_harvested 974:resource_harvested 982:resource_harvested 990:resource_harvested 998:resource_harvested
+  k0 e25 before n=5: 721:demographic_birth 796:quest_started 827:quest_started 851:combat_initiated 891:xp_granted
+  k0 e25 after  n=0: 
+  k0 e26 before n=5: 721:demographic_birth 804:quest_started 845:quest_started 860:combat_initiated 900:xp_granted
+  k0 e26 after  n=0: 
+  k0 e3 before n=1: 709:combat_resolved
+  k0 e3 after  n=5: 688:gold_transferred 688:shop_transaction 688:trade_executed 768:gold_transferred 768:meal_eaten
+  k1 e22 before n=9: 531:resource_harvested 579:meal_eaten 656:resource_harvested 779:meal_eaten 856:resource_harvested 963:combat_initiated 974:near_death_survival 974:near_death_survival 989:meal_eaten
+  k1 e22 after  n=8: 579:meal_eaten 656:resource_harvested 744:resource_harvested 779:meal_eaten 829:meal_eaten 950:resource_harvested 956:combat_initiated 996:xp_granted
+  k1 e23 before n=7: 578:meal_eaten 608:meal_eaten 638:meal_eaten 829:combat_initiated 881:xp_granted 931:combat_initiated 971:level_up
+  k1 e23 after  n=8: 574:resource_harvested 578:meal_eaten 655:resource_harvested 658:meal_eaten 754:resource_harvested 758:meal_eaten 866:resource_harvested 928:meal_eaten
+  k1 e25 before n=4: 631:demographic_birth 722:quest_started 937:capability_growth_stalled 991:combat_initiated
+  k1 e25 after  n=3: 631:demographic_birth 766:quest_started 937:capability_growth_stalled
+  k2 e23 before n=7: 578:meal_eaten 608:meal_eaten 824:combat_initiated 828:near_death_survival 828:near_death_survival 832:entity_killed 832:combat_resolved
+  k2 e23 after  n=11: 574:resource_harvested 578:meal_eaten 655:resource_harvested 743:resource_harvested 778:meal_eaten 808:meal_eaten 966:resource_harvested 974:resource_harvested 982:resource_harvested 990:resource_harvested 998:resource_harvested
+  k2 e3 before n=1: 709:combat_resolved
+  k2 e3 after  n=5: 688:gold_transferred 688:shop_transaction 688:trade_executed 768:gold_transferred 768:meal_eaten
+== end_state: tick, entities
+  before k1=1000/26 k2=1000/24 k3=1000/24 k4=1000/27 k5=1000/24 k6=1000/24 k7=1000/26 k8=1000/24
+  after  k1=1000/26 k2=1000/24 k3=1000/24 k4=1000/24 k5=1000/24 k6=1000/24 k7=1000/26 k8=1000/27

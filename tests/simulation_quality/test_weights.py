@@ -150,21 +150,19 @@ def test_pillar_scoped_lookup_resolves_independently_of_declaration_order(pillar
         _ = weights["shared_key"]
 
 
-_SEVEN_KNOWN_COLLISIONS = [
+_KNOWN_COLLISIONS = [
     ("belief_active", "COGNITION", 2.0, "INFORMATION", 10.0),
     ("subjective_divergence", "COGNITION", 5.0, "INFORMATION", 30.0),
     ("knowledge_rot", "COGNITION", -3.0, "INFORMATION", -2.0),
     ("omniscience_collapse", "COGNITION", -20.0, "INFORMATION", -20.0),
-    ("ecology_cycling", "ECONOMY", 8.0, "WORLD", 6.0),
-    ("ecology_broken", "ECONOMY", -25.0, "WORLD", -20.0),
     ("knowledge_economy_active", "ECONOMY", 8.0, "INFORMATION", 15.0),
 ]
 
 
 @pytest.mark.parametrize(
-    "key,pillar_a,value_a,pillar_b,value_b", _SEVEN_KNOWN_COLLISIONS
+    "key,pillar_a,value_a,pillar_b,value_b", _KNOWN_COLLISIONS
 )
-def test_real_config_seven_known_collisions_resolve_per_pillar(
+def test_real_config_known_collisions_resolve_per_pillar(
     scoring_weights, key, pillar_a, value_a, pillar_b, value_b
 ):
     assert scoring_weights.for_pillar(pillar_a)[key] == pytest.approx(value_a)
@@ -197,15 +195,14 @@ def test_missing_key_raises_validation_error(tmp_path):
 def test_malformed_value_raises_validation_error(tmp_path):
     with open(_WEIGHTS_PATH, "r", encoding="utf-8") as fh:
         weights_raw = yaml.safe_load(fh)
-    weights_raw["ECONOMY"]["harvest_active"] = "not_a_number"
+    for row in weights_raw["rows"]:  # the weights file is one row per rule (TCK-20261211-SIMQ-EVENT-WEIGHTS-...)
+        if (row["pillar"], row["rule"]) == ("ECONOMY", "harvest_active"):
+            row["weight"] = "not_a_number"
     weights_path = tmp_path / "scoring_weights.yaml"
     with open(weights_path, "w", encoding="utf-8") as fh:
         yaml.safe_dump(weights_raw, fh)
 
-    # `load()`'s `float(v)` conversion raises a bare ValueError for a non-numeric rule
-    # value today, not pydantic.ValidationError as INFRA-234/this ticket's AC #3
-    # originally assumed — asserting the real exception type here rather than the
-    # wrong one (see plan.md's Step 3 for the verified-first-before-asserting rule).
+    # A non-numeric weight raises ValueError (pydantic's ValidationError is a ValueError subclass: the row model rejects it).
     with pytest.raises(ValueError, match="not_a_number"):
         ScoringWeights.load(
             weights_path=str(weights_path),

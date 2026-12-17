@@ -150,7 +150,7 @@ report (`tools/test_architecture/core_rpg_report.py`): a level is reported by it
 |---|---|---|---|---|---|---|
 | Unit / component (`unit`) | a function or domain service on hand-built state | `V2EntityBuilder`, `tests/helpers/*` | exact value or law from the spec | `tests/unit/<component>/` | every PR | lane execution per file |
 | Kernel integration (`kernel_integration`) | real `Kernel` + profile + RNG, no world compiler | the `tests/integration/kernel/test_minimal_kernel.py` pattern | state over N ticks | `tests/integration/<area>/` | every PR | lane execution per file |
-| Mechanic outcome scenario (`mechanic_scenario`) | compiled world + kernel, one mechanic | scenario helper (`tests/helpers/scenario.py`) | occurrence **and** effect; a control arm only where the claim needs one | `tests/mechanic_scenarios/` | every relevant PR | lane execution; scenario lane |
+| Mechanic outcome scenario (`mechanic_scenario`) | compiled world + kernel, one mechanic | scenario helper (`tests/helpers/scenario.py`; setup-state staging steps in `tests/helpers/staging.py`) | occurrence **and** effect; a control arm only where the claim needs one | `tests/mechanic_scenarios/` | every relevant PR | lane execution; scenario lane |
 | Cross-domain scenario (`cross_domain_scenario`) | two or more domains in one run | same scenario helper | effect at each hop | `tests/mechanic_scenarios/` | relevant PR, or nightly (then **not** PR evidence) | lane execution; nightly results reported separately |
 | Broad simulation (`broad_simulation`) | long runs, corpus worlds | certification harness, SimQ | invariant monitors; SimQ tolerance bands | slow-marked tests, `simulation_quality` | nightly / on demand | system-health evidence only |
 

@@ -9,12 +9,14 @@ worktree exists (self-heal from the role's own branch, never from scratch), look
     released / none    start fresh
     orphaned           NEVER start or resume silently: print the evidence and offer resume / replace / inspect
 
-and finally `exec claude --name <instance> --agent session-<role>` with `SESSION_ROLE=<instance>` (one input
-signal for the SessionStart hook, not the root of identity). Resume is always by SESSION ID, never by name (M0m).
+and finally `exec claude --name <instance> --agent session-<role> --agents <that one card>` with
+`SESSION_ROLE=<instance>` (one input signal for the SessionStart hook, not the root of identity). The card is read
+from `tools/sessions/cards/` of the worktree being launched and passed on fresh start and resume alike: a bare
+`claude --resume` does not find the agent. Resume is always by SESSION ID, never by name (M0m).
 
 `<instance>` is the role id, or `<role>-N` for the Nth holder of a role whose `max_sessions` allows it.
 Non-interactive runs never choose for the owner: they print the evidence and exit 3 asking for `--action`.
-`--dry-run` prints the exact command and environment without executing anything.
+`--dry-run` prints the command (the card JSON abbreviated to its file) and environment without executing anything.
 
 An `cc` shell alias is documented in docs/guides/agent_session_reset_boundaries.md; installing it is the owner's step.
 """
@@ -40,6 +42,7 @@ from tools.graphify_link import link_shared_graph  # noqa: E402
 from tools.handover_home import handover_base  # noqa: E402
 
 from tools.sessions import state as st  # noqa: E402
+from tools.sessions.generate_agents import AGENT_DIR, agent_name  # noqa: E402
 from tools.sessions.resolve import instance_ids  # noqa: E402
 from tools.sessions.roster import Role, Roster, handover_rel, load_roster  # noqa: E402
 from tools.sessions import settings_freshness as sf  # noqa: E402
@@ -99,15 +102,26 @@ def resolve_target(name: str, roster: Roster) -> Target | None:
 
 # ---- the claude command ------------------------------------------------------------------------
 
-def agent_name(role: Role) -> str:
-    return f"session-{role.role}"
+def card_path(role: Role, root: Path = _REPO_ROOT) -> Path:
+    return root / AGENT_DIR / f"{agent_name(role)}.md"
 
 
-def build_command(target: Target, resume_session: str | None = None) -> tuple[list[str], dict[str, str]]:
+def agent_definition(role: Role, root: Path = _REPO_ROOT) -> str:
+    """The `--agents` JSON for this one seat, read from its generated card file."""
+    _, front, body = card_path(role, root).read_text(encoding="utf-8").split("---\n", 2)
+    fields = dict(line.split(": ", 1) for line in front.splitlines())
+    entry: dict[str, object] = {"description": fields["description"], "prompt": body.strip()}
+    if "tools" in fields:
+        entry["tools"] = fields["tools"].split(", ")
+    return json.dumps({agent_name(role): entry})
+
+
+def build_command(target: Target, resume_session: str | None = None,
+                  root: Path = _REPO_ROOT) -> tuple[list[str], dict[str, str]]:
     cmd = ["claude"]
     if resume_session:
         cmd += ["--resume", resume_session]
-    cmd += ["--name", target.instance, "--agent", agent_name(target.role)]
+    cmd += ["--name", target.instance, "--agent", agent_name(target.role), "--agents", agent_definition(target.role, root)]
     return cmd, {"SESSION_ROLE": target.instance}
 
 
@@ -127,7 +141,7 @@ def preflight(worktree: Path, allow_stale: bool) -> tuple[bool, list[str]]:
 
 
 def agent_file_exists(role: Role, root: Path = _REPO_ROOT) -> bool:
-    return (root / ".claude" / "agents" / f"{agent_name(role)}.md").is_file()
+    return card_path(role, root).is_file()
 
 
 # ---- worktrees ---------------------------------------------------------------------------------
@@ -433,11 +447,11 @@ def resolve_missing_worktree(wt: Path, target: Target, sroot: Path, root: Path, 
             print(f"manifest worktree {wt} missing; using the recorded bound worktree {bound[0]}")
             return Path(bound[0]), bound[1], []
         why += " and no existing bound worktree is recorded" if not bound else f" and the recorded bound worktree {bound[0]} is not usable"
-    resume = f"--resume {sid} " if sid else "--resume <session-id> "
+    resume = f" --action resume --session-id {sid}" if sid else ""
     return wt, explicit_arg, [
         f"refusing to launch {target.instance}: {why}.",
-        f"fix: cd {main_checkout(root)} && SESSION_ROLE={target.instance} claude {resume}--name {target.instance} "
-        f"--agent session-{target.role.role}",
+        f"fix: cd {main_checkout(root)} && python3 tools/sessions/launch.py {target.instance} "
+        f"--worktree {main_checkout(root)}{resume}",
         f"or create the worktree: relaunch with `--branch <topic>` (creates `{target.role.role}-<topic>` from origin/main) "
         "or `--worktree <existing worktree path>`"]
 
@@ -463,7 +477,7 @@ def main(argv: list[str] | None = None, root: Path = _REPO_ROOT) -> int:
     if role.seat_status != "staffed":
         print(f"note: seat `{role.role}` is unstaffed (interim holder: {role.interim_holder}).")
     if not agent_file_exists(role, root):
-        print(f"missing .claude/agents/{agent_name(role)}.md (run tools/sessions/generate_agents.py)", file=sys.stderr)
+        print(f"missing {AGENT_DIR}/{agent_name(role)}.md (run tools/sessions/generate_agents.py)", file=sys.stderr)
         return EXIT_USAGE
     try:
         sroot = st.state_root(root)
@@ -495,11 +509,13 @@ def main(argv: list[str] | None = None, root: Path = _REPO_ROOT) -> int:
         return EXIT_REFUSED
     for line in disk_warning(root):
         print(line)
-    cmd, env = build_command(target, sid)
+    card_root = wt if card_path(role, wt).is_file() else root  # the worktree's own card, as `--agent` read it before
+    cmd, env = build_command(target, sid, card_root)
     if a.dry_run:
         note = handover_base(root) / handover_rel(role, target.instance)
         print(f"handover note: {note}{'' if note.is_file() else ' (none yet: a stub is created at launch)'} (read from the main checkout, not the role's worktree)")
-        print("DRY RUN: " + " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + " ".join(shlex.quote(c) for c in cmd)
+        shown = [f"<{card_path(role, card_root)}>" if prev == "--agents" else c for prev, c in zip([""] + cmd, cmd)]
+        print("DRY RUN: " + " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + " ".join(shlex.quote(c) for c in shown)
               + f"   (cwd {wt})")
         return 0
     handover = handover_base(root) / handover_rel(role, target.instance)

@@ -3,7 +3,7 @@
 At every site that weighs a need past its escalation onset against another goal or act, the need wins unless a hostile ACTS on the subject (`need_yields` =
 `acting_threat_to`, memo row 88). One grid: {need pressing: yes / no} x {no hostile / perceived only / present, not acting / acting} x site -> winner.
 Each "no" row asserts today's behaviour, each pressing and not-acting row asserts that the need wins, each acting row asserts that the threat wins.
-Sites in this file: tactical.py presence skip (`if not hostiles:`, the hunger arrival); tactical_rest in-place rest and eat carried food, which keep the full AGENCY-07 terms (memo row 88, S1).
+Sites in this file: tactical.py presence skip (`if not hostiles:`, the hunger arrival); tactical_rest in-place rest and eat carried food, which keep the full AGENCY-07 terms (memo row 88, S1; eat carried only below the starving line, divergence 2.266).
 Later tickets add their own rows (low-hp retreat, town return, escalated switch, flee line).
 """
 from __future__ import annotations
@@ -19,6 +19,7 @@ from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, BuildingState, ItemStack, TaskComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine import tactical as tactical_module
+from src.content.activity_settings import sleep_numbers
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE, SLEEP_LINE
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_rest import eat_carried_update, rest_in_place_update
@@ -32,7 +33,7 @@ PRESSING_DEBT, CALM_DEBT = 90.0, 50.0
 
 def test_the_fixture_values_sit_on_the_right_side_of_the_onset():
     assert PRESSING_HUNGER >= ESCALATION_ONSET * HUNGER_LINE > CALM_HUNGER
-    assert PRESSING_DEBT >= ESCALATION_ONSET * SLEEP_LINE > CALM_DEBT
+    assert PRESSING_DEBT >= sleep_numbers().pull_onset * SLEEP_LINE > CALM_DEBT
 
 
 # ---- site 1: tactical.py presence skip (`if not hostiles:` gates the hunger arrival) -------------------------------------------------------------------------

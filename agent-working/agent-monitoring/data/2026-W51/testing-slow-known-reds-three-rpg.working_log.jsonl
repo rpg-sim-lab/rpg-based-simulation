@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-15T08:56:11.931595Z", "ticket_id": "TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES", "title": "Three unowned RPG slow reds get known-red entries", "status": "DONE", "summary": "3 slow_known_reds entries (rpg-planner ruling 12-15), expire 2026-12-29", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

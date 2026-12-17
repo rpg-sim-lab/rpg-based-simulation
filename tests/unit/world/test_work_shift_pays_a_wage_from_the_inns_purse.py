@@ -9,7 +9,19 @@ from src.core.conservation import ResourceTransactionResolver
 from src.core.enums import ReasonCode
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent
 from src.engine.domain.action_router import ActionRouter
-from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, WAGE_GOLD, nearest_work, shift_done, work_update
+from src.engine.building_services import offers_work
+from src.engine.known_places import arrival_refusals
+from src.engine.serves import serves
+from src.engine.work_shift import SHIFT_START, SHIFT_TICKS, WAGE_GOLD, shift_done, shift_payable, work_update
+
+
+# 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): ``nearest_work`` (the true-map finder that read each building's purse and whether it serves the subject at decision time) is gone: a subject finds work from its KNOWN
+# places by the sign, and the purse, the pay and the faction are read at the DOOR. This helper is the removed finder's rule written with the door's own public predicates (``offers_work``, ``shift_payable``, ``serves``), so every case this file
+# covered (purse, closed, poor employer, a kind that is not served, treasury backing, a hall whose maintenance is done) is still asserted, now as the door's verdict. Ties keep the lower id.
+def _hireable(state, entity):
+    px, py = entity.navigation.position
+    found = [(abs(b.position[0] - px) + abs(b.position[1] - py), b.id, b) for b in state.buildings.values() if offers_work(b) and shift_payable(state, b) and serves(state, entity, b)]
+    return min(found, key=lambda t: t[:2])[2] if found else None
 
 
 def _world(inn_gold=100, pos=(5.0, 6.0), tick=1):
@@ -54,11 +66,15 @@ def test_a_subject_away_from_an_inn_has_no_shift_and_the_task_ends():
 
 def test_work_opens_only_where_an_inn_could_pay_a_wage():
     state, ent, inn = _world(inn_gold=WAGE_GOLD)
-    assert nearest_work(state, ent) is inn
+    assert _hireable(state, ent) is inn
+    from tests.unit.engine.test_hiring_and_shop_places_are_known_places import walking_to
+    assert arrival_refusals(state, walking_to(ent, 10)) == {"building:10": None}       # the door lets a purse that covers the wage through
     poor, ent2, _ = _world(inn_gold=WAGE_GOLD - 1)
-    assert nearest_work(poor, ent2) is None
+    assert _hireable(poor, ent2) is None
+    assert arrival_refusals(poor, walking_to(ent2, 10)) == {"building:10": int(poor.tick)}             # a purse one coin short is refused at the door, with the tick
     closed = replace(state, buildings={10: replace(inn, functional=False)})
-    assert nearest_work(closed, ent) is None
+    assert _hireable(closed, ent) is None
+    assert not offers_work(closed.buildings[10])                                       # a closed building offers no shift (the door gives it no verdict; asserted on the predicate, the state's building index being the original state's)
 
 
 def test_only_a_kind_that_keeps_coin_and_trades_is_served_or_hired():
@@ -67,7 +83,9 @@ def test_only_a_kind_that_keeps_coin_and_trades_is_served_or_hired():
     assert keeps_coin(ent) and serves(state, ent, inn)
     wolf = replace(ent, kind="wolf", identity=replace(ent.identity, properties={"species_id": "wolf"}))
     assert not keeps_coin(wolf) and not serves(state, wolf, inn)
-    assert nearest_work(state, wolf) is None
+    assert _hireable(state, wolf) is None
+    from src.engine.known_places import _refused_at_the_door
+    assert _refused_at_the_door(state, wolf, inn)                                      # a kind the building does not serve is refused at the door (a body that keeps no coin is never judged on an errand: arrival_refusals gives it no verdict)
 
 
 def test_a_building_whose_region_belongs_to_a_hostile_faction_does_not_serve():
@@ -140,7 +158,7 @@ def test_work_is_found_at_a_non_inn_building_that_needs_maintenance_and_the_trea
     state, ent, inn = _world(inn_gold=0)  # the inn's purse is empty and its own maintenance is done: it cannot hire
     state = replace(state, buildings={10: replace(inn, maintenance_shifts_done=1)})
     state = _with_hall(state)
-    assert nearest_work(state, ent).kind == "town_hall"
-    assert nearest_work(_with_hall(state, treasury=0.0), ent) is None            # an empty treasury cannot back the wage, the hall's purse is empty
-    assert nearest_work(_with_hall(state, treasury=0.0, hall_gold=6), ent).kind == "town_hall"  # its own purse covers one wage
-    assert nearest_work(_with_hall(state, done=3), ent) is None                  # its maintenance for the period is done: it offers no more
+    assert _hireable(state, ent).kind == "town_hall"
+    assert _hireable(_with_hall(state, treasury=0.0), ent) is None            # an empty treasury cannot back the wage, the hall's purse is empty
+    assert _hireable(_with_hall(state, treasury=0.0, hall_gold=6), ent).kind == "town_hall"  # its own purse covers one wage
+    assert _hireable(_with_hall(state, done=3), ent) is None                  # its maintenance for the period is done: it offers no more

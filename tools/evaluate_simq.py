@@ -119,7 +119,7 @@ def _warn_if_run_health_guard_failed(run_key: str) -> None:
     if not health.guard_passed:
         print(
             f"WARNING: {run_key!r} run integrity guard FAILED last time it was calibrated "
-            f"(dropped_count={health.dropped_count}, "
+            f"(dropped_count={health.dropped_count}, events_dropped={health.events_dropped}, "
             f"pressure_mode_final={health.pressure_mode_final}, "
             f"survival_triggered={health.survival_triggered}) — grades for this run may be "
             "unreliable. Re-run calibration (without --dry-run) to get a valid report.",
@@ -161,10 +161,16 @@ def _compare(
     rows: list[dict[str, str]] = []
     for pillar, anchor in anchor_grades.items():
         actual = actual_grades.get(pillar)
+        at_the_line = anchor.startswith("line:")  # simq_pillar_compare.AT_THE_LINE_LABEL: no-data is accepted, a grade is band-checked
+        if at_the_line:
+            grade = anchor.removeprefix("line:")
         if actual is None:
             rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": "—", "status": "MISSING"})
         elif actual == "no-data" and anchor == "no-data":
             rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": actual, "status": "PASS"})
+        elif at_the_line:
+            status = "PASS" if actual == "no-data" or _within_band(actual, grade) else "REGRESS"
+            rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": actual, "status": status})
         elif "no-data" in (actual, anchor):  # lost or gained its data: a regression to put to the owner, never a pass
             rows.append({"run_key": run_key, "pillar": pillar, "anchor": anchor, "actual": actual, "status": "REGRESS"})
         elif _within_band(actual, anchor):
@@ -240,7 +246,7 @@ def main() -> None:
 
     all_rows: list[dict[str, str]] = []
     missing_count = 0
-    error_count = 0
+    refused: list[str] = []  # run keys that could not be graded (bad key, failed calibration, run not host-independent); they end the run with exit 2
 
     for run_key in scenarios:
         if run_key not in all_anchors:
@@ -253,7 +259,7 @@ def main() -> None:
                 world_name = _resolve_world_name(profile_name)
             except ValueError as exc:
                 print(f"ERROR: {exc}", file=sys.stderr)
-                error_count += 1
+                refused.append(run_key)
                 continue
             print(f"[evaluate] Running engine: {run_key} (world={world_name} profile={profile_name}) ...", flush=True)
             try:
@@ -262,7 +268,7 @@ def main() -> None:
                 pass
             except Exception as exc:
                 print(f"ERROR: calibration failed for {run_key}: {exc}", file=sys.stderr)
-                error_count += 1
+                refused.append(run_key)
                 continue
 
         report = _load_calibration_report(run_key)
@@ -274,7 +280,9 @@ def main() -> None:
         if args.dry_run:
             _warn_if_run_health_guard_failed(run_key)
 
-        from tools.test_architecture.simq_pillar_compare import HostIndependenceRefused, anchor_grade_label, require_host_independent
+        from tools.test_architecture.simq_pillar_compare import (
+            HostIndependenceRefused, anchor_grade_label, at_the_line_entries, at_the_line_line, parse_anchor, parse_report_pillar, require_host_independent,
+        )
         from tools.test_architecture.simq_run_record import load_sidecar
 
         # A live run that is not recorded host-independent (a stale calibration dir from before the record, or a non-audit run) is refused, not compared
@@ -283,19 +291,20 @@ def main() -> None:
             require_host_independent(run_key, load_sidecar(CALIBRATION_ROOT / run_key))
         except HostIndependenceRefused as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
-            error_count += 1
+            refused.append(run_key)
             continue
 
         actual_grades = _extract_pillar_grades(report)
 
         anchor_grades = {p: anchor_grade_label(p, v) for p, v in all_anchors[run_key].items()}
         rows = _compare(run_key, actual_grades, anchor_grades)
+        anchored = {p: parse_anchor(p, v) for p, v in all_anchors[run_key].items()}
+        live = {p: parse_report_pillar(p, v) for p, v in report.get("pillars", {}).items() if p in anchored}
+        print(at_the_line_line(run_key, at_the_line_entries(anchored, live)))
         all_rows.extend(rows)
 
-    if error_count > 0:
-        sys.exit(2)
-
-    _print_table(all_rows)
+    not_graded = [{"run_key": key, "pillar": "(all)", "anchor": "—", "actual": "—", "status": "NOT GRADED"} for key in refused]
+    _print_table(all_rows + not_graded)  # one refused run must not hide every other scenario's drift
     print()
 
     total = len(all_rows)
@@ -303,6 +312,9 @@ def main() -> None:
     missing = sum(1 for r in all_rows if r["status"] == "MISSING")
     print(f"Summary: {total} pillars checked — {regressions} regressions — {missing} missing")
 
+    if refused:
+        print(f"\n  {len(refused)} scenario(s) NOT GRADED (see the errors above): {', '.join(refused)}")
+        sys.exit(2)
     if regressions > 0:
         print(f"\n  {regressions} REGRESS pillar(s) detected. Update anchors or fix the regression.")
         sys.exit(1)

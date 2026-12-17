@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 
+from src.core.approach_memory import approach_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
 from src.core.navigation_experience import with_navigation_experience
@@ -682,10 +683,10 @@ class TaskPatch(ComponentPatch):
     def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
         from src.engine.apply import replace
         if self.task:
-            new_task = replace(entity.task, 
-                work_kind=self.task.work_kind_set if self.task.work_kind_set is not None else entity.task.work_kind,
-                payload=self.task.payload_set if self.task.payload_set is not None else entity.task.payload
-            )
+            work_kind = self.task.work_kind_set if self.task.work_kind_set is not None else entity.task.work_kind
+            payload = self.task.payload_set if self.task.payload_set is not None else entity.task.payload
+            new_task = replace(entity.task, work_kind=work_kind, payload=payload,
+                               approach=approach_after(entity.task.approach, self.task.approach_set, work_kind, payload))
             if new_task != entity.task:
                 changes["task"] = new_task
 

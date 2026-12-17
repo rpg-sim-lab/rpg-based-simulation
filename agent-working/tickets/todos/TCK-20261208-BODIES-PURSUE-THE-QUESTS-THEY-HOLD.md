@@ -1,0 +1,106 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD
+phase: open
+date: 2026-12-08
+tags: []
+---
+
+# TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD
+
+## Title
+Bodies pursue the quests they hold
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Request Summary
+Quests are created but nobody ever pursues one. The goal-variety baseline (#1045 7505307378; 3 gate worlds, s42, 5000 ticks on main 64a9bd5e4) shows quests created vs ever current at 15/0, 17/0 and 8/0, and an ambition share of 0.6-1.3%.
+
+Lane B's code read (inspected, a1b596a52; plan /mnt/data2/rpg-measure/three-view-kit/guild_quest_plan.md, sha 18a002b6) found three problems:
+- No goal can make a quest record current, because route_live_record matches on GoalKind and the adventure candidate is ADVENTURE_ROUTE.
+- Guild quests carry no objectives.
+- A REWARDED quest's project stays ACTIVE.
+
+The two defects (the typed kind, and COMPLETED on REWARDED) are fixed now, in TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT. Pursuit is new behaviour.
+
+Owner placement: #1045 7505422615 (ask 7505350867). "Defects now, pursuit later": pursuit is designed for the post-M1 cognition milestone (ambition layer), not during M1.
+
+## Scope
+Build quest pursuit as rpg-designer's design sets it out: `.claude/handover/drafts/rpg-designer-quest-pursuit-design.md`, sha256 a374c283ddb8551f306f8650ba25554a6524b122c681ca0d7d1e12b04a1306c3, inspected on a1b596a52. In summary:
+1. The guild offers only quests that can be pursued (no slime; explore targets snapped to a passable tile; templates in data).
+2. Quest taking is gated on a kind trait, never a role.
+3. quest_hold_max 1.
+4. A new QUEST goal and scorer continues THAT quest record (same id). It weighs value to the next level, progress, urgency, believed risk and distance. It is 0 under an act-now need or threat. Quest records are exempt from SUSPENSION_TTL.
+5. An objective per quest kind (EXPLORE reach; HUNT defeat, or the last seen place; GATHER a known open place, plus a harvest progress rule). No hand-in walk.
+6. Abandon (ABANDONED with a typed ProjectEnd) after 2 days, 3 path failures, or when the target is extinct.
+
+## Out of Scope
+- The two defects (the typed kind, and COMPLETED on REWARDED): the guild-quest ticket above.
+- Any balance tuning beyond the owner's Q1-Q3 answers.
+
+## Acceptance Criteria
+As in design §5-6:
+- quests current > 0 AND completed > 0 on at least 2 of the 3 gate worlds;
+- the hold-max and no-duplicate-record checks pass;
+- the hunger and starvation guard rows show no rise;
+- tests for each rule above.
+
+## Related Tickets
+- TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1 (parent milestone)
+- TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT (the defects)
+- TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS (the "before")
+- TCK-20261123-A-BROKE-BODY-CAN-EARN-BY-TAKING-A-QUEST
+
+## Related Docs
+docs/mechanics/04_strategic_cognition.md; docs/plans/systemic_world/cognition_milestone_design.md
+
+## Related Stored Artifacts
+- Baseline tables: #1045 7505307378.
+- Designer draft, sha a374c283.
+- Lane B plan, sha 18a002b6.
+
+## Related Code Areas
+src/systems/world_systems/quests.py, src/domains/adventure/generator.py, src/ai/goals/, src/ai/goals/live_record_route.py, src/core/strategic.py, certification/scenarios.py
+
+## Assumptions / Open Questions
+These are held for the cognition milestone and are NOT put to the owner now (owner 7505422615):
+- Q1, quest XP against the levelling target: (a) recommended, XP in data at about 1/3 level per quest; (b) today's values; (c) gold only.
+- Q2: which kind trait gates quest taking (recommended keeps_coin_and_trades).
+- Q3: the values.
+
+Pre-read to run when the ticket opens: a holder-by-kind and template table from the baseline runs (its own S9).
+
+Not dispatched until M1 ends.
+
+## Durable state, lifecycle and clocks
+The quest project record: created, current, completed (REWARDED), abandoned (expiry 2 days, path failures, target extinct). It is exempt from SUSPENSION_TTL. Design §-rules 3, 4 and 6.
+
+## Problem
+Bodies hold quests they never pursue, so the ambition share stays near zero.
+
+## Approach
+rpg-designer's design (sha a374c283), built after M1 inside the cognition milestone.
+
+## Revert Path
+The new goal is behind its own flag, or reverted by commit.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

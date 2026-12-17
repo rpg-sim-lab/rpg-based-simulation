@@ -141,7 +141,8 @@ working_log row not yet present, data/runs cleanliness, frontmatter validity) ar
 deterministically by `tools/gate_checks/done_checker_static.py::run_static_precheck` rather than by
 LLM judgment — `done-checker` runs it first and cites its output. Finalize runs the same module's
 `run_finalize_selfcheck` after its own migration steps, returning `FINALIZE_INCOMPLETE` instead of
-`DONE` if the migration didn't actually land.
+`DONE` if the ticket move or registry entry didn't land (artifact migration and the working_log row only
+report).
 
 `mechanics-auditor` — an ad hoc agent with no phase in either pipeline above — now has an equivalent
 static pre-check (`tools/gate_checks/mechanics_auditor_static.py::verify_entry_test_path`), but unlike

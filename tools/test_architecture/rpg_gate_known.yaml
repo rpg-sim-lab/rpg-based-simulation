@@ -13,4 +13,26 @@
 # share one `match`. Two entries may not name the same case; an unscoped entry before a scoped one of the same pattern shadows it. An unscoped entry keeps its meaning.
 # `note` is optional. Unknown fields are rejected. A metric with no entry in its state is UNOWNED; one past `expires_on` is EXPIRED.
 # ORDER MATTERS within a state: the first entry whose pattern matches wins, and the lint rejects a shadowed entry.
-known: []
+known:
+  - match: "V9"
+    state: fail
+    ticket: TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL
+    owner: rpg-planner
+    added_on: "2026-12-13"
+    expires_on: "2026-12-27"
+    note: "the 14 V9 (world, seed) cells red in scheduled run 49025027723 at f737a204d (#1097); a V9 on any other cell stays unowned (rpg-planner 2026-12-13)"
+    cases:
+      - {world: crowded_frontier, seed: 42}
+      - {world: crowded_frontier, seed: 43}
+      - {world: crowded_frontier, seed: 44}
+      - {world: crowded_frontier, seed: 45}
+      - {world: crowded_frontier, seed: 46}
+      - {world: frontier_living_world, seed: 42}
+      - {world: frontier_living_world, seed: 43}
+      - {world: frontier_living_world, seed: 44}
+      - {world: frontier_living_world, seed: 45}
+      - {world: frontier_living_world, seed: 46}
+      - {world: urban_political, seed: 42}
+      - {world: urban_political, seed: 44}
+      - {world: urban_political, seed: 45}
+      - {world: urban_political, seed: 46}

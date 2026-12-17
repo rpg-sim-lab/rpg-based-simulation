@@ -8,8 +8,7 @@ Implemented by E62B (TCK-20260619-E62B-CULTURE-DERIVER).
 Axis derivation rules (all additive, then normalised to [0.0, 1.0]):
   fatalism                += significance for calamity events and entity_death
                              caused by calamity (payload["cause"] == "calamity")
-  hero_veneration         += significance for entity_death where
-                             payload["entity_role"] == "HERO"
+  hero_veneration         : no source today (it was fed only by payload["entity_role"], which nothing writes; removed in item 8 stage 8c)
   resource_scarcity_memory += significance for INFLATION_SPIRAL events
   faction_conflict_exposure += significance for war_declared, territory_transferred,
                               faction_destroyed events
@@ -83,11 +82,8 @@ class CultureDeriver:
                 fatalism[region_id] += sig
             elif etype == "entity_death":
                 cause = entry.payload.get("cause", "")
-                role = entry.payload.get("entity_role", "")
                 if cause == "calamity" or "trauma" in cause:
                     fatalism[region_id] += sig
-                if role == "HERO":
-                    hero_veneration[region_id] += sig
             elif etype in _SCARCITY_EVENTS:
                 scarcity[region_id] += sig
             elif etype in _CONFLICT_EVENTS:

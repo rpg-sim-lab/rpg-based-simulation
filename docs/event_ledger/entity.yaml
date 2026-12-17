@@ -21,8 +21,8 @@
   mutation_source: "EntityUpdate.navigation (NavigationUpdate)"
   status: partial
   evidence: "src/observability/event_extractor.py:221 (position only)"
-  event_types: ["movement"]
-  notes: "position observed via movement event. Congestion counters and region ID changes on NavigationUpdate have no corresponding event — confirmed via grep, no match beyond .navigation.position."
+  event_types: ["movement", "lodged", "left_lodging", "rest_refused"]
+  notes: "position observed via movement event. Congestion counters and region ID changes on NavigationUpdate have no corresponding event — confirmed via grep, no match beyond .navigation.position. TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING: lodged_in changes and a NO_BED_FREE rest refusal at first execution (which also covers cannot pay) are events of the sleep ledger. A refused arrival at an inn (WAY_CLOSED) and a claim refused at settlement carry no typed reason and are not seen."
 
 - id: ENTITY-003
   mutation_source: "EntityUpdate.combat (CombatUpdate)"
@@ -70,8 +70,8 @@
   mutation_source: "EntityUpdate.biological (BiologicalUpdate)"
   status: observed
   evidence: "src/observability/event_extractor.py (biological_state_changed diff block); confirmed firing through a real Kernel.tick_once() loop"
-  event_types: ["biological_state_changed"]
-  notes: "Fixed by TCK-20260808-ENTITY-VITALS-OBSERVABILITY-GAP. Emitted (unscored_intentional, event_type_coverage.md §5), not wired to any SimQ pillar — a separate decision, not a residual gap."
+  event_types: ["biological_state_changed", "meal_eaten", "hunger_weakened_entered", "hunger_starving_entered", "starving_ticks_milestone"]
+  notes: "biological_state_changed: fixed by TCK-20260808-ENTITY-VITALS-OBSERVABILITY-GAP (a change-only vitals event, off in LIGHT and LONG_RUN, unscored). The SURVIVAL pillar scores meal_eaten, the two stage crossings and starving_ticks_milestone (TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS). TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER adds the meal and the stage crossings in every mode (src/observability/extraction/hunger.py: meal_eaten {kind_group, hunger_before, hunger_after, drop, sources}; hunger_weakened_entered and hunger_starving_entered {kind_group, hunger, hp}; all read from every body in the state, including a body with no EntityUpdate (passive accrual) and a body that just appeared at or above a line) and the run ledger's starving_ticks_milestone {ticks_at_starving_line, stuck_ticks, kind_group, hunger, food transfers accepted and rejected} at a quarter of stuck_ticks and each whole multiple. A body pinned at a constant hunger still emits no change event; the milestone and gate row V9 (docs/observability/starvation_watch.md) are what see it."
 
 - id: ENTITY-010
   mutation_source: "EntityUpdate.social (SocialUpdate)"
@@ -98,8 +98,8 @@
   mutation_source: "EntityUpdate.lifecycle (LifecycleUpdate)"
   status: partial
   evidence: "docs/simulation_quality/event_type_coverage.md §1.3 (lifecycle conditional translation)"
-  event_types: ["level_up (via lifecycle)", "entity_killed (via lifecycle despawn/death)"]
-  notes: "Death/despawn/spawn observed via the lifecycle translated event. Age_delta accumulation, heir designation, and heirloom transfer have no corresponding event — not independently re-verified via grep, flagged as an open question."
+  event_types: ["level_up (via lifecycle)", "entity_killed (via lifecycle despawn/death)", "demographic_birth", "demographic_mortality", "body_died"]
+  notes: "demographic_birth now carries {kind, source (SpawnKind or unsourced), parent_ids, rule_kind, rule_id, source_corpse_id} from the add's declared SpawnSource, and demographic_mortality {kind, cause, last_attacker_id, hazard_kind} (the event of an entities_remove removal; no producer fills entities_remove today, so it does not fire in a real run, and a removal of a body already dead is skipped) and body_died {kind, kind_group, cause, last_attacker_id, hazard_kind} (once per alive-to-dead transition, from a pass over every body in the state: src/observability/extraction/bodies.py; scored by the SURVIVAL pillar when the cause is STARVATION, SLEEP_DEPRIVATION or HAZARD). The cause is one function for the events and the run ledger (death_cause_name in src/observability/lifecycle_payloads.py: a passive cause first, then death_reason, then the typed record unless UNKNOWN, else unknown; the ledger's spelling, STARVATION, COMBAT...; one builder for the live shaper and the rollback path; TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER). Death/despawn/spawn observed via the lifecycle translated event. Age_delta accumulation, heir designation, and heirloom transfer have no corresponding event — not independently re-verified via grep, flagged as an open question."
 
 - id: ENTITY-014
   mutation_source: "EntityUpdate.equipment (EquipmentUpdate)"
@@ -110,10 +110,10 @@
 
 - id: ENTITY-015
   mutation_source: "EntityUpdate.task (TaskUpdate)"
-  status: silent
+  status: partial
   evidence: "grep -n \"\\.task\\.\\|work_kind\" src/observability/event_extractor.py -- 0 matches. grep -rn \"work_kind_set=\" src/ -- 24 hits, overwhelmingly src/engine/tactical.py, src/engine/executor.py, src/engine/worker_logic.py (every acting entity, nearly every tick, set to ENTITY_MOVE/ENTITY_ACT)"
-  event_types: []
-  notes: "CONFIRMED, not just plausible: investigated by TCK-20260808-ENTITY-IDENTITY-ROLE-FACTION-OBSERVABILITY-GAP and verdicted deliberately_uncovered (docs/simulation_quality/event_type_coverage.md Summary table, new category distinct from unscored_intentional). work_kind_set is per-tick action-scheduling plumbing (which verb runs next), not persistent narrative state — an event would be movement-class volume with zero narrative content. This is now a documented deliberate skip, not an unaddressed gap."
+  event_types: ["sleep_started", "sleep_ended", "body_collapsed"]
+  notes: "CONFIRMED, not just plausible: investigated by TCK-20260808-ENTITY-IDENTITY-ROLE-FACTION-OBSERVABILITY-GAP and verdicted deliberately_uncovered (docs/simulation_quality/event_type_coverage.md Summary table, new category distinct from unscored_intentional). work_kind_set is per-tick action-scheduling plumbing (which verb runs next), not persistent narrative state — an event would be movement-class volume with zero narrative content. This is now a documented deliberate skip, not an unaddressed gap. TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING: src/observability/sleep_ledger.py reads sleep and collapse from the held task (a transition event each, and per-kind counts in sleep_ledger_tally). sleep_ended.ended_by reads hit and hunger from the body before the tick (the hit one tick earlier, the hunger the wake was decided on); a hit that took health wakes a sleeper since divergence 2.267. A sleep broken by a meal counts as two; a body first seen asleep has no start event. Other task changes still have no event."
 
 - id: ENTITY-016
   mutation_source: "EntityUpdate.strategic (StrategicUpdate)"

@@ -7,32 +7,34 @@ World Rule SURV-06: every kind with a rest need can rest in place, sleeping roug
 without a building), wherever it is not in danger; a bed (an inn or a home) only makes rest better, and rest never requires a
 building. The dispatch carries the reason `REST_IN_PLACE` so a rest in place stays distinguishable from rest at the inn. World Rule SURV-07: a pressing need is acted on
 in time. So an entity whose fatigue project would reach the inn only after its sleep debt has crossed
-`ESCALATION_FULL` of the consequence line, or whose fatigue project has no inn to walk to, rests where it stands, provided
+sleep's full line (`sleep_numbers().pull_full`, the collapse line), or whose fatigue project has no inn to walk to, rests where it stands, provided
 no present threat to it holds (`present_threat_terms`, AGENCY-07's predicate, is the "in danger" test).
 """
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 
+from src.content.activity_settings import sleep_numbers
 from src.core.items import food_hunger_recovery
+from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.species import species_of
-from src.core.strategic import GoalKind, ProjectStatus
+from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
-from src.engine.need_pull import ESCALATION_FULL, SLEEP_LINE, arrival_fraction
+from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
-from src.engine.tactical_threat import present_threat_terms
+from src.engine.sleep_debt import SLEEP_DEBT, is_rested_enough
+from src.engine.starvation import STARVING_LINE
+from src.engine.tactical_reflex import note_reflex
+from src.engine.tactical_threat import need_yields, present_threat_terms
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 # The buildings whose service a REST uses (`town_resolution.SERVICE_KINDS["REST"]`): a bed.
 BED_KINDS = frozenset({"inn", "home"})
-
-# A fatigue project's goal only exists above this sleep debt (SleepScorer's own early exit), and a project completes below it.
-REST_MIN_SLEEP_DEBT = 20.0
 
 
 def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[bool, Optional[Tuple[float, float]]]:
@@ -42,8 +44,8 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
     if project is None or project.status != ProjectStatus.ACTIVE or project.kind != GoalKind.FATIGUE:
         return False, None
     obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
-    if obj is None:
-        return True, None
+    if obj is None or obj.target == REST_HERE_TARGET_ID:
+        return True, None  # rest where the body stands: its recorded position is not a place to walk to
     target_position = getattr(obj, "target_position", None)
     if target_position is not None:
         return True, (float(target_position[0]), float(target_position[1]))
@@ -58,9 +60,18 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
 
 def in_danger(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> bool:
     """The "in danger" test of the survival steps that happen in the open: a perceived hostile makes a present threat (`present_threat_terms`, AGENCY-07: wounded, adjacent,
-    targeted, closing, outmatched). Resting or eating in place keeps these full terms, pressing or not (memo row 88, shape S1); the fatigue arrival under a pressing need reads the
-    same predicate."""
+    targeted, closing, outmatched). Resting in place keeps these full terms, pressing or not (memo row 88, shape S1), and so does eating in place below the starving line
+    (`meal_is_held_back`); the fatigue arrival under a pressing need reads the same predicate."""
     return bool(hostiles) and bool(present_threat_terms(entity, list(hostiles), tick))  # tick: a hit the subject felt within the window makes its hitter a threat even when it stands still
+
+
+def meal_is_held_back(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> bool:
+    """True when a hostile holds the subject off food it can eat where it stands (carried, or a carcass beside it). At or past `STARVING_LINE` only a hostile
+    ACTING on the subject does (`need_yields`): health is already going, so one merely in view costs the subject more by waiting than by eating. Below the line,
+    or with no ``tick`` to judge an act by, the full `in_danger` terms hold."""
+    if tick is not None and entity.biological.hunger >= STARVING_LINE:
+        return need_yields(entity, hostiles, tick)
+    return in_danger(entity, hostiles, tick)
 
 
 def rest_in_place_update(
@@ -68,7 +79,7 @@ def rest_in_place_update(
 ) -> Optional[EntityUpdate]:
     """A rest-where-you-stand update for a fatigue project that cannot reach a bed in time, or None to decide as usual."""
     has_project, target = _fatigue_target(state, entity)
-    if not has_project or entity.biological.sleep_debt < REST_MIN_SLEEP_DEBT:
+    if not has_project or is_rested_enough(entity.biological.sleep_debt):  # a sleep already chosen rests to the end
         return None
     if in_danger(entity, hostiles, state.tick):
         return None  # in danger (a perceived hostile makes a present threat); a wound alone, with no hostile in view, is not
@@ -77,7 +88,7 @@ def rest_in_place_update(
         if service_tile(state, (int(px), int(py)), BED_KINDS) is not None:
             return None  # within reach of a bed: the building branch dispatches the rest
         travel = abs(px - target[0]) + abs(py - target[1])
-        if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < ESCALATION_FULL:
+        if arrival_fraction(entity.biological.sleep_debt, need_rates(entity)[1], travel, SLEEP_LINE) < sleep_numbers().pull_full:
             return None  # the bed is reachable in time: keep walking to it
     return EntityUpdate(
         entity_id=entity.id,
@@ -92,13 +103,13 @@ EAT_CARRIED_MIN_HUNGER = 40.0
 
 
 def eat_carried_update(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> Optional[EntityUpdate]:
-    """An eat-what-you-carry update for a hungry subject holding food, or None. No building is needed; a present threat outranks it."""
+    """An eat-what-you-carry update for a hungry subject holding food, or None. No building is needed; `meal_is_held_back` says when a hostile outranks it."""
     if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER:
         return None
     if not any(food_hunger_recovery(stack.item_id) > 0.0 and stack.quantity > 0 and can_eat_item(entity, stack.item_id)
                for stack in entity.inventory.items):
         return None
-    if in_danger(entity, hostiles, tick):
+    if meal_is_held_back(entity, hostiles, tick):
         return None
     return EntityUpdate(
         entity_id=entity.id,
@@ -112,10 +123,10 @@ def eat_at_corpse_in_place_update(
 ) -> Optional[EntityUpdate]:
     """Decision 44: a hungry subject at, or just beside, a carcass whose food its diet allows eats it where it lies (within a stride of it), at
     the same hunger a carried meal would be eaten (one gate for the hunt and the meal). This is what makes a kill
-    lead to the meal: the killer is beside its own fresh kill. A kind never eats a carcass of its own species; a present threat outranks it."""
+    lead to the meal: the killer is beside its own fresh kill. A kind never eats a carcass of its own species; `meal_is_held_back` says when a hostile outranks it."""
     if entity.biological.hunger < EAT_CARRIED_MIN_HUNGER or not state.corpses:
         return None
-    if in_danger(entity, hostiles, state.tick):
+    if meal_is_held_back(entity, hostiles, state.tick):
         return None
     own = species_of(entity)
     px, py = entity.navigation.position
@@ -143,5 +154,10 @@ def in_place_survival_update(
     state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
 ) -> Optional[EntityUpdate]:
     """A survival action that needs no building: rest in place, else eat carried food; None to decide as usual."""
-    return (rest_in_place_update(state, entity, hostiles) or eat_carried_update(entity, hostiles, state.tick)
-            or eat_at_corpse_in_place_update(state, entity, hostiles))
+    if (rest := rest_in_place_update(state, entity, hostiles)) is not None:
+        return note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, SLEEP_DEBT.wake_line, ">="),), rest)
+    if (carried := eat_carried_update(entity, hostiles, state.tick)) is not None:
+        return note_reflex(state, entity, ReflexId.EAT_CARRIED, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), carried)
+    if (corpse := eat_at_corpse_in_place_update(state, entity, hostiles)) is not None:
+        return note_reflex(state, entity, ReflexId.EAT_AT_CORPSE, (ReflexInput("hunger", entity.biological.hunger, EAT_CARRIED_MIN_HUNGER, ">="),), corpse)
+    return None

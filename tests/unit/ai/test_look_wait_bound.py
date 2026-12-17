@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.base import OpeningStepKind
-from src.ai.goals.opening_steps import first_open_step
+from src.ai.goals.opening_steps import SEEK_WORK_CLOSED, first_open_step
 from src.content.perception_settings import perception_settings
 from src.core.state import ResourceNodeState
 from src.engine import search_cells as sc
@@ -38,12 +38,13 @@ def test_a_far_look_target_stays_closed_after_two_marks_in_tier_0_and_opens_afte
     assert len(cells) >= 6
     assert sc.look_open_reason(state, keeper, S, (50.0, 20.0)) is None
     two = _with_marks(keeper, cells[:2])
-    assert not _seek_work(two, state).available and "look near before far" in _seek_work(two, state).reason
+    # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): SEEK_WORK is closed for good (reason SEEK_WORK_CLOSED, no target: it no longer walks to the true town centre); a body that knows no hiring or buying place runs the SEARCH step.
+    assert not _seek_work(two, state).available and _seek_work(two, state).reason == SEEK_WORK_CLOSED   # the look-wait bound itself (``look_open_reason``) is asserted below, on the function
     assert _search(two, state).available                                     # it keeps sweeping its own tier
     three = _with_marks(keeper, cells[:3])
     assert sc.look_open_reason(state, three, S, (50.0, 20.0)) == sc.LOOK_WAIT_SPENT
     opened = _seek_work(three, state)
-    assert opened.available and opened.target_pos == (50.0, 20.0)
+    assert not opened.available and opened.reason == SEEK_WORK_CLOSED and opened.target_pos is None
 
 
 def test_marks_that_have_expired_do_not_count_towards_the_wait():

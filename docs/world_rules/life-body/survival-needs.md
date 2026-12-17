@@ -146,9 +146,9 @@ Catalog has found.
     at the same ratio. The same rate applies to a collapse and to sleep by choice, and a bed
     improves the quality of rest, not its rate. Today's relief of 20 per action is retired: it made
     a collapse last 11 ticks and a night's sleep about half an hour.
-  - **A collapsed sleeper wakes once the need is no longer pressing,** below SURV-07's onset (0.6
-    of the line, about 59 for a person), and then decides (decision 32). From 98 that is about 390
-    ticks, about 4 hours of helplessness.
+  - **A sleeper sleeps until rested,** a debt below 5 (owner #1093 7652019492, divergence 2.267;
+    before, SURV-07's onset, about 59), and then decides (decision 32). From 98 a collapse is now
+    about 930 ticks, a little over 9 hours, unless hunger or a hit wakes the body sooner.
   - **Very tired** (from a debt of 80): recovery at half rate, the same scale as decision 36.
   - **A bed is sought within about 30 tiles** (half an hour's walk at 36 s per tick); beyond
     that, the subject rests where it stands. The arrival-adjusted pull already stops a walk to a
@@ -161,9 +161,9 @@ Catalog has found.
 - **Evidence: SUPPORTED since #505 (`20f67b744`, 2026-10-11)**, divergence 2.105, parity entry
   `PROG-130`. Past 98 the subject sleeps where it stands and loses no health
   (`src/engine/sleep_debt.py`). Asleep, the debt falls at twice the kind's own rate, and the
-  subject wakes at about 59. A bed is sought only within 30 tiles and inside a range-bound
-  subject's range, or else the subject rests in place. A collapse from 98 lasts about 408 ticks,
-  measured for a person and a wolf. Pinned by `tests/unit/engine/test_sleep_debt_stages.py`,
+  subject is rested below a debt of 5 (it was about 59 before divergence 2.267). A bed is sought only within 30 tiles and inside a range-bound
+  subject's range, or else the subject rests in place. A collapse from 98 lasted about 408 ticks,
+  measured for a person and a wolf before the rested debt moved to 5. Pinned by `tests/unit/engine/test_sleep_debt_stages.py`,
   `tests/mechanic_scenarios/test_sleep_debt_collapse.py` (LB-S19) and
   `tests/mechanic_scenarios/test_sleep_pull_nearest_open_way.py`. Re-run on `rpg-designer-next`
   after merging that main, together with the need-wake tests: 50 passed.
@@ -911,7 +911,7 @@ others, not a reflex.
 the escalation and the present-threat gate shipped in #414 (`c2e18b182`).** Lane A's trace, `crowded_frontier`, seed 42, on #403's tree:
 - `ResolveBlockerScorer` returns a flat 80.0 whenever an unresolved, unsuppressed blocker exists
   (`src/ai/goals/scorers.py:205-248`), or 95.3 after personality modifiers.
-- `SleepScorer`'s utility is the sleep debt itself (+30 at night), about 50 at t≈450. "Night" is the night half of the *time of day* (`src/core/calendar.py` `is_night`: tick 1800 to 2399 and 0 to 599 of every 2400-tick day), not the raw clock, which never wraps (divergence 2.209; the two rules agree below t=3000).
+- `SleepScorer`'s utility is the sleep debt itself (+30 at night then; removed by divergence 2.267), about 50 at t≈450. "Night" is the night half of the *time of day* (`src/core/calendar.py` `is_night`: tick 1800 to 2399 and 0 to 599 of every 2400-tick day), not the raw clock, which never wraps (divergence 2.209; the two rules agree below t=3000).
 - So a tired subject walking to the inn is pulled away whenever a blocker's suppression expires.
   A biological need can win only near 80–95, which is close to its consequence line.
 - A separate engineering defect is fixed by #406 (`7a39acc5d`): the project switch compared a
@@ -1004,7 +1004,8 @@ the escalation and the present-threat gate shipped in #414 (`c2e18b182`).** Lane
   - **A held move ends on arriving in its area (#536, 2.113):** a step away ends within a tile of
     its point, a leash return ends inside the home area (not on the home tile), and a regroup
     ends within the cohesion radius it was issued with; a keep-walking move still ends only on its
-    exact tile, and the worker dispatcher follows the same rule
+    exact tile, and the worker dispatcher follows the same rule. Since 2026-12-17 (2.274) a move with no
+    arrival rule of its own that names no entity also ends within a tile of its point
     (`tests/unit/engine/test_move_completes_on_arriving_in_its_area.py`). Measured by Lane C on
     urban: frozen REGROUP moves fell from 10,119 to 61 and AVOID_HOSTILE from 1,923 to 8.
     LEASH_RETURN issues rose from 22 to 1,665 as subjects hover at the leash edge; that is an
@@ -1046,6 +1047,13 @@ period"; Milestone 1's activity-period item (TCK-20261109-M1-ACTIVITY-PERIOD-AND
 - **Repository evidence: MISSING (2026-11-17).** No kind declares a period; one night window applies
   to every kind (roadmap §12.1), and the night checks read the raw clock, so every tick after 1800
   counts as night. Fixed in Milestone 1: M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
+- **Implemented (divergence 2.267).** Each kind declares a peak hour and a strength (day kinds 15h,
+  night kinds 3h, slime and spirit strength 0); time of day is a multiplier on goal scores, never a
+  condition, and never reduces what a pressing need adds (owner #1093 7651559173, 7652019492).
+  The pull to rest is one pull among the others, as ruled. **Sleep's own escalation** (SURV-07 for
+  sleep) starts at 0.85 and is full at 1.0 of the sleep line: by calculation a sleep passes a blocker
+  goal's highest score (103.8, x0.2 in deepest rest) from a debt of about 21 in deepest rest and
+  about 94 at the active peak, both before the collapse at 98. Parity `STRAT-367`.
 
 ---
 
