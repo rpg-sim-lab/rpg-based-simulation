@@ -35,9 +35,11 @@ remains the ground truth for a human; do not relay a `GREEN` as fact without `co
 
 ## Design-fit review
 
-Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when the plan: adds a durable record or field; adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry); or crosses a domain seam (the plan's files route to more than one domain under `tools/sessions/route.py`, or the plan adds a field that code owned by another domain reads). This holds on every route, including R0 and R1. It is added to the rule review, not a replacement: where a plan review runs, the durable-state, API and mechanics checks still run. A `NOT REVIEWABLE` reply is not a pass: add the key and lifecycle to plan.md and rerun. Do not run it on any other plan (a bug fix inside one record, a tuning value, docs, tests, tooling). The planner sends every reply, including `NOT REVIEWABLE`, to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR the lead checks that it ran (#1093 7799831239). The review stays the planner's.
+Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when the plan adds a durable record or field, adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry), or crosses a domain seam (its files route to more than one domain under `tools/sessions/route.py`, or it adds a field that code owned by another domain reads). This holds on every route, R0 and R1 included. Do not run it on any other plan (a bug fix inside one record, a tuning value, docs, tests, tooling). The rule review is a separate run of the same agent; design-fit does not replace it. Mode, inputs, verdicts and reply shape: `.claude/agents/architecture-reviewer.md`, "Design fit".
 
-Current milestone epic for the consumer test: `agent-working/tickets/todos/TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.md`. Update this line when the milestone changes. The test accepts the file under `tickets/todos/`, `inprogress/` or `done/`, so closing the epic does not turn an unrelated PR red.
+The planner sends every reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR the lead checks that it ran (#1093 7799831239). The review stays the planner's.
+
+Current milestone epic for the consumer test: `agent-working/tickets/todos/TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.md`. The lead updates this line when the milestone changes.
 
 ---
 
