@@ -112,24 +112,25 @@ def _held_region(entity: Any, material: str) -> Optional[str]:
                  if r.material == material and r.sought_tick is not None and r.expires_tick is None), None)
 
 
+def _destination_of(state: Any, entity: Any, lead: LeadState, material: str) -> Optional[Position]:
+    """The place ``lead`` names, or None: its coordinate; for a region lead, a node the subject now knows, else its search destination."""
+    if lead.area_region_id is None:
+        try:
+            x, y = (float(v) for v in lead.detail.split(","))
+        except (ValueError, AttributeError):
+            return None
+        return (x, y)
+    known = known_node_of(state, entity, material)
+    return known if known is not None else destination_for(state, entity, lead.area_region_id)
+
+
 def _places(state: Any, entity: Any, material: str) -> Iterator[Tuple[LeadState, Position]]:
-    """In lead order, each location lead for ``material`` that may be taken up and names a place, with the destination it gives. A region lead
-    gives a node the subject now knows, else its search destination."""
+    """In lead order, each location lead for ``material`` that may be taken up and names a place, with the destination it gives."""
     for lead in entity.strategic.leads.values():
-        if not (lead.subject == material and lead.kind == "location" and _taken_up(entity, lead, state.tick)):
-            continue
-        if lead.area_region_id is None:
-            try:
-                x, y = (float(v) for v in lead.detail.split(","))
-            except (ValueError, AttributeError):
-                continue
-            yield lead, (x, y)
-            continue
-        destination = known_node_of(state, entity, material)
-        if destination is None:
-            destination = destination_for(state, entity, lead.area_region_id)
-        if destination is not None:
-            yield lead, destination
+        if lead.subject == material and lead.kind == "location" and _taken_up(entity, lead, state.tick):
+            destination = _destination_of(state, entity, lead, material)
+            if destination is not None:
+                yield lead, destination
 
 
 def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[LeadState, Position]]:
@@ -174,14 +175,14 @@ def _advanced(state: Any, entity: Any, record: AreaSearch, settings: PerceptionS
     """The SELECTED record after this tick: its give-up clock started, the tick counted when the subject was on the search, and the record closed
     as searched at ``lead_search_ticks`` counted ticks, else as given up ``lead_search_give_up_ticks`` after it was first sought."""
     tick = int(state.tick)
-    if record.sought_tick is None:
-        record = replace(record, sought_tick=tick)
+    sought = tick if record.sought_tick is None else record.sought_tick
+    record = replace(record, sought_tick=sought)
     if _on_search(state, entity, record.region_id, settings):
         started = record.started_tick if record.started_tick is not None else tick
         record = replace(record, counted_ticks=record.counted_ticks + 1, started_tick=started)
     if record.counted_ticks >= settings.lead_search_ticks:
         return replace(record, expires_tick=tick + settings.lead_search_recheck_ticks)
-    if tick - record.sought_tick >= settings.lead_search_give_up_ticks:
+    if tick - sought >= settings.lead_search_give_up_ticks:
         return replace(record, expires_tick=tick + settings.lead_search_recheck_ticks, gave_up_tick=tick)
     return record
 
@@ -195,6 +196,16 @@ def _selected_key(state: Any, holder: Any) -> Optional[str]:
     if picked is None or picked[0].area_region_id is None:
         return None
     return area_search_key(material, picked[0].area_region_id)
+
+
+def _time_selected(state: Any, entity: Any, records: Dict[str, AreaSearch], selected: Optional[str], settings: Any) -> None:
+    """Advance the selected record in ``records``; an open one no longer selected loses ``sought_tick``, so its give-up budget starts again
+    when it is selected again."""
+    for key, record in records.items():
+        if key != selected and record.expires_tick is None and record.sought_tick is not None:
+            records[key] = replace(record, sought_tick=None)
+    if selected in records:
+        records[selected] = _advanced(state, entity, records[selected], settings)
 
 
 def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognition: Any, settings: Any) -> SpatialMemory:
@@ -220,11 +231,7 @@ def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognitio
         if key not in records and known_node_of(state, holder, material) is None:
             records[key] = AreaSearch(material=material, region_id=region_id, taken_tick=tick)
     selected = _selected_key(state, holding(replace(spatial, area_searches=records)))
-    for key, record in records.items():
-        if key != selected and record.expires_tick is None and record.sought_tick is not None:
-            records[key] = replace(record, sought_tick=None)   # no longer selected: its give-up budget starts again when it is selected again
-    if selected in records:
-        records[selected] = _advanced(state, entity, records[selected], settings)
+    _time_selected(state, entity, records, selected, settings)
     if records == dict(spatial.area_searches):
         return spatial
     return replace(spatial, area_searches=records)
