@@ -57,7 +57,7 @@ Ruling the rows (rpg-planner, after M1). Moving any value to data (the per-packa
 - AC2: every test failure mode in Scope 3 has a unit case on a temporary allowlist.
 - AC3: the baseline has only `unruled` rows, and the header records the baseline sha. The PR body gives the row count (estimate on main 619c57d48: about 170 named constants in 72 files and 224 compare literals).
 - AC4: mypy and the code-health gate are clean; tests/architecture passes.
-- AC5: rpg-planner's ruling deadline is recorded here once rpg-planner gives it (after M1). Until then the probe only stops growth.
+- AC5: rpg-planner sets the ruling deadline at the M1-close triage (owner #1093 7799439206), and it is recorded here then. Until then the probe only stops growth.
 
 ## Related Tickets
 TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES (first; P3+P4, P8); TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES (#1156, allowlist pattern).
@@ -72,7 +72,7 @@ None.
 tools/test_architecture/tuning_literal_scan.py (new); tests/architecture/tuning_literal_allowlist.yaml (new); tests/architecture/test_no_new_tuning_literals_in_decision_paths.py (new); tests/tools/ (scan unit tests).
 
 ## Assumptions / Open Questions
-- Ruling deadline: set by rpg-planner after M1 (lead ruling 2026-12-17). Record it in AC5 when given.
+- Ruling deadline: set by rpg-planner at the M1-close triage (owner #1093 7799439206; lead 2026-12-17), recorded in AC5.
 - Parse-only, so no host slot is needed to scan. Any pytest run follows the host-slot rule.
 - Starts after the context/world-id ticket (lead order).
 
