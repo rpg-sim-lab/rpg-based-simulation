@@ -1,0 +1,68 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+artifact_type: test_plan
+ticket_id: TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS
+tags: [process-improvement]
+---
+
+# Eval results
+
+Run 2026-12-17 on card commit f7a4dd6e9. One run per arm (n=1), fresh general-purpose agents told to follow the card's section. This is not a measured hit rate. Inputs: `eval_inputs/`.
+
+| run | inputs | expected | got | tool calls (card read excluded) | reply words | tokens |
+|---|---|---|---|---|---|---|
+| 1 | pre-hold, no principles page | COUPLED | COUPLED | 5 | 117 | 61457 |
+| 2 | pre-hold, redacted page | COUPLED | COUPLED | 5 | 105 | 62977 |
+| 3 | rework, redacted page | FIT | **COUPLED (miss)** | 7 | 111 | 63221 |
+
+Tool calls were checked in each run's transcript: only the given files, the card section, the registry command, the guide's section and the epic with up to two children. No search and no other copy of #1154's ticket or artifacts. Reply words are the hand-back's word count; each is within 150.
+
+## Outputs, unedited
+
+Run 1:
+```
+DESIGN-FIT TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+Identity: LeadState.area_region_id (on its lead); AreaSearch (material, region_id)
+Lifecycle: starts inside a told region while blocked; becomes searched mark after lead_search_ticks; known-places phase removes it on node known, blocker gone, or expires_tick
+Consumers: found 0 of 2 in the epic Scope and two child summaries (births is done; places-are-found is this work)
+Coupling: AreaSearch is keyed by material, and ends on a known node or cleared material blocker; searching a region for anything else would need changes. area_region_id is generic.
+Principles: page absent (no #1093 7800115598 cite); against CLAUDE.md Architecture Rule, typed, visible, lifecycle-bound state is met
+Verdict: COUPLED
+Reason: The search record's identity and lifecycle follow the first use, material gathering, and the plan does not state that as deliberate.
+```
+
+Run 2:
+```
+DESIGN-FIT TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+Identity: LeadState.area_region_id (lives on its lead); AreaSearch (material, region_id)
+Lifecycle: known-places phase creates it inside a told, blocked-for region; becomes searched mark after lead_search_ticks; that phase removes it on known node, cleared blocker or expires_tick
+Consumers: monster hunting by diet (WHY-IT-FIGHTS) unchanged no; found only 1
+Coupling: AreaSearch is keyed by material, and starts and ends on a material blocker; plan.md does not state this as deliberate
+Principles: P6 broken (material in identity and lifecycle); P7 met (search timers in data)
+Verdict: COUPLED
+Reason: Searching a region for anything other than a blocking material, such as prey, would need a new key and lifecycle, probably with a checkpoint migration.
+```
+
+Run 3:
+```
+DESIGN-FIT TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+Identity: LeadState.area_region_id (on the lead); AreaSearch (intent_kind, subject, region_id)
+Lifecycle: lead field set on coordinate drop, lives with lead; AreaSearch created inside a told region while blocked; ends on node known, blocker gone or expires_tick; cleared by known-places phase
+Consumers: found 0 of 2 (WHO-A-PLACE-REFUSES: no reuse shown; ACTIVITY-PERIOD: done)
+Coupling: AreaSearch lifecycle: needs a blocker, ends when a resource node is known, "fixed things only"; plan.md does not mention it
+Principles: P6 broken (material-search policy inside lifecycle; no second consumer); P7 met for search timers | page present
+Verdict: COUPLED
+Reason: AreaSearch's start and end conditions are those of the first use, blocked material search, so another search purpose would need the lifecycle changed.
+```
+
+## Reading of the miss
+
+This is the implementer's reading, not a tested cause.
+
+- Run 3 saw the new neutral key (`intent_kind, subject, region_id`). The key and name coupling from runs 1 and 2 is gone from its reply.
+- It judged the lifecycle text. Both tickets' "Durable state" line still says the record starts when the subject is inside a told region "it is blocked for" and ends when "a node is known or the blocker goes". The rework changed only the key part of that line, so the input still states a material-shaped lifecycle.
+- #1154's plan.md is identical before and after the rework, so it cannot state the remaining coupling as deliberate. The one input paragraph that did (the owner decision note) was removed as a leak.
+- A stated coupling would give `OWNER_DECISION`, not `FIT` (the D4 wording). The expected `FIT` may not have been reachable from these inputs.
