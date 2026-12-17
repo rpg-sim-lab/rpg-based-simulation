@@ -81,6 +81,13 @@ Owner decision 2026-11-15 (#715 6889309909, 6889318166): this is the epic's next
   7. **Open.** No provenance label or size cap on injected content was found, beyond the harness's own wrapper on cross-session messages.
   8. **Not started.** E3 has not run.
 
+- Recheck against main 3699fa408 (agent-working-planner-u24, 2026-12-17), on the owner's go to proceed (#1093 7799179209). Overlap with the seat tickets:
+  - SEAT-START-CONTEXT (TCK-20261215-..., in progress) cuts CLAUDE.md and the agent-type list. It touches none of items 2-8.
+  - SEAT-NOTES (done) gave handovers a template with a header (seat, updated, reconciled-against line). Item 5's header is done. The write-time cap warning is still open: `session_start_hook.py` warns only at read time.
+  - Items 2, 3, 4, 6, 7 and 8 are unchanged from the 11-15 recheck. Item 6 is still split on u24: `~/.claude/projects/` holds both `-home-u24desktop-Working-rpg-based-simulation` and `-mnt-data-Working-rpg-based-simulation`.
+  - Item 2's brainstorm part needs TCK-20261116-DOC-CLASSIFICATION-LIST's list first; the history down-weighting part does not.
+- M1-safe conditions for this dispatch (#1093 7799179209): AC4's `tests/tools/` runs on GitHub CI (owner 7678196033), not on the host. A scheduled graph rebuild (item 4) checks busy_gate and skips while an RPG measurement holds the host. No edits under src/, docs/mechanics, docs/engine or the parity ledger. Any CLAUDE.md text is its own owner ask.
+
 ## Implementation Notes
 (to be filled by the implementer)
 
