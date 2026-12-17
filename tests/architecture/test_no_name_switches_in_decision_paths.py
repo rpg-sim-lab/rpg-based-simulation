@@ -5,6 +5,9 @@ this test holds the list from growing. It is a ratchet, like ``test_spawn_sites_
 run is a row of ``name_switch_allowlist.yaml`` that cites the retirement ticket. A new switch fails. A row whose switch is gone, or whose count is lower, fails
 too, so the list only shrinks. "Done" is an empty allowlist.
 
+The same ratchet holds three design-principle shapes (``context``, ``narrow_exception``, ``world_id``). Their row names carry the shape and they cite the ticket that
+added them, not the retirement ticket: a physical limit among them may stay.
+
 What the scan does not see, on purpose: a switch spelt some other way (``monster_type == "goblin"``), a name read through ``EntityRole.__members__``, a
 ``kind`` on a receiver that is not entity-like, and the other limits listed in the scanner's docstring. src/world and src/core gate (rpg-planner, #918 6889044816). The report-only list is empty but keeps its machinery,
 which the tests below exercise with an explicit list.
@@ -27,6 +30,8 @@ pytestmark = pytest.mark.architecture
 REPO = Path(__file__).resolve().parents[2]
 ALLOWLIST = REPO / "tests" / "architecture" / "name_switch_allowlist.yaml"
 RETIRE_TICKET = "TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES"
+PRINCIPLE_TICKET = "TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES"
+PRINCIPLE_PREFIXES = ("context:", "narrow_exception:", "world_id:")
 
 
 def _rows() -> list:
@@ -48,12 +53,12 @@ def test_every_src_package_is_classified_once():
     assert scan.package_problems(scan.top_level_packages(REPO)) == []
 
 
-def test_every_allowlist_row_has_a_reason_and_cites_the_retirement_ticket():
+def test_every_allowlist_row_has_a_reason_and_cites_its_ticket():
     rows = _rows()
     keys = [(r["file"], r["symbol"], r["name"]) for r in rows]
     assert len(keys) == len(set(keys)), "a (file, symbol, name) appears twice: merge the rows and add the counts"
     for r in rows:
-        assert r["ticket"] == RETIRE_TICKET, r
+        assert r["ticket"] == (PRINCIPLE_TICKET if r["name"].startswith(PRINCIPLE_PREFIXES) else RETIRE_TICKET), r
         assert r["reason"].strip() and "\n" not in r["reason"], r
         assert int(r["count"]) >= 1, r
         assert (REPO / r["file"]).exists(), r
@@ -78,6 +83,10 @@ def test_the_rulings_of_2026_11_15_hold_on_the_real_tree():
 
 # --------------------------------------------------------------------------------------------- the scan, on a synthetic package
 def _tree(tmp_path: Path, files: Dict[str, str]) -> Path:
+    (tmp_path / "data/worlds/tmp_world").mkdir(parents=True, exist_ok=True)
+    scenarios = tmp_path / "data/content/simulation_scenarios/tmp.yaml"
+    scenarios.parent.mkdir(parents=True, exist_ok=True)
+    scenarios.write_text('- id: "tmp_scenario"\n', encoding="utf-8")
     for rel, body in files.items():
         target = tmp_path / "src" / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -169,6 +178,70 @@ def test_each_switch_shape_is_found(tmp_path, body, expected):
 )
 def test_data_by_id_and_other_kinds_are_not_found(tmp_path, body):
     assert _found(tmp_path, body) == []
+
+
+# --------------------------------------------------------------------------------------------- the design-principle shapes
+@pytest.mark.parametrize(
+    "body, expected",
+    [
+        ("def f(is_night):\n    if is_night:\n        return 1\n", [("context:is_night", "context")]),
+        ("def f(w):\n    if not w.is_day:\n        return 1\n", [("context:is_day", "context")]),
+        ("def f(w):\n    if w.alive:\n        return 1\n    elif w.season == 'WINTER':\n        return 2\n", [("context:season", "context")]),
+        ("def f(r):\n    return 1 if r.weather.value == Weather.STORM else 2\n", [("context:weather", "context")]),
+        ("def f(t):\n    while t.time_of_day in (NIGHT, DUSK):\n        t.tick()\n", [("context:time_of_day", "context")]),
+        ("def f(tile):\n    match tile.biome:\n        case _:\n            return 0\n", [("context:biome", "context")]),
+        ("def f(t, x):\n    if x and is_night(t):\n        return 1\n", [("context:is_night", "context")]),
+        ("def f(c):\n    if bool(c.get('night', False)):\n        return 1\n", [("context:night", "context")]),
+        ("def f(c):\n    if getattr(c, 'terrain', None) == 'WALL':\n        return 1\n", [("context:terrain", "context")]),
+        ("def f(e, night):\n    return night and e.hunger >= 95\n", [("narrow_exception:night", "narrow_exception")]),
+        ("def f(e, t):\n    if is_night(t) and e.hunger >= limits.line:\n        return 1\n", [("narrow_exception:is_night", "narrow_exception")]),
+        ("def f(e, w):\n    if w.weather == 'RAIN' and e.alive and (e.hp < 5 or e.sated):\n        return 1\n", [("narrow_exception:weather", "narrow_exception")]),
+        ("def f(s):\n    return s.world_id == 'tmp_world'\n", [("world_id:'tmp_world'", "world_id")]),
+        ("def f(s):\n    return s.scenario not in ('tmp_scenario',)\n", [("world_id:'tmp_scenario'", "world_id")]),
+        ("def f(s):\n    return s.scenario != 'tmp_scenario'\n", [("world_id:'tmp_scenario'", "world_id")]),
+        ("BONUS = {'tmp_world': 2}\n", [("world_id:'tmp_world'", "world_id")]),
+        ("def f(x):\n    return pick({'tmp_scenario': 1}, x)\n", [("world_id:'tmp_scenario'", "world_id")]),
+    ],
+)
+def test_each_principle_shape_is_found(tmp_path, body, expected):
+    assert [(name, shape) for name, shape, _ in _found(tmp_path, body)] == expected
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "def f(a, b, night):\n    if perceives(a, b, night=night):\n        return 1\n",  # passed on, not branched on
+        "def f(s, weather):\n    return s * weather\n",  # a multiplier
+        "def f(s, weather):\n    if s * weather.factor > 1:\n        return 1\n",  # a multiplier inside a test
+        "def f(night):\n    if night is not None:\n        return 1\n",  # presence, not the value
+        "def f(a, b):\n    return a.weather == b.weather\n",  # two reads, nothing written in code
+        "def f(e, s):\n    if s.night_sight and e.tag:\n        return 1\n",  # the name does not end in a context word
+        "def f(e, x):\n    return x.ready and e.hunger >= 95\n",  # a threshold with no context read
+        "def f(s):\n    return s.world_id == 'some_other_world'\n",  # not a world id of the scan root
+        "def f(s):\n    return load('tmp_world', s)\n",  # passed on, not compared
+    ],
+)
+def test_factors_arguments_and_other_strings_are_not_found(tmp_path, body):
+    assert _found(tmp_path, body) == []
+
+
+def test_a_context_compare_is_one_read_and_not_a_narrow_exception(tmp_path):
+    body = "def f(w, x):\n    if w.season >= 2 and x:\n        return 1\n"
+    assert _found(tmp_path, body) == [("context:season", "context", "gating")]
+
+
+def test_world_ids_are_read_from_the_scan_root(tmp_path):
+    root = _tree(tmp_path, {"ai/mod.py": "def f(s):\n    return s.world == 'only_here'\n"})
+    assert scan.scan_tree(root) == []
+    (root / "data/worlds/only_here").mkdir()
+    scan.load_world_ids.cache_clear()
+    assert [s.name for s in scan.scan_tree(root)] == ["world_id:'only_here'"]
+
+
+def test_a_scan_root_with_no_scenario_ids_raises(tmp_path):
+    (tmp_path / "data/worlds/w").mkdir(parents=True)
+    with pytest.raises(ValueError):
+        scan.load_world_ids(tmp_path)
 
 
 def test_symbol_and_line_name_the_enclosing_function(tmp_path):
