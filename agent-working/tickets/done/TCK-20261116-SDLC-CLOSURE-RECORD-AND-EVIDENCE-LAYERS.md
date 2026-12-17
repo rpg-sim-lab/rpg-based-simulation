@@ -99,7 +99,7 @@ Order: the plan stage (investigation.md, plan.md, test_plan.md, including the L1
 ## Test Summary
 Scoped runs only (R3a re-pin live; no whole tests/tools, no ci_lanes --run):
 - `python3 -m pytest tests/tools/test_closure_record.py tests/tools/test_closure_view.py tests/tools/test_closure_integration.py -q -p no:cacheprovider` : 54 passed (L1 create-only, week boundary, cross-week refusal, R2 verdict/outcome across weeks; L2 determinism, R1 approval good / wrong issue / 404, R3 duplicate_record, gh failure modes, e5; L3 append, idempotence, pending, offline).
-- `python3 -m pytest tests/tools/test_record_hand_orchestrated_closure.py tests/tools/test_record_run.py tests/tools/test_week_close.py tests/tools/test_post_close_check.py -q -p no:cacheprovider` : hook placement, malformed `--approval-ref`, hook failure, fold unchanged with `closure_integration.jsonl` beside it, condition 6 missing / recorded / `recorded (2 files)` / unparseable: all passed.
+- `python3 -m pytest tests/tools/test_record_hand_orchestrated_closure.py tests/tools/test_record_run.py tests/tools/test_week_close.py tests/tools/test_post_close_check.py -q -p no:cacheprovider` : 209 passed (hook placement, malformed `--approval-ref`, hook failure, fold unchanged with `closure_integration.jsonl` beside it, condition 6 missing / recorded / `recorded (2 files)` / unparseable).
 - Guards: `tests/tools/test_agent_working_paths_guard.py`, `tests/tools/test_ci_workflow_test_coverage.py`, `tests/integrity/test_no_duplicate_content_blocks.py`, `tests/tools/test_generate_registry.py`: passed. `ci_lanes --run` not run (host held by R3a); CI runs the lanes.
 
 ## Files Changed
@@ -107,4 +107,6 @@ Scoped runs only (R3a re-pin live; no whole tests/tools, no ci_lanes --run):
 - Changed: `tools/agent-monitoring/record_hand_orchestrated_closure.py` (hook, `--approval-ref`), `record_run.py` (pipeline hook), `week_close.py` (L3, `--no-integration`); `tools/gate_checks/post_close_check.py` (condition 6); tests of those; `docs/agent-monitoring/schema.md`, `docs/guides/delivery_process.md`.
 
 ## Completion Summary
+Known gap: AC4 (E5 over ten new closes, stored as an artifact with each missing link named) is not done here; it can only be made after this merges, and goes to TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES.
+
 L1 closure record (create-only, cross-week), L2 derived view (resolves cited approvals, read-only) and L3 week-close integration rows are in; condition 6 now reports (report-only). Cited approvals are shape-checked in L1 and resolved only in L2; `check_attempts` is not read. AC4 (E5 over ten new closes) is deferred to `TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES` because those closes do not exist before merge. Closes before this ticket have no record.
