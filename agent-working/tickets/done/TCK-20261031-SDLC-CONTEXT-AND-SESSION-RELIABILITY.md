@@ -111,10 +111,12 @@ Built on branch agent-working-context-session-reliability from plan.md, with pla
 - R3, row C4 of `docs/architecture/doc_topic_map.md` (not edited; corrected text for the lead): "implement-ticket phase count: `docs/ai/ticket-lifecycle.md:23`, `docs/ai/system_overview.md` and `docs/guides/delivery_process.md` all say 11-phase; `CLAUDE.md` no longer states a count. Resolved by TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT."
 - Moved line cites in `tools/hybrid_retrieval.py` (old at f5eabfcb3 -> new), for the owning seat: `context_packet_contract.md` lines 232-233 and 431-432: 59-77 -> 67-85, 37 -> 38, 224-331 -> 287-416. `infrastructure.yaml` v2_evidence near line 6999: 59-76 -> 67-84, 104-120 -> 112-128, 127-150 -> 190-213, 164-183 -> 227-246, 193-210 -> 256-273, 224-317 -> 287-402.
 - Push approval: planner go of 12-17 for 79ee7c0a3 or a later head adding only shards; pushed 055275d19.
+- Content pins (planner ruling 2026-12-18): three closed 08-02 decision tickets' tests pinned `tools/hybrid_retrieval.py`; the entry is removed from all three with a dated comment, as TCK-20260817 did for other files. `context_packet_assembler.py` stays pinned.
 
 ## Test Summary
 - 7 touched test files on u24desktop (2026-12-18, HOST GO): 179 passed, 1 skipped: hybrid_retrieval, search_mcp, knowledge_index_staleness, graph_rebuild, retro_nudge_hook, session_resolve_and_hook, doc_classification_list. `tests/tools/` as a whole runs on GitHub CI (AC4).
 - Measured rebuild in the main checkout (graphify 0.9.70; the repo pins 0.9.104 and `.venv-knowledge` lacks the pin): update 3m38s wall, 237s user, peak RSS 3.3 GB, lowest MemAvailable 3.1 GB; prune 4s, 0.4 GB. Graph now 72842 nodes, 213420 links, 124.5 MB.
+- PR CI at 897b919dd: 21 ok, 5 skipped, 2 jobs red on those 3 pin tests only. The fix was not run on the host (window released); CI runs it.
 
 ### E3 (item 8, AC2)
 Index: /mnt/data/Working/rpg-based-simulation/agent-working/.index/knowledge-index/knowledge.db (1797215310). Factor 0.5. Rank of the pre-registered document in the top 8; - is a miss.
