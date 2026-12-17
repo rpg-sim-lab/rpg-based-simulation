@@ -14388,6 +14388,23 @@
   - ai
   - testing
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS.md
+  ticket_id: TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS
+  title: Every ticket close writes one closure record, and a derived view links ticket,
+    sessions, PR, CI and decision, with no database.
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-16'
+  related_code_areas:
+  - tools/agent-monitoring/record_hand_orchestrated_closure.py
+  - tools/agent-monitoring/ (week close, generate_retro.py)
+  - tools/agent-monitoring/gate_ledger.py
+  artifact_files: []
+  tags:
+  - ai
+  - agent-monitoring
+  - observability
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261116-A-CORNERED-HOLD-ENDS-ON-A-LIVE-ACTION-TASK-AND-WALKS-BACK-INTO-THE-FIGHT.md
   ticket_id: TCK-20261116-A-CORNERED-HOLD-ENDS-ON-A-LIVE-ACTION-TASK-AND-WALKS-BACK-INTO-THE-FIGHT
   title: A cornered (AVOID_NO_ROUTE) hold ends one tick later on a live action task,
@@ -14631,23 +14648,6 @@
   - tools/agent-monitoring/ (tool hook, record_events.py, generate_retro.py)
   - tools/sessions/session_start_hook.py
   - .claude/settings.json (hook entry; governing)
-  artifact_files: []
-  tags:
-  - ai
-  - agent-monitoring
-  - observability
-- type: ticket
-  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS.md
-  ticket_id: TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS
-  title: Every ticket close writes one closure record, and a derived view links ticket,
-    sessions, PR, CI and decision, with no database.
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-16'
-  related_code_areas:
-  - tools/agent-monitoring/record_hand_orchestrated_closure.py
-  - tools/agent-monitoring/ (week close, generate_retro.py)
-  - tools/agent-monitoring/gate_ledger.py
   artifact_files: []
   tags:
   - ai
