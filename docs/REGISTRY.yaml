@@ -4444,6 +4444,17 @@
   - content
   last_verified: '2026-10-09'
 - type: doc
+  path: docs/world_rules/design_principles.md
+  title: Simulation design principles
+  status: authoritative
+  layer: architecture
+  authority: P1
+  audience: agent
+  tags:
+  - architecture
+  - cognition
+  last_verified: '2026-12-17'
+- type: doc
   path: docs/world_rules/foundations/authority.md
   title: 'World Rule Family: Authority'
   status: authoritative
@@ -8131,6 +8142,18 @@
   - agent-monitoring
   - retro
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-SIMULATION-DESIGN-PRINCIPLES-PAGE.md
+  ticket_id: TCK-20261217-SIMULATION-DESIGN-PRINCIPLES-PAGE
+  title: Publish the owner-confirmed simulation design principles page
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-17'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - architecture
+  - cognition
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES.md
   ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES
   title: The name-switch probe sees enum aliases, int role compares and name-keyed
@@ -8147,6 +8170,67 @@
   - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/test_plan.md
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE.md
+  ticket_id: TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE
+  title: Before an area search gets a second intent kind, its sight check moves into
+    the policy and the brain picks the search across kinds
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py.
+  artifact_files: []
+  tags:
+  - cognition
+  - architecture
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS.md
+  ticket_id: TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS
+  title: A guild knows of a vein's region only because a member reported it
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - visit
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-HUNGER-KIT-P0-GATE-STOPS-WHEN-NO-FREE-MEALS-EXIST.md
+  ticket_id: TCK-20261217-HUNGER-KIT-P0-GATE-STOPS-WHEN-NO-FREE-MEALS-EXIST
+  title: 'The hunger kit''s P0 gate stops every run, because no base arm has had free-meal
+    users since #995'
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - /mnt/data2/rpg-measure/hungerkit/summarize_hunger.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS.md
+  ticket_id: TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS
+  title: A region search can re-mark a swept region without looking, and a look may
+    stall or be pulled back
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - src/systems/strategic_systems/ (lead_search.py, told_area.py), the region-search
+    settings in data.
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS.md
+  ticket_id: TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS
+  title: Two tests fail only in full parallel group runs and pass alone
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
@@ -8217,6 +8301,33 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO.md
+  ticket_id: TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO
+  title: 'A contradicted (EXHAUSTED or tested) PRECISE location lead is still walked
+    to: the coordinate-lead readers in ResolveBlockerScorer and the intelligence material
+    route pick the first matching lead without reading its certainty'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - src/ai/goals/scorers.py:315-350 (ResolveBlockerScorer)
+  - src/systems/strategic_systems/intelligence.py (material route, ~:520-540)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT.md
+  ticket_id: TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT
+  title: 'The species-relation step is not upgrade-only: for a faction pair with no
+    perspective or relationship label, a contextual species entry sets "threat" and
+    skips the alignment fallback that would give "enemy"'
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - src/content_semantics/relation.py:225-262
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH.md
   ticket_id: TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH
   title: 'Renown from deeds has no reader at death: a death earns no posthumous fame,
@@ -8226,6 +8337,44 @@
   date: '2026-12-16'
   related_code_areas:
   - src/domains/{chronicle,culture,fame,belief_institution}/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
+  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
+  title: The grade band tests hold 143 pre-existing reds that main never runs
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas:
+  - _pillar_failures
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_pillar_compare.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST.md
+  ticket_id: TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST
+  title: The same commit scores six pillars differently on CI and the measure host
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - tools/calibrate_simq.py (audit_mode run path)
+  - src/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT.md
+  ticket_id: TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
+  title: 'The town does not answer a bandit attack inside it: there is no group defence,
+    guards do not converge on the attacker, and heroes fight alone'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/engine/hostility.py (ATTACK_RELATIONS)
+  - data/content/social/faction_relationships.yaml
   artifact_files: []
   tags: []
 - type: ticket
@@ -8353,6 +8502,20 @@
     data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER.md
+  ticket_id: TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER
+  title: Serialized simulation events drop target_id, so a combat_engagement_started
+    event on disk does not name its attacker
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/observability/events.py, src/observability/event_shapers.py, the event jsonl
+    writer
+  artifact_files: []
+  tags:
+  - combat
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND.md
   ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND

@@ -33,6 +33,10 @@ documents; it cites and applies them.
 across 4 milestones, plus a final integration pass. It is not semantic architecture; batch
 boundaries may split or merge as scenario evidence warrants.
 
+## Design principles
+
+[design_principles.md](design_principles.md) holds the owner-confirmed design principles (P1-P9), each with a check and an example. Architecture review checks plans against it.
+
 ## Design-area index
 
 Only the areas with actual rule files exist below. Do not scaffold empty files for areas not yet
