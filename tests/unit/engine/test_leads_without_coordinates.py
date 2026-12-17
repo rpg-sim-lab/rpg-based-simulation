@@ -318,6 +318,13 @@ def test_a_second_search_intent_kind_waits_for_its_own_sight_check_and_the_brain
     )
 
 
+def test_the_area_search_dict_carries_its_intent_kind():
+    """The executed check behind the state-digest pin on ``intent_kind``. That two records differing only in kind give different dicts cannot be
+    built with a one-member enum, so that half is not checked."""
+    record = AreaSearch(intent_kind=SearchIntentKind.MATERIAL, subject=ORE, region_id="hills", taken_tick=1)
+    assert record.to_canonical_dict()["intent_kind"] == SearchIntentKind.MATERIAL.value
+
+
 def test_a_lead_that_names_no_place_does_not_hide_a_region_lead():
     nowhere = LeadState(id="a0", kind="location", subject=ORE)
     body = _miner(10, 10, nowhere, _told())

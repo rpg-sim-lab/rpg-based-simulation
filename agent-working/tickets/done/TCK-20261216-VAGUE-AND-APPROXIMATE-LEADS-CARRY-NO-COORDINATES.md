@@ -112,6 +112,7 @@ Owner confirmation of the design with a tripwire (#1093 7800077363): `test_a_sec
 2026-12-17, disk: under S13 (#1045 7577378784) my verified archive copies `s10_v7/{tree,tree_main}` and `repin_v2/{tree,tree_main}` under `/mnt/data2/rpg-measure/places-s3/` were deleted (each logged in its run dir's `delete_log.txt`; `.out` files kept).
 
 q89 (head ccde9395f): the state-digest ratchet could not perturb `AreaSearch.intent_kind` (single-member enum). One row added to the `unexercised` list of `tests/architecture/state_digest_allowlist.yaml`, a one-time exception to its only-shrinks rule (testing-planner ruling 2026-12-17).
+Lead ruling (relayed by rpg-planner, 2026-12-17): the pin is not gate loosening, on condition it rests on an executed check, `test_the_area_search_dict_carries_its_intent_kind`.
 
 ## Test Summary
 - World measurement, q74 (head 89897acdb, base fdc2e0de3): region walks 0, looks 0 in every cell of both arms; SimQ: no pillar inside its anchor on main and out on head; spy neutral 6/6; hunger rows equal per species in crowded_frontier, frontier_living_world and urban_political (s42, 5000t), 0 starvation deaths in both arms, so the known/perceived/unknown split is 0/0/0; hunger verdicts PASS (P0 gate skipped per rpg-planner). INFORMATION score head >= main in all 6 cells; its event count fell 223 to 180 (the removed decay penalty).
