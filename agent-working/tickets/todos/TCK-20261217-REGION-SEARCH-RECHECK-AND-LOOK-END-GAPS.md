@@ -47,6 +47,12 @@ search (`lead_search.py`, `told_area.py`). rpg-planner ruled them out of that PR
    lead. The only end is the arrival check (`intelligence.py` ~313-359: within 1 tile and no hostile -> contradiction demotes it to
    a region lead). It stays first when (a) its tile is never reached, (b) a hostile is seen on arrival (never rechecked), or
    (c) it is EXHAUSTED by `lead_contradiction` (certainty is not read for coordinate leads; main did the same before S3).
+5. **Leads written without state name nowhere (latent, #1154 review 7798983402):** `process_rumor`, `LeadService.create_lead` and
+   `normalize()` call `without_coordinates` with no state, so a coarse lead gets neither a coordinate nor a region. No production
+   caller today; any future caller writes dead leads silently.
+6. **Readers disagree on the material on edge ticks (suspected, low, same review):** `_selected_key` takes the first unresolved
+   material blocker, `intelligence.py` also drops blockers removed this tick, `ResolveBlockerScorer` drops suppressed ones; the
+   material whose give-up clock runs can differ from the one walked on those ticks.
 
 ## Scope
 1. Make the recheck and forget windows agree, so that a recheck finds cells to look at again, or so that a region whose cells are
@@ -56,7 +62,9 @@ search (`lead_search.py`, `told_area.py`). rpg-planner ruled them out of that PR
    region search gives up without being marked searched) against real walks once C2/C3 produces them.
 4. Gap 4: an EXHAUSTED coordinate lead is not taken up (one rule for all leads, no per-case exception), and a coordinate lead
    that cannot be reached or confirmed ends by the same kind of budget as a region search. Measure it: it changes every coordinate lead.
-5. Docs: the knowledge-information world rule and the S3 divergence entry (2.274 or 2.275, whichever S3 lands as).
+5. Gap 5: a coarse lead always names its region, or the writer refuses to write it (state required); unit test per writer.
+6. Gap 6: one shared reader picks the sought material for all three callers; unit test on a removed and a suppressed blocker.
+7. Docs: the knowledge-information world rule and the S3 divergence entry (2.274 or 2.275, whichever S3 lands as).
 
 ## Out of Scope
 - The search clock rule (a clock advances only while the subject is in the region and doing that search's walk or look). It is
