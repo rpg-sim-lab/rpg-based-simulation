@@ -81,6 +81,8 @@ Revert the PR. The old CLAUDE.md and the role-card files come back as they were.
 ## Implementation Notes
 Part A (role cards): cards in tools/sessions/cards, launch.py passes the one seat's card with `--agents`; project_stats counts both locations so its check still passes at the page's older ref. The real interactive launch (AC3) is not done yet.
 
+Review finding (implementer, ruled into #1150 by agent-working-planner-u24): moving the cards out of `.claude/agents` took them out of the launch preflight, so a worktree holding old cards launched without refusal (only the SessionStart warning covered `tools/sessions`). `settings_freshness._ref_files` now compares `tools/sessions/cards` too; test `test_a_worktree_whose_role_card_differs_is_refused_without_allow_stale`.
+
 ## Test Summary
 
 ## Files Changed

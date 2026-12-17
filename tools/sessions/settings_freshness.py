@@ -2,7 +2,7 @@
 """Read-only freshness check: `python3 tools/sessions/settings_freshness.py [dir] [--ref origin/main]`.
 
 TCK-20261006-LIVE-SESSIONS-RUN-STALE-OR-NO-PROJECT-HOOKS. A session started from a directory outside the repo, or from a
-checkout whose `.claude/settings.json` and `.claude/agents/` are behind origin/main (role cards count as session code), runs without the project hooks (the
+checkout whose `.claude/settings.json`, `.claude/agents/` or `tools/sessions/cards/` (role cards) are behind origin/main, runs without the project hooks (the
 session guard, the manual-action sampler, role stamping) and without the project agent types. Nothing says so at start,
 so the instruments stay dark. This reports it, by CONTENT against the ref (not by commit distance).
 
@@ -26,6 +26,7 @@ from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
 OK, MISMATCH, UNKNOWN = "ok", "mismatch", "unknown"
 SETTINGS, AGENTS = ".claude/settings.json", ".claude/agents"
+CARDS = "tools/sessions/cards"  # the role cards the launcher passes with `--agents`
 EXIT = {OK: 0, MISMATCH: 1, UNKNOWN: 2}
 
 #: The code and registries SessionStart itself runs from the session's own worktree
@@ -83,7 +84,7 @@ def _json(text: str | bytes | None) -> dict:
 
 
 def _ref_files(top: Path, ref: str) -> dict[str, bytes] | None:
-    listing = _git(["ls-tree", "-r", "--name-only", ref, "--", AGENTS], top)
+    listing = _git(["ls-tree", "-r", "--name-only", ref, "--", AGENTS, CARDS], top)
     if listing.returncode != 0:
         return None
     files = {}

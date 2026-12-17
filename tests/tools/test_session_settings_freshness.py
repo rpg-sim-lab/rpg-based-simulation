@@ -71,6 +71,20 @@ def test_a_differing_or_missing_agent_file_is_a_mismatch(repo):
     assert any("a.md is missing" in p for p in sf.check(repo).problems)
 
 
+def test_a_worktree_whose_role_card_differs_is_refused_without_allow_stale(repo):
+    card = repo / "tools" / "sessions" / "cards" / "session-x.md"
+    card.parent.mkdir(parents=True)
+    card.write_text("new card\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "card")
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert ln.preflight(repo, allow_stale=False)[0] is True
+    card.write_text("old card\n")
+    go, lines = ln.preflight(repo, allow_stale=False)
+    assert go is False and any("session-x.md differs" in line for line in lines)
+    assert ln.preflight(repo, allow_stale=True)[0] is True
+
+
 def test_outside_the_repo_is_a_mismatch_naming_the_symptoms(tmp_path):
     report = sf.check(tmp_path)
     assert report.status == sf.MISMATCH and not report.inside_repo
