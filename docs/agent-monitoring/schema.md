@@ -829,6 +829,26 @@ timestamp, a red or unfinished check, an unmerged PR or a negative span is `unkn
 The retro report gains one section, `Session-Layer Measures` (`session_layer_report.py`): manual actions, runs by
 `session_role`, `role_boundary` warnings and the latency rows.
 
+## Closure record layers (`TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS`)
+
+Three layers join a ticket to its sessions, PR, CI result and decision. Closes before this ticket have no L1 record; they show in L2 as `no_l1` (use `--unrecorded-since`).
+
+### L1: `closures/<ISO-week>/<ticket>.c1.json` (`tools/agent-monitoring/closure_record.py`)
+
+One create-only JSON file per ticket, under `agent-working/agent-monitoring/closures/<week of close_ts>/`. Written by the hand closure tool (`writer: hand`) and by `record_run.py main()` for a `pipeline` `DONE` row (`writer: pipeline`); never by a helper import. A second close of the same ticket, in any week, is `exists`: nothing is written and the close is unchanged. A write failure is one warning, never a failed close.
+
+Fields (`schema: 1`): `closure_id` (`<ticket>#c1`), `ticket_id`, `tier`, `close_ts`, `base_sha` (merge base with `origin/main`, null when unreadable), `session_ids`, `seat_roles` (session id to role), `run_ids`, `gate_verdicts` (every verdict for the ticket across all weeks, each with the latest outcome by id, or null), `approval_refs_cited`, `supersedes` (null), `writer`.
+
+`approval_refs_cited` is **shape-checked only** (`<issue>#<comment id>`): L1 does not check that the comment exists. L2 resolves each ref read-only through `gh api repos/{owner}/{repo}/issues/comments/<id>`; it must exist and its `issue_url` must name the cited issue, else `approval_unresolved`, and only a resolved ref counts as a decision basis.
+
+### L2: derived view (`closure_view.py build`, `closure_view.py e5`)
+
+Not stored: regenerated, deterministic (sorted rows and keys, no clock; `--gh-fixture DIR` makes a run offline and byte-identical). One row per closure: ticket, sessions, PR (read from the `(#N)` squash subject on the main ref), head and merge sha, reviews, CI counts (`total/success/failure/pending` over every check-run page; `check_attempts` is **not** read), approvals and `links`. A fact that cannot be read is null plus a `missing` entry (`no_l1`, `no_pr`, `gh_unavailable`, `no_fixture`, `approval_unresolved`, `duplicate_record` with every path). More than one `closures/*/<ticket>.c*.json` is `duplicate_record`; condition 6 of the post-close check prints `recorded (N files)` for it. `e5` takes the first N merged closes after a timestamp and names each missing link.
+
+### L3: `data/<week>/closure_integration.jsonl` (`closure_integration.py`)
+
+Appended by `week_close.py` after its fold (off with `--no-integration` or `--data-dir`): one row per closure whose PR merged and that has no row in any week (`closure_id`, `ticket_id`, `close_week`, `pr`, `merge_sha`, `merged_by`, `merged_at`, `final_head_sha`, `ci_result`, `review_ids`). Append-only, ordered by closure id; unmerged or unreadable closures wait for a later close. A failure is a warning in the close output and never changes the fold or its exit code.
+
 ## Join Example
 
 ```python

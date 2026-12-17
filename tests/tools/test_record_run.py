@@ -11,6 +11,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+import pytest
 from tools.agent_working_paths import AGENT_MONITORING
 
 _MONITORING_TOOLS_DIR = Path(__file__).parent.parent.parent / "tools" / "agent-monitoring"
@@ -352,3 +353,44 @@ def test_two_different_iso_weeks_write_to_two_distinct_week_folders(tmp_path, mo
     assert week_37.exists()
     assert json.loads(week_36.read_text().strip())["run_id"] == "TCK-WEEK-36"
     assert json.loads(week_37.read_text().strip())["run_id"] == "TCK-WEEK-37"
+
+
+# ---------------------------------------------------------------------------
+# TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS - the pipeline's L1 record, keyed on execution_mode
+# ---------------------------------------------------------------------------
+
+
+def _closure_files(tmp_path):
+    return sorted((tmp_path / AGENT_MONITORING / "closures").glob("*/*.json"))
+
+
+def _run_main(tmp_path, record):
+    _init_git_repo_on_test_branch(tmp_path)
+    return subprocess.run([sys.executable, str(_RECORD_PATH), "--data", json.dumps(record)],
+                          capture_output=True, text=True, cwd=tmp_path)
+
+
+def test_main_with_pipeline_done_row_writes_one_record_with_writer_pipeline(tmp_path):
+    result = _run_main(tmp_path, {**_VALID_RECORD, "execution_mode": "pipeline", "ticket_id": "TCK-FAKE-PIPE", "final_status": "DONE"})
+    assert result.returncode == 0, result.stderr
+    (path,) = _closure_files(tmp_path)
+    assert json.loads(path.read_text())["writer"] == "pipeline" and path.name == "TCK-FAKE-PIPE.c1.json"
+
+
+@pytest.mark.parametrize("extra", [
+    {"execution_mode": "hand", "ticket_id": "TCK-X", "final_status": "DONE"},
+    {"execution_mode": "pipeline", "ticket_id": "TCK-X", "final_status": "FAILED"},
+    {"execution_mode": "pipeline", "final_status": "DONE"},
+    {"ticket_id": "TCK-X", "final_status": "DONE"},
+])
+def test_main_with_a_hand_mode_or_non_done_or_ticketless_row_writes_none(tmp_path, extra):
+    result = _run_main(tmp_path, {**_VALID_RECORD, **extra})
+    assert result.returncode == 0, result.stderr
+    assert _closure_files(tmp_path) == []
+
+
+def test_helpers_imported_by_the_hand_tool_do_not_write_a_record(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert validate_record({**_VALID_RECORD, "execution_mode": "pipeline", "ticket_id": "TCK-X"}) == []
+    compute_duration_s({**_VALID_RECORD, "start_ts": "2026-07-08T10:00:00Z", "end_ts": "2026-07-08T10:01:00Z"})
+    assert not (tmp_path / AGENT_MONITORING / "closures").exists()
