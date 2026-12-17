@@ -75,6 +75,18 @@ src/strategy/, src/systems/, decision code
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-12-17, INVENTORY AND RULINGS (rpg-planner record).
+  - **Inventory:** lane B commit 6a8df6a39 (branch rpg-m1-item6-name-branch-inventory), investigation.md. 59 rows: R1 3, R2 15, R3 25, uncovered 16; categories 12/37/10.
+  - **Rulings:** rpg-designer's mapping in main-checkout .claude/handover/drafts/rpg-designer-item6-inventory-mapping.md (sha256 7610da24de73f8c8...). R1/R2/R3 accepted as grouped.
+    - U-01 (`providers.py:118`, a hostile SHOPKEEPER stays a partner candidate) and U-02 (a hidden 20-gold hireling cost): category 1, R3, U-01 first.
+    - R2-14: predation is ruled by the declared relation between the two factions (people's factions are allied to themselves), plus a species field "own species is never prey" (default false). Owed: what stops wolf-on-wolf predation today, and a two-hungry-wolves test.
+    - U-03/U-04 are dead: delete them. U-05 becomes occupation "guard" (R3, after 8a). U-06 becomes a vacancy field in data (after 8a). U-07: the party role comes from the derived stance (R3, measured). U-12 is a species value (R2).
+    - U-14/U-15 (boss, flag OFF): R2 if a one- or two-line edit, else allowlisted with a disclosure line (rpg-planner's pick).
+    - R1 home = the declared camp or den position, else the placement tile; camp members share one home.
+    - HERO_KILL is category 1, removed under TCK-20261203-KILL-GOLD (no double level pay, item 2 S5). EntityRole.HERO goes last.
+  - **Probe gaps** (enum aliases, int literals, tables with no role word in the name): sent to testing-planner 12-17. They must be closed before R3 closes.
+  - **R1 is dispatched to lane B 12-17:** plan and kit first. Owner pace is #1093 7799439206.
+  - **Item 8 overlap:** party_composition is live (confirmed by ubuntu). 8a's occupation writer shifts party roles, and R3 owns re-grounding that read.
 - 2026-11-17 (M1 step 4, rpg-designer 3045e98a and the Q2 ruling): (1) **stronghold**: no entity writer has existed since D71. The step-3 reader (`src/world/environment.py:86`, now on `occupation`) and the `tests/unit/world/test_aura.py` fixture stay as a dead branch in the kind=species item; remove them in one of these stages. (2) **A species-valued label on a camp spawn**: a wolf, spider, troll or slime camp spawn writes `occupation` = the species string (what `CampService.spawn_kind` returns where the species declares no `camp_spawn_kind`), so the label equals the species. Clean that label up in these stages (goblin_warrior and orc_warrior come from the species' own `camp_spawn_kind`).
 
 - 2026-12-15 (rpg-planner ruling A, #634 7739331577): **R3a split out** as TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF (ubuntu builds it): the movement priority (`legality.py`, `occupancy_snapshot.py`), the dead hero-only tax and conquered debuff (`regional_sovereignty.py:48, :82`), the four HERO-legacy occupations (hero, mage, hunter, shaman) and STRAT-243's cite fix. Everything else in point 2 and points 1, 3 and 4 stays in R3, as does the camp tether.
