@@ -187,8 +187,8 @@ step summary (`python3 -m tools.gate_checks.post_close_check ci`). For each tick
 under `done/` at the head and was not under `done/` at the merge base) it reports:
 
 - the post-close conditions: finalized and frontmatter, artifacts migrated, one working_log row, tier and priority,
-  docs declared and updated (both ways), and resolved gate verdicts (condition 6 is off until
-  `TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS`);
+  docs declared and updated (both ways), resolved gate verdicts, and the closure record (condition 6: missing, recorded, or
+  `recorded (N files)` when a ticket has more than one; report-only);
 - the test-scope floor twice: from the CI lanes that ran, and from the closer's own Test Summary (self-reported);
 - whether an architecture verdict is recorded for each closing ticket that changes `src/`;
 - whether another open PR closes the same ticket (OD-12).

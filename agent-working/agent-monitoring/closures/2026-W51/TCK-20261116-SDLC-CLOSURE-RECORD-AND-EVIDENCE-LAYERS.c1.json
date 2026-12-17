@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3699fa4081f34b36e2a46be12775d05c37125595",
+  "close_ts": "2026-12-17T14:02:25Z",
+  "closure_id": "TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS",
+    "claude-TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS-1797516144076"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "68b10ad3-3bb6-4802-b05e-5c2c406034e2": "agent-working-implementer"
+  },
+  "session_ids": [
+    "68b10ad3-3bb6-4802-b05e-5c2c406034e2"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS",
+  "tier": "standard",
+  "writer": "hand"
+}
