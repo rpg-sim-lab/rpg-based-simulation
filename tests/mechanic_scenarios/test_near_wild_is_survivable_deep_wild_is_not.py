@@ -9,6 +9,8 @@ move home), so the scenario measures the land and not the decision. No hostiles,
 the MAIN arm goes to the wild-food node in `near_forest`, across the second town (`trading_hometown`), and home; the CONTROL arm goes
 into `deep_forest`. The world is `frontier_extended`, which compiles the home town, the second town, `near_forest` with a thicket,
 and `deep_forest`. Everything is read from authoritative state, per tick, through the real kernel.
+The test keeps ordering this walk; a move with no arrival rule is no longer held for ever (divergence 2.274): the move is
+reissued after each tick where the arm's goal is unmet.
 """
 from __future__ import annotations
 
@@ -60,7 +62,7 @@ def _carried(entity) -> int:
 
 def _move_to(entity, destination):
     return replace(entity, navigation=replace(entity.navigation, target=destination, target_purpose=purpose_of(entity, None, MovementMode.WANDER), target_gated=True),  # the #996 rework: the held move carries its stored purpose
-                   task=TaskComponent(work_kind="ENTITY_MOVE", payload={"reason": "STAGED_ROUTE", "target_position": destination}))
+                   task=TaskComponent(work_kind="ENTITY_MOVE", payload={"reason": "KEEP_WALKING", "target_position": destination}))  # ends on the exact point only
 
 
 def _walk(destination_kind: str) -> Walk:
@@ -93,10 +95,12 @@ def _walk(destination_kind: str) -> Walk:
             if destination_kind == "near_forest":
                 if not walk.reached_node and _carried(entity) >= 1:
                     walk.reached_node = True  # it gathered at the node: turn it round
-                    kernel._state = replace(now, entities={**now.entities, worker.id: _move_to(entity, HOME)})
                 elif walk.reached_node and entity.navigation.position == HOME:
                     walk.returned_home = True
                     break
+            order = HOME if walk.reached_node else destination
+            now = kernel._state
+            kernel._state = replace(now, entities={**now.entities, worker.id: _move_to(now.entities[worker.id], order)})
     finally:
         kernel.shutdown()
     return walk

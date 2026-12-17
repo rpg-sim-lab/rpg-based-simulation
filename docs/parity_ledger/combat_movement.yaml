@@ -5233,4 +5233,15 @@
   proof_type: regression
   test_path: tests/unit/engine/test_held_move_mode_overwrite.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.273.
-  support_boundary: "A held move with no target_id and no arrival rule is not covered (TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS)."
+  support_boundary: "A held move with no target_id is covered by COMB-371, not here."
+- id: COMB-371
+  text: "TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS: a held ENTITY_MOVE with no target_id and no arrival rule of its own ends within one tile of its target_position."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (MovementCandidateSelector.arrived_in_area, reached from both move dispatchers through move_ends_here)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_move_completes_on_arriving_in_its_area.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.274.
+  support_boundary: "A walk that never gets within a tile of its point is not bounded; a SEEK_COVER move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER)."
+  support_boundary: "A walk that never reaches its point is not bounded."
