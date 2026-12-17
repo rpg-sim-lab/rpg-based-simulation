@@ -7374,7 +7374,7 @@
   last_verified: '2026-10-19'
 - type: doc
   path: docs/plans/test_architecture/design_principle_probes.md
-  title: 'Design-review harness T0: which design principles can be a probe (draft)'
+  title: 'Design-review harness T0: which design principles can be a probe'
   status: active
   layer: testing
   authority: P2

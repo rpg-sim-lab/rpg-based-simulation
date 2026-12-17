@@ -6,9 +6,9 @@ audience: agent
 tags: [testing, architecture, planning]
 ---
 
-# Design-review harness T0: which design principles can be a probe (draft)
+# Design-review harness T0: which design principles can be a probe
 
-Status: draft for lead review, no code yet (lead 2026-12-17, owner #1093 7800994277). Source: `docs/world_rules/design_principles.md` (P1-P9, owner-confirmed #1093 7800115598). This page lists, per principle, whether a fitness test in `tests/architecture` can check it, what that would cost and how often it would flag code that is fine. A probe never decides behaviour: a found row is a review prompt, and the allowlist ruling stays with the domain owner (rpg-planner for gate values and src decision code).
+Status: reviewed by lead-planner-u24 on 2026-12-17, inside owner #1093 7800994277 (no owner ask needed); see "Lead rulings" at the end. Tickets are filed; no code yet. Source: `docs/world_rules/design_principles.md` (P1-P9, owner-confirmed #1093 7800115598). This page lists, per principle, whether a fitness test in `tests/architecture` can check it, what that would cost and how often it would flag code that is fine. A probe never decides behaviour: a found row is a review prompt, and the allowlist ruling stays with the domain owner (rpg-planner for gate values and src decision code).
 
 Counts below come from a parse-only AST scan (no `src` import) of the 15 gating packages in `tools/test_architecture/name_switch_scan.py::SCAN`, main 619c57d48, 2026-12-17. They are sizing estimates, not inventories.
 
@@ -27,7 +27,7 @@ False positives (FP): share of found rows a reviewer would rule fine.
 | P8 never case-specific | yes | a string compare against a real world, scenario or seed id in a gating package | S | low once matched on real ids | naive match on data file stems gives generic names (`resources`, `buildings`); match only world/scenario ids from the world registry |
 | P9 judge by play | no | acceptance-argument quality | - | - | review only |
 
-Proposed order: P7 (asked for), then P3+P4 and P8 as one small extension of the name-switch scan, then P1 static if the lead wants it. P2, P6 and P9 stay review checks.
+Order (lead ruling): P3+P4 and P8 first, as one small extension of the name-switch scan; P7 second. P1 waits for the cognition milestone, because the brain rework reshapes the call paths it would check; that is a recorded limit. P2, P6 and P9 stay review checks.
 
 ## P7 first probe: shape
 
@@ -41,7 +41,7 @@ Proposal:
 
 1. Version 1 scans named constants (module and class level) and literals in comparisons (about 400 rows), not arithmetic literals. Arithmetic literals have the most false positives (unit conversions, halves, percentages) and are left for later as a recorded limit.
 2. Rows are grouped per (file, symbol, value) with a count, like `name_switch_allowlist.yaml`: a new literal fails the test, and a removed one makes its row stale and the test fails until the row goes.
-3. Each row has a ruling class:
+3. Each row has a ruling class (`unruled` until rpg-planner rules it, see the lead rulings):
    - `law`: a Mechanics Bible formula constant, citing its chapter. It stays in src.
    - `move`: the value belongs in data. The row names a move-to-data ticket (owner basis #715 6997644382).
    - `not_tuning`: an index, epsilon or unit conversion, with a reason.
@@ -53,3 +53,16 @@ Open questions for the lead:
 - (a) Is one move-to-data ticket per package acceptable as the "each row names a ticket" basis?
 - (b) Should `law` rows cite the Bible chapter, or only the parity-ledger id?
 - (c) Timing: is the scan code with a provisional all-`move` baseline acceptable now, with rpg-planner's rulings after M1? Or should both wait until after M1?
+
+## Lead rulings (lead-planner-u24, 2026-12-17)
+
+- Order: P3+P4 and P8 first (S, low false positives). P7 second. P1 after the cognition milestone, recorded as a limit.
+- (a) One move-to-data ticket per package is enough, as long as each ticket lists its rows or names the allowlist filter that selects them.
+- (b) A `law` row cites its parity-ledger id when one exists, and the probe checks that the id exists. A row with no ledger entry cites the Bible chapter and section, and is counted as a gap.
+- (c) Build the scan now, but do not write `move` into baseline rows: that would record a ruling nobody made. Rows found at the baseline sha get the explicit class `unruled`. The probe accepts `unruled` only for rows present at that sha, so any new unruled row fails. rpg-planner rules the rows after M1, by the deadline set in the P7 ticket.
+- Parse-only AST work needs no host slot. Any pytest run of a probe follows the host-slot rule.
+
+Tickets:
+
+- TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES (P3+P4, P8)
+- TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST (P7)
