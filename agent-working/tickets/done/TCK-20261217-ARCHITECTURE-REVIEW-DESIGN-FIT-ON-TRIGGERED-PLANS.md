@@ -45,7 +45,7 @@ Today `.claude/agents/architecture-reviewer.md` checks rules only: durable state
 
 ## Scope
 1. **Design fit section** in `.claude/agents/architecture-reviewer.md`, run in a new mode, `design-fit`, on plan.md. It answers:
-   - Principles: does the plan fit the design-principles page? If the page is absent or not yet owner-confirmed, the reviewer says so and checks against CLAUDE.md's Architecture Rule only. It never invents principles.
+   - Principles: does the plan fit the design-principles page? If the page is absent or not yet owner-confirmed, the reviewer says so and checks against CLAUDE.md's Architecture Rule only. It never invents principles. (The page is present on main since #1157; this is only the missing-page path.)
    - One-use-case coupling: are the identity or key, lifecycle, names and enums of each new record, field or mechanism tied to the first use case?
    - Consumer test: name 2 planned features, taken from the roadmap items read, that would reuse the record or mechanism, and say whether each could use it unchanged. If none can be named, say so.
 2. **Bounded reading**, with fixed caps set in the plan:
@@ -151,7 +151,7 @@ Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 - ticket, stored artifacts, monitoring, docs/REGISTRY.yaml
 
 ## Completion Summary
-The architecture reviewer has a triggered design-fit mode, and the delivery guide says when a domain planner runs it and who checks that it ran. It now also needs a seam list and flags a seam named for one use. The owner-confirmed principles page is present (#1157); the fallback applies only if it is missing.
+The architecture reviewer has a triggered design-fit mode, and the delivery guide says when a domain planner runs it and who checks that it ran. It now also needs a seam list and flags a seam named for one use. The owner-confirmed principles page is present (#1157); the fallback applies only if it is missing. No eval run reads the live page yet; the FIT controls in the T1 ticket will be the first.
 Acceptance: 1, 2 and 4 met. 3 not met. 5 is checked by CI on the PR.
 Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 Hypothesis for the miss, untested: the rework kept a lifecycle tie on purpose (#1093 7800077363), and with the decision note redacted the reviewer could only see an unstated coupling.
