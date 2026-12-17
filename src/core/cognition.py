@@ -327,7 +327,7 @@ def area_search_key(material: str, region_id: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class AreaSearch:
-    """One region a vague lead named, for one material (M1 item 4 S3). ``sought_tick`` is None until the region is first the destination;
+    """One region a vague lead named, for one material (M1 item 4 S3). ``sought_tick`` is the tick the region last became the destination (None while it is not);
     ``counted_ticks`` counts the ticks the subject was inside it and headed where the search says; ``started_tick`` is the first of those.
     ``expires_tick`` is None until the record closes; a closed record with ``gave_up_tick`` set ran out of time and was NOT searched."""
     material: str

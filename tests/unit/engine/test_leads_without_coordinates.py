@@ -249,6 +249,38 @@ def test_a_selected_region_that_is_never_reached_is_given_up_unsearched_and_the_
     assert _record(_step(body, state, due + 1), marsh).sought_tick == due + 1
 
 
+def test_the_selected_region_is_not_taken_back_by_a_reopening_one_and_gets_searched():
+    body = _miner(10, 10, _told(), _told("l2", region="marsh"))
+    state = _state([body], regions=[TOWN, HILLS, MARSH], tick=100)
+    marsh = area_search_key(ORE, "marsh")
+    gave_up = 100 + SETTINGS.lead_search_give_up_ticks
+    reopened = gave_up + SETTINGS.lead_search_recheck_ticks
+    body = _steps(_headed(body, state), state, range(100, gave_up + 2))
+    assert _record(body, marsh).sought_tick == gave_up + 1
+    inside = _headed(replace(body, navigation=replace(body.navigation, position=(90.0, 10.0))), state, region="marsh")
+    half = SETTINGS.lead_search_ticks // 2
+    body = _steps(inside, state, range(gave_up + 2, gave_up + 2 + half))
+    body = _steps(_headed(body, state, None), state, range(gave_up + 2 + half, reopened + 2))
+    assert _record(body).expires_tick is None and _record(body).sought_tick is None, "the first region is open again and not selected"
+    later = replace(state, tick=reopened + 2)
+    outside = replace(body, navigation=replace(body.navigation, position=(10.0, 10.0)))
+    assert material_destination(later, outside, ORE) == region_walk_target(state, "marsh"), "a reopening region never takes the selection back"
+    end = reopened + 2 + half
+    body = _steps(_headed(body, later, region="marsh"), state, range(reopened + 2, end))
+    assert _record(body, marsh).searched(end) and _record(body, marsh).gave_up_tick is None and _record(body, marsh).sought_tick == gave_up + 1
+    assert _record(_step(body, state, end)).sought_tick == end, "then the first eligible in lead order"
+
+
+def test_a_region_selected_again_gets_a_fresh_give_up_budget():
+    body = _miner(10, 10, _told())
+    state = _world(body)
+    body = _step(_headed(body, state), state, 100)
+    other = replace(body, strategic=replace(body.strategic, blockers={"b2": BlockerState(id="b2", kind="material", subject="wood", severity=1.0), **body.strategic.blockers}))
+    other = _step(other, state, 200)
+    assert _record(other).sought_tick is None
+    assert _record(_step(replace(other, strategic=body.strategic), state, 5000)).sought_tick == 5000
+
+
 def test_a_vein_is_a_destination_only_once_the_subject_knows_it_and_that_ends_the_look():
     node = _node(1, 55, 15)
     body = _miner(45, 5, _told())

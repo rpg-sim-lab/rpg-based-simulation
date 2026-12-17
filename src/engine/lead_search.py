@@ -106,9 +106,15 @@ def _taken_up(entity: Any, lead: LeadState, tick: int) -> bool:
     return lead.certainty != LeadCertainty.EXHAUSTED and not (record is not None and record.closed(tick))
 
 
-def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[LeadState, Position]]:
-    """The first location lead for ``material`` that may be taken up and names a place, with the destination it gives, or None. A lead naming no
-    place (no coordinate, no region) does not hide a later one. A region lead gives a node the subject now knows, else its search destination."""
+def _held_region(entity: Any, material: str) -> Optional[str]:
+    """The region that holds the selection for ``material``: that of its open record being sought, or None."""
+    return next((r.region_id for r in entity.cognition.memory.spatial.area_searches.values()
+                 if r.material == material and r.sought_tick is not None and r.expires_tick is None), None)
+
+
+def _places(state: Any, entity: Any, material: str) -> Iterator[Tuple[LeadState, Position]]:
+    """In lead order, each location lead for ``material`` that may be taken up and names a place, with the destination it gives. A region lead
+    gives a node the subject now knows, else its search destination."""
     for lead in entity.strategic.leads.values():
         if not (lead.subject == material and lead.kind == "location" and _taken_up(entity, lead, state.tick)):
             continue
@@ -117,13 +123,26 @@ def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[Lead
                 x, y = (float(v) for v in lead.detail.split(","))
             except (ValueError, AttributeError):
                 continue
-            return lead, (x, y)
+            yield lead, (x, y)
+            continue
         destination = known_node_of(state, entity, material)
         if destination is None:
             destination = destination_for(state, entity, lead.area_region_id)
         if destination is not None:
-            return lead, destination
-    return None
+            yield lead, destination
+
+
+def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[LeadState, Position]]:
+    """The lead that places ``material`` now, with its destination, or None: the first in lead order, except that a region being sought keeps the
+    selection over every other region until it is searched or given up. A lead naming no place (no coordinate, no region) hides none."""
+    picks = _places(state, entity, material)
+    first = next(picks, None)
+    if first is None or first[0].area_region_id is None:
+        return first
+    held = _held_region(entity, material)
+    if held is None or first[0].area_region_id == held:
+        return first
+    return next((pick for pick in picks if pick[0].area_region_id == held), first)
 
 
 def _wanted_searches(entity: Any) -> Dict[str, Tuple[str, str]]:
@@ -180,7 +199,8 @@ def _selected_key(state: Any, holder: Any) -> Optional[str]:
 
 def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognition: Any, settings: Any) -> SpatialMemory:
     """``spatial`` with the subject's area searches brought up to this tick; the same ``spatial`` when nothing changes. A record is opened for
-    every wanted region (an expired one allows that again at once); only the selected one is timed and counted."""
+    every wanted region (an expired one allows that again at once); only the selected one is timed and counted, and ``sought_tick`` is the tick it
+    last became selected."""
     wanted = _wanted_searches(entity)
     if not wanted and not spatial.area_searches:
         return spatial
@@ -200,6 +220,9 @@ def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognitio
         if key not in records and known_node_of(state, holder, material) is None:
             records[key] = AreaSearch(material=material, region_id=region_id, taken_tick=tick)
     selected = _selected_key(state, holding(replace(spatial, area_searches=records)))
+    for key, record in records.items():
+        if key != selected and record.expires_tick is None and record.sought_tick is not None:
+            records[key] = replace(record, sought_tick=None)   # no longer selected: its give-up budget starts again when it is selected again
     if selected in records:
         records[selected] = _advanced(state, entity, records[selected], settings)
     if records == dict(spatial.area_searches):
