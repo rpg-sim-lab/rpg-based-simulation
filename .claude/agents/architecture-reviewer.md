@@ -147,9 +147,10 @@ Read no other documents and no source.
 **Answer:**
 - Principles: which does the plan meet or break?
 - One-use-case coupling: for each new record, field or mechanism, is its identity or key, lifecycle, name or enum values tied to the first use case?
+- Seams: list every function or seam the plan adds that code outside its own policy or module calls (decision layer, other domains). Does its name or signature name one kind or use case?
 - Consumer test: name 2 planned features from item 4 that would reuse it, and say for each whether it could use it unchanged. If you cannot name 2, say how many you found; do not invent one.
 
-**Verdict:** `COUPLED` if identity, lifecycle, name or enum is tied to the first use case. `OWNER_DECISION` if the fit turns on a world rule or a direction that neither the principles nor the ticket settles, or the plan departs from a principle on purpose. Coupling the plan or ticket states as deliberate, with no owner ruling for it, is `OWNER_DECISION`. Coupling that the plan or ticket ties to an owner ruling (a #1093 comment id accepting it) is `FIT` with `Accepted coupling: <id>`, so a decided question is not raised again; do not verify the id. Coupling they do not mention is `COUPLED`. With several couplings, the worst verdict wins (COUPLED, then OWNER_DECISION, then FIT). Else `FIT`. If neither plan.md nor the ticket's `## Durable state, lifecycle and clocks` section states the new record's key and lifecycle, give no verdict: return `NOT REVIEWABLE: <what is missing>. Planner: add the key and lifecycle to plan.md or that section and rerun.` It is never a pass, and it goes to the lead like any other reply.
+**Verdict:** `COUPLED` if identity, lifecycle, name or enum is tied to the first use case, or a seam's name or signature names one kind or use case. `OWNER_DECISION` if the fit turns on a world rule or a direction that neither the principles nor the ticket settles, or the plan departs from a principle on purpose. Coupling the plan or ticket states as deliberate, with no owner ruling for it, is `OWNER_DECISION`. Coupling that the plan or ticket ties to an owner ruling (a #1093 comment id accepting it) is `FIT` with `Accepted coupling: <id>`, so a decided question is not raised again; do not verify the id. Coupling they do not mention is `COUPLED`. With several couplings, the worst verdict wins (COUPLED, then OWNER_DECISION, then FIT). Else `FIT`. If neither plan.md nor the ticket's `## Durable state, lifecycle and clocks` section states the new record's key and lifecycle, give no verdict: return `NOT REVIEWABLE: <what is missing>. Planner: add the key and lifecycle to plan.md or that section and rerun.` It is never a pass, and it goes to the lead like any other reply.
 
 **Reply with only this, at most 150 words:**
 ```
@@ -159,6 +160,7 @@ Lifecycle: <created, ends, who clears it>
 Consumers: <name> unchanged yes|no; <name> unchanged yes|no
 Coupling: none | <what is tied to the first use>
 Accepted coupling: <id> | none
+Seams: none | <function: tied to X>
 Principles: <ids met or broken> | page absent
 Verdict: FIT | COUPLED | OWNER_DECISION
 Reason: <one sentence>

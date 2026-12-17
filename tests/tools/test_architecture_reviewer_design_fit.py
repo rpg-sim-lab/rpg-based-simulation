@@ -41,7 +41,7 @@ def test_description_names_the_mode() -> None:
 
 def test_mode_asks_the_three_questions() -> None:
     """The card asks principles, coupling and consumer questions."""
-    for question in ("- Principles:", "- One-use-case coupling:", "- Consumer test:"):
+    for question in ("- Principles:", "- One-use-case coupling:", "- Seams:", "- Consumer test:"):
         assert question in _MODE
 
 
@@ -62,7 +62,7 @@ def test_mode_states_each_read_cap() -> None:
 
 def test_reply_shape_and_verdicts() -> None:
     """Reply fields, three verdicts and the NOT REVIEWABLE reply."""
-    for field in ("DESIGN-FIT", "Identity:", "Lifecycle:", "Consumers:", "Coupling:", "Principles:", "Reason:"):
+    for field in ("DESIGN-FIT", "Identity:", "Lifecycle:", "Consumers:", "Coupling:", "Seams:", "Principles:", "Reason:"):
         assert field in _MODE, field
     assert "Verdict: FIT | COUPLED | OWNER_DECISION" in _MODE
     assert "NOT REVIEWABLE: <what is missing>" in _MODE
