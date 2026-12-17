@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
-BASE = "f7857d119264d9ffea1eb37d5da774b36731fac6"   # R3a branch at its merge of origin/main fdc2e0de3 (planner dispatch 2026-12-17); re-fixed to the pushed R3a head after the GO
+BASE = "f0d28e5561e5509cf531d27292c094c091d487da"   # R3a branch at its merge of origin/main fdc2e0de3 (planner dispatch 2026-12-17); re-fixed to the pushed R3a head after the GO
 KS: Tuple[int, ...] = tuple(range(0, 9))             # runtime seed = anchor + k; k = 0 is the plain anchor run (the "off0" of the report)
 HELD_JOIN = "agent-working/stored_artifacts/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS/held_join.tsv"
 ANCHORS = "tests/simulation_quality/fixtures/grade_anchors.json"
