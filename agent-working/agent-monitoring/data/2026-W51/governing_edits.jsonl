@@ -7,3 +7,6 @@
 {"ts":"2026-12-14T04:29:28.437288Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":".claude/settings.json","basis":"mention","attempt":true}
 {"ts":"2026-12-14T06:25:28.706272Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":"tools/sessions/classify.py","basis":"mention","attempt":true}
 {"ts":"2026-12-16T18:26:24.495821Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
+{"ts":"2026-12-17T08:28:50.201307Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
+{"ts":"2026-12-17T08:28:53.001532Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
+{"ts":"2026-12-17T08:28:55.433459Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
