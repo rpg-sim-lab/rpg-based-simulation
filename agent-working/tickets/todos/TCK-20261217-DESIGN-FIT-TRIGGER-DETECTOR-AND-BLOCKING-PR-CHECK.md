@@ -48,13 +48,16 @@ Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT
    It prints which rule fired and on which path or line.
 2. **Blocking CI check.** A triggered PR must carry a recorded design-fit reply in its ticket's staging or stored artifacts (proposed: `design_fit.md`) holding the 150-word reply and its `Verdict:` line.
    - Fail: missing, `NOT REVIEWABLE`, or `COUPLED` without a gate_ledger override (`tools/agent-monitoring/gate_ledger.py`).
-   - Pass: `FIT`, or `OWNER_DECISION` citing the owner's #1093 comment id.
+   - Pass: `FIT` (with any `Accepted coupling` id resolved, scope 7), or `OWNER_DECISION` citing the owner's #1093 comment id.
    - The check runs no LLM, so it costs zero tokens in CI.
 3. **The reply must come from a real review run.** CLAUDE.md's hard rule against editing an artifact just to make a gate pass applies to this gate too: a hand-written `design_fit.md` with no real run behind it is that failure.
    - `design_fit.md` records the reviewer run id (agent run or session id plus the run record), and the check verifies the run exists in the monitoring data.
    - The plan states what "exists" means and what it cannot prove.
 4. **Trigger counts.** The detector writes or prints per-PR trigger counts (which rule fired), so the lead's frequency review around 2026-12-31 (#634 7800825122, L1) can use them.
 5. **Rollout and M1 safety.** The plan proposes how this goes blocking without turning open M1 PRs red. For example: it starts report-only for N days, and it applies only to tickets dated after it lands, or to PRs opened after. Making it blocking is the owner's decision (7800994277). The plan names the exact date or commit when the block starts.
+
+6. **Reviewer controls before any blocking** (lead ruling, 2026-12-17, after the DESIGN-FIT eval: both pre-hold arms COUPLED, and the rework control COUPLED, not FIT). A reviewer that has never returned FIT may always answer COUPLED, and T1 would then block everything. The plan pre-registers at least 2 FIT controls, from done tickets that added a clearly neutral durable record or mechanism, plus 1 more COUPLED case if one exists. Each expectation is written before its run. T1 stays report-only until the reviewer returns FIT on them. The lead's 12-31 count of live replies adds evidence but is not a control.
+7. **Accepted coupling.** A reply that returns FIT with "Accepted coupling: <id>" (DESIGN-FIT's rule after the lead's ruling) passes only if `<id>` resolves to a comment on #1093 (read-only `gh api`).
 
 ## Out of Scope
 - T0 fitness functions (testing-planner).
@@ -69,7 +72,7 @@ Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT
 2. The CI check fails for missing, NOT REVIEWABLE and un-overridden COUPLED replies, and passes FIT and owner-cited OWNER_DECISION. Each has a test.
 3. A `design_fit.md` with no matching run record fails, with a test.
 4. Trigger counts are reported per PR.
-5. No open M1 PR turns red because of this change. The rollout in scope 5 is applied and stated in the PR body.
+5. Blocking starts only after the scope 6 controls return FIT, recorded in a stored artifact. No open M1 PR turns red because of this change. The rollout in scope 5 is applied and stated in the PR body.
 6. tests/tools passes on GitHub CI, and the new job runs in CI with zero LLM calls.
 
 ## Related Tickets
