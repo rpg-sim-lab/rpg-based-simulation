@@ -80,6 +80,7 @@ Revert the one rule commit; tests and docs revert with it.
 
 ## Implementation Notes
 Rule in `arrived_in_area` as its fall-through; `KEEP_WALKING`'s exact-point check moved there from `move_ends_here` so the fall-through means "no rule of its own". Three assertions reversed (WANDER/OBJECTIVE/reasonless near its point, radius-less REGROUP, the reasonless control).
+The near-wild walk harness (test only, rpg-planner ruling 12-17) issues `KEEP_WALKING` and reissues it while the arm's goal is unmet; its assertions are unchanged.
 
 ## Test Summary
 
