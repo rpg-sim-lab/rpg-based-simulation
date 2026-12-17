@@ -94,8 +94,9 @@ never raises and is always treated as out-group.
 
 `FameState` is an aggregate over possibly several contributing `NarrativeLedgerEntry` records — it
 has no single `entry_id` of its own. `BeliefInstitutionDeriver._select_origin_events()` picks one
-real origin event per legendary subject: the highest-significance HERO `entity_death` entry if one
-exists, else the highest-significance `quest_completed` entry — mirroring `FameDeriver`'s own
+real origin event per legendary subject: the highest-significance `quest_completed` entry. There
+is no preference for a death labelled HERO since item 8 stage 8c; a role label adds nothing —
+mirroring `FameDeriver`'s own
 Option-B event-type rule exactly, so an origin event is never selected that `FameDeriver` itself
 would not have credited fame for.
 

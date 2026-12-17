@@ -74,7 +74,7 @@ def test_the_u24_card_carries_its_note_and_every_card_stays_in_budget():
 
 def test_the_generated_agent_files_are_current_and_the_u24_file_exists():
     assert check_generated(REPO) == []
-    assert (REPO / ".claude/agents/session-lead-planner-u24.md").is_file()
+    assert (REPO / "tools/sessions/cards/session-lead-planner-u24.md").is_file()
 
 
 def test_launching_the_u24_seat_resolves_to_the_main_checkout_with_no_worktree(tmp_path):

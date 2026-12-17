@@ -13,3 +13,6 @@
 {"ts":"2026-12-16T15:03:49.131621Z","category":"handover_recovery","source":"sample","session_id":"e8bd14c3-34a9-452c-81f9-cb661b5441cd","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-17T04:49:02.511398Z","category":"handover_recovery","source":"sample","session_id":"355e3fbb-9e2a-4a9c-88dd-0b6abbba20b7","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-17T07:00:07.061589Z","category":"handover_recovery","source":"sample","session_id":"f1ee1bf7-9df7-4749-b30d-e7cec2eb6437","session_role":"rpg-planner","batch":null,"count":1}
+{"ts":"2026-12-16T06:08:49.333224Z","category":"handover_recovery","source":"sample","session_id":"a1e3303e-3e42-4cc1-82e3-b8f50c6b0a65","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
+{"ts":"2026-12-16T07:21:07.381012Z","category":"handover_recovery","source":"sample","session_id":"cf64a728-7b47-45b0-8dfd-ecca965287de","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
+{"ts":"2026-12-16T01:09:06.480648Z","category":"handover_recovery","source":"sample","session_id":"8bc95677-ff58-457e-9312-616868ab7967","session_role":"agent-working-planner","batch":null,"count":1}

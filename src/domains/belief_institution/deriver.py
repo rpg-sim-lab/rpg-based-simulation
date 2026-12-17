@@ -129,35 +129,28 @@ class BeliefInstitutionDeriver:
     @staticmethod
     def _select_origin_events(hierarchy: "ChronicleHierarchy") -> Dict[str, str]:
         """Pick one origin_event_id per subject: the single highest-significance
-        fame-contributing entry, preferring a posthumous HERO entity_death
-        (the more legend-shaped moment) over a quest_completed entry.
+        fame-contributing entry (quest_completed).
 
-        Mirrors FameDeriver's own event-type rule exactly (quest_completed +
-        HERO entity_death) so a subject only gets an origin event here if
-        FameDeriver itself would have credited them fame for it.
+        Mirrors FameDeriver's own event-type rule exactly so a subject only gets an
+        origin event here if FameDeriver itself would have credited them fame for it.
+        (A posthumous entity_death preference was removed in item 8 stage 8c: it was
+        fed only by payload["entity_role"], which nothing writes.)
         """
-        best_hero_death: Dict[str, "object"] = {}
         best_quest: Dict[str, "object"] = {}
 
         for entry in hierarchy.events:
             subject_id = entry.subject_id
             if not subject_id:
                 continue
-            if entry.event_type == "entity_death" and entry.payload.get("entity_role") == "HERO":
-                current = best_hero_death.get(subject_id)
-                if current is None or entry.significance > current.significance:
-                    best_hero_death[subject_id] = entry
-            elif entry.event_type in _FAME_CONTRIBUTING_EVENTS:
+            if entry.event_type in _FAME_CONTRIBUTING_EVENTS:
                 current = best_quest.get(subject_id)
                 if current is None or entry.significance > current.significance:
                     best_quest[subject_id] = entry
 
         origin_events: Dict[str, str] = {}
-        # sorted(): a set union's iteration order is not guaranteed stable across
+        # sorted(): a set's iteration order is not guaranteed stable across
         # process runs (string hash randomization) -- this dict's insertion order
         # must be deterministic since it feeds `result`'s own key order downstream.
-        all_subjects = sorted(set(best_hero_death) | set(best_quest))
-        for subject_id in all_subjects:
-            chosen = best_hero_death.get(subject_id) or best_quest[subject_id]
-            origin_events[subject_id] = chosen.entry_id
+        for subject_id in sorted(best_quest):
+            origin_events[subject_id] = best_quest[subject_id].entry_id
         return origin_events
