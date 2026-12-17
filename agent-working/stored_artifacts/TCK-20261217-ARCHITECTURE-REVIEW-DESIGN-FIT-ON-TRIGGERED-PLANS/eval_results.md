@@ -3,7 +3,7 @@ status: active
 layer: ai
 authority: P1
 audience: agent
-artifact_type: test_plan
+artifact_type: report
 ticket_id: TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS
 tags: [process-improvement]
 ---

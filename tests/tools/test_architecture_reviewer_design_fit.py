@@ -75,6 +75,7 @@ def test_an_owner_accepted_coupling_is_not_escalated_again() -> None:
     assert "Accepted coupling: <id> | none" in _MODE
     assert "is `FIT` with `Accepted coupling: <id>`" in _MODE
     assert "do not verify the id" in _MODE
+    assert "the worst verdict wins (COUPLED, then OWNER_DECISION, then FIT)" in _MODE
 
 
 def test_guide_limits_the_review_to_src_plans() -> None:

@@ -154,3 +154,4 @@ Acceptance: 1, 2 and 4 met. 3 not met. 5 is checked by CI on the PR.
 Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 Hypothesis for the miss, untested: the rework kept a lifecycle tie on purpose (#1093 7800077363), and with the decision note redacted the reviewer could only see an unstated coupling.
 Follow-up: a real FIT control is still missing; the lead's 2026-12-31 count of live replies can serve as one.
+Per-review token cost: about 61-63k in runs 1 to 3 and 69k in run 4, mostly the fixed card and session overhead.
