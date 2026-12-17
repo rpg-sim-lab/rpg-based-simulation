@@ -27,9 +27,14 @@ repair
 P3
 
 ## Route
-R0 (docs only). Rides the next agent-working-implementer-u24 PR.
+R0
+
+## Estimate
+files 2; src 0; layers 0
 
 ## Request Summary
+Docs only; rides the next agent-working-implementer-u24 PR.
+
 agent-working-implementer-u24 found it while closing TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS (PR #1155): `docs/ai/system_overview.md` says standard is an 11-phase pipeline; `docs/guides/delivery_process.md` says "10-phase (+1 conditional: Security-Review)". The planner checked `.claude/workflows/implement-ticket.js` at main 3699fa408. Its phases are Scope, Investigate, Plan, Review, Implement, Document-Update, Architecture-Verify, Test, Parity, Security-Review (conditional), Verify and Finalize. That is 11 unconditional plus 1 conditional for standard. Investigate, Plan, Review and Architecture-Verify are skipped for hotfix. Document-Update runs on every tier (comment at "Phase 5a"). So system_overview.md is right, and delivery_process.md is wrong twice: the standard count, and the hotfix row, which leaves out Document-Update.
 
 ## Scope
