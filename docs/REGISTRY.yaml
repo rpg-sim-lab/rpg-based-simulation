@@ -8087,6 +8087,124 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
+  ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
+  title: A held move with no target and no arrival rule never ends
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - src/engine/candidate_selector.py (tracked_move_complete); src/engine/tactical.py;
+    src/engine/tactical_hold.py; src/core/movement_modes.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/test_plan.md
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS.md
+  ticket_id: TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS
+  title: test_generate_retro's end-to-end main() test reads the real tools corpus
+    and runs out of memory
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - main
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS.md
+  ticket_id: TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS
+  title: Six test_generate_retro tests still load the whole real tools corpus, so
+    a local run of the file needs GBs
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/tools/test_generate_retro.py.
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS.md
+  ticket_id: TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS
+  title: A guild knows of a vein's region only because a member reported it
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - visit
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-HUNGER-KIT-P0-GATE-STOPS-WHEN-NO-FREE-MEALS-EXIST.md
+  ticket_id: TCK-20261217-HUNGER-KIT-P0-GATE-STOPS-WHEN-NO-FREE-MEALS-EXIST
+  title: 'The hunger kit''s P0 gate stops every run, because no base arm has had free-meal
+    users since #995'
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - /mnt/data2/rpg-measure/hungerkit/summarize_hunger.py
+  artifact_files: []
+  tags:
+  - regression
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS.md
+  ticket_id: TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS
+  title: A region search can re-mark a swept region without looking, and a look may
+    stall or be pulled back
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - src/systems/strategic_systems/ (lead_search.py, told_area.py), the region-search
+    settings in data.
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS.md
+  ticket_id: TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS
+  title: Two tests fail only in full parallel group runs and pass alone
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
+  ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
+  title: A held move whose movement mode is overwritten is never re-decided or ended
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - src/engine/candidate_selector.py, src/engine/scheduler.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED/test_plan.md
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED.md
+  ticket_id: TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED
+  title: CLAUDE.md says every Mechanics Bible chapter is Certified Level 1; chapter
+    05 is only Partially Verified
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
   ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
   title: Every body built in src states its role and faction, and a carry-forward
@@ -8101,6 +8219,32 @@
   - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/investigation.md
   - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/plan.md
   - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL.md
+  ticket_id: TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL
+  title: The four campaign death readers stop reading payload entity_role, which nothing
+    writes (item 8 stage 8c steps 3-4)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - the four derivers under src/domains/{chronicle,culture,fame,belief_institution}/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-RULES-PAGE-QUICK-FIX-RULE-CITES-THE-WRONG-OWNER-COMMENT.md
+  ticket_id: TCK-20261216-RULES-PAGE-QUICK-FIX-RULE-CITES-THE-WRONG-OWNER-COMMENT
+  title: The rules page cites the wrong owner comment for the "good enough, no case-specific
+    quick fixes" rule
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
   tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO.md
@@ -8127,6 +8271,43 @@
   date: '2026-12-16'
   related_code_areas:
   - src/content_semantics/relation.py:225-262
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH.md
+  ticket_id: TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH
+  title: 'Renown from deeds has no reader at death: a death earns no posthumous fame,
+    and a death is weighed by no deed record (ID-02)'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/domains/{chronicle,culture,fame,belief_institution}/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
+  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
+  title: The grade band tests hold 143 pre-existing reds that main never runs
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas:
+  - _pillar_failures
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_pillar_compare.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST.md
+  ticket_id: TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST
+  title: The same commit scores six pillars differently on CI and the measure host
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - tools/calibrate_simq.py (audit_mode run path)
+  - src/simulation_quality/
   artifact_files: []
   tags: []
 - type: ticket
@@ -8187,6 +8368,20 @@
   tags:
   - simulation-quality
   - combat
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
+  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
+  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
+    launcher-only role cards stay out of the agent-type list'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
+    tests/tools/ (launcher and card tests)
+  artifact_files: []
+  tags:
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
   ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
@@ -8341,6 +8536,32 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS.md
+  ticket_id: TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS
+  title: merge_ready's since-approved check passes a head whose only change since
+    the approve is the ticket close
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/delivery/merge_ready.py, tests/tools/test_delivery_merge_ready.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS.md
+  ticket_id: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
+  title: One re-anchor of the 103 held SimQ rows (81 FACTION + 22 score/no-score flips),
+    after the offsets and min_events tickets land
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - config/simulation_quality/, tools/calibrate_simq.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD.md
   ticket_id: TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD
   title: SimQ grade anchors are re-measured after the day/night change, and the score/no-score
@@ -8451,6 +8672,20 @@
   - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS.md
+  ticket_id: TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS
+  title: verify_record's merge-tree line uses a plain text merge for REGISTRY.yaml,
+    so it stops reporting conflicts GitHub does not see
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/delivery/verify_record.py, tests/tools/test_delivery_verify_record*.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD.md
   ticket_id: TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD
   title: A bad name in interruption_settings fails on the first sleeper check, not
@@ -8534,18 +8769,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS.md
-  ticket_id: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
-  title: One re-anchor of the 103 held SimQ rows (81 FACTION + 22 score/no-score flips),
-    after the offsets and min_events tickets land
-  tier: standard
-  ticket_type: chore
-  date: '2026-12-14'
-  related_code_areas:
-  - config/simulation_quality/, tools/calibrate_simq.py
-  artifact_files: []
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT.md
   ticket_id: TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT
   title: Rested orcs wipe out the crowded_frontier human village in daylight
@@ -8557,6 +8780,20 @@
     scorers for town_return, resolve_blocker and combat_engage
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-RPG-SESSION-CARDS-AT-TOKEN-CAP-RENDER-SHORTER.md
+  ticket_id: TCK-20261214-RPG-SESSION-CARDS-AT-TOKEN-CAP-RENDER-SHORTER
+  title: The session-card render gets shorter, so the rpg cards have room under the
+    456-token cap for one more owned path
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/sessions/generate_agents.py, registries/session_roles.yaml, tests/tools/
+    session-card tests, .claude/agents/session-*.md
+  artifact_files: []
+  tags:
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED.md
   ticket_id: TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED
@@ -9132,6 +9369,21 @@
   - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR.md
+  ticket_id: TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR
+  title: The PR body carries a SimQ coverage line for RPG behaviour changes
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - tools/delivery/templates/pr_body.md, tools/delivery/pr_render.py
+  - .github/workflows/pr-body-lint.yml and its script
+  - tests/tools/test_delivery_pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
   ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
   title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ
@@ -9323,6 +9575,23 @@
   tags:
   - cognition
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261210-ROUTE-V2-PART-B-REROUTE-REPORTS-ROSTER-AND-SELECTOR-CALL.md
+  ticket_id: TCK-20261210-ROUTE-V2-PART-B-REROUTE-REPORTS-ROSTER-AND-SELECTOR-CALL
+  title: 'Router v2 part B: re-route advisory, per-route reports, roster globs and
+    the selector call'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
+  - tools/agent-monitoring/path_report.py
+  - registries/session_roles.yaml
+  - .claude/workflows/implement-ticket.js (owner ask first)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES.md
   ticket_id: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES
   title: Sleep, recovery, guild and adventure targets come from known places, and
@@ -9338,8 +9607,7 @@
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
   ticket_id: TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT
-  title: The REGISTRY regen commit after a merge finished by `git commit` has one
-    parent, not two
+  title: The REGISTRY regen commit after a merge has one parent, not two
   tier: hotfix
   ticket_type: bug
   date: '2026-12-10'
