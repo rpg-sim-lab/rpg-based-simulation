@@ -14662,6 +14662,25 @@
   - ai
   - testing
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY.md
+  ticket_id: TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY
+  title: A report-only resolver checks that every backticked citation in the authoritative
+    documents names a file and symbol that exist.
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-16'
+  related_code_areas:
+  - tools/gate_checks/ (new resolver; doc_drift.py and docs_search.py are related)
+  - tests/docs/test_doc_integrity.py::test_link_integrity (existing markdown-link
+    existence check; not backticked citations, do not duplicate it)
+  - .github/workflows/pr-body-lint.yml or a new workflow file (never test.yml, per
+    the dispatch conditions)
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - testing
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261116-A-CORNERED-HOLD-ENDS-ON-A-LIVE-ACTION-TASK-AND-WALKS-BACK-INTO-THE-FIGHT.md
   ticket_id: TCK-20261116-A-CORNERED-HOLD-ENDS-ON-A-LIVE-ACTION-TASK-AND-WALKS-BACK-INTO-THE-FIGHT
   title: A cornered (AVOID_NO_ROUTE) hold ends one tick later on a live action task,
@@ -14815,22 +14834,6 @@
   tags:
   - ai
   - governance
-- type: ticket
-  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY.md
-  ticket_id: TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY
-  title: A report-only resolver checks that every backticked citation in the authoritative
-    documents names a file and symbol that exist.
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-16'
-  related_code_areas:
-  - tools/gate_checks/ (new resolver; doc_drift.py and docs_search.py are related)
-  - .github/workflows/test.yml
-  artifact_files: []
-  tags:
-  - ai
-  - governance
-  - testing
 - type: ticket
   path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261116-DOC-CLASSIFICATION-LIST.md
   ticket_id: TCK-20261116-DOC-CLASSIFICATION-LIST
