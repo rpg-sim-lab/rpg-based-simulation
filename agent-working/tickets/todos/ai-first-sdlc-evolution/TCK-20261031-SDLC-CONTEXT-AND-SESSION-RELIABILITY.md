@@ -87,6 +87,7 @@ Owner decision 2026-11-15 (#715 6889309909, 6889318166): this is the epic's next
   - Items 2, 3, 4, 6, 7 and 8 are unchanged from the 11-15 recheck. Item 6 is still split on u24: `~/.claude/projects/` holds both `-home-u24desktop-Working-rpg-based-simulation` and `-mnt-data-Working-rpg-based-simulation`.
   - Item 2's brainstorm part needs TCK-20261116-DOC-CLASSIFICATION-LIST's list first; the history down-weighting part does not.
 - M1-safe conditions for this dispatch (#1093 7799179209): AC4's `tests/tools/` runs on GitHub CI (owner 7678196033), not on the host. A scheduled graph rebuild (item 4) checks busy_gate and skips while an RPG measurement holds the host. No edits under src/, docs/mechanics, docs/engine or the parity ledger. Any CLAUDE.md text is its own owner ask.
+- Item 6 (lead, 2026-12-17): any move, merge or delete under `~/.claude/projects/*/memory` is a data change outside the repo and holds every seat's memory. Read-only analysis is allowed; any change is an owner ask via lead-planner-u24 with the exact file list, before anything touches those directories.
 
 ## Implementation Notes
 (to be filled by the implementer)
