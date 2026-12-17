@@ -729,14 +729,16 @@ def _settlement_place(state: Any, place: KnownPlace, settings: PerceptionSetting
 
 
 def _search_sight(state: Any, e: Any, spatial: SpatialMemory, settings: PerceptionSettings, due: bool) -> Tuple[Optional[str], bool]:
-    """``(probe, area_sight)`` for this tick's cell marks: a proximity mark needs a place-perception tick AND the probe (a body that cannot
-    see the far corner marks nothing). A look in a told region (M1 item 4 S3) also needs a node with no food scent (a vein) to be perceivable,
-    so that its mark means the body perceived every place it was looking for and the food search may skip the cell."""
+    """``(probe, area_sight)`` for this tick's cell marks. ``probe`` is the food search's, on the body's diet alone: a proximity mark needs a
+    place-perception tick AND it (a body that cannot see the far corner marks nothing). ``area_sight`` is for the mark of a look in a told region
+    (M1 item 4 S3): a node probe, and a node with no food scent (a vein) perceivable, so that the mark means the body perceived every place it
+    was looking for and the food search may skip the cell."""
     looking = bool(looking_regions(spatial))
-    if not due or not (looking or hunger_project_active(e)):
+    hungry = hunger_project_active(e)
+    if not due or not (looking or hungry):
         return None, False
-    sight = search_probe(state, e, settings, (CLASS_NODE,) if looking else ())
-    area_sight = looking and sight in (PROBE_OK, PROBE_NIGHT) and _vein_perceived(state, e, settings)
+    sight = search_probe(state, e, settings) if hungry else None
+    area_sight = looking and search_probe(state, e, settings, (CLASS_NODE,)) in (PROBE_OK, PROBE_NIGHT) and _vein_perceived(state, e, settings)
     return sight, area_sight
 
 

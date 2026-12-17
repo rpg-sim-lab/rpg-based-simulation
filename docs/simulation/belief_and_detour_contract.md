@@ -127,7 +127,7 @@ point that runs it for every entity, wired into `src/engine/pipeline.py`'s own p
 refreshed within `stale_threshold` ticks (default: 50, measured from `discovered_tick`) lose
 certainty:
 - APPROXIMATE → VAGUE
-- VAGUE → EXHAUSTED, except a lead about a fixed place (`kind == "location"`), which stays VAGUE: it ends on contradiction or its searched mark, never on age (divergence 2.275)
+- VAGUE → EXHAUSTED, except a lead about a fixed place (`kind == "location"`), which stays VAGUE: it never ends on age, and a searched or given-up region only pauses it for `lead_search_recheck_ticks` (divergence 2.275)
 - PRECISE leads decay SLOWER (direct observations are more durable — in the current
   implementation, PRECISE leads never decay via this path at all)
 - EXHAUSTED leads are skipped (already dead)

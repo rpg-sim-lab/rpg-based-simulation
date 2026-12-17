@@ -173,7 +173,7 @@ def _on_search(state: Any, entity: Any, region_id: str, settings: PerceptionSett
 
 def _advanced(state: Any, entity: Any, record: AreaSearch, settings: PerceptionSettings) -> AreaSearch:
     """The SELECTED record after this tick: its give-up clock started, the tick counted when the subject was on the search, and the record closed
-    as searched at ``lead_search_ticks`` counted ticks, else as given up ``lead_search_give_up_ticks`` after it was first sought."""
+    as searched at ``lead_search_ticks`` counted ticks, else as given up ``lead_search_give_up_ticks`` after it was last selected."""
     tick = int(state.tick)
     sought = tick if record.sought_tick is None else record.sought_tick
     record = replace(record, sought_tick=sought)

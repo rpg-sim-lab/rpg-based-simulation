@@ -204,6 +204,8 @@ def test_a_wanted_region_the_subject_never_enters_never_advances():
 def test_a_subject_inside_the_region_but_not_on_the_search_advances_nothing(target):
     body = _miner(45, 5, _told())
     state = _world(body)
+    assert 2 * SETTINGS.lead_search_ticks <= SETTINGS.lead_search_give_up_ticks, (
+        "needs 2 * lead_search_ticks <= lead_search_give_up_ticks: the region must not be given up while the test steps")
     body = _steps(_headed(body, state, target), state, range(100, 100 + 2 * SETTINGS.lead_search_ticks))
     assert _record(body) == AreaSearch(ORE, "hills", taken_tick=100, sought_tick=100)
 
@@ -259,6 +261,9 @@ def test_the_selected_region_is_not_taken_back_by_a_reopening_one_and_gets_searc
     assert _record(body, marsh).sought_tick == gave_up + 1
     inside = _headed(replace(body, navigation=replace(body.navigation, position=(90.0, 10.0))), state, region="marsh")
     half = SETTINGS.lead_search_ticks // 2
+    assert SETTINGS.lead_search_ticks % 2 == 0, "needs an even lead_search_ticks: the search is counted in two halves"
+    assert SETTINGS.lead_search_recheck_ticks + half < SETTINGS.lead_search_give_up_ticks, (
+        "needs lead_search_recheck_ticks + lead_search_ticks/2 < lead_search_give_up_ticks: marsh must still be sought when its count completes")
     body = _steps(inside, state, range(gave_up + 2, gave_up + 2 + half))
     body = _steps(_headed(body, state, None), state, range(gave_up + 2 + half, reopened + 2))
     assert _record(body).expires_tick is None and _record(body).sought_tick is None, "the first region is open again and not selected"

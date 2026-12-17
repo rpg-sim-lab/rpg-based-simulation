@@ -53,8 +53,8 @@ class BeliefCycleSystem:
     ) -> StrategicUpdate:
         """
         LEG-RPG-150: Leads decay over time.
-        Leads that haven't been refreshed lose certainty. A lead about a fixed place (``kind == "location"``) stops at VAGUE: it ends on
-        contradiction or on its searched mark, never on age alone, so EXHAUSTED means contradicted or tested.
+        Leads that haven't been refreshed lose certainty. A lead about a fixed place (``kind == "location"``) stops at VAGUE and never ends on
+        age. A finished region search only pauses it (``lead_search_recheck_ticks``), so EXHAUSTED means contradicted or a failed test.
 
         TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP: renamed from
         `decay_stale_beliefs` -- this method only ever touches `entity.strategic.leads`, never

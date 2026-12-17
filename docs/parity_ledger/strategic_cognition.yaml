@@ -2955,8 +2955,8 @@
   text: Belief/lead staleness threshold is 50 ticks (default stale_threshold parameter
     in BeliefCycleSystem.decay_stale_leads, renamed from decay_stale_beliefs by TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP).
     APPROXIMATE leads demote to VAGUE; VAGUE leads demote to EXHAUSTED, except a lead
-    about a fixed place (kind location), which stops at VAGUE; it ends on contradiction
-    or its searched mark, never on age (M1 item 4 S3, divergence 2.275). PRECISE leads
+    about a fixed place (kind location), which stops at VAGUE; it never ends on
+    age, and a searched or given-up region only pauses it for lead_search_recheck_ticks (M1 item 4 S3, divergence 2.275). PRECISE leads
     do not decay. Doc claimed "every 100 ticks".
   status: verified
   priority: P1
@@ -4980,7 +4980,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/domains/information/lead_location.py (without_coordinates), src/engine/lead_search.py, src/core/cognition.py (AreaSearch), src/town/guild.py, src/observability/starvation_record.py (_true_ways), docs/mechanics/04_strategic_cognition.md Leads, docs/guidelines/intentional_divergences.md Section 2.275.'
+  v2_evidence: 'src/domains/information/lead_location.py (without_coordinates), src/engine/lead_search.py, src/core/cognition.py (AreaSearch), src/town/guild.py, src/observability/starvation_record.py, src/ai/goals/ways.py (true_ways_in_reach), docs/mechanics/04_strategic_cognition.md Leads, docs/guidelines/intentional_divergences.md Section 2.275.'
   proof_type: regression
   test_path: tests/unit/engine/test_leads_without_coordinates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.275.
