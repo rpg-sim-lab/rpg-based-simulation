@@ -9,6 +9,7 @@ nested hierarchy under EntityState.cognition. No services or business logic.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Tuple, TYPE_CHECKING, runtime_checkable
 
 from src.core.navigation_experience import NavigationExperienceMemory
@@ -320,6 +321,50 @@ class KnownPlace:
         return data
 
 
+class SearchIntentKind(str, Enum):
+    """What sort of thing an area search is for. It picks the policy in ``src.engine.lead_search``; the search lifecycle never reads it."""
+    MATERIAL = "material"
+
+
+def area_search_key(intent_kind: SearchIntentKind, subject: str, region_id: str) -> str:
+    """The key of one area search: what sort of thing, which one, and where."""
+    return f"{intent_kind.value}:{subject}@{region_id}"
+
+
+@dataclass(frozen=True, slots=True)
+class AreaSearch:
+    """One region a vague lead named, for one subject (M1 item 4 S3). For FIXED things only (a vein, a food source, a building kind),
+    never a moving subject. ``sought_tick`` is the tick the region last became the destination (None while it is not);
+    ``counted_ticks`` counts the ticks the subject was inside it and headed where the search says; ``started_tick`` is the first of those.
+    ``expires_tick`` is None until the record closes; a closed record with ``gave_up_tick`` set ran out of time and was NOT searched."""
+    intent_kind: SearchIntentKind
+    subject: str
+    region_id: str
+    taken_tick: int
+    started_tick: Optional[int] = None
+    expires_tick: Optional[int] = None
+    counted_ticks: int = 0
+    sought_tick: Optional[int] = None
+    gave_up_tick: Optional[int] = None
+
+    def looking(self) -> bool:
+        """True from the first counted tick until the record closes."""
+        return self.started_tick is not None and self.expires_tick is None
+
+    def closed(self, tick: int) -> bool:
+        """True while the record keeps the lead from being taken up again: searched, or given up."""
+        return self.expires_tick is not None and tick < self.expires_tick
+
+    def searched(self, tick: int) -> bool:
+        """True while the searched mark stands. A record that was given up is never searched."""
+        return self.gave_up_tick is None and self.closed(tick)
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        """The record as plain data, for the state hash and inspection."""
+        return {"intent_kind": self.intent_kind.value, "subject": self.subject, "region_id": self.region_id, "taken_tick": int(self.taken_tick),
+                "started_tick": self.started_tick, "expires_tick": self.expires_tick, "counted_ticks": int(self.counted_ticks), "sought_tick": self.sought_tick, "gave_up_tick": self.gave_up_tick}
+
+
 @dataclass(frozen=True, slots=True)
 class SpatialMemory:
     """Phase 13 Spatial Memory Container."""
@@ -335,6 +380,9 @@ class SpatialMemory:
     # M1 item 4 S2a (the SEARCH cell rule, owner #1045 7509610684): the world-anchored search cells this subject has swept, cell (cx, cy) -> the tick last swept. Written only by the known-places phase;
     # read by the SEARCH and look steps (a mark older than ``search_cell_forget_ticks`` counts as unswept). Bounded by ``search_cells_max``. Appended LAST (an append the checkpoint schema check accepts only with a row).
     swept_cells: Mapping[Tuple[int, int], int] = field(default_factory=dict)
+    # M1 item 4 S3: the regions this subject was told of and is searching, or has searched and will not try again yet, keyed ``area_search_key``.
+    # Written only by the known-places phase (``src.engine.lead_search``). Bounded by the subject's own leads; a mark is removed when it expires. Appended LAST.
+    area_searches: Mapping[str, AreaSearch] = field(default_factory=dict)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The memory as plain data. ``known_places`` joins only once the subject remembers a place (sorted by place_id), so a body with none keeps the digest it had before the field existed (the
@@ -345,6 +393,8 @@ class SpatialMemory:
             data["known_places"] = [self.known_places[k].to_canonical_dict() for k in sorted(self.known_places)]
         if self.swept_cells:   # same precedent: a body with no marks keeps its old digest
             data["swept_cells"] = [{"cell": [int(c[0]), int(c[1])], "tick": int(self.swept_cells[c])} for c in sorted(self.swept_cells)]
+        if self.area_searches:   # same precedent
+            data["area_searches"] = [self.area_searches[k].to_canonical_dict() for k in sorted(self.area_searches)]
         return data
 
 

@@ -17,6 +17,7 @@ from src.core.strategic import (
     LeadState, LeadCertainty, HypothesisState, SourceTrustEntry
 )
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
+from src.domains.information.lead_location import without_coordinates
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
@@ -47,11 +48,13 @@ class BeliefCycleSystem:
         entity: EntityState,
         current_tick: int,
         decay_rate: float = 0.02,
-        stale_threshold: int = 50
+        stale_threshold: int = 50,
+        state: Optional["AuthoritativeState"] = None
     ) -> StrategicUpdate:
         """
         LEG-RPG-150: Leads decay over time.
-        Leads that haven't been refreshed lose certainty.
+        Leads that haven't been refreshed lose certainty. A lead about a fixed place (``kind == "location"``) stops at VAGUE and never ends on
+        age. A finished region search only pauses it (``lead_search_recheck_ticks``), so EXHAUSTED means contradicted or a failed test.
 
         TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP: renamed from
         `decay_stale_beliefs` -- this method only ever touches `entity.strategic.leads`, never
@@ -78,12 +81,12 @@ class BeliefCycleSystem:
             current = lead.certainty
             if current == LeadCertainty.APPROXIMATE:
                 new_certainty = LeadCertainty.VAGUE
-            elif current == LeadCertainty.VAGUE:
+            elif current == LeadCertainty.VAGUE and lead.kind != "location":  # M1 S3: a fixed place does not move; age never ends its lead
                 new_certainty = LeadCertainty.EXHAUSTED
             else:
                 continue
 
-            leads_to_update.append(replace(lead, certainty=new_certainty))
+            leads_to_update.append(without_coordinates(replace(lead, certainty=new_certainty), state))
 
         if not leads_to_update:
             return StrategicUpdate()
@@ -114,7 +117,7 @@ class BeliefCycleSystem:
             if not entity.strategic or not entity.strategic.leads:
                 continue
 
-            strat_upd = BeliefCycleSystem.decay_stale_leads(entity, state.tick)
+            strat_upd = BeliefCycleSystem.decay_stale_leads(entity, state.tick, state=state)
             if strat_upd.is_noop():
                 continue
 
@@ -136,7 +139,7 @@ class BeliefCycleSystem:
         """
         LEG-RPG-150: Rumors have lower certainty than direct observation.
         """
-        lead = LeadState(
+        lead = without_coordinates(LeadState(
             id=f"lead_rumor_{rumor_subject}_{current_tick}",
             kind="location",
             subject=rumor_subject,
@@ -144,11 +147,11 @@ class BeliefCycleSystem:
             discovered_tick=current_tick,
             certainty=LeadCertainty.VAGUE,
             source_entity_id=source_entity_id
-        )
+        ))
         belief = BeliefEntry(
             id=f"belief_rumor_{rumor_subject}_{current_tick}",
             subject=rumor_subject,
-            claim=rumor_detail,
+            claim=lead.detail,  # the belief holds what the lead may hold: no coordinate
             certainty=0.3,
             source="rumor",
             source_entity_id=source_entity_id,
@@ -196,7 +199,8 @@ class BeliefCycleSystem:
     def apply_contradiction(
         entity: EntityState,
         lead_id: str,
-        contradicting_evidence: str
+        contradicting_evidence: str,
+        state: Optional["AuthoritativeState"] = None
     ) -> StrategicUpdate:
         """
         LEG-RPG-125: Contradiction degrades certainty.
@@ -216,7 +220,7 @@ class BeliefCycleSystem:
         else:
             return StrategicUpdate()
 
-        updated_lead = replace(lead, certainty=new_certainty)
+        updated_lead = without_coordinates(replace(lead, certainty=new_certainty), state)
 
         # Also degrade supporting hypotheses
         hypotheses_to_update = []

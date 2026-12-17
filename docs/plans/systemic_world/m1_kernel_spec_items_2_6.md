@@ -97,7 +97,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 - **Evidence today:** CONFLICTING.
   - Every place-finding site reads the true map: nearest_building and nearest_resource_node over the whole world, forage over all nodes, scavenge over all corpses, and nearest_sale / nearest_work reading true purses and pay.
   - SpatialMemory.known_resource_sites has no writer or reader.
-  - A VAGUE lead carries exact x,y.
+  - A VAGUE lead carries exact x,y. (As found then; fixed by TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES, divergence 2.275.)
   - The starvation record's "judged" column equals the true map by construction.
 
 ### Kernel spec
@@ -118,7 +118,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
      - it's retried only after a recheck window (engineering, e.g. 200 ticks).
 4. **What is told.**
    - A report writes a lead with its certainty. A VAGUE lead carries a region id; APPROXIMATE carries an area (center plus radius band); only PRECISE carries x,y.
-   - GuildAction.visit stops deriving coordinates from the true map. It gives region-level VAGUE leads for the veins the guild has a record of. Until records exist, that means the veins in the guild's own region.
+   - GuildAction.visit stops deriving coordinates from the true map. It gives region-level VAGUE leads for the veins the guild has a record of. Until records exist, that means the veins in the guild's own region. **Amended 2026-12-17 (owner #1093 7791882043):** until records exist the guild instead knows every vein in the world, by region only; TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS replaces this.
 5. **Starting knowledge** (owner Q3(a), #715 6937049127):
    - A person starts knowing every building of the settlement it is placed in, as remembered places seen at t0.
    - A creature with a home range starts knowing the food places inside it.
@@ -179,6 +179,8 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 - **Reported:** HAZARD deaths per world × kind; sleep episodes by time of day. These are BALANCE.
 
 ## Item 6, stage R1 (run 2). The camp tether becomes a home range (decision 57)
+
+> **M1 scope (owner #1093 7799757328):** R1 ships only the removal of the per-spawn leash radii; `home_range` stays declared. Kernel points 2-4 and counts R1b and R1c (the pull home) move to after M1.
 
 ### Catalog text (amends SURV-06's tether sentence)
 > **A kind that keeps a home keeps to a home range its kind declares (small, medium or large). A subject strays from it for a need or a chase and drifts back when nothing pulls it away; there is no fixed leash, and a role never sets the range.**
