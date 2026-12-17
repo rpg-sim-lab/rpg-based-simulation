@@ -104,6 +104,8 @@ Beliefs coexist with `LeadState` (typed strategic markers) and `HypothesisState`
 `process_observation()` creates certainty=1.0 belief + PRECISE lead.
 `process_rumor()` creates certainty=0.3 belief + VAGUE lead.
 
+A VAGUE or APPROXIMATE lead names a region (`area_region_id`) and holds no coordinate, on every writer and every demotion (KNOW-05; divergence 2.275).
+
 ### Contradiction degradation (LEG-RPG-125)
 
 When contradicting evidence arrives, `apply_contradiction(lead_id, evidence)` demotes both the lead and its associated belief:
@@ -125,7 +127,7 @@ point that runs it for every entity, wired into `src/engine/pipeline.py`'s own p
 refreshed within `stale_threshold` ticks (default: 50, measured from `discovered_tick`) lose
 certainty:
 - APPROXIMATE → VAGUE
-- VAGUE → EXHAUSTED
+- VAGUE → EXHAUSTED, except a lead about a fixed place (`kind == "location"`), which stays VAGUE: it never ends on age, and a searched or given-up region only pauses it for `lead_search_recheck_ticks` (divergence 2.275)
 - PRECISE leads decay SLOWER (direct observations are more durable — in the current
   implementation, PRECISE leads never decay via this path at all)
 - EXHAUSTED leads are skipped (already dead)
@@ -163,7 +165,7 @@ Detours are **weaker than interruptions**: a strategic interruption replaces the
 1. There are **unresolved blockers** on the current project
 2. There are **usable leads** that haven't been tested/failed 3+ times and aren't suppressed
 
-Only leads with `certainty != EXHAUSTED` and `suppression_until_tick < current_tick` are considered.
+Only leads with `certainty != EXHAUSTED` and `suppression_until_tick < current_tick` are considered. A region-only lead (`area_region_id` set) gets no detour suggestion; a material blocker walks to the region instead (`docs/mechanics/04_strategic_cognition.md`, "A region lead").
 
 ### Detour scoring
 
