@@ -63,7 +63,8 @@ the next tick `MovementCandidateSelector.resolve_live_tracking_target` replaces 
 a comment at `pipeline_phases/movement.py:242-243` names `BRACKETING` among the entity-tracking modes. It is left that way on purpose: a flank tile is one step past
 the target, so a diagonal flank is Manhattan distance 2, outside a melee entity's reach of 1, and since arriving never ends a move a
 fixed-point `BRACKETING` move would hold at the tile. Cover-seeking moves also carry a `target_id` and keep
-their own lifecycle; by the same helper a `SEEK_COVER` move would head toward its threat, which is latent (0 corpus moves) and parked as
+their own lifecycle while that entity lives. **Any held move that names an entity, tracked or not, ends when that entity is dead,
+inactive or gone** (divergence 2.273). By the same helper a `SEEK_COVER` move would head toward its threat, which is latent (0 corpus moves) and parked as
 `TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER`. The idle
 entity is then decided at its next brain cadence (`strategic_intelligence`, 10 ticks); that wait is not changed here.
 **The completion also stops the walk in the same tick** (`TCK-20261006-HELD-ATTACK-TASK-AGAINST-AN-OUT-OF-RANGE-TARGET-IS-NEVER-RE-DECIDED`):

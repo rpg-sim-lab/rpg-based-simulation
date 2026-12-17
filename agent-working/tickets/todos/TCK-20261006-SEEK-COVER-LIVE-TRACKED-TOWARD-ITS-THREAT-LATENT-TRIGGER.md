@@ -61,6 +61,7 @@ Split out of `TCK-20261006-LIVE-TRACKING-TARGET-HELPER-IGNORES-MOVEMENT-MODE` by
 - `src/engine/tactical.py:562`; `src/engine/candidate_selector.py` (`resolve_live_tracking_target`, `tracked_move_complete`); `src/engine/pipeline_phases/movement.py` (the `continue` at arrival).
 
 ## Assumptions / Open Questions
+- q71: SEEK_COVER does occur (crowded_frontier s42 body 12, from tick 238).
 - **KITING** (`RETREAT` + reason `KITING`) has the same shape by the code (its `target_id` is the hostile, so live tracking would approach it) and is also unobserved (0 corpus moves). The ticket this was split from never covered it; the owner decision above should cover both.
 - Lane A, only once triggered.
 

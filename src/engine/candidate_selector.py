@@ -1,6 +1,7 @@
 # Compliance IDs: COMB-028, PERF-009, PERF-017
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Iterable, Mapping, NamedTuple, Optional, Tuple
 
 from src.core.calendar import is_night
@@ -274,7 +275,11 @@ class MovementCandidateSelector:
 
     @staticmethod
     def tracked_move_complete(entity: "EntityState", entities: Mapping[int, "EntityState"], context: Any = None) -> bool:
-        """True when ``entity`` is on an entity-tracking move that has done its job or lost its target.
+        """True when ``entity``'s held move has lost the entity it names, or is an entity-tracking move that has done its job.
+
+        A held move that names an entity (``payload["target_id"]``) ends when that entity is dead, inactive or gone,
+        whatever its movement mode or reason: a cover move named its threat and held for hundreds of ticks after it died.
+        The remaining conditions below apply to entity-tracking moves only.
 
         An entity-tracking move is created by the tactical pass once and re-scheduled as movement every tick
         without re-entering the decision (docs/engine/kernel.md, the Sticky-Task Law), and arriving does not end
@@ -292,18 +297,20 @@ class MovementCandidateSelector:
           created the move is gone (TCK-20261006-GROUP-GUARD-OBLIGATION-MOVE-OUTLIVES-ITS-LEADER). A leader merely
           pausing between interactions does not end it: INTERACT runs have gaps of up to 11 ticks, so that would flap.
 
-        Which moves qualify is decided by ``tracked_move_kind``. Other moves also carry a ``target_id`` (seeking
-        cover) and keep their own lifecycle. Reach is attack legality's distance rule, weather included
+        Which moves are tracked is decided by ``tracked_move_kind``. Other moves also carry a ``target_id`` (seeking
+        cover) and keep their own lifecycle while that target lives. Reach is attack legality's distance rule, weather included
         (``LegalityServiceV2.in_attack_reach``, 2.270; ``context`` supplies the region); legality still arbitrates the
         actual attack when the brain re-decides.
         """
-        kind = MovementCandidateSelector.tracked_move_kind(entity)
         tracked_id = entity.task.payload.get("target_id")
-        if kind is None or tracked_id is None:
+        if tracked_id is None:
             return False
         target = entities.get(tracked_id)
         if target is None or not target.lifecycle.active or not target.combat.alive:
             return True
+        kind = MovementCandidateSelector.tracked_move_kind(entity)
+        if kind is None:
+            return False
         if kind == "guard_obligation":
             return entity.identity.group_id is None or entity.identity.group_id != target.identity.group_id
         if kind in ("kiting", "guard_ally"):
@@ -352,6 +359,20 @@ class MovementCandidateSelector:
             navigation=NavigationUpdate(target_clear=True),
             task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}),
         )
+
+    @staticmethod
+    def end_overwritten_move(entity: "EntityState", update: EntityUpdate) -> EntityUpdate:
+        """``update``, with the held ``ENTITY_MOVE`` ended (idle task) when it changes the movement mode and decides no task: whoever wrote the new mode
+        replaced the walk, and the held task would re-emit its old point over it and stay untracked (``tracked_move_kind`` reads the mode). Navigation
+        is left as the update has it, so the new target stands. It decides nothing; the apply rule is its one caller
+        (``ApplyPath._apply_entity_update_to_dict``). A same-mode write is not covered: a pursuit's own target refresh has that shape."""
+        nav, task = update.navigation, update.task
+        if (entity.task.work_kind != "ENTITY_MOVE" or nav is None or nav.movement_mode_set is None
+                or nav.movement_mode_set == entity.navigation.movement_mode
+                or (task is not None and (task.work_kind_set is not None or task.payload_set is not None))):
+            return update
+        idle = TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={})
+        return replace(update, task=idle if task is None else replace(task, work_kind_set=idle.work_kind_set, payload_set=idle.payload_set))
 
     @staticmethod
     def select(
