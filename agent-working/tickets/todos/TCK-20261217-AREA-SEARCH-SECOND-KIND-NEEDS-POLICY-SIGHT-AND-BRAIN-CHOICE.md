@@ -44,6 +44,7 @@ The owner confirmed the neutral AreaSearch design of PR #1154 (TCK-20261216-VAGU
    b. Add a stub-policy test through `with_area_searches` that swaps `wanted`/`selected`, so a lifecycle coupled to the material policy fails.
    c. `_taken_up` and `_held_region` (`lead_search.py:113,120`) hardcode MATERIAL inside the material policy section; the second kind gets its own or they become kind-parameterised.
    d. The key `kind:subject@region` is ambiguous if an id contains `@`; decide escaping or a tuple key before any code parses it.
+5. `selected_lead(state, entity, material)` in `src/engine/lead_search.py` (main f5eabfcb3, :144) is a material-only seam that the decision layer calls (`src/ai/goals/told_area.py`). It is generalised or moved into the policy when a second kind lands (owner catch #2 on #1154, accepted under P8; #1093 7802162632).
 
 ## Out of Scope
 - Adding a second intent kind itself (its own ticket, with a plan-stage design review).
@@ -65,7 +66,7 @@ docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergence
 None yet.
 
 ## Related Code Areas
-src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py.
+src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py; src/ai/goals/told_area.py.
 
 ## Assumptions / Open Questions
 - How the brain scores competing searches depends on the cognition milestone's scored-proposal design (#1093 7651336050). This ticket may land as part of that work.
