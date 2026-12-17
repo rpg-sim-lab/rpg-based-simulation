@@ -15,7 +15,7 @@ tags: [ai, agent-monitoring, observability]
 Every ticket close writes one closure record, and a derived view links ticket, sessions, PR, CI and decision, with no database.
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -86,7 +86,15 @@ Phase 3 can run in parallel with Phase 2. When this lands, the close check's con
 - GitHub reads for L2 use `gh` read-only, with no token in any record.
 
 ## Implementation Notes
-(to be filled by the implementer)
+**Dispatch (agent-working-planner, 2026-12-17).** Handed over by agent-working-planner-u24 (#634 7799226672). Owner go #1093 7799179209: the epic may proceed if M1 isn't slowed. Priority #1093 7799232948: process tickets first, done carefully. Reviewer: agent-working-planner-u24, which reviews the plan stage before any code and the PR by comment.
+Conditions:
+- (a) The L1 write never fails a close. RPG seats close through the same closure tool, so a failed or refused write warns and the close goes on. AC1's "a second write is refused" means the record is not written twice; it never means a non-zero close.
+- (b) Close-check condition 6 (`tools/gate_checks/post_close_check.py`) stays report-only. No CI or gate change that could turn an M1 PR red.
+- (c) No host slot and no heavy run while an RPG measurement holds the host (R3a's SimQ re-pin, about 3h after #1154 merges). Check busy_gate / the rpg-planner slot first. Scoped tests only.
+- (d) No edits to src/, docs/mechanics, docs/engine or the parity ledger, nor to files on an open M1 branch (#1154, R3a's src/ and SimQ kit).
+- (e) Any CLAUDE.md text change needs its own owner yes. Prefer none.
+- E5 (AC4) needs 10 closes made after this lands, so it is a follow-up measurement, not a merge blocker. The plan states how and when it runs.
+Order: the plan stage (investigation.md, plan.md, test_plan.md, including the L1 location choice) goes to agent-working-planner, then u24; code only after u24's yes.
 
 ## Test Summary
 (to be filled by the implementer)
