@@ -8185,6 +8185,19 @@
   - cognition
   - architecture
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT.md
+  ticket_id: TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT
+  title: The delivery-process tier table names the phases the pipeline actually runs
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - .claude/workflows/implement-ticket.js (read only)
+  artifact_files: []
+  tags:
+  - documentation
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS.md
   ticket_id: TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS
   title: A guild knows of a vein's region only because a member reported it
@@ -18379,6 +18392,22 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY.md
+  ticket_id: TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY
+  title: Agents can trust the freshness and authority of search, graph and handover
+    context.
+  tier: standard
+  ticket_type: feature
+  date: '2026-10-31'
+  related_code_areas:
+  - tools/knowledge_search.py, tools/search_mcp.py, tools/hybrid_retrieval.py
+  - tools/sessions/session_start_hook.py, tools/graphify_*
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD.md
   ticket_id: TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD
   title: 'An inn bed is charged twice per hold: the worker result and the actions
@@ -18429,22 +18458,6 @@
   - governance
   - delivery
   - planning
-- type: ticket
-  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY.md
-  ticket_id: TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY
-  title: Agents can trust the freshness and authority of search, graph and handover
-    context.
-  tier: standard
-  ticket_type: feature
-  date: '2026-10-31'
-  related_code_areas:
-  - tools/knowledge_search.py, tools/search_mcp.py, tools/hybrid_retrieval.py
-  - tools/sessions/session_start_hook.py, tools/graphify_*
-  artifact_files: []
-  tags:
-  - ai
-  - governance
-  - delivery
 - type: ticket
   path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261031-SDLC-E6B-THROWAWAY-REPO-GITHUB-BEHAVIOURS.md
   ticket_id: TCK-20261031-SDLC-E6B-THROWAWAY-REPO-GITHUB-BEHAVIOURS
