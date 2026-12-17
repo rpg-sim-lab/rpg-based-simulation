@@ -52,6 +52,7 @@ The name-switch probe (PR #1160) found `src/world/environment.py::EnvironmentSer
 
 ## Related Tickets
 TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES (PR #1160); TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER; TCK-20261117-WEATHER-PERCEPTION-MULTIPLIER-HAS-NO-READER.
+overlap scan: 1 hit, none duplicate (TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR is its sibling from the same #1160 ruling, a different branch).
 
 ## Related Docs
 docs/world/ecology_and_calamity_contract.md (Environment); docs/world_rules/space-environment/environment.md (ENV-04); docs/world_rules/design_principles.md (P3, P7).

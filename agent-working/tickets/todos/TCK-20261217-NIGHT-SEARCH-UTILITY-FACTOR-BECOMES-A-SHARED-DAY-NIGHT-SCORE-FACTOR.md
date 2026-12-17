@@ -51,6 +51,7 @@ The name-switch probe (PR #1160, TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT
 
 ## Related Tickets
 TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES (PR #1160); TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE; cognition milestone scored-proposal tickets (#1093 7651336050).
+overlap scan: 1 hit, none duplicate (TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE is its sibling from the same #1160 ruling, a different branch).
 
 ## Related Docs
 docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md 2.267; docs/world_rules/design_principles.md (P3).

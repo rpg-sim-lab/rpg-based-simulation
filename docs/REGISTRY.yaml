@@ -8209,6 +8209,21 @@
   tags:
   - regression
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR.md
+  ticket_id: TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR
+  title: The hunger scorer's night-search factor becomes part of one shared day/night
+    score factor instead of an `if step.night` branch
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/ai/goals/scorers.py; src/content/perception_settings.py (search_night_utility_factor);
+    tests/architecture/name_switch_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - cognition
+  - architecture
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS.md
   ticket_id: TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS
   title: A region search can re-mark a swept region without looking, and a look may
@@ -8231,6 +8246,20 @@
   related_code_areas: []
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE.md
+  ticket_id: TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE
+  title: Weather-to-multiplier numbers move out of an if/elif chain in code into one
+    data table
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/world/environment.py; data/ (new weather table); tests/architecture/name_switch_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - world
+  - architecture
 - type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
