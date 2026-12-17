@@ -2,12 +2,13 @@
 src/engine/lead_search.py
 ───────────────────────────────────────────────────────────────────────────────
 M1 item 4 S3 (KNOW-05; rpg-designer Q2 = A): what a subject does with a lead that names only a region. Outside the region it walks to the
-region's centre (the nearest passable tile inside it); inside, it looks, for at most ``lead_search_ticks``. A look that finds nothing marks
-(subject material, region) searched, and the lead is not taken up again until ``lead_search_recheck_ticks`` have passed. A node becomes a
-destination only once the subject itself knows it (F2).
+region's centre (the nearest passable tile inside it); inside, it looks cell by cell. The record counts only the ticks the subject is inside the
+region and headed where this search says; ``lead_search_ticks`` of them mark (subject material, region) searched. A region that is the
+destination for ``lead_search_give_up_ticks`` without reaching that count is given up: not searched, and the next told region opens. Either way
+the lead is not taken up again until ``lead_search_recheck_ticks`` have passed. A node becomes a destination only once the subject knows it (F2).
 
-``with_area_searches`` is the writer, called by the known-places phase: it keeps the typed ``AreaSearch`` records. The pure reader of these
-records, ``material_destination``, is in ``src.ai.goals.told_area``. No RNG in either.
+``selected_lead`` is the one reader of where a material leads (``src.ai.goals.told_area`` serves it to the decisions).
+``with_area_searches`` is the writer, called by the known-places phase: it keeps the typed ``AreaSearch`` records. No RNG in either.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any, Dict, Iterator, Optional, Tuple
 
+from src.content.perception_settings import PerceptionSettings, perception_settings
 from src.core.cognition import (
     CLASS_NODE,
     AreaSearch,
@@ -22,8 +24,9 @@ from src.core.cognition import (
     area_search_key,
     known_places_of,
 )
-from src.core.strategic import LeadCertainty
+from src.core.strategic import LeadCertainty, LeadState
 from src.engine.legality import LegalityServiceV2
+from src.engine.search_cells import next_cell_in_region
 from src.engine.spatial_query import SpatialQueryService
 
 Position = Tuple[float, float]
@@ -85,6 +88,44 @@ def _ring(ox: int, oy: int, radius: int) -> Iterator[Tuple[int, int]]:
         yield ox + radius, y
 
 
+def destination_for(state: Any, entity: Any, region_id: str, settings: Optional[PerceptionSettings] = None) -> Optional[Position]:
+    """Where the search of ``region_id`` sends the subject now: outside it, the walk target; inside, the nearest cell of the region it has not
+    swept, or its own tile when every cell is swept."""
+    here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
+    if not is_inside(state, here, region_id):
+        return region_walk_target(state, region_id)
+    cell = next_cell_in_region(state, entity, settings or perception_settings(), region_id)
+    return cell if cell is not None else here
+
+
+def _taken_up(entity: Any, lead: LeadState, tick: int) -> bool:
+    """False for a region lead that is exhausted, or whose record is closed (searched or given up) and not yet due again."""
+    if lead.area_region_id is None:
+        return True
+    record = entity.cognition.memory.spatial.area_searches.get(area_search_key(lead.subject, lead.area_region_id))
+    return lead.certainty != LeadCertainty.EXHAUSTED and not (record is not None and record.closed(tick))
+
+
+def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[LeadState, Position]]:
+    """The first location lead for ``material`` that may be taken up and names a place, with the destination it gives, or None. A lead naming no
+    place (no coordinate, no region) does not hide a later one. A region lead gives a node the subject now knows, else its search destination."""
+    for lead in entity.strategic.leads.values():
+        if not (lead.subject == material and lead.kind == "location" and _taken_up(entity, lead, state.tick)):
+            continue
+        if lead.area_region_id is None:
+            try:
+                x, y = (float(v) for v in lead.detail.split(","))
+            except (ValueError, AttributeError):
+                continue
+            return lead, (x, y)
+        destination = known_node_of(state, entity, material)
+        if destination is None:
+            destination = destination_for(state, entity, lead.area_region_id)
+        if destination is not None:
+            return lead, destination
+    return None
+
+
 def _wanted_searches(entity: Any) -> Dict[str, Tuple[str, str]]:
     """``key -> (material, region)`` for each region lead that answers an unresolved material blocker."""
     materials = {b.subject for b in entity.strategic.blockers.values() if b.kind == "material" and not b.resolved}
@@ -94,48 +135,73 @@ def _wanted_searches(entity: Any) -> Dict[str, Tuple[str, str]]:
             if l.kind == "location" and l.area_region_id is not None and l.certainty != LeadCertainty.EXHAUSTED and l.subject in materials}
 
 
-def _carried_over(state: Any, holder: Any, record: AreaSearch, wanted: bool, settings: Any) -> Optional[AreaSearch]:
-    """What becomes of one record this tick: a standing mark stays and an expired one goes; a walk or look ends when the region is no longer
-    wanted or a node is now known; the look's clock starts on arrival, or after ``lead_search_ticks`` of not arriving; and a look that has run
-    ``lead_search_ticks`` turns into the searched mark."""
-    tick = int(state.tick)
+def _carried_over(state: Any, holder: Any, record: AreaSearch, wanted: bool) -> Optional[AreaSearch]:
+    """Whether a record lives on: a closed one stays until it expires; an open one ends when the region is no longer wanted or a node is known."""
     if record.expires_tick is not None:
-        return record if record.searched(tick) else None
+        return record if record.closed(int(state.tick)) else None
     if not wanted or known_node_of(state, holder, record.material) is not None:
         return None
-    if record.started_tick is None:
-        if _arrived(state, holder, record.region_id) or tick - record.taken_tick >= settings.lead_search_ticks:
-            return replace(record, started_tick=tick)
-        return record
-    if tick - record.started_tick < settings.lead_search_ticks:
-        return record
-    return replace(record, expires_tick=tick + settings.lead_search_recheck_ticks)
+    return record
 
 
-def _arrived(state: Any, holder: Any, region_id: str) -> bool:
-    """True when the subject stands within one tile of the walk target."""
-    target = region_walk_target(state, region_id)
-    px, py = holder.navigation.position
-    return target is not None and abs(px - target[0]) + abs(py - target[1]) <= 1.0
+def _on_search(state: Any, entity: Any, region_id: str, settings: PerceptionSettings) -> bool:
+    """True when the subject is inside the region and its navigation target is where this search sends it (read from the memory it chose by)."""
+    target = entity.navigation.target
+    return (target is not None and is_inside(state, entity.navigation.position, region_id)
+            and (float(target[0]), float(target[1])) == destination_for(state, entity, region_id, settings))
+
+
+def _advanced(state: Any, entity: Any, record: AreaSearch, settings: PerceptionSettings) -> AreaSearch:
+    """The SELECTED record after this tick: its give-up clock started, the tick counted when the subject was on the search, and the record closed
+    as searched at ``lead_search_ticks`` counted ticks, else as given up ``lead_search_give_up_ticks`` after it was first sought."""
+    tick = int(state.tick)
+    if record.sought_tick is None:
+        record = replace(record, sought_tick=tick)
+    if _on_search(state, entity, record.region_id, settings):
+        started = record.started_tick if record.started_tick is not None else tick
+        record = replace(record, counted_ticks=record.counted_ticks + 1, started_tick=started)
+    if record.counted_ticks >= settings.lead_search_ticks:
+        return replace(record, expires_tick=tick + settings.lead_search_recheck_ticks)
+    if tick - record.sought_tick >= settings.lead_search_give_up_ticks:
+        return replace(record, expires_tick=tick + settings.lead_search_recheck_ticks, gave_up_tick=tick)
+    return record
+
+
+def _selected_key(state: Any, holder: Any) -> Optional[str]:
+    """The record key of the region the subject is headed to: that of the lead selected for its first unresolved material blocker."""
+    material = next((b.subject for b in holder.strategic.blockers.values() if b.kind == "material" and not b.resolved), None)
+    if material is None or known_node_of(state, holder, material) is not None:
+        return None
+    picked = selected_lead(state, holder, material)
+    if picked is None or picked[0].area_region_id is None:
+        return None
+    return area_search_key(material, picked[0].area_region_id)
 
 
 def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognition: Any, settings: Any) -> SpatialMemory:
     """``spatial`` with the subject's area searches brought up to this tick; the same ``spatial`` when nothing changes. A record is opened for
-    a wanted region (an expired mark allows that again at once): inside it the look starts at once, outside it after the walk."""
+    every wanted region (an expired one allows that again at once); only the selected one is timed and counted."""
     wanted = _wanted_searches(entity)
     if not wanted and not spatial.area_searches:
         return spatial
-    holder = SimpleNamespace(cognition=replace(cognition, memory=replace(cognition.memory, spatial=spatial)), navigation=entity.navigation)
+
+    def holding(memory_spatial: SpatialMemory) -> Any:
+        return SimpleNamespace(cognition=replace(cognition, memory=replace(cognition.memory, spatial=memory_spatial)),
+                               navigation=entity.navigation, strategic=entity.strategic)
+
+    holder = holding(spatial)
     records: Dict[str, AreaSearch] = {}
     for key, record in spatial.area_searches.items():
-        kept = _carried_over(state, holder, record, key in wanted, settings)
+        kept = _carried_over(state, holder, record, key in wanted)
         if kept is not None:
             records[key] = kept
     tick = int(state.tick)
     for key, (material, region_id) in sorted(wanted.items()):
         if key not in records and known_node_of(state, holder, material) is None:
-            inside = is_inside(state, entity.navigation.position, region_id)
-            records[key] = AreaSearch(material=material, region_id=region_id, taken_tick=tick, started_tick=tick if inside else None)
+            records[key] = AreaSearch(material=material, region_id=region_id, taken_tick=tick)
+    selected = _selected_key(state, holding(replace(spatial, area_searches=records)))
+    if selected in records:
+        records[selected] = _advanced(state, entity, records[selected], settings)
     if records == dict(spatial.area_searches):
         return spatial
     return replace(spatial, area_searches=records)

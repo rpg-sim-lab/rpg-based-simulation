@@ -335,8 +335,8 @@ places item (TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY).**
 - **Repository evidence: CONFLICTING (2026-11-17).** Every place-finding decision reads the true map
   (`SpatialQueryService.nearest_building` / `nearest_resource_node` over the whole world; forage over
   all nodes; scavenge over all corpses; `nearest_sale` / `nearest_work` read true purses and pay);
-  `SpatialMemory.known_resource_sites` has no writer or reader; a VAGUE lead carries exact
-  coordinates (`GuildAction.visit` derives them from the true map); the starvation record's judged
+  `SpatialMemory.known_resource_sites` has no writer or reader; a VAGUE lead carried exact
+  coordinates (`GuildAction.visit` derived them from the true map; no longer true since S3, divergence 2.274); the starvation record's judged
   column equals the true map by construction (memo row 56). **Update 2026-12-06 (M1 item 4 S1, TCK-20261206-SUBJECTS-REMEMBER-THE-PLACES-THEY-PERCEIVE-AS-TYPED-KNOWN-PLACES): the WRITER landed**:
   `SpatialMemory.known_places` holds typed `KnownPlace` records (building, resource node, carcass keyed `carcass:<kind of the dead body>`; at most K = 8 per key) written by the always-on
   `known_places` phase on perception (every 5 ticks per subject, data) and on arrival, plus starting knowledge; a re-sight that changes nothing but `last_seen_tick` refreshes it only once the stored one is `known_place_refresh_ticks` old (data, 50), while a new place, an eviction or a changed sign, position or kind is written at once; `seen_state` carries only what shows at the door. **No decision reads it yet**

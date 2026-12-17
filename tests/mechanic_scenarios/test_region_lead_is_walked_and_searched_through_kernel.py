@@ -95,3 +95,4 @@ def test_a_region_without_a_vein_is_walked_to_searched_and_marked():
     assert seen["record"] is not None, f"no walk or look was ever opened for {region_id}: {seen['trail']}"
     assert seen["entered"], f"never entered {region_id}: {seen['trail']}"
     assert seen["done"], f"{region_id} was never marked searched: {seen['trail']}"
+    assert seen["record"].gave_up_tick is None, f"{region_id} was given up, not searched: {seen['record']}"

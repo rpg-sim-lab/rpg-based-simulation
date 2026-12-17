@@ -327,25 +327,34 @@ def area_search_key(material: str, region_id: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class AreaSearch:
-    """One look a subject is making, or made, in a region a vague lead named (M1 item 4 S3). ``started_tick`` is None while it is still
-    walking there; ``expires_tick`` is None until the look ends, and once set the region is marked searched for that material until then."""
+    """One region a vague lead named, for one material (M1 item 4 S3). ``sought_tick`` is None until the region is first the destination;
+    ``counted_ticks`` counts the ticks the subject was inside it and headed where the search says; ``started_tick`` is the first of those.
+    ``expires_tick`` is None until the record closes; a closed record with ``gave_up_tick`` set ran out of time and was NOT searched."""
     material: str
     region_id: str
     taken_tick: int
     started_tick: Optional[int] = None
     expires_tick: Optional[int] = None
+    counted_ticks: int = 0
+    sought_tick: Optional[int] = None
+    gave_up_tick: Optional[int] = None
 
     def looking(self) -> bool:
-        """True while the subject is in the look itself: arrived (or gave up arriving) and not yet ended."""
+        """True from the first counted tick until the record closes."""
         return self.started_tick is not None and self.expires_tick is None
 
-    def searched(self, tick: int) -> bool:
-        """True while the searched mark stands."""
+    def closed(self, tick: int) -> bool:
+        """True while the record keeps the lead from being taken up again: searched, or given up."""
         return self.expires_tick is not None and tick < self.expires_tick
+
+    def searched(self, tick: int) -> bool:
+        """True while the searched mark stands. A record that was given up is never searched."""
+        return self.gave_up_tick is None and self.closed(tick)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The record as plain data, for the state hash and inspection."""
-        return {"material": self.material, "region_id": self.region_id, "taken_tick": int(self.taken_tick), "started_tick": self.started_tick, "expires_tick": self.expires_tick}
+        return {"material": self.material, "region_id": self.region_id, "taken_tick": int(self.taken_tick), "started_tick": self.started_tick, "expires_tick": self.expires_tick,
+                "counted_ticks": int(self.counted_ticks), "sought_tick": self.sought_tick, "gave_up_tick": self.gave_up_tick}
 
 
 @dataclass(frozen=True, slots=True)

@@ -24,7 +24,7 @@ from src.domains.information.normalizer import InformationResponseNormalizer
 from src.domains.information.schema import InformationQuery
 from src.engine.checkpoint_schema import dump_with_schema
 from src.engine.known_places import with_known_places
-from src.engine.lead_search import region_walk_target, with_area_searches
+from src.engine.lead_search import destination_for, region_walk_target, with_area_searches
 from src.engine.scenario_checkpoint import ScenarioCheckpointer
 from src.engine.search_cells import cell_of
 from src.platform.rng import DeterministicRNG
@@ -42,6 +42,7 @@ SETTINGS = perception_settings()
 ORE = "iron_ore"
 TOWN = _region("town", "TOWN", bounds=(0, 0, 20, 20))
 HILLS = _region("hills", "WILDERNESS", bounds=(40, 0, 60, 20))
+MARSH = _region("marsh", "WILDERNESS", bounds=(80, 0, 100, 20))
 KEY = area_search_key(ORE, "hills")
 
 
@@ -164,50 +165,88 @@ def test_a_guild_tells_of_no_vein_that_stands_in_no_region():
 
 # --- walk, look, mark -------------------------------------------------------------------------------------------------------------
 
-def test_outside_the_region_the_subject_walks_to_the_open_tile_nearest_its_centre_and_the_clock_starts_on_arrival():
+def _headed(body, state, target="search", region="hills"):
+    """``body`` with its navigation target set: where the search of ``region`` sends it, or ``target`` as given."""
+    goal = destination_for(state, body, region, SETTINGS) if target == "search" else target
+    return replace(body, navigation=replace(body.navigation, target=goal))
+
+
+def _record(body, key=KEY):
+    return body.cognition.memory.spatial.area_searches[key]
+
+
+def _steps(body, state, ticks):
+    for tick in ticks:
+        body = _step(body, state, tick)
+    return body
+
+
+def test_outside_the_region_the_subject_walks_to_the_open_tile_nearest_its_centre_and_the_walk_is_not_counted():
     body = _miner(10, 10, _told())
     state = _world(body)
     assert material_destination(state, body, ORE) == (50.0, 10.0)
     walled = replace(state, terrain={(50, 10): "WALL"})
     target = region_walk_target(walled, "hills")
     assert target != (50.0, 10.0) and abs(target[0] - 50.0) + abs(target[1] - 10.0) == 1.0
-    body = _step(body, state, 100)
-    assert body.cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", taken_tick=100)
-    edge = replace(body, navigation=replace(body.navigation, position=(41.0, 10.0)))
-    assert material_destination(state, edge, ORE) == (50.0, 10.0), "entering the region does not end the walk"
-    arrived = replace(body, navigation=replace(body.navigation, position=(50.0, 10.0)))
-    assert _step(arrived, state, 130).cognition.memory.spatial.area_searches[KEY].started_tick == 130
+    body = _step(_headed(body, state), state, 100)
+    assert _record(body) == AreaSearch(ORE, "hills", taken_tick=100, sought_tick=100)
 
 
-def test_a_centre_never_reached_starts_the_clock_after_the_look_time():
-    body = _step(_miner(10, 10, _told()), _world(_miner(10, 10, _told())), 100)
-    due = 100 + SETTINGS.lead_search_ticks
-    assert _step(body, _world(body), due - 1).cognition.memory.spatial.area_searches[KEY].started_tick is None
-    assert _step(body, _world(body), due).cognition.memory.spatial.area_searches[KEY].started_tick == due
+def test_a_wanted_region_the_subject_never_enters_never_advances():
+    body = _miner(10, 10, _told(), _told("l2", region="marsh"))
+    state = _state([body], regions=[TOWN, HILLS, MARSH], tick=100)
+    body = _steps(_headed(body, state), state, range(100, 1101))
+    for record in body.cognition.memory.spatial.area_searches.values():
+        assert record.counted_ticks == 0 and record.started_tick is None and not record.searched(1100)
 
 
-def test_inside_the_region_it_looks_in_cells_of_that_region_then_marks_and_later_takes_the_lead_up_again():
+@pytest.mark.parametrize("target", [None, (5.0, 5.0)], ids=["idle", "headed_elsewhere_to_eat_rest_or_flee"])
+def test_a_subject_inside_the_region_but_not_on_the_search_advances_nothing(target):
+    body = _miner(45, 5, _told())
+    state = _world(body)
+    body = _steps(_headed(body, state, target), state, range(100, 100 + 2 * SETTINGS.lead_search_ticks))
+    assert _record(body) == AreaSearch(ORE, "hills", taken_tick=100, sought_tick=100)
+
+
+def test_counted_ticks_inside_and_on_the_search_start_it_then_mark_it_searched_and_the_lead_is_later_taken_up_again():
     body = _miner(45, 5, _told(), _told("l2"))
     state = _world(body)
     first = material_destination(state, body, ORE)
-    body = _step(body, state, 100)
-    assert body.cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", taken_tick=100, started_tick=100), "no walk when already inside"
     assert 40 <= first[0] <= 60 and 0 <= first[1] <= 20
     swept = replace(body.cognition.memory.spatial, swept_cells={cell_of(first, SETTINGS.search_cell_tiles): 100})
     moved = replace(body, cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=swept)))
     second = material_destination(state, moved, ORE)
     assert second != first and 40 <= second[0] <= 60 and 0 <= second[1] <= 20, "a swept cell is not looked at again"
-    ended = 100 + SETTINGS.lead_search_ticks
-    assert _step(body, state, ended - 1).cognition.memory.spatial.area_searches[KEY].expires_tick is None
+
+    body = _step(_headed(body, state), state, 100)
+    assert (_record(body).started_tick, _record(body).counted_ticks) == (100, 1)
+    ended = 100 + SETTINGS.lead_search_ticks - 1
+    body = _steps(body, state, range(101, ended))
+    assert _record(body).expires_tick is None
     body = _step(body, state, ended)
     until = ended + SETTINGS.lead_search_recheck_ticks
-    assert body.cognition.memory.spatial.area_searches[KEY].expires_tick == until
+    assert _record(body).expires_tick == until and _record(body).gave_up_tick is None and _record(body).searched(ended)
     assert body.cognition.memory.spatial.to_canonical_dict()["area_searches"][0]["expires_tick"] == until
     assert material_destination(replace(state, tick=until - 1), body, ORE) is None, "the mark covers every lead of this material and region"
     assert material_destination(replace(state, tick=until), body, ORE) is not None
-    assert _step(body, state, until).cognition.memory.spatial.area_searches[KEY] == AreaSearch(ORE, "hills", taken_tick=until, started_tick=until)
+    idle = _headed(body, state, None)
+    assert _record(_step(idle, state, until)) == AreaSearch(ORE, "hills", taken_tick=until, sought_tick=until)
     free = replace(body, strategic=replace(body.strategic, blockers={}))
     assert _step(free, state, until).cognition.memory.spatial.area_searches == {}, "an expired mark is removed"
+
+
+def test_a_selected_region_that_is_never_reached_is_given_up_unsearched_and_the_next_one_is_selected():
+    body = _miner(10, 10, _told(), _told("l2", region="marsh"))
+    state = _state([body], regions=[TOWN, HILLS, MARSH], tick=100)
+    marsh = area_search_key(ORE, "marsh")
+    due = 100 + SETTINGS.lead_search_give_up_ticks
+    body = _steps(_headed(body, state), state, range(100, due))
+    assert _record(body).expires_tick is None and _record(body, marsh).sought_tick is None, "an unselected record is not timed"
+    body = _step(body, state, due)
+    record = _record(body)
+    assert record.gave_up_tick == due and not record.searched(due) and record.closed(due)
+    assert material_destination(replace(state, tick=due), body, ORE) == region_walk_target(state, "marsh")
+    assert _record(_step(body, state, due + 1), marsh).sought_tick == due + 1
 
 
 def test_a_vein_is_a_destination_only_once_the_subject_knows_it_and_that_ends_the_look():
@@ -287,7 +326,7 @@ def test_the_true_column_holds_no_subject_memory_changes_no_state_and_draws_no_r
 # --- checkpoint ----------------------------------------------------------------------------------------------------------------------
 
 def test_a_region_lead_and_its_search_record_survive_a_checkpoint(tmp_path, monkeypatch):
-    searched = AreaSearch(ORE, "hills", taken_tick=5, started_tick=6, expires_tick=706)
+    searched = AreaSearch(ORE, "hills", taken_tick=5, started_tick=6, expires_tick=706, counted_ticks=200, sought_tick=5)
     body = _body(1, "human", 45, 5)
     spatial = replace(body.cognition.memory.spatial, area_searches={KEY: searched})
     body = replace(body, strategic=replace(body.strategic, leads={"l1": _told()}), cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))
