@@ -7,11 +7,16 @@ list from growing.
 A *switch* is, in code that runs while an entity's action is chosen or resolved:
 
 * ``compare``: a role, kind or faction compared to a name: a string literal, or a ``Faction.X`` / ``EntityRole.X`` member (``==``, ``!=``, ``is``, ``in``, ``not in``,
-  including a tuple, set or list of names on either side);
+  including a tuple, set or list of names on either side), or to an int constant (``role != 1``), named by the member that int is in the legacy enum the subject
+  says (role, faction), else ``int=N``;
 * ``match``: a ``case`` pattern naming a ``Faction.X`` / ``EntityRole.X`` member or a string literal;
 * ``lookup``: ``TABLE[Faction.X]``, an enum member used as a subscript key;
 * ``table``: a dict written in code and keyed on ``Faction.X`` / ``EntityRole.X`` members, or a dict bound to a name that says role, kind or faction and keyed on string
-  names (allegiance and hostility tables are this shape).
+  names (allegiance and hostility tables are this shape), or any dict literal whose keys are all content ids (the role, faction and species ids in ``data/content``, and
+  each species' ``camp_spawn_kind``), whatever it is bound to.
+
+A legacy enum under another name counts as the enum: ``from .. import EntityRole as _ER`` (at any depth), a module-level ``_ER = EntityRole``, and
+``E.EntityRole.X`` through a module alias.
 
 Reading a content-declared relation keyed by id is data, not a switch, and is not found: the scan only looks at names (string literals and the two legacy enums).
 
@@ -21,7 +26,9 @@ operand is read through ``.name`` / ``.value``, ``.lower()``, ``a or b``, ``geta
 earlier in the same function (``kind = (getattr(entity, "kind", "") or "").lower()``; one step, no tracking across functions). The scan sees only string literals and the two legacy enums, ``EntityRole`` and ``Faction``; no other entity-kind enum exists in ``src/`` today (the ``*Kind`` enums are
 item, lead, place and skill kinds), so that is a recorded limit and not a gap. The test is on spelling, so a
 ``kind`` that is not an entity kind (a wound kind, an objective kind) is found too: the scan reports it and the allowlist reason says so. A resolved id compared to a string literal is a switch too: ``role_id``, ``faction_id``, ``species_id``, ``archetype_id`` (and ``species`` / ``archetype``) count on any receiver.
-A switch spelt some other way (``monster_type == "goblin"``) is not found; that limit is recorded in the test and the PR, not hidden. ``PROMOTED_GATING`` and
+A switch spelt some other way (``monster_type == "goblin"``) is not found. Also not found: a name built at run time (f-strings), a value copied across functions, a
+behaviour keyed by the code path that made a body (spawn-path leashes), an enum alias assigned inside a function (``x = EntityRole``), a dict with only some keys
+content ids, ``dict(...)`` calls, dict comprehensions, and a string-key subscript (``TABLE["hero"]``). These limits are recorded, not hidden. ``PROMOTED_GATING`` and
 ``REASONED_EXCLUSIONS`` are the two per-row rulings (a report-only row that gates, a found switch that is ruled out), kept as data.
 
 Packages are sorted by ruling (rpg-planner, 2026-11-15): ``SCAN`` is gating (src/content_semantics, src/world and src/core included), ``REPORT_ONLY`` is reported but never fails, ``EXCLUDE`` is not looked at. Every
@@ -37,8 +44,11 @@ import json
 import re
 import sys
 from dataclasses import asdict, dataclass, replace
+from functools import lru_cache
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple
+from typing import Dict, FrozenSet, Iterable, Iterator, List, Mapping, Optional, Sequence, Tuple, Union
+
+import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -126,7 +136,67 @@ def _status(pkg: str, scan=SCAN, report_only=REPORT_ONLY) -> Optional[str]:
     return None
 
 
+# ------------------------------------------------------------------------------------------------------------------------------ content and enum names
+_ID_FILES: Tuple[str, ...] = ("data/content/social/roles.yaml", "data/content/social/factions.yaml", "data/content/living/species.yaml")
+
+
+@dataclass(frozen=True)
+class Names:
+    ids: FrozenSet[str]  # content role, faction and species ids, and each species' camp_spawn_kind
+    enum_values: Mapping[str, Mapping[int, str]]  # legacy enum name -> int value -> member name
+
+
+@lru_cache(maxsize=None)
+def load_names(root: Path = REPO) -> Names:
+    """Read the id sets from the content files and the legacy enum values from ``src/core/enums.py`` as text. A missing or empty source raises."""
+    ids: set = set()
+    for rel in _ID_FILES:
+        entries = yaml.safe_load((root / rel).read_text(encoding="utf-8"))
+        if not entries:
+            raise ValueError(f"{rel} is empty: the name-keyed table rule would pass everything")
+        for entry in entries:
+            ids.add(entry["id"])
+            if entry.get("camp_spawn_kind"):
+                ids.add(entry["camp_spawn_kind"])
+    enum_values: Dict[str, Dict[int, str]] = {}
+    for node in ast.walk(ast.parse((root / "src/core/enums.py").read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ClassDef) and node.name in LEGACY_ENUMS:
+            enum_values[node.name] = {
+                int(a.value.value): a.targets[0].id
+                for a in node.body
+                if isinstance(a, ast.Assign) and isinstance(a.targets[0], ast.Name) and isinstance(a.value, ast.Constant) and isinstance(a.value.value, int)
+            }
+    missing = sorted(LEGACY_ENUMS - {name for name, members in enum_values.items() if members})
+    if missing:
+        raise ValueError(f"src/core/enums.py declares no members for: {', '.join(missing)}")
+    return Names(frozenset(ids), enum_values)
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ AST
+class _CanonicalEnums(ast.NodeTransformer):
+    """Rewrite ``_ER.HERO`` and ``E.EntityRole.HERO`` to ``EntityRole.HERO``, so every shape below sees one spelling."""
+
+    def __init__(self, aliases: Mapping[str, str]):
+        self.aliases = aliases
+
+    def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
+        self.generic_visit(node)
+        owner = node.value
+        if isinstance(owner, ast.Name) and owner.id in self.aliases:
+            node.value = ast.copy_location(ast.Name(self.aliases[owner.id], owner.ctx), owner)
+        elif isinstance(owner, ast.Attribute) and owner.attr in LEGACY_ENUMS:
+            node.value = ast.copy_location(ast.Name(owner.attr, ast.Load()), owner)
+        return node
+
+
+def _enum_aliases(tree: ast.Module) -> Dict[str, str]:
+    aliases = {a.asname: a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names if a.name in LEGACY_ENUMS and a.asname}
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and isinstance(n.value, ast.Name) and n.value.id in LEGACY_ENUMS:
+            aliases.update({t.id: n.value.id for t in n.targets if isinstance(t, ast.Name)})
+    return aliases
+
+
 def _enum_member(node: ast.AST) -> Optional[str]:
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "int" and len(node.args) == 1:
         node = node.args[0]  # int(EntityRole.X) is the same name
@@ -150,6 +220,23 @@ def _names_in(node: ast.AST) -> List[str]:
         return out
     single = _enum_member(node) or _str_name(node)
     return [repr(single) if _str_name(node) else single] if single else []
+
+
+def _ints_in(node: ast.AST) -> List[int]:
+    """The int constants an operand carries: itself, or the members of a tuple, set or list that holds only ints. A bool is not an int here."""
+    if isinstance(node, (ast.Tuple, ast.Set, ast.List)):
+        each = [_ints_in(elt) for elt in node.elts]
+        return [i for found in each for i in found] if all(each) else []
+    if isinstance(node, ast.Constant) and type(node.value) is int:
+        return [node.value]
+    return []
+
+
+def _int_name(value: int, word: str, names: Names) -> str:
+    """The legacy member an int is, by the subject that reads it; a kind, species or unmapped value stays ``int=N``."""
+    enum = "EntityRole" if "role" in word.lower() else "Faction" if "faction" in word.lower() else None
+    member = names.enum_values[enum].get(value) if enum else None
+    return f"{enum}.{member}" if member else f"int={value}"
 
 
 def _receiver_name(receiver: ast.AST) -> Optional[str]:
@@ -200,8 +287,8 @@ def _subject_word(node: ast.AST, bound: Optional[Mapping[str, str]] = None) -> O
 
 
 class _Visitor(ast.NodeVisitor):
-    def __init__(self, rel: str, status: str):
-        self.rel, self.status = rel, status
+    def __init__(self, rel: str, status: str, names: Names):
+        self.rel, self.status, self.names = rel, status, names
         self.scope: List[str] = []
         self.found: List[Switch] = []
         self.bound_stack: List[Dict[str, str]] = [{}]  # per function: local name -> the role/kind/faction word it was assigned from
@@ -225,7 +312,7 @@ class _Visitor(ast.NodeVisitor):
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         self._push(node.name, node)
 
-    def _add(self, node: ast.AST, name: str, shape: str, subject: str = "") -> None:
+    def _add(self, node: Union[ast.expr, ast.pattern], name: str, shape: str, subject: str = "") -> None:
         symbol = self._symbol()
         if shape == "table" and subject:
             symbol = f"{symbol}[{subject}]"  # two tables in one scope are two rows: the allowlist key stays (file, symbol, name)
@@ -238,15 +325,19 @@ class _Visitor(ast.NodeVisitor):
             if not isinstance(op, _COMPARE_OPS):
                 continue
             for named, other in ((left, right), (right, left)):
+                word = _subject_word(other, self.bound_stack[-1])
+                if word:
+                    for value in _ints_in(named):
+                        self._add(node, _int_name(value, word, self.names), "compare", ast.unparse(other)[:60])
                 names = _names_in(named)
                 if not names:
                     continue
-                if any(n.startswith(("EntityRole.", "Faction.")) for n in names) or _subject_word(other, self.bound_stack[-1]):
+                if any(n.startswith(("EntityRole.", "Faction.")) for n in names) or word:
                     for n in names:
                         self._add(node, n, "compare", ast.unparse(other)[:60])
         self.generic_visit(node)
 
-    def visit_match_case(self, node: ast.match_case) -> None:  # type: ignore[name-defined]
+    def visit_match_case(self, node: ast.match_case) -> None:
         for sub in ast.walk(node.pattern):
             if isinstance(sub, ast.MatchValue):
                 for n in _names_in(sub.value):
@@ -260,14 +351,17 @@ class _Visitor(ast.NodeVisitor):
         self.generic_visit(node)
 
     def _table(self, node: ast.Dict, bound_to: Optional[str]) -> None:
+        by_name = bool(bound_to and _TABLE_NAME.search(bound_to))
+        keys = [_str_name(k) if k is not None else None for k in node.keys]
+        by_ids = bool(keys) and all(k in self.names.ids for k in keys)  # None (a ``**`` spread or a non-string key) is no id
         for key in node.keys:
             if key is None:
                 continue
             member = _enum_member(key)
             if member:
                 self._add(key, member, "table", bound_to or "")
-            elif bound_to and _TABLE_NAME.search(bound_to) and _str_name(key):
-                self._add(key, repr(_str_name(key)), "table", bound_to)
+            elif (by_name or by_ids) and _str_name(key):
+                self._add(key, repr(_str_name(key)), "table", bound_to or "")
 
     def _name_set(self, value: ast.AST, bound_to: Optional[str]) -> None:
         """A tuple, list or set of legacy enum members bound to a name (``_CANDIDATE_ROLES = (EntityRole.A, ...)``) is a name table that a ``role in`` reads."""
@@ -323,8 +417,10 @@ class _Visitor(ast.NodeVisitor):
         return self.found
 
 
-def scan_source(source: str, rel: str, status: str = "gating") -> List[Switch]:
-    return _Visitor(rel, status).run(ast.parse(source))
+def scan_source(source: str, rel: str, status: str = "gating", names: Optional[Names] = None) -> List[Switch]:
+    tree = ast.parse(source)
+    canonical = _CanonicalEnums(_enum_aliases(tree)).visit(tree)
+    return _Visitor(rel, status, names or load_names()).run(canonical)
 
 
 def scan_tree(root: Path = REPO, scan: Sequence[str] = SCAN, report_only: Sequence[str] = REPORT_ONLY, promoted=PROMOTED_GATING, exclusions=REASONED_EXCLUSIONS) -> List[Switch]:
