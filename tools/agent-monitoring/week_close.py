@@ -49,6 +49,7 @@ from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 #: `role_boundary.jsonl` and `governing_edits.jsonl` are bare per-week files with no per-batch shards, so there is nothing of theirs to fold
 #: from branches. A main-checkout session still writes the bare file, which is why MAIN_CHECKOUT_APPEND_ONLY_KINDS sweeps them.
 CLOSE_KINDS = (*JSONL_KINDS, "gate_verdicts")
+import closure_integration  # noqa: E402
 from monitoring_shard_paths import per_identifier_shard_paths  # noqa: E402
 from working_log_writer import consolidate_pending_rows  # noqa: E402
 
@@ -350,7 +351,8 @@ def rederive_week_durations(week: str, week_dir: Path) -> dict:
     return result
 
 
-def close_week(week: str, data_dir: Path = DEFAULT_DATA_DIR, today: date | None = None, main_checkout: object = _UNSET) -> dict:
+def close_week(week: str, data_dir: Path = DEFAULT_DATA_DIR, today: date | None = None, main_checkout: object = _UNSET,
+               integration_runner=None) -> dict:
     today = today or date.today()
     if not is_finished(week, today):
         raise WeekCloseError(
@@ -367,6 +369,14 @@ def close_week(week: str, data_dir: Path = DEFAULT_DATA_DIR, today: date | None 
     result["working_log"] = consolidate_pending_rows(
         data_root=Path(data_dir), csv_path=_default_csv_path_for(Path(data_dir)), week=week
     )
+    # TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS: L3, the closure integration rows. Opt-in by argument so a bare
+    # close_week() never reaches git or gh; main() passes the real runner. It never raises and never changes the fold above.
+    if integration_runner is not None:
+        try:
+            result["integration"] = integration_runner(week, Path(data_dir))
+        except Exception as exc:  # noqa: BLE001 - the fold is done; an L3 failure only warns
+            result["integration"] = {"appended": 0, "already": 0, "pending": 0, "error": f"{type(exc).__name__}: {exc}"}
+            print(f"WARNING: closure integration append for {week} skipped: {result['integration']['error']}", file=sys.stderr)
     return result
 
 
@@ -395,12 +405,17 @@ def main(argv=None) -> int:
     ap.add_argument("--data-dir", default=None, help="Override agent-working/agent-monitoring/data/ (testing).")
     ap.add_argument("--today", default=None, help="Override today's date, YYYY-MM-DD (testing).")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--no-integration", action="store_true",
+                    help="skip the closure integration (L3) append, which reads origin/main and GitHub")
     args = ap.parse_args(argv)
+    # L3 reads git and gh, so it is off for a test data root (--data-dir) and when asked (--no-integration)
+    runner = None if args.no_integration or args.data_dir else closure_integration.append_for_week
     try:
         result = close_week(
             args.week,
             Path(args.data_dir) if args.data_dir else DEFAULT_DATA_DIR,
             date.fromisoformat(args.today) if args.today else None,
+            integration_runner=runner,
         )
     except WeekCloseError as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
@@ -424,6 +439,10 @@ def main(argv=None) -> int:
         wl = result["working_log"]
         print(f"{args.week} working_log: folded {wl['shard_files']} shard file(s) ({wl['consolidated_rows']} row(s)"
               + (f", {wl['voided_rows']} voided, recorded in working_log_voids.jsonl" if wl.get("voided_rows") else "") + ")")
+        if "integration" in result:
+            ig = result["integration"]
+            print(f"{args.week} closure integration: appended {ig['appended']} row(s), {ig['already']} already recorded, "
+                  f"{ig['pending']} not yet merged or read" + (f"; {ig['error']}" if ig["error"] else ""))
         if not args.data_dir:
             print("\n".join(doc_drift_summary()))
     return 0

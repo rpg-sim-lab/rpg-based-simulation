@@ -44,12 +44,19 @@ class TestBeliefDecay:
         assert result.leads_add_or_update[0].certainty == LeadCertainty.VAGUE
 
     def test_stale_vague_decays_to_exhausted(self):
-        leads = {"l1": LeadState(id="l1", kind="location", subject="gold",
+        leads = {"l1": LeadState(id="l1", kind="person", subject="gold",
                                   certainty=LeadCertainty.VAGUE, discovered_tick=10)}
         entity = _make_entity_with_leads(leads=leads)
         result = BeliefCycleSystem.decay_stale_leads(entity, current_tick=100)
         assert len(result.leads_add_or_update) == 1
         assert result.leads_add_or_update[0].certainty == LeadCertainty.EXHAUSTED
+
+    def test_a_lead_about_a_fixed_place_is_never_ended_by_age(self):
+        leads = {"l1": LeadState(id="l1", kind="location", subject="gold",
+                                  certainty=LeadCertainty.VAGUE, discovered_tick=10)}
+        entity = _make_entity_with_leads(leads=leads)
+        result = BeliefCycleSystem.decay_stale_leads(entity, current_tick=100000)
+        assert result.leads_add_or_update == []
 
     def test_precise_observations_do_not_decay(self):
         leads = {"l1": LeadState(id="l1", kind="location", subject="gold",

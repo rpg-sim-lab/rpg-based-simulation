@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-phase: open
+phase: inprogress
 date: 2026-11-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Retire behaviour that branches on role, kind or faction names, in stages, measured each time, including the camp tether (decision 57)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -55,6 +55,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 - Tests for the new behaviour, plus the parity ledger and Bible updates in the same change.
 
 ## Related Tickets
+- TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS (stage R1, done; owner #1093 7799757328)
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 - TCK-20261001-EPIC-DEHERO-ROLE-GATED-PRIVILEGE-INVENTORY (adopt its HERO inventory; don't duplicate it)
 - TCK-20261109-M1-NO-NAME-CHECKS-PROBE-AND-CONTENT-ALONE-KIND-PROBE
@@ -75,11 +76,37 @@ src/strategy/, src/systems/, decision code
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-12-17, INVENTORY AND RULINGS (rpg-planner record).
+  - **Inventory:** lane B commit 6a8df6a39 (branch rpg-m1-item6-name-branch-inventory), investigation.md. 59 rows: R1 3, R2 15, R3 25, uncovered 16; categories 12/37/10.
+  - **Rulings:** rpg-designer's mapping in main-checkout .claude/handover/drafts/rpg-designer-item6-inventory-mapping.md (sha256 7610da24de73f8c8...). R1/R2/R3 accepted as grouped.
+    - U-01 (`providers.py:118`, a hostile SHOPKEEPER stays a partner candidate) and U-02 (a hidden 20-gold hireling cost): category 1, R3, U-01 first.
+    - R2-14: predation is ruled by the declared relation between the two factions (people's factions are allied to themselves), plus a species field "own species is never prey" (default false). Owed: what stops wolf-on-wolf predation today, and a two-hungry-wolves test.
+    - U-03/U-04 are dead: delete them. U-05 becomes occupation "guard" (R3, after 8a). U-06 becomes a vacancy field in data (after 8a). U-07: the party role comes from the derived stance (R3, measured). U-12 is a species value (R2).
+    - U-14/U-15 (boss, flag OFF): R2 if a one- or two-line edit, else allowlisted with a disclosure line (rpg-planner's pick).
+    - R1 home = the declared camp or den position, else the placement tile; camp members share one home.
+    - HERO_KILL is category 1, removed under TCK-20261203-KILL-GOLD (no double level pay, item 2 S5). EntityRole.HERO goes last.
+  - **Probe gaps** (enum aliases, int literals, tables with no role word in the name): sent to testing-planner 12-17. They must be closed before R3 closes.
+  - **R1 is dispatched to lane B 12-17:** plan and kit first. Owner pace is #1093 7799439206.
+  - **R1 = option C** (owner #1093 7799757328): delete only the per-spawn tether numbers; home_range stays declared in data; the drift-back pull (RETURN_TO_RANGE, R1b, R1c) moves after M1 with a disclosure line. The test expectation change `test_spawned_entity_validity.py:40-41` (> 0 becomes == 0) is approved by rpg-planner. Lane B code is at 1efba9eab.
+  - **R2 rulings (rpg-designer 12-17, from lane B's wolf read):**
+    - One species field `eats_own_kind` (default false) replaces both `hostility.py:103-104` (same-species NONE) and `known_places.py:550` (no scavenging own kind).
+    - wild_beast_pack declares no alliance, so diet plus the appraisal decide between its species. R2 reads the declared relation inside `relation()`'s appraisal branch.
+    - A hungry troll may hunt a same-faction wolf: new ecology, accepted.
+    - Bars: predation is reported by kind pair, and any new pair goes to rpg-designer before merge. An extinction in a gate world is a stop and goes back to rpg-designer.
+    - Pins: (a) troll next to a same-faction wolf: predation; (b) the same pair with the faction declared allied: none; (c) two hungry trolls: none; (d) a scavenger next to its own kind's corpse: no scavenging.
+    - R2 gets a plan-stage design review, because it adds a species field.
+  - **Item 8 overlap:** party_composition is live (confirmed by ubuntu). 8a's occupation writer shifts party roles, and R3 owns re-grounding that read.
 - 2026-11-17 (M1 step 4, rpg-designer 3045e98a and the Q2 ruling): (1) **stronghold**: no entity writer has existed since D71. The step-3 reader (`src/world/environment.py:86`, now on `occupation`) and the `tests/unit/world/test_aura.py` fixture stay as a dead branch in the kind=species item; remove them in one of these stages. (2) **A species-valued label on a camp spawn**: a wolf, spider, troll or slime camp spawn writes `occupation` = the species string (what `CampService.spawn_kind` returns where the species declares no `camp_spawn_kind`), so the label equals the species. Clean that label up in these stages (goblin_warrior and orc_warrior come from the species' own `camp_spawn_kind`).
 
 - 2026-12-15 (rpg-planner ruling A, #634 7739331577): **R3a split out** as TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF (ubuntu builds it): the movement priority (`legality.py`, `occupancy_snapshot.py`), the dead hero-only tax and conquered debuff (`regional_sovereignty.py:48, :82`), the four HERO-legacy occupations (hero, mage, hunter, shaman) and STRAT-243's cite fix. Everything else in point 2 and points 1, 3 and 4 stays in R3, as does the camp tether.
+- 2026-12-16 (rpg-planner, from rpg-planner-ubuntu via lead-planner-u24): R3a (code 9485512cc, local on ubuntu) DELETES `src/world/regional_sovereignty.py` whole, since RegionalSovereigntyService held only the two dead methods. So **R2 has no MONSTER_HORDE sovereignty branch (old `regional_sovereignty.py:88`) left to re-key**; drop it from R2's site list once R3a merges. The mechanism entry `regional_levy_and_conquest_debuffs` is removed in the R3a PR (rpg-planner ruling A).
+
+- 2026-12-17, R1 = option C (owner #1093 7799757328, relayed by rpg-planner): delete the three spawn-path leash literals, keep `species.home_range` in data, move drift-back (R1b, R1c, `RETURN_TO_RANGE`, home at the camp) to after M1 with a disclosure line (divergence 2.276). Approved test expectation change (rpg-planner, under 7799757328): `test_spawned_entity_validity.py` `leash_radius > 0` becomes `== 0`. The dormant leash code stays.
+- After-M1 pull-home note (PR #1158 review, comment 7801600446): the drift-home pull must gate on kind data (`keeps_a_home`), not on `home_position`, because `EntityGenerator.spawn_*` set a home for every kind. Two stale texts to fix with that work: the `description` of module `goblin_camp_forage` ("the range its warriors keep to (their leash)"; a data field, editing it moves the module fingerprint) and the `default_leash` docstring in `src/content/home_range.py` (calls the tiles table item 6 R1).
 
 ## Test Summary
+
+R1: done as TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS (its ticket holds the run record).
 
 ## Files Changed
 

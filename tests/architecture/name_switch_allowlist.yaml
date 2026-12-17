@@ -270,8 +270,20 @@ rows:
 - file: src/domains/adventure/scoring.py
   symbol: AdventureRouteScorer.score
   name: EntityRole.HERO
-  count: 2
-  reason: hero role gets the quest-opportunity weighting
+  count: 3
+  reason: hero role gets the quest-opportunity weighting; plus the COMMISSION_QUEST boost read through the alias _ER (R3-11), stage R3 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/adventure/scoring.py
+  symbol: AdventureRouteScorer.score
+  name: EntityRole.GUARD
+  count: 1
+  reason: patrol boost read through the alias _ER (U-03), dead code to delete, stage R3 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/adventure/scoring.py
+  symbol: AdventureRouteScorer.score
+  name: EntityRole.SHOPKEEPER
+  count: 1
+  reason: trade-route boost read through the alias _ER (U-04), dead code to delete, stage R3 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/cooperation/evaluators.py
   symbol: PartnerFitEvaluator.evaluate
@@ -291,6 +303,12 @@ rows:
   count: 1
   reason: partner fit scored by tactical role name (VANGUARD, SUPPORT, STRIKER)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/cooperation/evaluators.py
+  symbol: PartnerFitEvaluator.evaluate
+  name: EntityRole.SHOPKEEPER
+  count: 1
+  reason: hireling cost picked by the int role 1 (U-02), category 1 removal, stage R3 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/cooperation/providers.py
   symbol: PartnerCandidateProvider.get_candidates
   name: '''SUPPORT'''
@@ -302,6 +320,12 @@ rows:
   name: '''VANGUARD'''
   count: 1
   reason: candidates bucketed by tactical role name
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/cooperation/providers.py
+  symbol: PartnerCandidateProvider.get_candidates
+  name: EntityRole.SHOPKEEPER
+  count: 2
+  reason: the int role 1 overrides hostility (U-01, first in R3) and prices a hireling (U-02), category 1 removals, stage R3 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/economy/vacancy.py
   symbol: <module>[_PRODUCTION_RELEVANT_ROLES]
@@ -644,6 +668,18 @@ rows:
   name: EntityRole.MONSTER
   count: 1
   reason: territory processing picks out entities by the role MONSTER
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/world/creature_territory.py
+  symbol: CreatureTerritoryService[TERRITORY_MATURITY_RATES]
+  name: '''goblin_warrior'''
+  count: 1
+  reason: territory maturity rate keyed on the occupation label (U-12), becomes a species value in data, stage R2 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/world/creature_territory.py
+  symbol: CreatureTerritoryService[TERRITORY_MATURITY_RATES]
+  name: '''orc_warrior'''
+  count: 1
+  reason: territory maturity rate keyed on the occupation label (U-12), becomes a species value in data, stage R2 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/environment.py
   symbol: EnvironmentService.get_aura_multipliers
