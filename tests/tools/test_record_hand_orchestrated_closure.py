@@ -870,3 +870,53 @@ class TestGuardsThroughTheCli:
                                           "--events", json.dumps(events), "--title", "T", "--log-summary", "S"])
         _rhc.main()
         assert list((tmp_path / AGENT_MONITORING).rglob("*.runs.jsonl"))
+
+
+class TestClosureRecordHook:
+    """TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS: the hand tool writes one L1 record and never changes the close."""
+
+    def _run(self, tmp_path, *extra, ticket="TCK-FAKE-L1"):
+        return subprocess.run(
+            [sys.executable, str(_RECORD_PATH), "--ticket-id", ticket, "--tier", "hotfix",
+             "--events", json.dumps(_MINIMAL_EVENTS), *_TITLE_ARGS, *extra],
+            capture_output=True, text=True, cwd=tmp_path,
+        )
+
+    def _records(self, tmp_path, ticket="TCK-FAKE-L1"):
+        return sorted((tmp_path / AGENT_MONITORING / "closures").glob(f"*/{ticket}.c*.json"))
+
+    def test_hand_close_writes_exactly_one_record_with_writer_hand_and_no_exists_note(self, tmp_path):
+        _init_git_repo_on_test_branch(tmp_path)
+        result = self._run(tmp_path, "--approval-ref", "715#42", "--approval-ref", "715#42")
+        assert result.returncode == 0, result.stderr
+        (path,) = self._records(tmp_path)
+        rec = json.loads(path.read_text())
+        assert rec["writer"] == "hand" and rec["tier"] == "hotfix" and rec["closure_id"] == "TCK-FAKE-L1#c1"
+        assert rec["approval_refs_cited"] == ["715#42"] and rec["run_ids"]
+        assert "closure record already exists" not in result.stderr
+
+    def test_rerun_keeps_one_record_and_notes_it(self, tmp_path):
+        _init_git_repo_on_test_branch(tmp_path)
+        first = self._run(tmp_path)
+        second = self._run(tmp_path)
+        assert len(self._records(tmp_path)) == 1
+        assert "closure record already exists" in second.stderr
+        assert first.returncode == 0  # the second call's exit code is the duplicate-row path's, unchanged by the hook
+
+    @pytest.mark.parametrize("ref", ["nope", "715", "#4"])
+    def test_malformed_approval_ref_refuses_before_writing_anything(self, tmp_path, ref):
+        _init_git_repo_on_test_branch(tmp_path)
+        result = self._run(tmp_path, "--approval-ref", ref)
+        assert result.returncode == 1 and "nothing was written" in result.stderr
+        assert self._records(tmp_path) == []
+        assert not (tmp_path / AGENT_MONITORING / "data").exists()
+
+    def test_hook_failure_warns_and_the_close_still_writes_everything_else(self, tmp_path):
+        _init_git_repo_on_test_branch(tmp_path)
+        (tmp_path / AGENT_MONITORING).mkdir(parents=True)
+        (tmp_path / AGENT_MONITORING / "closures").write_text("a file where the directory should be")
+        result = self._run(tmp_path)
+        assert result.returncode == 0, result.stderr
+        assert "closure record not written" in result.stderr
+        iso_week = datetime.now(timezone.utc).strftime("%G-W%V")
+        assert (tmp_path / AGENT_MONITORING / "data" / iso_week / f"{_TEST_BRANCH}.runs.jsonl").exists()

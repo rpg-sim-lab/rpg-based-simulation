@@ -2,6 +2,7 @@
 """Append a run record to agent-working/agent-monitoring/data/<ISO-week>/runs.jsonl."""
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,6 +12,7 @@ from writer import write_line  # noqa: E402
 from monitoring_batch_identifier import resolve_write_target  # noqa: E402
 from session_role import stamp as stamp_session_role  # noqa: E402
 from vocabulary import PATH_REASONS, PATH_REASONS_NEEDING_NOTE  # noqa: E402
+import closure_record  # noqa: E402
 
 REQUIRED = {"run_id", "start_ts", "workflow", "tier", "final_status", "agent_count"}
 # TCK-20261020-HAND-CLOSURE-AGENT-COUNT-UNKNOWN: the key is required but may be an explicit null (unknown; a hand
@@ -143,6 +145,15 @@ def main():
             f"WARNING: append failed for run_id={record['run_id']}, "
             f"see {runs_file.parent}/.writer_health.jsonl",
             file=sys.stderr,
+        )
+
+    # TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS: the pipeline's closure record (L1). It lives only in this CLI entry
+    # and is keyed on the row's explicit execution_mode, not on the workflow name: hand closes carry workflow implement-ticket
+    # too, and the hand tool never goes through main() (it writes its own record, writer=hand). Never raises, never fails the write.
+    if record.get("execution_mode") == "pipeline" and record.get("final_status") == "DONE" and record.get("ticket_id"):
+        closure_record.write_for_close(
+            record["ticket_id"], record["tier"], "pipeline",
+            session_ids=[os.environ.get("CLAUDE_CODE_SESSION_ID")], run_ids=[record["run_id"], record.get("execution_id")],
         )
 
     print(f"DONE: appended run record for {record['run_id']} (status={record['final_status']})")

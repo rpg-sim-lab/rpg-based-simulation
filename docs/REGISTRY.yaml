@@ -8114,6 +8114,21 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS.md
+  ticket_id: TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS
+  title: 'Item 6 stage R1: no spawner sets a tether radius; a kind keeps its declared
+    home_range, and drifting back to it is after M1'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - src/systems/world_systems/generator.py, src/worldbuilding/camp_food.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS.md
   ticket_id: TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS
   title: test_generate_retro's end-to-end main() test reads the real tools corpus
@@ -8231,6 +8246,21 @@
   related_code_areas: []
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES.md
+  ticket_id: TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES
+  title: 'E5: rebuild ten closes made after the closure record landed, ticket to sessions
+    to PR to CI to decision, and name every missing link'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/agent-monitoring/closure_view.py
+  artifact_files: []
+  tags:
+  - ai
+  - agent-monitoring
+  - observability
 - type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
@@ -14558,6 +14588,26 @@
   - governance
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS.md
+  ticket_id: TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS
+  title: Every ticket close writes one closure record, and a derived view links ticket,
+    sessions, PR, CI and decision, with no database.
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-16'
+  related_code_areas:
+  - tools/agent-monitoring/record_hand_orchestrated_closure.py
+  - tools/agent-monitoring/ (week close, generate_retro.py)
+  - tools/agent-monitoring/gate_ledger.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS/plan.md
+  - agent-working/stored_artifacts/TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS/test_plan.md
+  tags:
+  - ai
+  - agent-monitoring
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261116-THE-SEMANTIC-DRIFT-CERTIFICATION-TEST-DOES-NOT-FAIL-ON-A-SLOW-RUNNER.md
   ticket_id: TCK-20261116-THE-SEMANTIC-DRIFT-CERTIFICATION-TEST-DOES-NOT-FAIL-ON-A-SLOW-RUNNER
   title: 'The semantic-drift certification test does not fail on a slow runner: its
@@ -14855,23 +14905,6 @@
   - tools/agent-monitoring/ (tool hook, record_events.py, generate_retro.py)
   - tools/sessions/session_start_hook.py
   - .claude/settings.json (hook entry; governing)
-  artifact_files: []
-  tags:
-  - ai
-  - agent-monitoring
-  - observability
-- type: ticket
-  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS.md
-  ticket_id: TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS
-  title: Every ticket close writes one closure record, and a derived view links ticket,
-    sessions, PR, CI and decision, with no database.
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-16'
-  related_code_areas:
-  - tools/agent-monitoring/record_hand_orchestrated_closure.py
-  - tools/agent-monitoring/ (week close, generate_retro.py)
-  - tools/agent-monitoring/gate_ledger.py
   artifact_files: []
   tags:
   - ai
@@ -16889,6 +16922,18 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES.md
+  ticket_id: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+  title: Retire behaviour that branches on role, kind or faction names, in stages,
+    measured each time, including the camp tether (decision 57)
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas:
+  - src/strategy/, src/systems/, decision code
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/inprogress/TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP.md
   ticket_id: TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP
   title: A hero is a person doing adventuring work, and the guild is a membership
@@ -16961,18 +17006,6 @@
   date: '2026-11-09'
   related_code_areas:
   - tools/test_architecture/ (gate), SimQ anchors
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES.md
-  ticket_id: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-  title: Retire behaviour that branches on role, kind or faction names, in stages,
-    measured each time, including the camp tether (decision 57)
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas:
-  - src/strategy/, src/systems/, decision code
   artifact_files: []
   tags: []
 - type: ticket
