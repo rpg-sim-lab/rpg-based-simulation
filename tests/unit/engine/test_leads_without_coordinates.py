@@ -1,5 +1,5 @@
 """M1 item 4 S3 (KNOW-05; TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES): a VAGUE or APPROXIMATE lead carries no exact coordinate (F3 = 0) through every writer and every
-demotion; a guild visit names only the guild's region; a subject told a region walks to it, looks for a bounded time, marks it searched and takes the lead up again only later; a vein is a
+demotion; a guild visit names only a vein's region; a subject told a region walks to it, looks for a bounded time, marks it searched and takes the lead up again only later; a vein is a
 destination only once the subject knows it (F2); and the starvation record's true column changes nothing."""
 import ast
 from dataclasses import replace
@@ -147,18 +147,18 @@ def test_a_lead_without_an_area_hashes_as_before():
 
 # --- the guild ------------------------------------------------------------------------------------------------------------------
 
-def test_a_guild_visit_lead_names_the_guild_region_and_no_coordinate():
+@pytest.mark.parametrize("vein, region_id", [((5, 5), "town"), ((50, 10), "hills")], ids=["inside_the_guild_region", "outside_it"])
+def test_a_guild_visit_lead_names_the_vein_region_and_no_coordinate(vein, region_id):
     body = _body(1, "hero", 10, 10)
-    state = _world(body, nodes=[_node(1, 5, 5), _node(2, 50, 10)])
-    update = GuildAction.visit(body, state)
-    leads = update.entity_updates[1].strategic.leads_add_or_update
-    assert [l.id for l in leads] == ["iron_lead_1"], "only the vein in the guild's own region"
-    assert leads[0].certainty == LeadCertainty.VAGUE and leads[0].detail == "" and leads[0].area_region_id == "town"
+    update = GuildAction.visit(body, _world(body, nodes=[_node(1, *vein)]))
+    [lead] = update.entity_updates[1].strategic.leads_add_or_update
+    assert lead.id == "iron_lead_1" and lead.certainty == LeadCertainty.VAGUE
+    assert lead.detail == "" and lead.area_region_id == region_id
 
 
-def test_a_guild_in_a_region_with_no_vein_tells_of_none():
+def test_a_guild_tells_of_no_vein_that_stands_in_no_region():
     body = _body(1, "hero", 10, 10)
-    update = GuildAction.visit(body, _world(body, nodes=[_node(2, 50, 10)]))
+    update = GuildAction.visit(body, _world(body, nodes=[_node(3, 200, 200)]))
     assert update is None or update.entity_updates[1].strategic.leads_add_or_update == []
 
 

@@ -31,7 +31,7 @@ Slice S3 of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY. Dispatc
 
 ## Scope
 1. F3 = 0: one rule at every writer and every demotion of a lead.
-2. GuildAction.visit gives VAGUE region leads for veins in the guild's own region.
+2. GuildAction.visit gives a VAGUE region lead for every vein in the world, naming the vein's region and never its tile (owner #1093 7791882043, 2026-12-17; replaces "the guild's own region"). Follow-up: TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS.
 3. A region lead: walk to the region's centre, look for a bounded time, mark searched, take up again after a recheck window (rpg-designer Q2 = A).
 4. The starvation record's true column is the true set again (column a already reads known places and perception since S2a).
 5. APPROXIMATE carries a region id only, band deferred (rpg-designer Q1 = A); follow-up TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION filed here.

@@ -118,7 +118,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
      - it's retried only after a recheck window (engineering, e.g. 200 ticks).
 4. **What is told.**
    - A report writes a lead with its certainty. A VAGUE lead carries a region id; APPROXIMATE carries an area (center plus radius band); only PRECISE carries x,y.
-   - GuildAction.visit stops deriving coordinates from the true map. It gives region-level VAGUE leads for the veins the guild has a record of. Until records exist, that means the veins in the guild's own region.
+   - GuildAction.visit stops deriving coordinates from the true map. It gives region-level VAGUE leads for the veins the guild has a record of. Until records exist, that means the veins in the guild's own region. **Amended 2026-12-17 (owner #1093 7791882043):** until records exist the guild instead knows every vein in the world, by region only; TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS replaces this.
 5. **Starting knowledge** (owner Q3(a), #715 6937049127):
    - A person starts knowing every building of the settlement it is placed in, as remembered places seen at t0.
    - A creature with a home range starts knowing the food places inside it.

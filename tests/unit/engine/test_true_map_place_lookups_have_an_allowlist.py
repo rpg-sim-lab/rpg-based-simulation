@@ -171,7 +171,7 @@ ALLOWLIST = {
     ('src/systems/world_systems/harvesting.py', 'HarvestSystem.update', 'resource_nodes'): 'WORLD_SIM',
     ('src/systems/world_systems/navigation.py', 'FlowFieldService.get_flow_direction', 'town_center'): 'CHOSEN_TARGET',
     ('src/systems/world_systems/navigation.py', 'NavigationSystem.get_next_step', 'town_center'): 'CHOSEN_TARGET',
-    ('src/town/guild.py', '_region_vein_leads', 'resource_nodes'): 'TELLER_REGION',   # S3: the veins in the guild's own region only, to name that region; no coordinate enters a lead
+    ('src/town/guild.py', '_vein_region_leads', 'resource_nodes'): 'TELLER_REGION',   # S3: every vein, to name its region only (stopgap, #1093 7791882043); no coordinate enters a lead
     ('src/engine/known_places.py', 'every_standing_place', 'buildings'): 'OBSERVER',   # S3: the starvation record's true column
     ('src/engine/known_places.py', 'every_standing_place', 'resource_nodes'): 'OBSERVER',
     ('src/engine/known_places.py', 'every_standing_place', 'corpses'): 'OBSERVER',

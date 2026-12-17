@@ -23,17 +23,18 @@ from src.platform.rng import DeterministicRNG
 GUILD_LEAD_RESOURCE_KIND = "iron_vein"
 
 
-def _region_vein_leads(entity: EntityState, state: AuthoritativeState, guild_position: tuple[float, float]) -> list[LeadState]:
-    """A VAGUE region lead for each vein in the guild's own region that the subject holds no lead for."""
-    region = SpatialQueryService.get_region_at(state, guild_position)
-    if region is None:
-        return []
+def _vein_region_leads(entity: EntityState, state: AuthoritativeState) -> list[LeadState]:
+    """A VAGUE lead naming the region of each vein in the world that the subject holds no lead for.
+
+    Limit: this reads the TRUE MAP. It is a stopgap exception (owner #1093 7791882043), at region granularity only, until guilds keep
+    records of what their members observe (TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS). A vein outside every region is not told of: there is no region to name.
+    """
     found: list[LeadState] = []
     for node in state.resource_nodes.values():
         if node.kind != GUILD_LEAD_RESOURCE_KIND or f"iron_lead_{node.id}" in entity.strategic.leads:
             continue
-        node_region = SpatialQueryService.get_region_at(state, node.position)
-        if node_region is None or node_region.id != region.id:
+        region = SpatialQueryService.get_region_at(state, node.position)
+        if region is None:
             continue
         # The subject is the yield item (the catalog's own), never a literal: TCK-20260913-GUILD-LEAD-RESOURCE-ID-HARDCODE-SHAPE.
         subject = ResourceRegistry.get(node.kind).yield_item if ResourceRegistry.contains(node.kind) else node.kind
@@ -49,11 +50,10 @@ class GuildAction:
     @staticmethod
     def visit(entity: EntityState, state: AuthoritativeState) -> Optional[StateUpdate]:
         """
-        Provide 1-2 new strategic leads: VAGUE, naming only the guild's own region (M1 item 4 S3, spec item 4). No coordinate is read
-        into a lead. Deterministic: uses world state and entity identity.
+        Provide 1-2 new strategic leads: VAGUE, naming only a vein's region (M1 item 4 S3). No coordinate is written into a lead. Deterministic: uses world state and entity identity.
         """
-        # 1. Gather potential intelligence: the veins in the guild's own region (until the guild keeps records, that is what it can tell of).
-        potential_leads = _region_vein_leads(entity, state, entity.navigation.position)  # the visitor stands at the guild
+        # 1. Gather potential intelligence: every vein, by region only (read off the true map until the guild keeps records).
+        potential_leads = _vein_region_leads(entity, state)
 
         # 2. Select 1-2 leads (Deterministic choice based on seed + entity ID)
         rng = DeterministicRNG(state.seed)
