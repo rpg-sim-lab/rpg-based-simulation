@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A vague or approximate lead carries no coordinates; a guild visit names only its region (M1 item 4, slice S3)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -28,6 +28,15 @@ P1
 
 ## Request Summary
 Slice S3 of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY. Dispatched by rpg-planner on 2026-12-16; owner go relayed by the lead. It merges only after the one SimQ re-anchor lands.
+
+## Problem
+A vague lead held the true coordinate of its target, so a subject told only a rumour walked straight to the tile. A guild visit wrote such leads for every iron vein in the world.
+
+## Approach
+Vague and approximate leads hold a region id and no coordinate, at every writer and demotion. A subject blocked on a material walks to the told region, searches for a bounded time and marks it searched. Age no longer ends a lead about a fixed place.
+
+## Revert Path
+Revert the squash commit. New typed fields (`LeadState.area_region_id`, `SpatialMemory.area_searches`) leave with it; a checkpoint written with them would not match the older schema.
 
 ## Scope
 1. F3 = 0: one rule at every writer and every demotion of a lead.
@@ -56,7 +65,7 @@ Movement, held-pursuit and combat files; grade_anchors.json; the area band; guil
 docs/plans/systemic_world/m1_kernel_spec_items_2_6.md; docs/mechanics/04_strategic_cognition.md (Leads); docs/guidelines/intentional_divergences.md 2.274; docs/parity_ledger/strategic_cognition.yaml STRAT-374.
 
 ## Related Stored Artifacts
-agent-working/staging_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/
+agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/
 
 ## Related Code Areas
 src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/observability/starvation_record.py
@@ -85,8 +94,21 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 Limits (rpg-planner, 2026-12-16): a region-only lead feeds the material route (`told_area.material_destination` -> `region_walk_target`); an access or danger blocker gets no detour from a region-only lead (S3). Before S3 that detour came from the leaked coordinate, so this is the intended loss of the leak.
 - q67 rulings (rpg-planner, 12-16 16:40Z): `test_strategic_lead_suppression` lead gets a place name (same shape as the three detour tests; it still checks suppression); `mechanism_verification_view.md` regenerated with the `mechanisms.yaml` edit; the `lifecycle_full_coverage_world` re-pin stays held until the per-type trace has run. Main fdc2e0de3 (#1146, #1148) merged.
 
+2026-12-17, lifecycle re-pin (rpg-planner ruling, #1045 7580614369): `lifecycle_full_coverage_world` rows of `kernel_runs.jsonl` regenerated on head b9cc4c0a1 (run q83). Per-mode diff against main 16ec20007: only `lead_certainty_updated`, `lead_certainty_changed`, `belief_stale`, `biological_state_changed` and `progression_plateau_detected` moved (`as_built` and `default_flags` move none). Cause: a VAGUE lead about a fixed place no longer ages to EXHAUSTED, so those lines go, and on the two ticks where that write was a body's only change the extractor no longer visits it (inferred from `event_extractor.py` and the trace). 82 pinned rows changed, none added or removed; `unit_corpus.jsonl` unchanged.
+
+Divergence section: S3 is 2.274 after merging main (#1151 took 2.272 and 2.273). #1153 also uses 2.274; whichever merges second renumbers to 2.275.
+
 ## Test Summary
+- World measurement, q74 (head 89897acdb, base fdc2e0de3): region walks 0, looks 0 in every cell of both arms; SimQ: no pillar inside its anchor on main and out on head; spy neutral 6/6; hunger rows equal per species in crowded_frontier, frontier_living_world and urban_political (s42, 5000t), 0 starvation deaths in both arms, so the known/perceived/unknown split is 0/0/0; hunger verdicts PASS (P0 gate skipped per rpg-planner). INFORMATION score head >= main in all 6 cells; its event count fell 223 to 180 (the removed decay penalty).
+- q77 (cab39c9ca): tools, unit, architecture, region scenario 2/2, touched slow tests.
+- q81 (b9cc4c0a1): unit domain dirs, mechanic_scenarios with @slow, integration, certification, refactor, integrity, architecture, region scenario 2/2; mypy gate rc 0 (the gate prints nothing when no error is new).
+- q83 (b9cc4c0a1 + re-pinned fixture): tests/unit/observability 1395 passed, 2 failed (phase9_mining, pass alone on head and main).
+- Pre-existing reds: registry drift (q77); phase9_mining x2 and perf memory x2 (pass alone). `test_monitoring_anomaly_validator` real corpus: one MemoryError in q77 only, passes alone on both trees.
+- @slow run: `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` and the two region scenario tests.
+- Not shown: no gate world exercises the region walk or search; the scenario with an injected blocker is the only thing that does. F8 hard liveness is undefined for this slice.
 
 ## Files Changed
+Source: `src/domains/information/`, `src/engine/{lead_search,known_places,checkpoint_fields,legality,search_cells}.py`, `src/town/guild.py`, `src/core/{cognition,state,strategic}.py`, `src/ai/goals/`, `src/strategy/leads.py`, `src/systems/strategic_systems/`, `src/observability/starvation_record.py`, `src/content/`, `src/api/presenters/state_presenter.py`, `src/certification/scenarios.py`, `data/content/perception/perception_settings.yaml`. Tests: unit, one mechanic scenario, the lifecycle pin fixture. Docs: ch04, KNOW-05, divergence 2.274, STRAT-374, kernel spec items 2-6, mechanisms registry and view.
 
 ## Completion Summary
+Vague and approximate leads carry a region and no coordinate. A guild visit tells of every vein by region only (owner #1093 7791882043, a stopgap until member-report records). A subject blocked on a material walks to the told region, looks for a bounded time and marks it searched. In the measured worlds nothing opens a material need that reaches this path; it starts when plan templates do (cognition milestone). APPROXIMATE carries the same information as VAGUE until the area band lands.

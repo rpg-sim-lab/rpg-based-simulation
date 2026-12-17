@@ -97,7 +97,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 - **Evidence today:** CONFLICTING.
   - Every place-finding site reads the true map: nearest_building and nearest_resource_node over the whole world, forage over all nodes, scavenge over all corpses, and nearest_sale / nearest_work reading true purses and pay.
   - SpatialMemory.known_resource_sites has no writer or reader.
-  - A VAGUE lead carries exact x,y.
+  - A VAGUE lead carries exact x,y. (As found then; fixed by TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES, divergence 2.274.)
   - The starvation record's "judged" column equals the true map by construction.
 
 ### Kernel spec

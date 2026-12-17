@@ -5,7 +5,7 @@ from src.core.registries import ResourceRegistry
 from src.town.guild import GuildAction, GUILD_LEAD_RESOURCE_KIND
 from src.engine.apply import ApplyPath
 
-# M1 S3: the guild tells of the veins in its own region only, so the worlds here hold one region with the guild (the visitor) and the vein.
+# M1 S3: the guild tells of every vein that lies in a region, by region only, so the worlds here hold one region with the guild (the visitor) and the vein.
 GUILD_REGION = {"guild_land": RegionState(id="guild_land", name="Guild Land", bounds=(0, 0, 60, 60))}
 
 @pytest.mark.v2_contract

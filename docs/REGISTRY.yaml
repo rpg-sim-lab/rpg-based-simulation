@@ -8144,7 +8144,7 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES.md
+  path: agent-working/tickets/done/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES.md
   ticket_id: TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
   title: A vague or approximate lead carries no coordinates; a guild visit names only
     its region (M1 item 4, slice S3)
@@ -8153,7 +8153,10 @@
   date: '2026-12-16'
   related_code_areas:
   - src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/observability/starvation_record.py
-  artifact_files: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/test_plan.md
   tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION.md
