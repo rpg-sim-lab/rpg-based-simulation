@@ -9,6 +9,7 @@ nested hierarchy under EntityState.cognition. No services or business logic.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Tuple, TYPE_CHECKING, runtime_checkable
 
 from src.core.navigation_experience import NavigationExperienceMemory
@@ -320,17 +321,24 @@ class KnownPlace:
         return data
 
 
-def area_search_key(material: str, region_id: str) -> str:
-    """The key of one area search: what is looked for, and where."""
-    return f"{material}@{region_id}"
+class SearchIntentKind(str, Enum):
+    """What sort of thing an area search is for. It picks the policy in ``src.engine.lead_search``; the search lifecycle never reads it."""
+    MATERIAL = "material"
+
+
+def area_search_key(intent_kind: SearchIntentKind, subject: str, region_id: str) -> str:
+    """The key of one area search: what sort of thing, which one, and where."""
+    return f"{intent_kind.value}:{subject}@{region_id}"
 
 
 @dataclass(frozen=True, slots=True)
 class AreaSearch:
-    """One region a vague lead named, for one material (M1 item 4 S3). ``sought_tick`` is the tick the region last became the destination (None while it is not);
+    """One region a vague lead named, for one subject (M1 item 4 S3). For FIXED things only (a vein, a food source, a building kind),
+    never a moving subject. ``sought_tick`` is the tick the region last became the destination (None while it is not);
     ``counted_ticks`` counts the ticks the subject was inside it and headed where the search says; ``started_tick`` is the first of those.
     ``expires_tick`` is None until the record closes; a closed record with ``gave_up_tick`` set ran out of time and was NOT searched."""
-    material: str
+    intent_kind: SearchIntentKind
+    subject: str
     region_id: str
     taken_tick: int
     started_tick: Optional[int] = None
@@ -353,8 +361,8 @@ class AreaSearch:
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The record as plain data, for the state hash and inspection."""
-        return {"material": self.material, "region_id": self.region_id, "taken_tick": int(self.taken_tick), "started_tick": self.started_tick, "expires_tick": self.expires_tick,
-                "counted_ticks": int(self.counted_ticks), "sought_tick": self.sought_tick, "gave_up_tick": self.gave_up_tick}
+        return {"intent_kind": self.intent_kind.value, "subject": self.subject, "region_id": self.region_id, "taken_tick": int(self.taken_tick),
+                "started_tick": self.started_tick, "expires_tick": self.expires_tick, "counted_ticks": int(self.counted_ticks), "sought_tick": self.sought_tick, "gave_up_tick": self.gave_up_tick}
 
 
 @dataclass(frozen=True, slots=True)

@@ -76,7 +76,7 @@ src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/obser
 
 ## Durable state, lifecycle and clocks
 - LeadState.area_region_id: set by the writer or demotion that drops a coordinate; lives with the lead.
-- SpatialMemory.area_searches (AreaSearch: material, region_id, started_tick, expires_tick): written only by the known-places phase. Starts when the subject is inside a told region it is blocked for; removed when a node is known or the blocker goes; becomes the searched mark after lead_search_ticks; removed at expires_tick. Visible in the canonical dict and the entity detail view. Checkpoint fill rows added.
+- SpatialMemory.area_searches (AreaSearch: intent_kind, subject, region_id, taken_tick, started_tick, expires_tick, counted_ticks, sought_tick, gave_up_tick; keyed intent kind, subject, region; fixed things only): written only by the known-places phase. Starts when the subject is inside a told region it is blocked for; removed when a node is known or the blocker goes; becomes the searched mark after lead_search_ticks; removed at expires_tick. Visible in the canonical dict and the entity detail view. Checkpoint fill rows added.
 
 ## Implementation Notes
 - 2026-12-16: rpg-planner approved (planner decides pins and fixtures, #1045 7580614369) adding `lead_search_ticks=200, lead_search_recheck_ticks=600` to the hand-built settings in `test_content_hotpath_guard.py` and `test_perception_calibration.py`. No assert changed.
@@ -95,6 +95,8 @@ Limits (rpg-planner, 2026-12-16): a region-only lead feeds the material route (`
 - q67 rulings (rpg-planner, 12-16 16:40Z): `test_strategic_lead_suppression` lead gets a place name (same shape as the three detour tests; it still checks suppression); `mechanism_verification_view.md` regenerated with the `mechanisms.yaml` edit; the `lifecycle_full_coverage_world` re-pin stays held until the per-type trace has run. Main fdc2e0de3 (#1146, #1148) merged.
 
 2026-12-17, lifecycle re-pin (rpg-planner ruling, #1045 7580614369): `lifecycle_full_coverage_world` rows of `kernel_runs.jsonl` regenerated on head b9cc4c0a1 (run q83). Per-mode diff against main 16ec20007: only `lead_certainty_updated`, `lead_certainty_changed`, `belief_stale`, `biological_state_changed` and `progression_plateau_detected` moved (`as_built` and `default_flags` move none). Cause: a VAGUE lead about a fixed place no longer ages to EXHAUSTED, so those lines go, and on the two ticks where that write was a body's only change the extractor no longer visits it (inferred from `event_extractor.py` and the trace). 82 pinned rows changed, none added or removed; `unit_corpus.jsonl` unchanged.
+
+2026-12-17, owner decision, behaviour-neutral: the search lifecycle does not know why the body searches. `SearchIntentKind` (`material` only), `AreaSearch.intent_kind`/`subject` (replaces `material`), and `SEARCH_POLICIES` in `src/engine/lead_search.py` (wanted, found, selected). Record order is unchanged (one common key prefix). The canonical dict of a body with records changes shape; a body with none is unchanged.
 
 Divergence section: S3 is 2.275 after merging main (#1151 took 2.272 and 2.273, #1153 took 2.274).
 

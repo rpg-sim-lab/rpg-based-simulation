@@ -13,7 +13,7 @@ from dataclasses import replace
 import pytest
 
 from src.config.profiles import PROD_SMALL
-from src.core.cognition import area_search_key
+from src.core.cognition import SearchIntentKind, area_search_key
 from src.core.strategic import BlockerState, LeadCertainty, LeadState
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -62,7 +62,7 @@ def _run_until(state, body_id, region_id, done):
             kernel.tick_once()
             now = kernel._state
             body = now.entities[body_id]
-            record = body.cognition.memory.spatial.area_searches.get(area_search_key(ORE, region_id))
+            record = body.cognition.memory.spatial.area_searches.get(area_search_key(SearchIntentKind.MATERIAL, ORE, region_id))
             seen["entered"] |= is_inside(now, body.navigation.position, region_id)
             seen["record"] = record or seen["record"]
             if tick % 50 == 0:

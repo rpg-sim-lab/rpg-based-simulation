@@ -3,23 +3,28 @@ src/engine/lead_search.py
 ───────────────────────────────────────────────────────────────────────────────
 M1 item 4 S3 (KNOW-05; rpg-designer Q2 = A): what a subject does with a lead that names only a region. Outside the region it walks to the
 region's centre (the nearest passable tile inside it); inside, it looks cell by cell. The record counts only the ticks the subject is inside the
-region and headed where this search says; ``lead_search_ticks`` of them mark (subject material, region) searched. A region that is the
+region and headed where this search says; ``lead_search_ticks`` of them mark (intent kind, subject, region) searched. A region that is the
 destination for ``lead_search_give_up_ticks`` without reaching that count is given up: not searched, and the next told region opens. Either way
 the lead is not taken up again until ``lead_search_recheck_ticks`` have passed. A node becomes a destination only once the subject knows it (F2).
 
-``selected_lead`` is the one reader of where a material leads (``src.ai.goals.told_area`` serves it to the decisions).
+The lifecycle (walk, look, count, give up, mark searched, recheck) does not know why the body searches. ``SEARCH_POLICIES`` holds, per
+``SearchIntentKind``, the three things that do: which (subject, region) searches are wanted, whether one is found, and which is selected.
+Searches are for FIXED things only (a vein, a food source, a building kind), never a moving subject. The material policy is the only one.
+
+``selected_lead`` (material policy) is the one reader of where a material leads (``src.ai.goals.told_area`` serves it to the decisions).
 ``with_area_searches`` is the writer, called by the known-places phase: it keeps the typed ``AreaSearch`` records. No RNG in either.
 """
 from __future__ import annotations
 
 from dataclasses import replace
 from types import SimpleNamespace
-from typing import Any, Dict, Iterator, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, NamedTuple, Optional, Tuple
 
 from src.content.perception_settings import PerceptionSettings, perception_settings
 from src.core.cognition import (
     CLASS_NODE,
     AreaSearch,
+    SearchIntentKind,
     SpatialMemory,
     area_search_key,
     known_places_of,
@@ -30,19 +35,7 @@ from src.engine.search_cells import next_cell_in_region
 from src.engine.spatial_query import SpatialQueryService
 
 Position = Tuple[float, float]
-
-
-def known_node_of(state: Any, subject: Any, material: str) -> Optional[Position]:
-    """The nearest node the SUBJECT remembers, harvestable as last seen, that yields ``material``. A node's item is static, so it is read by id."""
-    def yields_it(place: Any) -> bool:
-        node = state.resource_nodes.get(int(place.place_id.split(":", 1)[1]))
-        return bool(place.seen_state.open and node is not None and node.yields_item == material)
-
-    places = known_places_of(subject, CLASS_NODE, accept=yields_it)
-    if not places:
-        return None
-    ox, oy = subject.navigation.position
-    return min(places, key=lambda p: (abs(p.position[0] - ox) + abs(p.position[1] - oy), p.place_id)).position
+Found = Callable[[Any, Any, str, str], bool]   # (state, observer, subject, region_id): from what the observer knows or perceives, never the true map
 
 
 def is_inside(state: Any, position: Position, region_id: str) -> bool:
@@ -98,18 +91,33 @@ def destination_for(state: Any, entity: Any, region_id: str, settings: Optional[
     return cell if cell is not None else here
 
 
+# --- material policy: why a body searches a told region for a material -------------------------------------------------------------
+
+def known_node_of(state: Any, subject: Any, material: str) -> Optional[Position]:
+    """The nearest node the SUBJECT remembers, harvestable as last seen, that yields ``material``. A node's item is static, so it is read by id."""
+    def yields_it(place: Any) -> bool:
+        node = state.resource_nodes.get(int(place.place_id.split(":", 1)[1]))
+        return bool(place.seen_state.open and node is not None and node.yields_item == material)
+
+    places = known_places_of(subject, CLASS_NODE, accept=yields_it)
+    if not places:
+        return None
+    ox, oy = subject.navigation.position
+    return min(places, key=lambda p: (abs(p.position[0] - ox) + abs(p.position[1] - oy), p.place_id)).position
+
+
 def _taken_up(entity: Any, lead: LeadState, tick: int) -> bool:
     """False for a region lead that is exhausted, or whose record is closed (searched or given up) and not yet due again."""
     if lead.area_region_id is None:
         return True
-    record = entity.cognition.memory.spatial.area_searches.get(area_search_key(lead.subject, lead.area_region_id))
+    record = entity.cognition.memory.spatial.area_searches.get(area_search_key(SearchIntentKind.MATERIAL, lead.subject, lead.area_region_id))
     return lead.certainty != LeadCertainty.EXHAUSTED and not (record is not None and record.closed(tick))
 
 
 def _held_region(entity: Any, material: str) -> Optional[str]:
     """The region that holds the selection for ``material``: that of its open record being sought, or None."""
     return next((r.region_id for r in entity.cognition.memory.spatial.area_searches.values()
-                 if r.material == material and r.sought_tick is not None and r.expires_tick is None), None)
+                 if r.intent_kind is SearchIntentKind.MATERIAL and r.subject == material and r.sought_tick is not None and r.expires_tick is None), None)
 
 
 def _destination_of(state: Any, entity: Any, lead: LeadState, material: str) -> Optional[Position]:
@@ -146,22 +154,68 @@ def selected_lead(state: Any, entity: Any, material: str) -> Optional[Tuple[Lead
     return next((pick for pick in picks if pick[0].area_region_id == held), first)
 
 
-def _wanted_searches(entity: Any) -> Dict[str, Tuple[str, str]]:
-    """``key -> (material, region)`` for each region lead that answers an unresolved material blocker."""
+def _material_wanted(entity: Any, state: Any) -> Iterator[Tuple[str, str]]:
+    """(material, region) for each region lead that answers an unresolved material blocker."""
     materials = {b.subject for b in entity.strategic.blockers.values() if b.kind == "material" and not b.resolved}
     if not materials:
-        return {}
-    return {area_search_key(l.subject, l.area_region_id): (l.subject, l.area_region_id) for l in entity.strategic.leads.values()
-            if l.kind == "location" and l.area_region_id is not None and l.certainty != LeadCertainty.EXHAUSTED and l.subject in materials}
+        return
+    for l in entity.strategic.leads.values():
+        if l.kind == "location" and l.area_region_id is not None and l.certainty != LeadCertainty.EXHAUSTED and l.subject in materials:
+            yield l.subject, l.area_region_id
 
 
-def _carried_over(state: Any, holder: Any, record: AreaSearch, wanted: bool) -> Optional[AreaSearch]:
-    """Whether a record lives on: a closed one stays until it expires; an open one ends when the region is no longer wanted or a node is known."""
+def _material_found(state: Any, observer: Any, material: str, region_id: str) -> bool:
+    """A material search is over once the observer knows a node yielding it, in whatever region."""
+    return known_node_of(state, observer, material) is not None
+
+
+def _material_selected(state: Any, holder: Any) -> Optional[Tuple[str, str]]:
+    """(material, region) the subject is headed to: the region of the lead selected for its first unresolved material blocker."""
+    material = next((b.subject for b in holder.strategic.blockers.values() if b.kind == "material" and not b.resolved), None)
+    if material is None or known_node_of(state, holder, material) is not None:
+        return None
+    picked = selected_lead(state, holder, material)
+    if picked is None or picked[0].area_region_id is None:
+        return None
+    return material, picked[0].area_region_id
+
+
+class SearchPolicy(NamedTuple):
+    """What the lifecycle asks of one intent kind."""
+    wanted: Callable[[Any, Any], Iterator[Tuple[str, str]]]        # (body, state) -> the (subject, region_id) searches
+    found: Found
+    selected: Callable[[Any, Any], Optional[Tuple[str, str]]]      # (state, holder) -> the one search this kind sends the body on
+
+
+SEARCH_POLICIES: Dict[SearchIntentKind, SearchPolicy] = {
+    SearchIntentKind.MATERIAL: SearchPolicy(_material_wanted, _material_found, _material_selected),
+}
+
+
+# --- the search lifecycle's record upkeep: no intent kind is named below -----------------------------------------------------------
+
+def _carried_over(state: Any, holder: Any, record: AreaSearch, wanted: bool, found: Found) -> Optional[AreaSearch]:
+    """Whether a record lives on: a closed one stays until it expires; an open one ends when the region is no longer wanted or ``found``."""
     if record.expires_tick is not None:
         return record if record.closed(int(state.tick)) else None
-    if not wanted or known_node_of(state, holder, record.material) is not None:
+    if not wanted or found(state, holder, record.subject, record.region_id):
         return None
     return record
+
+
+def _wanted_by_key(state: Any, entity: Any) -> Dict[str, Tuple[SearchIntentKind, str, str]]:
+    """``key -> (intent kind, subject, region)`` over every policy."""
+    return {area_search_key(kind, subject, region_id): (kind, subject, region_id)
+            for kind in sorted(SEARCH_POLICIES) for subject, region_id in SEARCH_POLICIES[kind].wanted(entity, state)}
+
+
+def _selected_key(state: Any, holder: Any) -> Optional[str]:
+    """The record key of the search the body is headed on: that of the first intent kind, in sorted order, that selects one."""
+    for kind in sorted(SEARCH_POLICIES):
+        picked = SEARCH_POLICIES[kind].selected(state, holder)
+        if picked is not None:
+            return area_search_key(kind, *picked)
+    return None
 
 
 def _on_search(state: Any, entity: Any, region_id: str, settings: PerceptionSettings) -> bool:
@@ -187,17 +241,6 @@ def _advanced(state: Any, entity: Any, record: AreaSearch, settings: PerceptionS
     return record
 
 
-def _selected_key(state: Any, holder: Any) -> Optional[str]:
-    """The record key of the region the subject is headed to: that of the lead selected for its first unresolved material blocker."""
-    material = next((b.subject for b in holder.strategic.blockers.values() if b.kind == "material" and not b.resolved), None)
-    if material is None or known_node_of(state, holder, material) is not None:
-        return None
-    picked = selected_lead(state, holder, material)
-    if picked is None or picked[0].area_region_id is None:
-        return None
-    return area_search_key(material, picked[0].area_region_id)
-
-
 def _time_selected(state: Any, entity: Any, records: Dict[str, AreaSearch], selected: Optional[str], settings: Any) -> None:
     """Advance the selected record in ``records``; an open one no longer selected loses ``sought_tick``, so its give-up budget starts again
     when it is selected again."""
@@ -212,7 +255,7 @@ def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognitio
     """``spatial`` with the subject's area searches brought up to this tick; the same ``spatial`` when nothing changes. A record is opened for
     every wanted region (an expired one allows that again at once); only the selected one is timed and counted, and ``sought_tick`` is the tick it
     last became selected."""
-    wanted = _wanted_searches(entity)
+    wanted = _wanted_by_key(state, entity)
     if not wanted and not spatial.area_searches:
         return spatial
 
@@ -223,13 +266,13 @@ def with_area_searches(state: Any, entity: Any, spatial: SpatialMemory, cognitio
     holder = holding(spatial)
     records: Dict[str, AreaSearch] = {}
     for key, record in spatial.area_searches.items():
-        kept = _carried_over(state, holder, record, key in wanted)
+        kept = _carried_over(state, holder, record, key in wanted, SEARCH_POLICIES[record.intent_kind].found)
         if kept is not None:
             records[key] = kept
     tick = int(state.tick)
-    for key, (material, region_id) in sorted(wanted.items()):
-        if key not in records and known_node_of(state, holder, material) is None:
-            records[key] = AreaSearch(material=material, region_id=region_id, taken_tick=tick)
+    for key, (kind, subject, region_id) in sorted(wanted.items()):
+        if key not in records and not SEARCH_POLICIES[kind].found(state, holder, subject, region_id):
+            records[key] = AreaSearch(intent_kind=kind, subject=subject, region_id=region_id, taken_tick=tick)
     selected = _selected_key(state, holding(replace(spatial, area_searches=records)))
     _time_selected(state, entity, records, selected, settings)
     if records == dict(spatial.area_searches):

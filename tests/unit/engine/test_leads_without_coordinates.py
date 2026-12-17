@@ -12,7 +12,7 @@ import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import WayKind, true_ways_in_reach, ways_in_reach
 from src.content.perception_settings import perception_settings
-from src.core.cognition import AreaSearch, KnownPlace, PlaceSign, area_search_key
+from src.core.cognition import AreaSearch, KnownPlace, PlaceSign, SearchIntentKind, area_search_key
 from src.core.state import ResourceNodeState
 from src.core.strategic import BlockerState, LeadCertainty, LeadState
 from src.domains.information.lead_location import (
@@ -24,7 +24,7 @@ from src.domains.information.normalizer import InformationResponseNormalizer
 from src.domains.information.schema import InformationQuery
 from src.engine.checkpoint_schema import dump_with_schema
 from src.engine.known_places import with_known_places
-from src.engine.lead_search import destination_for, region_walk_target, with_area_searches
+from src.engine.lead_search import SEARCH_POLICIES, _carried_over, destination_for, region_walk_target, with_area_searches
 from src.engine.scenario_checkpoint import ScenarioCheckpointer
 from src.engine.search_cells import cell_of
 from src.platform.rng import DeterministicRNG
@@ -43,7 +43,8 @@ ORE = "iron_ore"
 TOWN = _region("town", "TOWN", bounds=(0, 0, 20, 20))
 HILLS = _region("hills", "WILDERNESS", bounds=(40, 0, 60, 20))
 MARSH = _region("marsh", "WILDERNESS", bounds=(80, 0, 100, 20))
-KEY = area_search_key(ORE, "hills")
+MATERIAL = SearchIntentKind.MATERIAL
+KEY = area_search_key(MATERIAL, ORE, "hills")
 
 
 def _node(nid, x, y):
@@ -189,7 +190,7 @@ def test_outside_the_region_the_subject_walks_to_the_open_tile_nearest_its_centr
     target = region_walk_target(walled, "hills")
     assert target != (50.0, 10.0) and abs(target[0] - 50.0) + abs(target[1] - 10.0) == 1.0
     body = _step(_headed(body, state), state, 100)
-    assert _record(body) == AreaSearch(ORE, "hills", taken_tick=100, sought_tick=100)
+    assert _record(body) == AreaSearch(MATERIAL, ORE, "hills", taken_tick=100, sought_tick=100)
 
 
 def test_a_wanted_region_the_subject_never_enters_never_advances():
@@ -207,7 +208,7 @@ def test_a_subject_inside_the_region_but_not_on_the_search_advances_nothing(targ
     assert 2 * SETTINGS.lead_search_ticks <= SETTINGS.lead_search_give_up_ticks, (
         "needs 2 * lead_search_ticks <= lead_search_give_up_ticks: the region must not be given up while the test steps")
     body = _steps(_headed(body, state, target), state, range(100, 100 + 2 * SETTINGS.lead_search_ticks))
-    assert _record(body) == AreaSearch(ORE, "hills", taken_tick=100, sought_tick=100)
+    assert _record(body) == AreaSearch(MATERIAL, ORE, "hills", taken_tick=100, sought_tick=100)
 
 
 def test_counted_ticks_inside_and_on_the_search_start_it_then_mark_it_searched_and_the_lead_is_later_taken_up_again():
@@ -232,7 +233,7 @@ def test_counted_ticks_inside_and_on_the_search_start_it_then_mark_it_searched_a
     assert material_destination(replace(state, tick=until - 1), body, ORE) is None, "the mark covers every lead of this material and region"
     assert material_destination(replace(state, tick=until), body, ORE) is not None
     idle = _headed(body, state, None)
-    assert _record(_step(idle, state, until)) == AreaSearch(ORE, "hills", taken_tick=until, sought_tick=until)
+    assert _record(_step(idle, state, until)) == AreaSearch(MATERIAL, ORE, "hills", taken_tick=until, sought_tick=until)
     free = replace(body, strategic=replace(body.strategic, blockers={}))
     assert _step(free, state, until).cognition.memory.spatial.area_searches == {}, "an expired mark is removed"
 
@@ -240,7 +241,7 @@ def test_counted_ticks_inside_and_on_the_search_start_it_then_mark_it_searched_a
 def test_a_selected_region_that_is_never_reached_is_given_up_unsearched_and_the_next_one_is_selected():
     body = _miner(10, 10, _told(), _told("l2", region="marsh"))
     state = _state([body], regions=[TOWN, HILLS, MARSH], tick=100)
-    marsh = area_search_key(ORE, "marsh")
+    marsh = area_search_key(MATERIAL, ORE, "marsh")
     due = 100 + SETTINGS.lead_search_give_up_ticks
     body = _steps(_headed(body, state), state, range(100, due))
     assert _record(body).expires_tick is None and _record(body, marsh).sought_tick is None, "an unselected record is not timed"
@@ -254,7 +255,7 @@ def test_a_selected_region_that_is_never_reached_is_given_up_unsearched_and_the_
 def test_the_selected_region_is_not_taken_back_by_a_reopening_one_and_gets_searched():
     body = _miner(10, 10, _told(), _told("l2", region="marsh"))
     state = _state([body], regions=[TOWN, HILLS, MARSH], tick=100)
-    marsh = area_search_key(ORE, "marsh")
+    marsh = area_search_key(MATERIAL, ORE, "marsh")
     gave_up = 100 + SETTINGS.lead_search_give_up_ticks
     reopened = gave_up + SETTINGS.lead_search_recheck_ticks
     body = _steps(_headed(body, state), state, range(100, gave_up + 2))
@@ -295,6 +296,17 @@ def test_a_vein_is_a_destination_only_once_the_subject_knows_it_and_that_ends_th
     found = _knows(body, node)
     assert material_destination(state, found, ORE) == (55.0, 15.0)
     assert _step(found, state, 101).cognition.memory.spatial.area_searches == {}
+
+
+def test_the_material_policy_says_a_search_is_found_and_the_lifecycle_takes_that_as_an_argument():
+    node = _node(1, 55, 15)
+    body = _miner(45, 5, _told())
+    state = _world(body, nodes=[node])
+    body = _step(body, state, 100)
+    record, found = _record(body), SEARCH_POLICIES[MATERIAL].found
+    assert _carried_over(state, body, record, True, found) == record
+    assert _carried_over(state, _knows(body, node), record, True, found) is None
+    assert _carried_over(state, body, record, True, lambda *_: True) is None
 
 
 def test_a_lead_that_names_no_place_does_not_hide_a_region_lead():
@@ -363,7 +375,7 @@ def test_the_true_column_holds_no_subject_memory_changes_no_state_and_draws_no_r
 # --- checkpoint ----------------------------------------------------------------------------------------------------------------------
 
 def test_a_region_lead_and_its_search_record_survive_a_checkpoint(tmp_path, monkeypatch):
-    searched = AreaSearch(ORE, "hills", taken_tick=5, started_tick=6, expires_tick=706, counted_ticks=200, sought_tick=5)
+    searched = AreaSearch(MATERIAL, ORE, "hills", taken_tick=5, started_tick=6, expires_tick=706, counted_ticks=200, sought_tick=5)
     body = _body(1, "human", 45, 5)
     spatial = replace(body.cognition.memory.spatial, area_searches={KEY: searched})
     body = replace(body, strategic=replace(body.strategic, leads={"l1": _told()}), cognition=replace(body.cognition, memory=replace(body.cognition.memory, spatial=spatial)))
