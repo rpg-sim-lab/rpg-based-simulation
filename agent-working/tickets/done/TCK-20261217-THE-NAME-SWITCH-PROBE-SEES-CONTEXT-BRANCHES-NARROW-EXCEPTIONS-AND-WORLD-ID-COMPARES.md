@@ -90,7 +90,7 @@ Revert the PR; the allowlist rows go with it.
 - AC2's test is `test_world_ids_are_read_from_the_scan_root`. Content ids of the name shapes are still read from the repository (the held nit ticket).
 
 ## Test Summary
-At 075e32de7: tests/architecture 327 passed, mypy on the scanner clean, code-health OK. After that only allowlist reason text changed (parse-only ratchet check passes; CI runs the tests).
+At 075e32de7: tests/architecture 327 passed, mypy on the scanner clean, code-health OK. After that the allowlist reason and ticket text and the ticket assertion in the architecture test changed (its two real-tree checks pass called directly; CI runs the suite).
 
 ## Files Changed
 `tools/test_architecture/name_switch_scan.py`, `tests/architecture/test_no_name_switches_in_decision_paths.py`, `tests/architecture/name_switch_allowlist.yaml`, `docs/plans/test_architecture/design_principle_probes.md`.
