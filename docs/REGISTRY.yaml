@@ -8179,7 +8179,8 @@
   ticket_type: refactor
   date: '2026-12-17'
   related_code_areas:
-  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py.
+  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py;
+    src/ai/goals/told_area.py.
   artifact_files: []
   tags:
   - cognition
@@ -8346,6 +8347,21 @@
   - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES.md
+  ticket_id: TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+  title: A vague or approximate lead carries no coordinates; a guild visit names only
+    its region (M1 item 4, slice S3)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/domains/information, src/engine/lead_search.py, src/town/guild.py, src/observability/starvation_record.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO.md
   ticket_id: TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO
   title: 'A contradicted (EXHAUSTED or tested) PRECISE location lead is still walked
@@ -8370,6 +8386,17 @@
   date: '2026-12-16'
   related_code_areas:
   - src/content_semantics/relation.py:225-262
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION.md
+  ticket_id: TCK-20261216-AN-APPROXIMATE-LEAD-NAMES-AN-AREA-BAND-NARROWER-THAN-ITS-REGION
+  title: An approximate lead names an area band narrower than its region
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/domains/information/lead_location.py, src/engine/lead_search.py
   artifact_files: []
   tags: []
 - type: ticket
@@ -8407,6 +8434,19 @@
   related_code_areas:
   - src/engine/hostility.py (ATTACK_RELATIONS)
   - data/content/social/faction_relationships.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE.md
+  ticket_id: TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE
+  title: Two tests marked `xfail(strict=False)` XPASS in the kits' runs, and their
+    xfail reasons no longer describe the code
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-16'
+  related_code_areas:
+  - tests/integration/scenarios/test_content_foundation.py
+  - tests/mechanic_scenarios/test_hunting_kill_to_meat.py
   artifact_files: []
   tags: []
 - type: ticket
