@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-phase: open
+phase: inprogress
 date: 2026-11-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Retire behaviour that branches on role, kind or faction names, in stages, measured each time, including the camp tether (decision 57)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -78,6 +78,8 @@ src/strategy/, src/systems/, decision code
 - 2026-11-17 (M1 step 4, rpg-designer 3045e98a and the Q2 ruling): (1) **stronghold**: no entity writer has existed since D71. The step-3 reader (`src/world/environment.py:86`, now on `occupation`) and the `tests/unit/world/test_aura.py` fixture stay as a dead branch in the kind=species item; remove them in one of these stages. (2) **A species-valued label on a camp spawn**: a wolf, spider, troll or slime camp spawn writes `occupation` = the species string (what `CampService.spawn_kind` returns where the species declares no `camp_spawn_kind`), so the label equals the species. Clean that label up in these stages (goblin_warrior and orc_warrior come from the species' own `camp_spawn_kind`).
 
 - 2026-12-15 (rpg-planner ruling A, #634 7739331577): **R3a split out** as TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF (ubuntu builds it): the movement priority (`legality.py`, `occupancy_snapshot.py`), the dead hero-only tax and conquered debuff (`regional_sovereignty.py:48, :82`), the four HERO-legacy occupations (hero, mage, hunter, shaman) and STRAT-243's cite fix. Everything else in point 2 and points 1, 3 and 4 stays in R3, as does the camp tether.
+
+- 2026-12-17, R1 = option C (owner #1093 7799757328, relayed by rpg-planner): delete the three spawn-path leash literals, keep `species.home_range` in data, move drift-back (R1b, R1c, `RETURN_TO_RANGE`, home at the camp) to after M1 with a disclosure line (divergence 2.276). Approved test expectation change (rpg-planner, under 7799757328): `test_spawned_entity_validity.py` `leash_radius > 0` becomes `== 0`. The dormant leash code stays.
 
 ## Test Summary
 
