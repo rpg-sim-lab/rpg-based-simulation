@@ -47,7 +47,9 @@ search (`lead_search.py`, `told_area.py`). rpg-planner ruled them out of that PR
 1. Make the recheck and forget windows agree, so that a recheck finds cells to look at again, or so that a region whose cells are
    all still remembered is not "searched again" at all. Choose one rule; no per-case exception.
 2. Confirm or rule out 2 and 3 with a unit test each, and fix any that is confirmed.
-3. Docs: the knowledge-information world rule and the S3 divergence entry (2.274 or 2.275, whichever S3 lands as).
+3. Tune `lead_search_give_up_ticks` (800, unmeasured, set in #1154: the absolute budget from `sought_tick` after which a selected
+   region search gives up without being marked searched) against real walks once C2/C3 produces them.
+4. Docs: the knowledge-information world rule and the S3 divergence entry (2.274 or 2.275, whichever S3 lands as).
 
 ## Out of Scope
 - The search clock rule (a clock advances only while the subject is in the region and doing that search's walk or look). It is
