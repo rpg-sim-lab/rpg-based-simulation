@@ -24,12 +24,13 @@ Evidence: investigation.md. No implement-ticket.js, CLAUDE.md, role card, src/ o
 ## 1. Mode text (proposed, verbatim)
 
 > ## Design fit (mode `design-fit`)
-> Runs only when the caller's prompt says `design-fit` and gives the ticket and plan.md paths. It is added to the rule review, not a replacement: where a plan review runs, the durable-state, API and mechanics checks above still run. In this mode nothing else in this card applies, except Background Commands. It checks design, not rules; it never returns APPROVED, NEEDS_CHANGES or BLOCKED.
+> Runs only when the caller's prompt says `design-fit` and gives the ticket and plan.md paths. The rule review is a separate run of this agent; this mode does not replace it. In this mode nothing else in this card applies, except Background Commands. It checks design, not rules; it never returns APPROVED, NEEDS_CHANGES or BLOCKED. Write no files.
 >
 > **Read only this, at most 10 tool calls:**
 > 1. The ticket and plan.md, whole; investigation.md, first 150 lines.
-> 2. `docs/world_rules/design_principles.md`, whole (up to 80 lines). If it is absent or not marked owner-confirmed, say so and judge principles against CLAUDE.md's Architecture Rule only. Never invent a principle.
-> 3. At most 5 entries of `registries/mechanisms.yaml`, 600 characters of each: those whose `implemented_by` names a path the plan names, else those the plan names by id. Print the entries with a script; do not read the file.
+> 2. `docs/world_rules/design_principles.md`, whole (up to 80 lines). If it is absent or does not cite #1093 7800115598, say so and judge principles against CLAUDE.md's Architecture Rule only. Never invent a principle.
+> 3. At most 5 entries of `registries/mechanisms.yaml`, 600 characters of each: those whose `implemented_by` names a path the plan names, else those the plan names by id. Do not read the file; run exactly this, with the plan's paths and ids as arguments:
+>    `python3 -c 'import sys,yaml; m=yaml.safe_load(open("registries/mechanisms.yaml"))["mechanisms"]; a=sys.argv[1:]; h=[e for e in m if any(p.split("::")[0] in a for p in e.get("implemented_by") or [])] or [e for e in m if e["id"] in a]; [print(str(e)[:600]) for e in h[:5]]' <paths and ids>`
 > 4. The current milestone epic's `## Scope` list (the path is in delivery_process.md, "Design-fit review"), up to 40 lines, and the Request Summary of at most 2 of its children. A child already in `tickets/done/` is not a planned consumer.
 > Read no other documents and no source.
 >
@@ -38,7 +39,7 @@ Evidence: investigation.md. No implement-ticket.js, CLAUDE.md, role card, src/ o
 > - One-use-case coupling: for each new record, field or mechanism, is its identity or key, lifecycle, name or enum values tied to the first use case?
 > - Consumer test: name 2 planned features from item 4 that would reuse it, and say for each whether it could use it unchanged. If you cannot name 2, say how many you found; do not invent one.
 >
-> **Verdict:** `COUPLED` if identity, lifecycle, name or enum is tied to the first use case. `OWNER_DECISION` if the fit turns on a world rule or a direction that neither the principles nor the ticket settles, or the plan departs from a principle on purpose. Else `FIT`. If neither file states the new record's key and lifecycle, give no verdict: return `NOT REVIEWABLE: <what is missing>. Planner: add the key and lifecycle to plan.md and rerun.` It is never a pass, and it goes to the lead like any other reply.
+> **Verdict:** `COUPLED` if identity, lifecycle, name or enum is tied to the first use case. `OWNER_DECISION` if the fit turns on a world rule or a direction that neither the principles nor the ticket settles, or the plan departs from a principle on purpose. Coupling the plan states as deliberate is `OWNER_DECISION`; coupling it does not mention is `COUPLED`. Else `FIT`. If neither plan.md nor the ticket's `## Durable state, lifecycle and clocks` section states the new record's key and lifecycle, give no verdict: return `NOT REVIEWABLE: <what is missing>. Planner: add the key and lifecycle to plan.md or that section and rerun.` It is never a pass, and it goes to the lead like any other reply.
 >
 > **Reply with only this, at most 150 words:**
 > ```
@@ -56,7 +57,7 @@ Evidence: investigation.md. No implement-ticket.js, CLAUDE.md, role card, src/ o
 
 ## 2. Trigger rule (proposed guide text)
 > ### Design-fit review
-> Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when the plan: adds a durable record or field; adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry); or crosses a domain seam. This holds on every route, including R0 and R1. It is added to the rule review, not a replacement: where a plan review runs, the durable-state, API and mechanics checks still run. A `NOT REVIEWABLE` reply is not a pass: add the key and lifecycle to plan.md and rerun. Do not run it on any other plan (a bug fix inside one record, a tuning value, docs, tests, tooling). The planner sends every reply, including `NOT REVIEWABLE`, to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR the lead checks that it ran (#1093 7799831239). The review stays the planner's.
+> Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when the plan: adds a durable record or field; adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry); or crosses a domain seam (the plan's files route to more than one domain under `tools/sessions/route.py`, or the plan adds a field that code owned by another domain reads). This holds on every route, including R0 and R1. It is added to the rule review, not a replacement: where a plan review runs, the durable-state, API and mechanics checks still run. A `NOT REVIEWABLE` reply is not a pass: add the key and lifecycle to plan.md and rerun. Do not run it on any other plan (a bug fix inside one record, a tuning value, docs, tests, tooling). The planner sends every reply, including `NOT REVIEWABLE`, to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR the lead checks that it ran (#1093 7799831239). The review stays the planner's.
 > Current milestone epic for the consumer test: `agent-working/tickets/todos/TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.md`. Update this line when the milestone changes. The test accepts the file under `tickets/todos/`, `inprogress/` or `done/`, so closing the epic does not turn an unrelated PR red.
 
 ## 3. Summary shape and read caps
@@ -87,4 +88,4 @@ The current milestone epic ticket's `## Scope` list, path named once in the guid
 - R1: planner recommends A+C; agent-working-designer decides. The description clause stays one line.
 - R2: NOT REVIEWABLE accepted. R3: the guide section may be added; the planner names it in the #634 post. R4: the pipeline gate is a later owner ask, not this ticket.
 - R5 to R8: rule review kept, epic path check, stored eval inputs, n=1 stated.
-- Still open before code: the designer's review, then the lead's R-check.
+- Designer review (#634 7800810151) APPROVED with D1 to D6, applied above. Lead R-check (#634 7800825122) APPROVED for code.
