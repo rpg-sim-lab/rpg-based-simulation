@@ -108,6 +108,14 @@ None yet.
 3. The source of roadmap items for the consumer test. The investigation names it.
 4. #1154 S3's pre-hold plan text: locate it (the branch history or staging artifacts) without checking out the branch.
 
+Answers (lead-planner-u24, 2026-12-17):
+- (1) The principles page is `docs/world_rules/design_principles.md`. The owner approved it (#1093 7800115598): 9 principles, P1-P9, with P7 citing #715 6997644382. rpg-planner publishes it. Until it is published, the draft is `.claude/handover/drafts/rpg-planner-simulation-design-principles-draft.md` (main checkout, untracked). The card cites the docs/ path only.
+- (2) The trigger rule's location is agent-working-designer's call. It must sit where every domain planner reads it at plan stage.
+- (3) Roadmap source, for now: the M1 status file `/mnt/data2/rpg-measure/status/m1_status_and_backlog_1217.md` (outside the repo) plus the M1 epic's todos folder. The plan names a stable in-repo source for the card.
+- Eval pair (scope 5): #1154's pre-hold plan must return COUPLED. The FIT control is the reworked design at f30cabcb6 (rework 7f6680fb8..f30cabcb6). The owner accepted it, with a tripwire test, at #1093 7800077363.
+- Order: this ticket goes first, ahead of TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY. M1 item 2, the seam ticket, needs plan-stage design reviews in the next days.
+- Review chain: agent-working-planner-u24 reviews the plan, then agent-working-designer reviews the design, then the lead does its R-check. No code before the lead's R-check.
+
 ## Durable state, lifecycle and clocks
 N/A: agent and doc text only; no simulation state.
 
