@@ -46,7 +46,8 @@ Found by lane B's held-move work (TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-I
 - Changing what cover or guard holds mean when they do have an end rule.
 
 ## Acceptance Criteria
-- No held ENTITY_MOVE without a target_id lasts longer than the chosen bound in the three s42 headline worlds at 5000 ticks, proven by a probe like body_probe_v3.
+- Ruled 2026-12-17 (rpg-planner, after lane B's trace): a held move with no target_id and no arrival rule of its own ends within one tile of its target_position; moves with their own arrival rule (flights, leash, cohesion radius, KEEP_WALKING exact tile) are unchanged.
+- In the three s42 headline worlds at 5000 ticks (probe like body_probe_v3), LONG stationary holds (>=20 ticks, <=2 positions) of no-target moves ON their point (within 1 tile): 0 on head. OFF-point holds are reported; any >=20 ticks becomes a follow-up (alternative B: end after N ticks without progress).
 - The rule names no reason string and no body.
 - Tests, docs, divergence and parity rows in the same change.
 
