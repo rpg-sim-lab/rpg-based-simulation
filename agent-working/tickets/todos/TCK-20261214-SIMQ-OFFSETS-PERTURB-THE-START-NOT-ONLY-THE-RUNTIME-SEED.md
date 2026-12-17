@@ -77,6 +77,7 @@ Perturb the start of a run, within the same compiled world, and measure the gain
 One commit, plus the previous anchors kept.
 
 ## Implementation Notes
+- 2026-12-16, from the re-anchor's stage 7 (rpg-planner-ubuntu, #634 7766986756, a finding only): the runtime-seed offsets leave scored streams byte-identical on about half of the keys. Distinct outcomes per row over k0..k8 is 1 on 82 of 115 rows. On the 3-key byte check (selfmodel_probe_seed42_200t, highland_traverse_seed123_200t, highland_traverse_seed42_200t), the k4/k5/k6 `quality_scores.jsonl` rows match byte for byte once `event_id` is stripped, while `end_state_hash` differs for every offset. So the offset changes world state that no scorer reads inside the horizon. Use this as a second baseline for Scope item 2: count byte-identical scored streams per key as well as distinct outcomes.
 
 ## Test Summary
 
