@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Dict, List, Optional, Any
 
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import LeadCertainty
+from src.core.strategic import LeadCertainty, LeadState
 from src.core.updates import StateUpdate, EntityUpdate
 from src.domains.information.bridge import ObservationBeliefBridge
 from src.domains.information.schema import InformationQuery, InformationSourceProfile
@@ -21,6 +21,11 @@ from src.domains.information.assimilation import InformationAssimilationService
 from src.domains.information.lead_location import resolve_location_lead_region_id
 from src.domains.information.resolver import InformationIntentResolver
 from src.engine.intent.action_intent import ActionIntent
+
+
+def _searched_place(lead: LeadState) -> Optional[str]:
+    """What a failed search of ``lead`` names: its detail, or the region a coordinate-free lead tells (M1 S3)."""
+    return lead.detail or lead.area_region_id
 
 
 class InformationBeliefPhase:
@@ -59,13 +64,12 @@ class InformationBeliefPhase:
             actor_resps = resp_by_actor.get(actor.id, [])
             for r in actor_resps:
                 q = InformationQuery(subject=r["subject"], kind=r["query_kind"])
-                norm = InformationResponseNormalizer.normalize(
+                norm = InformationResponseNormalizer.normalize_for_state(
+                    state,
                     query=q,
                     source_id=r["source_id"],
                     raw_response=r["raw_response"],
-                    cost_paid=r.get("cost_paid", 0),
-                    current_tick=state.tick,
-                )
+                    cost_paid=r.get("cost_paid", 0))
                 
                 assim = InformationAssimilationService.assimilate(actor, norm, state.tick)
                 
@@ -140,7 +144,7 @@ class InformationBeliefPhase:
                             "kind": "claim_failed_search",
                             "subject": lead.subject,
                             "lead_id": lead.id,
-                            "location_searched": lead.detail,
+                            "location_searched": _searched_place(lead),
                             "details": {},
                         }
 

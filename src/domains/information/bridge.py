@@ -62,7 +62,7 @@ class ObservationBeliefBridge:
             "details": details,
         }
 
-        response = InformationResponseNormalizer.normalize(q, "observation_self", raw_res, current_tick=state.tick)
+        response = InformationResponseNormalizer.normalize_for_state(state, q, "observation_self", raw_res)
 
         from src.domains.information.assimilation import InformationAssimilationService
         return InformationAssimilationService.assimilate(entity, response, state.tick)
