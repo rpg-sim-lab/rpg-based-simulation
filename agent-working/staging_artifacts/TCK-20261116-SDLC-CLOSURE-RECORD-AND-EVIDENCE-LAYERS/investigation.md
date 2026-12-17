@@ -27,6 +27,7 @@ Plan stage only (dispatch from agent-working-planner, 2026-12-17). Every claim b
 | Close check condition 6 is a constant string: `CONDITION_6 = "off until TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS"`. | `tools/gate_checks/post_close_check.py:75`, used at line 211 |
 | `pr_status.py` already has an injectable `run_command` (`CommandResult`, `default_run_command`) so every `gh` branch is tested without the network. | `tools/delivery/pr_status.py` |
 | Squash merges: the commit subject on main ends `(#N)` (for example `(#1145)`). The PR number of a merged close is therefore readable from git with no API call. | `git log origin/main` |
+| `record_hand_orchestrated_closure.py` imports `record_run` for `validate_record` and `compute_duration_s` only and never calls its `main()`; hand run rows carry `execution_mode: "hand"`. `vocabulary.infer_workflow` maps every `TCK-...` run id to implement-ticket, so the workflow name cannot tell a hand close from a pipeline one. | `record_hand_orchestrated_closure.py` imports and run record, `vocabulary.py` `infer_workflow` |
 | Close rate: working_log.csv shows 91 to 274 rows per week in W38 to W44 (earlier weeks; later rows still sit in pending shards). `agent-working/tickets/done/` holds 3450 entries. | working_log.csv, directory count |
 | `.gitignore` drops `agent-working/stored_artifacts/**/*.json` (except manifest.json). A `.json` evidence artifact there never reaches the remote. | `.gitignore` lines 241-242 |
 
@@ -54,6 +55,23 @@ Choice: **A**, in a week subdirectory (keeps each directory near 150 entries, an
 - Pipeline path: Finalize calls `record_run.py`. A DONE run row from `record_run.py` (workflow implement-ticket) calls the same `write_for_close` inside a try/except. No edit to `implement-ticket.js`, which is not in this seat's ownership (`route` says unowned), and no change to the prompt text a workflow agent runs.
 - `work close` (TCK-20261116-SDLC-WORK-CLOSE-CLI) will call the same function later. It is not built yet; nothing here waits on it.
 - Both call sites wrap the call so a failure prints one warning and the close continues (condition a). "Second write refused" is the writer returning `exists` and the caller printing a note; the close exit code does not change.
+
+## Decision 4 evidence: the new `data/<week>/closure_integration.jsonl` file (planner review P3)
+
+Checked: every tool and test that walks `data/<week>/` for a known-kinds list or an unexpected-file check. This read code and tests; it ran nothing.
+
+| Walker | How it picks files | Effect on `closure_integration.jsonl` |
+|---|---|---|
+| `week_close.py` fold | `CLOSE_KINDS = (runs, events, tools, gate_verdicts)`; shards by `per_identifier_shard_paths(week_dir, kind)` = glob `*.<kind>.jsonl` | Matches none of the four globs: not folded, deleted or merged. `MAIN_CHECKOUT_APPEND_ONLY_KINDS` is a fixed list too; the new kind need not be in it (no main-checkout session writes it). |
+| `week_close._week_rows` | `glob(f"*{suffix}")` with suffix `tools.jsonl` or `runs.jsonl` | Not matched. |
+| `monitoring_shard_paths.shard_paths` | bare `<week>/<kind>.jsonl` plus `*.<kind>.jsonl`, per kind | Not matched for any existing kind. |
+| `monitoring_consolidation` | iterates week directories, then handles named kinds | Ignores other files. |
+| `generate_retro`, `validate`, `verify_referential_integrity`, `done_checker_static`, `migrate_monitoring_data` | read named kinds (runs, events, tools, working_log); `migrate_monitoring_data` only touches legacy `tools-*.jsonl`; `done_checker_static` globs `data/*/tools.jsonl` | None scans "all files in a week dir", so no unexpected-file check exists to trip. |
+| `monitoring_integrity_backlog_check` | counts `*.jsonl` directly under the `unknown-week` directory only | Not a real week directory; unaffected. |
+| Tests | real-tree tests (`test_bash_command_mix`, `test_duration_utils`, `test_verify_referential_integrity`, `test_verify_temporal_week_consistency`, `test_workflow_meta_conformance`, `test_migrate_monitoring_data`) read named kinds; `test_session_boundary` asserts the file set of its own `tmp_path` only | Unaffected. |
+| Precedent | bare per-week files that are not shard kinds already live there: `manual_actions.jsonl`, `context_over.jsonl`, `role_boundary.jsonl`, `governing_edits.jsonl` | Same shape; tools skip them today. |
+
+Result: no walker has a known-kinds guard or an unexpected-file check that would fold, flag or refuse the new name, so no code change is needed for it. The code stage adds the two tests named in test_plan.md and re-greps for a new walker before pushing.
 
 ## Open design choices the plan makes (planner to confirm)
 

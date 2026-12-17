@@ -22,7 +22,7 @@ Scoped to `tests/tools/` (new and extended files below). Nothing runs against th
 ## Acceptance map
 | AC | Test |
 |---|---|
-| 1. exactly one record, second write refused | `test_write_for_close_creates_one_file_and_refuses_the_second`; `test_closure_tool_writes_one_record_and_a_rerun_exits_as_before` (second call: `exists`, note printed, same exit code as without the hook) |
+| 1. exactly one record, second write refused | `test_write_for_close_creates_one_file_and_refuses_the_second`; `test_second_close_of_the_same_ticket_in_another_week_is_exists_no_file_exit_unchanged` (a record already under week A, a close dated week B: `exists`, no file in B, hand tool exit code unchanged); `test_create_only_race_in_one_week_is_exists`; `test_closure_tool_writes_one_record_and_a_rerun_exits_as_before` (second call: `exists`, note printed, same exit code as without the hook) |
 | 2. L2 byte-identical, pre-ticket close tolerated | `test_build_twice_is_byte_identical`; `test_close_without_l1_is_listed_with_no_l1`; `test_offline_fixture_run_needs_no_gh`; a test with a different dict order in the fixture gives the same bytes |
 | 3. week close appends L3 | `test_week_close_appends_integration_rows_for_a_temp_week`; idempotent second close; unmerged PR skipped then appended by a later close; `--no-integration` |
 | 4. E5 recorded | Not a merge test. `test_e5_takes_first_n_by_close_ts_and_names_each_missing_link` on a fixture; the real run is the follow-up |
@@ -30,6 +30,8 @@ Scoped to `tests/tools/` (new and extended files below). Nothing runs against th
 
 ## Conditions (a) to (e) as tests
 - (a) `test_hook_failure_warns_and_close_continues` (monkeypatch `write_for_close` internals to raise OSError, ValueError, a read-only directory, a full disk; the closure tool exit code and its other writes are unchanged); same for `record_run.py`.
+- Hook placement (planner review P2): `test_hand_close_writes_exactly_one_record_with_writer_hand_and_no_exists_warning`; `test_record_run_main_with_pipeline_done_row_writes_one_record_with_writer_pipeline`; `test_record_run_main_with_a_hand_execution_mode_or_non_done_row_writes_none`; `test_record_run_helpers_imported_by_the_hand_tool_do_not_write_a_record` (calling `validate_record` and `compute_duration_s` writes nothing).
+- Week-dir walkers (planner review P3): `test_week_close_leaves_closure_integration_jsonl_alone` (a temp week with a `closure_integration.jsonl` beside the shards: fold results and the second-close idempotence are unchanged, the file is not deleted or merged); `test_consolidation_and_retro_readers_ignore_the_integration_file`.
 - (b) `test_post_close_check_exit_code_is_zero_with_missing_record`; a test that no workflow file is in the diff is part of the PR review, not a unit test.
 - (c) The tests are scoped and fast; the plan names them, `-p no:cacheprovider`, no `-n`.
 - (d), (e) Verified in review by `git diff --name-only origin/main`: no `src/`, `docs/mechanics`, `docs/engine`, parity ledger, CLAUDE.md, or open M1 branch file.
