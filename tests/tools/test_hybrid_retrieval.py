@@ -476,5 +476,5 @@ def test_missing_file_or_bad_frontmatter_does_not_raise(tmp_path, monkeypatch):
     results = _fuse(tmp_path, monkeypatch, rows, dense=[0, 1], lexical=[], docs_root=tmp_path)
 
     assert [r.doc_id for r in results] == ["brainstorm/gone", "brainstorm/bad"]
-    assert results[0].rrf_score == pytest.approx(1.0 / 61)
-    assert results[1].rrf_score == pytest.approx(_hr.DOWNWEIGHT_FACTOR / 62)
+    assert results[0].rrf_score == pytest.approx(2.0 / 61)  # both channels rank it first: not down-weighted
+    assert results[1].rrf_score == pytest.approx(_hr.DOWNWEIGHT_FACTOR * 2.0 / 62)

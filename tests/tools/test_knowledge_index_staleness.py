@@ -243,6 +243,8 @@ def test_cli_query_and_mcp_agree(two_checkouts, capsys, monkeypatch):
 
 def test_a_checkout_that_does_not_own_the_index_says_its_branch_is_not_indexed(two_checkouts, monkeypatch):
     main, wt, db = two_checkouts
+    with sqlite3.connect(db) as con:  # search_health counts the chunks
+        con.execute("CREATE TABLE knowledge_docs (doc_id TEXT)")
     mod = _load("search_mcp_not_indexed", _REPO_ROOT / "tools" / "search_mcp.py")
     monkeypatch.setattr(mod, "_ks", _ks)
     monkeypatch.setattr(mod, "_DB_PATH", db)
