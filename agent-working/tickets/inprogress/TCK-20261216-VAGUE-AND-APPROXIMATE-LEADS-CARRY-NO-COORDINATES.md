@@ -53,7 +53,7 @@ Movement, held-pursuit and combat files; grade_anchors.json; the area band; guil
 - TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE (filing only, rides this PR)
 
 ## Related Docs
-docs/plans/systemic_world/m1_kernel_spec_items_2_6.md; docs/mechanics/04_strategic_cognition.md (Leads); docs/guidelines/intentional_divergences.md 2.272; docs/parity_ledger/strategic_cognition.yaml STRAT-374.
+docs/plans/systemic_world/m1_kernel_spec_items_2_6.md; docs/mechanics/04_strategic_cognition.md (Leads); docs/guidelines/intentional_divergences.md 2.274; docs/parity_ledger/strategic_cognition.yaml STRAT-374.
 
 ## Related Stored Artifacts
 agent-working/staging_artifacts/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES/
