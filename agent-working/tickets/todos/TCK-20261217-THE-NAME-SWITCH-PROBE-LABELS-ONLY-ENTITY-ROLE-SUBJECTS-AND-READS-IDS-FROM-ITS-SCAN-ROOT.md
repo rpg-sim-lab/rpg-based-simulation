@@ -1,7 +1,7 @@
 ---
 status: active
 layer: testing
-authority: P3
+authority: P2
 audience: agent
 ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-LABELS-ONLY-ENTITY-ROLE-SUBJECTS-AND-READS-IDS-FROM-ITS-SCAN-ROOT
 phase: open
