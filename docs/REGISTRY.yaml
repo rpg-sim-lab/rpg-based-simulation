@@ -8301,6 +8301,22 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
+  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
+  title: The grade band tests hold 143 pre-existing reds that main never runs
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas:
+  - _pillar_failures
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_pillar_compare.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO.md
   ticket_id: TCK-20261216-A-CONTRADICTED-PRECISE-LEAD-IS-STILL-WALKED-TO
   title: 'A contradicted (EXHAUSTED or tested) PRECISE location lead is still walked
@@ -8337,19 +8353,6 @@
   date: '2026-12-16'
   related_code_areas:
   - src/domains/{chronicle,culture,fame,belief_institution}/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
-  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
-  title: The grade band tests hold 143 pre-existing reds that main never runs
-  tier: standard
-  ticket_type: repair
-  date: '2026-12-16'
-  related_code_areas:
-  - _pillar_failures
-  - tests/simulation_quality/fixtures/grade_anchors.json
-  - tools/test_architecture/simq_pillar_compare.py
   artifact_files: []
   tags: []
 - type: ticket
