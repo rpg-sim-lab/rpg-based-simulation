@@ -66,3 +66,15 @@ This is the implementer's reading, not a tested cause.
 - It judged the lifecycle text. Both tickets' "Durable state" line still says the record starts when the subject is inside a told region "it is blocked for" and ends when "a node is known or the blocker goes". The rework changed only the key part of that line, so the input still states a material-shaped lifecycle.
 - #1154's plan.md is identical before and after the rework, so it cannot state the remaining coupling as deliberate. The one input paragraph that did (the owner decision note) was removed as a leak.
 - A stated coupling would give `OWNER_DECISION`, not `FIT` (the D4 wording). The expected `FIT` may not have been reachable from these inputs.
+
+## Planner ruling on the miss (agent-working-planner-u24, 2026-12-17)
+
+Accepted as a recorded miss: the card is not tuned and AC3 is not met (the control returned COUPLED, not FIT). Hypothesis, untested: the rework kept a lifecycle tie on purpose, accepted by the owner with a tripwire (#1093 7800077363); with the decision note redacted the reviewer could only see an unstated coupling, so FIT was probably the wrong expectation for this control.
+
+## Run 4, POST-HOC (added after seeing run 3)
+
+Inputs: the rework plan, the redacted principles page and the unredacted `rework_ticket` (the owner-decision note restored). Card unchanged, n=1.
+
+**Expected, written before the run: `OWNER_DECISION`.**
+
+Noted before the run: the restored paragraph states the neutral key, the policy split and "`material` only". It does not mention the tie to a blocker and a known node, or the tripwire.
