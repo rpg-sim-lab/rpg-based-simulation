@@ -1891,6 +1891,17 @@
   audience: developer
   tags: []
 - type: doc
+  path: docs/guidelines/session_roles/handover_notes.md
+  title: 'Seat handover notes: template and status words'
+  status: active
+  layer: ai
+  authority: P1
+  audience: agent
+  tags:
+  - ai
+  - process-improvement
+  - governance
+- type: doc
   path: docs/guidelines/subsystem_ownership_lifecycle.md
   title: Subsystem Ownership & Lifecycle
   status: active
@@ -2248,6 +2259,14 @@
   layer: ai
   authority: P1
   audience: agent
+  tags: []
+- type: doc
+  path: docs/observability/starvation_watch.md
+  title: Starvation watch (gate row V9)
+  status: active
+  layer: observability
+  authority: P1
+  audience: developer
   tags: []
 - type: doc
   path: docs/optimization_audit_ledger.md
@@ -3382,6 +3401,18 @@
   audience: agent
   tags: []
   last_verified: '2026-11-23'
+- type: doc
+  path: docs/plans/systemic_world/m1_kernel_spec_item_8.md
+  title: 'Milestone 1 kernel spec: item 8'
+  status: active
+  layer: architecture
+  authority: P1
+  audience: agent
+  tags:
+  - architecture
+  - world
+  - roadmap
+  last_verified: '2026-12-15'
 - type: doc
   path: docs/plans/systemic_world/m1_kernel_spec_items_2_6.md
   title: 'Milestone 1 kernel spec: items 2-6'
@@ -5876,6 +5907,16 @@
   - security
   - mcp
 - type: doc
+  path: docs/plans/agent_infrastructure/per_stage_delivery_routes.md
+  title: 'Proposal: per-stage delivery routes (evidence, approvals, idle)'
+  status: active
+  layer: ai
+  authority: P2
+  audience: developer
+  tags:
+  - delivery
+  - process-improvement
+- type: doc
   path: docs/plans/agent_infrastructure/plans_tracking.md
   title: Plans Tracking — Quick Overview
   status: active
@@ -7146,6 +7187,15 @@
   - documentation
   - roadmap
 - type: doc
+  path: docs/plans/systemic_world/expanse_probe_world_sketch.md
+  title: 'Expanse probe world: a paper sketch (after milestone 1)'
+  status: active
+  layer: world
+  authority: P2
+  audience: agent
+  tags: []
+  last_verified: '2026-12-14'
+- type: doc
   path: docs/plans/systemic_world/first_wave_plan.md
   title: Systemic World — First-Wave Epic Plan — SCOPE ACCEPTED FOR TICKET PLANNING
   status: active
@@ -8037,6 +8087,1377 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
+  ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
+  title: A held move with no target and no arrival rule never ends
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - src/engine/candidate_selector.py (tracked_move_complete); src/engine/tactical.py;
+    src/engine/tactical_hold.py; src/core/movement_modes.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS/test_plan.md
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS.md
+  ticket_id: TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS
+  title: test_generate_retro's end-to-end main() test reads the real tools corpus
+    and runs out of memory
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - main
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS.md
+  ticket_id: TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS
+  title: Six test_generate_retro tests still load the whole real tools corpus, so
+    a local run of the file needs GBs
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/tools/test_generate_retro.py.
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
+  ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
+  title: A held move whose movement mode is overwritten is never re-decided or ended
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas:
+  - src/engine/candidate_selector.py, src/engine/scheduler.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED/test_plan.md
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED.md
+  ticket_id: TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED
+  title: CLAUDE.md says every Mechanics Bible chapter is Certified Level 1; chapter
+    05 is only Partially Verified
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
+  ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
+  title: Every body built in src states its role and faction, and a carry-forward
+    record without them is refused (item 8 stage 8a0)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/certification/scenarios.py, src/domains/campaigns/, src/testing/scenario_runner.py,
+    src/observability/readiness/harness.py, src/core/state.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL.md
+  ticket_id: TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL
+  title: The four campaign death readers stop reading payload entity_role, which nothing
+    writes (item 8 stage 8c steps 3-4)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - the four derivers under src/domains/{chronicle,culture,fame,belief_institution}/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-NO-DEATH-READER-WEIGHS-A-DEATH-BY-THE-ENTITY-ROLE-LABEL/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261216-RULES-PAGE-QUICK-FIX-RULE-CITES-THE-WRONG-OWNER-COMMENT.md
+  ticket_id: TCK-20261216-RULES-PAGE-QUICK-FIX-RULE-CITES-THE-WRONG-OWNER-COMMENT
+  title: The rules page cites the wrong owner comment for the "good enough, no case-specific
+    quick fixes" rule
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH.md
+  ticket_id: TCK-20261216-RENOWN-FROM-DEEDS-HAS-NO-READER-AT-DEATH
+  title: 'Renown from deeds has no reader at death: a death earns no posthumous fame,
+    and a death is weighed by no deed record (ID-02)'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-16'
+  related_code_areas:
+  - src/domains/{chronicle,culture,fame,belief_institution}/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL.md
+  ticket_id: TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL
+  title: Measure which listed skills seats actually use, and propose which ones to
+    disable
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-16'
+  related_code_areas:
+  - tools/agent-monitoring/{real_token_usage,skill_usage_metric,generate_retro}.py,
+    tests/tools/.
+  artifact_files: []
+  tags:
+  - skills
+  - agent-monitoring
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING.md
+  ticket_id: TCK-20261215-LEAD-BOARD-EIGHTH-PASS-AND-ADR-COMPANION-WORDING
+  title: The lead board gets its eighth status pass, the rules page gains the @slow
+    kit rule, and the engine ADR stops calling its accepted companion unaccepted
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - process-improvement
+  - governance
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES.md
+  ticket_id: TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES
+  title: Two of three unowned RPG reds in main's Slow regression get 14-day known-red
+    entries
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - tools/test_architecture/slow_known_reds.yaml; tools/test_architecture/slow_regression_report.py.
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE.md
+  ticket_id: TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE
+  title: Trace the five SimQ cells that the held-pursuit fix (#1139) moved without
+    a trace, before the ONE re-anchor pins them
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/tactical.py, src/engine/candidate_selector.py, src/core/approach_memory.py
+    (read only)
+  - tools/rpg_measure/ (trace kit)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/plan.md
+  - agent-working/stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/test_plan.md
+  tags:
+  - simulation-quality
+  - combat
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
+  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
+  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
+    launcher-only role cards stay out of the agent-type list'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
+    tests/tools/ (launcher and card tests)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
+  ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
+  title: In rain, storm, snow or blizzard a melee attacker standing next to its target
+    is OUT_OF_RANGE, because weather scales range 1 below 1
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/legality.py (verify_attack_legality, range validity)
+  - src/world/environment.py (get_weather_multipliers)
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX.md
+  ticket_id: TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX
+  title: 'Contract completions fell when #1133 merged, and the held-pursuit fix brings
+    them only partly back: trace which bodies'' contracts stop completing on the urban
+    seed-42 and frontier keys'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/observability/extraction/contracts.py
+  - src/simulation_quality/scorers/social.py
+  - src/engine/engagement_candidates.py
+  artifact_files: []
+  tags:
+  - economy
+  - simulation-quality
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS.md
+  ticket_id: TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS
+  title: 'Held-pursuit fresh-eyes follow-ups: kiting keeps the pursuit''s approach
+    memory, the ranged wake diamond ignores the own tile and line of sight, and pursuit
+    settings load late'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/core/approach_memory.py, src/engine/patches.py, src/engine/tactical.py (KITING)
+  - src/engine/candidate_selector.py (wake diamond), tests/mechanic_scenarios/test_decision32_notice_and_decide.py
+  - src/content/pursuit_settings.py (+ data/content/movement/pursuit_settings.yaml),
+    the worker CatalogRepository fallback (and wayround's)
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF.md
+  ticket_id: TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF
+  title: 'R3a, the HERO privilege removals: the HERO role grants no movement priority,
+    tax or conquered debuff, so the four HERO-legacy occupations are safe destinations'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/legality.py, src/engine/occupancy_snapshot.py, src/world/regional_sovereignty.py,
+    data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
+  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
+  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
+    launcher-only role cards stay out of the agent-type list'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
+    tests/tools/ (launcher and card tests)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND.md
+  ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND
+  title: 'The pursuit stalemate counter counts decisions, not lost ground: a chase
+    that is gaining still breaks off into a wander after about 11 wakes'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-15'
+  related_code_areas:
+  - src/engine/tactical.py (pursuit payload, hysteresis re-emit, STALEMATE_BREAK branch,
+    swing resets)
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN.md
+  ticket_id: TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN
+  title: A held ENTITY_MOVE pursuit runs ~190 ticks with no brain re-decision, and
+    the adjacency wake does not use the attack reach rule, so mutual pursuers lock
+    diagonally with 0 hits
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - _is_woken
+  - _adjacent_hostile
+  - src/engine/movement.py (way-round give-up, WAYROUND_GIVE_UP)
+  - src/engine/cadence.py
+  - tests/unit/engine/test_pressing_need_wakes_a_held_move.py, test_pursuit_completion.py,
+    tests/mechanic_scenarios/test_conflict04_movement_layer.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN/test_plan.md
+  tags:
+  - combat
+  - cognition
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS.md
+  ticket_id: TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS
+  title: A SimQ pillar stops flipping between a score and no score on two versus three
+    events (rethink the min_events=3 no-data line)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-A-PILLAR-STOPS-FLIPPING-TO-NO-SCORE-ON-TWO-VERSUS-THREE-EVENTS/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE.md
+  ticket_id: TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE
+  title: Combat vanishes from sandbox_world and unit_faction_tension (seed 42, 1000
+    ticks) in 6 of 9 runs after the day/night change
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/domains/combat_engagement/
+  - src/simulation_quality/ (COMBAT scorer inputs)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-COMBAT-VANISHES-FROM-SANDBOX-AND-FACTION-TENSION-WORLDS-AFTER-THE-DAY-NIGHT-CHANGE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH.md
+  ticket_id: TCK-20261214-EXPANSE-PROBE-WORLD-SKETCH
+  title: Paper sketch of the large "expanse" probe world for after milestone 1
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas: []
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS.md
+  ticket_id: TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS
+  title: merge_ready's since-approved check passes a head whose only change since
+    the approve is the ticket close
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/delivery/merge_ready.py, tests/tools/test_delivery_merge_ready.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS.md
+  ticket_id: TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS
+  title: One re-anchor of the 103 held SimQ rows (81 FACTION + 22 score/no-score flips),
+    after the offsets and min_events tickets land
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - config/simulation_quality/, tools/calibrate_simq.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD.md
+  ticket_id: TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD
+  title: SimQ grade anchors are re-measured after the day/night change, and the score/no-score
+    flips stay held
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/test_architecture/simq_combined_reanchor.py, simq_reanchor.py, simq_audit_rows.py
+    (used, not changed)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-ANCHORS-ARE-RE-MEASURED-AFTER-THE-DAY-NIGHT-CHANGE-AND-THE-NO-SCORE-FLIPS-STAY-HELD/test_plan.md
+  tags:
+  - simulation-quality
+  - calibration
+  - corpus
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS.md
+  ticket_id: TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS
+  title: 'SimQ runtime-seed offsets give fewer distinct trajectories than offsets,
+    so spread counts overstate their samples: measure it per key'
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/rpg_measure/single_trial_spread/
+  - src/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.md
+  ticket_id: TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING
+  title: 'Parity entry STRAT-273 and Bible ch04 §13 still say perceived power is "missing"
+    and "not yet implemented", though #190 built it on 2026-09-14'
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-14'
+  related_code_areas:
+  - src/domains/combat_engagement/{power,perception,memory_store,phase}.py; src/domains/optimization/feature_flags.py.
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE.md
+  ticket_id: TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE
+  title: The FACTION pillar gives no score in urban_political after the day/night
+    change
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/quality_report.py, src/simulation_quality/scorers/faction.py,
+    src/observability/event_shapers.py (FactionShaper)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-FACTION-PILLAR-GIVES-NO-SCORE-IN-URBAN-POLITICAL-AFTER-THE-DAY-NIGHT-CHANGE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN.md
+  ticket_id: TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN
+  title: The slow defeat corpus test finds no terminal DEFEAT in 400 ticks on main
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tests/mechanic_scenarios/test_entity_death_authority_boundary.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-THE-SLOW-DEFEAT-CORPUS-TEST-FINDS-NO-DEFEAT-IN-400-TICKS-ON-MAIN/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED.md
+  ticket_id: TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED
+  title: The engagement phase gives "engage" verdicts toward bodies nobody may attack
+    (town_council and wild_beast_pack)
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/domains/combat_engagement/
+  - src/engine/legality.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-TOWN-AND-BEAST-PACK-CHOOSE-TO-ENGAGE-AND-STAND-ADJACENT-BUT-EVERY-COMBAT-UPDATE-IS-REJECTED/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS.md
+  ticket_id: TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS
+  title: FACTION's tension_active and all_factions_neutral rules read payload fields
+    no emitter sets
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/scorers/faction.py
+  - src/observability/event_shapers.py (FactionShaper)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/plan.md
+  - agent-working/stored_artifacts/TCK-20261214-TWO-FACTION-SCORING-RULES-READ-A-PAYLOAD-FIELD-NO-EMITTER-SETS/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS.md
+  ticket_id: TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS
+  title: verify_record's merge-tree line uses a plain text merge for REGISTRY.yaml,
+    so it stops reporting conflicts GitHub does not see
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/delivery/verify_record.py, tests/tools/test_delivery_verify_record*.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD.md
+  ticket_id: TCK-20261214-A-BAD-INTERRUPTION-SETTINGS-NAME-FAILS-ON-THE-FIRST-SLEEPER-CHECK-NOT-AT-CATALOG-LOAD
+  title: A bad name in interruption_settings fails on the first sleeper check, not
+    when the catalog loads
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/engine/interruption.py, src/engine/scheduler.py
+  - src/content/schema.py, src/content/interruption_settings.py, src/content/validator.py,
+    src/content/repository.py
+  - data/content/strategy/interruption_settings.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS.md
+  ticket_id: TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS
+  title: A behaviour-changing RPG PR re-measures a SimQ anchor sample before readiness
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/rpg_measure/README.md, tools/delivery/templates/pr_body.md, tests/simulation_quality/fixtures/grade_anchors.json
+    (read only)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH.md
+  ticket_id: TCK-20261214-A-HUNGRY-HUNTER-SEARCHES-FOR-PREY-BEYOND-ITS-TEN-TILE-HUNT-REACH
+  title: A hungry hunter searches for prey beyond its 10-tile hunt reach instead of
+    giving up the hunt when no prey is within HUNT_RADIUS
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/ai/goals/opening_steps.py (HUNT_RADIUS, _hunt_step)
+  - src/ai/goals/scorers.py
+  - src/strategy/, src/cognition/
+  artifact_files: []
+  tags:
+  - strategy
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW.md
+  ticket_id: TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW
+  title: A witness to a fight gets only a passive estimate of both fighters, so seeing
+    a wolf kill a guard teaches no more than seeing the wolf
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/domains/combat_engagement/{phase,perception,learning}.py.
+  artifact_files: []
+  tags:
+  - combat
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE.md
+  ticket_id: TCK-20261214-FACTION-TENSION-ONLY-RISES-SO-WHOLE-RUN-NEUTRALITY-AND-OSCILLATION-CANNOT-SCORE
+  title: 'Faction ambient tension only rises, and scorers have no end-of-run hook,
+    so the FACTION rules all_factions_neutral and tension_oscillation cannot score:
+    design both'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/ (FactionScorer)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS.md
+  ticket_id: TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS
+  title: merge_ready's since-approved check passes a head whose only change since
+    the approve is the ticket close
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/delivery/merge_ready.py, tests/tools/test_delivery_merge_ready.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED.md
+  ticket_id: TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED
+  title: No test follows a rest-here project through suspend, a move, another project
+    and resume to a bed
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - src/ai/goals/live_record_route.py
+  - REST_HERE_TARGET_ID
+  - tests/unit/strategic/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT.md
+  ticket_id: TCK-20261214-RESTED-ORCS-WIPE-OUT-THE-CROWDED-VILLAGE-IN-DAYLIGHT
+  title: Rested orcs wipe out the crowded_frontier human village in daylight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/engine/pipeline_phases/actions.py (the rested-sleep completion), the strategic
+    scorers for town_return, resolve_blocker and combat_engage
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-RPG-SESSION-CARDS-AT-TOKEN-CAP-RENDER-SHORTER.md
+  ticket_id: TCK-20261214-RPG-SESSION-CARDS-AT-TOKEN-CAP-RENDER-SHORTER
+  title: The session-card render gets shorter, so the rpg cards have room under the
+    456-token cap for one more owned path
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/sessions/generate_agents.py, registries/session_roles.yaml, tests/tools/
+    session-card tests, .claude/agents/session-*.md
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED.md
+  ticket_id: TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED
+  title: SimQ anchor spread perturbs the start of a run (for example, initial positions),
+    not only the runtime seed, so short keys show real sensitivity
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/calibrate_simq.py, src/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-SIMQ-ZERO-ACTIVITY-PENALTY-FIRES-ONLY-WHEN-ACTIVITY-STARTS.md
+  ticket_id: TCK-20261214-SIMQ-ZERO-ACTIVITY-PENALTY-FIRES-ONLY-WHEN-ACTIVITY-STARTS
+  title: SimQ ECONOMY's zero-harvest, zero-crafting and zero-trade penalties fire
+    only when the activity finally starts, so a run that never harvests scores better
+    than one that harvests late
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - src/simulation_quality/scorers/economy.py (lines ~66-110 on main feebbacd7)
+  - tests/simulation_quality/test_economy_scorer.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - calibration
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE.md
+  ticket_id: TCK-20261214-SLEEP-AND-RECOVER-TRY-ONLY-THE-NEAREST-INN-NOT-THE-NEAREST-USABLE-ONE
+  title: Sleep and recover try only the nearest inn, so a farther usable inn is never
+    chosen
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - _bed_is_a_way
+  - nearest_building
+  - tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py, tests/mechanic_scenarios/test_sleep_pull_nearest_open_way.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-THE-DEFEND-BORDER-TENSION-LINE-MOVES-FROM-CODE-TO-A-DATA-SETTINGS-FILE.md
+  ticket_id: TCK-20261214-THE-DEFEND-BORDER-TENSION-LINE-MOVES-FROM-CODE-TO-A-DATA-SETTINGS-FILE
+  title: The DEFEND_BORDER faction tension line (0.5) moves from code to a data settings
+    file
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-14'
+  related_code_areas:
+  - src/core/faction_thresholds.py
+  - src/engine/faction_decision.py
+  - src/observability/event_shapers.py, src/observability/extraction/faction.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE.md
+  ticket_id: TCK-20261214-THE-FIRST-GITHUB-ACTIONS-MEASUREMENT-STAGE-IS-CALIBRATED-AGAINST-THE-HOST-BEFORE-ANY-REAL-STAGE
+  title: The first GitHub Actions measurement stage is calibrated against the host
+    before any real stage
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-14'
+  related_code_areas:
+  - .github/workflows/rpg-stage.yml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS.md
+  ticket_id: TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS
+  title: verify_record's merge-tree line uses a plain text merge for REGISTRY.yaml,
+    so it stops reporting conflicts GitHub does not see
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-14'
+  related_code_areas:
+  - tools/delivery/verify_record.py, tests/tools/test_delivery_verify_record*.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS.md
+  ticket_id: TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS
+  title: A measurement stage runs its cells in parallel on GitHub Actions
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - .github/workflows/ (new workflow file)
+  - /mnt/data2/rpg-measure/day-night/ (host kit, the source of the port)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES.md
+  ticket_id: TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES
+  title: A mechanic scenario stages its situation (body, needs, time of day, nearby
+    food) and asserts occurrence and effect in a few lines
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tests/helpers/scenario.py, tests/helpers/clock.py, tests/helpers/entities.py
+  - tests/mechanic_scenarios/synthetic_examples/test_scenario_helper_examples.py
+  - tests/mechanic_scenarios/test_forage_loop_wild_food.py (the hand-rolled pattern
+    these helpers replace later)
+  - src/worldbuilding/compiler.py (add_body's build path), src/core/calendar.py (is_night)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-A-MECHANIC-SCENARIO-STAGES-ITS-SITUATION-IN-A-FEW-LINES/test_plan.md
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND.md
+  ticket_id: TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND
+  title: One script checks a PR is ready to merge and prints one verdict and the pinned
+    merge command
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/delivery/verify_record.py, tools/delivery/pr_status.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-MERGE-READINESS-CHECK-PRINTS-ONE-VERDICT-AND-THE-PINNED-COMMAND/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES.md
+  ticket_id: TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES
+  title: 'One script resyncs a branch with main: merge, regenerate the registry, check
+    it, commit'
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/hooks/post-commit-reindex.sh, tools/generate_registry.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN.md
+  ticket_id: TCK-20261213-RULE-LINES-SAY-THE-BOOKKEEPING-CHECKS-WARN
+  title: Rule and doc lines say the five bookkeeping close checks warn, not block
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS.md
+  ticket_id: TCK-20261213-SEAT-CARDS-RESET-OVER-250K-AND-HEAVY-READS-TO-SUBAGENTS
+  title: 'The reset guide and CLAUDE.md say: over 250k, reset at the next non-critical
+    stop and take nothing new; send heavy reads to subagents'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/card.py, tools/sessions/generate_agents.py
+  - docs/guidelines/session_roles/functions/*.md
+  - .claude/agents/session-*.md (generated)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING.md
+  ticket_id: TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING
+  title: A check reads each seat's real current context size and tells the seat and
+    the lead when it is over 250k
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/session_start_hook.py (hook output shape, L342)
+  - tools/agent-monitoring/context_search_hook.py (reads transcript_path, L65-90)
+  - tools/agent-monitoring/real_token_usage.py (L80-81)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING/test_plan.md
+  tags:
+  - agent-monitoring
+  - hooks
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE.md
+  ticket_id: TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE
+  title: Seat notes link one rules-in-force page and follow one template with a "reconciled
+    against" line; a report-only check flags stale notes
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/sessions/ (session_start_hook.py, card.py)
+  - docs/guidelines/session_roles/functions/*.md
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/test_plan.md
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET.md
+  ticket_id: TCK-20261213-THE-FOURTEEN-V9-GATE-CELLS-ARE-OWNED-BY-THEIR-HUNGER-TICKET
+  title: The 14 V9 gate cells red on main are owned by their hunger ticket until 2026-12-27,
+    and any other V9 cell stays red
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/test_architecture/rpg_gate_known.yaml
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT.md
+  ticket_id: TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT
+  title: 'The token report shows per seat: turns woken by peer messages, cost per
+    turn and context size, and compares two windows'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/agent-monitoring/token_report.py
+  - context_tokens
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/plan.md
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/seat_cost_baseline.md
+  - agent-working/stored_artifacts/TCK-20261213-TOKEN-REPORT-PER-SEAT-TURNS-COST-AND-CONTEXT/test_plan.md
+  tags:
+  - agent-monitoring
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN.md
+  ticket_id: TCK-20261213-A-BODY-THAT-RESTARTS-THE-SAME-GOAL-OR-ACTION-WITHOUT-PROGRESS-IS-FLAGGED-IN-THE-RUN
+  title: A body that restarts the same goal, project or action many times without
+    progress is flagged in the run, with its entity id and tick
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-13'
+  related_code_areas:
+  - src/observability/hard_law_monitor.py (per-tick, stateless, dirty-set checks;
+    raises in strict modes)
+  - src/observability/starvation_watch.py, src/observability/run_ledger.py, src/observability/event_recorder.py
+    (the V9 pattern)
+  - src/observability/rpg_gate_metrics.py (gate rows V1-V9)
+  - src/core/strategic.py (ProjectStatus, ProjectEnd, ProjectState)
+  - src/engine/pipeline_phases/actions.py (where 4ff3da426 landed)
+  - config/simulation_quality/starvation_watch.yaml (settings file shape)
+  artifact_files: []
+  tags:
+  - observability
+  - simulation-quality
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN.md
+  ticket_id: TCK-20261213-A-COLLAPSED-BODY-WOKEN-BY-HUNGER-CHOOSES-WORK-AND-COLLAPSES-AGAIN
+  title: A collapsed body woken by hunger chooses work and collapses again until it
+    dies
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/engine/tactical.py (collapse line), the wake scheduler, work and food scorers
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT.md
+  ticket_id: TCK-20261213-A-SLEEPING-BODY-DOES-NOT-CHANGE-ITS-PROJECT
+  title: A sleeping body does not change its project until it wakes
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - fused_strategic_pass
+  - SleepScorer
+  - movement_target
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST.md
+  ticket_id: TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST
+  title: Each behaviour claim in a measurement plan gets a mechanic outcome scenario
+    first; long multi-seed stages stay for whole-world outcomes
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tests/mechanic_scenarios/ (50 files today)
+  - tests/helpers/scenario.py, tests/helpers/entities.py, tests/helpers/world_build.py
+  - src/testing/scenario_runner.py
+  - tools/rpg_measure/README.md
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST.md
+  ticket_id: TCK-20261213-EACH-MEASUREMENT-PLAN-STATES-WHICH-STAGE-IS-ITS-LAST
+  title: Each measurement plan states up front which stage is its last, and what result
+    ends it there
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-13'
+  related_code_areas:
+  - tools/rpg_measure/README.md
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL.md
+  ticket_id: TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL
+  title: Eighty-nine bodies in the gate worlds stay at maximum hunger for more than
+    1,500 ticks without a meal
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/engine/starvation.py
+  - src/ai/goals/scorers.py
+  - config/simulation_quality/starvation_watch.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES.md
+  ticket_id: TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES
+  title: A body that goes to recover stands idle when it arrives, and its recover
+    project never completes
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/ai/goals/scorers.py
+  - src/engine/tactical_rest.py
+  - src/systems/strategic_systems/intelligence.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR.md
+  ticket_id: TCK-20261213-REST-PRESSURE-ONLY-FALLS-AND-HAS-NO-FLOOR
+  title: Rest pressure only falls and has no floor, so readers gated on it never fire
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-13'
+  related_code_areas:
+  - src/core/state.py, src/engine/patches.py, src/engine/core_actions.py, routine.py,
+    work_queue.py, perception.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.md
+  ticket_id: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT
+  title: A wounded starving body will not eat what it carries while an idle enemy
+    is in sight
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/tactical_rest.py, src/engine/tactical_threat.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL.md
+  ticket_id: TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL
+  title: 'One combined SimQ re-anchor: all 81 run keys and all 11 pillars, SURVIVAL
+    included, measured once on one sha after the pending hunger and meal changes'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-12'
+  related_code_areas:
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_reanchor.py, simq_pillar_compare.py, simq_audit_rows.py,
+    slow_known_reds.yaml
+  - tests/unit/worldassembly/test_corpus_diversity.py, tests/simulation_quality/test_grade_regression.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL/test_plan.md
+  tags:
+  - simulation-quality
+  - calibration
+  - corpus
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-REAL-TOKEN-USAGE-DROPS-TOOL-USE-ON-LATER-TRANSCRIPT-LINES.md
+  ticket_id: TCK-20261212-REAL-TOKEN-USAGE-DROPS-TOOL-USE-ON-LATER-TRANSCRIPT-LINES
+  title: real_token_usage.py keeps only the first line's tool_use blocks of each request
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - tools/agent-monitoring/real_token_usage.py
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL.md
+  ticket_id: TCK-20261212-SIMQ-CALIBRATION-NEVER-SCORES-SURVIVAL
+  title: Calibration builds its own list of ten scorers, so no calibration run scores
+    SURVIVAL; and its two INFO events can be shed
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - tools/calibrate_simq.py, src/simulation_quality/scorers/__init__.py, tests/simulation_quality/test_calibrate_simq.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - bug
+  - calibration
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING.md
+  ticket_id: TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING
+  title: SimQ sees when bodies sleep, collapse, lodge and are refused a bed
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/, src/engine/lodging.py, src/engine/sleep_debt.py, src/simulation_quality/,
+    config/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SEES-SLEEP-COLLAPSE-AND-LODGING/test_plan.md
+  tags:
+  - simulation-quality
+  - observability
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS.md
+  ticket_id: TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS
+  title: The graded SURVIVAL pillar scores hunger, meals and need deaths, and the
+    gate and reports read the event data
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - config/simulation_quality/, src/simulation_quality/, src/observability/rpg_gate_metrics.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/plan.md
+  - agent-working/stored_artifacts/TCK-20261212-SIMQ-SURVIVAL-PILLAR-SCORES-HUNGER-MEALS-AND-NEED-DEATHS/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH.md
+  ticket_id: TCK-20261212-TICKETS-DECLARE-ROUTE-AND-ESTIMATE-AND-LIGHT-ROUTES-TAKE-THE-SHORT-PATH
+  title: The ticket format lists Route and Estimate, and R0 and R1 work takes the
+    short path
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-12'
+  related_code_areas:
+  - CLAUDE.md
+  - tools/ticket_field_values.py (read only)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE.md
+  ticket_id: TCK-20261212-A-MEAT-EATER-SEES-FOOD-ON-A-MEATLESS-CARCASS-AND-AN-OFF-CENTRE-MARK-IS-PAST-THE-PROBE-DISTANCE
+  title: A meat-only eater sees food on a carcass that holds no meat, and an off-centre
+    search mark's far corner is past the probe's distance
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/known_places.py, src/engine/search_cells.py, src/domain/core_actions.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST.md
+  ticket_id: TCK-20261212-A-NIGHT-SEARCH-MARK-IS-BACKDATED-SO-THE-STARVATION-WATCH-MISSES-IT-AND-A-FULL-MARK-MAP-EVICTS-IT-FIRST
+  title: A night search mark is backdated, so the starvation watch does not count
+    it and a full mark map evicts it first
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/search_cells.py, src/observability/run_ledger.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS.md
+  ticket_id: TCK-20261212-A-SCENARIO-RESTORE-WIPES-THE-RUNNING-ENGINES-OBSERVER-LEDGERS
+  title: A scenario restore wipes the running engine's observer ledgers and watch
+    settings
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/, src/engine/kernel.py, src/api/routes/scenarios.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE.md
+  ticket_id: TCK-20261212-EACH-BODY-HAS-A-HAZARD-TOLERANCE
+  title: Each body has a hazard tolerance that scales the hazard damage it takes
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - content schemas, hazard damage in src/engine/, src/world/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW.md
+  ticket_id: TCK-20261212-SIMQ-GATES-A-TIRED-BODY-WITH-A-BED-IN-REACH-AND-SHOWS-ITS-SLEEP-CLOCK-WINDOW
+  title: SimQ gates a tired body with a bed in reach, and shows the share of sleep
+    inside its kind's clock window
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/observability/sleep_ledger.py, src/engine/lodging.py, src/engine/service_admission.py
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - observability
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-SIMQ-SEES-KNOWN-PLACES-AND-SEARCH.md
+  ticket_id: TCK-20261212-SIMQ-SEES-KNOWN-PLACES-AND-SEARCH
+  title: SimQ sees what bodies know and how their searches go
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/known_places.py, src/engine/search_cells.py, tests/helpers/search_observer.py,
+    src/observability/, src/simulation_quality/
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - observability
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-SIMQ-SEES-REFLEXES-AND-WHERE-GOAL-TIME-GOES.md
+  ticket_id: TCK-20261212-SIMQ-SEES-REFLEXES-AND-WHERE-GOAL-TIME-GOES
+  title: SimQ sees how often reflexes decide, and what goals bodies spend their time
+    on
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/core/reflex_id.py, src/observability/cognition/, src/ai/goals/, src/observability/,
+    src/simulation_quality/
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261212-SIMQ-SEES-WORK-SHIFTS-SHOPS-AND-REFUSED-SERVICES.md
+  ticket_id: TCK-20261212-SIMQ-SEES-WORK-SHIFTS-SHOPS-AND-REFUSED-SERVICES
+  title: SimQ sees shifts paid and unpaid, shop trades and refused services
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-12'
+  related_code_areas:
+  - src/engine/building_services.py, src/engine/work_shift.py, src/engine/shop_sale.py,
+    src/observability/, src/simulation_quality/
+  artifact_files: []
+  tags:
+  - simulation-quality
+  - economy
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT.md
+  ticket_id: TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT
+  title: A starving body that knows no food widens its search as hunger rises and
+    may search at night with worse sight; find out why max hunger never kills
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/engine/search_cells.py, src/engine/known_places.py, src/ai/goals/opening_steps.py,
+    src/engine/starvation.py, data/content/perception/perception_settings.yaml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR.md
+  ticket_id: TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR
+  title: The PR body carries a SimQ coverage line for RPG behaviour changes
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - tools/delivery/templates/pr_body.md, tools/delivery/pr_render.py
+  - .github/workflows/pr-body-lint.yml and its script
+  - tests/tools/test_delivery_pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR.md
+  ticket_id: TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR
+  title: 'SimQ coverage audit: for every critical M1 RPG behaviour, name the SimQ
+    events and pillar that see it, or mark it as a gap'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/extraction/, src/observability/event_shapers.py,
+    config/simulation_quality/, tests/unit/worldassembly/test_corpus_diversity.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-COVERAGE-AUDIT-OF-EVERY-CRITICAL-M1-RPG-BEHAVIOUR/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS.md
+  ticket_id: TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS
+  title: SimQ event weights become one data row per event with category defaults,
+    per-pillar rate normalisation, a contribution cap and a missing-row check
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-SIMQ-EVENT-WEIGHTS-ARE-ONE-DATA-ROW-PER-EVENT-WITH-CATEGORY-DEFAULTS/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES.md
+  ticket_id: TCK-20261211-SIMQ-EVENTS-CARRY-BIRTH-SOURCE-DEATH-CAUSE-MEALS-AND-HUNGER-STAGES
+  title: Births carry their source and parents, deaths their typed cause, and meals
+    and hunger stages are events (not yet scored)
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/observability/{lifecycle_payloads,run_ledger,event_shapers,starvation_watch,event_recorder}.py,
+    src/observability/extraction/{hunger,lifecycle,entity}.py, src/core/need_lines.py,
+    src/engine/starvation.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL.md
+  ticket_id: TCK-20261211-SIMQ-GATE-ROW-V9-FLAGS-A-BODY-STARVING-WITHOUT-A-MEAL
+  title: Gate row V9 flags a living body held at the starving line for more than K
+    ticks without a meal, with the run ledger's starving tally
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/observability/run_ledger.py, rpg_gate_metrics.py, starvation_watch.py, event_recorder.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE.md
+  ticket_id: TCK-20261211-SIMQ-PILLAR-METADATA-COMES-FROM-A-DATA-TABLE
+  title: SimQ pillar metadata and the scorer kind come from a data table; a pillar
+    can be added without scorer code
+  tier: hotfix
+  ticket_type: refactor
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/pillars.py, weights.py, scorers/__init__.py, scorers/table.py,
+    quality_report.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE.md
+  ticket_id: TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE
+  title: The search probe measures distance the way the sense gate does, a carcass
+    shows food only when it holds food, and a lodged body marks no searched cells
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-11'
+  related_code_areas:
+  - src/engine/known_places.py, src/world/perception/gate.py, src/engine/corpse_goods.py,
+    src/engine/search_cells.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/plan.md
+  - agent-working/stored_artifacts/TCK-20261211-THE-SEARCH-PROBE-CARCASS-FOOD-SIGN-AND-LODGER-MARKS-MATCH-WHAT-THE-BODY-CAN-SENSE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER.md
+  ticket_id: TCK-20261211-SIMQ-SEES-BIRTH-DEATH-HUNGER-AND-A-BODY-STUCK-AT-MAX-HUNGER
+  title: SimQ sees births, deaths by cause, meals, and a living body stuck at max
+    hunger
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR.md
+  ticket_id: TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR
+  title: The PR body carries a SimQ coverage line for RPG behaviour changes
+  tier: hotfix
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - tools/delivery/templates/pr_body.md, tools/delivery/pr_render.py
+  - .github/workflows/pr-body-lint.yml and its script
+  - tests/tools/test_delivery_pr_render.py
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261211-SIMQ-SEES-WHY-EACH-FIGHT-STARTED-AND-HOW-BODIES-LEVEL.md
+  ticket_id: TCK-20261211-SIMQ-SEES-WHY-EACH-FIGHT-STARTED-AND-HOW-BODIES-LEVEL
+  title: SimQ sees each fight's motive and each body's levelling
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-11'
+  related_code_areas:
+  - src/simulation_quality/, src/observability/, config/simulation_quality/
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE.md
+  ticket_id: TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE
+  title: 'A read-only token report: tokens per merged PR line, per seat and per stage,
+    from the local session transcripts'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/agent-monitoring/
+  - /mnt/data2/tmp-u24/process_timing/process_timing.py (wall-time sibling)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE/plan.md
+  - agent-working/stored_artifacts/TCK-20261210-A-TOKEN-REPORT-PER-TICKET-SEAT-AND-STAGE/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT.md
   ticket_id: TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT
   title: The two known-place readers take a typed subject, say only their contract,
@@ -8050,6 +9471,85 @@
   - agent-working/stored_artifacts/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT/investigation.md
   - agent-working/stored_artifacts/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT/plan.md
   - agent-working/stored_artifacts/TCK-20261210-KNOWN-PLACE-READERS-TAKE-A-TYPED-SUBJECT-AND-STATE-THEIR-CONTRACT/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES.md
+  ticket_id: TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES
+  title: Subjects find work, shops and the town from their own known places, not the
+    true map (M1 item 4, slice S2b)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py (nearest_town_tile, about :397 and
+    :674), src/systems/strategic_systems/redirection.py:138, src/core/cognition.py
+    (the readers), src/engine/known_places.py, the SEEK_WORK step in src/ai/goals/
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/plan.md
+  - agent-working/stored_artifacts/TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS.md
+  ticket_id: TCK-20261210-THE-LIFECYCLE-SCORE-RUN-HELPER-RESTORES-THE-OBSERVABILITY-MODE-IT-SETS
+  title: The lifecycle-score run helper restores the observability mode it sets, so
+    a test that drives it no longer turns later tests' child processes from LIGHT
+    to NORMAL
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/entity_lifecycle_score.py
+  - tools/simq_long_run_observation.py
+  - tests/tools/test_simq_long_run_observation.py
+  - tests/unit/observability/test_event_extractor_characterization.py
+  artifact_files: []
+  tags:
+  - determinism
+  - observability
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261210-KNOWN-PLACE-CARRIES-A-TYPED-PLACE-CLASS-NOT-AN-ID-PREFIX.md
+  ticket_id: TCK-20261210-KNOWN-PLACE-CARRIES-A-TYPED-PLACE-CLASS-NOT-AN-ID-PREFIX
+  title: A known place carries an explicit typed place class instead of the class
+    being read from its id prefix
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-10'
+  related_code_areas:
+  - src/core/cognition.py (KnownPlace, PLACE_ID_PREFIX, the readers), src/engine/known_places.py
+    (the writer), the checkpoint schema
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261210-ROUTE-V2-PART-B-REROUTE-REPORTS-ROSTER-AND-SELECTOR-CALL.md
+  ticket_id: TCK-20261210-ROUTE-V2-PART-B-REROUTE-REPORTS-ROSTER-AND-SELECTOR-CALL
+  title: 'Router v2 part B: re-route advisory, per-route reports, roster globs and
+    the selector call'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
+  - tools/agent-monitoring/path_report.py
+  - registries/session_roles.yaml
+  - .claude/workflows/implement-ticket.js (owner ask first)
+  artifact_files: []
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES.md
+  ticket_id: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES
+  title: Sleep, recovery, guild and adventure targets come from known places, and
+    the last true-map town reads go (M1 item 4, slice S2b-ii)
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-10'
+  related_code_areas:
+  - src/ai/goals/scorers.py, src/ai/goals/adventure_scorer.py, src/systems/strategic_systems/intelligence.py,
+    src/systems/strategic_systems/redirection.py
+  artifact_files: []
   tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT.md
@@ -8084,6 +9584,21 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED.md
+  ticket_id: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED
+  title: Every action that bypasses goal scoring is listed and traced
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-09'
+  related_code_areas:
+  - src/engine/tactical.py and its helper modules; src/observability/cognition/; src/core/active_goal_choice_trace.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/investigation.md
+  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/plan.md
+  - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED/test_plan.md
+  tags:
+  - cognition
+- type: ticket
   path: agent-working/tickets/done/TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN.md
   ticket_id: TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN
   title: Six corpus grade anchors whose verdict depends on the seed alone move to
@@ -8105,7 +9620,7 @@
   - corpus
   - calibration
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
+  path: agent-working/tickets/done/TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API.md
   ticket_id: TCK-20261209-THE-ROUTE-SCOPE-SELECTOR-READS-ITS-VENV-FROM-CONFIG-AND-USES-A-PUBLIC-IMPACT-REPORT-API
   title: The route test-scope selector reads its venv from config, uses a public impact_report
     API, and states its r3 and value-change rules plainly
@@ -8119,6 +9634,160 @@
   artifact_files: []
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS.md
+  ticket_id: TCK-20261209-A-FORAGER-WITH-FOOD-THREE-TILES-AWAY-KEEPS-FORAGE-OPEN-AND-NEVER-EATS
+  title: A goblin with food 3 tiles away keeps its forage step open for 1376 ticks
+    and does not eat
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-09'
+  related_code_areas:
+  - src/ai/goals/opening_steps.py (forage step), the harvest/gather path
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-A-HARVEST-NEVER-DONE-ENDS-COMPLETED-INSTEAD-OF-ABANDONED.md
+  ticket_id: TCK-20261209-A-HARVEST-NEVER-DONE-ENDS-COMPLETED-INSTEAD-OF-ABANDONED
+  title: A harvesting project whose node is gone, unknown or closed ends COMPLETED
+    although the harvest was never done
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-09'
+  related_code_areas:
+  - src/systems/strategic_systems/intelligence.py, src/core/strategic.py (ProjectEnd)
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID.md
+  ticket_id: TCK-20261209-A-SEARCH-TARGET-IS-KEPT-UNTIL-REACHED-OR-INVALID
+  title: A search body flips between two look targets and never arrives, and the STUCK
+    check can be blind to it
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-09'
+  related_code_areas:
+  - src/ai/goals/opening_steps.py, src/engine/search_cells.py, tests/helpers/search_observer.py,
+    data perception_settings.yaml
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS.md
+  ticket_id: TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS
+  title: 'Cognition milestone, first item: every dormant feature flag and every dead
+    code path gets a verdict (switch on, rework or cut)'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-09'
+  related_code_areas:
+  - src/domains/optimization/feature_flags.py, src/core/cognition.py, src/core/strategic.py,
+    src/ai/goals/, src/systems/strategic_systems/, src/systems/world_systems/quests.py
+  artifact_files: []
+  tags:
+  - cognition
+  - feature-flags
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA.md
+  ticket_id: TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
+  title: 'Cognition design item: every action is a scored, traceable brain decision
+    with per-kind data, so flee vs hunger and similar trade-offs are reasoned and
+    can be balanced'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-09'
+  related_code_areas:
+  - src/engine/tactical.py, src/engine/tactical_rest.py, src/engine/tactical_avoid.py,
+    src/ai/goals/
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-NO-STRING-LITERAL-KIND-REACHES-A-PROJECT-GOAL-OR-DIRECTIVE-CONSTRUCTOR.md
+  ticket_id: TCK-20261209-NO-STRING-LITERAL-KIND-REACHES-A-PROJECT-GOAL-OR-DIRECTIVE-CONSTRUCTOR
+  title: 'Typed kind boundaries: no string-literal kind reaches a ProjectState, goal
+    or directive constructor'
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-09'
+  related_code_areas:
+  - src/core/strategic.py, src/systems/world_systems/quests.py, src/ai/goals/, src/systems/strategic_systems/,
+    codebase/rules/ (option B, codebase-planner)
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN.md
+  ticket_id: TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN
+  title: TOWN_RETURN scores every body, so a wild grazer walks to a town it cannot
+    use
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-09'
+  related_code_areas:
+  - src/ai/goals/scorers.py (TownScorer), src/engine/search_cells.py (is_settlement),
+    the coin-keeping trait reader
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261209-V3-SPLITS-A-KNOWN-WAY-NOT-TAKEN-FROM-A-WAY-THE-BODY-NEVER-LEARNED.md
+  ticket_id: TCK-20261209-V3-SPLITS-A-KNOWN-WAY-NOT-TAKEN-FROM-A-WAY-THE-BODY-NEVER-LEARNED
+  title: Gate check V3 (starvation beside an open way) splits a known way not taken,
+    an unknown way within perception, and an unknown way beyond perception
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-09'
+  related_code_areas:
+  - starvation_record (_judged_ways), ways.py (ways_in_reach), the gate validity checks,
+    src/engine/known_places.py, src/world/perception/gate.py
+  artifact_files: []
+  tags:
+  - cognition
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
+  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
+  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
+    and the triage planner may file a 14-day known-red entry
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/test_architecture/slow_regression_report.py
+  - tools/test_architecture/slow_known_reds.yaml
+  - tools/test_architecture/known_reds.py
+  - .github/workflows/slow-regression.yml
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT/test_plan.md
+  tags:
+  - testing
+  - regression
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
+  ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
+  title: Tickets declare their route, estimate and escape source, and the close checks
+    the declared route against the computed one
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/ticket_field_values.py
+  - tools/gate_checks/done_checker_static.py
+  - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
+  - tools/agent-monitoring/path_report.py
+  - registries/session_roles.yaml, .claude/agents/ role cards (regenerated)
+  - .claude/workflows/implement-ticket.js (owner ask first)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/done/TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY.md
   ticket_id: TCK-20261208-DELIVERY-ROUTE-SELECT-REPORT-ONLY
@@ -8138,6 +9807,63 @@
   tags:
   - delivery
   - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
+  ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
+  title: Five bookkeeping close checks report instead of blocking, and their outcomes
+    still go to the gate ledger
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-08'
+  related_code_areas:
+  - tools/gate_checks/done_checker_static.py
+  - tools/agent-monitoring/gate_ledger.py
+  - tools/gate_checks/done_checker_audit.py, tools/gate_checks/post_close_check.py
+  - .claude/workflows/implement-ticket.js (read only, to find consumers; edits are
+    an owner ask)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
+  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
+  title: The daily RPG gate reports goal variety and cognition metrics per world,
+    and posts only when they change
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-08'
+  related_code_areas:
+  - .github/workflows/rpg-gate-report.yml
+  - tools/test_architecture/rpg_gate_harness.py
+  - tools/rpg_measure/cognition_metrics.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD/test_plan.md
+  tags:
+  - testing
+  - cognition
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
+  ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
+  title: The event-extractor characterization tests and one agent_orchestration test
+    fail only in a long `-n 1` process and pass alone; find the cause
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-08'
+  related_code_areas:
+  - tests/unit/observability/test_event_extractor_characterization.py
+  - tests/agent_orchestration/
+  - src/observability/ (event extractor mode)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/investigation.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/plan.md
+  - agent-working/stored_artifacts/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN/test_plan.md
+  tags:
+  - testing
 - type: ticket
   path: agent-working/tickets/done/TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES.md
   ticket_id: TCK-20261208-THE-GOAL-CHOICE-TRACE-GUARDS-CHECK-PLAIN-IMPORTS-AND-ATTRIBUTES
@@ -8173,59 +9899,17 @@
   - testing
   - delivery
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT.md
-  ticket_id: TCK-20261208-A-NEW-UNOWNED-SLOW-RED-BECOMES-A-ROUTED-TICKET-DRAFT
-  title: A new unowned slow red becomes a ticket draft routed to its domain owner,
-    and the triage planner may file a 14-day known-red entry
+  path: agent-working/tickets/todos/TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD.md
+  ticket_id: TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD
+  title: Bodies pursue the quests they hold
   tier: standard
   ticket_type: feature
   date: '2026-12-08'
   related_code_areas:
-  - tools/test_architecture/slow_regression_report.py
-  - tools/test_architecture/slow_known_reds.yaml
-  - tools/test_architecture/known_reds.py
-  - .github/workflows/slow-regression.yml
+  - src/systems/world_systems/quests.py, src/domains/adventure/generator.py, src/ai/goals/,
+    src/ai/goals/live_record_route.py, src/core/strategic.py, certification/scenarios.py
   artifact_files: []
-  tags:
-  - testing
-  - regression
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY.md
-  ticket_id: TCK-20261208-DELIVERY-ROUTE-FIELDS-AND-CONSISTENCY
-  title: Tickets declare their route, estimate and escape source, and the close checks
-    the declared route against the computed one
-  tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/ticket_field_values.py
-  - tools/gate_checks/done_checker_static.py
-  - tools/delivery/route_select.py, tools/delivery/pre_push_advisory_hook.py
-  - tools/agent-monitoring/path_report.py
-  - registries/session_roles.yaml, .claude/agents/ role cards (regenerated)
-  - .claude/workflows/implement-ticket.js (owner ask first)
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY.md
-  ticket_id: TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY
-  title: Five bookkeeping close checks report instead of blocking, and their outcomes
-    still go to the gate ledger
-  tier: standard
-  ticket_type: refactor
-  date: '2026-12-08'
-  related_code_areas:
-  - tools/gate_checks/done_checker_static.py
-  - tools/agent-monitoring/gate_ledger.py
-  - tools/gate_checks/done_checker_audit.py, tools/gate_checks/post_close_check.py
-  - .claude/workflows/implement-ticket.js (read only, to find consumers; edits are
-    an owner ask)
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
+  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD.md
   ticket_id: TCK-20261208-GOLDEN-AND-PINNED-BEHAVIOUR-TESTS-CARRY-A-MARKER-AND-A-GUARD
@@ -8243,36 +9927,18 @@
   tags:
   - testing
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD.md
-  ticket_id: TCK-20261208-THE-DAILY-RPG-GATE-REPORTS-GOAL-VARIETY-PER-WORLD
-  title: The daily RPG gate reports goal variety and cognition metrics per world,
-    and posts only when they change
+  path: agent-working/tickets/todos/TCK-20261208-THE-STATE-FINGERPRINT-DOES-NOT-SEE-SOCIAL-MEMORY-OR-BIOLOGY.md
+  ticket_id: TCK-20261208-THE-STATE-FINGERPRINT-DOES-NOT-SEE-SOCIAL-MEMORY-OR-BIOLOGY
+  title: The state fingerprint does not see social memory, bond contents or biology,
+    so the kernel's isolation guard cannot catch a read-phase write to them
   tier: standard
-  ticket_type: feature
-  date: '2026-12-08'
-  related_code_areas:
-  - .github/workflows/rpg-gate-report.yml
-  - tools/test_architecture/rpg_gate_harness.py
-  - tools/rpg_measure/cognition_metrics.py
-  artifact_files: []
-  tags:
-  - testing
-  - cognition
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN.md
-  ticket_id: TCK-20261208-THE-EXTRACTOR-CHARACTERIZATION-AND-AGENT-ORCHESTRATION-TESTS-FAIL-ONLY-IN-A-LONG-SAME-PROCESS-RUN
-  title: The event-extractor characterization tests and one agent_orchestration test
-    fail only in a long `-n 1` process and pass alone; find the cause
-  tier: hotfix
   ticket_type: bug
   date: '2026-12-08'
   related_code_areas:
-  - tests/unit/observability/test_event_extractor_characterization.py
-  - tests/agent_orchestration/
-  - src/observability/ (event extractor mode)
+  - src/replay/fingerprint.py, src/engine/kernel.py (_guard_stability), src/core/state.py
+    (fingerprint)
   artifact_files: []
-  tags:
-  - testing
+  tags: []
 - type: ticket
   path: agent-working/tickets/done/TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS.md
   ticket_id: TCK-20261207-A-GOAL-VARIETY-BASELINE-ON-THE-THREE-GATE-WORLDS
@@ -8388,6 +10054,17 @@
   related_code_areas:
   - src/systems/strategic_systems/intelligence.py
   - src/core/strategic.py
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-A-PARTY-FOLLOWER-HOLDS-ITS-LEADERS-OBJECTIVE-FOR-ALMOST-THE-WHOLE-RUN.md
+  ticket_id: TCK-20261207-A-PARTY-FOLLOWER-HOLDS-ITS-LEADERS-OBJECTIVE-FOR-ALMOST-THE-WHOLE-RUN
+  title: A party follower holds its leader's objective for almost the whole run
+  tier: standard
+  ticket_type: bug
+  date: '2026-12-07'
+  related_code_areas:
+  - src/ (party.py party sync, intelligence.py:1464-1475)
   artifact_files: []
   tags: []
 - type: ticket
@@ -8717,6 +10394,17 @@
   - tools/calibrate_simq.py
   - src/domains/optimization/feature_flags.py
   - src/engine/kernel.py (read only)
+  artifact_files: []
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261207-THREE-VIEW-REVIEW-LABELS-MOVEMENT-PURPOSE-AS-GOALS.md
+  ticket_id: TCK-20261207-THREE-VIEW-REVIEW-LABELS-MOVEMENT-PURPOSE-AS-GOALS
+  title: The three-view review labels movement purpose as goals
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-07'
+  related_code_areas:
+  - tools/rpg_measure/three_view_review.py, three_view_render.py, run_survey.py, replay_reader.py
   artifact_files: []
   tags: []
 - type: ticket
@@ -10798,6 +12486,21 @@
   - agent-working/stored_artifacts/TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE.md
+  ticket_id: TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE
+  title: An exhausted body with no bed way never chooses to sleep; it sleeps only
+    by collapsing
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-23'
+  related_code_areas:
+  - src/ai/goals/ (the fatigue goal); the tactical collapse sleep; the bed admission
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE/plan.md
+  - agent-working/stored_artifacts/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261123-FOUR-CORPUS-GRADE-STABILITY-GUARDS-PASS-AND-FAIL-ON-THE-SAME-SHA-GET-FLAKY-ENTRIES.md
   ticket_id: TCK-20261123-FOUR-CORPUS-GRADE-STABILITY-GUARDS-PASS-AND-FAIL-ON-THE-SAME-SHA-GET-FLAKY-ENTRIES
   title: Four corpus grade-stability guards that pass and fail on the same sha in
@@ -10954,18 +12657,6 @@
   - src/observability/reporting/ (history_query.py, run_report.py, run_determinism.py);
     src/cli/entry.py; src/core/updates.py; src/engine/kernel.py; src/worldbuilding/compiler.py;
     the replay manager
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE.md
-  ticket_id: TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE
-  title: An exhausted body with no bed way never chooses to sleep; it sleeps only
-    by collapsing
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-23'
-  related_code_areas:
-  - src/ai/goals/ (the fatigue goal); the tactical collapse sleep; the bed admission
   artifact_files: []
   tags: []
 - type: ticket
@@ -12302,6 +13993,33 @@
   tags:
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE.md
+  ticket_id: TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
+  title: Recover sends a body to an inn at any distance
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE/plan.md
+  - agent-working/stored_artifacts/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND.md
+  ticket_id: TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND
+  title: The routine boosts keyed "sleep" and "eating" never match a GoalKind value,
+    so they are dead
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas: []
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND/investigation.md
+  - agent-working/stored_artifacts/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND/plan.md
+  - agent-working/stored_artifacts/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261117-RPG-IMPLEMENTER-SEATS-RISE-TO-FOUR.md
   ticket_id: TCK-20261117-RPG-IMPLEMENTER-SEATS-RISE-TO-FOUR
   title: The rpg-implementer role allows four sessions, so the owner's fourth RPG
@@ -12357,6 +14075,20 @@
   - agent-working/stored_artifacts/TCK-20261117-THE-LABEL-READERS-READ-OCCUPATION-NOT-KIND/plan.md
   - agent-working/stored_artifacts/TCK-20261117-THE-LABEL-READERS-READ-OCCUPATION-NOT-KIND/test_plan.md
   tags: []
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.md
+  ticket_id: TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN
+  title: Two tests in tests/unit/observability fail only late in one long `-n 1` process
+    and pass alone; find the cause before calling it a state leak
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-11-17'
+  related_code_areas:
+  - tests/unit/observability/test_death_ledger.py, tests/unit/observability/test_live_anomaly_worker.py
+  - src/observability/ (the death ledger and the live anomaly worker)
+  artifact_files: []
+  tags:
+  - testing
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING.md
   ticket_id: TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING
@@ -12507,27 +14239,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE.md
-  ticket_id: TCK-20261117-RECOVER-SCORER-FALLS-BACK-TO-THE-TOWN-CENTRE-AT-ANY-DISTANCE
-  title: RecoverScorer falls back to the town centre at any distance
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas: []
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND.md
-  ticket_id: TCK-20261117-ROUTINE-BOOSTS-KEYED-SLEEP-AND-EATING-NEVER-MATCH-A-GOAL-KIND
-  title: The routine boosts keyed "sleep" and "eating" never match a GoalKind value,
-    so they are dead
-  tier: standard
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas: []
-  artifact_files: []
-  tags: []
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261117-SPLIT-EVENT-SHAPERS-BELOW-ITS-LINE-CEILINGS.md
   ticket_id: TCK-20261117-SPLIT-EVENT-SHAPERS-BELOW-ITS-LINE-CEILINGS
   title: Split the per-domain shapers out of event_shapers.py so it comes back under
@@ -12575,19 +14286,6 @@
   date: '2026-11-17'
   related_code_areas:
   - tests/unit/worldassembly/test_corpus_diversity.py
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN.md
-  ticket_id: TCK-20261117-TWO-OBSERVABILITY-TESTS-FAIL-ONLY-AFTER-A-LONG-SAME-PROCESS-RUN
-  title: Two tests in tests/unit/observability fail only late in one long `-n 1` process
-    and pass alone; find the cause before calling it a state leak
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-11-17'
-  related_code_areas:
-  - tests/unit/observability/test_death_ledger.py, tests/unit/observability/test_live_anomaly_worker.py
-  - src/observability/ (the death ledger and the live anomaly worker)
   artifact_files: []
   tags: []
 - type: ticket
@@ -14840,6 +16538,20 @@
   - testing
   - regression
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE.md
+  ticket_id: TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE
+  title: Each kind has an activity period, and each body has a hazard tolerance
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas:
+  - content schemas, src/strategy/, hazard handling
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE/investigation.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE/plan.md
+  - agent-working/stored_artifacts/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND.md
   ticket_id: TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
   title: A well-fed creature with a mate of its kind nearby has young at a declared
@@ -15026,6 +16738,18 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP.md
+  ticket_id: TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP
+  title: A hero is a person doing adventuring work, and the guild is a membership
+    people join and leave (decision 63)
+  tier: standard
+  ticket_type: feature
+  date: '2026-11-09'
+  related_code_areas:
+  - src/core/, guild and membership systems
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261109-A-CROWDED-HERO-STARVES-WITH-NO-WAY-TRIED-AFTER-ITS-LAST-MEAL.md
   ticket_id: TCK-20261109-A-CROWDED-HERO-STARVES-WITH-NO-WAY-TRIED-AFTER-ITS-LAST-MEAL
   title: Crowded_frontier s45 hero 31 starves at t2439 with no way tried after its
@@ -15050,17 +16774,6 @@
   - src/engine/building_services.py (service_delta)
   - src/engine/domain/core_actions.py
   - src/core/state.py (BiologicalComponent)
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE.md
-  ticket_id: TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE
-  title: Each kind has an activity period, and each body has a hazard tolerance
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas:
-  - content schemas, src/strategy/, hazard handling
   artifact_files: []
   tags: []
 - type: ticket
@@ -15109,18 +16822,6 @@
   date: '2026-11-09'
   related_code_areas:
   - src/strategy/, src/systems/, decision code
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP.md
-  ticket_id: TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP
-  title: A hero is a person doing adventuring work, and the guild is a membership
-    people join and leave (decision 63)
-  tier: standard
-  ticket_type: feature
-  date: '2026-11-09'
-  related_code_areas:
-  - src/core/, guild and membership systems
   artifact_files: []
   tags: []
 - type: ticket
@@ -15855,6 +17556,21 @@
   - agent-working/stored_artifacts/TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET/test_plan.md
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT.md
+  ticket_id: TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT
+  title: The bravery-quartile behaviour test runs a host-speed-dependent kernel, so
+    it flaps near its floor
+  tier: standard
+  ticket_type: bug
+  date: '2026-11-01'
+  related_code_areas:
+  - tests/integration/scenarios/test_entity_differentiation.py; tests/helpers/kernel_pinning.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT/investigation.md
+  - agent-working/stored_artifacts/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT/plan.md
+  - agent-working/stored_artifacts/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261101-PHASE19-CONTRACT-NAMES-ITS-RUNTIME-TEST.md
   ticket_id: TCK-20261101-PHASE19-CONTRACT-NAMES-ITS-RUNTIME-TEST
   title: The phase19 import contract names its runtime test, drops drifting kernel
@@ -16042,18 +17758,6 @@
   related_code_areas:
   - src/engine (navigation, occupancy), src/ai/goals (fatigue scorer), town services
     admission.
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT.md
-  ticket_id: TCK-20261101-BRAVERY-QUARTILE-TEST-RUNS-HOST-SPEED-DEPENDENT
-  title: The bravery-quartile behaviour test runs a host-speed-dependent kernel, so
-    it flaps near its floor
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-11-01'
-  related_code_areas:
-  - tests/integration/scenarios/test_entity_differentiation.py; tests/helpers/kernel_pinning.py.
   artifact_files: []
   tags: []
 - type: ticket
