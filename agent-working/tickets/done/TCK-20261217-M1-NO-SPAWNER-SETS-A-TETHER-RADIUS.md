@@ -30,10 +30,10 @@ P1
 Stage R1 of item 6 (child of TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES). The kernel spec replaced the camp tether with a home range. The owner picked option C (#1093 7799757328): delete the per-spawn tether numbers only, keep `home_range` in data, move drift-back to after M1 with a disclosure line.
 
 ## Route
-R2
+R3
 
 ## Estimate
-files 9; src 1-150; layers 2
+files 12; src 1-150; layers 2
 
 ## Problem
 (Written at close.) Three spawn paths set a tether radius from a number of their own, beside the `home_range` a kind declares in data. The kernel spec replaced the camp tether with a home range.
