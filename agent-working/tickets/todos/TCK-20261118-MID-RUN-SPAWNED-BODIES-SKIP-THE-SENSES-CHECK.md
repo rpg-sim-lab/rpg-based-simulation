@@ -87,6 +87,13 @@ No new durable state. The check reads the catalog's species sense_profile at con
 - DESIGN CHOICE BEFORE CODE (rpg-designer): once the load check refuses unprofiled kinds, camps that roll bear, harpy or golem will fail. This ticket must choose, and the designer rules before code: (i) add species entries (body, diet, senses) for them, or (ii) drop them from the camp tables and SPAWN_KIND_CATALOG_FACTION. The check must NOT land while camps can still roll them.
 
 ## Implementation Notes
+- 2026-12-17, RULED NOT M1 HARD; filed for after M1 (rpg-planner under owner pace #1093 7799757328 (f): a defect is M1 HARD only if it breaks an M1 done item).
+  - Evidence: lane B read 3699fa408 through a subagent, nothing run. All 14 species entries resolve a sense profile. Every mid-run spawn caller is flag-OFF (WORLD_BOSS, CREATURE_TERRITORY, MAGICAL_DEMONIC) or certification/tools, so no gate world reaches an unprofiled kind. The only unprofiled kinds are world_boss and magical_demonic_entity, both flag-OFF and on the non-living allowlist. No gate-error hit was found in the 12 newest rpg-measure dirs, though these were not confirmed gate runs and logging_errors json was not searched. The content side already rules the path out.
+  - The ticket text is STALE, so re-scope before pickup:
+    - A kind with NO species entry gets baseline senses and a DEBUG line, not an ERROR, and is not blind. ERROR comes only when an entry's profile fails to resolve.
+    - Both `*_offspring` spawn methods are gone.
+    - No spawn path calls a senses check today, so scope 1 and 3 still stand for the remaining paths.
+  - Re-check if any of those flags turns ON in a gate world.
 
 ## Test Summary
 
