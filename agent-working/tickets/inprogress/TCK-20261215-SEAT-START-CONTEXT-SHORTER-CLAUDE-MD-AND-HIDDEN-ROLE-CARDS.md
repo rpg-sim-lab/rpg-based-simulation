@@ -46,7 +46,7 @@ Memory files (the lead pruned its own MEMORY.md). The 250k threshold. Any rule c
 ## Acceptance Criteria
 1. CLAUDE.md is shorter by a measured amount. Every removed passage has a pointer, and its text exists word for word, or with the same meaning, in the named guide; a planner table maps each removed passage to its target.
 2. The owner approves the final CLAUDE.md text before merge. CLAUDE.md is owner text, so the lead byte-checks the PR against the approved text.
-3. Part 2: either the role cards are hidden and every seat still launches with its card (launcher test plus one real launch), or there is a written finding on why not.
+3. Part 2: either the role cards are hidden and every seat still launches with its card (launcher test plus one real launch), or there is a written finding on why not. (Met 2026-12-17, see Test Summary.)
 4. The before/after first-message context numbers are in the ticket and the PR.
 
 ## Related Tickets
@@ -79,11 +79,19 @@ Plan stage first (R2): the implementer writes investigation.md (the measured bas
 Revert the PR. The old CLAUDE.md and the role-card files come back as they were.
 
 ## Implementation Notes
-Part A (role cards): cards in tools/sessions/cards, launch.py passes the one seat's card with `--agents`; project_stats counts both locations so its check still passes at the page's older ref. The real interactive launch (AC3) is not done yet.
+Part A (role cards): cards in tools/sessions/cards, launch.py passes the one seat's card with `--agents`; project_stats counts both locations so its check still passes at the page's older ref. Part B (CLAUDE.md, AC1 and AC2) is not done: the ticket stays open for it.
 
 Review finding (implementer, ruled into #1150 by agent-working-planner-u24): moving the cards out of `.claude/agents` took them out of the launch preflight, so a worktree holding old cards launched without refusal (only the SessionStart warning covered `tools/sessions`). `settings_freshness._ref_files` now compares `tools/sessions/cards` too; test `test_a_worktree_whose_role_card_differs_is_refused_without_allow_stale`.
 
 ## Test Summary
+AC3 passed 2026-12-17, Part A at c5243a28c. Run by the lead seat for the owner (reported by agent-working-planner-u24): seat testing-designer, probe worktree, `--allow-stale`.
+- Fresh (Claude Code 2.1.347): banner `@session-testing-designer`; asked to list every `session-*` agent type in its Agent tool, it answered "session-testing-designer is the only one"; it quoted the card sentence "You are testing-designer (unstaffed, held by testing-planner)." from its system prompt.
+- Resume (`--action resume`, CLI auto-updated to 2.1.351): printed "resuming session 0f339067-941a-491e-8e1c-b0df2af8e85f (by id, never by name)"; same banner, "session-testing-designer, and no others", same card sentence.
+- `/remote-control` was active on the fresh start and reconnected on resume. The seat was released afterwards.
+- Checked by the implementer: the seat state shows session 0f339067, source `resume`, released; the transcript holds `agentSetting: session-testing-designer` under both CLI versions. The SessionStart hook's `agent_type` value was not recorded.
+- Deviation: the check asked the session for its agent list instead of reading `/agents`, which Claude Code 2.1.347 removed ("The /agents wizard has been removed").
+
+AC4 (first assistant row: input + cache_read + cache_creation): before 60.9-62.5k on 12-15/16 (rpg seats, investigation.md section 1); after 58,265 (testing-designer, fresh, u24, 2.1.347, this Part A only). The seats differ, so the difference of about 2.6-4.3k is indicative.
 
 ## Files Changed
 
