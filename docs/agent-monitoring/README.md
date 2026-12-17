@@ -386,6 +386,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   counts per state and the first docs that need re-verifying. It is report-only: a failure becomes one "skipped" line, the exit status
   is unchanged, and it writes nothing. The meaning of the states is in `docs/guides/delivery_process.md` ("Docs as the review source").
 
+- After the fold, the close appends the week's closure integration rows (`closure_integration.jsonl`, L3: merge and CI facts read from `origin/main` and GitHub for closures whose PR has merged; `--no-integration` skips it, and it is off with `--data-dir`). A failure is one warning and leaves the fold and exit status unchanged. The closure record layers are described in `schema.md` ("Closure record layers").
+
 Code: `tools/agent-monitoring/week_close.py`, `week_close_nudge.py`.
 
 ## Main-branch integrity report

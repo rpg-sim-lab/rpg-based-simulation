@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, agent-monitoring, observability]
 ---
@@ -15,7 +15,7 @@ tags: [ai, agent-monitoring, observability]
 Every ticket close writes one closure record, and a derived view links ticket, sessions, PR, CI and decision, with no database.
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -60,7 +60,7 @@ Phase 3 can run in parallel with Phase 2. When this lands, the close check's con
 1. A close made with the closure tool writes exactly one L1 record, and a second write for the same close is refused. Shown by tests.
 2. The L2 generator rebuilds the same view twice from the same inputs, byte for byte. A test covers a close with no record from before this ticket.
 3. Week close appends L3 for the week's closes. Shown by a test on a temp week.
-4. E5 over 10 new closes is recorded as a stored artifact, with each missing link named. The plan's acceptance target is at least 95% complete chains; the result is reported, not tuned to hit the target.
+4. E5 over 10 new closes is recorded as a stored artifact, with each missing link named. The plan's acceptance target is at least 95% complete chains; the result is reported, not tuned to hit the target. **Deferred by design:** this ticket ships the E5 tool (`closure_view.py e5`) and its fixture test, but ten new merged closes with records cannot exist before this PR merges; the real run is carried by `TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES`.
 5. The close check's condition 6 reports for a PR without a record. It stays report-only.
 
 ## Related Tickets
@@ -97,10 +97,14 @@ Conditions:
 Order: the plan stage (investigation.md, plan.md, test_plan.md, including the L1 location choice) goes to agent-working-planner, then u24; code only after u24's yes.
 
 ## Test Summary
-(to be filled by the implementer)
+Scoped runs only (R3a re-pin live; no whole tests/tools, no ci_lanes --run):
+- `python3 -m pytest tests/tools/test_closure_record.py tests/tools/test_closure_view.py tests/tools/test_closure_integration.py -q -p no:cacheprovider` : 54 passed (L1 create-only, week boundary, cross-week refusal, R2 verdict/outcome across weeks; L2 determinism, R1 approval good / wrong issue / 404, R3 duplicate_record, gh failure modes, e5; L3 append, idempotence, pending, offline).
+- `python3 -m pytest tests/tools/test_record_hand_orchestrated_closure.py tests/tools/test_record_run.py tests/tools/test_week_close.py tests/tools/test_post_close_check.py -q -p no:cacheprovider` : hook placement, malformed `--approval-ref`, hook failure, fold unchanged with `closure_integration.jsonl` beside it, condition 6 missing / recorded / `recorded (2 files)` / unparseable: all passed.
+- Guards: `tests/tools/test_agent_working_paths_guard.py`, `tests/tools/test_ci_workflow_test_coverage.py`, `tests/integrity/test_no_duplicate_content_blocks.py`, `tests/tools/test_generate_registry.py`: passed. `ci_lanes --run` not run (host held by R3a); CI runs the lanes.
 
 ## Files Changed
-(to be filled by the implementer)
+- New: `tools/agent-monitoring/closure_record.py`, `closure_view.py`, `closure_integration.py`; `tests/tools/test_closure_record.py`, `test_closure_view.py`, `test_closure_integration.py`, `closure_support.py`.
+- Changed: `tools/agent-monitoring/record_hand_orchestrated_closure.py` (hook, `--approval-ref`), `record_run.py` (pipeline hook), `week_close.py` (L3, `--no-integration`); `tools/gate_checks/post_close_check.py` (condition 6); tests of those; `docs/agent-monitoring/schema.md`, `docs/guides/delivery_process.md`.
 
 ## Completion Summary
-(to be filled by the implementer)
+L1 closure record (create-only, cross-week), L2 derived view (resolves cited approvals, read-only) and L3 week-close integration rows are in; condition 6 now reports (report-only). Cited approvals are shape-checked in L1 and resolved only in L2; `check_attempts` is not read. AC4 (E5 over ten new closes) is deferred to `TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES` because those closes do not exist before merge. Closes before this ticket have no record.
