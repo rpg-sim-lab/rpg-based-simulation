@@ -75,6 +75,8 @@ The mechanism is older than #1133 and #1139 (inferred: those arms have no cadenc
 - src/engine/candidate_selector.py, src/engine/scheduler.py
 
 ## Assumptions / Open Questions
+- Limit (fresh-eyes review of #1151): `end_overwritten_move` (src/engine/candidate_selector.py) counts a task with `payload_set={}` and `work_kind_set=None` as deciding a task, while `TaskUpdate.is_noop` calls it a no-op. No writer produces that shape today.
+- Limit (same review): `redirection.py:131-147` holds a third town-regroup fallback that is not wired (tests/unit/engine/test_propose_target_single_path.py:222). It must call `holds_move` if it is ever wired.
 - Effect on any score: not measured.
 
 ## Durable state, lifecycle and clocks
