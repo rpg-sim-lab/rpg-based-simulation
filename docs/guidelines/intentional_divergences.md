@@ -4143,5 +4143,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Legacy Behavior**: `EntityGenerator` gave a spawned monster a leash of 10 tiles, a goblin 8, by spawn path. A leashed body walked home past it and judged food, beds, hunting and searching inside it. No compiled body had a leash.
 - **New Behavior**: a spawner sets `home_position` and no `leash_radius`. `species.home_range` stays declared and validated; nothing reads it as a bound.
 - **Limits**: no body keeps to or drifts back to a range. The leash code (`LeashService`, `leash_return_update`, `LEASH_RETURN`, `way_in_range`) is left in place and unused by any spawner; a body built with a radius by hand still behaves as before. Returning to range is after M1.
+- **Limits (restored saves)**: a save made before this change keeps its leash of 10 or 8 when restored, and newborns inherit their mother's.
+- **Limits (spawn path)**: whether a body has a home still depends on its spawn path: the compiler and the archetype factory gate on `keeps_a_home`, `EntityGenerator.spawn_*` always set `home_position`. Harmless now, because every reader gates on `leash_radius > 0` or `keeps_a_home`; the after-M1 drift-home pull must gate on kind data.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/unit/world/test_spawned_entity_validity.py`.

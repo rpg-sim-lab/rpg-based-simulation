@@ -102,6 +102,7 @@ src/strategy/, src/systems/, decision code
 - 2026-12-16 (rpg-planner, from rpg-planner-ubuntu via lead-planner-u24): R3a (code 9485512cc, local on ubuntu) DELETES `src/world/regional_sovereignty.py` whole, since RegionalSovereigntyService held only the two dead methods. So **R2 has no MONSTER_HORDE sovereignty branch (old `regional_sovereignty.py:88`) left to re-key**; drop it from R2's site list once R3a merges. The mechanism entry `regional_levy_and_conquest_debuffs` is removed in the R3a PR (rpg-planner ruling A).
 
 - 2026-12-17, R1 = option C (owner #1093 7799757328, relayed by rpg-planner): delete the three spawn-path leash literals, keep `species.home_range` in data, move drift-back (R1b, R1c, `RETURN_TO_RANGE`, home at the camp) to after M1 with a disclosure line (divergence 2.276). Approved test expectation change (rpg-planner, under 7799757328): `test_spawned_entity_validity.py` `leash_radius > 0` becomes `== 0`. The dormant leash code stays.
+- After-M1 pull-home note (PR #1158 review, comment 7801600446): the drift-home pull must gate on kind data (`keeps_a_home`), not on `home_position`, because `EntityGenerator.spawn_*` set a home for every kind. Two stale texts to fix with that work: the `description` of module `goblin_camp_forage` ("the range its warriors keep to (their leash)"; a data field, editing it moves the module fingerprint) and the `default_leash` docstring in `src/content/home_range.py` (calls the tiles table item 6 R1).
 
 ## Test Summary
 

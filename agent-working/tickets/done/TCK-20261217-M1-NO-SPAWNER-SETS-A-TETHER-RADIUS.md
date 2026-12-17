@@ -93,6 +93,7 @@ R1, job q87 (kit `leash-r1/r1_kit_v1.sh` sha256 82bc665ec53e1500738f0b8c92ea1461
 - After q87: ed904ca4d adds annotations and a docstring to the two spawn tests (accepted without a rerun); ruff against main shows no new row.
 - Plan-stage design review not triggered: R1 deletes per-spawn tether numbers; no new durable record, field or shared mechanism (rpg-planner 2026-12-17).
 - After q89, at 4d610a99d: `tests/architecture/test_no_name_switches_in_decision_paths.py` (#1156), 83 passed.
+- PR #1158 review (comment 7801600446): docs, data comments and one test name fixed, no `src/` change; the `goblin_camp_forage` description field is left as is (it moves the module fingerprint), noted in the parent ticket. `test_camp_has_wild_food_in_range.py`: 26 passed.
 
 ## Files Changed
 - src/systems/world_systems/generator.py, src/worldbuilding/camp_food.py
