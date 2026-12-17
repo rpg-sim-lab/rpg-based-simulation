@@ -5,13 +5,15 @@ this test holds the list from growing. It is a ratchet, like ``test_spawn_sites_
 run is a row of ``name_switch_allowlist.yaml`` that cites the retirement ticket. A new switch fails. A row whose switch is gone, or whose count is lower, fails
 too, so the list only shrinks. "Done" is an empty allowlist.
 
-What the scan does not see, on purpose: a switch spelt some other way (``monster_type == "goblin"``), a name read through ``EntityRole.__members__``, and a
-``kind`` on a receiver that is not entity-like. src/world and src/core gate (rpg-planner, #918 6889044816). The report-only list is empty but keeps its machinery,
+What the scan does not see, on purpose: a switch spelt some other way (``monster_type == "goblin"``), a name read through ``EntityRole.__members__``, a
+``kind`` on a receiver that is not entity-like, and the other limits listed in the scanner's docstring. src/world and src/core gate (rpg-planner, #918 6889044816). The report-only list is empty but keeps its machinery,
 which the tests below exercise with an explicit list.
 """
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -117,6 +119,22 @@ def _found(tmp_path: Path, body: str, pkg: str = "ai") -> list:
         ("HOSTILITY_FACTION = {'orc': 1}\n", [("'orc'", "table", "gating")]),
         ("_CANDIDATE_ROLES = (EntityRole.WORKER, EntityRole.GUARD)\n", [("EntityRole.WORKER", "table", "gating"), ("EntityRole.GUARD", "table", "gating")]),
         ("_ROLES: frozenset = frozenset({EntityRole.WORKER})\n", [("EntityRole.WORKER", "table", "gating")]),
+        # enum aliases
+        ("def f(e):\n    from src.core.enums import EntityRole as _ER\n    return e.identity.role == _ER.HERO\n", [("EntityRole.HERO", "compare", "gating")]),
+        ("from src.core.enums import Faction as F\n\n\ndef f(e):\n    match e.identity.faction:\n        case F.NEUTRAL:\n            return 0\n", [("Faction.NEUTRAL", "match", "gating")]),
+        ("_ER = EntityRole\nT = {_ER.HERO: 1}\n", [("EntityRole.HERO", "table", "gating")]),
+        ("def f(e):\n    return W[E.Faction.NEUTRAL]\n", [("Faction.NEUTRAL", "lookup", "gating")]),
+        ("import src.core.enums as E\n\n\ndef f(e):\n    return e.identity.role == E.EntityRole.GUARD\n", [("EntityRole.GUARD", "compare", "gating")]),
+        # int compares on a role, faction or kind subject
+        ("def f(e):\n    return e.identity.role != 1\n", [("EntityRole.SHOPKEEPER", "compare", "gating")]),
+        ("def f(e):\n    return e.identity.role in (0, 5)\n", [("EntityRole.HERO", "compare", "gating"), ("EntityRole.GUARD", "compare", "gating")]),
+        ("def f(e):\n    return e.identity.faction == 3\n", [("Faction.NEUTRAL", "compare", "gating")]),
+        ("def f(e):\n    return e.identity.role == 99\n", [("int=99", "compare", "gating")]),
+        ("def f(e):\n    return e.entity_kind == 1\n", [("int=1", "compare", "gating")]),
+        # tables keyed on content ids, whatever they are bound to
+        ("DENSITY = {'worker': 1.0, 'guard': 0.5}\n", [("'worker'", "table", "gating"), ("'guard'", "table", "gating")]),
+        ("RATES = {'goblin_warrior': 0.04}\n", [("'goblin_warrior'", "table", "gating")]),
+        ("def f(x):\n    return pick({'town_council': 1}, x)\n", [("'town_council'", "table", "gating")]),
     ],
 )
 def test_each_switch_shape_is_found(tmp_path, body, expected):
@@ -131,7 +149,13 @@ def test_each_switch_shape_is_found(tmp_path, body, expected):
         "def f(e, content):\n    return content.relations[e.identity.faction].hostile\n",  # content-declared relation by id
         "def f(lead):\n    return lead.kind == 'material_source'\n",  # another record's kind
         "def f(e):\n    return e.task.work_kind == 'REST'\n",  # not an entity kind
-        "def f(e):\n    return e.identity.role == 3\n",  # a number is not a name
+        "def f(e):\n    return e.task.priority == 3\n",  # an int on a subject that is not a role, faction or kind
+        "def f(lead):\n    return lead.kind == 1\n",  # another record's kind
+        "def f(e):\n    return e.identity.role == True\n",  # a bool is not an int role
+        "def f(e):\n    return len(e.roles) == 0\n",  # a count, not a role
+        "COSTS = {'move': 1, 'rest': 2}\n",  # string keys that are no content id
+        "MIXED = {'worker': 1, 'move': 2}\n",  # only some keys are content ids (a recorded limit)
+        "from src.core.enums import DiplomaticState as _D\n\n\ndef f(x):\n    return x.state == _D.WAR\n",  # an alias of a non-legacy enum
         "def f(e):\n    return e.identity.life_stage == 'adult'\n",  # not role, kind or faction
         "def f(e):\n    return build(role=EntityRole.HERO, faction=Faction.HERO_GUILD)\n",  # assigning a role is not a branch
         "ROLE_LABEL = 'hero'\n",  # a plain string constant
@@ -251,3 +275,46 @@ def test_text_and_json_rows_carry_file_line_symbol_and_name(tmp_path):
     out = json.loads(scan.render_json(rows))
     assert out["counts"] == {"total": 1, "gating": 1, "report_only": 0, "excluded": 0}
     assert out["switches"][0]["file"] == "src/ai/mod.py" and out["switches"][0]["line"] == 2 and out["switches"][0]["name"] == "EntityRole.HERO"
+
+
+# --------------------------------------------------------------------------------------------- the data the scan reads
+def test_a_string_id_compare_is_counted_once_and_not_as_an_int(tmp_path):
+    assert _found(tmp_path, 'def f(e):\n    return e.role_id == "1"\n') == []
+    assert _found(tmp_path / "b", "def f(e):\n    return e.role_id == 'guard'\n") == [("'guard'", "compare", "gating")]
+
+
+def _names_tree(tmp_path: Path, species: str | None) -> Path:
+    files = {
+        "data/content/social/roles.yaml": '- id: "worker"\n',
+        "data/content/social/factions.yaml": '- id: "town_council"\n',
+        "data/content/living/species.yaml": species,
+        "src/core/enums.py": "class EntityRole(IntEnum):\n    HERO = 0\n\n\nclass Faction(IntEnum):\n    NEUTRAL = 3\n",
+    }
+    for rel, text in files.items():
+        if text is not None:
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / rel).write_text(text, encoding="utf-8")
+    return tmp_path
+
+
+def test_the_id_sets_come_from_the_content_files(tmp_path):
+    names = scan.load_names(_names_tree(tmp_path, '- id: "goblin"\n  camp_spawn_kind: "goblin_warrior"\n'))
+    assert names.ids == {"worker", "town_council", "goblin", "goblin_warrior"}
+    assert names.enum_values == {"EntityRole": {0: "HERO"}, "Faction": {3: "NEUTRAL"}}
+
+
+@pytest.mark.parametrize("species, error", [(None, FileNotFoundError), ("", ValueError), ("[]\n", ValueError)])
+def test_a_missing_or_empty_content_file_raises(tmp_path, species, error):
+    with pytest.raises(error):
+        scan.load_names(_names_tree(tmp_path, species))
+
+
+def test_the_scan_imports_nothing_from_src():
+    code = (
+        "import sys\n"
+        "from tools.test_architecture import name_switch_scan as scan\n"
+        "scan.scan_tree()\n"
+        "print(sorted(m for m in sys.modules if m == 'src' or m.startswith('src.')))\n"
+    )
+    done = subprocess.run([sys.executable, "-B", "-c", code], cwd=REPO, capture_output=True, text=True, check=True)
+    assert done.stdout.strip() == "[]"

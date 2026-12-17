@@ -45,6 +45,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 - Measures M2 (resume rate) and M3 (chain depth) are read against the baseline under an S9.
 - Starvation and exhaustion guard rails hold, with hunger rows per the 11-19 rule.
 - The ch04 change and divergences 2.212, 2.143 and 2.228 are updated.
+- A plan's "gather the inputs" step whose stub resolver finds no known place for an input opens the kind=material need that `lead_search._wanted_searches` reads, so the S3 guild region walk and look can start (owner decision #1093 7791882043; added by rpg-planner 2026-12-17). Unit test: a gather step with no known place yields exactly one material need naming the input.
 
 ## Related Tickets
 - TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1

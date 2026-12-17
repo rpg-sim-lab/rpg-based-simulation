@@ -72,13 +72,13 @@ class TestGuildIntelRumors:
         assert lead.certainty == LeadCertainty.VAGUE
         assert lead.source_entity_id == 42
         assert lead.subject == "goblin_camp"
-        assert lead.detail == "10.0,10.0"
+        assert (lead.detail, lead.area_region_id) == ("", None)  # M1 S3: a rumor keeps no coordinate; with no state no region is named
         
         assert belief.certainty == 0.3
         assert belief.source == "rumor"
         assert belief.source_entity_id == 42
         assert belief.subject == "goblin_camp"
-        assert belief.claim == "10.0,10.0"
+        assert belief.claim == ""  # the belief holds what the lead may hold
 
 
 class TestDirectObservationVerification:

@@ -130,10 +130,11 @@ class TestDetourSuggestion:
         assert len(result) == 0
 
     def test_detour_matches_blocker_to_lead(self):
+        # A coarse location lead must name a place to drive a detour (M1 S3 c(ii), rpg-planner 2026-12-16).
         from src.core.builder import V2EntityBuilder
         blockers = {"b1": BlockerState(id="b1", kind="material", subject="iron_ore", severity=0.8)}
         leads = {
-            "l1": LeadState(id="l1", kind="location", subject="iron_ore", certainty=LeadCertainty.APPROXIMATE)
+            "l1": LeadState(id="l1", kind="location", subject="iron_ore", certainty=LeadCertainty.APPROXIMATE, detail="the old mine")
         }
         entity = (V2EntityBuilder(1)
             .kind("hero")
@@ -147,10 +148,11 @@ class TestDetourSuggestion:
         assert result[0].lead_id == "l1"
 
     def test_breadth_limit_enforced(self):
+        # A coarse location lead must name a place to drive a detour (M1 S3 c(ii), rpg-planner 2026-12-16).
         from src.core.builder import V2EntityBuilder
         blockers = {f"b{i}": BlockerState(id=f"b{i}", kind="material", subject=f"mat_{i}", severity=0.5)
                      for i in range(5)}
-        leads = {f"l{i}": LeadState(id=f"l{i}", kind="location", subject=f"mat_{i}", certainty=LeadCertainty.VAGUE)
+        leads = {f"l{i}": LeadState(id=f"l{i}", kind="location", subject=f"mat_{i}", certainty=LeadCertainty.VAGUE, detail="the old mine")
                   for i in range(5)}
         entity = (V2EntityBuilder(1)
             .kind("hero")
@@ -162,10 +164,11 @@ class TestDetourSuggestion:
         assert len(result) == 2  # Limited by breadth
 
     def test_higher_certainty_leads_score_higher(self):
+        # A coarse location lead must name a place to drive a detour (M1 S3 c(ii), rpg-planner 2026-12-16).
         from src.core.builder import V2EntityBuilder
         blockers = {"b1": BlockerState(id="b1", kind="material", subject="gold", severity=0.8)}
         leads = {
-            "vague": LeadState(id="vague", kind="location", subject="gold", certainty=LeadCertainty.VAGUE),
+            "vague": LeadState(id="vague", kind="location", subject="gold", certainty=LeadCertainty.VAGUE, detail="the old mine"),
             "precise": LeadState(id="precise", kind="location", subject="gold", certainty=LeadCertainty.PRECISE),
         }
         entity = (V2EntityBuilder(1)

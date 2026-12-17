@@ -16,34 +16,36 @@ Line numbers in the first column are CLAUDE.md today. "Kept" means the text that
 
 | Version | Chars | Saved |
 |---|---|---|
-| CLAUDE.md today | 34535 | - |
-| Main proposal (`claude_md_proposed.md`) | 30473 | 4062 |
-| Main plus coordination group | 23238 | 11297 (coordination alone 7235) |
+| CLAUDE.md today (main, after #1150) | 34741 | - |
+| Main proposal (`claude_md_proposed.md`) | 30887 | 3854 |
+| Coordination group (not in the proposal; after M1) | - | about 7235 more |
 
-At about 4 chars per token the main proposal saves about 1000 tokens; both save about 2800. These are estimates; AC3 needs the measured first-row usage.
+At about 4 chars per token the main proposal saves about 963 tokens. These are estimates; AC4 needs the measured first-row usage.
 
 ## Main proposal
 
+Row check 2026-12-17 (implementer, main 3699fa408): all 31 passage rows (18 main, 5 optional, 8 coordination) checked against the current CLAUDE.md, the proposal diff and the target files. Three main rows changed (chapter status, parity ledger and the PR ride-along rule are not removals); three line ranges corrected. Every removal in the diff has a row. The tests table: the six readers hold; the other test files naming CLAUDE.md only mention it in comments or use it as a path string.
+
 | Removed passage (line, first words) | Target file:line | Same meaning? |
 |---|---|---|
-| Required Artifacts, 70-75 "At minimum: plan.md..." and "Ticket must include..." | Kept: CLAUDE.md:67 (the three files) and the Ticket Format template, CLAUDE.md:154-192 | same meaning (duplicate inside CLAUDE.md) |
+| Required Artifacts, 70-75 "At minimum: plan.md..." and "Ticket must include..." | Kept: CLAUDE.md:67 (the three files) and the Ticket Format template, CLAUDE.md:154-192 | dup -> CLAUDE.md §Workflow Rule, Before Work (three files) and §Ticket Format (required sections) |
 | Tier Routing table, 126-130 (Pipeline column) | docs/guides/delivery_process.md:79-83 | verbatim; "Use when" text stays inline |
 | Worktree, 139-142 "Full contract in..." (EnterWorktree limit, fallback, shard race) | docs/guides/delivery_process.md:262-273, 280-297 | same meaning; "never a date or phase number" stays inline (docs/guides/delivery_process.md:246-247) |
 | Ticket Format, 200 register command and category list | docs/guides/ticket_tagging.md:24-41; docs/guidelines/tag_taxonomy.md:165-177 | same meaning |
 | Ticket Format, 202 "differ in shape ... 4 taxonomy categories ... parsed differently" | docs/guidelines/tag_taxonomy.md:45 (layer vs tags); docs/guides/ticket_tagging.md:14-22 (categories) | partial: the module-docstring explanation has no guide copy (explanation only). The guide lists 5 categories, CLAUDE.md said 4 (stale) |
 | Ticket Format, 204 function name, corpus test, "395 files" history | docs/guidelines/frontmatter_schema.md:97-115 | same meaning; rule stays inline |
 | Mechanics chapter table, 283-291 | docs/mechanics/README.md:22-70; chapter 07 extras in docs/mechanics/07_social_political_dynamics.md:87,142,298 | same meaning |
-| 281 "All chapters are Certified Level 1 ... bit-identical parity" | docs/mechanics/README.md:16 (parity), :88 (certification) | NOT the same: the README says chapter 05 is only Partially Verified. CLAUDE.md's line is stale. Owner should see this |
+| 281 "All chapters are Certified Level 1 ... bit-identical parity" | docs/mechanics/README.md:16 (parity), :88 (certification) | Not removed: the merged chapter-status line is kept word for word in the proposal (TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED) |
 | Engine contracts table descriptions, 299-306 | docs/engine/README.md:13-14 (kernel, pipeline); docs/engine/authoritative_pipeline.md:22 (phase inventory); docs/engine/performance_contract.md:13,64-65 (hardware classes, tripwire, capacity) | same meaning; all six file names stay inline |
-| Parity ledger, 318-320 "Machine-readable ... Each entry has: id, text, status..." | docs/parity_ledger/schema.json (required, properties, enums) | same meaning; target is the schema, not a guide. Status values no longer visible inline |
-| Intentional Divergences subsection, 335-338 | Kept: merged into the Divergence bullet (all seven classes, Verification path); docs/guidelines/intentional_divergences.md:10 | same meaning |
-| Proactive rows 360-362 (graphify explain/path/query) | Kept: merged row plus Graphify Integration, CLAUDE.md:406-407 | same meaning |
-| Proactive row 364 (read GRAPH_REPORT before code) | Kept: merged into CLAUDE.md:406 | same meaning |
-| Proactive row 365 (REGISTRY query) | Kept: merged into CLAUDE.md:411 | same meaning |
-| Proactive rows 366-367 (Step 1/2/3) | Kept: Context Scan, CLAUDE.md:30-39, and Hard Rules:24 | same meaning |
+| Parity ledger, 318-320 "Machine-readable ... Each entry has: id, text, status..." | docs/parity_ledger/schema.json (required, properties, enums) | Not removed: the proposal keeps this passage (status values stay inline; a schema is not a guide) |
+| Intentional Divergences subsection, 335-338 | Kept: merged into the Divergence bullet (all seven classes, Verification path); docs/guidelines/intentional_divergences.md:10 | dup -> CLAUDE.md §Authoritative Mechanics Rule, Divergence bullet (all seven classes, Verification path) |
+| Proactive rows 360-362 (graphify explain/path/query) | Kept: merged row plus Graphify Integration, CLAUDE.md:406-407 | dup -> CLAUDE.md §Graphify Integration |
+| Proactive row 364 (read GRAPH_REPORT before code) | Kept: merged into CLAUDE.md:406 | dup -> CLAUDE.md §Graphify Integration (the sentence now covers starting implementation) |
+| Proactive row 365 (REGISTRY query) | Kept: merged into CLAUDE.md:411 | dup -> CLAUDE.md §Graphify Integration (the sentence now names related_code_areas and layer) |
+| Proactive rows 366-367 (Step 1/2/3) | Kept: Context Scan, CLAUDE.md:30-39, and Hard Rules:24 | dup -> CLAUDE.md §Context Scan and §Hard Rules |
 | CI triage, 386-389 list of what the tree covers | docs/guides/delivery_process.md:451-469 | same meaning |
-| PR Lifecycle, 393-396 step chain | docs/guides/delivery_process.md:497-591 | same meaning; the squash-merge and no-attribution rules are now stated inline |
-| PR rule, 398 examples "seat-ticket notes ... doc wording, monitoring week..." | docs/guides/delivery_process.md:481-489 | verbatim |
+| PR Lifecycle, 393-396 step chain | docs/guides/delivery_process.md:499-600 | same meaning; the squash-merge and no-attribution rules are now stated inline |
+| PR rule, 398 examples "seat-ticket notes ... doc wording, monitoring week..." | docs/guides/delivery_process.md:481-491 | kept: owned by the ubuntu agent-working-planner (not shortened) |
 
 Edited, nothing removed: 406 and 411 (absorb the merged rows).
 
@@ -76,11 +78,13 @@ Kept inline today because no guide holds them.
 
 ## Needs coordination (ubuntu agent-working-planner)
 
+Not in the proposal (plan ruling R3); the ubuntu planner takes this after M1. Line numbers below are as of the check above.
+
 Replaces lines 85-116 (After Work) and line 43 (review rule). Old 9465 chars, new 2230 chars, saving 7235. Requires adding 7016 chars to docs/guides/delivery_process.md. Line 258 (Definition of Done, limits line) stays unchanged.
 
 | Removed passage | Target | Same meaning? |
 |---|---|---|
-| 43 "Use recorded verification evidence and drift reports..." | docs/guides/delivery_process.md:615-626, 649-657 | partial: shorter rule stays inline |
+| 43 "Use recorded verification evidence and drift reports..." | docs/guides/delivery_process.md:616-625, 649-660 | partial: shorter rule stays inline |
 | 86-97 todos folder detail, working_log history | docs/guides/delivery_process.md:151-155 (todos copies) | partial: needs adding (below) |
 | 100 data cleanup flags and reasons | none | needs adding |
 | 103 merge driver setup and limits | docs/README.md:116-128 (driver, post-merge); docs/guides/delivery_process.md:461 (GitHub merge-ref) | partial: post-commit hook / install-hooks needs adding |
