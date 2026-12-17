@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS
-phase: open
+phase: done
 date: 2026-12-17
 tags: [agent-monitoring, retro]
 ---
@@ -15,7 +15,7 @@ tags: [agent-monitoring, retro]
 Six test_generate_retro tests still load the whole real tools corpus, so a local run of the file needs GBs
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -90,9 +90,24 @@ Use fixtures or bounded reads instead, or mark the test `slow` with a reason.
 Revert the one commit.
 
 ## Implementation Notes
+One module fixture, `real_skill_and_parity_rows`, streams the tools corpus and keeps only lines holding `"Skill"` or `parity_index` (965 rows). The correlation test reads one closed week, 2026-W31, which has both groups (20 compliant, 6 non-compliant pairs). No assertion changed. generate_retro.py unchanged.
+
+| test | decision |
+|---|---|
+| test_correlation_real_corpus_produces_a_real_number | real data, one week (2026-W31). Given up: "the corpus as it grows yields both groups"; the formula on fixtures is covered by the tests above it |
+| test_parity_index_readpath_call_count_matches_real_corpus_state | real data, filtered rows of every shard |
+| test_skill_usage_section_matches_real_corpus_counts | same |
+| test_backend_testing_post_fix_state_not_currently_flagged | same |
+| test_zero_invocation_flag_current_domain_skills_all_excluded_on_real_corpus | same |
+| test_real_corpus_api_design_and_performance_covered_not_flagged | same |
+
+No test is marked slow.
 
 ## Test Summary
+No pytest run locally; CI runs the file. The six tests called directly as Python functions: all pass; fixture 0.37 s at 36 MB peak RSS, 64 MB after the correlation week. Shard-by-shard comparison with the unfiltered corpus: per-skill counts equal, parity count 4 and 4. The two soft skill-staleness tests warn as they would on the whole corpus (same rows).
 
 ## Files Changed
+- tests/tools/test_generate_retro.py
 
 ## Completion Summary
+The six tests no longer load the whole tools corpus. CI junit seconds before (tools-f-z, PR #1149): correlation 1.654, parity 1.411, skill usage 2.234, backend-testing 1.264, domain skills 1.266, api design 1.164. After-times are added from this PR's CI run. rpg-planner is told when it lands (AC4). The correlation test's narrowing goes to agent-working-planner-u24 for a ruling.

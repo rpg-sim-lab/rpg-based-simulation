@@ -10,6 +10,7 @@ tickets changed.
 import builtins
 import functools
 import io
+import json
 import os
 import subprocess
 import sys
@@ -24,6 +25,7 @@ if str(_MONITORING_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_MONITORING_TOOLS_DIR))
 
 import generate_retro  # noqa: E402
+from monitoring_shard_paths import shard_paths  # noqa: E402
 from generate_retro import (  # noqa: E402
     build_raw_investigation_count_section,
     build_search_count_section,
@@ -54,6 +56,25 @@ def _protected_paths_git_status() -> str:
         ["git", "status", "--porcelain", "--"] + _PROTECTED_PATHS,
         cwd=_REPO_ROOT, capture_output=True, text=True, check=True,
     ).stdout
+
+
+def _real_week_rows(data_dir: Path, kind: str, week: str) -> list:
+    """The real rows of one week, from the same shard files the report reads."""
+    return [row for shard in shard_paths(data_dir, kind) if shard.parent.name == week
+            for row in generate_retro.load_jsonl(shard)]
+
+
+@pytest.fixture(scope="module")
+def real_skill_and_parity_rows() -> list:
+    """The real tools corpus cut down to the rows the skill and parity-index computations read.
+
+    Streamed line by line, so the corpus is never held in memory whole (TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS).
+    """
+    rows = []
+    for shard in shard_paths(generate_retro.DEFAULT_TOOLS_FILE, "tools"):
+        with shard.open(encoding="utf-8") as lines:
+            rows.extend(json.loads(line) for line in lines if '"Skill"' in line or "parity_index" in line)
+    return rows
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -2650,8 +2671,9 @@ def test_correlation_handles_single_group_empty_gracefully():
 
 
 def test_correlation_real_corpus_produces_a_real_number():
-    real_events = generate_retro._load_source(generate_retro.EVENTS_FILE, "events")
-    real_tools = generate_retro._load_source(generate_retro.DEFAULT_TOOLS_FILE, "tools")
+    # One closed week that has both groups: the whole corpus is several GB as Python dicts.
+    real_events = _real_week_rows(generate_retro.EVENTS_FILE, "events", "2026-W31")
+    real_tools = _real_week_rows(generate_retro.DEFAULT_TOOLS_FILE, "tools", "2026-W31")
     metrics = compute_tool_safety_metrics(real_events, real_tools)
     rcc = metrics["read_count_correlation"]
     assert rcc["compliant_group"]["count"] > 0
@@ -2662,7 +2684,7 @@ def test_correlation_real_corpus_produces_a_real_number():
 # ## Parity Index Read-Path Usage (AC3)
 # ---------------------------------------------------------------------------
 
-def test_parity_index_readpath_call_count_matches_real_corpus_state():
+def test_parity_index_readpath_call_count_matches_real_corpus_state(real_skill_and_parity_rows):
     # Was pinned at 0 (TCK-20260731-PARITY-READPATH-GATE's Gate A review: reviewed GO but not yet
     # wired into any real call site). compute_parity_index_readpath_call_count()'s own docstring
     # already anticipated this changing -- "a future real call site needs zero code change here to
@@ -2675,8 +2697,7 @@ def test_parity_index_readpath_call_count_matches_real_corpus_state():
     # TCK-20260817-FIX-CONCURRENCY-DOC-CONTRADICTION's parity-updater phase legitimately ran
     # `tools/parity_index.py entry INFRA-366` (2026-08-21T02:30:02Z), recording a 4th real row --
     # again expected drift, not a bug -- see TCK-20260821-HOTFIX-PARITY-READPATH-BASELINE-DRIFT-2.
-    real_tools = generate_retro._load_source(generate_retro.DEFAULT_TOOLS_FILE, "tools")
-    result = compute_parity_index_readpath_call_count(real_tools)
+    result = compute_parity_index_readpath_call_count(real_skill_and_parity_rows)
     assert result["count"] == 4
     assert result["derivation"]
 
@@ -2800,8 +2821,8 @@ def test_skill_usage_section_present_in_generated_report():
     assert "### Zero-Invocation Flags" not in report
 
 
-def test_skill_usage_section_matches_real_corpus_counts():
-    real_tools = generate_retro._load_source(generate_retro.DEFAULT_TOOLS_FILE, "tools")
+def test_skill_usage_section_matches_real_corpus_counts(real_skill_and_parity_rows):
+    real_tools = real_skill_and_parity_rows
     expected = build_skill_usage_section(real_tools)
     report = generate([_BASE_RUN], [_ORDINARY_WORKFLOW_EVENT], "test-label", tools=real_tools)
     if expected["total_skill_invocations"] > 0:
@@ -2893,15 +2914,13 @@ def test_backend_testing_pre_fix_state_would_have_been_flagged(tmp_path):
     assert "backend-testing" not in result["flagged_stale"]
 
 
-def test_backend_testing_post_fix_state_not_currently_flagged():
+def test_backend_testing_post_fix_state_not_currently_flagged(real_skill_and_parity_rows):
     """Real-corpus check: the actual, current .claude/skills/backend-testing/SKILL.md has a
     real date_added (2026-08-05, post-fix) — as of this ticket it is within the grace period, so
     it must not appear in flagged_stale on the real catalog today. Soft-checked (TCK-20260819-
     SKILL-STALENESS-SOFT-WARNING): grace-period expiry is calendar-driven, not code-driven, so a
     miss here warns rather than hard-fails CI — see tests/tools/skill_staleness_assertions.py."""
-    result = compute_zero_invocation_skill_flags(
-        generate_retro._load_source(generate_retro.DEFAULT_TOOLS_FILE, "tools")
-    )
+    result = compute_zero_invocation_skill_flags(real_skill_and_parity_rows)
     skill_staleness_check(
         "backend-testing" not in result["flagged_stale"],
         f"skill 'backend-testing' flagged stale (zero invocations past "
@@ -2950,7 +2969,7 @@ def test_six_domain_skills_verdict_not_reopened(tmp_path):
         assert forbidden not in result["derivation"]
 
 
-def test_zero_invocation_flag_current_domain_skills_all_excluded_on_real_corpus():
+def test_zero_invocation_flag_current_domain_skills_all_excluded_on_real_corpus(real_skill_and_parity_rows):
     """Real-corpus check (AC2): the 6 domain skills authored by
     TCK-20260804-SKILL-CATALOG-MODERNIZATION-EPIC must never appear in flagged_stale today —
     either because they now have >=1 real invocation, or because they are still within the grace
@@ -2960,9 +2979,7 @@ def test_zero_invocation_flag_current_domain_skills_all_excluded_on_real_corpus(
         "observability", "simq-dev", "systems-economy",
         "combat-mechanics", "cognition-strategy", "progression-entities",
     }
-    result = compute_zero_invocation_skill_flags(
-        generate_retro._load_source(generate_retro.DEFAULT_TOOLS_FILE, "tools")
-    )
+    result = compute_zero_invocation_skill_flags(real_skill_and_parity_rows)
     stale_domain_skills = domain_skills.intersection(set(result["flagged_stale"]))
     skill_staleness_check(
         not stale_domain_skills,
@@ -3048,16 +3065,14 @@ def test_nonzero_invocation_skill_never_flagged_regardless_of_channel_coverage(t
     ]
 
 
-def test_real_corpus_api_design_and_performance_covered_not_flagged():
+def test_real_corpus_api_design_and_performance_covered_not_flagged(real_skill_and_parity_rows):
     """Real-corpus confirmation: api-design-principles and python-performance-optimization (both
     tag-mapped in tag_registry.py::get_skill_mapping(), both zero-Skill-invocation today per this
     ticket's own investigation) appear in covered_by_other_channel and never in either flag
     bucket. If a real invocation is ever recorded for either, they simply leave the zero-count
     population entirely (build_skill_usage_section's per_skill filter) rather than failing this
     assertion, so this is a stable structural check, not a corpus-count snapshot."""
-    result = compute_zero_invocation_skill_flags(
-        generate_retro._load_source(generate_retro.DEFAULT_TOOLS_FILE, "tools")
-    )
+    result = compute_zero_invocation_skill_flags(real_skill_and_parity_rows)
     covered_names = {row["skill"] for row in result["covered_by_other_channel"]}
     for name in ("api-design-principles", "python-performance-optimization"):
         assert name in covered_names, (
