@@ -1004,7 +1004,8 @@ the escalation and the present-threat gate shipped in #414 (`c2e18b182`).** Lane
   - **A held move ends on arriving in its area (#536, 2.113):** a step away ends within a tile of
     its point, a leash return ends inside the home area (not on the home tile), and a regroup
     ends within the cohesion radius it was issued with; a keep-walking move still ends only on its
-    exact tile, and the worker dispatcher follows the same rule
+    exact tile, and the worker dispatcher follows the same rule. Since 2026-12-17 (2.274) a move with no
+    arrival rule of its own that names no entity also ends within a tile of its point
     (`tests/unit/engine/test_move_completes_on_arriving_in_its_area.py`). Measured by Lane C on
     urban: frozen REGROUP moves fell from 10,119 to 61 and AVOID_HOSTILE from 1,923 to 8.
     LEASH_RETURN issues rose from 22 to 1,665 as subjects hover at the leash edge; that is an

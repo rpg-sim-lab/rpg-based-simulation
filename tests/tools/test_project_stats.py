@@ -44,7 +44,7 @@ def make_repo(tmp_path):
     _w(root, "agent-working/tickets/todos/epic/SEQUENCE.md", "x")
     _w(root, "agent-working/tickets/done/TCK-20260101-C.md", "x")
     _w(root, "registries/session_roles.yaml", "roles:\n  - role: a\n  - role: b\n")
-    _w(root, ".claude/agents/session-a.md", "x")
+    _w(root, "tools/sessions/cards/session-a.md", "x")
     _w(root, ".claude/agents/helper.md", "x")
     _w(root, ".claude/skills/one/SKILL.md", "x")
     _w(root, ".claude/skills/one/notes.md", "x")

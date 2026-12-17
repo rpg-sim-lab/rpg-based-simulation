@@ -10,9 +10,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.ai.goals.ways import WayKind, ways_in_reach
+from src.ai.goals.ways import WayKind, true_ways_in_reach, ways_in_reach
+from src.core.cognition import KnownPlace, PlaceSign, SpatialMemory
 from src.core.enums import PassiveDeathCause
 from src.core.inventory import ItemStack
+from src.core.state import ResourceNodeState
+from src.engine.known_places import with_known_places
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.observability.event_extractor import EventExtractor
@@ -146,11 +149,36 @@ def test_a_non_starvation_death_or_an_earlier_cause_tick_writes_no_record():
     assert _records(StarvationRecorder.observe(prior, other, _update())) == []
 
 
-def test_the_judged_set_equals_the_true_map_until_honest_perception_exists():
-    """Column (a) and column (b) are the same today; only M1's honest-perception child may split them (then this pin is replaced)."""
+def _with_bush(state, *, charges, remembered):
+    """``state`` with a berry bush beside the subject; ``remembered`` puts it in the subject's memory as last seen: open, with food."""
+    e = state.entities[WHO]
+    x, y = e.navigation.position
+    bush = ResourceNodeState(id=901, kind="berry_bush", position=(x + 1.0, y), yields_item="wild_berries", remaining_charges=charges, max_charges=5, required_ticks=2)
+    object.__setattr__(state, "resource_nodes", {901: bush})
+    places = [KnownPlace("node:901", "berry_bush", bush.position, 0, PlaceSign(open=True, food_visible=True))] if remembered else []
+    object.__setattr__(state, "entities", {WHO: with_known_places(replace(e, cognition=replace(e.cognition, memory=replace(e.cognition.memory, spatial=SpatialMemory()))), places, 8)})
+    return state
+
+
+def test_the_judged_set_is_within_the_true_set_while_memory_is_current():
+    """Owner #1093 7763943155 (option A): column (b) is the true set again and column (a) is what the subject believed open. With current memory (a) holds nothing (b) lacks."""
     for carry, species in ((["bread"], None), ([], None), (["bread"], "wolf")):
         state = _world(carry=carry, species=species)
-        assert _judged_ways(state.entities[WHO], state) == ways_in_reach(state.entities[WHO], state)
+        assert set(_judged_ways(state.entities[WHO], state)) <= set(true_ways_in_reach(state.entities[WHO], state))
+
+
+def test_food_the_subject_neither_knows_nor_perceives_is_true_but_not_judged():
+    """Owner #1093 7763943155: the split the two columns exist to show."""
+    state = _with_bush(_world(species="human"), charges=5, remembered=False)
+    e = state.entities[WHO]
+    assert WayKind.FORAGE in true_ways_in_reach(e, state) and WayKind.FORAGE not in _judged_ways(e, state)
+
+
+def test_a_remembered_bush_since_emptied_is_judged_but_not_true():
+    """Owner #1093 7763943155: (a) within (b) is not a general law. A stale memory holds a way that is no longer open; the subject believed it."""
+    state = _with_bush(_world(species="human"), charges=0, remembered=True)
+    e = state.entities[WHO]
+    assert WayKind.FORAGE in _judged_ways(e, state) and WayKind.FORAGE not in true_ways_in_reach(e, state)
 
 
 def test_the_record_is_deterministic_across_two_runs():

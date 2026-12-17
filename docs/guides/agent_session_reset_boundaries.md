@@ -83,7 +83,8 @@ saying how to launch with a role. Everything fails open.
 
 `python3 tools/sessions/launch.py <role>` resolves the role from `registries/session_roles.yaml`, makes sure
 its worktree exists (a missing one is recreated from the role's recorded branch, never from scratch), then
-`exec claude --name <role> --agent session-<role>` with `SESSION_ROLE=<role>`. A role with `max_sessions: N`
+`exec claude --name <role> --agent session-<role> --agents <that one card>` with `SESSION_ROLE=<role>`. The card is
+`tools/sessions/cards/session-<role>.md` of that worktree, kept out of `.claude/agents/` so that no other session lists it. A role with `max_sessions: N`
 may run `<role>-2` .. `<role>-N`. Runtime state lives in `<git-common-dir>/session-roles/` (see
 `tools/sessions/state.py`); liveness is computed from `/proc`, never stored.
 
@@ -95,7 +96,7 @@ may run `<role>-2` .. `<role>-N`. Runtime state lives in `<git-common-dir>/sessi
   by default; replace keeps the old transcript. Candidate transcripts match the instance id and, for the first
   instance, the seat's `legacy_session_name`. A recorded branch already merged into `origin/main` is not used to recreate
   a missing worktree (create it from `origin/main`). A second instance (`<role>-2`) does not take the worktree writer lease.
-- `--dry-run` prints the exact command and changes nothing; it also prints `handover note: <absolute path>`: the note is
+- `--dry-run` prints the command (the card JSON shown as its file) and changes nothing; it also prints `handover note: <absolute path>`: the note is
   always read from the MAIN checkout's `.claude/handover/`, never from the role's worktree, so a note copied into a
   worktree is not seen;
 - a worktree outside the repo or behind `origin/main` is refused (exit 4) before the exec line is printed, unless
@@ -107,6 +108,8 @@ One-line shell alias (installing it is the owner's step): `alias cc='python3 too
 
 Start a role session **through the launcher, from its worktree** (the launcher refuses a worktree whose
 `.claude/settings.json` or `.claude/agents/` differ from `origin/main`, and never execs from outside the repo).
+Only the launcher passes the card: a bare `claude --resume` of a seat warns that its agent is no longer available and
+runs on the default system prompt. The SessionStart hook's card text is still injected, the system-prompt card is lost.
 A session started any other way runs without the project hooks and agent types:
 
 - from the parent directory (`/mnt/data/Working`, not a git repo): no settings, agents or workflows load. Symptom:

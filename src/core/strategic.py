@@ -401,6 +401,15 @@ class LeadState:
     test_outcome: Optional[str] = None  # 'SUCCESS', 'FAILURE', None
     failure_count: int = 0
     suppression_until_tick: int = 0
+    # M1 item 4 S3 (KNOW-05): a VAGUE or APPROXIMATE lead carries no coordinate; the area it names is a region id.
+    area_region_id: Optional[str] = None
+
+    def canonical_dict(self) -> Dict[str, Any]:
+        """The hashed form: ``area_region_id`` is omitted while None, so a lead without it hashes as before."""
+        out = dataclasses.asdict(self)
+        if out["area_region_id"] is None:
+            del out["area_region_id"]
+        return out
 
 
 @dataclass(frozen=True, slots=True)

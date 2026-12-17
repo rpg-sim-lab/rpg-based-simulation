@@ -48,7 +48,7 @@ class BeliefContradictionService:
         for lead in leads.values():
             if lead.subject == subj and lead.certainty != LeadCertainty.EXHAUSTED:
                 # Direct check: if search failed
-                if obs_kind == "claim_failed_search" and lead.detail == observation.get("location_searched"):
+                if obs_kind == "claim_failed_search" and (lead.detail or lead.area_region_id) == observation.get("location_searched"):
                     return BeliefContradictionResult(
                         contradiction_detected=True,
                         lead_id=lead.id,

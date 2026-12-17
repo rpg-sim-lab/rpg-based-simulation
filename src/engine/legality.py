@@ -108,6 +108,11 @@ class LegalityServiceV2:
     def is_adjacent(a: Tuple[float, float], b: Tuple[float, float]) -> bool:
         return LegalityServiceV2.get_manhattan_dist(a, b) == 1
 
+    @staticmethod
+    def is_statically_open(pos: Tuple[float, float], state_or_context: Any) -> bool:
+        """True when the tile has no static obstruction (the world's extent, terrain, a building). Bodies on it are not considered."""
+        return _static_obstruction((int(pos[0]), int(pos[1])), state_or_context) is None
+
     # VERIFIED v2: cardinal_occupancy_legality
     @staticmethod
     def verify_occupancy(
