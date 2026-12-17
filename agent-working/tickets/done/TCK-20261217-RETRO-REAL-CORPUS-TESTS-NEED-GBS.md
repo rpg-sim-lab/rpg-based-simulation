@@ -81,7 +81,7 @@ None.
 N/A: no src change.
 
 ## Problem
-Six retro tests load the whole real tools corpus, so the test file cannot run under a 6 GB memory cap.
+Six retro tests load the whole real tools corpus (first at tests/tools/test_generate_retro.py:2654 before this change), so the test file cannot run under a 6 GB memory cap.
 
 ## Approach
 Use fixtures or bounded reads instead, or mark the test `slow` with a reason.

@@ -8101,6 +8101,20 @@
   - agent-monitoring
   - retro
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS.md
+  ticket_id: TCK-20261217-RETRO-REAL-CORPUS-TESTS-NEED-GBS
+  title: Six test_generate_retro tests still load the whole real tools corpus, so
+    a local run of the file needs GBs
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/tools/test_generate_retro.py.
+  artifact_files: []
+  tags:
+  - agent-monitoring
+  - retro
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
   title: A held move whose movement mode is overwritten is never re-decided or ended
