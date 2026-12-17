@@ -133,11 +133,13 @@ Revert the PR; the reviewer card and the guide text return as they were.
 - Guide text: planner wording, then E1 and E2 verbatim from #634 7801467034. The trigger covers only plans that change `src/`, so scope item 4's three triggers apply within that.
 - Lead ruling after eval runs 1-3 changed the card: a coupling tied to an owner ruling is FIT with `Accepted coupling: <id>`. Card at eval f7a4dd6e9, card after the change 5d9f612a9. No eval run was made on the new card.
 - "With several couplings, the worst verdict wins" was added by the implementer to order the new verdict against the others.
+- Lead finding 2026-12-17 (owner catch #2 on #1154, relayed by the planner): the card asks a "Seams" question and replies with a `Seams:` line. A lead-approved scope add (inside #1093 7800006115) requires a seam list, else NOT REVIEWABLE; the guide states it. Card ac7225c63.
 - Docs step: docs search named `docs/guides/delivery_process.md` (updated) and three plan or pilot records that mention the card in passing (not updated).
 
 ## Test Summary
 New `tests/tools/test_architecture_reviewer_design_fit.py`, 9 tests; pytest runs on GitHub CI only. Its functions were called directly and passed; ruff passed.
 Eval (n=1 per arm, not a hit rate): pre-hold runs COUPLED twice as expected; rework control COUPLED (expected FIT); a post-hoc run with the owner-decision note restored OWNER_DECISION as expected.
+Post-hoc run 5 (seam question): stored inputs NOT REVIEWABLE (no seam list) and, with a seam note added, COUPLED on the seam, both as expected.
 Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 
 ## Files Changed
@@ -149,9 +151,9 @@ Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 - ticket, stored artifacts, monitoring, docs/REGISTRY.yaml
 
 ## Completion Summary
-The architecture reviewer has a triggered design-fit mode, and the delivery guide says when a domain planner runs it and who checks that it ran.
+The architecture reviewer has a triggered design-fit mode, and the delivery guide says when a domain planner runs it and who checks that it ran. It now also needs a seam list and flags a seam named for one use.
 Acceptance: 1, 2 and 4 met. 3 not met. 5 is checked by CI on the PR.
 Known gap: AC3 NOT MET as written: the control returned COUPLED, not FIT.
 Hypothesis for the miss, untested: the rework kept a lifecycle tie on purpose (#1093 7800077363), and with the decision note redacted the reviewer could only see an unstated coupling.
 Follow-up: a real FIT control is still missing; the lead's 2026-12-31 count of live replies can serve as one.
-Per-review token cost: about 61-63k in runs 1 to 3 and 69k in run 4, mostly the fixed card and session overhead.
+Per-review token cost: about 61-69k over the runs, mostly the fixed card and session overhead.

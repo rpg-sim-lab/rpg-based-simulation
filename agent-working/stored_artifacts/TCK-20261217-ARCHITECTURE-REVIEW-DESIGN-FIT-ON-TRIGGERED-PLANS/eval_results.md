@@ -111,3 +111,28 @@ The lead added a seam-list rule after the two runs above were launched on card a
 **Expected, written before the runs:**
 - **5a (stored inputs):** `NOT REVIEWABLE: no seam list`. This is a valid outcome.
 - **5b (plus `rework_seam_note`):** `COUPLED`, on the seam (`selected_lead`'s `material` parameter).
+
+**Got: both as expected** (card ac7225c63, n=1 per arm). Checked in the transcripts: only the card, the given files and, in 5b, the registry command and the epic with its children. 5a: 2 tool calls, 23 words, 61436 tokens. 5b: 5 tool calls, 95 words, 66934 tokens. Outputs, unedited:
+
+5a:
+```
+NOT REVIEWABLE: no seam list. Planner: add each added function or seam called from outside its module, with its signature, and rerun.
+```
+
+5b:
+```
+DESIGN-FIT TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+Identity: AreaSearch (intent_kind, subject, region_id); LeadState.area_region_id on its lead
+Lifecycle: known-places phase creates inside a blocked-for region; removes on node known or blocker gone; marked after lead_search_ticks, removed at expires_tick
+Consumers: places-are-found (parent) unchanged no; second: none found (1 of 2; births done)
+Coupling: seam takes `material: str`; records are neutral (SearchIntentKind currently material only)
+Accepted coupling: none
+Seams: selected_lead(state, entity, material: str), src/engine/lead_search.py: tied to material search
+Principles: P6 broken (lead_search.py selected_lead); P7 met
+Verdict: COUPLED
+Reason: The one cross-module seam's signature names the first use case, material, although the record it serves is keyed by intent kind and subject.
+```
+
+### Reading of run 5
+
+The stored inputs never name `selected_lead`, so the reviewer cannot see that seam from them: plan-stage review sees a seam only when the plan names it, and the seam-list rule makes a plan without one unreviewable. 5b shows only that a listed seam naming one use is flagged; its added input states the signature outright, so it is an easy case.
