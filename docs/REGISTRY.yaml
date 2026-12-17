@@ -8131,6 +8131,53 @@
   - agent-monitoring
   - retro
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES.md
+  ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES
+  title: The name-switch probe sees enum aliases, int role compares and name-keyed
+    tables
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/test_architecture/name_switch_scan.py; tests/architecture/name_switch_allowlist.yaml;
+    tests/architecture/test_no_name_switches_in_decision_paths.py; tests/architecture/test_name_switch_scan_sees_occupation.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/test_plan.md
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-THE-NAME-SWITCH-PROBE-LABELS-ONLY-ENTITY-ROLE-SUBJECTS-AND-READS-IDS-FROM-ITS-SCAN-ROOT.md
+  ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-LABELS-ONLY-ENTITY-ROLE-SUBJECTS-AND-READS-IDS-FROM-ITS-SCAN-ROOT
+  title: The name-switch probe labels only entity-role subjects as EntityRole and
+    reads ids from its scan root
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/test_architecture/name_switch_scan.py; tests/architecture/test_no_name_switches_in_decision_paths.py.
+  artifact_files: []
+  tags:
+  - testing
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES.md
+  ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES
+  title: The name-switch probe sees enum aliases, int role compares and name-keyed
+    tables
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/test_architecture/name_switch_scan.py; tests/architecture/name_switch_allowlist.yaml;
+    tests/architecture/test_no_name_switches_in_decision_paths.py; tests/architecture/test_name_switch_scan_sees_occupation.py.
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/test_plan.md
+  tags:
+  - testing
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
   title: A held move whose movement mode is overwritten is never re-decided or ended
@@ -8253,6 +8300,25 @@
   - process-improvement
   - governance
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
+  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
+  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
+    launcher-only role cards stay out of the agent-type list'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
+    tests/tools/ (launcher and card tests)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS/claude_md_map.md
+  - agent-working/stored_artifacts/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS/claude_md_proposed.md
+  - agent-working/stored_artifacts/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS/plan.md
+  - agent-working/stored_artifacts/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS/test_plan.md
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES.md
   ticket_id: TCK-20261215-THREE-UNOWNED-RPG-SLOW-REDS-GET-KNOWN-RED-ENTRIES
   title: Two of three unowned RPG reds in main's Slow regression get 14-day known-red
@@ -8283,20 +8349,6 @@
   tags:
   - simulation-quality
   - combat
-- type: ticket
-  path: agent-working/tickets/inprogress/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
-  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
-  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
-    launcher-only role cards stay out of the agent-type list'
-  tier: standard
-  ticket_type: chore
-  date: '2026-12-15'
-  related_code_areas:
-  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
-    tests/tools/ (launcher and card tests)
-  artifact_files: []
-  tags:
-  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
   ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
