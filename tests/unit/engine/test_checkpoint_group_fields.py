@@ -34,7 +34,7 @@ def _old_shape_dumps(state, monkeypatch, *, group_fields=True, counter=True):
         return [getattr(self, f.name) for f in dataclasses.fields(self) if f.name not in NEW_GROUP_FIELDS]
 
     def auth_state(self):
-        return [getattr(self, f.name) for f in dataclasses.fields(self) if f.name != "next_group_id"]
+        return [getattr(self, f.name) for f in dataclasses.fields(self) if f.name not in ("next_group_id", "guilds")]  # a build before the counter also predates the guild record, appended after it
 
     if group_fields:
         monkeypatch.setattr(GroupRecord, "__getstate__", group_state, raising=False)
@@ -46,7 +46,7 @@ def _old_shape_dumps(state, monkeypatch, *, group_fields=True, counter=True):
         monkeypatch.undo()
 
 
-_OLD_GROUP_SHAPE = {GroupRecord: NEW_GROUP_FIELDS, AuthoritativeState: {"next_group_id"}}  # what a build before the binding and the counter recorded
+_OLD_GROUP_SHAPE = {GroupRecord: NEW_GROUP_FIELDS, AuthoritativeState: {"next_group_id", "guilds"}}  # what a build before the binding and the counter recorded
 
 
 def _state(groups):
@@ -117,7 +117,7 @@ def test_every_rule_names_its_ruling_and_the_step_is_the_only_caller():
     # + the S2b-i refusal row refused_tick (KnownPlace.refused_tick, None fill, omitted from the canonical dict when None; TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES, owner #1045 7580116693 Q2: "Yes, new field ... with a checkpoint row and tests")
     # + the S2a cell rule row swept_cells (SpatialMemory.swept_cells; TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES, owner Q1 asked #1045 7506960320, answered 7509610684; pin follows the approved field, covered per the lead)
     # + the held-pursuit row approach (TaskComponent.approach, None fill, omitted from the canonical dict when None; TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, rpg-planner ruling 2026-12-15)
-    assert {r.field for r in FIELD_RULES} == {"approach", "next_group_id", *NEW_GROUP_FIELDS, "lodged_in", "beds", "cleared_since", "occupation", "suspended_since", "failure_count", "last_seen_tick", "ended_tick", "last_project_end_tick", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "navigation", "pregnancy", "service_refusals", "fight_record", "known_places", "swept_cells", "refused_tick"}
+    assert {r.field for r in FIELD_RULES} == {"approach", "next_group_id", "guilds", *NEW_GROUP_FIELDS, "lodged_in", "beds", "cleared_since", "occupation", "suspended_since", "failure_count", "last_seen_tick", "ended_tick", "last_project_end_tick", "last_moved_tick", "wayround_count", "wayround_best_distance", "wayround_anchor", "wayround_last_tick", "giveup_records", "target_purpose", "target_gated", "arrived_this_attempt", "navigation", "pregnancy", "service_refusals", "fight_record", "known_places", "swept_cells", "refused_tick"}
     assert all(r.ruling for r in FIELD_RULES)
     import pathlib
     src = pathlib.Path("src")

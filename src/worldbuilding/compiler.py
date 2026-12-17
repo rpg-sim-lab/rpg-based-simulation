@@ -14,6 +14,7 @@ from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
 from src.core.state import (
     AuthoritativeState,
+    GuildState,
     RegionState,
     EntityState,
     BuildingState,
@@ -660,6 +661,7 @@ class WorldCompiler:
 
         # 5. Compile buildings
         buildings: Dict[int, BuildingState] = {}
+        guilds: Dict[str, GuildState] = {}
         blocked_tiles: Set[tuple[int, int]] = set()
         next_building_id = 20000
         for bld_spec in spec.buildings:
@@ -671,8 +673,10 @@ class WorldCompiler:
                 y = rng.get_int(Domain.WORLD, 0, next_building_id, min_y, max_y, sub_id=1)
 
                 hp, max_hp, maintenance_shifts, hires_for_pay, beds = 500, 500, 0, False, 0
+                hosts_guild = False
                 if context is not None and bld_spec.id in context.buildings:
                     declared = context.buildings[bld_spec.id]
+                    hosts_guild = declared.hosts_guild
                     hp, max_hp, maintenance_shifts, hires_for_pay, beds = declared.hp, declared.max_hp, declared.maintenance_shifts, declared.hires_for_pay, declared.beds
 
                 buildings[next_building_id] = BuildingState(
@@ -688,6 +692,9 @@ class WorldCompiler:
                     beds=beds,
                 )
                 blocked_tiles.add((x, y))
+                if hosts_guild:  # item 8 stage 8b: one guild per hall kind, keyed by the catalog id; its hall ids are every building of that kind
+                    guild = guilds.get(bld_spec.type) or GuildState(guild_id=bld_spec.type, name=bld_spec.type.replace("_", " ").title())
+                    guilds[bld_spec.type] = GuildState(guild_id=guild.guild_id, name=guild.name, building_ids=tuple(sorted((*guild.building_ids, next_building_id))), founded_tick=0)
                 next_building_id += 1
 
         # 6. Compile entities (populations)
@@ -918,6 +925,7 @@ class WorldCompiler:
             town_center=town_center if town_center is not None else (0.0, 0.0),
             town_entity_ids=town_entity_ids,
             factions=factions,
+            guilds=guilds,
             information_source_profiles=information_source_profiles,
             pending_information_responses=pending_information_responses,
             pending_self_model_information_events=pending_self_model_information_events

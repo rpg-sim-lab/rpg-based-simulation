@@ -422,6 +422,7 @@ class BuildingDefinition(CatalogBaseDefinition):
     hires_for_pay: bool = Field(False, description="The building offers commercial paid work, paid from its OWN purse only, no treasury top-up (EXCH-02, owner decision 34 and ruling 66)")
     beds: int = Field(0, ge=0, description="Beds the building lodges: a subject served a bed here lodges inside it, up to this many at once (F3, divergence 2.155). 0 = the building lodges no one; its rest is served on the reach tile as before.")
     maintenance_shifts: int = Field(1, ge=0, description="Maintenance shifts the building needs each upkeep period (EXCH-02, ruling 61: upkeep in work, shifts times the wage; a coarse band, D50). 0 = no upkeep")
+    hosts_guild: bool = Field(False, description="The building is a guild hall: the compile seeds one guild, keyed by this building's catalog id, holding the hall (item 8 stage 8b, ORG-05). Occupations name the guild they are drawn to by this id (guild_affinity).")
 
 
 class ServiceProfileDefinition(CatalogBaseDefinition):

@@ -586,7 +586,8 @@ class WorldAssemblyResolver:
                         raise ValueError(f"Duplicate building ID collision '{bld_id}' detected during merge.")
 
                     self.building_resolver.resolve(bld_type)
-                    spawn_region = default_region
+                    # A module with no region of its own (hero_adventurers) places its building where its own first population spawns (item 8 stage 8b).
+                    spawn_region = default_region or next((f"{prefix}{p.spawn_region}" for p in spec.population_recipes if p.spawn_region), "")
 
                     buildings[bld_id] = BuildingSpec(
                         id=bld_id,
@@ -1130,6 +1131,7 @@ class CompileProfileResolver:
                 starting_stock=dict(bld_def.starting_stock) if bld_def else {},
                 maintenance_shifts=bld_def.maintenance_shifts if bld_def else 1,
                 hires_for_pay=bld_def.hires_for_pay if bld_def else False, beds=bld_def.beds if bld_def else 0,
+                hosts_guild=bld_def.hosts_guild if bld_def else False,
             ))
 
         return ctx

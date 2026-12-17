@@ -689,6 +689,14 @@
       "max_hp": 450,
       "service_profile_id": "healer_service",
       "owner_faction": null
+    },
+    "guild_hall_0": {
+      "hp": 800,
+      "max_hp": 800,
+      "service_profile_id": null,
+      "owner_faction": null,
+      "maintenance_shifts": 0,
+      "hosts_guild": true
     }
   },
   "resources": {

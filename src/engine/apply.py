@@ -33,7 +33,7 @@ from src.core.state import (
     RegionState, ResourceNodeState, BuildingState, CampState, GroupRecord,
     GroundItemState, ChestState, LocalScarState, IntentResult, AttributeComponent,
     IdentityComponent, AptitudeComponent, EquipmentComponent, SocialComponent, ReadOnlyDict,
-    FactionState, ClanState, FactionSentiment
+    FactionState, ClanState, FactionSentiment, GuildEndedBy, GuildMembership, GuildState
 )
 from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
@@ -112,6 +112,39 @@ class ApplyPath:
     The authoritative state application pipeline.
     Optimized v5: Unified Fused Apply with sub-100ms targets.
     """
+
+    @staticmethod
+    def _apply_guild_updates(prior_state: Any, update: Any) -> dict:
+        """The guild records after this tick's GuildUpdates (item 8 stage 8b/JOIN). Same-tick order: joins, then leaves, then deaths; each in sorted entity id order.
+
+        A join is refused when the body dies this tick (it is in any update's death list) or already holds an open record in that guild (G3). A leave or a death closes
+        the person's open record in that guild; with none open it does nothing. Records are closed, never deleted, so a later join is a new record.
+        """
+        guilds = dict(getattr(prior_state, "guilds", {}))
+        staged = [gu for gu in update.guild_updates if not gu.is_noop()]
+        if not staged:
+            return guilds
+        dying = {eid for gu in staged for eid in gu.death_entity_ids}
+        for gu in sorted(staged, key=lambda g: g.guild_id):
+            guild = guilds.get(gu.guild_id)
+            if guild is None:
+                guild = GuildState(guild_id=gu.guild_id)
+            records = list(guild.memberships)
+            open_of = lambda eid: next((i for i, m in enumerate(records) if m.entity_id == eid and m.is_open), None)  # noqa: E731
+            for eid in sorted(set(gu.join_entity_ids)):
+                if eid in dying or open_of(eid) is not None:
+                    continue
+                records.append(GuildMembership(entity_id=eid, joined_tick=gu.tick))
+            for eid in sorted(set(gu.leave_entity_ids)):
+                idx = open_of(eid)
+                if idx is not None:
+                    records[idx] = replace(records[idx], left_tick=gu.tick, ended_by=GuildEndedBy.LEFT)
+            for eid in sorted(set(gu.death_entity_ids)):
+                idx = open_of(eid)
+                if idx is not None:
+                    records[idx] = replace(records[idx], left_tick=gu.tick, ended_by=GuildEndedBy.DEATH)
+            guilds[gu.guild_id] = replace(guild, memberships=tuple(records))
+        return guilds
 
     @staticmethod
     def _compute_entity_changes(
@@ -482,6 +515,9 @@ class ApplyPath:
                 pairwise_tension=new_pairwise_tension,
             )
 
+        # Item 8 stage 8b/JOIN (ORG-05): the only writer of AuthoritativeState.guilds.
+        new_guilds = ApplyPath._apply_guild_updates(prior_state, update)
+
         # Idea 40/M4: Apply clan updates to durable clans dict
         new_clans = dict(getattr(prior_state, "clans", {}))
         for cu in update.clan_updates:
@@ -562,6 +598,7 @@ class ApplyPath:
             quest_registry=new_quest_registry,
             factions=new_factions,
             clans=new_clans,
+            guilds=new_guilds,
             information_providers=new_information_providers,
             # TCK-20260908-HOTFIX-STATE-PLACES-APPLY-CARRYFORWARD-GAP: places (idea 66's compiled
             # world topology -- CITY/CAMP/NEST/LAIR/RUIN/DUNGEON/LANDMARK) was never carried

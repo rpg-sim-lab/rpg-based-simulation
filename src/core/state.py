@@ -6,7 +6,7 @@ from __future__ import annotations
 from enum import Enum, IntEnum, auto
 from dataclasses import dataclass, field, replace, InitVar, asdict
 from types import MappingProxyType
-from typing import Dict, Any, Set, Optional, List, Tuple, ClassVar, TYPE_CHECKING
+from typing import Dict, Any, Set, Optional, List, Mapping, Tuple, ClassVar, TYPE_CHECKING
 if TYPE_CHECKING:
     from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
     from src.domains.culture.model import CultureState
@@ -825,6 +825,90 @@ class ClanState:
         )
 
 
+class GuildEndedBy(str, Enum):
+    """How a guild membership record ended (item 8 stage 8b). DISSOLVED is reserved: nothing dissolves a guild yet."""
+    LEFT = "LEFT"
+    DEATH = "DEATH"
+    DISSOLVED = "DISSOLVED"
+
+
+@dataclass(frozen=True, slots=True)
+class GuildMembership:
+    """One person's stay in one guild: opened by a join at the hall, closed by a leave or by death (never deleted, so a later join is a new record)."""
+    entity_id: int
+    joined_tick: int
+    left_tick: Optional[int] = None
+    ended_by: Optional[GuildEndedBy] = None
+
+    @property
+    def is_open(self) -> bool:
+        return self.left_tick is None
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        return {
+            "entity_id": self.entity_id,
+            "joined_tick": self.joined_tick,
+            "left_tick": self.left_tick,
+            "ended_by": None if self.ended_by is None else self.ended_by.value,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "GuildMembership":
+        ended = d.get("ended_by")
+        return cls(
+            entity_id=int(d["entity_id"]),
+            joined_tick=int(d["joined_tick"]),
+            left_tick=d.get("left_tick"),
+            ended_by=None if ended is None else GuildEndedBy(ended),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class GuildState:
+    """Authoritative durable state for a guild: its hall and every membership record it ever held (item 8 stage 8b; ORG-05).
+
+    Written only by ApplyPath from a typed GuildUpdate. Membership gives nothing (owner ruling Q3): no field here is read for a privilege.
+    """
+    guild_id: str
+    name: str = ""
+    building_ids: Tuple[int, ...] = ()
+    memberships: Tuple[GuildMembership, ...] = ()
+    founded_tick: int = 0
+    _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        if self._canonical_cache is not None:
+            return self._canonical_cache
+        res: Dict[str, Any] = {
+            "guild_id": self.guild_id,
+            "name": self.name,
+            "building_ids": sorted(self.building_ids),
+            "memberships": [m.to_canonical_dict() for m in sorted(self.memberships, key=lambda m: (m.entity_id, m.joined_tick))],
+            "founded_tick": self.founded_tick,
+        }
+        object.__setattr__(self, "_canonical_cache", res)
+        return res
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "GuildState":
+        return cls(
+            guild_id=d["guild_id"],
+            name=d.get("name", ""),
+            building_ids=tuple(d.get("building_ids", [])),
+            memberships=tuple(GuildMembership.from_dict(m) for m in d.get("memberships", [])),
+            founded_tick=int(d.get("founded_tick", 0)),
+        )
+
+    def open_member_ids(self) -> Tuple[int, ...]:
+        return tuple(sorted(m.entity_id for m in self.memberships if m.is_open))
+
+
+def guild_memberships_of(guilds: Mapping[str, GuildState], entity_id: int, *, open_only: bool = True) -> Tuple[Tuple[str, GuildMembership], ...]:
+    """Every membership of one person, sorted by guild id then joined tick (ruling (c), #634 7738824590): all of them, never the first match."""
+    found = [(gid, m) for gid, g in guilds.items() for m in g.memberships if m.entity_id == entity_id and (m.is_open or not open_only)]
+    return tuple(sorted(found, key=lambda gm: (gm[0], gm[1].joined_tick)))
+
+
 @dataclass(frozen=True, slots=True)
 class EquipmentComponent:
     """Currently equipped items per slot."""
@@ -1472,6 +1556,9 @@ class AuthoritativeState:
     # Keep this the LAST field: an append keeps older checkpoints restorable (FIELD_RULES fills the absent slot); an insert is refused by the
     # checkpoint schema check (a slotted dataclass unpickles positionally, so it would shift the saved values).
     next_group_id: int = GROUP_ID_BASE  # never None; nothing seeds it at construction. A checkpoint that lacks the slot is filled by checkpoint_fields (FIELD_RULES) at restore, then checked there
+    # Item 8 stage 8b (ORG-05): the guilds, each with its hall and its membership records. Appended after next_group_id (the schema check accepts an append only);
+    # an older checkpoint is filled with {} by its FIELD_RULES row. Written only by ApplyPath from GuildUpdate.
+    guilds: Dict[str, "GuildState"] = field(default_factory=dict)
 
     def to_readonly(self) -> AuthoritativeState:
         """Returns a read-only view of the entire world state."""
@@ -1503,6 +1590,7 @@ class AuthoritativeState:
             information_providers=ReadOnlyDict(self.information_providers),
             factions=ReadOnlyDict(self.factions),
             clans=ReadOnlyDict(self.clans),
+            guilds=ReadOnlyDict(self.guilds),
             item_instances=ReadOnlyDict(self.item_instances),
             groups=shallow_freeze(self.groups),
             terrain=shallow_freeze(self.terrain),
