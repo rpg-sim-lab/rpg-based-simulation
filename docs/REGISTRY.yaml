@@ -8131,6 +8131,21 @@
   - agent-monitoring
   - retro
 - type: ticket
+  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES.md
+  ticket_id: TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES
+  title: 'E5: rebuild ten closes made after the closure record landed, ticket to sessions
+    to PR to CI to decision, and name every missing link'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/agent-monitoring/closure_view.py
+  artifact_files: []
+  tags:
+  - ai
+  - agent-monitoring
+  - observability
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
   title: A held move whose movement mode is overwritten is never re-decided or ended
