@@ -45,6 +45,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 - Measures M1 (ambition share), M4, M5, M10 and M11 are read against the baseline.
 - The low-abstraction kinds hold only concrete ambitions, with a test.
 - No kind name appears in code.
+- In a gate world, a body holding a guild lead with an active mastery plan makes at least one region walk and one look (the S3 region walk, owner decision #1093 7791882043). S3 lands with 0 walks and 0 looks in every gate world (q74 AREA spy), so this is its first real trigger (added by rpg-planner 2026-12-17; the C2 material-need line feeds it).
 
 ## Related Tickets
 - TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1

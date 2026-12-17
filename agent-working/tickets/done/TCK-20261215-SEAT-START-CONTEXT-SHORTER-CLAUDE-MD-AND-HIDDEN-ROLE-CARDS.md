@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
-phase: open
+phase: done
 date: 2026-12-15
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 A fresh seat starts with less context: CLAUDE.md points to the guides, and launcher-only role cards stay out of the agent-type list
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -83,6 +83,10 @@ Part A (role cards): cards in tools/sessions/cards, launch.py passes the one sea
 
 Review finding (implementer, ruled into #1150 by agent-working-planner-u24): moving the cards out of `.claude/agents` took them out of the launch preflight, so a worktree holding old cards launched without refusal (only the SessionStart warning covered `tools/sessions`). `settings_freshness._ref_files` now compares `tools/sessions/cards` too; test `test_a_worktree_whose_role_card_differs_is_refused_without_allow_stale`.
 
+Part B (2026-12-17, branch agent-working-claude-md-shorter): all 31 rows of claude_md_map.md checked against main 3699fa408; duplicates marked. The proposal now keeps the merged chapter-status line; the parity-ledger row is not a removal. Proposed CLAUDE.md: 34741 to 30887 characters (3854 saved, about 963 tokens, estimate); the PR ride-along rule stays as on main (ubuntu's wording). CLAUDE.md is not edited before the owner approves the text.
+
+Owner YES to the text: #1093 7798106859 (opened and checked 2026-12-17). Applied byte for byte: the body of claude_md_proposed.md at 9cf8931e9, 30,989 bytes, sha256 3ba062ac4f35b51b; CLAUDE.md goes from 34,896 to 30,989 bytes (3,907 fewer, about 977 tokens, estimate). Removed-text map: claude_md_map.md. One doc sentence that named the removed tier table was repointed (docs/ai/system_overview.md).
+
 ## Test Summary
 AC3 passed 2026-12-17, Part A at c5243a28c. Run by the lead seat for the owner (reported by agent-working-planner-u24): seat testing-designer, probe worktree, `--allow-stale`.
 - Fresh (Claude Code 2.1.347): banner `@session-testing-designer`; asked to list every `session-*` agent type in its Agent tool, it answered "session-testing-designer is the only one"; it quoted the card sentence "You are testing-designer (unstaffed, held by testing-planner)." from its system prompt.
@@ -93,7 +97,15 @@ AC3 passed 2026-12-17, Part A at c5243a28c. Run by the lead seat for the owner (
 
 AC4 (first assistant row: input + cache_read + cache_creation): before 60.9-62.5k on 12-15/16 (rpg seats, investigation.md section 1); after 58,265 (testing-designer, fresh, u24, 2.1.347, this Part A only). The seats differ, so the difference of about 2.6-4.3k is indicative.
 
+Part B after number: not measured on a fresh seat (it needs a new launch on the new text). The estimate is about 977 tokens (3,907 bytes) off every message of every seat, on top of Part A.
+
+Part B checks (2026-12-17, head fa20da114): CLAUDE.md is 30,989 bytes, sha256 3ba062ac4f35b51b, equal to the approved text. tests/docs and 15 tests/tools files that read CLAUDE.md: 1018 passed, 1 skipped, 1 expected xfail, serial. No test pinned a removed passage.
+
 ## Files Changed
+- Part A (#1150): tools/sessions/{cards/,generate_agents.py,launch.py,settings_freshness.py}, .claude/agents/session-*.md (removed), launcher and card tests.
+- Part B: CLAUDE.md, docs/ai/system_overview.md, this ticket and its artifacts.
 
 ## Completion Summary
+Done. Part A (#1150) keeps the launcher-only role cards out of the agent list; Part B applies the owner-approved shorter CLAUDE.md (#1093 7798106859). AC1: claude_md_map.md. AC2: owner text approved; the lead byte-checks the PR head before the merge ask. AC3: passed. AC4: Part A measured, Part B estimated (Test Summary).
+
 After-M1 follow-up: the ubuntu aw-planner declined for now moving the CLAUDE.md coordination group into delivery_process.md (about 7k chars, 2.5k tokens, 4%); they take that side after M1.

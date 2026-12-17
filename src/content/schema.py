@@ -578,6 +578,9 @@ class PerceptionSettingsDefinition(CatalogBaseDefinition):
     search_night_utility_factor: float = Field(..., gt=0, le=1.0, description="a night search scores raw hunger + this x (escalated pull - raw hunger), so rest can beat it while it still beats ordinary goals")
     search_night_mark_forget_ticks: int = Field(..., ge=1, strict=True, description="a mark written under a night search expires after this many ticks; checked against search_cell_forget_ticks at gate construction")
     place_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S2b-i: a place whose last arrival found it unable to hire or buy (KnownPlace.refused_tick) is not chosen again for this many ticks; must be at least twice known_place_refresh_ticks")
+    lead_search_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: the ticks, counted only inside the told region and headed where the search says, that mark it searched")
+    lead_search_recheck_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a searched mark stands before that lead is taken up again")
+    lead_search_give_up_ticks: int = Field(..., ge=1, strict=True, description="M1 item 4 S3: how long a told region stays the destination before it is given up, not searched")
     home_food_radius_tiles: float = Field(..., gt=0.0, strict=True, description="the reach in tiles of a homed creature's STARTING knowledge of food places around its home (M1 item 4 S1, rpg-designer Q1(i)); read only by starting knowledge, never by perception (perceived_neighbours' DEFAULT_RADIUS is a different value with other readers). Interim until M1 item 6's home-range tiles.")
     place_signals: Dict[str, Dict[str, Any]] = Field(..., description="What each place kind (building, resource_node, carcass) gives off: visibility and optional scent on the signal ladder, and food_visible (true, false or null = derived)")
 
