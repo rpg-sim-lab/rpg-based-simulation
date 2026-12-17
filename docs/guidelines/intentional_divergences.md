@@ -4139,7 +4139,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Verification**: `tests/unit/engine/test_move_completes_on_arriving_in_its_area.py`.
 
-### 2.276 No Body Keeps To A Leash: The Spawners Set Home And No Radius (ch04; WORLD-074; TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES, stage R1)
+### 2.276 No Body Keeps To A Leash: The Spawners Set Home And No Radius (ch04; WORLD-074; TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS)
 - **Legacy Behavior**: `EntityGenerator` gave a spawned monster a leash of 10 tiles, a goblin 8, by spawn path. A leashed body walked home past it and judged food, beds, hunting and searching inside it. No compiled body had a leash.
 - **New Behavior**: a spawner sets `home_position` and no `leash_radius`. `species.home_range` stays declared and validated; nothing reads it as a bound.
 - **Limits**: no body keeps to or drifts back to a range. The leash code (`LeashService`, `leash_return_update`, `LEASH_RETURN`, `way_in_range`) is left in place and unused by any spawner; a body built with a radius by hand still behaves as before. Returning to range is after M1.

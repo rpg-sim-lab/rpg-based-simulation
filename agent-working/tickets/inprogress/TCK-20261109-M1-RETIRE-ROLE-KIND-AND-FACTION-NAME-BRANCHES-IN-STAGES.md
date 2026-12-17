@@ -55,6 +55,7 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 - Tests for the new behaviour, plus the parity ledger and Bible updates in the same change.
 
 ## Related Tickets
+- TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS (stage R1, done; owner #1093 7799757328)
 - TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
 - TCK-20261001-EPIC-DEHERO-ROLE-GATED-PRIVILEGE-INVENTORY (adopt its HERO inventory; don't duplicate it)
 - TCK-20261109-M1-NO-NAME-CHECKS-PROBE-AND-CONTENT-ALONE-KIND-PROBE
@@ -83,13 +84,7 @@ src/strategy/, src/systems/, decision code
 
 ## Test Summary
 
-R1, job q87 (kit `leash-r1/r1_kit_v1.sh` sha256 82bc665ec53e1500738f0b8c92ea1461fb548b3fd94af8f8507311cac18d36de, head c30251ecb, base 3699fa408), rc 0, no failed step, accepted by rpg-planner 2026-12-17.
-- Positive control (certification goblin path): leash 10.0 to 0.0, state hash differs. Literal scan: head 0, base 3.
-- Per-tick state hashes, 3 gate worlds x seeds 42/123/456 x 1000 ticks: all 9 equal.
-- Reds by id, none from this change: `test_gate_validity_checks_fire_through_the_real_kernel.py::test_v5_fires_for_an_alive_entity_that_acts_outside_the_world_extent` and `test_kernel_run_output_stays_out_of_data_runs.py::test_a_kernel_on_a_mocked_rng_writes_no_run_folder_into_the_real_data_runs` pass alone on head and base; `test_generate_registry.py::TestRealDocsTree::test_check_flag_detects_no_drift_against_real_registry` fails on both arms in the scratch tree, and `generate_registry.py --check` is in sync in the worktree.
-- 66 @slow tests, all with a result. Import contracts 17 kept, mypy 0 new, code health identical to base.
-- After q87: ed904ca4d adds annotations and a docstring to the two spawn tests (accepted without a rerun); ruff against main shows no new row.
-- Plan-stage design review not triggered: R1 deletes per-spawn tether numbers; no new durable record, field or shared mechanism (rpg-planner 2026-12-17).
+R1: done as TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS (its ticket holds the run record).
 
 ## Files Changed
 

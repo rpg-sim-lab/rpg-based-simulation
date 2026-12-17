@@ -4,12 +4,12 @@ layer: strategy
 authority: P1
 audience: agent
 artifact_type: test_plan
-ticket_id: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+ticket_id: TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS
 date: 2026-12-17
 tags: []
 ---
 
-# Test plan: stage R1, option C (DRAFT)
+# Test plan: stage R1, option C
 
 ## Expectation changes (need rpg-planner's yes)
 - `tests/unit/world/test_spawned_entity_validity.py:40-41` `..._and_a_positive_leash`: becomes "has a home at the spawn point and no leash" (`== 0`), renamed to match.

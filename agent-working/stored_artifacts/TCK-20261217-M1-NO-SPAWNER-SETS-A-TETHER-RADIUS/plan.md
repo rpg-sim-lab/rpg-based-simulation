@@ -4,12 +4,12 @@ layer: strategy
 authority: P1
 audience: agent
 artifact_type: plan
-ticket_id: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+ticket_id: TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS
 date: 2026-12-17
 tags: []
 ---
 
-# Plan: stage R1, option C (DRAFT; waits for the owner's answer, no code before it)
+# Plan: stage R1, option C (owner picked C, #1093 7799757328)
 
 Option C: no body is tethered. rpg-planner 2026-12-17; rpg-designer agrees; the owner ask is out via the lead (A is the alternative). If the owner picks A or B this plan is void.
 

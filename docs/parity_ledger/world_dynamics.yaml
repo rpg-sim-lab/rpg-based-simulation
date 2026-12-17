@@ -908,7 +908,7 @@
   v2_evidence: src/systems/world_systems/generator.py (spawn_monster, spawn_magical_demonic_entity, spawn_goblin)
   proof_type: parity
   test_path: tests/unit/world/test_spawned_entity_validity.py::test_a_spawned_monster_has_a_home_at_the_spawn_point_and_no_leash
-  divergence_note: '2.276: the spawners set no leash radius (TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES, R1)'
+  divergence_note: '2.276: the spawners set no leash radius (TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS)'
   support_boundary: null
 - id: WORLD-075
   text: Spawn avoids invalid terrain.
