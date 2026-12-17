@@ -281,7 +281,9 @@ The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/
 
 ### Mechanics Bible — `docs/mechanics/`
 
-Chapters in `docs/mechanics/`: 01 entity anatomy, 02 combat laws, 03 economic laws, 04 strategic cognition, 05 world evolution, 06 worldbuilding foundation, 07 social and political dynamics. Also `content_usage_matrix.md` (content resolution rules), `regional_sovereignty.md` (region boundaries). Contents and certification status per chapter: `docs/mechanics/README.md`.
+Chapters 01–04, 06 and 07 are Certified Level 1 (Authoritative): every formula is verified for bit-identical parity with source code. Chapter 05 is Partially Verified: 2 numeric constants (resource respawn interval, trauma delta per death) are not yet verified against source (`docs/mechanics/README.md`, "Compliance Status").
+
+Chapters in `docs/mechanics/`: 01 entity anatomy, 02 combat laws, 03 economic laws, 04 strategic cognition, 05 world evolution, 06 worldbuilding foundation, 07 social and political dynamics. Also `content_usage_matrix.md` (content resolution rules), `regional_sovereignty.md` (region boundaries). Contents per chapter: `docs/mechanics/README.md`.
 
 ### Engine Contracts — `docs/engine/`
 
@@ -364,7 +366,7 @@ Full steps: `docs/guides/delivery_process.md` ("PR Lifecycle"; render the title/
 `tools/delivery/pr_render.py`). A squash-merged branch is finished and is never pushed to again. PR
 bodies carry no attribution trailer.
 
-Every PR closes at least one completed ticket. Ticket filings and small no-code changes ride in the next PR on their track, each closing its own ticket; a PR stands alone only when it changes `src/` behaviour, carries evidence, unblocks a waiting seat, or is the only open PR on its track (full rule and exceptions: `docs/guides/delivery_process.md`, "PR Lifecycle").
+Every PR closes at least one completed ticket. Ticket filings, seat-ticket notes and small no-code changes (doc wording, monitoring week close-outs and re-closes, glossary, registry or summary text) ride in the next PR on their track, each closing its own ticket; a PR stands alone only when it changes `src/` behaviour, carries evidence, unblocks a waiting seat, or is the only open PR on its track (full rule and exceptions: `docs/guides/delivery_process.md`, "PR Lifecycle").
 
 ---
 
