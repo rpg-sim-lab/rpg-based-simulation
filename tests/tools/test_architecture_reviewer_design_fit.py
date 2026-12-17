@@ -67,7 +67,8 @@ def test_reply_shape_and_verdicts() -> None:
     assert "Verdict: FIT | COUPLED | OWNER_DECISION" in _MODE
     assert "NOT REVIEWABLE: <what is missing>" in _MODE
     assert "add the key and lifecycle to plan.md or that section and rerun" in _MODE
-    assert "It is never a pass" in _MODE
+    assert "NOT REVIEWABLE is never a pass" in _MODE
+    assert "NOT REVIEWABLE: no seam list" in _MODE
 
 
 def test_an_owner_accepted_coupling_is_not_escalated_again() -> None:
@@ -98,6 +99,7 @@ def test_guide_states_the_trigger_and_the_exclusions() -> None:
         "adds a shared or reusable mechanism",
         "crosses a domain seam",
         "Do not run it on any other plan",
+        "its seam list",
     ):
         assert case in _RULE, case
 
