@@ -91,7 +91,7 @@ if [ "$MODE" = pilot ]; then
   mkdir -p "$OUT" "$ROOT/kit/held_rows_reanchor" || abort "cannot create $ROOT"
   cp "$HERE"/*.py "$HERE"/*.tsv "$HERE"/launch.sh "$ROOT/kit/held_rows_reanchor/" && cp "$HERE/../person_attack_tree_check.py" "$ROOT/kit/" || abort "kit copy failed"
   ( cd "$ROOT/kit" && find . -type f | sort | xargs sha256sum ) > "$OUT/KIT_SHA256"
-  say "== pilot GO $GO, kit $(sha256sum "$OUT/KIT_SHA256" | cut -d' ' -f1), kit commit $KIT_COMMIT, base $(git -C "$REPO" rev-parse "f0d28e5561e5509cf531d27292c094c091d487da^{commit}"), repo $REPO, $(date -Is)"
+  say "== pilot GO $GO, kit $(sha256sum "$OUT/KIT_SHA256" | cut -d' ' -f1), kit commit $KIT_COMMIT, base $(git -C "$REPO" rev-parse "${HRR_BASE:-f0d28e5561e5509cf531d27292c094c091d487da}^{commit}"), repo $REPO, $(date -Is)"
   contained extract env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" extract $COMMON || abort "extract or version check failed (see extract.out)"
   host_ok || abort "host not free before the pilot"
   contained pilot env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" pilot $COMMON; rc=$?
@@ -103,13 +103,14 @@ fi
 # run
 [ -d "$OUT" ] && [ -f "$OUT/projection.json" ] || abort "no root with a projection: run the pilot first"
 host_ok || abort "host not free"
-say "== run GO $GO, kit commit $KIT_COMMIT, base f0d28e5561e5509cf531d27292c094c091d487da, $(date -Is)"
+say "== run GO $GO, kit commit $KIT_COMMIT, base ${HRR_BASE:-f0d28e5561e5509cf531d27292c094c091d487da}, $(date -Is)"
 STATUS=OK
 contained cells env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" runs $COMMON || STATUS="PARTIAL: a worker exited non-zero (see cells.out; out/ABORT means free disk fell under 3 GB)"
+if [ -n "${HRR_OFFSETS:-}" ]; then say "HRR_OFFSETS=$HRR_OFFSETS HRR_FULL_KEYS=${HRR_FULL_KEYS:-}: filtered plan, so summary.py (it assumes k0..k8 for every key) is skipped; read out/rows_w*.jsonl"; fi
 if [ ! -e "$OUT/ABORT" ] && host_ok; then
   contained tests env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" tests $COMMON || STATUS="$STATUS; the tests stage exited non-zero (see tests.out)"
 fi
-"$PY" -I -B "$ROOT/kit/held_rows_reanchor/summary.py" --out "$OUT" --repo "$REPO" >> "$OUT/summary.out" 2>&1 || STATUS="$STATUS; summary failed"
+[ -n "${HRR_OFFSETS:-}" ] || "$PY" -I -B "$ROOT/kit/held_rows_reanchor/summary.py" --out "$OUT" --repo "$REPO" >> "$OUT/summary.out" 2>&1 || STATUS="$STATUS; summary failed"
 echo "out root size: $(du -sh "$OUT" | cut -f1)" >> "$OUT/summary.out"
 [ -f "$OUT/tests.json" ] && STATUS="$STATUS; tests problems: $("$PY" -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["problems"] or "none")' "$OUT/tests.json")" || STATUS="$STATUS; no tests.json (the tests stage did not finish)"
 say "STATUS $STATUS $(date -Is)"

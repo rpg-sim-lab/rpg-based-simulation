@@ -322,7 +322,7 @@ def stage_project(repo: str, root: Path, workers: int) -> int:
     ids = [cells.cell_id(k, off) for k, off in plan_cells(repo)[:2]]
     pilots = [json.loads((root / "out" / "cells" / i / "cell.json").read_text(encoding="utf-8")) for i in ids if (root / "out" / "cells" / i / "cell.json").exists()]
     done = [json.loads(p.read_text(encoding="utf-8")) for p in (root / "out" / "cells").glob("*/cell.json")]
-    result = projection(pilots, sum(cells.ticks_of(k) for k in keys) * len(cells.KS), sum(d["run_bytes"] for d in done), free_gb(root), workers)
+    result = projection(pilots, sum(cells.ticks_of(k) * len(cells.offsets_for(k)) for k in keys), sum(d["run_bytes"] for d in done), free_gb(root), workers)
     (root / "out" / "projection.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     print("projection:", json.dumps(result))
     return 0 if result["gate_ok"] else 5

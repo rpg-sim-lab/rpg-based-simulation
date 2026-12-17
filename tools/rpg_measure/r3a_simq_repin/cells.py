@@ -9,13 +9,27 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
-BASE = "f0d28e5561e5509cf531d27292c094c091d487da"   # R3a branch at its merge of origin/main fdc2e0de3 (planner dispatch 2026-12-17); re-fixed to the pushed R3a head after the GO
+BASE = os.environ.get("HRR_BASE") or "f0d28e5561e5509cf531d27292c094c091d487da"   # R3a branch at its merge of origin/main f5eabfcb3 (planner dispatch 2026-12-17); re-fixed to the pushed R3a head after the GO
+# HRR_BASE: a later arm of the measurement names its own full BASE sha (the CONTROL arm = origin/main, the R3A arm = R3a merged with it); unset = the sha above
 KS: Tuple[int, ...] = tuple(range(0, 9))             # runtime seed = anchor + k; k = 0 is the plain anchor run (the "off0" of the report)
+OFFSETS_ENV = "HRR_OFFSETS"   # e.g. HRR_OFFSETS=0 plans only the k0 cell of every key (81 runs); unset plans k0..k8 (729 runs)
+ALL_KS = KS
+
+
+def active_ks() -> Tuple[int, ...]:
+    """The offsets the plan runs: all of ``KS``, or the comma list in ``HRR_OFFSETS`` (each must be one of ``KS``)."""
+    raw = os.environ.get(OFFSETS_ENV, "").strip()
+    if not raw:
+        return ALL_KS
+    chosen = tuple(sorted({int(part) for part in raw.split(",") if part.strip()}))
+    assert chosen and set(chosen) <= set(ALL_KS), f"{OFFSETS_ENV}={raw!r}: every offset must be one of {ALL_KS}"
+    return chosen
 HELD_JOIN = "agent-working/stored_artifacts/TCK-20261214-SIMQ-RUNTIME-SEED-OFFSETS-GIVE-FEWER-DISTINCT-TRAJECTORIES-THAN-OFFSETS/held_join.tsv"
 ANCHORS = "tests/simulation_quality/fixtures/grade_anchors.json"
 AT_THE_LINE = "tests/simulation_quality/fixtures/at_the_line_cells.json"
@@ -76,9 +90,22 @@ def distinct_keys(held: Sequence[Held]) -> List[str]:
     return sorted({h.key for h in held}, key=lambda k: (ticks_of(k), k))
 
 
+FULL_KEYS_ENV = "HRR_FULL_KEYS"   # comma list of run keys that keep every offset k0..k8 when HRR_OFFSETS narrows the others
+
+
+def full_keys() -> Tuple[str, ...]:
+    """The run keys the offsets filter does not narrow."""
+    return tuple(part.strip() for part in os.environ.get(FULL_KEYS_ENV, "").split(",") if part.strip())
+
+
+def offsets_for(key: str) -> Tuple[int, ...]:
+    """The offsets planned for one key: every one for a ``HRR_FULL_KEYS`` key, else the ``HRR_OFFSETS`` choice."""
+    return ALL_KS if key in full_keys() else active_ks()
+
+
 def all_cells(keys: Sequence[str]) -> List[Tuple[str, int]]:
     """Every (key, k) run, in plan order: key by key, k0..k8."""
-    return [(key, k) for key in keys for k in KS]
+    return [(key, k) for key in keys for k in offsets_for(key)]
 
 
 def cell_id(key: str, k: int) -> str:
@@ -89,7 +116,8 @@ def cell_id(key: str, k: int) -> str:
 def pilot_cells(keys: Sequence[str]) -> List[Tuple[str, int]]:
     """The two pilot runs: k1 of the longest key and k1 of the shortest key. They are ordinary cells (kept, never rerun) and size disk and wall per tick."""
     ordered = sorted(keys, key=lambda k: (ticks_of(k), k))
-    return [(ordered[-1], 1), (ordered[0], 1)]
+    pilot_k = 1 if 1 in active_ks() else active_ks()[0]   # k1 in a full plan; the first chosen offset in a filtered one, so a pilot never runs an offset the plan excludes
+    return [(ordered[-1], pilot_k), (ordered[0], pilot_k)]
 
 
 def partition(cells: Sequence[Tuple[str, int]], workers: int) -> List[List[Tuple[str, int]]]:
@@ -146,7 +174,7 @@ def gate_keys(repo: str, ref: str = BASE) -> Dict[str, List[str]]:
 def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequence[Tuple[str, str]], gates: Optional[Dict[str, List[str]]] = None) -> Dict[str, Any]:
     """Assert every held row, guard cell and #1139 cell maps to planned runs, and every key has an anchor; the counts. Raises AssertionError on any gap."""
     keys = distinct_keys(held)
-    planned = {cell_id(k, off) for k, off in all_cells(keys)}
+    planned = {cell_id(key, off) for key in keys for off in ALL_KS}   # the tracked map names all nine offsets whatever the filter
     lines = row_key_map(held)
     for line in lines:
         runs = line["runs"].split(",")
@@ -164,6 +192,7 @@ def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequen
         "held_rows": len(held), "keys": len(keys), "runs_planned": len(planned), "rows_mapped": sum(1 for line in lines if line["kind"] == "held"),
         "guard_cells": sum(1 for line in lines if line["kind"] == "guard"), "h1139_cells": sum(1 for line in lines if line["kind"] == "h1139"),
         "at_the_line_cells": len(at_the_line), "at_the_line_not_held_rows": off_held,
+        "active_offsets": list(active_ks()), "active_runs": len(all_cells(keys)), "full_keys": len(full_keys()),
         "ticks_total_per_offset": sum(ticks_of(k) for k in keys),
     }
     anchored = {k for k in anchors if not k.startswith("_")}
@@ -175,6 +204,8 @@ def selfcheck(held: Sequence[Held], anchors: Dict[str, Any], at_the_line: Sequen
         counts["gate_keys"] = len(asserted)
         assert asserted <= set(keys), f"gate tests assert keys the kit does not measure: {sorted(asserted - set(keys))}"
         assert asserted <= anchored, f"gate tests assert keys with no anchor: {sorted(asserted - anchored)}"
+    assert set(full_keys()) <= set(keys), f"{FULL_KEYS_ENV} names keys outside the measured 81: {sorted(set(full_keys()) - set(keys))}"
+    assert counts["active_runs"] == sum(len(offsets_for(k)) for k in keys), "the active plan is not the per-key offsets"
     wrong = {name: (counts[name], want) for name, want in EXPECTED.items() if counts[name] != want}
     assert not wrong, f"selfcheck counts differ from the ruled ones (got, expected): {wrong}"
     return counts
