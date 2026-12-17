@@ -40,7 +40,7 @@ Filing only. Dispatch is a separate owner go. Phase 1 is deferred, so "required"
 
 Dispatch order:
 1. TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB (Phase 2, P2), first. It is report-only and covers the three OD-4 layers, the test-scope floor line and the OD-12 two-PR detection line. It also runs the E1-replay over 50 merged closing PRs, counting the pipeline-only checks each hand close lacked.
-2. TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS (Phase 3, P2), after 1. It depends on 1 only through close-check condition 6, which it switches on. It covers L1, L2 and L3 (OD-11), plus E5.
+2. TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS (Phase 3, P2), after 1. Its E5 (AC4) is deferred to TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES, which runs once 10 closes made after it are on main (u24 plan review #634 7799468745). It depends on 1 only through close-check condition 6, which it switches on. It covers L1, L2 and L3 (OD-11), plus E5.
 
 Independent, any time:
 - TCK-20261116-SDLC-WORK-CLOSE-CLI (Phase 2, P3): the one-step close command. Its CLAUDE.md pointer needs the owner's direct OK.
