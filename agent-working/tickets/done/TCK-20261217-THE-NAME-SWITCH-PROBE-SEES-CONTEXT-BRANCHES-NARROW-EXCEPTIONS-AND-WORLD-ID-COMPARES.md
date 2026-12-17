@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
-phase: inprogress
+phase: done
 date: 2026-12-17
 tags: [testing, architecture]
 ---
@@ -15,7 +15,7 @@ tags: [testing, architecture]
 The name-switch probe sees context branches, narrow exceptions and world-id compares
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -83,6 +83,17 @@ Add three shapes to the existing AST scan and allowlist instead of writing a new
 Revert the PR; the allowlist rows go with it.
 
 ## Implementation Notes
+- Predicate spellings (`is_night(t)`, `getattr(x, "night")`, `ctx.get("night")`, also inside `bool()`) count as context reads: two real night branches are spelt that way.
+- Any ordering compare counts as a threshold, because tuned thresholds are setting names.
+- Row names carry the shape (`context:night`), so they never merge with a name row. New rows cite this ticket, not the retirement ticket.
+- rpg-planner ruled all 6 rows (AC4): PR #1160 comment 7801800580. Rows 5 (`scorers`) and 6 (`environment`) are baseline debt.
+- AC2's test is `test_world_ids_are_read_from_the_scan_root`. Content ids of the name shapes are still read from the repository (the held nit ticket).
+
 ## Test Summary
+At 075e32de7: tests/architecture 327 passed, mypy on the scanner clean, code-health OK. After that only allowlist reason text changed (parse-only ratchet check passes; CI runs the tests).
+
 ## Files Changed
+`tools/test_architecture/name_switch_scan.py`, `tests/architecture/test_no_name_switches_in_decision_paths.py`, `tests/architecture/name_switch_allowlist.yaml`, `docs/plans/test_architecture/design_principle_probes.md`.
+
 ## Completion Summary
+The scan now holds P3, P4 and P8 shapes. Baseline: `context` 6 rows (9 hits), `narrow_exception` 0, `world_id` 0.

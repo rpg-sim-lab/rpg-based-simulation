@@ -753,18 +753,18 @@ rows:
   count: 1
   reason: threat evolution picks out entities by the kind name world_boss
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-# Context branches, narrow exceptions and world ids (TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES). Baseline; rpg-planner rules these rows.
+# Context branches, narrow exceptions and world ids (TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES). Baseline; ruled by rpg-planner (PR #1160 comment 7801800580). No new row may join on a debt ruling.
 - file: src/ai/goals/scorers.py
   symbol: _hunger_without_open_way
   name: 'context:night'
   count: 1
-  reason: "a branch on a night search scales the hunger escalation by a data factor; not a physical limit, for rpg-planner to rule"
+  reason: "M1 baseline: a data factor applied on a night step; becomes a shared day/night score factor in the cognition milestone (#1093 7651559173, 7651336050)"
   ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
 - file: src/engine/known_places.py
   symbol: search_probe
   name: 'context:is_night'
   count: 1
-  reason: "physical limit: sight at night; the probe asks whether the kind's own senses still perceive its diet in the dark"
+  reason: "physical limit: sight at night; the probe asks whether the kind's own senses still perceive its diet in the dark; the reduced-reach night search at search_night_hunger_line is owner-allowed (#1093 7607115406), using the body's own night senses"
   ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
 - file: src/engine/route_search.py
   symbol: route_next_step
@@ -782,7 +782,7 @@ rows:
   symbol: EnvironmentService.get_weather_multipliers
   name: 'context:weather'
   count: 4
-  reason: "weather to multipliers, one branch per value, numbers in code; not a physical limit, for rpg-planner to rule"
+  reason: "baseline debt: weather-to-multiplier numbers belong in data as one table (P3/P7); not to be copied; moves to data after M1"
   ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
 - file: src/world/perception/gate.py
   symbol: PerceptionGate.can_perceive

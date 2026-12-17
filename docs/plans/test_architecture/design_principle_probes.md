@@ -8,7 +8,7 @@ tags: [testing, architecture, planning]
 
 # Design-review harness T0: which design principles can be a probe
 
-Status: reviewed by lead-planner-u24 on 2026-12-17, inside owner #1093 7800994277 (no owner ask needed); see "Lead rulings" at the end. Tickets are filed; no code yet. Source: `docs/world_rules/design_principles.md` (P1-P9, owner-confirmed #1093 7800115598). This page lists, per principle, whether a fitness test in `tests/architecture` can check it, what that would cost and how often it would flag code that is fine. A probe never decides behaviour: a found row is a review prompt, and the allowlist ruling stays with the domain owner (rpg-planner for gate values and src decision code).
+Status: reviewed by lead-planner-u24 on 2026-12-17, inside owner #1093 7800994277 (no owner ask needed); see "Lead rulings" at the end. Tickets are filed; ticket 1 (P3, P4, P8) is in #1160. Source: `docs/world_rules/design_principles.md` (P1-P9, owner-confirmed #1093 7800115598). This page lists, per principle, whether a fitness test in `tests/architecture` can check it, what that would cost and how often it would flag code that is fine. A probe never decides behaviour: a found row is a review prompt, and the allowlist ruling stays with the domain owner (rpg-planner for gate values and src decision code).
 
 Counts below come from a parse-only AST scan (no `src` import) of the 15 gating packages in `tools/test_architecture/name_switch_scan.py::SCAN`, main 619c57d48, 2026-12-17. They are sizing estimates, not inventories.
 
