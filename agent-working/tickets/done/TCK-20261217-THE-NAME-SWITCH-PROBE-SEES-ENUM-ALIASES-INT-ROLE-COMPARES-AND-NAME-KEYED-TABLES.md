@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES
-phase: inprogress
+phase: done
 date: 2026-12-17
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The name-switch probe sees enum aliases, int role compares and name-keyed tables
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -74,7 +74,7 @@ tools/test_architecture/name_switch_scan.py; tests/architecture/name_switch_allo
 None: a static scan.
 
 ## Problem
-The probe sees only string literals and the two enums by their own names. Aliased enums, int role values and tables keyed by content names pass unseen, so "allowlist empty" can be true while name branches remain.
+The probe sees only string literals and the two enums by their own names (misses at src/domains/adventure/scoring.py:194 and src/domains/cooperation/providers.py:118). Aliased enums, int role values and tables keyed by content names pass unseen, so "allowlist empty" can be true while name branches remain.
 
 ## Approach
 Add the three shapes to the AST visitor, read content id sets from data files, and allowlist the newly found rows with their item 6 stage.
@@ -83,6 +83,22 @@ Add the three shapes to the AST visitor, read content id sets from data files, a
 Revert the PR; the scan and allowlist go back to the narrower shapes.
 
 ## Implementation Notes
+- Alias: the AST is rewritten first, so `_ER.HERO` and `E.EntityRole.HERO` are `EntityRole.HERO` to every shape.
+- Int: named by the legacy member (read from `src/core/enums.py` as text) when the subject says role or faction, else `int=N`.
+- Table: a dict literal whose keys are all role, faction or species ids or a species `camp_spawn_kind`; a missing or empty source raises.
+- `occupation_config.py` was not a miss: its `EntityRole` keys were already reported and allowlisted, so AC1 holds there with no new row.
+- Allowlist: six new rows and one existing row raised from 2 to 3 (`scoring.py` HERO). Stages are rpg-designer's ruling, accepted by rpg-planner 2026-12-17 (item 6 ticket, 46210696f).
+- New switches: 8 (alias 3, int 3, table 2), checked against main at 3699fa408; no false positive among them.
+- One existing negative test case (`role == 3`) is now a positive one: this ticket reverses that rule.
+- Two mypy errors already on main in the scanner are fixed (AC5).
+
 ## Test Summary
+GitHub CI on PR #1156 at eb83e8268: every test lane passed, including Architecture / docs / static (the scanner tests), except `Tools · f–z`, whose one failure was the registry drift this close regenerates. Locally: mypy on the scanner is clean; no pytest was run (no host slot).
+
 ## Files Changed
+- `tools/test_architecture/name_switch_scan.py`
+- `tests/architecture/test_no_name_switches_in_decision_paths.py`
+- `tests/architecture/name_switch_allowlist.yaml`
+
 ## Completion Summary
+The name-switch scan now sees enum aliases, int role compares and dicts keyed on content ids. The 8 switches it newly finds are allowlisted with a stage, so item 6's empty-allowlist acceptance covers them.
