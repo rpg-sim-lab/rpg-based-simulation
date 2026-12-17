@@ -164,7 +164,7 @@ Categories: 1 privilege / 2 re-ground / 3 naming / D dead / B build-time / T tes
 | `domains/perception/filter.py:84` | kind "HERO"/"MONSTER" | D | R3 |
 | `world/calamity.py:103` | occupation "hero" | 2 | R3 |
 | `observability/event_shapers.py:342` (was :339 at 8402940ff), `observability/extraction/combat.py:83` | `occupation_of(...) == "hero"` reporting labels | 3; a measure must not split by it | R3 |
-| `systems/social_systems/party_composition.py:63` | kind in ("hero","ranger","hunter","scout") | D | R3 |
+| `systems/social_systems/party_composition.py:63` | kind in ("hero","ranger","hunter","scout"), read through `occupation_of()` | 2 (live, not dead: `score()` :196 → `score_role_diversity()` :84 → `infer_party_role()`, called from `domains/adventure/generator.py:140` and `systems/world_systems/groups.py:395`; corrected 2026-12-17 after rpg-planner (u24) flagged it from item 6's inventory, re-verified at 3f6c92358). 8a's occupation writer changes which party role a body gets here. | R3 |
 | `content/schema.py:315` (was :303 at 8402940ff), `content/reference_graph.py:134` (was :130 at 8402940ff) | legacy role validators | B | R3 |
 | `certification/scenarios.py` (8 lines), `perf/scenarios.py` (10 lines), `perf/governance_scenarios.py:34` | fixtures | T | 8a0 / 8e |
 
