@@ -107,6 +107,8 @@ Region search clock (rpg-planner fresh-eyes findings 1 and 2): only ticks inside
 - Which search wins across intent kinds is enum order, a placeholder. Before a second `SearchIntentKind` lands, the choice must come from the brain (the goal or blocker that wants each search), and the selection must stay held across kinds.
 - Searches are for fixed things only; stated in docs, not enforced in code.
 
+Owner confirmation of the design with a tripwire (#1093 7800077363): `test_a_second_search_intent_kind_waits_for_its_own_sight_check_and_the_brains_choice` fails on a second `SearchIntentKind`. What must land first is in TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE.
+
 2026-12-17, disk: under S13 (#1045 7577378784) my verified archive copies `s10_v7/{tree,tree_main}` and `repin_v2/{tree,tree_main}` under `/mnt/data2/rpg-measure/places-s3/` were deleted (each logged in its run dir's `delete_log.txt`; `.out` files kept).
 
 ## Test Summary

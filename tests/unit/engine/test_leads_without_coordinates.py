@@ -309,6 +309,15 @@ def test_the_material_policy_says_a_search_is_found_and_the_lifecycle_takes_that
     assert _carried_over(state, body, record, True, lambda *_: True) is None
 
 
+def test_a_second_search_intent_kind_waits_for_its_own_sight_check_and_the_brains_choice():
+    """The owner's tripwire on the neutral AreaSearch design (#1093 7800077363)."""
+    assert set(SearchIntentKind) == {SearchIntentKind.MATERIAL}, (
+        "TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE: before a second SearchIntentKind lands, "
+        "(a) the 'looked at' sight check moves into the per-kind SearchPolicy, and "
+        "(b) the brain chooses the search and holds it across kinds (today enum order decides)."
+    )
+
+
 def test_a_lead_that_names_no_place_does_not_hide_a_region_lead():
     nowhere = LeadState(id="a0", kind="location", subject=ORE)
     body = _miner(10, 10, nowhere, _told())
