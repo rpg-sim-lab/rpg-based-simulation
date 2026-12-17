@@ -8132,6 +8132,18 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED.md
+  ticket_id: TCK-20261216-CLAUDE-MD-MECHANICS-CHAPTER-05-IS-PARTIALLY-VERIFIED
+  title: CLAUDE.md says every Mechanics Bible chapter is Certified Level 1; chapter
+    05 is only Partially Verified
+  tier: hotfix
+  ticket_type: bug
+  date: '2026-12-16'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION.md
   ticket_id: TCK-20261216-EVERY-SRC-BODY-BUILDER-STATES-ITS-ROLE-AND-FACTION
   title: Every body built in src states its role and faction, and a carry-forward
@@ -8231,6 +8243,20 @@
   - simulation-quality
   - combat
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
+  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
+  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
+    launcher-only role cards stay out of the agent-type list'
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-15'
+  related_code_areas:
+  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
+    tests/tools/ (launcher and card tests)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER.md
   ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
   title: In rain, storm, snow or blizzard a melee attacker standing next to its target
@@ -8291,20 +8317,6 @@
     data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS.md
-  ticket_id: TCK-20261215-SEAT-START-CONTEXT-SHORTER-CLAUDE-MD-AND-HIDDEN-ROLE-CARDS
-  title: 'A fresh seat starts with less context: CLAUDE.md points to the guides, and
-    launcher-only role cards stay out of the agent-type list'
-  tier: standard
-  ticket_type: chore
-  date: '2026-12-15'
-  related_code_areas:
-  - CLAUDE.md, tools/sessions/launch.py, tools/sessions/generate_agents.py, .claude/agents/session-*.md,
-    tests/tools/ (launcher and card tests)
-  artifact_files: []
-  tags:
-  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND.md
   ticket_id: TCK-20261215-THE-PURSUIT-STALEMATE-COUNTER-COUNTS-DECISIONS-NOT-LOST-GROUND

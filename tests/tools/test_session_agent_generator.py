@@ -1,4 +1,4 @@
-"""Generated `.claude/agents/session-<role>.md` files (session-layer M1c)."""
+"""Generated `tools/sessions/cards/session-<role>.md` files (session-layer M1c)."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def test_generation_is_deterministic():
     assert {k: v.encode() for k, v in first.items()} == {k: v.encode() for k, v in second.items()}
 
 
-def test_generates_one_file_per_seat_with_launcher_only_description():
+def test_generates_one_file_per_seat():
     files = gen.generate(ROOT)
     roster = load_roster(ROOT)
     # 17 seats: the codebase domain (three seats) was registered with the owner's approval; the asset and perf
@@ -38,7 +38,7 @@ def test_generates_one_file_per_seat_with_launcher_only_description():
     for role in roster.roles:
         content = files[gen.AGENT_DIR / f"session-{role.role}.md"]
         assert f"name: session-{role.role}\n" in content
-        assert "Never spawn this as a subagent" in content
+        assert f"Session role card for {role.role}:" in content
         assert f"You are `{role.role}`" in content
 
 
@@ -70,6 +70,16 @@ def test_drift_check_reports_missing_and_stray_files(tmp_path):
     assert any("session-ghost.md" in p and "no such seat" in p for p in problems)
 
 
+def test_a_card_left_in_the_listed_agents_dir_is_drift(tmp_path):
+    root = _copy_inputs(tmp_path)
+    gen.write_generated(root)
+    listed = root / gen.LISTED_AGENT_DIR
+    listed.mkdir(parents=True, exist_ok=True)
+    (listed / "session-rpg-planner.md").write_text("old card", encoding="utf-8")
+    problems = gen.check_generated(root)
+    assert len(problems) == 1 and ".claude/agents/session-rpg-planner.md" in problems[0]
+
+
 def test_unrelated_agent_files_are_ignored_by_the_drift_check(tmp_path):
     root = _copy_inputs(tmp_path)
     gen.write_generated(root)
@@ -97,7 +107,7 @@ def test_every_role_with_an_allowlist_in_the_manifest_is_read_only():
             assert not {"Bash", "Edit", "Write"} & set(role.tools), role.role
 
 
-def test_generation_writes_only_under_the_agents_dir(tmp_path):
+def test_generation_writes_only_under_the_cards_dir(tmp_path):
     root = _copy_inputs(tmp_path)
     before = {p.relative_to(root) for p in root.rglob("*") if p.is_file()}
     written = gen.write_generated(root)
@@ -108,5 +118,5 @@ def test_generation_writes_only_under_the_agents_dir(tmp_path):
 
 def test_generated_agent_names_the_main_checkout_handover_location():
     # TCK-20261006-HANDOVER-NOTES-RESOLVE-FROM-MAIN-CHECKOUT: the gitignored notes are not in a seat's worktree
-    text = (ROOT / ".claude" / "agents" / "session-agent-working-implementer.md").read_text()
+    text = (ROOT / gen.AGENT_DIR / "session-agent-working-implementer.md").read_text()
     assert "main-checkout `.claude/handover/agent-working-implementer.md`" in text

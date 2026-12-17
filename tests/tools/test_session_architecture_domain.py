@@ -15,7 +15,7 @@ AUTHORITY = load_authority(REPO)
 
 
 def test_architecture_card_exists_and_fits_the_budget():
-    assert (REPO / ".claude" / "agents" / "session-architecture-planner-u24.md").is_file()
+    assert (REPO / "tools" / "sessions" / "cards" / "session-architecture-planner-u24.md").is_file()
     card = compose_card("architecture-planner-u24", ROSTER, AUTHORITY, REPO)
     assert "Domain: architecture" in card
     assert estimate_tokens(card) <= CARD_BUDGET_TOKENS
@@ -49,7 +49,7 @@ def test_the_implementers_have_distinct_worktree_writer_slots():
 
 def test_all_four_cards_exist_and_fit_the_budget():
     for name in ("architecture-planner", "architecture-planner-u24", "architecture-implementer", "architecture-implementer-u24"):
-        assert (REPO / ".claude" / "agents" / f"session-{name}.md").is_file()
+        assert (REPO / "tools" / "sessions" / "cards" / f"session-{name}.md").is_file()
         card = compose_card(name, ROSTER, AUTHORITY, REPO)
         assert "Domain: architecture" in card and estimate_tokens(card) <= CARD_BUDGET_TOKENS
 

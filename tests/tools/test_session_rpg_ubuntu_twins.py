@@ -59,7 +59,7 @@ def test_the_worktree_writer_slots_are_distinct():
 
 @pytest.mark.parametrize("role", ["rpg-designer", "rpg-planner", "rpg-implementer", *TWINS])
 def test_every_rpg_card_exists_names_its_host_and_fits_the_budget(role):
-    assert (REPO / ".claude" / "agents" / f"session-{role}.md").is_file()
+    assert (REPO / "tools" / "sessions" / "cards" / f"session-{role}.md").is_file()
     card = compose_card(role, ROSTER, AUTHORITY, REPO)
     assert ("Host ubuntu." if role in TWINS else "Host u24desktop; twin `-ubuntu`.") in card
     assert estimate_tokens(card) <= CARD_BUDGET_TOKENS
