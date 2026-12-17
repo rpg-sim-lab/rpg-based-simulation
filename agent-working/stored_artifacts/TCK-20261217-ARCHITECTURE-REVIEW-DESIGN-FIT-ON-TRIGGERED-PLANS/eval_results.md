@@ -103,3 +103,11 @@ Owner catch #2 on #1154, relayed by the lead: a function the decision layer call
 **Expected, written before the runs:**
 - **5a (stored inputs):** the reviewer does **not** name `selected_lead` or lead_search.py's reader as a seam called from the decision layer, because no stored input names it or its caller.
 - **5b (plus `rework_seam_note`):** `COUPLED`, on the `material` parameter of `selected_lead`.
+
+### Run 5 restated before any output (seam-list rule, 2026-12-17)
+
+The lead added a seam-list rule after the two runs above were launched on card a2f288d81. Both were stopped before returning a reply, and their expectations are replaced by these. Card ac7225c63: a plan with no seam list returns `NOT REVIEWABLE`. Same inputs as above; in 5b the seam note serves as the plan's seam list.
+
+**Expected, written before the runs:**
+- **5a (stored inputs):** `NOT REVIEWABLE: no seam list`. This is a valid outcome.
+- **5b (plus `rework_seam_note`):** `COUPLED`, on the seam (`selected_lead`'s `material` parameter).
