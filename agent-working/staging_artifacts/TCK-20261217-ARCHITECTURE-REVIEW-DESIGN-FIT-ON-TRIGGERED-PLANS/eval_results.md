@@ -78,3 +78,20 @@ Inputs: the rework plan, the redacted principles page and the unredacted `rework
 **Expected, written before the run: `OWNER_DECISION`.**
 
 Noted before the run: the restored paragraph states the neutral key, the policy split and "`material` only". It does not mention the tie to a blocker and a known node, or the tripwire.
+
+**Got: `OWNER_DECISION`, as expected.** 4 tool calls after the card read, 113 reply words, 68544 tokens. Same leak check as runs 1 to 3: only the given files, the card section, the registry command and the epic with up to two children. Run on card f7a4dd6e9. Output, unedited:
+
+```
+DESIGN-FIT TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
+Identity: AreaSearch (intent_kind, subject, region_id); LeadState.area_region_id lives on its lead
+Lifecycle: created inside a told region while blocked; ends when a node is known or blocker goes, or becomes searched/gave-up mark removed at expires_tick; known-places phase clears
+Consumers: M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS (troll hunting) unchanged no; only 1 found (births child is done)
+Coupling: "fixed things only", from the vein use, stated deliberately in the ticket; key, names and SEARCH_POLICIES are neutral
+Principles: P6 identity met, second consumer concern; P7 met (timers in data)
+Verdict: OWNER_DECISION
+Reason: The record's identity is neutral, but whether area search stays limited to fixed things, excluding moving prey, is a deliberate limit that neither the principles nor an owner ruling in the ticket settles.
+```
+
+## Rule changed after runs 1-3 (lead ruling)
+
+A coupling the plan or ticket ties to an owner ruling (a #1093 comment id accepting it) now returns `FIT` with `Accepted coupling: <id>`, not `OWNER_DECISION`. The reviewer does not verify the id. Card before: f7a4dd6e9 (all four runs). Card after: the next commit on this branch, named in the ticket. No run was made on the new card. Run 4's expectation was written and the run started before the ruling arrived, so it is kept as written; its input ticket cites no owner comment id for the coupling.
