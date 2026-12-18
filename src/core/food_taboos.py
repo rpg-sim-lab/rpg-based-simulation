@@ -31,6 +31,17 @@ TABOO_MATCHERS: Mapping[str, Callable[[BodyFacts, BodyFacts], bool]] = {
 
 FOOD_TABOOS = tuple(TABOO_MATCHERS)
 
+# The facts each matcher reads, so a caller can resolve a costly fact (a faction) only when a taboo in play needs it. Declared beside the table; a test pins that the keys agree.
+TABOO_NEEDS: Mapping[str, frozenset] = {
+    "own_species": frozenset({"species"}),
+    "own_faction": frozenset({"faction"}),
+}
+
+
+def needs_fact(taboos: Iterable[str], fact: str) -> bool:
+    """True when any of ``taboos`` reads the named body fact (``species`` or ``faction``)."""
+    return any(fact in TABOO_NEEDS[t] for t in taboos)
+
 
 def refuses(taboos: Iterable[str], eater: BodyFacts, body: BodyFacts) -> bool:
     """True when any of the eater's ``taboos`` matches the relation between ``eater`` and ``body``."""

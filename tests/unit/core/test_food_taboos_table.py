@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.core.food_taboos import FOOD_TABOOS, TABOO_MATCHERS, BodyFacts, refuses, validate_taboos
+from src.core.food_taboos import FOOD_TABOOS, TABOO_MATCHERS, TABOO_NEEDS, BodyFacts, needs_fact, refuses, validate_taboos
 
 KNOWN = BodyFacts(species="troll", faction="wild_beast_pack")
 OTHER = BodyFacts(species="wolf", faction="hero_guild")
@@ -35,3 +35,9 @@ def test_the_validator_accepts_the_vocabulary_and_rejects_anything_else():
     assert validate_taboos([]) == () and validate_taboos(["own_faction", "own_species"]) == ("own_faction", "own_species")
     with pytest.raises(ValueError):
         validate_taboos(["own_family"])
+
+
+def test_every_taboo_declares_the_facts_it_reads_and_needs_fact_follows_it():
+    assert set(TABOO_NEEDS) == set(TABOO_MATCHERS)
+    assert needs_fact(["own_faction"], "faction") and not needs_fact(["own_species"], "faction") and needs_fact(["own_species"], "species")
+    assert not needs_fact([], "faction")

@@ -16,6 +16,7 @@ from src.engine.appraisal import (
     can_eat,
     culture_taboos_of,
     refuses_body,
+    facts,
     refuses_body_kind,
     source_identity,
     species_taboos_of,
@@ -76,8 +77,8 @@ def test_a_species_defaults_to_own_species_and_a_faction_to_none():
 def test_a_body_list_is_the_species_list_plus_the_culture_list(world):
     human = _in_faction(_first(world, "human"), "town_council")
     wolf = _first(world, "wolf")
-    assert body_taboos(human) == {"own_species", "own_faction"} == species_taboos_of("human") | culture_taboos_of(human)
-    assert body_taboos(wolf) == {"own_species"}
+    assert body_taboos(facts(human)) == {"own_species", "own_faction"} == species_taboos_of("human") | culture_taboos_of(facts(human))
+    assert body_taboos(facts(wolf)) == {"own_species"}
 
 
 def test_two_hungry_wolves_do_not_prey_on_each_other(world):
@@ -117,6 +118,7 @@ def test_a_species_with_an_empty_list_may_eat_its_own_and_the_effects_follow(wor
     assert not can_eat(a, b)
     cache = appraisal._cache_for(get_catalog())
     monkeypatch.setitem(cache.species, "wolf", frozenset())
+    monkeypatch.setattr(cache, "union", {})  # the (species, faction) union memo was built from the old list
     assert can_eat(a, b) and not refuses_body(a, b) and not refuses_body_kind(a, "wolf")
 
 
@@ -133,7 +135,7 @@ def test_a_faction_id_the_catalogue_lacks_gets_no_culture_taboos_and_one_warning
     props = {**body.identity.properties, "faction_id": "no_such_faction_for_this_test"}
     odd = replace(body, identity=replace(body.identity, properties=props))
     with caplog.at_level("WARNING"):
-        assert culture_taboos_of(odd) == frozenset() and culture_taboos_of(odd) == frozenset()
+        assert culture_taboos_of(facts(odd)) == frozenset() and culture_taboos_of(facts(odd)) == frozenset()
     assert sum("no_such_faction_for_this_test" in r.getMessage() for r in caplog.records) == 1
 
 
@@ -167,3 +169,20 @@ def test_the_unknown_body_split_is_pinned_known_places_refuses_it():
         seen_state = _Seen()
 
     assert _usable_carcass(object(), _Place()) is False
+
+
+def test_a_refusal_resolves_no_more_than_it_needs(world, monkeypatch):
+    """Laziness pin (plan v6, rpg-planner): a same-species pair makes zero faction resolves; a wild eater whose faction has an empty culture list resolves only its own faction (the body's is never read);
+    only a people eater (a culture list that reads a faction) resolves both."""
+    calls = []
+    real = appraisal.source_identity
+    monkeypatch.setattr(appraisal, "source_identity", lambda e: calls.append(e.id) or real(e))
+    wolf = _first(world, "wolf")
+    twin = _twin(wolf, wolf)
+    assert refuses_body(wolf, twin) is True and calls == []  # same species: ends in stage 1, no resolve
+    spider = _first(world, "spider")
+    assert refuses_body(wolf, spider) is False and calls == [wolf.id]  # wild_beast_pack: the culture list is empty, the spider's faction is never resolved
+    calls.clear()
+    human = _in_faction(_first(world, "human"), "bandit_company")
+    goblin = _in_faction(_first(world, "goblin"), "bandit_company")
+    assert refuses_body(human, goblin) is True and sorted(calls) == sorted([human.id, goblin.id])  # own_faction reads both factions

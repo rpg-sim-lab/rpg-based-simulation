@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Dict, FrozenSet, Optional, Set, Tuple
 from src.cognition.common_knowledge import believed_danger_rank
 from src.content.schema import PROPERTY_BANDS
 from src.content_semantics.faction import get_faction_id_str
-from src.core.food_taboos import BodyFacts, refuses
+from src.core.food_taboos import BodyFacts, needs_fact, refuses
 from src.core.items import food_class
 from src.core.species import species_of
 from src.engine.behavior_consumers import (
@@ -77,11 +77,12 @@ def source_identity(entity: "EntityState") -> Tuple[str, str]:
 
 
 class _TabooCache:
-    """The taboo lists read from one catalogue instance, and the faction ids already warned about (so a catalogue swap never reads a stale list)."""
+    """The taboo lists read from one catalogue instance, and the faction ids already warned about (so a catalogue swap never reads a stale list). Keys are ids, never entities."""
 
     def __init__(self) -> None:
         self.species: Dict[Optional[str], FrozenSet[str]] = {}
-        self.faction: Dict[str, FrozenSet[str]] = {}
+        self.faction: Dict[Optional[str], FrozenSet[str]] = {}
+        self.union: Dict[Tuple[Optional[str], Optional[str]], FrozenSet[str]] = {}
         self.warned: Set[str] = set()
 
 
@@ -106,13 +107,15 @@ def species_taboos_of(species_id: Optional[str]) -> FrozenSet[str]:
     return found
 
 
-def culture_taboos_of(body: "EntityState") -> FrozenSet[str]:
-    """The taboos the body's culture adds. STAND-IN: no culture content record exists, so this reads the catalogue record of the body's resolved faction (owner #1093 7835620934).
-    The ONE place that says where the culture list comes from: a later CultureDefinition changes this function only. A faction id the catalogue does not hold gives no taboos, with
-    one WARNING per id (a gate-world test asserts every placed body resolves to a catalogued id)."""
+def culture_taboos_of(body: BodyFacts) -> FrozenSet[str]:
+    """The taboos the body's culture adds. STAND-IN: no culture content record exists, so this reads the catalogue record of the body's faction (owner #1093 7835620934).
+    The ONE place that says where the culture list comes from: a later CultureDefinition changes this function only (``body`` is the facts record, so a culture id can join it). A faction id the
+    catalogue does not hold gives no taboos, with one WARNING per id (a gate-world test asserts every placed body resolves to a catalogued id). No faction known: no taboos."""
+    faction_id = body.faction
+    if not faction_id:
+        return frozenset()
     catalog = get_catalog()
     cache = _cache_for(catalog)
-    faction_id = source_identity(body)[0]
     found = cache.faction.get(faction_id)
     if found is None:
         faction = catalog.get_faction(faction_id)
@@ -123,24 +126,40 @@ def culture_taboos_of(body: "EntityState") -> FrozenSet[str]:
     return found
 
 
-def body_taboos(body: "EntityState") -> FrozenSet[str]:
-    """A body's food taboos: its species list plus its culture list."""
-    return species_taboos_of(species_of(body)) | culture_taboos_of(body)
+def body_taboos(body: BodyFacts) -> FrozenSet[str]:
+    """A body's food taboos: its species list plus its culture list (memoised per (species, faction) id pair on the catalogue instance's cache)."""
+    cache = _cache_for(get_catalog())
+    key = (body.species, body.faction)
+    found = cache.union.get(key)
+    if found is None:
+        found = cache.union[key] = species_taboos_of(body.species) | culture_taboos_of(body)
+    return found
 
 
 def facts(body: "EntityState") -> BodyFacts:
-    """What a taboo can ask of ``body``: its species and its resolved faction."""
+    """What a taboo can ask of ``body``: its species and its resolved faction (one resolver, ``source_identity``)."""
     return BodyFacts(species=species_of(body) or None, faction=source_identity(body)[0] or None)
 
 
 def refuses_body(eater: "EntityState", body: "EntityState") -> bool:
-    """True when one of the eater's food taboos forbids the body."""
-    return refuses(body_taboos(eater), facts(eater), facts(body))
+    """True when one of the eater's food taboos forbids the body: the species list matches OR the culture list matches, read lazily (item 6 stage R2).
+    Stage 1 asks the species list of species facts alone (no resolve; a same-species pair ends here). Stage 2 resolves the eater's faction once for its full list and resolves the body's
+    faction only when a taboo in that list reads a faction. Nothing is cached per entity."""
+    eater_species, body_species = species_of(eater) or None, species_of(body) or None
+    species_only_eater, species_only_body = BodyFacts(species=eater_species), BodyFacts(species=body_species)
+    if refuses(species_taboos_of(eater_species), species_only_eater, species_only_body):
+        return True
+    eater_facts = facts(eater)
+    taboos = body_taboos(eater_facts)
+    if not needs_fact(taboos, "faction"):
+        return refuses(taboos, species_only_eater, species_only_body)
+    return refuses(taboos, eater_facts, facts(body))
 
 
 def refuses_body_kind(eater: "EntityState", body_kind: Optional[str]) -> bool:
     """True when one of the eater's food taboos forbids a body of ``body_kind`` known only by its kind (a carcass key: no faction is known, so only species relations can match)."""
-    return refuses(body_taboos(eater), facts(eater), BodyFacts(species=body_kind or None))
+    eater_facts = facts(eater)
+    return refuses(body_taboos(eater_facts), eater_facts, BodyFacts(species=body_kind or None))
 
 
 def can_eat(eater: "EntityState", other: "EntityState") -> bool:
