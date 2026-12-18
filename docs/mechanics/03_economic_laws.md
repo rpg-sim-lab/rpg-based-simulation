@@ -87,7 +87,7 @@ A dead body is a source of food, and the only one that is not a resource node.
     `CORPSE_DECAY`).
 *   **Diet gate**: an eater may eat an item only if the item's `food_class` (`plant`, `meat`, `prepared`) is in its body's `diet`. An undeclared
     diet keeps the legacy "eats any food". Raw meat fills less than a prepared meal (20 against 30: raw flesh is harder to digest).
-*   **Exclusions**: a kind never regards its own species as food unless its species declares `eats_own_kind` (none does yet), and a faction never hunts its own members when both are people-kinds (the `keeps_coin_and_trades` trait); between a wild kind and anything else, diet and appraisal decide and faction plays no part.
+*   **Exclusions**: a body eats nothing its declared food taboos forbid: a species declares `food_taboos` (default `own_species`) and its faction adds its own (the people factions declare `own_faction`, so people do not hunt their own faction; a wild faction declares none, so diet and appraisal decide among its members). See divergence 2.277.
 *   **Yield by size** (owner row 60, band anchors not targets): small 2, medium 5, large 12 to 15 units of 20 hunger each: a small body is one meal
     for a meat-eater, a medium one about a day's food for a same-size meat-eater, a large one several days or a pack's day. A meat-eater's hunger
     rate is the `very_low` need level (0.3 of the base, 0.03 per tick), so a full meal lasts at least a day to the starvation line. With no

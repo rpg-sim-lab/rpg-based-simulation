@@ -41,7 +41,7 @@ from src.core.cognition_write import read_through_cognition
 from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
 from src.core.updates import EntityUpdate
-from src.engine.appraisal import can_eat_item, can_use_inn_meal, get_kind_properties, refuses_own_kind
+from src.engine.appraisal import can_eat_item, can_use_inn_meal, get_kind_properties, refuses_body_kind
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.perceived_neighbours import DEFAULT_RADIUS
@@ -570,7 +570,7 @@ def _usable_carcass(subject: Any, place: KnownPlace) -> bool:
     if not place.seen_state.food_visible:
         return False
     dead_kind = place.place_kind.split(":", 1)[1]
-    if dead_kind == UNKNOWN_BODY_KIND or refuses_own_kind(species_of(subject), dead_kind):
+    if dead_kind == UNKNOWN_BODY_KIND or refuses_body_kind(subject, dead_kind):
         return False
     _, body = get_kind_properties(dead_kind)
     if body is None or body.meat_yield <= 0 or "meat" not in (body.edible_as or ()):

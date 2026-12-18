@@ -5,6 +5,7 @@ from typing import Optional, Any, Dict, List, Literal, Tuple
 from enum import Enum
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from src.core.enums import ReasonCode
+from src.core.food_taboos import validate_taboos
 
 
 class CatalogBaseDefinition(BaseModel):
@@ -250,8 +251,14 @@ class SpeciesDefinition(CatalogBaseDefinition):
     wits: Optional[str] = Field(None, description="Coarse wits band of the kind: small, medium or large (absent = undeclared)")
     common_knowledge: Optional[CommonKnowledgeDefinition] = Field(
         None, description="KNOW-04: declared folk belief about this kind; absent means nothing is commonly believed")
-    eats_own_kind: bool = Field(False, description="Item 6 stage R2: whether this kind may eat its own species (its living members as prey, its corpses as food). False (the default) means the diet gate refuses a same-species body. True also turns on same-species WARY and THREATENING, and changes attack_allowed and is_feeding_kill (engine/hostility.py). It is not a cannibal culture (that is a culture or faction property) and not mate choice")
+    food_taboos: List[str] = Field(default_factory=lambda: ["own_species"], description="Item 6 stage R2: the body relations this kind will not eat, from the closed vocabulary in src/core/food_taboos.py (own_species: a body of the same species; own_faction: a body of the same faction). The default is own_species; an empty list means the kind may eat its own. A body's list is this list plus its culture's list (today the faction's food_taboos, a STAND-IN for a culture list). A taboo turns the diet gate off for that body, so it also silences same-species PREDATION, WARY and THREATENING and changes attack_allowed and is_feeding_kill (engine/hostility.py). Body relations only: item-class food taboos, burial, looting and combat targeting are other lists")
     home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
+
+    @field_validator("food_taboos")
+    @classmethod
+    def validate_food_taboos(cls, v: List[str]) -> List[str]:
+        """Reject a taboo outside the closed vocabulary."""
+        return list(validate_taboos(v))
 
     @field_validator("home_range")
     @classmethod
@@ -291,6 +298,13 @@ class FactionDefinition(CatalogBaseDefinition):
     common_species: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
     hazard_immunities: List[str] = Field(default_factory=list, description="Hazard-kind tags this faction's members endure without harm (e.g. 'NATURAL_TERRAIN', 'CHAOS_CORRUPTION').")
+    food_taboos: List[str] = Field(default_factory=list, description="Item 6 stage R2: body relations this faction's members will not eat, added to their species' list (closed vocabulary in src/core/food_taboos.py; people factions declare own_faction). STAND-IN for a culture list: no culture content record exists yet, so the faction record carries it (owner #1093 7835620934); a later CultureDefinition changes only engine culture_taboos_of(body). Body relations only")
+
+    @field_validator("food_taboos")
+    @classmethod
+    def validate_food_taboos(cls, v: List[str]) -> List[str]:
+        """Reject a taboo outside the closed vocabulary."""
+        return list(validate_taboos(v))
 
     @field_validator("legacy_engine_bucket")
     @classmethod

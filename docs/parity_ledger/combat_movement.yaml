@@ -5246,12 +5246,12 @@
   support_boundary: "A walk that never gets within a tile of its point is not bounded; a SEEK_COVER move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER)."
   support_boundary: "A walk that never reaches its point is not bounded."
 - id: COMB-372
-  text: "TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES: a kind never eats its own species unless its species declares eats_own_kind (the diet gate, one rule for relation, known-place carcasses and eating at a corpse); the same-faction predation block applies only between two people-kinds."
+  text: "TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES: a body eats nothing its food taboos forbid. A species declares food_taboos (default own_species), a faction adds its own (the people factions declare own_faction), and the diet check reads the union at relation, known-place carcasses and eating at a corpse."
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/engine/appraisal.py (can_eat_kind, refuses_own_kind), src/engine/hostility.py (relation), src/engine/known_places.py (_usable_carcass), src/engine/tactical_rest.py (eat_at_corpse_in_place_update)."
+  v2_evidence: "src/core/food_taboos.py (TABOO_MATCHERS, refuses), src/engine/appraisal.py (can_eat, body_taboos, culture_taboos_of, refuses_body, refuses_body_kind), src/engine/hostility.py (relation), src/engine/known_places.py (_usable_carcass), src/engine/tactical_rest.py (eat_at_corpse_in_place_update)."
   proof_type: regression
-  test_path: tests/unit/engine/test_eats_own_kind_and_the_people_only_faction_block.py
+  test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.277.
-  support_boundary: "An unknown corpse is eaten by tactical_rest and refused by known_places; a cannibal culture is not covered."
+  support_boundary: "An unknown corpse is eaten by tactical_rest and refused by known_places; own_faction cannot apply to a carcass key; the faction is a stand-in for a culture list."

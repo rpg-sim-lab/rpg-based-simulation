@@ -7,20 +7,25 @@ role, a trait list or a predator/prey label, and none mutates state. Constants l
 from __future__ import annotations
 
 import logging
+import weakref
 from enum import Enum
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Dict, FrozenSet, Optional, Set, Tuple
 
 from src.cognition.common_knowledge import believed_danger_rank
 from src.content.schema import PROPERTY_BANDS
+from src.core.food_taboos import BodyFacts, refuses
 from src.core.items import food_class
 from src.core.species import species_of
 from src.engine.behavior_consumers import (
+    get_catalog,
     get_entity_signals,
     get_kind_properties,
     get_perception_gate,
 )
 from src.engine.tactical_threat import coming_for
 from src.engine.tile_distance import chebyshev_tile_distance, manhattan_tile_distance
+from src.content_semantics.faction import get_faction_id_str
+from src.entities.identity_resolver import EntityIdentityResolver, IdentityResolutionError
 
 logger = logging.getLogger(__name__)
 
@@ -62,26 +67,91 @@ def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick:
         return False
 
 
-def refuses_own_kind(eater_kind: Optional[str], body_kind: Optional[str]) -> bool:
-    """True when ``body_kind`` is the eater's own species and that species is not declared ``eats_own_kind`` (item 6 stage R2: the one own-kind rule; the diet is a separate test)."""
-    if eater_kind is None or eater_kind != body_kind:
-        return False
-    species, _ = get_kind_properties(eater_kind)
-    return species is None or not species.eats_own_kind
+def source_identity(entity: "EntityState") -> Tuple[str, str]:
+    """(faction id, identity source) of ``entity`` as the hostility test and the food taboos read them (one resolver); the legacy fallback when it cannot be resolved."""
+    try:
+        identity = EntityIdentityResolver().resolve(entity)
+        return identity.faction_id, identity.source
+    except IdentityResolutionError:
+        return get_faction_id_str(entity), "legacy_fallback"
 
 
-def can_eat_kind(eater_kind: Optional[str], body_kind: Optional[str]) -> bool:
-    """True when a body of species ``body_kind`` feeds a food class the ``eater_kind`` body can eat (both read from content), and, when the two are one species, the species is declared ``eats_own_kind`` (item 6 stage R2: the one place the own-kind rule lives)."""
-    _, eater_body = get_kind_properties(eater_kind)
-    _, other_body = get_kind_properties(body_kind)
-    if eater_body is None or other_body is None or refuses_own_kind(eater_kind, body_kind):
-        return False
-    return bool(set(eater_body.diet or ()) & set(other_body.edible_as or ()))
+class _TabooCache:
+    """The taboo lists read from one catalogue instance, and the faction ids already warned about (so a catalogue swap never reads a stale list)."""
+
+    def __init__(self) -> None:
+        self.species: Dict[Optional[str], FrozenSet[str]] = {}
+        self.faction: Dict[str, FrozenSet[str]] = {}
+        self.warned: Set[str] = set()
+
+
+_taboo_caches: "weakref.WeakKeyDictionary[Any, _TabooCache]" = weakref.WeakKeyDictionary()
+
+
+def _cache_for(catalog: Any) -> _TabooCache:
+    cache = _taboo_caches.get(catalog)
+    if cache is None:
+        cache = _taboo_caches[catalog] = _TabooCache()
+    return cache
+
+
+def species_taboos_of(species_id: Optional[str]) -> FrozenSet[str]:
+    """The species' own food taboos (default own_species); a kind the catalogue does not declare keeps the default."""
+    catalog = get_catalog()
+    cache = _cache_for(catalog)
+    found = cache.species.get(species_id)
+    if found is None:
+        species = catalog.get_species(species_id) if species_id else None
+        found = cache.species[species_id] = frozenset(species.food_taboos if species is not None else ("own_species",))
+    return found
+
+
+def culture_taboos_of(body: "EntityState") -> FrozenSet[str]:
+    """The taboos the body's culture adds. STAND-IN: no culture content record exists, so this reads the catalogue record of the body's resolved faction (owner #1093 7835620934).
+    The ONE place that says where the culture list comes from: a later CultureDefinition changes this function only. A faction id the catalogue does not hold gives no taboos, with
+    one WARNING per id (a gate-world test asserts every placed body resolves to a catalogued id)."""
+    catalog = get_catalog()
+    cache = _cache_for(catalog)
+    faction_id = source_identity(body)[0]
+    found = cache.faction.get(faction_id)
+    if found is None:
+        faction = catalog.get_faction(faction_id)
+        if faction is None and faction_id not in cache.warned:
+            cache.warned.add(faction_id)
+            logger.warning("food taboos: faction id %r is not in the catalogue; its bodies get no culture taboos", faction_id)
+        found = cache.faction[faction_id] = frozenset(faction.food_taboos if faction is not None else ())
+    return found
+
+
+def body_taboos(body: "EntityState") -> FrozenSet[str]:
+    """A body's food taboos: its species list plus its culture list."""
+    return species_taboos_of(species_of(body)) | culture_taboos_of(body)
+
+
+def facts(body: "EntityState") -> BodyFacts:
+    """What a taboo can ask of ``body``: its species and its resolved faction."""
+    return BodyFacts(species=species_of(body) or None, faction=source_identity(body)[0] or None)
+
+
+def refuses_body(eater: "EntityState", body: "EntityState") -> bool:
+    """True when one of the eater's food taboos forbids the body."""
+    return refuses(body_taboos(eater), facts(eater), facts(body))
+
+
+def refuses_body_kind(eater: "EntityState", body_kind: Optional[str]) -> bool:
+    """True when one of the eater's food taboos forbids a body of ``body_kind`` known only by its kind (a carcass key: no faction is known, so only species relations can match)."""
+    return refuses(body_taboos(eater), facts(eater), BodyFacts(species=body_kind or None))
 
 
 def can_eat(eater: "EntityState", other: "EntityState") -> bool:
-    """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content; see ``can_eat_kind`` for the own-kind rule)."""
-    return other.combat.alive and can_eat_kind(species_of(eater), species_of(other))
+    """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content) and none of the eater's food taboos forbids it (item 6 stage R2; the diet fits first, the cheaper test)."""
+    if not other.combat.alive:
+        return False
+    _, eater_body = get_kind_properties(species_of(eater))
+    _, other_body = get_kind_properties(species_of(other))
+    if eater_body is None or other_body is None:
+        return False
+    return bool(set(eater_body.diet or ()) & set(other_body.edible_as or ())) and not refuses_body(eater, other)
 
 
 def can_eat_item(eater: "EntityState", item_id: str) -> bool:

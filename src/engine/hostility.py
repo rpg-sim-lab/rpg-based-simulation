@@ -7,23 +7,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional, Tuple
 
-from src.content_semantics.faction import (
-    get_faction_id_str,
-    get_faction_semantics_service,
-)
+from src.content_semantics.faction import get_faction_semantics_service
 from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
 from src.core.species import species_of
-from src.engine.appraisal import Relation, appraise, can_eat, perceives
+from src.engine.appraisal import Relation, appraise, can_eat, perceives, source_identity
 from src.engine.behavior_consumers import get_kind_properties
 from src.engine.engagement_hold import engagement_hold_ticks
-from src.engine.serves import TRADES_TRAIT
 from src.engine.tactical_threat import attacked_me_recently, coming_for
 from src.engine.tile_distance import manhattan_tile_distance
-from src.entities.identity_resolver import (
-    EntityIdentityResolver,
-    IdentityResolutionError,
-)
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -31,15 +23,6 @@ if TYPE_CHECKING:
 
 ATTACK_RELATIONS = frozenset({Relation.FACTION_HOSTILE, Relation.PREDATION})
 WILD_ALIGNMENT = "wild"  # the alignment bucket of the factions animals belong to (wild_beast_pack, wild_fauna)
-
-
-def source_identity(entity: "EntityState") -> Tuple[str, str]:
-    """(faction id, identity source) of ``entity`` as the hostility test reads them; legacy fallback when it cannot be resolved."""
-    try:
-        identity = EntityIdentityResolver().resolve(entity)
-        return identity.faction_id, identity.source
-    except IdentityResolutionError:
-        return get_faction_id_str(entity), "legacy_fallback"
 
 
 def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] = None) -> bool:
@@ -88,10 +71,7 @@ def faction_hostile(entity: "EntityState", other: "EntityState", source: Optiona
         target_species=species_of(other),
     )
     source_faction = (source or source_identity(entity))[0]
-    try:
-        target_faction = EntityIdentityResolver().resolve(other).faction_id
-    except IdentityResolutionError:
-        target_faction = get_faction_id_str(other)
+    target_faction = source_identity(other)[0]
     return bool(get_faction_semantics_service().is_hostile_compat(source_faction, target_faction, context))
 
 
@@ -102,21 +82,8 @@ def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
     if not (can_eat(entity, other) or can_eat(other, entity)):
-        return Relation.NONE  # neither body feeds the other (this covers one's own kind unless declared eats_own_kind): nothing to appraise, and the perception gate is not run a second time
-    appraised = appraise(entity, other, night=night, tick=tick)
-    if appraised is Relation.PREDATION and _both_people(entity, other) and get_faction_id_str(entity) == get_faction_id_str(other):
-        return Relation.NONE  # ruling A (CONFLICT-05): a faction does not hunt its own members, and the block applies only between two people-kinds
-    return appraised
-
-
-def _keeps_coin_and_trades(entity: "EntityState") -> bool:
-    """True for a people-kind: its species carries the coin-and-trade trait, read from the same catalogue accessor as the diet gate."""
-    species, _ = get_kind_properties(species_of(entity))
-    return species is not None and TRADES_TRAIT in species.natural_traits
-
-
-def _both_people(entity: "EntityState", other: "EntityState") -> bool:
-    return _keeps_coin_and_trades(entity) and _keeps_coin_and_trades(other)
+        return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction for a people culture): nothing to appraise, and the perception gate is not run a second time
+    return appraise(entity, other, night=night, tick=tick)
 
 
 def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, night: bool, tick: Optional[int]) -> bool:

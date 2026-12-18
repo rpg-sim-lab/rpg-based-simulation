@@ -12,7 +12,7 @@ tags: []
 # TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES
 
 ## Title
-A species field eats_own_kind is the one own-kind rule, and the same-faction predation block holds only between people-kinds
+One declared food-taboo list, read by the diet check, replaces the same-species and same-faction eating rules
 
 ## Status
 INPROGRESS
@@ -27,10 +27,10 @@ refactor
 P1
 
 ## Request Summary
-Item 6 stage R2 of TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES (rpg-designer rulings 12-17 and ruling A 12-18, recorded verbatim in the parent ticket). Plan v3 (sha 13680e72236d9cc8) approved by the plan-stage review.
+Item 6 stage R2 of TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES (rpg-designer rulings 12-17 and ruling A 12-18, recorded verbatim in the parent ticket). Approved plan v6 (sha 01d865d9, plan-stage design review APPROVED_WITH_NOTES, notes folded). Owner decisions: #1093 7835337051 (one food-taboo list, no people branch) and #1093 7835620934 (the faction record stands in for a culture list behind culture_taboos_of(body)).
 
 ## Scope
-Field eats_own_kind; one predicate (can_eat_kind, refuses_own_kind) read by relation(), _usable_carcass, eat_at_corpse_in_place_update; people-only same-faction block; is_wild_creature agreement check; docs, divergence 2.277, parity COMB-372.
+Species and faction food_taboos (closed vocabulary = the matcher table in src/core/food_taboos.py); engine reader in appraisal.py (culture_taboos_of is the stand-in seam); relation(), _usable_carcass, eat_at_corpse_in_place_update read it; people factions declare own_faction; docs, divergence 2.277, parity COMB-372; gate-world predation-by-pair report.
 
 ## Out of Scope
 U-14 and U-15 (allowlisted with a disclosure line); any species set true; unknown-body unification (follow-up todo).
@@ -57,7 +57,7 @@ Bars: troll to wolf and any new pair go to rpg-designer before merge; extinction
 None: a static species content field.
 
 ## Implementation Notes
-Code and tests written, not yet run (host slot pending).
+v6 code and tests written, NOT yet run (kit pending a host slot).
 
 ## Test Summary
 Not run yet.

@@ -79,7 +79,7 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
 - **Why:** decision 46 (roles from properties). Today "hostile" is a faction verdict
   (`src/engine/hostility.py:41-66`, `is_hostile_compat`; `src/ai/goals/scorers_support.py:18`).
   A hare could flee a wolf only if their factions were declared enemies, and a wolf could not
-  hunt a hare of its own wild faction (this Rule's same-faction refusal; since item 6 stage R2 that refusal holds only between two people-kinds).
+  hunt a hare of its own wild faction (this Rule's same-faction refusal; since item 6 stage R2 that refusal is the declared `own_faction` taboo of a people faction).
 - **Shape (Lane A, relayed by rpg-planner):** a relation between two creatures adds PREDATION (a
   is hungry, a's diet can eat b's body, a judges it can overcome b, a perceives b) and DANGER (b
   could eat and overcome a, and a perceives b; the response scales with what b is doing). The
@@ -402,7 +402,7 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
 - **People regard a declared aggressor as hostile.** A people-kind regards a body as an aggressor when THAT body's declared reason names it, so a guard
   still answers an undead sentinel with no faction label.
 - **Permission is symmetric (extends CONFLICT-03).** An attack is permitted in both directions whenever either side's declared reason names the other.
-- **The same species is never a target** unless its species declares `eats_own_kind` (the diet gate, `appraisal.can_eat_kind`; no species does yet). The same-faction block ("a faction does not hunt its own") applies only when both bodies are people-kinds (`keeps_coin_and_trades`); a wild kind of one faction can prey on another (ruling A, item 6 stage R2).
+- **Whom a body will not eat is declared data** (`food_taboos`): a species defaults to `own_species` and a faction adds its own (the people factions declare `own_faction`). A body in the taboo is never prey, and never wary or threatening for the same reason (the diet gate). There is no people branch and no trait read. This replaces "a faction does not hunt its own" and "the same species is never a target" (divergence 2.277, owner #1093 7835337051).
 - **No declared reason: the kind starts no fight by itself;** what it does when attacked is its declared way of fighting (AGENCY-07). Every non-people kind states the field, as a list that may be empty: an empty list is a visible choice (a plant-eater, the slime), a missing field is a content error. The check refuses a value outside the closed set. (Owner 2026-12-02, #1045 7332882672, E A: the load check requires the field, not a reason in it, for every kind, archetype or not.)
 - **One source of hostility for a monster pair (species relations).** For any pair where either side is a non-people kind, the declared reason is the
   only hostility source. `species_relations` keeps people-people pairs only; a load-time check refuses an entry naming a non-people kind; the existing
