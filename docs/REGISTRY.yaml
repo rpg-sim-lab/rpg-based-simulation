@@ -8098,6 +8098,35 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES.md
+  ticket_id: TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES
+  title: One declared food-taboo list, read by the diet check, replaces the same-species
+    and same-faction eating rules
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-18'
+  related_code_areas:
+  - src/engine/appraisal.py, hostility.py, known_places.py, tactical_rest.py, src/content/schema.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES/design_note_relation_memo.md
+  - agent-working/stored_artifacts/TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES/plan.md
+  - agent-working/stored_artifacts/TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES/test_plan.md
+  tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND.md
+  ticket_id: TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND
+  title: A corpse records its body kind, so a body whose dead record is gone is no
+    longer eaten by its own kind
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-18'
+  related_code_areas:
+  - src/engine/tactical_rest.py, src/engine/known_places.py, the corpse record in
+    src/core/state.py
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
   ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
   title: A held move with no target and no arrival rule never ends
