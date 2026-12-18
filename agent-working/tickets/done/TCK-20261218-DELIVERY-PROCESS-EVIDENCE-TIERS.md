@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS
-phase: open
+phase: done
 date: 2026-12-18
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 delivery_process.md states the SMALL / BEHAVIOUR / DESIGN evidence tiers and who merges
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -81,10 +81,13 @@ One section with one table, written from the owner comment, plus a pointer from 
 Revert the commit. It is doc text only.
 
 ## Implementation Notes
+Written from #1093 7836193209 items 1, 2, 5 and 6. The lead reviewed it on 12-18 and asked for one sentence: until the lead's session may run `gh pr merge`, the lead hands the owner the command. Added. The CLAUDE.md Proactive Tool Use line goes to the owner via the lead as an exact diff (owner-only file).
 
 ## Test Summary
+Doc text only. No test pins the changed Short path sentence (grep of tests/ and tools/). The 10 test files that read delivery_process.md run on the PR's CI (owner 7678196033: tooling tests run on GitHub CI). Search index refresh (`make knowledge-index-update`) deferred to the next host gap.
 
 ## Files Changed
 - docs/guides/delivery_process.md
 
 ## Completion Summary
+delivery_process.md now has an "Evidence tiers: SMALL, BEHAVIOUR, DESIGN" section with nightly SimQ, plan rounds and Who merges, and the Short path points to it. The lead reviewed it (OK with one added sentence).

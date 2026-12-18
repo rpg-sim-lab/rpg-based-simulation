@@ -8098,6 +8098,20 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS.md
+  ticket_id: TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS
+  title: delivery_process.md states the SMALL / BEHAVIOUR / DESIGN evidence tiers
+    and who merges
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON.md
   ticket_id: TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON
   title: Doc search down-weights done tickets, investigations and working-log rows

@@ -143,8 +143,9 @@ still picks the pipeline, and `## Route` still picks the messages.
 **Who merges** (item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
 `merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
 `data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
-on #1093. The owner merges every PR that changes game code, and decides every design question. Send merge-ready lines to
-the lead as before.
+on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
+merges every PR that changes game code, and decides every design question. Send merge-ready lines to the lead as
+before.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 
