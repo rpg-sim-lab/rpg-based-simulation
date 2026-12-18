@@ -125,9 +125,10 @@ def run(repo_triplet, tmp_path, fake=None, extra=(), **kw):
 def test_a_head_with_new_findings_exits_1_and_lists_what_base_lacks(repo, tmp_path):
     code, fake, out, rep = run(repo, tmp_path, Fake(head_ruff_extra=1))
     assert code == 1 and rep["exit_code"] == 1
-    kinds = {f.split(":")[0] for f in rep["findings"]}
-    assert {"ruff", "code health"} <= kinds and sum(f.startswith("code health") for f in rep["findings"]) == 4  # q94's four new blocking violations
-    assert sum(f.startswith("ruff") for f in rep["findings"]) >= 20
+    findings = [f.removeprefix("static: ") for f in rep["findings"]]  # the report prefixes each finding with its stage
+    kinds = {f.split(":")[0] for f in findings}
+    assert {"ruff", "code health"} <= kinds and sum(f.startswith("code health") for f in findings) == 4  # q94's four new blocking violations
+    assert sum(f.startswith("ruff") for f in findings) >= 20
     assert (out / "report.md").exists() and "## FINDINGS" in (out / "report.md").read_text()
 
 
@@ -141,12 +142,12 @@ def test_a_head_that_matches_base_exits_0(repo, tmp_path):
 def test_new_mypy_errors_on_head_are_findings(repo, tmp_path):
     rows = (FIX / "mypy_with_new.out").read_text().splitlines()[:3]
     code, fake, out, rep = run(repo, tmp_path, Fake(health_head="health_base.out", mypy_new_head="\n".join(rows) + "\n"))
-    assert code == 1 and sum(f.startswith("mypy: ") for f in rep["findings"]) == 3
+    assert code == 1 and sum(f.startswith("static: mypy: ") for f in rep["findings"]) == 3
 
 
 def test_more_broken_import_contracts_on_head_than_on_base_is_a_finding(repo, tmp_path):
     code, fake, out, rep = run(repo, tmp_path, Fake(health_head="health_base.out", contracts_text="**Import contracts (blocking):** 16 kept, 1 broken\n"))
-    assert code == 1 and rep["findings"] == ["import contracts: 1 broken on head, 0 on base"]
+    assert code == 1 and rep["findings"] == ["static: import contracts: 1 broken on head, 0 on base"]
 
 
 def test_stages_run_strictly_in_series_in_config_order(repo, tmp_path):
