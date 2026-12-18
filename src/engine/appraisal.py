@@ -25,7 +25,10 @@ from src.engine.behavior_consumers import (
 )
 from src.engine.tactical_threat import coming_for
 from src.engine.tile_distance import chebyshev_tile_distance, manhattan_tile_distance
-from src.entities.identity_resolver import EntityIdentityResolver, IdentityResolutionError
+from src.entities.identity_resolver import (
+    EntityIdentityResolver,
+    IdentityResolutionError,
+)
 
 logger = logging.getLogger(__name__)
 
