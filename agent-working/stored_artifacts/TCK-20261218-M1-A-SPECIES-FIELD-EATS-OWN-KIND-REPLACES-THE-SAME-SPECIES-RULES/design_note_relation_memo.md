@@ -14,3 +14,6 @@ Tick median head/base: crowded_frontier 1.039, frontier_living_world 1.079, urba
 ## Withdrawn
 Pair-facts holder withdrawn: q98 profile, -1.15% FLW, 0 UP at equal call counts. It needed a new public seam (appraise_pair) plus the n3-private-name-import fix, and the facts share is the small part of the residual.
 The q98 profile (out_profile_v2/delta.txt) puts about half of the tick delta in the species-level diet gate: `can_eat` goes from 0.36 to 2.17 calls per relation(), each reading `get_kind_properties` twice and stage 1 of `refuses_body`. The replacement is a species-pair memo on the catalogue-instance taboo cache (rpg-planner ruling, no new plan-stage review: same lifetime as the already reviewed `body_taboos` memo).
+
+## Tripwire (fresh-eyes review 2a)
+When a second culture-list consumer arrives (burial, looting, targeting), split `culture_of(body)` out of `culture_taboos_of` and do not copy the faction stand-in into the new consumer.

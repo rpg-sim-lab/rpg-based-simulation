@@ -12,7 +12,7 @@ tags: []
 # TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND
 
 ## Title
-A corpse records its body kind, so a body whose dead record is gone is no longer eaten by its own kind
+A corpse records its body kind and faction, so an unknown body is no longer eaten by its own kind and a refused same-faction corpse is not scavenged
 
 ## Status
 OPEN
@@ -27,16 +27,16 @@ repair
 P3
 
 ## Request Summary
-Found in item 6 stage R2 (TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES, review finding 4): `tactical_rest.eat_at_corpse_in_place_update` eats a corpse whose dead entity record is gone (kind unknown), while `known_places._usable_carcass` refuses an unknown body. So a kind can eat its own once the dead record is gone. R2 keeps the split, pins it and records a limits line (divergence 2.277).
+Found in item 6 stage R2 (TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES, review finding 4): `tactical_rest.eat_at_corpse_in_place_update` eats a corpse whose dead entity record is gone (kind unknown), while `known_places._usable_carcass` refuses an unknown body. So a kind can eat its own once the dead record is gone. Also (R2 fresh-eyes review C1): the `own_faction` corpse taboo is enforced only when eating in place (tactical_rest.py:138); the scavenge path does not check it (`known_places._usable_carcass` checks the key only; `core_actions.corpse_meal` checks diet only), so a bandit_company person who refuses a same-faction goblin corpse in place will scavenge it. Not a regression (own_species holds at selection and in place; only own_faction is missing on the scavenge path, and `corpse_meal` and `eat_at_hunger_corpse` re-check diet only, as at base). This also feeds the designer's post-M1 owner question: can a people-kind ever see a people body as food. R2 keeps the split, pins it and records a limits line (divergence 2.277).
 
 ## Scope
-A corpse records the body kind it came from (a durable record plus a checkpoint change); both sites then read it. Plan-stage architecture review first.
+A corpse records the body kind and the faction it came from (a durable record plus a checkpoint change); `corpse_meal` and `_usable_carcass` (and the in-place site) then apply `refuses` to it. Plan-stage architecture review first.
 
 ## Out of Scope
 The eats_own_kind field itself (R2).
 
 ## Acceptance Criteria
-No site eats an own-kind corpse whose dead record is gone; the pin on the current split is replaced.
+No site eats an own-kind corpse whose dead record is gone, and no site scavenges a corpse its food taboos (including own_faction) refuse; the pin on the current split is replaced.
 
 ## Related Tickets
 TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES

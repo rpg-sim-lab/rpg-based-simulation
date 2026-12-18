@@ -1,6 +1,9 @@
 """Item 6 stage R2: the closed food-taboo vocabulary is the matcher table's keys, and no matcher fires on an unknown or empty fact (plan v6 N1)."""
 from __future__ import annotations
 
+import dataclasses
+import itertools
+
 import pytest
 
 from src.core.food_taboos import (
@@ -49,3 +52,21 @@ def test_every_taboo_declares_the_facts_it_reads_and_needs_fact_follows_it():
     assert set(TABOO_NEEDS) == set(TABOO_MATCHERS)
     assert needs_fact(["own_faction"], "faction") and not needs_fact(["own_species"], "faction") and needs_fact(["own_species"], "species")
     assert not needs_fact([], "faction")
+
+
+_FACT_VALUES = (None, "", "a", "b")
+_ALL_FACTS = [BodyFacts(species=sp, faction=fa) for sp, fa in itertools.product(_FACT_VALUES, _FACT_VALUES)]
+
+
+def _projected(facts: BodyFacts, needs: frozenset) -> BodyFacts:
+    """The facts with every field the taboo does not declare it reads cleared."""
+    return BodyFacts(**{f.name: (getattr(facts, f.name) if f.name in needs else None) for f in dataclasses.fields(BodyFacts)})
+
+
+@pytest.mark.parametrize("taboo", sorted(TABOO_MATCHERS))
+def test_a_matcher_reads_only_the_fields_its_needs_row_declares(taboo):
+    """Review 2b: TABOO_NEEDS is a second table, so pin it to what each matcher really reads (a field it reads but does not declare would be left unresolved by a caller that resolves lazily)."""
+    needs = TABOO_NEEDS[taboo]
+    assert needs <= {f.name for f in dataclasses.fields(BodyFacts)}
+    for eater, body in itertools.product(_ALL_FACTS, repeat=2):
+        assert TABOO_MATCHERS[taboo](eater, body) == TABOO_MATCHERS[taboo](_projected(eater, needs), _projected(body, needs)), (taboo, eater, body)

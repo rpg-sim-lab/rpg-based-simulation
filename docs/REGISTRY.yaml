@@ -8116,8 +8116,8 @@
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND.md
   ticket_id: TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND
-  title: A corpse records its body kind, so a body whose dead record is gone is no
-    longer eaten by its own kind
+  title: A corpse records its body kind and faction, so an unknown body is no longer
+    eaten by its own kind and a refused same-faction corpse is not scavenged
   tier: standard
   ticket_type: repair
   date: '2026-12-18'

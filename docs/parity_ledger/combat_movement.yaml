@@ -5254,4 +5254,4 @@
   proof_type: regression
   test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.277.
-  support_boundary: "An unknown corpse is eaten by tactical_rest and refused by known_places; own_faction cannot apply to a carcass key; the faction is a stand-in for a culture list."
+  support_boundary: "An unknown corpse is eaten by tactical_rest and refused by known_places; own_faction cannot apply to a carcass key, so own_species holds at selection and in place but only own_faction is missing on the scavenge path (corpse_meal and eat_at_hunger_corpse re-check diet only, as at base; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND); a body does not fear what will not eat it (a same-faction pair of people-kinds whose faction declares own_faction is no longer WARY or THREATENING; same-faction non-people pairs keep predation and fear); the faction is a stand-in for a culture list."
