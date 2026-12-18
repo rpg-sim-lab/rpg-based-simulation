@@ -8109,6 +8109,23 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS.md
+  ticket_id: TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS
+  title: Tests workflow skips the heavy jobs on no-code PRs and on draft PRs
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - changes
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS/plan.md
+  - agent-working/stored_artifacts/TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS/test_plan.md
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
   path: agent-working/tickets/done/TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE.md
   ticket_id: TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE
   title: CLAUDE.md's merge row says the lead merges PRs that change no game code

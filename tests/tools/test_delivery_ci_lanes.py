@@ -46,6 +46,8 @@ PR_536 = [
 def test_real_test_yml_maps_completely(workflow):
     assert workflow.problems == []
     assert set(workflow.regexes) == {"PERF_RE", "MIG_RE", "FRONTEND_RE", "DOCKER_RE"}
+    # TCK-20261218-CI-SKIP...: every changed-files output is mapped, run_code_lanes (no-code / draft) included.
+    assert any(lanes.CODE_LANES_OUTPUT in l.flags for l in workflow.lanes)
 
 
 def test_every_job_but_the_gates_is_a_lane(workflow):
@@ -103,7 +105,8 @@ def test_guard_fails_on_a_pytest_step_with_no_test_path(tmp_path):
 
 def test_pr_536_names_the_lanes_that_held_the_missed_checks(workflow):
     v = _verdicts(workflow, PR_536)
-    assert v["perf-cert-arena"].verdict == "runs"
+    # CI-skip ticket: perf now also skips on a draft PR, which a diff cannot tell, so it reads unknown, never "runs".
+    assert v["perf-cert-arena"].verdict == lanes.UNKNOWN_DRAFT
     assert "tests/perf/test_simq_isolation_overhead.py" in v["perf-cert-arena"].hints
     assert "tests/api/test_metadata_api.py" in v["api-cli-engine"].hints
     assert "tests/visual_assets/test_icon_item_families.py" in v["api-cli-engine"].hints
@@ -117,26 +120,44 @@ def test_scenario_lane_does_not_run_when_perf_covers_it(workflow):
     # PERF_RE does not name tests/mechanic_scenarios, so a scenario-test-only diff runs the dedicated lane instead.
     only_scenarios = _verdicts(workflow, ["tests/mechanic_scenarios/test_x.py"])
     assert only_scenarios["perf-cert-arena"].verdict == "skipped"
-    assert only_scenarios["scenario-lane"].verdict == "runs"
+    assert only_scenarios["scenario-lane"].verdict == lanes.UNKNOWN_DRAFT  # CI-skip ticket: draft-dependent now
 
 
 def test_a_docs_only_diff_touches_no_lane(workflow):
-    verdicts = lanes.resolve(workflow, ["docs/engine/kernel.md"])
+    # CI-skip ticket: docs/engine/ is a code path (the Bible), so the no-code case uses docs/guides/.
+    verdicts = lanes.resolve(workflow, ["docs/guides/delivery_process.md"])
     assert lanes.touched(workflow, verdicts) == []
-    assert {v.lane: v.verdict for v in verdicts}["perf-cert-arena"] == "skipped"
+    by_lane = {v.lane: v.verdict for v in verdicts}
+    assert by_lane["perf-cert-arena"] == "skipped"
+    assert all(by_lane[n] == "skipped" for n in ("unit-core-world", "unit-gameplay", "integration", "api-cli-engine"))
+
+
+def test_a_bible_docs_diff_runs_the_code_lanes_as_draft_dependent(workflow):
+    v = _verdicts(workflow, ["docs/engine/kernel.md"])
+    assert v["unit-core-world"].verdict == lanes.UNKNOWN_DRAFT
+    assert v["perf-cert-arena"].verdict == "skipped"  # its own PERF_RE filter, unchanged
+
+
+def test_unit_infra_runs_on_a_no_code_diff_with_fewer_steps(workflow):
+    """CI-skip ticket: unit-infra gates its steps, not the job; the verdict says so."""
+    assert _verdicts(workflow, ["docs/guides/a.md"])["unit-infra"].verdict == "runs"
+    assert _verdicts(workflow, ["src/a.py"])["unit-infra"].verdict == lanes.UNKNOWN_DRAFT
 
 
 @pytest.mark.parametrize("changed", [[], ["docs/a.md"], ["src/x.py"], PR_536])
 def test_an_always_on_lane_is_never_reported_skipped(workflow, changed):
     for lane in workflow.lanes:
         if lane.always_on:
-            assert _verdicts(workflow, changed)[lane.name].verdict == "runs"
+            # CI-skip ticket: unit-infra is always on but draft-dependent, so it may read unknown; never skipped.
+            assert _verdicts(workflow, changed)[lane.name].verdict in ("runs", lanes.UNKNOWN_DRAFT)
 
 
 def test_a_src_only_change_has_no_hint_but_every_unfiltered_lane_runs(workflow):
     v = _verdicts(workflow, ["src/systems/economy.py"])
     assert all(x.hints == [] for x in v.values())
-    assert v["unit-gameplay"].verdict == "runs" and v["integration"].verdict == "runs"
+    # CI-skip ticket: those two skip on a draft PR, which a diff cannot tell: unknown, never "runs".
+    assert v["unit-gameplay"].verdict == lanes.UNKNOWN_DRAFT and v["integration"].verdict == lanes.UNKNOWN_DRAFT
+    assert v["tools-a-e"].verdict == "runs" and v["agent-orchestration"].verdict == "runs"
 
 
 def test_ignore_glob_keeps_tools_tests_in_their_half(workflow):
@@ -148,8 +169,9 @@ def test_ignore_glob_keeps_tools_tests_in_their_half(workflow):
 def test_failed_diff_fails_open_never_skipped(workflow):
     for lane in workflow.lanes:
         v = _verdicts(workflow, [], diff_ok=False)[lane.name]
-        assert v.verdict.startswith("runs")
-        if not lane.always_on:
+        # CI-skip ticket: a lane that also depends on the draft state reads unknown (<reason>), never skipped.
+        assert v.verdict.startswith(("runs", "unknown"))
+        if not lane.always_on and lanes.CODE_LANES_OUTPUT not in lane.flags:
             assert v.verdict == "runs (fail-open)"
 
 
@@ -159,8 +181,10 @@ def test_regex_error_fails_open(workflow, monkeypatch):
 
     monkeypatch.setattr(lanes, "compute_flags", boom)
     v = _verdicts(workflow, ["docs/a.md"])
-    assert v["perf-cert-arena"].verdict == "runs (fail-open)"
-    assert "classifier broke" in v["perf-cert-arena"].reason
+    assert v["frontend"].verdict == "runs (fail-open)"
+    assert "classifier broke" in v["frontend"].reason
+    # CI-skip ticket: perf is draft-dependent now, so a broken filter reads unknown (<reason>) instead.
+    assert v["perf-cert-arena"].verdict.startswith("unknown (") and "classifier broke" in v["perf-cert-arena"].verdict
 
 
 def test_if_expression_with_an_unknown_atom_is_an_error_not_a_skip(workflow):
@@ -272,7 +296,8 @@ def test_check_d_names_touched_lanes_and_the_command():
 
 
 def test_check_d_says_nothing_when_no_lane_is_touched_or_the_diff_fails():
-    assert hook.check_ci_lanes(_diff_runner("docs/engine/kernel.md\n")) == []
+    # CI-skip ticket: docs/engine/ is a code path now (draft-dependent lanes), so the no-code case is docs/guides/.
+    assert hook.check_ci_lanes(_diff_runner("docs/guides/delivery_process.md\n")) == []
     assert hook.check_ci_lanes(_diff_runner("")) == []
     assert hook.check_ci_lanes(_diff_runner("", returncode=128)) == []
 
