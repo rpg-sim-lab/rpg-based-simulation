@@ -7384,6 +7384,17 @@
   - roadmap
   last_verified: '2026-10-19'
 - type: doc
+  path: docs/plans/test_architecture/design_principle_probes.md
+  title: 'Design-review harness T0: which design principles can be a probe'
+  status: active
+  layer: testing
+  authority: P2
+  audience: agent
+  tags:
+  - testing
+  - architecture
+  - planning
+- type: doc
   path: docs/plans/visual-asset-foundation/README.md
   title: Visual Asset Foundation — Structure Proposal (drawing tools + asset store)
   status: active
@@ -8223,6 +8234,25 @@
   - architecture
   - cognition
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES.md
+  ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+  title: The name-switch probe sees context branches, narrow exceptions and world-id
+    compares
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/test_architecture/name_switch_scan.py; tests/architecture/name_switch_allowlist.yaml;
+    tests/architecture/test_no_name_switches_in_decision_paths.py; tests/tools/ (scan
+    unit tests).
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES/test_plan.md
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES.md
   ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES
   title: The name-switch probe sees enum aliases, int role compares and name-keyed
@@ -8239,6 +8269,20 @@
   - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES/test_plan.md
   tags:
   - testing
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED.md
+  ticket_id: TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED
+  title: The state-digest probe records a single-member enum as constant, not unexercised
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/architecture/state_digest_probe.py; tests/architecture/test_state_digest_covers_every_field.py;
+    tests/architecture/state_digest_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE.md
   ticket_id: TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE

@@ -753,3 +753,40 @@ rows:
   count: 1
   reason: threat evolution picks out entities by the kind name world_boss
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+# Context branches, narrow exceptions and world ids (TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES). Baseline; ruled by rpg-planner (PR #1160 comment 7801800580). No new row may join on a debt ruling.
+- file: src/ai/goals/scorers.py
+  symbol: _hunger_without_open_way
+  name: 'context:night'
+  count: 1
+  reason: "M1 baseline: a data factor applied on a night step; becomes a shared day/night score factor in the cognition milestone (#1093 7651559173, 7651336050); baseline added by the probe ticket, retired by the ticket below"
+  ticket: TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR
+- file: src/engine/known_places.py
+  symbol: search_probe
+  name: 'context:is_night'
+  count: 1
+  reason: "physical limit: sight at night; the probe asks whether the kind's own senses still perceive its diet in the dark; the reduced-reach night search at search_night_hunger_line is owner-allowed (#1093 7607115406), using the body's own night senses"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+- file: src/engine/route_search.py
+  symbol: route_next_step
+  name: 'context:terrain'
+  count: 1
+  reason: "existence check that a terrain map is there; no terrain kind is branched on"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+- file: src/engine/rpg_depth.py
+  symbol: TerrainCostService.get_tile_cost
+  name: 'context:terrain'
+  count: 1
+  reason: "existence check that a terrain map is there; no terrain kind is branched on"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+- file: src/world/environment.py
+  symbol: EnvironmentService.get_weather_multipliers
+  name: 'context:weather'
+  count: 4
+  reason: "baseline debt: weather-to-multiplier numbers belong in data as one table (P3/P7); not to be copied; moves to data after M1; baseline added by the probe ticket, retired by the ticket below"
+  ticket: TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE
+- file: src/world/perception/gate.py
+  symbol: PerceptionGate.can_perceive
+  name: 'context:night'
+  count: 1
+  reason: "physical limit: sight at night, lifted only by the per-kind night_vision trait"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES

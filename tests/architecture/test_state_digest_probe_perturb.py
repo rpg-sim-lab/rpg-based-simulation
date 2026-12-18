@@ -160,3 +160,23 @@ def test_a_synthesized_record_that_reuses_a_freed_records_id_is_still_probed(mon
     paths = {r.path for r in probe.probe_state(_Holder())}
     assert recycler.free or recycler.next > 1  # the probe asked the recycler for ids
     assert {"state.first[].items[].a", "state.second[].items[].a"} <= paths
+
+
+@dataclasses.dataclass
+class _Enums:
+    lone: _Lone = _Lone.ONLY
+    pair: _Kind = _Kind.A
+
+
+def test_a_single_member_enum_field_is_constant_and_a_two_member_one_is_exercised(monkeypatch):
+    monkeypatch.setattr(probe, "CanonicalStateHasher", _ReprHasher)
+    by_path = {r.path: r for r in probe.probe_state(_Enums())}
+    assert by_path["state.lone"].status == "constant"
+    assert by_path["state.pair"].status == "covered"
+
+
+def test_a_sample_that_exercised_a_path_beats_one_that_found_it_constant():
+    constant = probe.Result("p", "O", "f", "constant", "single-member enum")
+    covered = probe.Result("p", "O", "f", "covered")
+    assert probe.merge([[constant], [covered]])["p"].status == "covered"
+    assert probe.merge([[covered], [constant]])["p"].status == "covered"
