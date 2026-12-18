@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "7d3521e066f6ad6bdc2d6e1d876fa34d3ea99662",
+  "close_ts": "2026-12-18T12:50:20Z",
+  "closure_id": "TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-b98ba8d937bb479b",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE",
+    "claude-TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE-1797598218780"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "213b86b5-b5f9-4687-a6c0-3469c798b728": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "213b86b5-b5f9-4687-a6c0-3469c798b728"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE",
+  "tier": "hotfix",
+  "writer": "hand"
+}
