@@ -80,7 +80,7 @@ Revert the PR; restore the pinned row.
 - `test_state_digest_covers_every_field.py` needed no logic change: `constant` is not in `exercised_now`, so it needs no pin, and a pin on it fails with "pinned as unexercised but is exercised now (constant); remove it from `unexercised`". One test added.
 - The #1154 `area_searches[].intent_kind` row is removed from `unexercised`; the list is back to its pre-#1154 size (AC3).
 ## Test Summary
-Not run locally: rpg-planner refused a host slot (q94 running); CI on the PR is the run. Result below.
+Not run locally: rpg-planner refused a host slot (q94 running); CI on the PR is the run: test.yml run 50272268011 on head f0d5271bb, all jobs success (Architecture / docs / static, Unit core/world, gameplay, infra/observability). The covers test (real sample worlds) passed with the #1154 pin removed (AC2); the unexercised list is back to its pre-#1154 size (AC3); the new unit cases cover AC1.
 ## Files Changed
 - tests/architecture/state_digest_probe.py
 - tests/architecture/test_state_digest_covers_every_field.py
