@@ -870,8 +870,8 @@ scope, acceptance criteria, related docs, test summary, files changed, completio
 tickets append one row to a working log (`agent-working/tickets/working_log.csv`) through a single sanctioned
 writer.
 
-**Tiers.** `hotfix` (self-evident, minimal): Scope -> Implement -> Test -> Parity -> Verify ->
-Finalize. `standard` (feature, refactor, substantive repair): full 10-phase pipeline plus a
+**Tiers.** `hotfix` (self-evident, minimal): Scope -> Implement -> Document-Update -> Test -> Parity ->
+Verify -> Finalize. `standard` (feature, refactor, substantive repair): full 11-phase pipeline plus a
 conditional Security-Review. `epic`: scope only, tracks child tickets; no direct implementation.
 
 **Gates.** A `done-checker` verifies a Definition of Done (13 conditions) before a ticket may move

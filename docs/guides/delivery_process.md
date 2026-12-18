@@ -88,8 +88,8 @@ subdirectory.
 
 | Tier | Pipeline | Use when |
 |---|---|---|
-| `hotfix` | Scope → Implement → Test → Parity → Verify → Finalize | Bug fix or minimal targeted change with self-evident intent |
-| `standard` | Full 10-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
+| `hotfix` | Scope → Implement → Document-Update → Test → Parity → Verify → Finalize | Bug fix or minimal targeted change with self-evident intent |
+| `standard` | Full 11-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
 | `epic` | Scope only — tracks child tickets | Large multi-ticket initiative; no direct implementation |
 
 ### Delivery routes (report-only)
