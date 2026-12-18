@@ -10935,6 +10935,26 @@
   - delivery
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS.md
+  ticket_id: TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS
+  title: The two codebase impact reports read the registry through the shared loader
+    (Phase 1b)
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-06'
+  related_code_areas:
+  - codebase/reports/code_health_impact.py
+  - codebase/reports/pr_impact_report.py
+  - tools/hybrid_retrieval.py
+  - tools/registry_cache.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS/plan.md
+  - agent-working/stored_artifacts/TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS/test_plan.md
+  tags:
+  - delivery
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS.md
   ticket_id: TCK-20261206-SESSION-ROUTE-OWNS-REGISTRY-AND-SEARCH-TOOLS
   title: The session route gives agent-working the registry loader and its two tool
@@ -11006,23 +11026,6 @@
   - tools/delivery/pre_push_advisory_hook.py
   - tools/agent-monitoring/record_hand_orchestrated_closure.py
   - tests/tools/test_generate_registry.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS.md
-  ticket_id: TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS
-  title: The two codebase impact reports read the registry through the shared loader
-    (Phase 1b)
-  tier: standard
-  ticket_type: refactor
-  date: '2026-12-06'
-  related_code_areas:
-  - codebase/reports/code_health_impact.py
-  - codebase/reports/pr_impact_report.py
-  - tools/hybrid_retrieval.py
-  - tools/registry_cache.py
   artifact_files: []
   tags:
   - delivery

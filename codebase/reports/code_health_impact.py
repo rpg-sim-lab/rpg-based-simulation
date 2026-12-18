@@ -65,11 +65,12 @@ from pathlib import Path
 import yaml
 
 from codebase.reports.codebase_health_baseline import compute_churn_lines_changed
+from tools.registry_cache import RegistryUnavailable
+from tools.registry_cache import registry_entries as _cached_registry_entries
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_GRAPH_PATH = _REPO_ROOT / "graphify-out" / "graph.json"
-DEFAULT_REGISTRY_PATH = _REPO_ROOT / "docs" / "REGISTRY.yaml"
 ARCHITECTURE_TESTS_DIR = _REPO_ROOT / "tests" / "architecture"
 DEFAULT_AFFECTED_DEPTH = 2
 
@@ -347,13 +348,28 @@ def required_tests_from_registry(
     return required_tests
 
 
-def load_registry_entries(registry_path: Path = DEFAULT_REGISTRY_PATH) -> list:
-    """Load the entries from the docs registry, or an empty list when it is missing."""
-    if not registry_path.exists():
-        return []
-    with open(registry_path, "r", encoding="utf-8") as handle:
-        data = yaml.safe_load(handle) or []
+def load_registry_entries(registry_path: Path | None = None) -> list:
+    """Load the docs registry entries.
+
+    No path: a fresh generated copy through ``tools/registry_cache.py``; raises ``RegistryUnavailable`` when it
+    cannot be built, never an empty list. An injected path is read as it is (a test seam): a missing file gives ``[]``.
+    """
+    if registry_path is None:
+        data = _cached_registry_entries()
+    else:
+        if not registry_path.exists():
+            return []
+        with open(registry_path, "r", encoding="utf-8") as handle:
+            data = yaml.safe_load(handle) or []
     return data if isinstance(data, list) else []
+
+
+def load_registry_or_reason() -> tuple[list, str | None]:
+    """The default registry entries and ``None``, or ``[]`` and the reason it is unavailable."""
+    try:
+        return load_registry_entries(), None
+    except RegistryUnavailable as exc:
+        return [], str(exc)
 
 
 def required_tests_from_naming_convention(target_path: str, repo_root: Path = _REPO_ROOT) -> list:
@@ -451,12 +467,13 @@ def build_impact_report(  # noqa: PLR0913  # keyword options of one report build
     graph_path: Path = DEFAULT_GRAPH_PATH,
     registry_entries: list | None = None,
     affected_runner: Callable[[str, int, Path], str] = run_graphify_affected,
+    registry_unavailable: str | None = None,
 ) -> dict:
     """Build the impact report for ``target_path`` from the graph and the docs registry."""
     if graph is None:
         graph = load_graph(graph_path)
     if registry_entries is None:
-        registry_entries = load_registry_entries(repo_root / "docs" / "REGISTRY.yaml")
+        registry_entries, registry_unavailable = load_registry_or_reason()
 
     dependents_result = find_dependents(
         graph, target_path, depth=depth, graph_path=graph_path, affected_runner=affected_runner
@@ -484,6 +501,7 @@ def build_impact_report(  # noqa: PLR0913  # keyword options of one report build
         "unresolved_symbols": dependents_result["unresolved_symbols"],
         "required_tests": required_tests,
         "required_tests_registry_hit_count": len(registry_tests),
+        "registry_unavailable": registry_unavailable,
         "architecture_rules": architecture_rules,
         "churn_lines_changed": churn,
         "edge_degree": edge_degree,
@@ -516,8 +534,12 @@ def format_impact_report(report: dict, max_dependents_shown: int = 40) -> str:
             f"skipped (ambiguous node match): {', '.join(report['unresolved_symbols'])}"
         )
 
+    if report.get("registry_unavailable"):
+        lines.append(f"registry: unavailable ({report['registry_unavailable']})")
     if report["required_tests"]:
         lines.append(f"Required tests:       {', '.join(report['required_tests'])}")
+    elif report.get("registry_unavailable"):
+        lines.append("Required tests:       (registry unavailable; naming-convention tests only, none found)")
     else:
         lines.append("Required tests:       (none found via registry or naming convention — verify coverage manually)")
 
