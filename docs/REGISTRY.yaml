@@ -8109,6 +8109,20 @@
   tags:
   - documentation
 - type: ticket
+  path: agent-working/tickets/inprogress/TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT.md
+  ticket_id: TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT
+  title: A standard behaviour kit runs base against head in one command with one report
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - tools/test_architecture/behaviour_kit/ (new); tests/tools/ (unit tests); tools/gate_checks/done_checker_static.py
+    (cleanup call).
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS.md
   ticket_id: TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS
   title: A probe lists every faction-hostility decision left for monster pairs, so

@@ -48,7 +48,7 @@ class Fake:
         self.active = 0
         self.overlap = False
         self.cleanup_calls: List[List[str]] = []
-        self.head_ruff_extra, self.health_head, self.contracts_text, self.mypy_new_head, self.crash, self.own_run, self.empty_label = head_ruff_extra, health_head, contracts, mypy_new_head, crash, own_run, empty_label
+        self.head_ruff_extra, self.health_head, self.contracts_text, self.mypy_new_head, self.crash, self.own_run, self.empty_label = head_ruff_extra, health_head, contracts_text, mypy_new_head, crash, own_run, empty_label
 
     def __call__(self, argv, cwd, env, out, stdin=None, timeout=0):
         self.active += 1

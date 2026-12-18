@@ -75,11 +75,12 @@ def test_a_work_root_under_tmp_or_relative_is_refused(path):
         preflight.check_work_root(Path(path), lambda p: 2)
 
 
-def test_a_work_root_on_the_root_filesystem_is_refused_and_another_device_is_accepted(tmp_path):
-    root_dev = {"/": 1}
+def test_a_work_root_on_the_root_filesystem_is_refused_and_another_device_is_accepted():
+    here = Path(__file__).parent  # exists and is not under /tmp on CI or on the host
+    work = here / "nested" / "work"
     with pytest.raises(preflight.UsageError, match="root filesystem"):
-        preflight.check_work_root(tmp_path / "nested" / "work", lambda p: root_dev.get(str(p), 1))
-    assert preflight.check_work_root(tmp_path / "nested" / "work", lambda p: root_dev.get(str(p), 7)) == tmp_path / "nested" / "work"
+        preflight.check_work_root(work, lambda p: 1)
+    assert preflight.check_work_root(work, lambda p: 1 if str(p) == "/" else 7) == work
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ versions
@@ -272,7 +273,7 @@ def test_the_report_schema_and_the_markdown_blocks():
     header = {"base": GOOD, "head": "b" * 40, "config_sha256": "c" * 64, "host_slot_id": "slot-7", "run_id": "kit-1", "tool_versions": {"mypy": "2.4.1"}, "helper_shas": {"uv.lock": "d" * 40}}
     data = report.build(header, stages, [], {"data_runs": ["head/data/runs/r1"], "worktrees": []}, {"needed": False, "reasons": ["none"]}, 1)
     assert set(data) == {"schema", "header", "exit_code", "stages", "findings", "stops", "hand_steps", "cleanup", "rerun"} and data["schema"] == 1
-    assert data["findings"] == ["ruff: a.py: F401"] and data["hand_steps"] == ["not yet automated: hand step (kit ticket 2)"]
+    assert data["findings"] == ["static: ruff: a.py: F401"] and data["hand_steps"] == ["not yet automated: hand step (kit ticket 2)"]
     md = report.render_md(data)
     for needle in (GOOD, "b" * 40, "c" * 64, "slot-7", "mypy 2.4.1", "## Stage: static (FINDINGS)", "## FINDINGS", "## STOP", "## Hand steps", "## Paste into PR body", "head/data/runs/r1", "not yet automated"):
         assert needle in md, needle
