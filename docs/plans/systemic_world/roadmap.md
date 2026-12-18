@@ -1460,15 +1460,15 @@ Order: milestone 1 close (slimmed, §12.5), with P2 beside it, then P1, P3, P4, 
 
 | # | Piece | Needs (foundation) | Scene (done when a reviewer sees it) |
 |---|---|---|---|
-| P0 | Watching the world: live map, body inspector, chronicle | read models over existing typed records; starts after the M1 record  one body followed for a day: the map shows it move, the inspector shows why, and the chronicle lists the day's deaths, kills, births and trades with causes |
-| P1 | People with ambitions (cognition milestone) | M1 items 2, 4, 8; item 6 R3 category 1/2; drive profiles (moved here)  a person forms an ambition and follows a plan for days (e.g. harvest, sell, buy a better weapon, hunt bigger prey); the inspector shows the plan's steps and why one paused |
-| P2 | The town fights back | M1 item 2's routed seam and the fight-back step; runs beside the M1 close  bandits raid a town; guards who see or hear it run there, heroes join, they fight as a group, the wounded withdraw; the chronicle records the raid |
-| P3 | Nothing from nothing (milestone 2 above) | economy conservation in the gate worlds  a market empties when harvests fail and refills from real work; nothing appears from nowhere, and the conservation ledger balances |
-| P4 | Bodies heal, food ends, fire cooks (milestone 3 above) | P3  a wounded hunter rests and recovers over days; meat left out rots; a camp cooks; a traveller packs food before a long trip |
-| P5 | The living wild | item 7 (deferred here), the home-range pull, P4's corpse fate  herds graze and scatter when wolves come; a pack hunts together and returns to its range; numbers rise and crash over a season |
-| P6 | A world with memory (reputation, who a place refuses) | per-subject records  a thief caught in one town is refused at its inn later; a known troll-slayer is treated differently; the chronicle shows the deed's later effect |
-| P7 | Factions move | P2, P3, P6; a culture record replaces the faction-as-culture stand-in (#1093 7835620934) by here at the latest  over weeks, raids or trade shift who holds a region; the map's colours change and the chronicle explains why |
-| P8 | The expanse (a large world) | P1, P3; a performance measurement at about 220 bodies  in a world of about 220 bodies, an ambition takes a body across regions to another city |
+| P0 | Watching the world: live map, body inspector, chronicle | read models over existing typed records; starts after the M1 record | one body followed for a day: the map shows it move, the inspector shows why, and the chronicle lists the day's deaths, kills, births and trades with causes |
+| P1 | People with ambitions (cognition milestone) | M1 items 2, 4, 8; item 6 R3 category 1/2; drive profiles (moved here); guild vein records from member reports (TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS) | a person forms an ambition and follows a plan for days (e.g. harvest, sell, buy a better weapon, hunt bigger prey); the inspector shows the plan's steps and why one paused |
+| P2 | The town fights back | M1 item 2's routed seam and the fight-back step; runs beside the M1 close | bandits raid a town; guards who see or hear it run there, heroes join, they fight as a group, the wounded withdraw; the chronicle records the raid |
+| P3 | Nothing from nothing (milestone 2 above) | economy conservation in the gate worlds | a market empties when harvests fail and refills from real work; nothing appears from nowhere, and the conservation ledger balances |
+| P4 | Bodies heal, food ends, fire cooks (milestone 3 above) | P3 | a wounded hunter rests and recovers over days; meat left out rots; a camp cooks; a traveller packs food before a long trip |
+| P5 | The living wild | item 7 (deferred here), item 2's company term, the home-range pull, P4's corpse fate | herds graze and scatter when wolves come; a pack hunts together and returns to its range; numbers rise and crash over a season |
+| P6 | A world with memory (reputation, who a place refuses) | per-subject records | a thief caught in one town is refused at its inn later; a known troll-slayer is treated differently; the chronicle shows the deed's later effect |
+| P7 | Factions move | P2, P3, P6; a culture record replaces the faction-as-culture stand-in (#1093 7835620934) by here at the latest | over weeks, raids or trade shift who holds a region; the map's colours change and the chronicle explains why |
+| P8 | The expanse (a large world) | P1, P3; a performance measurement at about 220 bodies | in a world of about 220 bodies, an ambition takes a body across regions to another city |
 
 ## Appendix: External review response log (historical)
 
