@@ -41,7 +41,12 @@ from src.core.cognition_write import read_through_cognition
 from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
 from src.core.updates import EntityUpdate
-from src.engine.appraisal import can_eat_item, can_use_inn_meal, get_kind_properties, refuses_body_kind
+from src.engine.appraisal import (
+    can_eat_item,
+    can_use_inn_meal,
+    get_kind_properties,
+    refuses_body_kind,
+)
 from src.engine.behavior_consumers import get_perception_gate
 from src.engine.building_services import SERVICE_KINDS, offers_work
 from src.engine.perceived_neighbours import DEFAULT_RADIUS

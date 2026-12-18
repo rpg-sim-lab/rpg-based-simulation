@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Dict, FrozenSet, Optional, Set, Tuple
 
 from src.cognition.common_knowledge import believed_danger_rank
 from src.content.schema import PROPERTY_BANDS
+from src.content_semantics.faction import get_faction_id_str
 from src.core.food_taboos import BodyFacts, refuses
 from src.core.items import food_class
 from src.core.species import species_of
@@ -24,7 +25,6 @@ from src.engine.behavior_consumers import (
 )
 from src.engine.tactical_threat import coming_for
 from src.engine.tile_distance import chebyshev_tile_distance, manhattan_tile_distance
-from src.content_semantics.faction import get_faction_id_str
 from src.entities.identity_resolver import EntityIdentityResolver, IdentityResolutionError
 
 logger = logging.getLogger(__name__)

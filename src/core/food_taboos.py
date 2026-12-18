@@ -8,7 +8,7 @@ content, engine or entities (the layers contract).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable, Dict, Mapping, Optional, Iterable
+from typing import Callable, Iterable, Mapping, Optional
 
 
 @dataclass(frozen=True)
