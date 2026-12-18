@@ -38,7 +38,13 @@ The owner confirmed the neutral AreaSearch design of PR #1154 (TCK-20261216-VAGU
 ## Scope
 1. The "looked at" sight check (`known_places.py`: `search_probe(..., (CLASS_NODE,))`, `_vein_perceived`) becomes a fourth `SearchPolicy` field, supplied per kind. MATERIAL keeps its current vein check.
 2. The choice of one search across intent kinds comes from the brain: the goal or blocker that wants each search is scored, and the winner holds the selection across kinds until it is searched or given up (today `_selected_key` takes the first kind in enum order, and `_held_region` holds the selection within one kind only).
-3. Remove or relax the tripwire test once 1 and 2 land, in the same PR that adds the second kind or before it.
+3. Remove or relax the tripwire test once 1 and 2 land, in the same PR that adds the second kind or before it. In the same change, remove the state-digest allowlist pin on `area_searches[].intent_kind` (testing-planner ruling 2026-12-17; or the probe's coming "constant" status covers it).
+4. Fresh-eyes NOTEs on #1154 (PR comment 7801760151), deferred here:
+   a. ch04 (around :154-155) gets the two limits lines (material-only sight check; enum order across kinds) and "pair" becomes "triple".
+   b. Add a stub-policy test through `with_area_searches` that swaps `wanted`/`selected`, so a lifecycle coupled to the material policy fails.
+   c. `_taken_up` and `_held_region` (`lead_search.py:113,120`) hardcode MATERIAL inside the material policy section; the second kind gets its own or they become kind-parameterised.
+   d. The key `kind:subject@region` is ambiguous if an id contains `@`; decide escaping or a tuple key before any code parses it.
+5. `selected_lead(state, entity, material)` in `src/engine/lead_search.py` (main f5eabfcb3, :144) is a material-only seam that the decision layer calls (`src/ai/goals/told_area.py`). It is generalised or moved into the policy when a second kind lands (owner catch #2 on #1154, accepted under P8; #1093 7802162632).
 
 ## Out of Scope
 - Adding a second intent kind itself (its own ticket, with a plan-stage design review).
@@ -60,7 +66,7 @@ docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergence
 None yet.
 
 ## Related Code Areas
-src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py.
+src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py; src/ai/goals/told_area.py.
 
 ## Assumptions / Open Questions
 - How the brain scores competing searches depends on the cognition milestone's scored-proposal design (#1093 7651336050). This ticket may land as part of that work.
