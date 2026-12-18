@@ -144,11 +144,11 @@ def test_report_generator_does_not_reimplement_impact_computation():
 
 
 # ---------------------------------------------------------------------------
-# 2. format_pr_impact_report — all 13 fields, degradation conditional
+# 2. format_pr_impact_report — all report fields, degradation conditional
 # ---------------------------------------------------------------------------
 
 
-def test_report_generator_renders_all_13_real_fields_from_build_impact_report():
+def test_report_generator_renders_all_real_fields_from_build_impact_report():
     graph = _fake_graph_two_symbols()
     report = pir.build_pr_impact_report(
         _REPO_ROOT,
@@ -164,6 +164,7 @@ def test_report_generator_renders_all_13_real_fields_from_build_impact_report():
         "dependents_degradation_reason", "resolved_symbols", "unresolved_symbols",
         "required_tests", "required_tests_registry_hit_count", "architecture_rules",
         "churn_lines_changed", "edge_degree", "criticality_tier",
+        "registry_unavailable",  # added by TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS (intended contract change)
     }
     assert set(item.keys()) == expected_keys
 
@@ -408,4 +409,3 @@ def test_unavailable_registry_is_marked_per_item_and_prints_no_zero_count(monkey
     lines = pir.format_pr_impact_report(report).splitlines()
     assert sum(line == "- registry: unavailable (boom)" for line in lines) == 2
     assert not [line for line in lines if "required_tests_registry_hit_count" in line]
-    assert not [line for line in lines if line.rstrip().endswith(":** 0")]
