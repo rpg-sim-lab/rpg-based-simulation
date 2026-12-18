@@ -8114,6 +8114,24 @@
   tags:
   - combat
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS.md
+  ticket_id: TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS
+  title: Architecture review checks design fit on plans that add a durable record,
+    a reusable mechanism or a cross-domain seam
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - .claude/agents/architecture-reviewer.md
+  - .claude/workflows/implement-ticket.js (Review phase; read only here)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS/eval_results.md
+  - agent-working/stored_artifacts/TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS/test_plan.md
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT.md
   ticket_id: TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT
   title: The delivery-process tier table names the phases the pipeline actually runs
