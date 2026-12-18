@@ -8109,6 +8109,36 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT.md
+  ticket_id: TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT
+  title: A standard behaviour kit runs base against head in one command with one report
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - tools/test_architecture/behaviour_kit/ (new); tests/tools/ (unit tests); tools/gate_checks/done_checker_static.py
+    (cleanup call).
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN.md
+  ticket_id: TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN
+  title: The behaviour kit cell probes record hashes, hunger rows and predation pairs
+    in one run
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - tools/rpg_measure/behaviour_probes/ (new); tools/test_architecture/behaviour_kit/
+    (cells stage, tables); tools/test_architecture/rpg_gate_run.py (build_kernel,
+    read only).
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
   ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
   title: A held move with no target and no arrival rule never ends
