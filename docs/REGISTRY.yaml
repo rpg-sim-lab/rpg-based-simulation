@@ -8132,6 +8132,19 @@
   tags:
   - process-improvement
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT.md
+  ticket_id: TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT
+  title: The delivery-process tier table names the phases the pipeline actually runs
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - .claude/workflows/implement-ticket.js (read only)
+  artifact_files: []
+  tags:
+  - documentation
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS.md
   ticket_id: TCK-20261217-M1-NO-SPAWNER-SETS-A-TETHER-RADIUS
   title: 'Item 6 stage R1: no spawner sets a tether radius; a kind keeps its declared
@@ -14578,6 +14591,21 @@
   - testing
   - determinism
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261116-DOC-CLASSIFICATION-LIST.md
+  ticket_id: TCK-20261116-DOC-CLASSIFICATION-LIST
+  title: A read-only script lists every non-archive document with its status, last
+    change, dead-path count and any document that restates it.
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-11-16'
+  related_code_areas:
+  - tools/ (new script)
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261116-DOC-CLASSIFICATION-LIST/classification_list.md
+  tags:
+  - ai
+  - governance
+- type: ticket
   path: agent-working/tickets/done/TCK-20261116-LEAD-BOARD-SIXTH-PASS.md
   ticket_id: TCK-20261116-LEAD-BOARD-SIXTH-PASS
   title: The lead board records the owner's 2026-11-16 decisions, with RPG-first and
@@ -14882,20 +14910,6 @@
   - ai
   - governance
   - testing
-- type: ticket
-  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261116-DOC-CLASSIFICATION-LIST.md
-  ticket_id: TCK-20261116-DOC-CLASSIFICATION-LIST
-  title: A read-only script lists every non-archive document with its status, last
-    change, dead-path count and any document that restates it.
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-11-16'
-  related_code_areas:
-  - tools/ (new script)
-  artifact_files: []
-  tags:
-  - ai
-  - governance
 - type: ticket
   path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261116-FRESHNESS-STAMPS-REPORT-ONLY.md
   ticket_id: TCK-20261116-FRESHNESS-STAMPS-REPORT-ONLY
@@ -18330,6 +18344,26 @@
   - agent-monitoring
   - data-quality
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY.md
+  ticket_id: TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY
+  title: Agents can trust the freshness and authority of search, graph and handover
+    context.
+  tier: standard
+  ticket_type: feature
+  date: '2026-10-31'
+  related_code_areas:
+  - tools/knowledge_search.py, tools/search_mcp.py, tools/hybrid_retrieval.py
+  - tools/sessions/session_start_hook.py, tools/graphify_*
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY/investigation.md
+  - agent-working/stored_artifacts/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY/investigation_search.md
+  - agent-working/stored_artifacts/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY/plan.md
+  - agent-working/stored_artifacts/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY/test_plan.md
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
   path: agent-working/tickets/done/TCK-20261031-SDLC-GUARD-PAYLOADS-AND-SECRET-REDACTION.md
   ticket_id: TCK-20261031-SDLC-GUARD-PAYLOADS-AND-SECRET-REDACTION
   title: The guard inspects interpreter payloads and asks on `gh api` writes and merges,
@@ -18513,22 +18547,6 @@
   - governance
   - delivery
   - planning
-- type: ticket
-  path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY.md
-  ticket_id: TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY
-  title: Agents can trust the freshness and authority of search, graph and handover
-    context.
-  tier: standard
-  ticket_type: feature
-  date: '2026-10-31'
-  related_code_areas:
-  - tools/knowledge_search.py, tools/search_mcp.py, tools/hybrid_retrieval.py
-  - tools/sessions/session_start_hook.py, tools/graphify_*
-  artifact_files: []
-  tags:
-  - ai
-  - governance
-  - delivery
 - type: ticket
   path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261031-SDLC-E6B-THROWAWAY-REPO-GITHUB-BEHAVIOURS.md
   ticket_id: TCK-20261031-SDLC-E6B-THROWAWAY-REPO-GITHUB-BEHAVIOURS
