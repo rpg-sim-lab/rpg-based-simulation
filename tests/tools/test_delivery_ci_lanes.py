@@ -296,7 +296,8 @@ def test_check_d_names_touched_lanes_and_the_command():
 
 
 def test_check_d_says_nothing_when_no_lane_is_touched_or_the_diff_fails():
-    assert hook.check_ci_lanes(_diff_runner("docs/engine/kernel.md\n")) == []
+    # CI-skip ticket: docs/engine/ is a code path now (draft-dependent lanes), so the no-code case is docs/guides/.
+    assert hook.check_ci_lanes(_diff_runner("docs/guides/delivery_process.md\n")) == []
     assert hook.check_ci_lanes(_diff_runner("")) == []
     assert hook.check_ci_lanes(_diff_runner("", returncode=128)) == []
 
