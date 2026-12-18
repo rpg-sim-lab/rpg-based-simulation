@@ -7384,6 +7384,17 @@
   - roadmap
   last_verified: '2026-10-19'
 - type: doc
+  path: docs/plans/test_architecture/design_principle_probes.md
+  title: 'Design-review harness T0: which design principles can be a probe'
+  status: active
+  layer: testing
+  authority: P2
+  audience: agent
+  tags:
+  - testing
+  - architecture
+  - planning
+- type: doc
   path: docs/plans/visual-asset-foundation/README.md
   title: Visual Asset Foundation — Structure Proposal (drawing tools + asset store)
   status: active
@@ -8126,19 +8137,16 @@
   - governance
   - delivery
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS.md
-  ticket_id: TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS
-  title: Tests workflow skips the heavy jobs on no-code PRs and on draft PRs
-  tier: standard
-  ticket_type: feature
+  path: agent-working/tickets/done/TCK-20261218-ROADMAP-RECORDS-M1-SLIMMING-AND-THE-POST-M1-PATH.md
+  ticket_id: TCK-20261218-ROADMAP-RECORDS-M1-SLIMMING-AND-THE-POST-M1-PATH
+  title: The roadmap records the owner's milestone 1 slimming and the post-M1 path
+  tier: hotfix
+  ticket_type: chore
   date: '2026-12-18'
-  related_code_areas:
-  - changes
+  related_code_areas: []
   artifact_files: []
   tags:
-  - ai
-  - governance
-  - delivery
+  - documentation
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE.md
   ticket_id: TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE
@@ -8152,6 +8160,18 @@
   - ai
   - governance
   - delivery
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS.md
+  ticket_id: TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS
+  title: A probe lists every faction-hostility decision left for monster pairs, so
+    a new name-reading decision shows red
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - src/engine/hostility.py (faction_hostile), tests/architecture/name_switch_allowlist.yaml
+  artifact_files: []
+  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261218-PR-BATCHING-REPORT-CHECK.md
   ticket_id: TCK-20261218-PR-BATCHING-REPORT-CHECK
@@ -8285,6 +8305,25 @@
   - architecture
   - cognition
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES.md
+  ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+  title: The name-switch probe sees context branches, narrow exceptions and world-id
+    compares
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/test_architecture/name_switch_scan.py; tests/architecture/name_switch_allowlist.yaml;
+    tests/architecture/test_no_name_switches_in_decision_paths.py; tests/tools/ (scan
+    unit tests).
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES/investigation.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES/plan.md
+  - agent-working/stored_artifacts/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES/test_plan.md
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES.md
   ticket_id: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-ENUM-ALIASES-INT-ROLE-COMPARES-AND-NAME-KEYED-TABLES
   title: The name-switch probe sees enum aliases, int role compares and name-keyed
@@ -8302,6 +8341,20 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED.md
+  ticket_id: TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED
+  title: The state-digest probe records a single-member enum as constant, not unexercised
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/architecture/state_digest_probe.py; tests/architecture/test_state_digest_covers_every_field.py;
+    tests/architecture/state_digest_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE.md
   ticket_id: TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE
   title: Before an area search gets a second intent kind, its sight check moves into
@@ -8310,7 +8363,8 @@
   ticket_type: refactor
   date: '2026-12-17'
   related_code_areas:
-  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py.
+  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py;
+    src/ai/goals/told_area.py.
   artifact_files: []
   tags:
   - cognition
@@ -8332,19 +8386,6 @@
   - .claude/settings.json (owner ask only)
   artifact_files: []
   tags:
-  - process-improvement
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT.md
-  ticket_id: TCK-20261217-DELIVERY-PROCESS-TIER-TABLE-PHASE-COUNT
-  title: The delivery-process tier table names the phases the pipeline actually runs
-  tier: hotfix
-  ticket_type: repair
-  date: '2026-12-17'
-  related_code_areas:
-  - .claude/workflows/implement-ticket.js (read only)
-  artifact_files: []
-  tags:
-  - documentation
   - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK.md
@@ -8390,6 +8431,21 @@
   tags:
   - regression
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR.md
+  ticket_id: TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR
+  title: The hunger scorer's night-search factor becomes part of one shared day/night
+    score factor instead of an `if step.night` branch
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/ai/goals/scorers.py; src/content/perception_settings.py (search_night_utility_factor);
+    tests/architecture/name_switch_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - cognition
+  - architecture
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS.md
   ticket_id: TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS
   title: A region search can re-mark a swept region without looking, and a look may
@@ -8427,6 +8483,20 @@
   related_code_areas: []
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE.md
+  ticket_id: TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE
+  title: Weather-to-multiplier numbers move out of an if/elif chain in code into one
+    data table
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/world/environment.py; data/ (new weather table); tests/architecture/name_switch_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - world
+  - architecture
 - type: ticket
   path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES.md
   ticket_id: TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES
@@ -8512,6 +8582,22 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
+  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
+  title: The grade band tests hold 143 pre-existing reds that main never runs
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas:
+  - _pillar_failures
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_pillar_compare.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES.md
   ticket_id: TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
   title: A vague or approximate lead carries no coordinates; a guild visit names only
@@ -8592,19 +8678,6 @@
   - skills
   - agent-monitoring
   - process-improvement
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
-  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
-  title: The grade band tests hold 143 pre-existing reds that main never runs
-  tier: standard
-  ticket_type: repair
-  date: '2026-12-16'
-  related_code_areas:
-  - _pillar_failures
-  - tests/simulation_quality/fixtures/grade_anchors.json
-  - tools/test_architecture/simq_pillar_compare.py
-  artifact_files: []
-  tags: []
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST.md
   ticket_id: TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST
@@ -9080,20 +9153,6 @@
   artifact_files: []
   tags: []
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS.md
-  ticket_id: TCK-20261214-MERGE-READY-SINCE-APPROVED-FAILS-ON-CLOSE-COMMITS
-  title: merge_ready's since-approved check passes a head whose only change since
-    the approve is the ticket close
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-14'
-  related_code_areas:
-  - tools/delivery/merge_ready.py, tests/tools/test_delivery_merge_ready.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
-- type: ticket
   path: agent-working/tickets/todos/TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED.md
   ticket_id: TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED
   title: No test follows a rest-here project through suspend, a move, another project
@@ -9201,20 +9260,6 @@
   - .github/workflows/rpg-stage.yml
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS.md
-  ticket_id: TCK-20261214-VERIFY-RECORD-MERGE-TREE-FALSE-REGISTRY-CONFLICTS
-  title: verify_record's merge-tree line uses a plain text merge for REGISTRY.yaml,
-    so it stops reporting conflicts GitHub does not see
-  tier: hotfix
-  ticket_type: bug
-  date: '2026-12-14'
-  related_code_areas:
-  - tools/delivery/verify_record.py, tests/tools/test_delivery_verify_record*.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
 - type: ticket
   path: agent-working/tickets/done/TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS.md
   ticket_id: TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS
@@ -9834,21 +9879,6 @@
   - src/simulation_quality/, src/observability/, config/simulation_quality/
   artifact_files: []
   tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR.md
-  ticket_id: TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR
-  title: The PR body carries a SimQ coverage line for RPG behaviour changes
-  tier: hotfix
-  ticket_type: feature
-  date: '2026-12-11'
-  related_code_areas:
-  - tools/delivery/templates/pr_body.md, tools/delivery/pr_render.py
-  - .github/workflows/pr-body-lint.yml and its script
-  - tests/tools/test_delivery_pr_render.py
-  artifact_files: []
-  tags:
-  - delivery
-  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261211-SIMQ-SEES-WHY-EACH-FIGHT-STARTED-AND-HOW-BODIES-LEVEL.md
   ticket_id: TCK-20261211-SIMQ-SEES-WHY-EACH-FIGHT-STARTED-AND-HOW-BODIES-LEVEL
