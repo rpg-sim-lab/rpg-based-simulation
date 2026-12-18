@@ -62,15 +62,26 @@ def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick:
         return False
 
 
-def can_eat(eater: "EntityState", other: "EntityState") -> bool:
-    """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content)."""
-    if not other.combat.alive:
+def refuses_own_kind(eater_kind: Optional[str], body_kind: Optional[str]) -> bool:
+    """True when ``body_kind`` is the eater's own species and that species is not declared ``eats_own_kind`` (item 6 stage R2: the one own-kind rule; the diet is a separate test)."""
+    if eater_kind is None or eater_kind != body_kind:
         return False
-    _, eater_body = get_kind_properties(species_of(eater))
-    _, other_body = get_kind_properties(species_of(other))
-    if eater_body is None or other_body is None:
+    species, _ = get_kind_properties(eater_kind)
+    return species is None or not species.eats_own_kind
+
+
+def can_eat_kind(eater_kind: Optional[str], body_kind: Optional[str]) -> bool:
+    """True when a body of species ``body_kind`` feeds a food class the ``eater_kind`` body can eat (both read from content), and, when the two are one species, the species is declared ``eats_own_kind`` (item 6 stage R2: the one place the own-kind rule lives)."""
+    _, eater_body = get_kind_properties(eater_kind)
+    _, other_body = get_kind_properties(body_kind)
+    if eater_body is None or other_body is None or refuses_own_kind(eater_kind, body_kind):
         return False
     return bool(set(eater_body.diet or ()) & set(other_body.edible_as or ()))
+
+
+def can_eat(eater: "EntityState", other: "EntityState") -> bool:
+    """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content; see ``can_eat_kind`` for the own-kind rule)."""
+    return other.combat.alive and can_eat_kind(species_of(eater), species_of(other))
 
 
 def can_eat_item(eater: "EntityState", item_id: str) -> bool:

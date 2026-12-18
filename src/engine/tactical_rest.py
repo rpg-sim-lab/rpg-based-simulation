@@ -20,7 +20,7 @@ from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.species import species_of
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
-from src.engine.appraisal import can_eat_item
+from src.engine.appraisal import can_eat_item, refuses_own_kind
 from src.engine.biological_needs import need_rates
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
@@ -137,7 +137,7 @@ def eat_at_corpse_in_place_update(
         if distance > CARCASS_NEAR or not any(i.quantity > 0 and can_eat_item(entity, i.item_id) for i in corpse.items):
             continue
         dead = state.entities.get(corpse.original_entity_id)
-        if dead is not None and species_of(dead) == own:
+        if dead is not None and refuses_own_kind(own, species_of(dead)):
             continue
         if best is None or distance < best_distance:
             best, best_distance = corpse, distance

@@ -250,6 +250,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     wits: Optional[str] = Field(None, description="Coarse wits band of the kind: small, medium or large (absent = undeclared)")
     common_knowledge: Optional[CommonKnowledgeDefinition] = Field(
         None, description="KNOW-04: declared folk belief about this kind; absent means nothing is commonly believed")
+    eats_own_kind: bool = Field(False, description="Item 6 stage R2: whether this kind may eat its own species (its living members as prey, its corpses as food). False (the default) means the diet gate refuses a same-species body. True also turns on same-species WARY and THREATENING, and changes attack_allowed and is_feeding_kill (engine/hostility.py). It is not a cannibal culture (that is a culture or faction property) and not mate choice")
     home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
 
     @field_validator("home_range")

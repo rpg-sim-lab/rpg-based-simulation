@@ -14,9 +14,10 @@ from src.content_semantics.faction import (
 from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
 from src.core.species import species_of
-from src.engine.appraisal import Relation, appraise, perceives
+from src.engine.appraisal import Relation, appraise, can_eat, perceives
 from src.engine.behavior_consumers import get_kind_properties
 from src.engine.engagement_hold import engagement_hold_ticks
+from src.engine.serves import TRADES_TRAIT
 from src.engine.tactical_threat import attacked_me_recently, coming_for
 from src.engine.tile_distance import manhattan_tile_distance
 from src.entities.identity_resolver import (
@@ -100,12 +101,22 @@ def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple
     "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, THREATENING, WARY or NONE."""
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
-    if species_of(entity) == species_of(other):
-        return Relation.NONE  # a kind regards its own as neither prey nor danger (no cannibalism in M0)
+    if not (can_eat(entity, other) or can_eat(other, entity)):
+        return Relation.NONE  # neither body feeds the other (this covers one's own kind unless declared eats_own_kind): nothing to appraise, and the perception gate is not run a second time
     appraised = appraise(entity, other, night=night, tick=tick)
-    if appraised is Relation.PREDATION and get_faction_id_str(entity) == get_faction_id_str(other):
-        return Relation.NONE  # a faction does not hunt its own members
+    if appraised is Relation.PREDATION and _both_people(entity, other) and get_faction_id_str(entity) == get_faction_id_str(other):
+        return Relation.NONE  # ruling A (CONFLICT-05): a faction does not hunt its own members, and the block applies only between two people-kinds
     return appraised
+
+
+def _keeps_coin_and_trades(entity: "EntityState") -> bool:
+    """True for a people-kind: its species carries the coin-and-trade trait, read from the same catalogue accessor as the diet gate."""
+    species, _ = get_kind_properties(species_of(entity))
+    return species is not None and TRADES_TRAIT in species.natural_traits
+
+
+def _both_people(entity: "EntityState", other: "EntityState") -> bool:
+    return _keeps_coin_and_trades(entity) and _keeps_coin_and_trades(other)
 
 
 def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, night: bool, tick: Optional[int]) -> bool:

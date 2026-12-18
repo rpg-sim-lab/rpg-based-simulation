@@ -599,7 +599,7 @@ main `7a39acc5d` to the #407 head `77fc6bc4c` (the same `src` as the merge):
     the catalog, a corpse holds loot and not food, and there is no eat-corpse action.
     **SUPPORTED since #536 (2.107):** a body leaves meat sized by its kind; a hungry meat-eater
     scavenges a carcass before it hunts, and hunts only a creature it appraises it can overcome,
-    never its own species; eating at a corpse is a typed, traceable record, and body meat
+    never its own species (unless the species declares `eats_own_kind`, none does; item 6 stage R2); eating at a corpse is a typed, traceable record, and body meat
     balances against eaten, looted and decayed meat (`tests/unit/engine/test_carcass_and_meat.py`,
     `tests/unit/ai/test_hunt_steps.py`, `tests/unit/engine/test_hungry_wolf_hunts_prey_it_out_bands.py`).
     A wolf does not take a person as prey while their kind bands tie; that is the M0 shortcut,

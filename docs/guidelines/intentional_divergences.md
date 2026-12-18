@@ -4156,3 +4156,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits (spawn path)**: whether a body has a home still depends on its spawn path: the compiler and the archetype factory gate on `keeps_a_home`, `EntityGenerator.spawn_*` always set `home_position`. Harmless now, because every reader gates on `leash_radius > 0` or `keeps_a_home`; the after-M1 drift-home pull must gate on kind data.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/unit/world/test_spawned_entity_validity.py`.
+
+### 2.277 One Own-Kind Rule In The Diet Gate, And A Same-Faction Block Only Between People-Kinds (ch03; ch07; CONFLICT-05; TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES)
+- **Legacy Behavior**: three hard-coded same-species tests (`relation()`, `_usable_carcass`, `eat_at_corpse_in_place_update`) and a same-faction PREDATION veto for every pair.
+- **New Behavior**: species field `eats_own_kind` (default false, none set true) read in `appraisal.can_eat_kind` / `refuses_own_kind` by all three sites; the same-faction veto applies only when both bodies carry `keeps_coin_and_trades`. A wild kind may now prey on a same-faction kind it can eat and overcome (a hungry troll on a wolf of `wild_beast_pack`).
+- **Limits**: tactical_rest eats an unknown corpse (its dead record is gone) and known_places refuses it, so a kind can eat its own once the dead record is gone (a corpse that records its body kind is a follow-up). A cannibal culture needs a culture or faction property, not this field. See also 2.107.
+- **Rationale**: **Intentional Gameplay Change** (rpg-designer ruling A, applying CONFLICT-05).
+- **Verification**: `tests/unit/engine/test_eats_own_kind_and_the_people_only_faction_block.py`.
