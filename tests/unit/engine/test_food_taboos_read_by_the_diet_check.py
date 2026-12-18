@@ -3,8 +3,6 @@ the faction stands in for a culture, #1093 7835620934). No people branch and no 
 (it holds humans, goblins, wolves and spiders; no gate world holds a troll)."""
 from __future__ import annotations
 
-import gc
-import weakref
 from dataclasses import replace
 
 import pytest
@@ -17,8 +15,8 @@ from src.engine.appraisal import (
     body_taboos,
     can_eat,
     culture_taboos_of,
-    facts,
     refuses_body,
+    facts,
     refuses_body_kind,
     source_identity,
     species_taboos_of,
@@ -188,62 +186,3 @@ def test_a_refusal_resolves_no_more_than_it_needs(world, monkeypatch):
     human = _in_faction(_first(world, "human"), "bandit_company")
     goblin = _in_faction(_first(world, "goblin"), "bandit_company")
     assert refuses_body(human, goblin) is True and sorted(calls) == sorted([human.id, goblin.id])  # own_faction reads both factions
-
-
-def _gate_world_pairs(world, limit=24):
-    people = list(world.entities.values())[:limit]
-    return [(a, b) for a in people for b in people if a.id != b.id]
-
-
-def test_no_pair_holder_survives_a_relation_call(world, monkeypatch):
-    """Lifetime pin (design note, architecture review): the per-call holder is dropped when relation() returns; nothing keeps one."""
-    made = []
-
-    class Spy(appraisal._PairFacts):
-        def __init__(self, *a):
-            super().__init__(*a)
-            made.append(weakref.ref(self))
-
-    monkeypatch.setattr(appraisal, "_PairFacts", Spy)
-    monkeypatch.setattr("src.engine.hostility._PairFacts", Spy)
-    wolf, spider = _first(world, "wolf"), _first(world, "spider")
-    relation(_hungry(wolf), _beside(spider, wolf), night=False, tick=0)
-    can_eat(wolf, spider)
-    refuses_body(wolf, spider)
-    gc.collect()
-    assert len(made) >= 3 and all(ref() is None for ref in made)
-
-
-def test_a_holder_asked_about_a_stranger_reads_fresh(world):
-    """The wrong-pair fallback: an entity that is neither of the pair is read fresh, and counted."""
-    wolf, spider, human = _first(world, "wolf"), _first(world, "spider"), _first(world, "human")
-    pair = appraisal._PairFacts(wolf, spider)
-    before = appraisal._pair_fallback_reads
-    assert pair.of(human) == facts(human)
-    assert appraisal._pair_fallback_reads == before + 1
-
-
-def test_a_gate_world_relation_pass_never_hits_the_fallback(world):
-    """relation(), can_eat and refuses_body only ask the holder about its own two bodies."""
-    before = appraisal._pair_fallback_reads
-    for a, b in _gate_world_pairs(world):
-        relation(a, b, night=False, tick=0)
-        can_eat(a, b)
-        refuses_body(a, b)
-    assert appraisal._pair_fallback_reads == before
-
-
-def test_the_holders_facts_equal_facts(world, monkeypatch):
-    """A read through the holder is the same BodyFacts as facts() on the same body, including the legacy_fallback branch (an entity the resolver cannot resolve)."""
-    for a, b in _gate_world_pairs(world, 12):
-        pair = appraisal._PairFacts(a, b)
-        assert pair.of(a) == facts(a) and pair.of(b) == facts(b) and pair.of(a) == facts(a)
-    from src.entities.identity_resolver import IdentityResolutionError
-
-    def boom(self, entity):
-        raise IdentityResolutionError("cannot resolve")
-
-    monkeypatch.setattr("src.engine.appraisal.EntityIdentityResolver.resolve", boom)
-    a, b = _first(world, "wolf"), _first(world, "spider")
-    pair = appraisal._PairFacts(a, b)
-    assert pair.of(a) == facts(a) and pair.of(b) == facts(b)

@@ -11,7 +11,7 @@ from src.content_semantics.faction import get_faction_semantics_service
 from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
 from src.core.species import species_of
-from src.engine.appraisal import Relation, _appraise, _can_eat, _PairFacts, perceives, source_identity
+from src.engine.appraisal import Relation, appraise, can_eat, perceives, source_identity
 from src.engine.behavior_consumers import get_kind_properties
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.tactical_threat import attacked_me_recently, coming_for
@@ -81,10 +81,9 @@ def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple
     "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, THREATENING, WARY or NONE."""
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
-    pair = _PairFacts(entity, other)  # one holder for this call only: each body's facts are read at most once across the diet gate and the appraisal
-    if not (_can_eat(entity, other, pair) or _can_eat(other, entity, pair)):
+    if not (can_eat(entity, other) or can_eat(other, entity)):
         return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction for a people culture): nothing to appraise, and the perception gate is not run a second time
-    return _appraise(entity, other, pair, night=night, tick=tick)
+    return appraise(entity, other, night=night, tick=tick)
 
 
 def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, night: bool, tick: Optional[int]) -> bool:
