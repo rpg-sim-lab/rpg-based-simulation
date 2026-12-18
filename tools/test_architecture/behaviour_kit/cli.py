@@ -36,6 +36,7 @@ class Deps:
     capture: Callable[..., tuple] = _capture
     device_of: Callable[[Path], int] = lambda p: os.stat(p).st_dev
     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
+    forbidden_roots: Sequence[Path] = preflight.FORBIDDEN_ROOTS
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -71,7 +72,7 @@ def main(argv: Optional[Sequence[str]] = None, deps: Optional[Deps] = None) -> i
 
 def run_kit(args: argparse.Namespace, deps: Deps) -> int:
     base, head = preflight.full_sha(args.base, "--base"), preflight.full_sha(args.head, "--head")
-    work_root = preflight.check_work_root(args.work_root, deps.device_of)
+    work_root = preflight.check_work_root(args.work_root, deps.device_of, deps.forbidden_roots)
     if not args.host_gate:
         raise preflight.UsageError(f"--host-gate (or ${ENV_HOST_GATE}) is required: the kit runs inside a host slot")
     cfg = config_mod.load(args.config)

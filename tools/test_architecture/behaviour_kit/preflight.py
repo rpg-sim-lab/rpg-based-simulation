@@ -45,14 +45,17 @@ def full_sha(value: str, flag: str) -> str:
     return value
 
 
-def check_work_root(path: Path, device_of: Callable[[Path], int]) -> Path:
+FORBIDDEN_ROOTS = (Path("/tmp"), Path("/var/tmp"))
+
+
+def check_work_root(path: Path, device_of: Callable[[Path], int], forbidden: Sequence[Path] = FORBIDDEN_ROOTS) -> Path:
     """Absolute, not under /tmp or /var/tmp, and not on the root filesystem (the kit's trees are large)."""
     if not path.is_absolute():
         raise UsageError(f"--work-root: must be an absolute path (got {str(path)!r})")
-    resolved = Path(*[p for p in path.parts])
-    for forbidden in (Path("/tmp"), Path("/var/tmp")):
-        if resolved == forbidden or forbidden in resolved.parents:
-            raise UsageError(f"--work-root: must not be under {forbidden} (got {str(path)!r})")
+    resolved = Path(*path.parts)
+    for root in forbidden:
+        if resolved == root or root in resolved.parents:
+            raise UsageError(f"--work-root: must not be under {root} (got {str(path)!r})")
     probe = resolved
     while not probe.exists() and probe != probe.parent:
         probe = probe.parent

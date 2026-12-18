@@ -9,7 +9,7 @@ from typing import List
 
 import pytest
 
-from tools.test_architecture.behaviour_kit import cli
+from tools.test_architecture.behaviour_kit import cli, preflight
 from tools.test_architecture.behaviour_kit.model import NOT_AUTOMATED, STOP
 
 FIX = Path(__file__).parent / "fixtures" / "behaviour_kit" / "q94_section1"
@@ -96,7 +96,7 @@ class Fake:
             self.active -= 1
 
 
-def make_deps(fake, versions=None, gate_rc=0, tmp_path=None):
+def make_deps(fake, versions=None, gate_rc=0, forbidden=()):
     versions = versions or {"mypy": "2.4.1", "pytest": "9.2.0", "ruff": "0.9.0", "mypy-baseline": "0.7.4"}
 
     def capture(argv, cwd=None):
@@ -110,7 +110,7 @@ def make_deps(fake, versions=None, gate_rc=0, tmp_path=None):
 
     from datetime import datetime, timezone
 
-    return cli.Deps(process=fake, capture=capture, device_of=lambda p: 7 if str(p) != "/" else 1, now=lambda: datetime(2026, 12, 18, 3, 0, 0, tzinfo=timezone.utc))
+    return cli.Deps(process=fake, capture=capture, device_of=lambda p: 7 if str(p) != "/" else 1, now=lambda: datetime(2026, 12, 18, 3, 0, 0, tzinfo=timezone.utc), forbidden_roots=forbidden)
 
 
 def run(repo_triplet, tmp_path, fake=None, extra=(), **kw):
@@ -205,7 +205,7 @@ def test_flags_are_refused_before_anything_runs(repo, tmp_path, capsys):
         for i in range(0, len(bad), 2):
             args[args.index(bad[i]) + 1] = bad[i + 1]
         fake = Fake()
-        assert cli.main(args, make_deps(fake)) == 2 and fake.calls == []
+        assert cli.main(args, make_deps(fake, forbidden=preflight.FORBIDDEN_ROOTS)) == 2 and fake.calls == []
     assert "behaviour_kit:" in capsys.readouterr().err
 
 
