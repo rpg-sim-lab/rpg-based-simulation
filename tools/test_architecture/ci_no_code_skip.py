@@ -148,7 +148,11 @@ def _function_reads_allowlisted_path(func: ast.AST) -> bool:
 def find_doc_readers(path: Path) -> bool:
     """True when `path` (a test file) reads an allowlisted path at runtime."""
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        # Cheap text pre-filter: most files never name an allowlisted directory, so skip their AST parse.
+        if not any(w in text for w in ("docs", "agent-working", ".claude", "registries")):
+            return False
+        tree = ast.parse(text)
     except (SyntaxError, UnicodeDecodeError, OSError):
         return False
     funcs: List[ast.AST] = [

@@ -96,7 +96,7 @@ Revert the test.yml commit. Every lane then runs on every push again.
 ## Implementation Notes
 - Pin list lives in tools/test_architecture/ci_doc_reader_pins.txt (not a test.yml comment) so the guard can read it; test.yml comments point to it.
 - Detector result: 16 pinned files (under the ~30 stop line), 56 skippable test roots read from test.yml itself.
-- Draft skips key on `run_sim_lanes`; Agent orchestration ignores it (6a).
+- Draft skips key on `run_code_lanes`; Agent orchestration ignores it (6a).
 
 ## Test Summary
 

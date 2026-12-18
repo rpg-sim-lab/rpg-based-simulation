@@ -29,7 +29,7 @@ jobs:
     name: "Unit · core / world"
     runs-on: ubuntu-latest
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -97,7 +97,7 @@ jobs:
     name: "Unit · gameplay"
     runs-on: ubuntu-latest
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -179,62 +179,62 @@ jobs:
       # infra.xml path the existing "Job summary" step already reads, so nothing downstream
       # changes.
       - name: "Run: tests/unit/domains"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/domains -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-domains.xml
       - name: "Run: tests/unit/observability"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/observability -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-observability.xml
       - name: "Run: tests/unit/rendering"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/rendering -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-rendering.xml
       - name: "Run: tests/unit/lab"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/lab -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-lab.xml
       - name: "Run: tests/unit/lab_agent"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/lab_agent -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-lab_agent.xml
       - name: "Run: tests/unit/api"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/api -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-api.xml
       - name: "Run: tests/unit/cli"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/cli -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-cli.xml
       - name: "Run: tests/unit/views"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/views -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-views.xml
       - name: "Run: tests/unit/perf"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/perf -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-perf.xml
       - name: "Run: tests/unit/entity"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/entity -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-entity.xml
       - name: "Run: tests/unit/entities"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/entities -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-entities.xml
       - name: "Run: tests/unit/cognition"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/cognition -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-cognition.xml
@@ -244,7 +244,7 @@ jobs:
           pytest tests/unit/docs -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-docs.xml
       - name: "Run: tests/unit/certification"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/certification -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-certification.xml
@@ -254,29 +254,29 @@ jobs:
           pytest tests/unit/tools -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-tools.xml
       - name: "Run: tests/unit/test_memory_probe.py"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/test_memory_probe.py -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-test_memory_probe.xml
       - name: "Run: tests/unit/test_queue_worker_singleton.py"
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
           pytest tests/unit/test_queue_worker_singleton.py -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-test_queue_worker_singleton.xml
-      # No-code / draft PRs (run_sim_lanes false): the two doc-reading directories above still ran, plus the
+      # No-code / draft PRs (run_code_lanes false): the two doc-reading directories above still ran, plus the
       # doc-reading tests pinned in tools/test_architecture/ci_doc_reader_pins.txt (found by the AST detector in
       # tools/test_architecture/ci_no_code_skip.py; the skipped lanes never see a docs edit that can break them).
       - name: "Run: pinned doc readers"
-        if: ${{ always() && needs.changed-files.result == 'success' && needs.changed-files.outputs.run_sim_lanes != 'true' }}
+        if: ${{ always() && needs.changed-files.result == 'success' && needs.changed-files.outputs.run_code_lanes != 'true' }}
         run: |
           pytest $(grep -v '^#' tools/test_architecture/ci_doc_reader_pins.txt | grep -v '^$' | tr '\n' ' ') \
                  -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-pinned-doc-readers.xml
       - name: Merge JUnit XML
-        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') }}
+        if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: python3 tools/ci_junit_merge.py
       - name: Merge JUnit XML for no-code and draft runs
-        if: ${{ always() && needs.changed-files.result == 'success' && needs.changed-files.outputs.run_sim_lanes != 'true' }}
+        if: ${{ always() && needs.changed-files.result == 'success' && needs.changed-files.outputs.run_code_lanes != 'true' }}
         run: python3 tools/ci_junit_merge.py reports/junit/unit-infra-docs.xml reports/junit/unit-infra-tools.xml reports/junit/unit-infra-pinned-doc-readers.xml
       - name: Fetch base branch for collect-only diff
         if: github.event_name == 'pull_request'
@@ -323,7 +323,7 @@ jobs:
     name: "Integration"
     runs-on: ubuntu-latest
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -463,7 +463,7 @@ jobs:
     name: "API / CLI / engine / logging"
     runs-on: ubuntu-latest
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -636,7 +636,7 @@ jobs:
     name: "Simulation quality"
     runs-on: ubuntu-latest
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Every Python job installs from uv.lock (TCK-20261002-UV-FIRST-CI-JOB,
@@ -819,7 +819,6 @@ jobs:
       run_docker_build: ${{ steps.diff.outputs.run_docker_build }}
       run_scenario_lane: ${{ steps.diff.outputs.run_scenario_lane }}
       run_code_lanes: ${{ steps.diff.outputs.run_code_lanes }}
-      run_sim_lanes: ${{ steps.diff.outputs.run_sim_lanes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
@@ -837,7 +836,6 @@ jobs:
             echo "run_docker_build=true" >> "$GITHUB_OUTPUT"
             echo "run_scenario_lane=true" >> "$GITHUB_OUTPUT"
             echo "run_code_lanes=true" >> "$GITHUB_OUTPUT"
-            echo "run_sim_lanes=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           BASE="${PR_BASE_SHA}"
@@ -850,7 +848,6 @@ jobs:
             echo "run_docker_build=true" >> "$GITHUB_OUTPUT"
             echo "run_scenario_lane=true" >> "$GITHUB_OUTPUT"
             echo "run_code_lanes=true" >> "$GITHUB_OUTPUT"
-            echo "run_sim_lanes=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "$CHANGED"
@@ -885,18 +882,14 @@ jobs:
           echo "run_migration_lanes=$(echo "$CHANGED" | grep -qE "$MIG_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "run_frontend=$(echo "$CHANGED" | grep -qE "$FRONTEND_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "run_docker_build=$(echo "$CHANGED" | grep -qE "$DOCKER_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          # TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS: run_code_lanes is false only when EVERY changed
-          # path is on the no-code allowlist (tools/test_architecture/ci_no_code_skip.py; fail open). run_sim_lanes is
-          # that AND not a draft PR; the heavy sim lanes (unit core/gameplay/infra, integration, api-cli-engine,
-          # simulation-quality, perf, scenario, migration) key on it. Agent orchestration, the tools lanes, static,
-          # type check and code health ignore both. push, schedule and workflow_dispatch force both true (above).
+          # TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS: run_code_lanes is false when EVERY changed path
+          # is on the no-code allowlist (tools/test_architecture/ci_no_code_skip.py; fail open) or the PR is a draft.
+          # The heavy sim lanes (unit core/gameplay/infra, integration, api-cli-engine, simulation-quality, perf,
+          # scenario, migration) key on it. Agent orchestration, the tools lanes, static, type check and code health
+          # ignore it. push, schedule and workflow_dispatch force it true (above).
           CODE=$(echo "$CHANGED" | python3 -m tools.test_architecture.ci_no_code_skip | grep -m1 -E '^run_code_lanes=(true|false)$' || echo "run_code_lanes=true")
+          if [ "${PR_DRAFT}" = "true" ]; then CODE="run_code_lanes=false"; fi
           echo "$CODE" >> "$GITHUB_OUTPUT"
-          if [ "$CODE" = "run_code_lanes=true" ] && [ "${PR_DRAFT}" != "true" ]; then
-            echo "run_sim_lanes=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run_sim_lanes=false" >> "$GITHUB_OUTPUT"
-          fi
           # D-R2 scenario lane: routing lives in tools/test_architecture/scenario_lane_paths.py (fail open).
           # perf-cert-arena already runs tests/mechanic_scenarios, so the dedicated job runs only when
           # perf does not (exactly once per PR). The summary names matched and unknown paths either way.
@@ -953,7 +946,7 @@ jobs:
     # to 30 s. Worst case 262 + 30 = 292 s; 2 x that = 585 s, so 10 minutes. Both arms measured in that run (perf-tripwire artifact).
     timeout-minutes: 10
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_perf_cert_arena == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_perf_cert_arena == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -1054,7 +1047,7 @@ jobs:
     name: "Scenario lane"
     runs-on: ubuntu-latest
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || (needs.changed-files.outputs.run_scenario_lane == 'true' && needs.changed-files.outputs.run_perf_cert_arena != 'true')) && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || (needs.changed-files.outputs.run_scenario_lane == 'true' && needs.changed-files.outputs.run_perf_cert_arena != 'true')) && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -1079,7 +1072,7 @@ jobs:
     name: "Migration lanes"
     runs-on: ubuntu-latest
     needs: [changed-files, resync-gate]
-    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_migration_lanes == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_sim_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_migration_lanes == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
