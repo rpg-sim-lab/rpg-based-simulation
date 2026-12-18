@@ -86,7 +86,7 @@ These agents handle the pre-implementation and post-implementation phases of a d
 
 **What it does:**
 - Reads the ticket, all "Related Code Areas" files, relevant `docs/mechanics/` and `docs/engine/` chapters, and `docs/parity_ledger/` for overlapping entries
-- Searches `agent-working/stored_artifacts/` and `agent-working/tickets/done/` for prior work in the same area (including tag-based matches against `docs/REGISTRY.yaml`, per `docs/guides/ticket_tagging.md`)
+- Searches `agent-working/stored_artifacts/` and `agent-working/tickets/done/` for prior work in the same area (including tag-based matches against the doc registry, per `docs/guides/ticket_tagging.md`)
 
 **Inputs:** Ticket ID. Reads `agent-working/tickets/inprogress/{ticket_id}.md`.
 
@@ -402,9 +402,9 @@ ticket's `tags` include `security` (ground truth), or its derived `suggested_ski
 `/security-review` (secondary). For a ticket matching neither, this phase does not run — zero added
 latency, agent calls, or events.
 
-**Registry lookup:** Before reviewing, reads `docs/REGISTRY.yaml` to find active docs matching the
+**Registry lookup:** Before reviewing, loads the doc registry (`registry_cache.registry_entries()`) to find active docs matching the
 ticket's layer (`type: doc`, `status: active`/`authoritative`, `layer: <ticket_layer>`) rather than
-scanning `docs/` by listing. Falls back to the checklist below directly if the registry doesn't exist.
+scanning `docs/` by listing. Falls back to the checklist below directly if the registry cannot be loaded.
 
 **What it checks:**
 1. Injection — command/SQL/template injection in new string-building code

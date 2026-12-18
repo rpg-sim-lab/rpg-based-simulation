@@ -161,9 +161,9 @@ class TestCLIWritesRealRecords:
             capture_output=True, text=True, cwd=tmp_path,
         )
 
-    def test_regenerates_registry_with_the_closed_tickets_done_entry(self, tmp_path):
-        """TCK-20260930-DONE-CHECKER-DISPOSITION-CLOSURES (Scope 3 addendum): a hand closure
-        leaves docs/REGISTRY.yaml regenerated, carrying the ticket's agent-working/tickets/done/ entry."""
+    def test_a_closure_writes_no_registry_file(self, tmp_path):
+        """TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2: docs/REGISTRY.yaml is an ignored local copy, so a hand closure
+        neither creates nor modifies it (it used to regenerate it with the ticket's done/ entry)."""
         _init_git_repo_on_test_branch(tmp_path)
         done = tmp_path / TICKETS / "done"
         done.mkdir(parents=True)
@@ -173,13 +173,16 @@ class TestCLIWritesRealRecords:
             "# TCK-FAKE-REG\n\n## Title\nFixture\n\n## Tier\nhotfix\n",
             encoding="utf-8",
         )
+        registry = tmp_path / "docs" / "REGISTRY.yaml"
+        registry.parent.mkdir(parents=True, exist_ok=True)
+        registry.write_text("stale\n", encoding="utf-8")
         result = self._run(
             ["--ticket-id", "TCK-FAKE-REG", "--tier", "hotfix", "--events", json.dumps(_MINIMAL_EVENTS), *_TITLE_ARGS],
             tmp_path,
         )
         assert result.returncode == 0, result.stderr
-        registry = (tmp_path / "docs" / "REGISTRY.yaml").read_text(encoding="utf-8")
-        assert "TCK-FAKE-REG" in registry and "agent-working/tickets/done/TCK-FAKE-REG.md" in registry
+        assert registry.read_text(encoding="utf-8") == "stale\n"
+        assert "REGISTRY" not in result.stdout + result.stderr
 
     def test_writes_one_run_and_n_event_records(self, tmp_path):
         _init_git_repo_on_test_branch(tmp_path)

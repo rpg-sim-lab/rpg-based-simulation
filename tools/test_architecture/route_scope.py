@@ -56,9 +56,8 @@ NAMES_ONLY_ITSELF = (posix(TICKETS) + "/", posix(STAGING_ARTIFACTS) + "/")
 NOT_SLOW = '-m "not slow and not extra_slow"'
 SLOW_CORPUS_FILE = "tests/unit/worldassembly/test_corpus_diversity.py"
 
-# `--check` of every generated view whose input is a doc, ticket, registry or session file.
+# `--check` of every generated view whose input is a doc, ticket, registry or session file (the doc registry is no longer one: it is not committed).
 GENERATOR_CHECKS = (
-    "python3 tools/generate_registry.py --check",
     "python3 tools/mechanism_registry/mechanism_atlas_regenerate.py --check",
     "python3 tools/mechanism_registry/mechanism_capabilities_regenerate.py --check",
     "python3 tools/mechanism_registry/mechanism_wiring_map_classdef.py --check",

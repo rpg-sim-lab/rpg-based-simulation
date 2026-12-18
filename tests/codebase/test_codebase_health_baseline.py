@@ -261,7 +261,34 @@ def test_make_target_runs_successfully_with_plausible_values():
     assert report["test_subdirectories"] > 5
     assert report["commit_count"] > 0
     assert report["doc_count"] > 0
-    assert report["registry_size_bytes"] > 0
+    assert report["registry_size_bytes"] > 0  # the loader's cache copy: docs/REGISTRY.yaml is not committed
+
+
+def test_registry_size_reads_the_loader_copy_not_the_ignored_file(tmp_path, monkeypatch):
+    from tools import registry_cache
+
+    cache_copy = tmp_path / "cache.yaml"
+    cache_copy.write_text("a: 1\nb: 2\n", encoding="utf-8")
+    monkeypatch.setattr(registry_cache, "ensure_registry", lambda root=None: cache_copy)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "REGISTRY.yaml").write_text("x\n" * 50, encoding="utf-8")  # a stale local file: not measured
+
+    assert chb.measure_registry_size(tmp_path) == (cache_copy.stat().st_size, 2)
+
+
+def test_registry_size_reports_not_measured_never_zero_when_the_loader_fails(tmp_path, monkeypatch):
+    from tools import registry_cache
+
+    def unavailable(root=None):
+        raise registry_cache.RegistryUnavailable("generator failed")
+
+    monkeypatch.setattr(registry_cache, "ensure_registry", unavailable)
+
+    assert chb.measure_registry_size(tmp_path) is None
+    monkeypatch.setattr(chb, "measure_registry_size", lambda root: None)
+    report = chb.build_report(tmp_path)
+    assert report["registry_size_bytes"] is None and report["registry_size_lines"] is None
+    assert "docs/REGISTRY.yaml size" in chb.format_report(report) and "not measured" in chb.format_report(report)
 
 
 # ---------------------------------------------------------------------------

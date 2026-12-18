@@ -1534,112 +1534,71 @@ def _unstaged_closing_ticket(root: Path, ticket_id: str) -> str | None:
 def check_registry_entry_regenerated(
     ticket_id: str,
     root: Path = Path("."),
-    registry_output: Path = Path("docs/REGISTRY.yaml"),
     regenerate: bool = True,
 ) -> tuple[str, str]:
-    """Confirm the closing ticket's entry is in docs/REGISTRY.yaml, regenerating it first when
-    `regenerate` is True.
+    """Confirm the closing ticket indexes under agent-working/tickets/done/ in a freshly generated registry.
 
-    Deliberately has no `tier` parameter — same design choice as
-    `check_monitoring_write_recorded`: TCK-20260709-REGISTRY-REGEN-ON-CLOSE's AC #1 requires the
-    regen to run "on every ticket close, all tiers including hotfix," so the absence of a
-    tier-skip branch is itself the mechanism, not an oversight.
+    `docs/REGISTRY.yaml` is an ignored, untracked local copy (TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2),
+    so this check never reads or writes it: the registry is always generated to a temp path, with the
+    closing ticket and its stored artifacts passed as `include`, and that fresh copy is read. A stale or
+    absent on-disk file cannot change the verdict.
 
-    With `regenerate=True` (the default, what the formal pipeline's `run_finalize_selfcheck` call
-    relies on) this is not read-only — it mutates a tracked file (`registry_output`). That is the
-    deliberate Finalize regeneration step (see plan.md's Question 2 resolution): `generate_
-    registry()` is called directly so the regen and the entry-presence check happen atomically.
+    `regenerate` no longer regenerates anything; it only chooses how an uncommitted closing ticket is treated.
+    True (the formal pipeline's Finalize, which runs before the closing commit) passes the ticket and its stored
+    artifacts as `include`, so a ticket git neither tracks nor stages still indexes. False (the CLI, a hand
+    close) does not: the ticket must be tracked or staged, and an unstaged one FAILs `ticket_not_staged`.
 
-    With `regenerate=False` (the CLI default, TCK-20260930-DONE-CHECKER-DISPOSITION-CLOSURES) a
-    gate check must not write a tracked, shared file: the registry is generated to a temp path
-    and only read, and the on-disk file is checked as-is. A disk file without the ticket's
-    `agent-working/tickets/done/` entry FAILs with the command that fixes it, rather than being silently
-    rewritten.
+    Deliberately has no `tier` parameter: the check applies to every ticket close, all tiers including
+    hotfix, so the absence of a tier-skip branch is itself the mechanism.
 
-    `generate_registry()`'s own nonzero return (it writes the YAML unconditionally, then returns
-    1 only if some *unrelated* doc elsewhere in docs/ is missing frontmatter — see
-    `generate_registry.py`'s own docstring) is captured only as informational evidence text, never
-    as a cause of FAIL — the only thing that can FAIL here is the closing ticket's own entry being
-    absent from the regenerated file. This is AC #2's "write never fails" non-blocking handling.
+    `generate_registry()`'s own nonzero return (it writes the YAML unconditionally, then returns 1 only if
+    some *unrelated* doc elsewhere in docs/ is missing frontmatter) is captured only as informational
+    evidence text, never as a cause of FAIL; the only thing that can FAIL here is the closing ticket's own
+    entry being absent from the fresh registry.
     """
     resolved_root = root.resolve()
-    output_path = registry_output if registry_output.is_absolute() else resolved_root / registry_output
-
     regen_note = ""
-    if regenerate:
+    entries: list = []
+    include = (
+        [posix(TICKETS / "done" / f"{ticket_id}.md"), posix(TICKETS / "done" / "*" / f"{ticket_id}.md"),
+         posix(STORED_ARTIFACTS / ticket_id)]
+        if regenerate else ()
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_output = Path(tmp) / "REGISTRY.yaml"
         try:
-            exit_code = generate_registry(
-                resolved_root, output_path,
-                include=[posix(TICKETS / "done" / f"{ticket_id}.md"), posix(TICKETS / "done" / "*" / f"{ticket_id}.md"),
-                         posix(STORED_ARTIFACTS / ticket_id)],
-            )
+            exit_code = generate_registry(resolved_root, tmp_output, include=include)
             if exit_code != 0:
                 regen_note = f"generate_registry() exited {exit_code} (unrelated doc frontmatter gap)"
-        except Exception as exc:  # noqa: BLE001 - regen must never block ticket close
+        except Exception as exc:  # noqa: BLE001 - generation must never block ticket close
             regen_note = f"generate_registry() raised: {exc}"
-        registry_to_read = output_path
-    else:
-        registry_to_read = output_path
-        if not output_path.exists():
-            return _fail(f"{output_path} does not exist; run `make docs-registry`", "registry_file_missing")
-
-    entries = yaml.safe_load(registry_to_read.read_text(encoding="utf-8")) or []
-    # TCK-20260913-TICKET-PREMISE-STALENESS-NOT-PROPAGATED-ON-CLOSE (Option A) extended
-    # generate_registry.py::collect_tickets() to also index agent-working/tickets/todos/ and
-    # agent-working/tickets/inprogress/, not only agent-working/tickets/done/ -- so a ticket_id match alone no longer proves
-    # the Finalize move-to-done step happened; the SAME ticket_id can now legitimately appear in
-    # the registry while still sitting in agent-working/tickets/inprogress/. This check's own purpose (confirm
-    # the move-to-done actually occurred) requires the matching entry's own `path` to specifically
-    # start with "agent-working/tickets/done/", not merely that some entry with this ticket_id exists anywhere.
+        if tmp_output.exists():
+            entries = yaml.safe_load(tmp_output.read_text(encoding="utf-8")) or []
+    # collect_tickets() also indexes todos/ and inprogress/, so a ticket_id match alone does not prove the
+    # move-to-done step happened: the matching entry's own `path` must start with agent-working/tickets/done/.
     found = any(
         isinstance(entry, dict)
         and entry.get("ticket_id") == ticket_id
         and entry.get("path", "").startswith(posix(TICKETS / "done") + "/")
         for entry in entries
     )
-
     if found:
         return (
             "PASS",
-            f"{output_path} contains a agent-working/tickets/done/ entry for {ticket_id}"
-            + (f" (note: regen exited nonzero: {regen_note})" if regen_note else ""),
+            f"a freshly generated registry has a agent-working/tickets/done/ entry for {ticket_id}"
+            + (f" (note: generation exited nonzero: {regen_note})" if regen_note else ""),
         )
-    if not regenerate:
-        unstaged = _unstaged_closing_ticket(resolved_root, ticket_id)
-        if unstaged:
-            # generate_registry indexes `git ls-files` only, so neither the on-disk nor a fresh registry can hold this
-            # ticket, and `make docs-registry` alone would not help: the order that works is stage, regenerate, stage.
-            return _fail(
-                f"{unstaged} is not tracked or staged, so no registry (on disk or fresh) can index it "
-                f"(generate_registry indexes `git ls-files` only); run `git add {unstaged}`, then "
-                "`make docs-registry`, then `git add docs/REGISTRY.yaml`, and re-run the check",
-                "ticket_not_staged",
-            )
-        fresh_has_entry = False
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_output = Path(tmp) / "REGISTRY.yaml"
-            try:
-                generate_registry(resolved_root, tmp_output)
-                fresh = yaml.safe_load(tmp_output.read_text(encoding="utf-8")) or []
-                fresh_has_entry = any(
-                    isinstance(e, dict)
-                    and e.get("ticket_id") == ticket_id
-                    and e.get("path", "").startswith(posix(TICKETS / "done") + "/")
-                    for e in fresh
-                )
-            except Exception:  # noqa: BLE001 - read-only check stays advisory about why
-                pass
-        if fresh_has_entry:
-            return _fail(
-                f"{output_path} is stale: a fresh registry has a agent-working/tickets/done/ entry for "
-                f"{ticket_id} but the on-disk file does not (read-only check, nothing written); "
-                "run `make docs-registry` or re-run with --regenerate-registry, then stage it",
-                "registry_stale_on_disk",
-            )
+    unstaged = _unstaged_closing_ticket(resolved_root, ticket_id)
+    if unstaged:
+        # generate_registry indexes `git ls-files` only, so no generated registry can hold this ticket.
+        return _fail(
+            f"{unstaged} is not tracked or staged, so no registry can index it "
+            f"(generate_registry indexes `git ls-files` only); run `git add {unstaged}` and re-run the check",
+            "ticket_not_staged",
+        )
     return _fail(
-        f"{output_path} has no agent-working/tickets/done/ entry for {ticket_id}"
-        + (" after regeneration" if regenerate else " (read-only check)")
-        + (f" (regen also exited nonzero: {regen_note})" if regen_note else ""),
+        f"a freshly generated registry has no agent-working/tickets/done/ entry for {ticket_id}"
+        + (f" (generation also exited nonzero: {regen_note})" if regen_note else ""),
         "entry_absent",
     )
 
@@ -1671,9 +1630,8 @@ def run_finalize_selfcheck(
 ) -> list[dict]:
     """Aggregate all 4 Part B checks. Same return shape as `run_static_precheck`.
 
-    `regenerate_registry` defaults to True: the formal pipeline's Finalize phase relies on this
-    call regenerating docs/REGISTRY.yaml. The CLI passes False unless `--regenerate-registry` is
-    given, so a hand-run gate check never rewrites a tracked file."""
+    `regenerate_registry` is accepted for callers that still pass it and does nothing: the registry
+    check always generates to a temp path and never touches `docs/REGISTRY.yaml` (an ignored local copy)."""
     checks = (
         ("migration_complete", check_migration_complete(ticket_id, tier)),
         ("ticket_finalized", check_ticket_finalized(ticket_id)),
@@ -1775,9 +1733,8 @@ def main(argv=None) -> int:
     )
     parser.add_argument(
         "--regenerate-registry", action="store_true",
-        help="Finalize step: regenerate docs/REGISTRY.yaml (a tracked file) before checking the "
-        "closing ticket's entry. Off by default so a gate check never writes a tracked file; "
-        "without it, the registry is generated to a temp path and the on-disk file is only read.",
+        help="Deprecated no-op, accepted so existing callers keep working: the registry check always "
+        "generates to a temp path and never reads or writes docs/REGISTRY.yaml (an ignored local copy).",
     )
     parser.add_argument(
         "--no-record", action="store_true",
@@ -1828,7 +1785,7 @@ def main(argv=None) -> int:
         sub_results.update({f"precheck.{r['condition']}": r["status"] for r in results})
     if part in ("finalize", "both"):
         results = run_finalize_selfcheck(
-            args.ticket_id, tier, regenerate_registry=args.regenerate_registry, record_report_only=False
+            args.ticket_id, tier, regenerate_registry=False, record_report_only=False
         )
         parts["finalize"] = {"results": results, "fail": _render_results("finalize", results)}
         sub_results.update({f"finalize.{r['condition']}": r["status"] for r in results})
