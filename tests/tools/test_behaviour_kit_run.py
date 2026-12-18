@@ -9,6 +9,7 @@ from typing import List
 
 import pytest
 
+from tools.agent_working_paths import AGENT_MONITORING
 from tools.test_architecture.behaviour_kit import cli, preflight
 from tools.test_architecture.behaviour_kit.model import NOT_AUTOMATED, STOP
 
@@ -341,7 +342,8 @@ def test_other_sessions_writes_do_not_stop_the_kit_but_a_stray_file_does(repo, t
             (r / "data" / "runs" / "someone-elses" / "f").write_text("x")
             return super().__call__(argv, cwd, env, out, stdin, timeout)
 
-    (r / "agent-working" / "agent-monitoring" / "data").mkdir(parents=True)
-    (r / "agent-working" / "agent-monitoring" / "data" / "shard.jsonl").write_text("{}\n")
+    shard_dir = r / AGENT_MONITORING / "data"
+    shard_dir.mkdir(parents=True)
+    (shard_dir / "shard.jsonl").write_text("{}\n")
     code, fake, out, rep = run(repo, tmp_path, Neighbour(health_head="health_base.out"))
     assert code == 0 and rep["stops"] == []

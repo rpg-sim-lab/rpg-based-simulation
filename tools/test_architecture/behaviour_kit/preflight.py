@@ -7,7 +7,10 @@ import shlex
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+from tools.agent_working_paths import AGENT_MONITORING, posix
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
 LOCKED_TOOLS = ("mypy", "pytest")  # asserted against uv.lock (#1045 7555724547)
@@ -92,7 +95,7 @@ def host_gate_rc(script: str, capture: Capture) -> int:
 
 
 # Paths other sessions write into the user's own checkout while a run is going (monitoring shards, run output): not the kit's, so not its to judge.
-SHARED_WRITE_PREFIXES = ("agent-working/agent-monitoring/", "data/runs/", "reports/release_proof/")
+SHARED_WRITE_PREFIXES = (f"{posix(AGENT_MONITORING)}/", "data/runs/", "reports/release_proof/")
 
 
 def snapshot(tree: Path, capture: Capture, listing: Callable[[Path], List[str]], shared: bool = False) -> Dict[str, object]:
@@ -100,7 +103,8 @@ def snapshot(tree: Path, capture: Capture, listing: Callable[[Path], List[str]],
 
     ``shared=True`` is for the user's own checkout: status lines under SHARED_WRITE_PREFIXES are ignored and the run-output listings are left out, because other
     sessions write there. The kit's own worktrees are snapshotted in full."""
-    rc, status = capture(["git", "status", "--porcelain"], tree)
+    # -uall: an untracked directory is listed file by file, so a prefix test sees the real paths
+    rc, status = capture(["git", "status", "--porcelain", "-uall"] if shared else ["git", "status", "--porcelain"], tree)
     if rc != 0:
         status = f"git status failed rc {rc}"
     if shared:
