@@ -8270,6 +8270,20 @@
   tags:
   - testing
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED.md
+  ticket_id: TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED
+  title: The state-digest probe records a single-member enum as constant, not unexercised
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/architecture/state_digest_probe.py; tests/architecture/test_state_digest_covers_every_field.py;
+    tests/architecture/state_digest_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE.md
   ticket_id: TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE
   title: Before an area search gets a second intent kind, its sight check moves into
