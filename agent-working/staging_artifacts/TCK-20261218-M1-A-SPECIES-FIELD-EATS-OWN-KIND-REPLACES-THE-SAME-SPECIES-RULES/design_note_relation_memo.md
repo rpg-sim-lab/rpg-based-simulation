@@ -32,3 +32,7 @@ Faction and species can change within a tick (`faction_set`, spawn, death, facti
 
 ## Risks
 Answer-preserving by construction (facts read once instead of up to 4 times at the same instant); verified by trajectory equality (q96 equal; rerun with the kit). If q97 still misses 1.03 the next candidates are seeding from `source` and the perception gate (24 s of 166 s cumulative in q95). I make no ratio claim until measured.
+
+## Two named smells for the fresh-eyes DESIGN section (rpg-planner, no change now)
+1. `hostility.py` imports private names (`_appraise`, `_can_eat`, `_PairFacts`) across modules. The reviewer may suggest a package-private seam.
+2. `_pair_fallback_reads` is a module-level mutable counter (a test-only observable of the wrong-pair read).
