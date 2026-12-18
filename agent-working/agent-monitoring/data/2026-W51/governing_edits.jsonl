@@ -14,3 +14,4 @@
 {"ts":"2026-12-17T07:49:06.102723Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
 {"ts":"2026-12-17T07:49:33.544104Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
 {"ts":"2026-12-17T11:25:03.023330Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".claude/settings.json","basis":"mention","attempt":true}
+{"ts":"2026-12-17T14:51:19.659641Z","event":"governing_edit_attempt","seat":"agent-working-planner-u24","path":".github/workflows/pr-body-lint.yml","basis":"mention","attempt":true}
