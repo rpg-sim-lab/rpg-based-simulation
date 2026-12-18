@@ -26,3 +26,6 @@
 {"ts":"2026-12-13T04:37:45.013118Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
 {"ts":"2026-12-13T18:53:47.291252Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":".github/workflows/pr-body-lint.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-13T14:22:43.799050Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
+{"ts":"2026-12-08T05:00:35.494320Z","event":"governing_edit_attempt","seat":"testing-implementer","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-13T03:51:43.568007Z","event":"governing_edit_attempt","seat":"testing-implementer","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-13T03:52:02.010951Z","event":"governing_edit_attempt","seat":"testing-implementer","path":".github/workflows/test.yml","basis":"mention","attempt":true}

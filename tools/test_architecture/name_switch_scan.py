@@ -31,6 +31,22 @@ behaviour keyed by the code path that made a body (spawn-path leashes), an enum 
 content ids, ``dict(...)`` calls, dict comprehensions, and a string-key subscript (``TABLE["hero"]``). These limits are recorded, not hidden. ``PROMOTED_GATING`` and
 ``REASONED_EXCLUSIONS`` are the two per-row rulings (a report-only row that gates, a found switch that is ruled out), kept as data.
 
+Three more shapes hold design principles (``docs/world_rules/design_principles.md``; TCK-20261217 context branches) in the same packages and the same allowlist. Their
+row names carry the shape (``context:is_night``), so they never merge with a name row:
+
+* ``context`` (P3, factors not branches): an ``if`` / ``elif``, ternary, ``while`` test or ``match`` subject that reads a time-of-day, weather, season or terrain value: a
+  name or attribute that ends in ``is_night``, ``is_day``, ``night``, ``daytime``, ``time_of_day``, ``weather``, ``season``, ``biome`` or ``terrain`` (``CONTEXT``), alone, negated,
+  inside ``and`` / ``or``, or compared to a literal, an enum member or an UPPER_CASE constant. The same value spelt as a predicate call (``is_night(t)``), ``getattr(x, "night")``
+  or ``x.get("night")``, also inside ``bool()``, counts. A value passed as an argument (``perceives(..., night=night)``), used as a multiplier or tested against ``None`` does not.
+* ``narrow_exception`` (P4): an ``and`` that holds such a read and, on another operand, an ordering compare (``is_night and hunger >= 95``), wherever the ``and`` is. A
+  read reported as this is not also reported as ``context``.
+* ``world_id`` (P8, never case-specific): a string literal that is a world id (a directory under ``data/worlds``) or a scenario id (``data/content/simulation_scenarios``), compared with
+  ``==``, ``!=``, ``in`` or ``not in``, or used as a dict key. The ids are read from the scan root.
+
+Recorded limits of these three: ``narrow_exception`` sees only the one-expression shape (a threshold in a nested ``if`` under a night branch is not found); a context value
+spelt another way (``night_sight``, ``terrain_map.get(pos) == 'WALL'``, ``when[0]``) is not seen; a comprehension filter or ``assert`` is not looked at; a value copied to
+another name or across functions is not followed; a world id in a set, a subscript or built at run time is not found.
+
 Packages are sorted by ruling (rpg-planner, 2026-11-15): ``SCAN`` is gating (src/content_semantics, src/world and src/core included), ``REPORT_ONLY`` is reported but never fails, ``EXCLUDE`` is not looked at. Every
 directory under ``src/`` must be in exactly one list, so a new package is classified before it can hide a switch.
 
@@ -88,6 +104,9 @@ _KIND_WORD = re.compile(r"^kind(?:_id|_name)?$", re.IGNORECASE)
 ENTITY_RECEIVERS = frozenset({"entity", "e", "ent", "monster", "creature", "npc", "mob", "target", "attacker", "defender", "victim", "actor", "other", "hero"})
 _TABLE_NAME = re.compile(r"(?:^|_)(?:role|faction|species|archetype|occupation)s?(?:_id|_name)?$|(?:^|_)(?:entity|monster|creature|npc)_kind(?:_id|_name)?$", re.IGNORECASE)  # tables: a dict bound to a name that says role or faction (``_FACTION_COMPAT``, ``SPAWN_KIND_CATALOG_FACTION``) or entity kind
 _COMPARE_OPS = (ast.Eq, ast.NotEq, ast.Is, ast.IsNot, ast.In, ast.NotIn)
+# A time-of-day, weather, season or terrain value, by the end of its name.
+CONTEXT = re.compile(r"(?:^|_)(?:is_night|is_day|night|daytime|time_of_day|weather|season|biome|terrain)$", re.IGNORECASE)
+_ORDERING_OPS = (ast.Lt, ast.LtE, ast.Gt, ast.GtE)
 
 
 @dataclass(frozen=True)
@@ -96,7 +115,7 @@ class Switch:
     line: int
     symbol: str
     name: str
-    shape: str  # compare | match | lookup | table
+    shape: str  # compare | match | lookup | table | context | narrow_exception | world_id
     status: str  # gating | report-only | excluded
     subject: str = ""  # what is compared (compare), or what the table is bound to (table); context for a human, not part of the allowlist key
 
@@ -170,6 +189,80 @@ def load_names(root: Path = REPO) -> Names:
     if missing:
         raise ValueError(f"src/core/enums.py declares no members for: {', '.join(missing)}")
     return Names(frozenset(ids), enum_values)
+
+
+_SCENARIOS = "data/content/simulation_scenarios"
+
+
+@lru_cache(maxsize=None)
+def load_world_ids(root: Path = REPO) -> FrozenSet[str]:
+    """World ids (directories under ``data/worlds``) and the scenario ids declared under ``data/content/simulation_scenarios``. A missing or empty source raises."""
+    worlds = {p.name for p in (root / "data/worlds").iterdir() if p.is_dir() and p.name != "__pycache__"}
+    scenarios = {entry["id"] for path in sorted((root / _SCENARIOS).glob("*.yaml")) for entry in yaml.safe_load(path.read_text(encoding="utf-8")) or []}
+    if not worlds or not scenarios:
+        raise ValueError(f"no world ids in data/worlds or no scenario ids in {_SCENARIOS}: the world_id rule would pass everything")
+    return frozenset(worlds | scenarios)
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ context reads
+def _is_literal(node: ast.AST) -> bool:
+    """A value written in code: a constant other than None, an UPPER_CASE name, ``Enum.MEMBER``, or a tuple, set or list of them."""
+    if isinstance(node, (ast.Tuple, ast.Set, ast.List)):
+        return bool(node.elts) and all(_is_literal(elt) for elt in node.elts)
+    if isinstance(node, ast.Constant):
+        return node.value is not None
+    return (isinstance(node, ast.Name) and node.id.isupper()) or (isinstance(node, ast.Attribute) and node.attr.isupper())
+
+
+def _context_reads(node: ast.AST) -> List[Tuple[ast.AST, str]]:
+    """The context values a test reads directly, as (node, word). An argument of any other call is not read by the test."""
+    if isinstance(node, ast.BoolOp):
+        return [read for value in node.values for read in _context_reads(value)]
+    if isinstance(node, ast.UnaryOp):
+        return _context_reads(node.operand)
+    if isinstance(node, ast.NamedExpr):
+        return _context_reads(node.value)
+    if isinstance(node, ast.Compare):
+        operands = [node.left, *node.comparators]
+        reads: Dict[int, Tuple[ast.AST, str]] = {}
+        for left, right in zip(operands, operands[1:]):
+            for value, other in ((left, right), (right, left)):
+                if _is_literal(value):
+                    reads.update({id(n): (n, word) for n, word in _context_reads(other)})
+        return list(reads.values())
+    if isinstance(node, ast.Call):
+        func = node.func
+        if isinstance(func, ast.Name) and func.id in ("bool", "int", "str") and len(node.args) == 1:
+            return _context_reads(node.args[0])
+        if isinstance(func, ast.Attribute) and func.attr in ("lower", "upper", "casefold", "strip"):
+            return _context_reads(func.value)
+        key = None
+        if isinstance(func, ast.Name) and func.id == "getattr" and len(node.args) >= 2:
+            key = _str_name(node.args[1])
+        elif isinstance(func, ast.Attribute) and func.attr == "get" and node.args:
+            key = _str_name(node.args[0])
+        word = key or _receiver_name(func)
+        return [(node, word)] if word and CONTEXT.search(word) else []
+    if isinstance(node, ast.Attribute) and node.attr in ("name", "value"):
+        return _context_reads(node.value)
+    word = _receiver_name(node)
+    return [(node, word)] if word and CONTEXT.search(word) else []
+
+
+def _has_threshold(node: ast.AST) -> bool:
+    """An ordering compare that is not itself the context read (``season >= 2`` is one read, not a read and a threshold)."""
+    if isinstance(node, ast.BoolOp):
+        return any(_has_threshold(value) for value in node.values)
+    if isinstance(node, ast.UnaryOp):
+        return _has_threshold(node.operand)
+    return isinstance(node, ast.Compare) and any(isinstance(op, _ORDERING_OPS) for op in node.ops) and not _context_reads(node)
+
+
+def _narrow_reads(node: ast.BoolOp) -> List[Tuple[ast.AST, str]]:
+    """The context reads of an ``and`` that has a threshold on another operand."""
+    if not isinstance(node.op, ast.And):
+        return []
+    return [read for i, value in enumerate(node.values) if any(_has_threshold(other) for j, other in enumerate(node.values) if j != i) for read in _context_reads(value)]
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ AST
@@ -287,8 +380,9 @@ def _subject_word(node: ast.AST, bound: Optional[Mapping[str, str]] = None) -> O
 
 
 class _Visitor(ast.NodeVisitor):
-    def __init__(self, rel: str, status: str, names: Names):
-        self.rel, self.status, self.names = rel, status, names
+    def __init__(self, rel: str, status: str, names: Names, world_ids: FrozenSet[str]):
+        self.rel, self.status, self.names, self.world_ids = rel, status, names, world_ids
+        self._narrow: Dict[int, bool] = {}  # id of a context read in a narrow exception -> already reported
         self.scope: List[str] = []
         self.found: List[Switch] = []
         self.bound_stack: List[Dict[str, str]] = [{}]  # per function: local name -> the role/kind/faction word it was assigned from
@@ -319,12 +413,41 @@ class _Visitor(ast.NodeVisitor):
         self.found.append(Switch(self.rel, node.lineno, symbol, name, shape, self.status, subject))
 
     # -- shapes
+    def _context(self, test: ast.expr) -> None:
+        for read, word in _context_reads(test):
+            if id(read) not in self._narrow:
+                self._add(test, f"context:{word}", "context", ast.unparse(test)[:60])
+
+    def visit_If(self, node: ast.If) -> None:
+        self._context(node.test)
+        self.generic_visit(node)
+
+    visit_IfExp = visit_While = visit_If  # type: ignore[assignment]
+
+    def visit_Match(self, node: ast.Match) -> None:
+        self._context(node.subject)
+        self.generic_visit(node)
+
+    def visit_BoolOp(self, node: ast.BoolOp) -> None:
+        for read, word in _narrow_reads(node):
+            if not self._narrow[id(read)]:
+                self._narrow[id(read)] = True
+                self._add(node, f"narrow_exception:{word}", "narrow_exception", ast.unparse(node)[:60])
+        self.generic_visit(node)
+
+    def _world_id(self, node: ast.expr, value: str, subject: str = "") -> None:
+        if value in self.world_ids:
+            self._add(node, f"world_id:{value!r}", "world_id", subject)
+
     def visit_Compare(self, node: ast.Compare) -> None:
         operands = [node.left, *node.comparators]
         for op, left, right in zip(node.ops, operands, operands[1:]):
             if not isinstance(op, _COMPARE_OPS):
                 continue
             for named, other in ((left, right), (right, left)):
+                if not isinstance(op, (ast.Is, ast.IsNot)):
+                    for elt in named.elts if isinstance(named, (ast.Tuple, ast.Set, ast.List)) else [named]:
+                        self._world_id(node, _str_name(elt) or "", ast.unparse(other)[:60])
                 word = _subject_word(other, self.bound_stack[-1])
                 if word:
                     for value in _ints_in(named):
@@ -405,6 +528,9 @@ class _Visitor(ast.NodeVisitor):
         self.generic_visit(node)
 
     def visit_Dict(self, node: ast.Dict) -> None:
+        for key in node.keys:
+            if key is not None:
+                self._world_id(key, _str_name(key) or "")
         if id(node) not in self._seen_dicts:  # a dict not bound by an assignment: only enum-member keys count
             self._table(node, None)
         self.generic_visit(node)
@@ -413,18 +539,20 @@ class _Visitor(ast.NodeVisitor):
 
     def run(self, tree: ast.AST) -> List[Switch]:
         self._seen_dicts = set()
+        self._narrow = {id(read): False for node in ast.walk(tree) if isinstance(node, ast.BoolOp) for read, _ in _narrow_reads(node)}
         self.visit(tree)
         return self.found
 
 
-def scan_source(source: str, rel: str, status: str = "gating", names: Optional[Names] = None) -> List[Switch]:
+def scan_source(source: str, rel: str, status: str = "gating", names: Optional[Names] = None, world_ids: Optional[FrozenSet[str]] = None) -> List[Switch]:
     tree = ast.parse(source)
     canonical = _CanonicalEnums(_enum_aliases(tree)).visit(tree)
-    return _Visitor(rel, status, names or load_names()).run(canonical)
+    return _Visitor(rel, status, names or load_names(), load_world_ids() if world_ids is None else world_ids).run(canonical)
 
 
 def scan_tree(root: Path = REPO, scan: Sequence[str] = SCAN, report_only: Sequence[str] = REPORT_ONLY, promoted=PROMOTED_GATING, exclusions=REASONED_EXCLUSIONS) -> List[Switch]:
     out: List[Switch] = []
+    world_ids = load_world_ids(root)
     for path in sorted((root / "src").rglob("*.py")):
         rel = path.relative_to(root).as_posix()
         parts = rel.split("/")
@@ -433,7 +561,7 @@ def scan_tree(root: Path = REPO, scan: Sequence[str] = SCAN, report_only: Sequen
         status = _status(parts[1], scan, report_only)
         if status is None:
             continue
-        for sw in scan_source(path.read_text(encoding="utf-8"), rel, status):
+        for sw in scan_source(path.read_text(encoding="utf-8"), rel, status, world_ids=world_ids):
             if (sw.file, sw.symbol) in exclusions:
                 sw = replace(sw, status="excluded")
             elif sw.status == "report-only" and (sw.file, sw.symbol) in promoted:
