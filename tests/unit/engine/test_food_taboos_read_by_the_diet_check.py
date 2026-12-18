@@ -119,6 +119,7 @@ def test_a_species_with_an_empty_list_may_eat_its_own_and_the_effects_follow(wor
     cache = appraisal._cache_for(get_catalog())
     monkeypatch.setitem(cache.species, "wolf", frozenset())
     monkeypatch.setattr(cache, "union", {})  # the (species, faction) union memo was built from the old list
+    monkeypatch.setattr(cache, "pair", {})  # the (eater kind, body kind) memo was built from the old list
     assert can_eat(a, b) and not refuses_body(a, b) and not refuses_body_kind(a, "wolf")
 
 
@@ -186,3 +187,52 @@ def test_a_refusal_resolves_no_more_than_it_needs(world, monkeypatch):
     human = _in_faction(_first(world, "human"), "bandit_company")
     goblin = _in_faction(_first(world, "goblin"), "bandit_company")
     assert refuses_body(human, goblin) is True and sorted(calls) == sorted([human.id, goblin.id])  # own_faction reads both factions
+
+
+def _uncached_species_pair(eater_species, body_species):
+    """The two answers computed the way the code did before the memo: straight from the catalogue."""
+    from src.core.food_taboos import BodyFacts, refuses
+    from src.engine.behavior_consumers import get_kind_properties
+
+    _, eater_body = get_kind_properties(eater_species)
+    _, other_body = get_kind_properties(body_species)
+    fits = eater_body is not None and other_body is not None and bool(set(eater_body.diet or ()) & set(other_body.edible_as or ()))
+    refused = refuses(appraisal.species_taboos_of(eater_species), BodyFacts(species=eater_species), BodyFacts(species=body_species))
+    return fits, refused
+
+
+def test_the_species_pair_memo_equals_the_uncached_answer_for_every_ordered_kind_pair(world):
+    """Item 6 R2 tick cost: the memoised (diet fits, species taboos refuse) pair equals the catalogue read, for every ordered pair of the real catalogue's kinds plus none
+    (there is one content pack, data/content, which every gate world loads). Asked twice, so the second read is the memo."""
+    kinds = [None, *sorted(get_catalog().species)]
+    assert len(kinds) > 10
+    for eater_species in kinds:
+        for body_species in kinds:
+            expected = _uncached_species_pair(eater_species, body_species)
+            assert appraisal.species_pair(eater_species, body_species) == expected
+            assert appraisal.species_pair(eater_species, body_species) == expected
+
+
+def test_a_second_species_pair_read_does_not_reach_the_catalogue(world, monkeypatch):
+    """The memo spy: after one read of a pair, asking again (and can_eat on bodies of those kinds) never calls get_kind_properties."""
+    wolf, spider = _first(world, "wolf"), _first(world, "spider")
+    can_eat(wolf, spider)  # warms the pair
+    reached = []
+    real = appraisal.get_kind_properties
+    monkeypatch.setattr(appraisal, "get_kind_properties", lambda kind: reached.append(kind) or real(kind))
+    assert appraisal.species_pair("wolf", "spider") == _uncached_species_pair("wolf", "spider")
+    can_eat(wolf, spider)
+    refuses_body(wolf, spider)
+    assert reached == []
+
+
+def test_can_eat_equals_the_uncached_rule_over_gate_world_pairs(world):
+    """Answer preserved: alive, diet fits, no species taboo, no culture taboo, computed without the memo, for every ordered pair among the first bodies of a gate world."""
+    people = list(world.entities.values())[:30]
+    for a in people:
+        for b in people:
+            if a.id == b.id:
+                continue
+            fits, refused = _uncached_species_pair(species_of(a) or None, species_of(b) or None)
+            expected = bool(b.combat.alive) and fits and not refused and not appraisal._culture_refuses(a, b, species_of(a) or None, species_of(b) or None)
+            assert can_eat(a, b) is expected

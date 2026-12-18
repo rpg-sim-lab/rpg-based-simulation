@@ -83,6 +83,7 @@ class _TabooCache:
         self.species: Dict[Optional[str], FrozenSet[str]] = {}
         self.faction: Dict[Optional[str], FrozenSet[str]] = {}
         self.union: Dict[Tuple[Optional[str], Optional[str]], FrozenSet[str]] = {}
+        self.pair: Dict[Tuple[Optional[str], Optional[str]], Tuple[bool, bool]] = {}
         self.warned: Set[str] = set()
 
 
@@ -141,19 +142,37 @@ def facts(body: "EntityState") -> BodyFacts:
     return BodyFacts(species=species_of(body) or None, faction=source_identity(body)[0] or None)
 
 
-def refuses_body(eater: "EntityState", body: "EntityState") -> bool:
-    """True when one of the eater's food taboos forbids the body: the species list matches OR the culture list matches, read lazily (item 6 stage R2).
-    Stage 1 asks the species list of species facts alone (no resolve; a same-species pair ends here). Stage 2 resolves the eater's faction once for its full list and resolves the body's
-    faction only when a taboo in that list reads a faction. Nothing is cached per entity."""
-    eater_species, body_species = species_of(eater) or None, species_of(body) or None
-    species_only_eater, species_only_body = BodyFacts(species=eater_species), BodyFacts(species=body_species)
-    if refuses(species_taboos_of(eater_species), species_only_eater, species_only_body):
-        return True
+def species_pair(eater_species: Optional[str], body_species: Optional[str]) -> Tuple[bool, bool]:
+    """(the eater kind's diet fits the body kind's edibility, the eater kind's own species taboos forbid the body kind): both are pure functions of the catalogue and the two kind ids,
+    so they are memoised per ordered kind pair on the catalogue instance's cache (the same lifetime as ``body_taboos``). The keys are the kind ids the uncached code passed to
+    ``get_kind_properties`` (``species_of`` of each body, an empty id meaning none). Nothing entity-specific is held here: the alive check, and every taboo that reads a faction, stay per call."""
+    cache = _cache_for(get_catalog())
+    key = (eater_species, body_species)
+    found = cache.pair.get(key)
+    if found is None:
+        _, eater_body = get_kind_properties(eater_species)
+        _, other_body = get_kind_properties(body_species)
+        fits = eater_body is not None and other_body is not None and bool(set(eater_body.diet or ()) & set(other_body.edible_as or ()))
+        refused = refuses(species_taboos_of(eater_species), BodyFacts(species=eater_species), BodyFacts(species=body_species))
+        found = cache.pair[key] = (fits, refused)
+    return found
+
+
+def _culture_refuses(eater: "EntityState", body: "EntityState", eater_species: Optional[str], body_species: Optional[str]) -> bool:
+    """Stage 2 of the food-taboo test, for a pair the species list does not already refuse: resolve the eater's faction once for its full list (species plus culture), and the body's faction
+    only when a taboo in that list reads a faction. Nothing is cached per entity."""
     eater_facts = facts(eater)
     taboos = body_taboos(eater_facts)
     if not needs_fact(taboos, "faction"):
-        return refuses(taboos, species_only_eater, species_only_body)
+        return refuses(taboos, BodyFacts(species=eater_species), BodyFacts(species=body_species))
     return refuses(taboos, eater_facts, facts(body))
+
+
+def refuses_body(eater: "EntityState", body: "EntityState") -> bool:
+    """True when one of the eater's food taboos forbids the body: the species list matches OR the culture list matches, read lazily (item 6 stage R2).
+    Stage 1 is the memoised species pair (no resolve; a same-species pair ends here); stage 2 is ``_culture_refuses``."""
+    eater_species, body_species = species_of(eater) or None, species_of(body) or None
+    return species_pair(eater_species, body_species)[1] or _culture_refuses(eater, body, eater_species, body_species)
 
 
 def refuses_body_kind(eater: "EntityState", body_kind: Optional[str]) -> bool:
@@ -163,14 +182,13 @@ def refuses_body_kind(eater: "EntityState", body_kind: Optional[str]) -> bool:
 
 
 def can_eat(eater: "EntityState", other: "EntityState") -> bool:
-    """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content) and none of the eater's food taboos forbids it (item 6 stage R2; the diet fits first, the cheaper test)."""
+    """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content) and none of the eater's food taboos forbids it (item 6 stage R2; the diet fits first, the cheaper test).
+    The diet fit and the species taboos are the memoised ``species_pair``; only a taboo that reads a faction resolves anything per call."""
     if not other.combat.alive:
         return False
-    _, eater_body = get_kind_properties(species_of(eater))
-    _, other_body = get_kind_properties(species_of(other))
-    if eater_body is None or other_body is None:
-        return False
-    return bool(set(eater_body.diet or ()) & set(other_body.edible_as or ())) and not refuses_body(eater, other)
+    eater_species, other_species = species_of(eater) or None, species_of(other) or None
+    fits, species_refused = species_pair(eater_species, other_species)
+    return fits and not species_refused and not _culture_refuses(eater, other, eater_species, other_species)
 
 
 def can_eat_item(eater: "EntityState", item_id: str) -> bool:
