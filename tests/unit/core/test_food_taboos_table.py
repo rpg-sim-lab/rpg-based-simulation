@@ -3,7 +3,15 @@ from __future__ import annotations
 
 import pytest
 
-from src.core.food_taboos import FOOD_TABOOS, TABOO_MATCHERS, TABOO_NEEDS, BodyFacts, needs_fact, refuses, validate_taboos
+from src.core.food_taboos import (
+    FOOD_TABOOS,
+    TABOO_MATCHERS,
+    TABOO_NEEDS,
+    BodyFacts,
+    needs_fact,
+    refuses,
+    validate_taboos,
+)
 
 KNOWN = BodyFacts(species="troll", faction="wild_beast_pack")
 OTHER = BodyFacts(species="wolf", faction="hero_guild")
