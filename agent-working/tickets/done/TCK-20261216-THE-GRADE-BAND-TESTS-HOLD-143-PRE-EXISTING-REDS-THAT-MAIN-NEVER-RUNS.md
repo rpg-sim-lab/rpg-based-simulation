@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The grade band tests hold 143 pre-existing reds that main never runs
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -88,9 +88,13 @@ Classify from the stored data first, then ask the owner which pairs to re-anchor
 None needed: this ticket changes no code or anchor.
 
 ## Implementation Notes
+Data only, 2026-12-16 (rpg-planner dispatch, owner #1093 7774351085). Findings, table and owner ask draft: `agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/`. Two points of this ticket's text are corrected there: the slow job is red on none of the rows (the push drift job is, and reports green), and the 4 execution-probe rows do have a reader.
 
 ## Test Summary
+No test run: data only, no code, test or anchor changed. Table rows 143, group counts sum to 143.
 
 ## Files Changed
+- `agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/` (investigation.md, plan.md, test_plan.md, table.tsv)
 
 ## Completion Summary
+143 rows: 67 carry a known note that does not make them pass. 100 are visible in CI and turned red at #1133 or #1139; 43 (15 hidden, 28 never run) have no CI history. 27 COMBAT or PROGRESSION rows moved down; no row is shown to be a regression. No anchor changed.

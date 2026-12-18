@@ -47,12 +47,13 @@ def build_pr_impact_report(  # noqa: PLR0913  # mirrors chi.build_impact_report'
     graph_path: Path = chi.DEFAULT_GRAPH_PATH,
     registry_entries: list | None = None,
     affected_runner: Callable[[str, int, Path], str] = chi.run_graphify_affected,
+    registry_unavailable: str | None = None,
 ) -> dict:
     """Build the impact report for the files a PR changes."""
     if graph is None:
         graph = chi.load_graph(graph_path)
     if registry_entries is None:
-        registry_entries = chi.load_registry_entries(repo_root / "docs" / "REGISTRY.yaml")
+        registry_entries, registry_unavailable = chi.load_registry_or_reason()
 
     entries = []
     for target_path in target_paths:
@@ -65,6 +66,7 @@ def build_pr_impact_report(  # noqa: PLR0913  # mirrors chi.build_impact_report'
                 graph_path=graph_path,
                 registry_entries=registry_entries,
                 affected_runner=affected_runner,
+                registry_unavailable=registry_unavailable,
             )
             entries.append({
                 "target_path": target_path,
@@ -85,6 +87,21 @@ def build_pr_impact_report(  # noqa: PLR0913  # mirrors chi.build_impact_report'
         "entries": entries,
         "framing_note": FRAMING_NOTE,
     }
+
+
+def _required_tests_lines(item: dict) -> list[str]:
+    """The required-tests lines of one item; an unavailable registry is named and prints no hit count."""
+    unavailable = item.get("registry_unavailable")
+    lines = [f"- registry: unavailable ({unavailable})"] if unavailable else []
+    if item["required_tests"]:
+        lines.append(f"- **required_tests:** {', '.join(item['required_tests'])}")
+    elif unavailable:
+        lines.append("- **required_tests:** (registry unavailable; naming-convention tests only, none found)")
+    else:
+        lines.append("- **required_tests:** (none found via registry or naming convention — verify coverage manually)")
+    if not unavailable:  # an unavailable registry has no hit count: a 0 would read as "looked, found none"
+        lines.append(f"- **required_tests_registry_hit_count:** {item['required_tests_registry_hit_count']}")
+    return lines
 
 
 def format_pr_impact_report(report: dict, max_dependents_shown: int = 40) -> str:  # noqa: PLR0912  # one flat branch per report section
@@ -140,11 +157,7 @@ def format_pr_impact_report(report: dict, max_dependents_shown: int = 40) -> str
         else:
             lines.append("- **unresolved_symbols:** (none)")
 
-        if item["required_tests"]:
-            lines.append(f"- **required_tests:** {', '.join(item['required_tests'])}")
-        else:
-            lines.append("- **required_tests:** (none found via registry or naming convention — verify coverage manually)")
-        lines.append(f"- **required_tests_registry_hit_count:** {item['required_tests_registry_hit_count']}")
+        lines.extend(_required_tests_lines(item))
 
         if item["architecture_rules"]:
             lines.append(f"- **architecture_rules:** {', '.join(item['architecture_rules'])}")

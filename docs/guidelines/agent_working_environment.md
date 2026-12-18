@@ -27,6 +27,8 @@ First-time model download: `all-MiniLM-L6-v2` (~22 MB) is downloaded automatical
 
 ---
 
+Start sessions from the checkout's real path, not through a symlink: auto memory is keyed by the path, so two spellings keep two memories (SessionStart warns).
+
 ## Which virtualenv to use (u24desktop)
 
 **Two venvs exist on purpose. Use the wrong one and you will get misleading results.**

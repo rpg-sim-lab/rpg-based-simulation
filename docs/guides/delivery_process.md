@@ -33,6 +33,16 @@ remains the ground truth for a human; do not relay a `GREEN` as fact without `co
 
 ---
 
+## Design-fit review
+
+Before code, the domain planner runs `architecture-reviewer` in mode `design-fit` on plan.md when a plan that changes `src/` adds a durable record or field, adds a shared or reusable mechanism (including a new `registries/mechanisms.yaml` entry), or crosses a domain seam (its files route to more than one domain under `tools/sessions/route.py`, or it adds a field that code owned by another domain reads). This holds on every route, R0 and R1 included. Do not run it on any other plan (a bug fix inside one record, a tuning value, or a plan whose files are all outside `src/`). The rule review is a separate run of the same agent; design-fit does not replace it. A triggered plan states its key and lifecycle and its seam list (functions or seams called from outside their module, with signatures); without them the review returns `NOT REVIEWABLE`. Mode, inputs, verdicts and reply shape: `.claude/agents/architecture-reviewer.md`, "Design fit".
+
+The planner sends every reply to the lead, who checks it across domains and takes `OWNER_DECISION` to the owner (#1093 7800006115); on each src PR, the lead seat that hands the owner its merge command checks that it ran (#1093 7799831239). The review stays the planner's.
+
+Current milestone epic for the consumer test: `agent-working/tickets/todos/TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC.md`. The lead updates this line when the milestone changes.
+
+---
+
 ## Commit Contract
 
 Reference the ticket ID in every commit for that ticket's work:
@@ -78,8 +88,8 @@ subdirectory.
 
 | Tier | Pipeline | Use when |
 |---|---|---|
-| `hotfix` | Scope → Implement → Test → Parity → Verify → Finalize | Bug fix or minimal targeted change with self-evident intent |
-| `standard` | Full 10-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
+| `hotfix` | Scope → Implement → Document-Update → Test → Parity → Verify → Finalize | Bug fix or minimal targeted change with self-evident intent |
+| `standard` | Full 11-phase pipeline (+1 conditional: Security-Review) | Any new feature, refactor, or substantive repair |
 | `epic` | Scope only — tracks child tickets | Large multi-ticket initiative; no direct implementation |
 
 ### Delivery routes (report-only)
@@ -108,7 +118,34 @@ computed route is heavier).
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
-**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. The owner merges as before. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+
+### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
+
+What a PR must show before it merges depends on its risk (owner, #1093 7836193209 item 1; restates #715 7186989213
+and #1045 7505730069). The planner names the evidence tier in the dispatch and in the PR body's Review notes. `## Tier`
+still picks the pipeline, and `## Route` still picks the messages.
+
+| Evidence tier | Use when | Before merge |
+|---|---|---|
+| SMALL | A bug fix or narrow change that adds no durable record or field and no shared mechanism. A no-code PR is SMALL. | CI green, one review recorded, a revert path in the ticket. Any measurement runs after the merge. |
+| BEHAVIOUR | The change alters what the simulation does. | SMALL's three, plus ONE standard kit run with one report: state hashes, multi-day hunger rows, predation by pair, SimQ k0, and the `@slow` tests of every test domain the PR touches (#1093 7709730784). Not a chain of runs. |
+| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit. |
+
+- **SimQ is measured nightly on main**, not re-pinned per PR (item 2). When the nightly score moves, the day's merges
+  are bisected and the owning planner gets a finding.
+- **Fewer plan rounds** (item 5). The rpg-designer world-rule check runs alongside the architecture review. An
+  `APPROVED_WITH_NOTES` verdict goes to code, and the notes are fixed during coding. The target is at most two plan
+  versions.
+- Until the standard kit and the nightly job land, a BEHAVIOUR PR runs the existing kit steps once, in one run with one
+  report.
+
+**Who merges** (item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
+`merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
+`data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
+on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
+merges every PR that changes game code, and decides every design question. Send merge-ready lines to the lead as
+before.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 
@@ -489,6 +526,17 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 **SimQ coverage (owner decision, #1093 7608097334).** A PR whose diff touches `src/` states in `## SimQ coverage` which SimQ event or pillar covers the behaviour it adds or changes, or "none, on purpose, because ...". `pr_render.py` writes `n/a: no src/ change` without `src/` and an UNFILLED placeholder with it; `pr_body_lint.py` reads the PR's changed files (`gh api .../pulls/N/files` in `pr-body-lint.yml`) and fails a template-shaped body of a `src/` PR whose section is absent, empty, still the placeholder, or still the `n/a: no src/ change` text from a body rendered before the branch's first `src/` commit; a PR with no `src/` path passes whatever the section says, and an unreadable file list warns and passes. An open `src/` PR made before this landed fails the lint on its next push until its body is re-rendered. The fresh-eyes reviewer judges whether what is written is right.
 
 **Ride-along (owner rule, 2026-11-11, #715 6793205403).** Small no-code changes ride in the next PR on their track instead of a PR of their own: doc wording, monitoring week close-outs and re-closes, and glossary, registry or summary text. Each still closes its own ticket. A PR stands alone only when it changes `src/` behaviour, carries evidence (a measurement or proof run the PR is for), unblocks a seat that is waiting on it, or is the only open PR on its track. Why: every merge costs a full CI run, an owner merge, and a REGISTRY resync for every other open PR.
+
+**At most one standalone no-code PR per track per day** (lead, 12-18, a speed-up under #1093 7836193209). This covers
+ticket filings, wording and small `tests/architecture` hotfixes. A second one the same day rides the track's next PR,
+unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
+post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK). It never blocks.
+
+**Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
+review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)
+(TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS), so marking it ready starts the one full run. A red run gets
+one fix push. Until that ticket lands, drafts still run the full workflow, so batch your fix pushes. A PR that changes
+no game code also skips the unit, integration, simulation-quality, scenario and migration lanes once that ticket lands.
 
 **Weigh the fix (owner rule, 2026-11-07, widened the same day; issue #715 comments 6697776913 and 6698958617).** Before spending time on any fix, in any domain, weigh whether it is worth it, and prefer the
 simpler fix when it is enough. Some fixes cannot be avoided (determinism, conservation, a hard rule the owner set), and those

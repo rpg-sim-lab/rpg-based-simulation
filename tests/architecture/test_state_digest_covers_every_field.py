@@ -213,6 +213,14 @@ def test_unexercised_is_pinned_and_can_only_shrink():
     assert len(shrunk) == 1 and shrunk[0].startswith("state.u: pinned as unexercised but is exercised now")
 
 
+def test_a_constant_path_needs_no_pin_and_a_pin_on_it_is_stale():
+    base = [_r("state.gap", "unhashed"), _r("state._a_cache", "unhashed"), _r("state.u", "unexercised", "x")]
+    assert check(DOC, _merged(*base, _r("state.one", "constant", "single-member enum"))) == []
+    pinned = dict(DOC, unexercised=DOC["unexercised"] + [{"path": "state.one", "reason": "single-member enum"}])
+    problems = check(pinned, _merged(*base, _r("state.one", "constant", "single-member enum")))
+    assert len(problems) == 1 and problems[0].startswith("state.one: pinned as unexercised but is exercised now (constant)") and "remove it" in problems[0]
+
+
 def test_a_path_under_an_unhashed_container_needs_no_row_of_its_own():
     merged = _merged(_r("state.gap", "unhashed"), _r("state.gap[].leaf", "unhashed"), _r("state._a_cache", "unhashed"), _r("state.u", "unexercised", "x"))
     assert check(DOC, merged) == []

@@ -70,11 +70,12 @@ def _normalise_uses(job: dict) -> dict:
 _BANNED_DEPENDENCY_ENTRIES = ("pytest-cov", "pytest-html")
 _BANNED_MARKETPLACE_ACTION_SUBSTRINGS = ("dorny/test-reporter", "EnricoMi/publish-unit-test-result-action")
 
+# TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS: the `if:` below gained exactly the run_code_lanes clause.
 _EXPECTED_MIGRATION_LANES_YAML = """
 name: "Migration lanes"
 runs-on: ubuntu-latest
 needs: [changed-files, resync-gate]
-if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_migration_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_migration_lanes == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
 steps:
   - uses: actions/checkout@v5
   - uses: astral-sh/setup-uv@v10.2.0

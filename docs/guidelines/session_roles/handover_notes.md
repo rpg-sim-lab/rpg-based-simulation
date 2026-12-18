@@ -10,7 +10,8 @@ tags: [ai, process-improvement, governance]
 
 One note per seat in the main checkout's `.claude/handover/` (git-ignored; where it lives and how it is loaded:
 `docs/guides/agent_session_reset_boundaries.md`). The owner rules are on one page,
-`agent-working/lead/rules_in_force.md`: a note links it and copies no rule from it. Target about 2k tokens.
+`agent-working/lead/rules_in_force.md`: a note links it and copies no rule from it. Target about 2k tokens. SessionStart
+shows at most 8000 characters; a write that leaves a note over that warns at once (`retro_nudge_hook.py`).
 
 ## Template
 

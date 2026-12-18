@@ -51,10 +51,9 @@ _EPIC_TICKET_PATH = (
 # `git log` that TCK-20260802-EXACT-LOOKUP-CONVENTION never touched tools/generate_registry.py
 # either; its real last-touch commit (29d78798, 2026-08-14) postdates this ticket's own
 # Implementation start (2026-08-02).
+# tools/hybrid_retrieval.py removed (TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY, 2026-12-18): the file changed on
+# purpose (search ranking). The pin only guarded this closed decision-only ticket's own scope.
 _EXPECTED_TOOLS_HASHES = {
-    "tools/hybrid_retrieval.py": (
-        "706b9b4b6a4b01ec08e46d6f9b485087cf586bd98e2d141537495dba9a8b761d"
-    ),
     "tools/context_packet_assembler.py": (
         "003565a6757a929b9560285364b0a6b58569acba783a806a4a56add1cd31fcde"
     ),
