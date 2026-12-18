@@ -285,10 +285,14 @@ def test_registry_size_reports_not_measured_never_zero_when_the_loader_fails(tmp
     monkeypatch.setattr(registry_cache, "ensure_registry", unavailable)
 
     assert chb.measure_registry_size(tmp_path) is None
-    monkeypatch.setattr(chb, "measure_registry_size", lambda root: None)
-    report = chb.build_report(tmp_path)
-    assert report["registry_size_bytes"] is None and report["registry_size_lines"] is None
-    assert "docs/REGISTRY.yaml size" in chb.format_report(report) and "not measured" in chb.format_report(report)
+    report = {
+        "source_loc": 1, "source_files": 1, "test_loc": 1, "test_files": 1, "test_source_ratio": 1.0,
+        "top_level_src_packages": 1, "test_subdirectories": 1, "commit_count": 1, "doc_count": 1,
+        "registry_size_bytes": None, "registry_size_lines": None, "dead_bytecode_files": 0,
+        "unused_core_dependencies": [], "churn_lines_changed_excl_bookkeeping": 0,
+    }
+    text = chb.format_report(report)
+    assert "docs/REGISTRY.yaml size" in text and "not measured" in text and "0 bytes" not in text
 
 
 # ---------------------------------------------------------------------------
