@@ -679,6 +679,14 @@ def _index_owner_root(db_path: Path) -> Path | None:
     return None
 
 
+def not_indexed_note(db_path: Path, checkout_root: Path) -> str | None:
+    """The sentence for a reader whose checkout does not own the index (a worktree reading main's), else None."""
+    owner = _index_owner_root(db_path)
+    if owner is None or owner.resolve() == checkout_root.resolve():
+        return None
+    return f"this worktree's branch content is not indexed; results are from {owner}"
+
+
 def index_staleness(db_path: Path, corpus_root: Path | None = None) -> dict | None:
     """How far the index at `db_path` is behind the corpus, by manifest mtimes (TCK-20261006-KNOWLEDGE-INDEX-STALE-WARNING).
 
@@ -1118,6 +1126,9 @@ def cmd_query(args) -> int:
     warning = stale_warning(index_staleness(db_path, Path(args.corpus_root) if getattr(args, "corpus_root", None) else None))
     if warning:
         print(warning, file=sys.stderr)
+    unindexed = not_indexed_note(db_path, Path(_REPO_ROOT_STR))
+    if unindexed:
+        print(f"Note: {unindexed}", file=sys.stderr)
 
     mode = getattr(args, "mode", "hybrid")
     query_text = args.query
@@ -1180,6 +1191,8 @@ def cmd_query(args) -> int:
             bm25_obj=bm25_obj,
             bm25_doc_ids=_bm25_doc_ids,
             top_k=top_k,
+            query=query_text,
+            docs_root=_index_owner_root(db_path),
         )
         conn.close()
 

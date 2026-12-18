@@ -92,3 +92,30 @@ def test_retro_nudge_hook_fail_silent_on_malformed_data_dir(tmp_path):
     result_malformed = _run_hook(tmp_path, {"session_id": "sess-malformed"})
     assert result_malformed.returncode == 0
     assert "Traceback" not in result_malformed.stderr
+
+
+def _run_on_note(tmp_path, tool_name, tool_input, session_id):
+    proc = subprocess.run(
+        [sys.executable, str(_HOOK_PATH)], cwd=tmp_path, capture_output=True, text=True, timeout=30,
+        input=json.dumps({"session_id": session_id, "cwd": str(tmp_path), "tool_name": tool_name, "tool_input": tool_input}))
+    assert proc.returncode == 0
+    return json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"] if proc.stdout.strip() else ""
+
+
+def test_a_note_over_the_cap_warns_on_every_write_even_after_the_once_per_session_nudge(tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    note = tmp_path / ".claude" / "handover" / "some-seat.md"
+    note.parent.mkdir(parents=True)
+    note.write_text("x" * 8001)
+    history = note.with_name("some-seat.history.md")
+    history.write_text("x" * 9000)
+    (tmp_path / ".claude" / ".retro_nudge_state.json").write_text(json.dumps({"session_id": "s1", "ts": 0}))
+
+    for tool, tool_input in (("Write", {"file_path": str(note)}), ("Edit", {"file_path": str(note)}),
+                             ("Bash", {"command": "cat > .claude/handover/some-seat.md"})):
+        assert "some-seat.md is 8001 chars" in _run_on_note(tmp_path, tool, tool_input, "s1")
+    assert _run_on_note(tmp_path, "Write", {"file_path": str(history)}, "s1") == ""
+    assert _run_on_note(tmp_path, "Read", {"file_path": str(note)}, "s1") == ""
+
+    note.write_text("x" * 8000)
+    assert _run_on_note(tmp_path, "Write", {"file_path": str(note)}, "s1") == ""

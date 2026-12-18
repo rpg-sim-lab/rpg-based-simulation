@@ -34,11 +34,13 @@ Deferred, out of live scope until the owner reopens them:
 
 Filing only. Dispatch is a separate owner go. Phase 1 is deferred, so "required" means required by owner practice.
 
+**2026-12-17:** owner go #1093 7799179209 (proceed if M1-safe) and priority 7799232948. Item 2 was handed to ubuntu agent-working-planner by u24 (#634 7799226672) and dispatched to agent-working-implementer; the ticket is now in inprogress/.
+
 **2026-12-01:** the owner approved dispatch of item 1 only, to u24 (#715 7300145763); ubuntu released its claim on 1 and 2 (#634 7300295764). Item 2 is unclaimed and needs its own go.
 
 Dispatch order:
 1. TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB (Phase 2, P2), first. It is report-only and covers the three OD-4 layers, the test-scope floor line and the OD-12 two-PR detection line. It also runs the E1-replay over 50 merged closing PRs, counting the pipeline-only checks each hand close lacked.
-2. TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS (Phase 3, P2), after 1. It depends on 1 only through close-check condition 6, which it switches on. It covers L1, L2 and L3 (OD-11), plus E5.
+2. TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS (Phase 3, P2), after 1. Its E5 (AC4) is deferred to TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES, which runs once 10 closes made after it are on main (u24 plan review #634 7799468745). It depends on 1 only through close-check condition 6, which it switches on. It covers L1, L2 and L3 (OD-11), plus E5.
 
 Independent, any time:
 - TCK-20261116-SDLC-WORK-CLOSE-CLI (Phase 2, P3): the one-step close command. Its CLAUDE.md pointer needs the owner's direct OK.

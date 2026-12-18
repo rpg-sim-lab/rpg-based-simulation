@@ -5,6 +5,7 @@ from typing import Any, Optional, Tuple
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
 from src.ai.goals.present_threat import acting_threat_to, present_threat_to
+from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach
 from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
@@ -340,13 +341,7 @@ class ResolveBlockerScorer(GoalScorer):
                 pass
                 
         if blocker.kind == "material":
-            match_lead = next((l for l in entity.strategic.leads.values() if l.subject == blocker.subject and l.kind == 'location'), None)
-            if match_lead:
-                try:
-                    coords = tuple(map(float, match_lead.detail.split(',')))
-                    target_pos = coords
-                except:
-                    pass
+            target_pos = material_destination(state, entity, blocker.subject)
                     
         if target_pos is None:
             target_pos = state.town_center

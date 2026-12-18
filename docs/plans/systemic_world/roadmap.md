@@ -1274,6 +1274,10 @@ not as commitments:
 The rules already decided for these areas (EXCH-02's selling, wages and tax; LEARN-03's taught
 crafts) stay in force. Only further design waits.
 
+**Update (owner, 2026-12-18, #1093 7836525274 item 2):** the living society and wild items move into the planned path as
+post-M1 milestones P5 (the living wild) and P7 (factions move); see §12.6. Magic (P9 in the 12-18 map) stays here, not
+planned for now. The closed-economy items above are unchanged by that ruling.
+
 ### 12.5 Milestone 1 (systemic_foundation): done criteria and freeze rule (written before work starts)
 
 Approved by the owner on 2026-10-23 (#715 6356123802), after review by lead-planner-u24 and rpg-designer.
@@ -1294,6 +1298,23 @@ and logged on the approvals issue (#715) before anyone acts on it. A change is n
 - **Order.** The items start on M1-base. The remaining repairs go ahead of or alongside the items only if HARD or needed by a named item. Every other repair and new balance defect goes to the milestone 1 backlog.
 - **Decision 73.** Decision 73 (free meal removed) is a free-standing step, with no position in the items' order. It lands before the V1 free-meal known entry expires (2026-12-31).
 - **What this supersedes.** It supersedes, in this section: the Order paragraph and the v1 → v1.1 and v1.1 bullets of **Base**; "each single step keeps the per-seed extinction stop"; and, in the reds table, "only with an owner acceptance before the cutoff, scoped per case", which becomes "accepted by the owner in one batch at the milestone 1 record". Unchanged: the conservation and determinism "never" rows, R2 at the record, the prerequisites of the record (F3-checkpoint, F4), the freeze, and done 1-6.
+
+**Amended by the owner on 2026-12-18 (#1093 7836541049, completing 7836525274 item 4): Milestone 1 slimming.**
+Owner rulings, logged on #1093 before this edit; this text only records them.
+- **Item 7 (why each monster kind fights, decision 62) is deferred** to the lead-in of post-M1 milestone P5 (the living
+  wild, §12.6). Milestone 1 therefore closes with done #1 **disclosed, not met** for monster pairs: faction hostility still
+  decides for non-wild monster pairs (for example the goblin warband and the undead) before the appraisal. The record
+  carries a disclosure line in `m1_disclosure.md`, and a probe lists every faction-hostility decision that remains, so any
+  new name-reading decision shows as a red.
+- **Deferred to after milestone 1:** item 6 stage R3's category-3 rows (harmless naming), and the item 5 owner-pending
+  ideas (personal peak shift, faster bed recovery, a separate collapse end, looser elf hours).
+- **Drive profiles** (default need and drive profiles for compiled entities) move into post-M1 milestone P1 (cognition).
+- **The record (item 12) uses the nightly SimQ on main** (#1093 7836193209 item 2). If the nightly is not running with an
+  agreed anchor sample when milestone 1 reaches item 12, the record falls back to the 3 worlds x 5 seeds x 5000 ticks
+  campaign.
+- **P2 (the town fights back) may run beside the milestone 1 close**, an exception to the no-pickups rule (#1093
+  7609112756) granted in 7836525274 item 3. Nothing else post-M1 starts before the record.
+- **Evidence tiers** for milestone 1 PRs follow #1093 7836193209 item 1 (SMALL, BEHAVIOUR, DESIGN).
 
 **Base.** Milestone 1 spans baseline v1 (record commit 341f700d0, simulation e8df8b96d, gate baseline
 `rpg_gate_v1.json`) to the milestone 1 record; 903239fbe is history. Clarified by the owner on 2026-10-23 (#715 6356509993,
@@ -1330,7 +1351,8 @@ further bump repeats this re-record. (owner decision 2026-10-28, memo row 92, #7
 - places found from perception and memory (decision 56);
 - activity period and hazard tolerance;
 - the staged retirement of role, kind and faction name branches, including the camp tether (decision 57);
-- why each monster kind fights (decision 62);
+- why each monster kind fights (decision 62): DEFERRED to post-M1 milestone P5's lead-in (owner, 2026-12-18, #1093
+  7836541049). It stays listed, but is out of milestone 1's done list; done #1 is disclosed, not met, for monster pairs;
 - the hero as work, and the guild as membership (decision 63);
 - basic wild births for every living kind (decisions 67, 70);
 - who a place refuses (decision 68): BLOCKED on per-subject records (owner, 2026-10-23, #715 6356123802). It stays
@@ -1424,6 +1446,29 @@ to hold a date.
 
 **Order of measurement.** One heavy process runs on the host at a time. The paired runs, the gate dispatch and the SimQ
 pairs are queued and named in the record ticket.
+
+### 12.6 Post-milestone-1 path (owner, 2026-12-18)
+
+Decided by the owner on 2026-12-18 (#1093 7836525274 and 7836541049) from the post-M1 milestone map draft v2 (rpg-planner and
+rpg-designer, sha256 01e798b9). The full RPG stays **observer-only**: a living world you watch, with no player character (the
+2026-09-20 lens). Each milestone adds a piece a reviewer can watch in a named gate or review world through the live map, a
+body inspector (beliefs as the body holds them, not world truth) and the chronicle, without reading logs. A scene that appears only in a mechanic scenario with injected state does
+not count.
+
+Order: milestone 1 close (slimmed, §12.5), with P2 beside it, then P1, P3, P4, P5, P6, P7, P8. P0 starts after the milestone
+1 record. P9 (magic) stays in §12.4.
+
+| # | Piece | Needs (foundation) | Scene (done when a reviewer sees it) |
+|---|---|---|---|
+| P0 | Watching the world: live map, body inspector, chronicle | read models over existing typed records; starts after the M1 record | one body followed for a day: the map shows it move, the inspector shows why, and the chronicle lists the day's deaths, kills, births and trades with causes |
+| P1 | People with ambitions (cognition milestone) | M1 items 2, 4, 8; item 6 R3 category 1/2; drive profiles (moved here); guild vein records from member reports (TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS) | a person forms an ambition and follows a plan for days (e.g. harvest, sell, buy a better weapon, hunt bigger prey); the inspector shows the plan's steps and why one paused |
+| P2 | The town fights back | M1 item 2's routed seam and the fight-back step; runs beside the M1 close | bandits raid a town; guards who see or hear it run there, heroes join, they fight as a group, the wounded withdraw; the chronicle records the raid |
+| P3 | Nothing from nothing (milestone 2 above) | economy conservation in the gate worlds | a market empties when harvests fail and refills from real work; nothing appears from nowhere, and the conservation ledger balances |
+| P4 | Bodies heal, food ends, fire cooks (milestone 3 above) | P3 | a wounded hunter rests and recovers over days; meat left out rots; a camp cooks; a traveller packs food before a long trip |
+| P5 | The living wild | item 7 (deferred here), item 2's company term, the home-range pull, P4's corpse fate | herds graze and scatter when wolves come; a pack hunts together and returns to its range; numbers rise and crash over a season |
+| P6 | A world with memory (reputation, who a place refuses) | per-subject records | a thief caught in one town is refused at its inn later; a known troll-slayer is treated differently; the chronicle shows the deed's later effect |
+| P7 | Factions move | P2, P3, P6; a culture record replaces the faction-as-culture stand-in (#1093 7835620934) by here at the latest | over weeks, raids or trade shift who holds a region; the map's colours change and the chronicle explains why |
+| P8 | The expanse (a large world) | P1, P3; a performance measurement at about 220 bodies | in a world of about 220 bodies, an ambition takes a body across regions to another city |
 
 ## Appendix: External review response log (historical)
 

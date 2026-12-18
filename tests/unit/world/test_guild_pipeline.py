@@ -5,6 +5,9 @@ from src.core.registries import ResourceRegistry
 from src.town.guild import GuildAction, GUILD_LEAD_RESOURCE_KIND
 from src.engine.apply import ApplyPath
 
+# M1 S3: the guild tells of every vein that lies in a region, by region only, so the worlds here hold one region with the guild (the visitor) and the vein.
+GUILD_REGION = {"guild_land": RegionState(id="guild_land", name="Guild Land", bounds=(0, 0, 60, 60))}
+
 @pytest.mark.v2_contract
 def test_guild_visit_leads():
     # 1. Setup: World with iron node
@@ -16,7 +19,7 @@ def test_guild_visit_leads():
         .location(0, 0)
         .strategic()
         .build())
-    state = AuthoritativeState(tick=1, seed=42, entities={99: entity}, resource_nodes={1: node})
+    state = AuthoritativeState(tick=1, seed=42, entities={99: entity}, resource_nodes={1: node}, regions=GUILD_REGION)
     
     # 2. Guild Visit
     upd = GuildAction.visit(entity, state)
@@ -26,12 +29,9 @@ def test_guild_visit_leads():
     assert len(strat_upd.leads_add_or_update) > 0
     assert strat_upd.leads_add_or_update[0].subject == "iron_ore"
 
-    # TCK-20260913-LEADSTATE-DETAIL-LOCATION-KIND-CONTRACT-MISMATCH: `detail` must be a real,
-    # parseable "x,y" coordinate matching node.position -- not narrative text -- since every real
-    # material-blocker consumer (intelligence.py, redirection.py, scorers.py) parses it as such.
+    # M1 S3 (rpg-planner, 2026-12-16): a guild report names the area and never the vein's tile.
     lead = strat_upd.leads_add_or_update[0]
-    coords = tuple(map(float, lead.detail.split(',')))
-    assert coords == (50.0, 50.0)
+    assert (lead.certainty.name, lead.area_region_id, lead.detail) == ("VAGUE", "guild_land", "")
 
     # 3. Apply
     state = ApplyPath.apply_generation(state, upd)
@@ -61,7 +61,7 @@ def test_guild_lead_subject_derives_from_the_catalog_not_a_second_hardcode():
         yields_item="irrelevant_to_this_test", remaining_charges=10, max_charges=10, required_ticks=10,
     )
     entity = V2EntityBuilder(50).kind("hero").location(0, 0).strategic().build()
-    state = AuthoritativeState(tick=1, seed=42, entities={50: entity}, resource_nodes={1: node})
+    state = AuthoritativeState(tick=1, seed=42, entities={50: entity}, resource_nodes={1: node}, regions=GUILD_REGION)
 
     upd = GuildAction.visit(entity, state)
 
@@ -102,7 +102,7 @@ def test_guild_visit_determinism():
         .location(0, 0)
         .strategic()
         .build())
-    state = AuthoritativeState(tick=1, seed=42, entities={99: entity}, resource_nodes={1: node})
+    state = AuthoritativeState(tick=1, seed=42, entities={99: entity}, resource_nodes={1: node}, regions=GUILD_REGION)
     
     # 2. Multiple visits in same tick/seed should be identical
     upd1 = GuildAction.visit(entity, state)
