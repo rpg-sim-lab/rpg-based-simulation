@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON
-phase: open
+phase: done
 date: 2026-12-18
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Doc search down-weights done tickets, investigations and working-log rows too (flip `DOWNWEIGHT_WIDER_HISTORY`)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -89,9 +89,13 @@ Flip the one constant, make the test independent of the default, and add one doc
 Set `DOWNWEIGHT_WIDER_HISTORY = False`. Nothing else depends on it.
 
 ## Implementation Notes
+Flipped `DOWNWEIGHT_WIDER_HISTORY` to True in tools/hybrid_retrieval.py (comment cites #1093 7835279251; same line count, no line above 52 moved). The wider-reading test now sets the flag for both arms and asserts the shipped default is True. One sentence added to retrieval_preference.md.
 
 ## Test Summary
+Not run locally (no host slot asked); ruff clean on the changed lines, ast parse OK. tests/tools/test_hybrid_retrieval.py runs on CI via the draft PR (owner 7678196033).
 
 ## Files Changed
+tools/hybrid_retrieval.py, tests/tools/test_hybrid_retrieval.py, docs/guidelines/retrieval_preference.md
 
 ## Completion Summary
+Done. Revert: set the constant to False.

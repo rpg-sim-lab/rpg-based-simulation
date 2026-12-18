@@ -8109,6 +8109,19 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE.md
+  ticket_id: TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE
+  title: CLAUDE.md's merge row says the lead merges PRs that change no game code
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
   path: agent-working/tickets/done/TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS.md
   ticket_id: TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS
   title: delivery_process.md states the SMALL / BEHAVIOUR / DESIGN evidence tiers
@@ -8148,13 +8161,15 @@
   tags:
   - documentation
 - type: ticket
-  path: agent-working/tickets/todos/TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE.md
-  ticket_id: TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE
-  title: CLAUDE.md's merge row says the lead merges PRs that change no game code
+  path: agent-working/tickets/done/TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON.md
+  ticket_id: TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON
+  title: Doc search down-weights done tickets, investigations and working-log rows
+    too (flip `DOWNWEIGHT_WIDER_HISTORY`)
   tier: hotfix
   ticket_type: chore
   date: '2026-12-18'
-  related_code_areas: []
+  related_code_areas:
+  - history_weight
   artifact_files: []
   tags:
   - ai
@@ -8182,21 +8197,6 @@
   date: '2026-12-18'
   related_code_areas:
   - tools/gate_checks/post_close_check.py, tools/sessions/route.py, tests/tools/test_post_close_check.py.
-  artifact_files: []
-  tags:
-  - ai
-  - governance
-  - delivery
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON.md
-  ticket_id: TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON
-  title: Doc search down-weights done tickets, investigations and working-log rows
-    too (flip `DOWNWEIGHT_WIDER_HISTORY`)
-  tier: hotfix
-  ticket_type: chore
-  date: '2026-12-18'
-  related_code_areas:
-  - history_weight
   artifact_files: []
   tags:
   - ai

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE
-phase: open
+phase: done
 date: 2026-12-18
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 CLAUDE.md's merge row says the lead merges PRs that change no game code
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -77,9 +77,13 @@ Add the one approved clause.
 Revert the commit.
 
 ## Implementation Notes
+One clause appended to the second cell of the `git push`/PR creation/merge row, verbatim from #1093 7836579723 item 2 (verified by fetching the comment).
 
 ## Test Summary
+Doc-only. `git diff CLAUDE.md` shows exactly 1 changed line; no test pins the row.
 
 ## Files Changed
+CLAUDE.md
 
 ## Completion Summary
+Done. Revert: revert the commit.
