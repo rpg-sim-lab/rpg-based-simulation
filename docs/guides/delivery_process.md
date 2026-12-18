@@ -527,6 +527,17 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 
 **Ride-along (owner rule, 2026-11-11, #715 6793205403).** Small no-code changes ride in the next PR on their track instead of a PR of their own: doc wording, monitoring week close-outs and re-closes, and glossary, registry or summary text. Each still closes its own ticket. A PR stands alone only when it changes `src/` behaviour, carries evidence (a measurement or proof run the PR is for), unblocks a seat that is waiting on it, or is the only open PR on its track. Why: every merge costs a full CI run, an owner merge, and a REGISTRY resync for every other open PR.
 
+**At most one standalone no-code PR per track per day** (lead, 12-18, a speed-up under #1093 7836193209). This covers
+ticket filings, wording and small `tests/architecture` hotfixes. A second one the same day rides the track's next PR,
+unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
+post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK). It never blocks.
+
+**Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
+review is recorded. Push review fixes to the draft, then mark it ready once. The heavy Tests lanes skip draft PRs
+(TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS), so marking it ready starts the one full run. A red run gets
+one fix push. Until that ticket lands, drafts still run the full workflow, so batch your fix pushes. A PR that changes
+no game code also skips the unit, integration, simulation-quality, scenario and migration lanes once that ticket lands.
+
 **Weigh the fix (owner rule, 2026-11-07, widened the same day; issue #715 comments 6697776913 and 6698958617).** Before spending time on any fix, in any domain, weigh whether it is worth it, and prefer the
 simpler fix when it is enough. Some fixes cannot be avoided (determinism, conservation, a hard rule the owner set), and those
 are done properly. Others may be better as a smaller fix, a named known gap, or a follow-up. The planner states the choice and
