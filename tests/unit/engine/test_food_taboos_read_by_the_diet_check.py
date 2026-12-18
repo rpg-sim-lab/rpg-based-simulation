@@ -1,6 +1,6 @@
 """Item 6 stage R2 (TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES): one declared food-taboo list read by the diet check (owner #1093 7835337051;
-the faction stands in for a culture, #1093 7835620934). No people branch and no `keeps_coin_and_trades` read. Entities come from the compiled `crowded_frontier`
-(it holds trolls, wolves and people)."""
+the faction stands in for a culture, #1093 7835620934). No people branch and no `keeps_coin_and_trades` read. Entities come from the compiled `frontier_living_world`
+(it holds humans, goblins, wolves and spiders; no gate world holds a troll)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -41,6 +41,11 @@ def _beside(target, anchor, dx=1.0):
     return replace(target, navigation=replace(target.navigation, position=(x + dx, y)))
 
 
+def _in_faction(entity, faction_id):
+    """The body with its resolved faction forced (the resolver trusts properties['faction_id'])."""
+    return replace(entity, identity=replace(entity.identity, properties={**(entity.identity.properties or {}), "faction_id": faction_id}))
+
+
 def _hungry(e):
     return replace(e, biological=replace(e.biological, hunger=HUNGRY))
 
@@ -51,7 +56,7 @@ def _twin(entity, anchor):
 
 @pytest.fixture(scope="module")
 def world():
-    return compile_world("crowded_frontier", 42)
+    return compile_world("frontier_living_world", 42)
 
 
 def test_the_data_pins_which_factions_declare_own_faction_and_no_species_overrides_the_default():
@@ -69,30 +74,35 @@ def test_a_species_defaults_to_own_species_and_a_faction_to_none():
 
 
 def test_a_body_list_is_the_species_list_plus_the_culture_list(world):
-    human = _first(world, "human", "hero_guild")
+    human = _in_faction(_first(world, "human"), "town_council")
     wolf = _first(world, "wolf")
     assert body_taboos(human) == {"own_species", "own_faction"} == species_taboos_of("human") | culture_taboos_of(human)
     assert body_taboos(wolf) == {"own_species"}
 
 
-def test_two_hungry_trolls_do_not_prey_on_each_other(world):
-    a = _hungry(_first(world, "troll"))
-    b = _hungry(_twin(_first(world, "troll"), a))
+def test_two_hungry_wolves_do_not_prey_on_each_other(world):
+    a = _hungry(_first(world, "wolf"))
+    b = _hungry(_twin(_first(world, "wolf"), a))
     assert relation(a, b, night=False, tick=5) is Relation.NONE and relation(b, a, night=False, tick=5) is Relation.NONE
     assert not can_eat(a, b) and refuses_body(a, b)
 
 
-def test_a_hungry_troll_beside_a_same_faction_wolf_may_prey_on_it(world):
-    troll = _hungry(_first(world, "troll"))
-    wolf = _beside(_first(world, "wolf", source_identity(troll)[0]), troll)
-    assert relation(troll, wolf, night=False, tick=5) is Relation.PREDATION  # new ecology: the pair goes to rpg-designer before merge
+def test_a_wolf_and_a_spider_of_one_wild_faction_are_no_longer_refused_by_the_faction(world):
+    """The new wild pair (divergence 2.277; it goes to rpg-designer): no taboo forbids it, so the diet gate alone decides."""
+    wolf = _hungry(_first(world, "wolf"))
+    spider = _beside(_first(world, "spider"), wolf)
+    assert source_identity(wolf)[0] == source_identity(spider)[0] == "wild_beast_pack"
+    assert not refuses_body(wolf, spider) and not refuses_body(spider, wolf)
+    assert can_eat(wolf, spider) and can_eat(spider, wolf)
 
 
 def test_two_hungry_bodies_of_one_people_faction_do_not_prey_on_each_other(world):
-    human = _hungry(_first(world, "human", "hero_guild"))
-    elf = _beside(_first(world, "elf", "hero_guild"), human)
-    assert can_eat(human, elf) is False  # the taboo, not the diet, refuses it
-    assert relation(human, elf, night=False, tick=5) is Relation.NONE and relation(elf, human, night=False, tick=5) is Relation.NONE
+    human = _hungry(_in_faction(_first(world, "human"), "bandit_company"))
+    goblin = _beside(_in_faction(_first(world, "goblin"), "bandit_company"), human)
+    assert refuses_body(human, goblin) and can_eat(human, goblin) is False  # the own_faction taboo, not the diet
+    assert relation(human, goblin, night=False, tick=5) is Relation.NONE and relation(goblin, human, night=False, tick=5) is Relation.NONE
+    rival = _in_faction(goblin, "goblin_warband")
+    assert not refuses_body(human, rival) and can_eat(human, rival)  # control: the same bodies in different factions may eat each other
 
 
 def test_a_scavenger_refuses_its_own_kinds_carcass_key_but_not_anothers(world):
@@ -111,7 +121,10 @@ def test_a_species_with_an_empty_list_may_eat_its_own_and_the_effects_follow(wor
 
 
 def test_the_taboo_cache_follows_the_catalogue_instance(monkeypatch):
-    first, second = object(), object()
+    class _Catalogue:
+        """A weak-referenceable stand-in for a catalogue instance."""
+
+    first, second = _Catalogue(), _Catalogue()
     assert appraisal._cache_for(first) is appraisal._cache_for(first) and appraisal._cache_for(first) is not appraisal._cache_for(second)
 
 

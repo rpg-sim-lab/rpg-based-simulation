@@ -223,6 +223,7 @@ mechanisms:
       - src/engine/tactical_approach.py::remember_approach
       - src/engine/tactical_flight_guard.py::flight_weighs_free_swing
       - src/engine/hostility.py::perceived_hostile
+      - src/core/food_taboos.py::refuses
       - src/engine/rpg_depth.py::LeashService
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver
       - src/engine/tactical_threat.py::present_threats
