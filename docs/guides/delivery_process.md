@@ -533,7 +533,7 @@ unless it unblocks a waiting seat; in that case its Review notes say `Standalone
 post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK). It never blocks.
 
 **Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
-review is recorded. Push review fixes to the draft, then mark it ready once. The heavy Tests lanes skip draft PRs
+review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)
 (TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS), so marking it ready starts the one full run. A red run gets
 one fix push. Until that ticket lands, drafts still run the full workflow, so batch your fix pushes. A PR that changes
 no game code also skips the unit, integration, simulation-quality, scenario and migration lanes once that ticket lands.

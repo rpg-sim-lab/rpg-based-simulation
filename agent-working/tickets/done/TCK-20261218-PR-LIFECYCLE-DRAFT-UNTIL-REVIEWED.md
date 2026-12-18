@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261218-PR-LIFECYCLE-DRAFT-UNTIL-REVIEWED
-phase: open
+phase: done
 date: 2026-12-18
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 PR Lifecycle: draft until reviewed, one full run at ready, at most one standalone no-code PR per track per day
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -74,10 +74,13 @@ Two paragraphs next to the Ride-along rule.
 Revert the commit.
 
 ## Implementation Notes
+The lead reviewed it on 12-18: APPROVED_WITH_ONE_CHANGE. Paragraph (b) now says only the heavy simulation lanes skip drafts, and that the Tools, static, type and code-health lanes still run (owner #1093 7678196033). TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS was aligned to the same ruling.
 
 ## Test Summary
+Doc text only. No test pins these paragraphs; the doc tests run on the PR's CI. Search index refresh deferred to the next host gap.
 
 ## Files Changed
 - docs/guides/delivery_process.md
 
 ## Completion Summary
+PR Lifecycle now states the per-track daily cap on standalone no-code PRs, with its `Standalone:` escape, and the draft-until-reviewed / one-full-run rule. The lead reviewed it.

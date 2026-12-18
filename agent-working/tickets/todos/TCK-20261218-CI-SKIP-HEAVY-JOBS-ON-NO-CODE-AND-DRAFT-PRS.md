@@ -38,7 +38,7 @@ Lead finding of 12-18, which the owner OK'd as a speed-up under #1093 7836193209
 ## Scope
 1. **No-code skip.** Extend the existing `Changed files (path-filter gate)` job with one more output, `run_code_lanes`. It is false only when EVERY changed path matches a no-code allowlist: `docs/**` except `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`; `agent-working/**`; `.claude/**`; `registries/{tag,layer}_registry.jsonl`; `*.md` at the repo root except `CLAUDE.md` (check whether any test pins CLAUDE.md before excluding it). Any other path sets it true, including `tools/`, `tests/`, `src/`, `data/`, `config/`, `content/`, `frontend/`, `codebase/`, `Makefile`, `pyproject.toml`, `uv.lock` and `.github/`. On a diff error the gate fails open (true), the same as today.
 2. The unit (core/world, gameplay, infra/observability), integration, simulation-quality, scenario and migration jobs gain `needs.changes.outputs.run_code_lanes == 'true' ||` in their `if:`. Registry, static (Architecture / docs / static), Tools a-e / f-z, body-lint, Code health, Type check and close-check still run. A skipped job reports `skipped`.
-3. **Drafts.** Add `ready_for_review` to `pull_request: types` (plus the defaults opened, synchronize, reopened). On a draft PR the jobs from step 2 and the Tools lanes skip. Lint, static, Code health and Type check still run. Pushes to `main` and the nightly schedule are unchanged.
+3. **Drafts.** Add `ready_for_review` to `pull_request: types` (plus the defaults opened, synchronize, reopened). On a draft PR ONLY the heavy simulation lanes skip: unit, integration, simulation-quality, scenario, migration and perf. Tools a-e and f-z, static, lint, Type check and Code health keep running on drafts (lead ruling 12-18). Tooling tickets get their CI test run only through a draft PR (owner #1093 7678196033), so the Tools lanes must stay on. Pushes to `main` and the nightly schedule are unchanged.
 4. Document the new output beside the existing path-filter notes in test.yml, and add one line to `docs/testing/` where the other path filters are described.
 
 ## Out of Scope
@@ -49,7 +49,7 @@ Lead finding of 12-18, which the owner OK'd as a speed-up under #1093 7836193209
 ## Acceptance Criteria
 1. On a PR that changes only `docs/guides/` and `agent-working/` files, the step-2 jobs report skipped, and Code health, Type check, static and close-check run.
 2. On a PR that changes one `tools/` or `src/` file, every lane runs as today.
-3. On a draft PR, the step-2 jobs and the Tools lanes are skipped, and marking it ready starts one full run.
+3. On a draft PR, the heavy simulation lanes are skipped and the Tools a-e / f-z lanes run. Marking it ready starts one full run.
 4. A diff failure in the gate still runs everything (fail-open). The allowlist regex has a unit test with at least the paths named in Scope (see `tests/tools/` for the existing path-filter regex tests, if any).
 5. Measured after a week: runs per PR and minutes per no-code PR, compared with the 2.9 / ~9 min baseline above. This is report-only, and the lead reads it.
 
@@ -66,7 +66,7 @@ None yet.
 .github/workflows/test.yml (`changes` job and lane `if:` lines).
 
 ## Assumptions / Open Questions
-- Tooling PRs are opened as drafts so CI can test them before review (owner #1093 7678196033). With drafts skipped, a tooling PR gets its tests only when it is marked ready. The planner marks it ready after review, and a red run means one fix push. The lead accepted this trade in the CI list.
+- Lead ruling 12-18: drafts skip only the heavy simulation lanes, so the owner rule that tooling tickets test on CI as draft PRs (#1093 7678196033) still holds.
 
 ## Durable state, lifecycle and clocks
 None. This is CI config only.

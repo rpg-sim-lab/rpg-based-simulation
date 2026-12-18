@@ -8112,6 +8112,62 @@
   - governance
   - delivery
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261218-PR-LIFECYCLE-DRAFT-UNTIL-REVIEWED.md
+  ticket_id: TCK-20261218-PR-LIFECYCLE-DRAFT-UNTIL-REVIEWED
+  title: 'PR Lifecycle: draft until reviewed, one full run at ready, at most one standalone
+    no-code PR per track per day'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS.md
+  ticket_id: TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS
+  title: Tests workflow skips the heavy jobs on no-code PRs and on draft PRs
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - changes
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE.md
+  ticket_id: TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE
+  title: CLAUDE.md's merge row says the lead merges PRs that change no game code
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-PR-BATCHING-REPORT-CHECK.md
+  ticket_id: TCK-20261218-PR-BATCHING-REPORT-CHECK
+  title: The post-close check reports a standalone no-code PR that should have ridden
+    its track's next PR
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py, tools/sessions/route.py, tests/tools/test_post_close_check.py.
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON.md
   ticket_id: TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON
   title: Doc search down-weights done tickets, investigations and working-log rows
