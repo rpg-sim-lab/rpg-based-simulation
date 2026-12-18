@@ -8098,6 +8098,29 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261218-ROADMAP-RECORDS-M1-SLIMMING-AND-THE-POST-M1-PATH.md
+  ticket_id: TCK-20261218-ROADMAP-RECORDS-M1-SLIMMING-AND-THE-POST-M1-PATH
+  title: The roadmap records the owner's milestone 1 slimming and the post-M1 path
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - documentation
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS.md
+  ticket_id: TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS
+  title: A probe lists every faction-hostility decision left for monster pairs, so
+    a new name-reading decision shows red
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - src/engine/hostility.py (faction_hostile), tests/architecture/name_switch_allowlist.yaml
+  artifact_files: []
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
   ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
   title: A held move with no target and no arrival rule never ends
