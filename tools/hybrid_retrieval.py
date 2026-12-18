@@ -22,6 +22,7 @@ tools/search_server.py, out of this module's scope).
 from __future__ import annotations
 
 import functools
+import re
 import sqlite3
 import sys
 from dataclasses import dataclass
@@ -43,6 +44,13 @@ UNRATED: str = "unrated"
 # exists," not a real rating. Guarded here so the two enums drifting in validate_frontmatter.py
 # can never silently swallow the sentinel.
 assert UNRATED not in AUTHORITY_VALUES and UNRATED not in STATUS_VALUES
+
+# History down-weighting (TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY item 2b, owner #715 6911224913): a
+# `status: historical` document under docs/, or a status-less one under docs/brainstorm/, keeps this share of its score.
+DOWNWEIGHT_FACTOR: float = 0.5
+# The wider reading (done tickets, investigations and working-log rows are history too) is the owner's to decide: off.
+DOWNWEIGHT_WIDER_HISTORY: bool = False
+_WIDER_HISTORY_SOURCE_TYPES = frozenset(("ticket", "investigation", "working_log"))
 
 _SOURCE_TYPE_TO_KIND = {
     "doc_chunk": "doc",
@@ -118,6 +126,61 @@ def resolve_metadata(path: str, source_type: str, registry_index: dict[str, dict
         "authority": entry.get("authority", UNRATED),
         "freshness": entry.get("status", UNRATED),
     }
+
+
+# ---------------------------------------------------------------------------
+# Step 2b — Frontmatter and history down-weighting
+# ---------------------------------------------------------------------------
+
+_FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
+_frontmatter_cache: dict[str, tuple[int, dict]] = {}
+
+
+def read_frontmatter(root: Path, path: str) -> dict | None:
+    """The frontmatter of the markdown file at `root/path`, cached by mtime. None when `path` is not a readable
+    markdown file; {} when it has no frontmatter or the block is not a mapping."""
+    if not path.endswith(".md"):
+        return None
+    file = root / path
+    try:
+        mtime = file.stat().st_mtime_ns
+        cached = _frontmatter_cache.get(str(file))
+        if cached and cached[0] == mtime:
+            return cached[1]
+        block = _FRONTMATTER.match(file.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return None
+    try:
+        loaded = yaml.safe_load(block.group(1)) if block else None
+    except (yaml.YAMLError, ValueError):
+        loaded = None
+    result = loaded if isinstance(loaded, dict) else {}
+    _frontmatter_cache[str(file)] = (mtime, result)
+    return result
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def named_by_query(query: str, doc_id: str, path: str) -> bool:
+    """True when the query asks for this document: its id or path, or every non-numeric word of its file name."""
+    lowered = query.lower()
+    if doc_id.lower() in lowered or path.lower() in lowered:
+        return True
+    slug = {word for word in _words(Path(path).stem) if not word.isdigit()}
+    return bool(slug) and slug <= _words(query)
+
+
+def history_weight(query: str, doc_id: str, path: str, source_type: str, frontmatter: dict | None) -> float:
+    """The factor a candidate's score is multiplied by: DOWNWEIGHT_FACTOR for history nobody named, else 1.0."""
+    history = DOWNWEIGHT_WIDER_HISTORY and source_type in _WIDER_HISTORY_SOURCE_TYPES
+    if not history and path.startswith("docs/") and frontmatter is not None:
+        status = frontmatter.get("status")
+        history = status == "historical" or (not status and path.startswith("docs/brainstorm/"))
+    if not history or named_by_query(query, doc_id, path):
+        return 1.0
+    return DOWNWEIGHT_FACTOR
 
 
 # ---------------------------------------------------------------------------
@@ -235,6 +298,8 @@ def hybrid_fuse_and_filter(
     authority_in: set[str] | None = None,
     freshness_in: set[str] | None = None,
     rrf_k: int = DEFAULT_RRF_K,
+    query: str | None = None,
+    docs_root: Path | None = None,
 ) -> list[HybridResult]:
     """Independently retrieve a bounded top-N from the dense and lexical channels, union by
     doc_id, apply the pre-fusion metadata filter, fuse via RRF, and return the top_k results.
@@ -243,6 +308,11 @@ def hybrid_fuse_and_filter(
     nothing and fusion degrades to dense-only ranking, mirroring `_load_bm25()`'s own
     "never raises" fallback contract rather than crashing search_mcp.py's `_run_search()`, which
     calls this helper unconditionally regardless of whether BM25 loaded.
+
+    A doc_id counts once per channel, at its best rank: a done ticket, its investigation and its working-log row share
+    one id, and adding their ranks up put history above current documents. With `docs_root` (the checkout that owns the
+    index), history is down-weighted before the top_k cut (see `history_weight`) and authority and status come from
+    each file's frontmatter.
     """
     if dense_candidate_k is None:
         dense_candidate_k = candidate_k(top_k)
@@ -257,6 +327,8 @@ def hybrid_fuse_and_filter(
     for rowid, doc_id, path, heading, section, text, source_type, distance in _dense_candidates(
         conn, query_vec_bytes, dense_candidate_k
     ):
+        if doc_id in row_by_id:
+            continue
         dense_ranked.append(doc_id)
         row_by_id[doc_id] = (path, heading, section, text, source_type)
         dense_distance_by_id[doc_id] = distance
@@ -267,10 +339,13 @@ def hybrid_fuse_and_filter(
     if bm25_obj is not None and bm25_doc_ids:
         bm25_scores = bm25_obj.get_scores(query_tokens)
         order = sorted(range(len(bm25_doc_ids)), key=lambda i: bm25_scores[i], reverse=True)
-        lexical_ranked = [bm25_doc_ids[i] for i in order[:lexical_candidate_k]]
-        bm25_score_by_id = {
-            doc_id: float(bm25_scores[i]) for i, doc_id in enumerate(bm25_doc_ids)
-        }
+        for i in order:  # best first, so the first score seen for a doc_id is its best
+            doc_id = bm25_doc_ids[i]
+            if doc_id in bm25_score_by_id:
+                continue
+            bm25_score_by_id[doc_id] = float(bm25_scores[i])
+            if len(lexical_ranked) < lexical_candidate_k:
+                lexical_ranked.append(doc_id)
         raw_max = float(max(bm25_scores)) if len(bm25_scores) else 0.0
         bm25_max = raw_max if raw_max > 0 else 1.0
 
@@ -296,6 +371,16 @@ def hybrid_fuse_and_filter(
     )
 
     fused_scores = reciprocal_rank_fusion(filtered, k=rrf_k)
+    if docs_root is not None:
+        query_text = query if query is not None else " ".join(query_tokens)
+        for doc_id in fused_scores:
+            path, source_type = row_by_id[doc_id][0], row_by_id[doc_id][4]
+            frontmatter = read_frontmatter(docs_root, path)
+            fused_scores[doc_id] *= history_weight(query_text, doc_id, path, source_type, frontmatter)
+            meta = metadata_by_id[doc_id]
+            for key, field in (("authority", "authority"), ("freshness", "status")):
+                if meta[key] == UNRATED and frontmatter and frontmatter.get(field):
+                    meta[key] = str(frontmatter[field])
     ordered_ids = sorted(fused_scores.keys(), key=lambda d: (-fused_scores[d], d))[:top_k]
 
     dense_rank_by_id = {doc_id: i + 1 for i, doc_id in enumerate(filtered["dense"])}
