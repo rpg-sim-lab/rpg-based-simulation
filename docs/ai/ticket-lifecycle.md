@@ -272,6 +272,8 @@ Step 5 — Legacy regression
 
 **Gate:** Returns `NEEDS_CHANGES` or `BLOCKED` with violation list. The user fixes `agent-working/staging_artifacts/{id}/plan.md` and re-runs with `ticket_id`. The workflow resumes from the Review phase (Scope/Investigate/Plan are already cached).
 
+**Design fit:** a third mode of the same agent (`design-fit`), run by the domain planner outside the workflow when a plan meets the trigger in `docs/guides/delivery_process.md` ("Design-fit review"). It does not replace this review.
+
 ---
 
 ### Implement
