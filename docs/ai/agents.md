@@ -140,6 +140,8 @@ Use `investigator` when a ticket already exists and you need file-based artifact
 
 **Role:** Validates a plan against architecture rules before any code is written.
 
+**Design fit (mode `design-fit`):** a separate run that checks a plan's design, not rules, when it adds a durable record, a shared mechanism or a cross-domain seam. It replies `FIT`, `COUPLED`, `OWNER_DECISION` or `NOT REVIEWABLE`. Trigger: `docs/guides/delivery_process.md` ("Design-fit review"); rubric: the agent card.
+
 **Step 0 — static pre-check (post-Implement only):** The original pre-Implement call (below) has
 no code to parse — `plan.md` is prose, not Python source. A **second, post-Implement** call to this
 same agent, in the `Architecture-Verify` phase, runs
