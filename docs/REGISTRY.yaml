@@ -8203,6 +8203,20 @@
   - testing
   - architecture
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED.md
+  ticket_id: TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED
+  title: The state-digest probe records a single-member enum as constant, not unexercised
+  tier: hotfix
+  ticket_type: repair
+  date: '2026-12-17'
+  related_code_areas:
+  - tests/architecture/state_digest_probe.py; tests/architecture/test_state_digest_covers_every_field.py;
+    tests/architecture/state_digest_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - testing
+  - architecture
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED.md
   ticket_id: TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED
   title: A held move whose movement mode is overwritten is never re-decided or ended
