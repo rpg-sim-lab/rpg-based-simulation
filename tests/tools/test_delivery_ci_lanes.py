@@ -47,7 +47,7 @@ def test_real_test_yml_maps_completely(workflow):
     assert workflow.problems == []
     assert set(workflow.regexes) == {"PERF_RE", "MIG_RE", "FRONTEND_RE", "DOCKER_RE"}
     # TCK-20261218-CI-SKIP...: every changed-files output is mapped, run_code_lanes (no-code / draft) included.
-    assert lanes.CODE_LANES_OUTPUT in {"run_code_lanes"} and any(lanes.CODE_LANES_OUTPUT in l.flags for l in workflow.lanes)
+    assert any(lanes.CODE_LANES_OUTPUT in l.flags for l in workflow.lanes)
 
 
 def test_every_job_but_the_gates_is_a_lane(workflow):

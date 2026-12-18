@@ -27,6 +27,12 @@ def _unpinned(repo: Path, roots, pins):
     return [f for f in m.doc_readers_in(repo, roots) if f not in set(pins)]
 
 
+def test_pin_list_is_not_empty():
+    # The workflow step fails on an empty list (pytest with no paths would run the default tree).
+    assert m.read_pins()
+    assert "names no test file" in _WORKFLOW.read_text(encoding="utf-8")
+
+
 def test_every_doc_reader_in_a_skippable_lane_is_pinned():
     missing = [f for f in _detected()[0] if f not in set(m.read_pins())]
     assert not missing, (

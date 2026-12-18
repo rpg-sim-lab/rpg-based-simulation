@@ -269,7 +269,12 @@ jobs:
       - name: "Run: pinned doc readers"
         if: ${{ always() && needs.changed-files.result == 'success' && needs.changed-files.outputs.run_code_lanes != 'true' }}
         run: |
-          pytest $(grep -v '^#' tools/test_architecture/ci_doc_reader_pins.txt | grep -v '^$' | tr '\n' ' ') \
+          PINS=$(grep -v '^#' tools/test_architecture/ci_doc_reader_pins.txt | grep -v '^$' | tr '\n' ' ')
+          if [ -z "${PINS// }" ]; then
+            echo "::error::tools/test_architecture/ci_doc_reader_pins.txt names no test file; pytest would run the whole default tree"
+            exit 1
+          fi
+          pytest $PINS \
                  -m "not slow and not extra_slow" --tb=short -q \
                  --junit-xml=reports/junit/unit-infra-pinned-doc-readers.xml
       - name: Merge JUnit XML
