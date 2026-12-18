@@ -8248,7 +8248,8 @@
   ticket_type: refactor
   date: '2026-12-17'
   related_code_areas:
-  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py.
+  - src/engine/lead_search.py; src/engine/known_places.py; src/core/cognition.py;
+    src/ai/goals/told_area.py.
   artifact_files: []
   tags:
   - cognition
@@ -8278,6 +8279,21 @@
   tags:
   - regression
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR.md
+  ticket_id: TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR
+  title: The hunger scorer's night-search factor becomes part of one shared day/night
+    score factor instead of an `if step.night` branch
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/ai/goals/scorers.py; src/content/perception_settings.py (search_night_utility_factor);
+    tests/architecture/name_switch_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - cognition
+  - architecture
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS.md
   ticket_id: TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS
   title: A region search can re-mark a swept region without looking, and a look may
@@ -8300,6 +8316,20 @@
   related_code_areas: []
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE.md
+  ticket_id: TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE
+  title: Weather-to-multiplier numbers move out of an if/elif chain in code into one
+    data table
+  tier: standard
+  ticket_type: refactor
+  date: '2026-12-17'
+  related_code_areas:
+  - src/world/environment.py; data/ (new weather table); tests/architecture/name_switch_allowlist.yaml.
+  artifact_files: []
+  tags:
+  - world
+  - architecture
 - type: ticket
   path: agent-working/tickets/todos/ai-first-sdlc-evolution/TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES.md
   ticket_id: TCK-20261217-SDLC-E5-CLOSURE-CHAIN-RECONSTRUCTION-OVER-TEN-CLOSES
@@ -8385,6 +8415,22 @@
   artifact_files: []
   tags: []
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
+  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
+  title: The grade band tests hold 143 pre-existing reds that main never runs
+  tier: standard
+  ticket_type: repair
+  date: '2026-12-16'
+  related_code_areas:
+  - _pillar_failures
+  - tests/simulation_quality/fixtures/grade_anchors.json
+  - tools/test_architecture/simq_pillar_compare.py
+  artifact_files:
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/investigation.md
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/plan.md
+  - agent-working/stored_artifacts/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS/test_plan.md
+  tags: []
+- type: ticket
   path: agent-working/tickets/done/TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES.md
   ticket_id: TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES
   title: A vague or approximate lead carries no coordinates; a guild visit names only
@@ -8447,19 +8493,6 @@
   date: '2026-12-16'
   related_code_areas:
   - src/domains/{chronicle,culture,fame,belief_institution}/
-  artifact_files: []
-  tags: []
-- type: ticket
-  path: agent-working/tickets/todos/TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS.md
-  ticket_id: TCK-20261216-THE-GRADE-BAND-TESTS-HOLD-143-PRE-EXISTING-REDS-THAT-MAIN-NEVER-RUNS
-  title: The grade band tests hold 143 pre-existing reds that main never runs
-  tier: standard
-  ticket_type: repair
-  date: '2026-12-16'
-  related_code_areas:
-  - _pillar_failures
-  - tests/simulation_quality/fixtures/grade_anchors.json
-  - tools/test_architecture/simq_pillar_compare.py
   artifact_files: []
   tags: []
 - type: ticket
