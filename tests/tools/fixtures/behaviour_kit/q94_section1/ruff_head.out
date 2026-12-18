@@ -1,0 +1,77 @@
+src/content/schema.py:3:1: undocumented-public-method: Missing docstring in public method
+src/content/schema.py:6:1: undocumented-public-method: Missing docstring in public method
+src/content/schema.py:9:1: undocumented-public-method: Missing docstring in public method
+src/content/schema.py:12:1: undocumented-public-module: Missing docstring in public module
+src/content/schema.py:15:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/content/schema.py:18:1: unused-import: [*] `typing.Tuple` imported but unused
+src/core/food_taboos.py:21:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/core/food_taboos.py:24:1: unused-import: [*] `typing.Dict` imported but unused
+src/engine/appraisal.py:27:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/engine/known_places.py:30:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/core/test_food_taboos_table.py:33:1: missing-return-type-public-function: Missing return type annotation for public function `test_every_row_matches_two_known_equal_facts_and_nothing_else`
+tests/unit/core/test_food_taboos_table.py:36:1: missing-return-type-public-function: Missing return type annotation for public function `test_refuses_reads_only_the_eaters_taboos`
+tests/unit/core/test_food_taboos_table.py:39:1: missing-return-type-public-function: Missing return type annotation for public function `test_the_validator_accepts_the_vocabulary_and_rejects_anything_else`
+tests/unit/core/test_food_taboos_table.py:42:1: missing-return-type-public-function: Missing return type annotation for public function `test_the_vocabulary_is_the_tables_keys`
+tests/unit/core/test_food_taboos_table.py:45:1: missing-type-function-argument: Missing type annotation for function argument `taboo`
+tests/unit/core/test_food_taboos_table.py:48:1: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_food_taboos_table.py:51:1: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_food_taboos_table.py:54:1: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_food_taboos_table.py:57:1: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_food_taboos_table.py:60:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:63:1: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:66:1: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:69:1: missing-return-type-private-function: Missing return type annotation for private function `_beside`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:72:1: missing-return-type-private-function: Missing return type annotation for private function `_first`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:75:1: missing-return-type-private-function: Missing return type annotation for private function `_hungry`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:78:1: missing-return-type-private-function: Missing return type annotation for private function `_twin`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:81:1: missing-return-type-public-function: Missing return type annotation for public function `test_a_body_list_is_the_species_list_plus_the_culture_list`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:84:1: missing-return-type-public-function: Missing return type annotation for public function `test_a_faction_id_the_catalogue_lacks_gets_no_culture_taboos_and_one_warning`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:87:1: missing-return-type-public-function: Missing return type annotation for public function `test_a_hungry_troll_beside_a_same_faction_wolf_may_prey_on_it`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:90:1: missing-return-type-public-function: Missing return type annotation for public function `test_a_same_species_pair_runs_the_perception_gate_at_most_once`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:93:1: missing-return-type-public-function: Missing return type annotation for public function `test_a_scavenger_refuses_its_own_kinds_carcass_key_but_not_anothers`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:96:1: missing-return-type-public-function: Missing return type annotation for public function `test_a_species_defaults_to_own_species_and_a_faction_to_none`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:99:1: missing-return-type-public-function: Missing return type annotation for public function `test_a_species_with_an_empty_list_may_eat_its_own_and_the_effects_follow`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:102:1: missing-return-type-public-function: Missing return type annotation for public function `test_every_placed_body_resolves_to_a_catalogued_faction`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:105:1: missing-return-type-public-function: Missing return type annotation for public function `test_the_data_pins_which_factions_declare_own_faction_and_no_species_overrides_the_default`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:108:1: missing-return-type-public-function: Missing return type annotation for public function `test_the_taboo_cache_follows_the_catalogue_instance`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:111:1: missing-return-type-public-function: Missing return type annotation for public function `test_the_unknown_body_split_is_pinned_known_places_refuses_it`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:114:1: missing-return-type-public-function: Missing return type annotation for public function `test_two_hungry_bodies_of_one_people_faction_do_not_prey_on_each_other`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:117:1: missing-return-type-public-function: Missing return type annotation for public function `test_two_hungry_trolls_do_not_prey_on_each_other`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:120:1: missing-return-type-public-function: Missing return type annotation for public function `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:123:1: missing-type-function-argument: Missing type annotation for function argument `anchor`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:126:1: missing-type-function-argument: Missing type annotation for function argument `anchor`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:129:1: missing-type-function-argument: Missing type annotation for function argument `caplog`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:132:1: missing-type-function-argument: Missing type annotation for function argument `dx`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:135:1: missing-type-function-argument: Missing type annotation for function argument `e`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:138:1: missing-type-function-argument: Missing type annotation for function argument `entity`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:141:1: missing-type-function-argument: Missing type annotation for function argument `faction`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:144:1: missing-type-function-argument: Missing type annotation for function argument `monkeypatch`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:147:1: missing-type-function-argument: Missing type annotation for function argument `monkeypatch`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:150:1: missing-type-function-argument: Missing type annotation for function argument `monkeypatch`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:153:1: missing-type-function-argument: Missing type annotation for function argument `species`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:156:1: missing-type-function-argument: Missing type annotation for function argument `state`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:159:1: missing-type-function-argument: Missing type annotation for function argument `target`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:162:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:165:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:168:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:171:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:174:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:177:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:180:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:183:1: missing-type-function-argument: Missing type annotation for function argument `world`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:186:1: missing-type-function-argument: Missing type annotation for function argument `world_id`
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:189:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:192:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:195:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:198:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:201:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:204:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:207:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:210:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:213:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:216:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:219:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:222:1: undocumented-public-function: Missing docstring in public function
+tests/unit/engine/test_food_taboos_read_by_the_diet_check.py:225:1: undocumented-public-function: Missing docstring in public function
+Found 75 errors.
+[*] 3 fixable with the `--fix` option.

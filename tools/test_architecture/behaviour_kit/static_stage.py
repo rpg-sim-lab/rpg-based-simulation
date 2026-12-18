@@ -1,0 +1,210 @@
+"""The static stage: ruff, code health, mypy through ``mypy_baseline filter`` and import contracts, each on base and on head. A finding on head that base lacks is a FINDING.
+
+Commands follow q94's section 1 (``/mnt/data2/rpg-measure/lib/host_runs/q94/kit.sh``): ruff over the changed ``.py`` files with rows compared as multisets after dropping line and
+column; ``codebase.health check --summary-for``; mypy over ``src/`` with a fresh cache through the baseline filter; ``import_contracts ci``. The parsers read only the ``.out`` files.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Dict, List, Sequence, Set, Tuple
+
+from tools.test_architecture.behaviour_kit.config import Config
+from tools.test_architecture.behaviour_kit.model import FINDINGS, PASS, STOP, StageResult
+from tools.test_architecture.behaviour_kit.runner import Command, clean_env, run_command
+
+RUFF_SUMMARY = re.compile(r"^(All checks passed!|Found \d+ errors?\.|\[\*\] \d+ fixable.*|No fixes available.*|ruff: no changed python files.*)$")
+HEALTH_SUMMARY = re.compile(r"^(OK|FAIL): \d+ new, \d+ worse")
+MYPY_SUMMARY = re.compile(r"^mypy filter: raw lines \d+, \d+ new$")
+CONTRACTS_SUMMARY = re.compile(r"^\*\*Import contracts \(blocking\):\*\* \d+ kept, \d+ broken")
+NO_RUFF_FILES = "ruff: no changed python files in this tree"
+
+
+@dataclass
+class Context:
+    """What a stage may use. ``process`` has run_process's signature; ``git`` returns a command's stdout."""
+
+    repo: Path
+    python: str
+    base: str
+    head: str
+    trees: Dict[str, Path]  # "base" and "head" -> detached worktree
+    out: Path
+    config: Config
+    process: Callable[..., int]
+    git: Callable[[Sequence[str]], str]
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------- parsers
+_RUFF_ROW = re.compile(r"^(?P<path>[^\s:]+):\d+:\d+:\s*(?P<rest>.*)$")
+
+
+def parse_ruff(text: str) -> "Counter[str]":
+    """Rows as ``path: rest`` with line and column dropped, counted (two equal rows in one file are two findings)."""
+    rows: "Counter[str]" = Counter()
+    for line in text.splitlines():
+        m = _RUFF_ROW.match(line)
+        if m:
+            rows[f"{m['path']}: {m['rest']}"] += 1
+    return rows
+
+
+_HEALTH_ENTRY = re.compile(r"^\s+(?P<path>\S+?):\d+(?P<mid>.*?)(?P<tag>\[[^\]]+\])")
+
+
+@dataclass
+class Health:
+    blocking: Set[str]
+    report_only: Set[str]
+    summary: str
+
+
+def parse_health(text: str) -> Health:
+    """The NEW and WORSE entries of ``codebase.health check``, keyed without line numbers or counts. ``(report-only)`` entries are kept apart."""
+    blocking: Set[str] = set()
+    report_only: Set[str] = set()
+    section = ""
+    summary = ""
+    for line in text.splitlines():
+        if line and not line[0].isspace():
+            section = "new" if line.startswith("NEW") else "worse" if line.startswith("WORSE") else ""
+            if HEALTH_SUMMARY.match(line):
+                summary = line
+            continue
+        if section in ("new", "worse"):
+            m = _HEALTH_ENTRY.match(line)
+            if m:
+                key = f"{section}: {m['path']}{m['mid'].rstrip()} {m['tag']}"
+                (report_only if "(report-only)" in line else blocking).add(key)
+    return Health(blocking, report_only, summary)
+
+
+_CONTRACTS = re.compile(r"(\d+) kept, (\d+) broken")
+
+
+def parse_contracts(text: str) -> Tuple[int, int]:
+    m = _CONTRACTS.search(text)
+    if not m:
+        raise ValueError("no 'N kept, M broken' line")
+    return int(m[1]), int(m[2])
+
+
+_MYPY_ROW = re.compile(r"^(?P<path>[^\s:]+):\d+(?::\d+)?:\s*(?P<rest>.*)$")
+
+
+def parse_mypy_new(text: str) -> "Counter[str]":
+    rows: "Counter[str]" = Counter()
+    for line in text.splitlines():
+        m = _MYPY_ROW.match(line)
+        if m:
+            rows[f"{m['path']}: {m['rest']}"] += 1
+    return rows
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------- commands
+def _changed(ctx: Context) -> List[str]:
+    names = [n for n in ctx.git(["diff", "--name-only", ctx.base, ctx.head]).splitlines() if n.strip()]
+    (ctx.out / "changed.txt").write_text("".join(n + "\n" for n in names), encoding="utf-8")
+    return names
+
+
+def _ruff_command(ctx: Context, side: str, changed: Sequence[str], env: Dict[str, str]) -> Command:
+    tree = ctx.trees[side]
+    files = [n for n in changed if n.endswith(".py") and (tree / n).exists()]
+
+    def execute(cmd: Command, out: Path) -> int:
+        if not files:
+            out.write_text(NO_RUFF_FILES + "\n", encoding="utf-8")
+            return 0
+        return ctx.process([ctx.python, "-B", "-m", "ruff", "check", "--no-cache", "--output-format", "concise", *files], tree, env, out)
+
+    return Command(f"ruff_{side}", [], tree, env, RUFF_SUMMARY, frozenset({0, 1}), execute)
+
+
+def _mypy_command(ctx: Context, side: str, env: Dict[str, str], cache: Path) -> Command:
+    tree = ctx.trees[side]
+    raw = ctx.out / f"mypy_raw_{side}.txt"
+    new = ctx.out / f"mypy_new_{side}.txt"
+
+    def execute(cmd: Command, out: Path) -> int:
+        rc = ctx.process([ctx.python, "-B", "-m", "mypy", "src/", "--config-file", "pyproject.toml", "--no-error-summary"], tree, env, raw)
+        if rc not in (0, 1):
+            out.write_text(f"mypy did not finish: rc {rc}; see {raw.name}\n", encoding="utf-8")
+            return rc
+        rc = ctx.process([ctx.python, "-B", "-m", "mypy_baseline", "filter"], tree, env, new, stdin=raw)
+        if rc not in (0, 1):
+            out.write_text(f"mypy_baseline filter did not finish: rc {rc}; see {new.name}\n", encoding="utf-8")
+            return rc
+        raw_lines = len([x for x in raw.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()])
+        new_lines = [x for x in new.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+        out.write_text("".join(x + "\n" for x in new_lines) + f"mypy filter: raw lines {raw_lines}, {len(new_lines)} new\n", encoding="utf-8")
+        return 0
+
+    return Command(f"mypy_{side}", [], tree, env, MYPY_SUMMARY, frozenset({0}), execute, (cache,))
+
+
+def _health_command(ctx: Context, side: str, env: Dict[str, str]) -> Command:
+    argv = [ctx.python, "-B", "-m", "codebase.health", "check", "--summary-for", str(ctx.out / "changed.txt"), "--summary-out", str(ctx.out / f"health_{side}.md")]
+    return Command(f"health_{side}", argv, ctx.trees[side], env, HEALTH_SUMMARY, frozenset({0, 1}))
+
+
+def _contracts_command(ctx: Context, side: str, env: Dict[str, str]) -> Command:
+    argv = [ctx.python, "-B", "-m", "codebase.structure.import_contracts", "ci"]
+    return Command(f"contracts_{side}", argv, ctx.trees[side], env, CONTRACTS_SUMMARY, frozenset({0, 1}))
+
+
+class StaticStage:
+    name = "static"
+
+    def run(self, ctx: Context) -> StageResult:
+        result = StageResult(self.name)
+        tmp = ctx.out / "tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        changed = _changed(ctx)
+        commands: List[Command] = []
+        for side in ("base", "head"):  # each tool on both sides, one after the other
+            cache = ctx.out / f"mypy_cache_{side}"
+            if cache.exists() and any(cache.iterdir()):
+                result.stops.append(f"static: {cache.name} is not empty; the mypy cache must be fresh")
+                continue
+            cache.mkdir(parents=True, exist_ok=True)
+            env = clean_env(ctx.python, tmp, cache)
+            commands += [_ruff_command(ctx, side, changed, env), _health_command(ctx, side, env), _mypy_command(ctx, side, env, cache), _contracts_command(ctx, side, env)]
+        if result.stops:
+            result.status = STOP
+            return result
+        for cmd in commands:
+            res = run_command(cmd, ctx.out, ctx.process)
+            result.commands.append(res)
+            for path in cmd.cleanup_paths:  # S11: remove the cache once the .out is written
+                shutil.rmtree(path, ignore_errors=True)
+            if not res.passed:
+                result.stops.append(f"static: {res.label}: {res.reason}")
+        if result.stops:
+            result.status = STOP
+            return result
+        self._compare(ctx, result)
+        result.status = FINDINGS if result.findings else PASS
+        return result
+
+    @staticmethod
+    def _read(ctx: Context, label: str) -> str:
+        return (ctx.out / f"{label}.out").read_text(encoding="utf-8", errors="replace")
+
+    def _compare(self, ctx: Context, result: StageResult) -> None:
+        for kind, parse in (("ruff", parse_ruff), ("mypy", parse_mypy_new)):
+            head, base = parse(self._read(ctx, f"{kind}_head")), parse(self._read(ctx, f"{kind}_base"))
+            for row, count in sorted((head - base).items()):
+                result.findings.append(f"{kind}: {row}" + (f" (x{count})" if count > 1 else ""))
+        h, b = parse_health(self._read(ctx, "health_head")), parse_health(self._read(ctx, "health_base"))
+        for key in sorted(h.blocking - b.blocking):
+            result.findings.append(f"code health: {key}")
+        for key in sorted(h.report_only - b.report_only):
+            result.notes.append(f"code health (report-only): {key}")
+        result.notes.append(f"code health head: {h.summary}; base: {b.summary}")
+        (_, head_broken), (_, base_broken) = parse_contracts(self._read(ctx, "contracts_head")), parse_contracts(self._read(ctx, "contracts_base"))
+        if head_broken > base_broken:
+            result.findings.append(f"import contracts: {head_broken} broken on head, {base_broken} on base")

@@ -1,0 +1,4 @@
+src/testing/route_family_classifier.py:49: error: Incompatible default for parameter "known_leads" (default has type "None", parameter has type "set[str]")  [assignment]
+src/testing/route_family_classifier.py:49: note: PEP 484 prohibits implicit Optional. Accordingly, mypy has changed its default to no_implicit_optional=True
+src/testing/route_family_classifier.py:49: note: Use https://github.com/hauntsaninja/no_implicit_optional to automatically upgrade your codebase
+mypy filter: raw lines 1293, 3 new

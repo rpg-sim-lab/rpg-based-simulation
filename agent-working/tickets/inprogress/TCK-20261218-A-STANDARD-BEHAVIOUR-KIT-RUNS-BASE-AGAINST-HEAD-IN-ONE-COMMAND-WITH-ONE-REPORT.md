@@ -1,0 +1,116 @@
+---
+status: active
+layer: testing
+authority: P2
+audience: agent
+ticket_id: TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT
+phase: open
+date: 2026-12-18
+tags: [testing, architecture]
+---
+
+# TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT
+
+## Title
+A standard behaviour kit runs base against head in one command with one report
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R1
+
+## Estimate
+files 10; src 0; layers 1
+
+## Request Summary
+Owner #1093 7836193209 (delivery speed-ups; a frozen-list exception) asks for a reusable behaviour kit in place of the hand-written kits written for each PR (q92, q94). This is ticket 1 of 4 in `docs/plans/test_architecture/standard_behaviour_kit.md`, which lead-planner-u24 approved with notes on 2026-12-18. This ticket builds the runner, the report and the static stage. The cells (ticket 2), tests (ticket 3) and SimQ (ticket 4) stages plug in later.
+
+## Scope
+New package `tools/test_architecture/behaviour_kit/`. Nothing in it imports `src`.
+1. CLI `python -m tools.test_architecture.behaviour_kit run --base <40-hex> --head <40-hex> --out <dir> [--config <yaml>] [--work-root <dir>] [--host-gate <script>]`.
+   - Short shas are refused.
+   - `--work-root` is where base and head are checked out as detached worktrees. It is required and must not be under `/tmp` or the root filesystem.
+   - Host-specific paths (the busy_gate script) come from flags or environment variables, never from tracked files.
+2. Config `tools/test_architecture/behaviour_kit/default.yaml`, validated at load:
+   - the stage list and order;
+   - cells as (world, seed, ticks), set to rpg-planner's ruling of 2026-12-18: crowded_frontier, frontier_living_world and urban_political x seeds 42/123/456 x 7200 ticks for the hashes, hunger rows and predation pairs; tick-time medians on seed 42 x 1000 ticks x 3 interleaved repeats, as q94 does. The matrix lives only in this config file, so a change is a reviewed data edit;
+   - the anchor-key sample (empty until ticket 4).
+3. Preflight:
+   - mypy and pytest versions are asserted against `uv.lock` (#1045 7555724547); a mismatch is a STOP;
+   - the host gate is checked (rc 9 is exit 9);
+   - base and head resolve;
+   - the working trees are clean before and after the run, including `data/runs`;
+   - the helper shas and the config hash are recorded.
+4. Stage runner:
+   - Stages run strictly in series, never overlapping (busy_gate counts the kit's own pytest as heavy).
+   - A stage is a small interface (name, command list, summary-line pattern, parser). Each stage writes its own `.out`.
+   - A stage passes only when its `.out` is non-empty and ends in its summary line; rc 0 alone is not a pass.
+   - A stage whose ticket has not landed reports "not yet automated: hand step", and the report lists it for the PR body.
+5. Static stage, base vs head: ruff, mypy with a fresh `MYPY_CACHE_DIR` through `mypy_baseline filter`, `codebase.health`, and import contracts. A finding on head that base lacks is a FINDING.
+6. Cleanup: the kit removes its own `data/runs` entries by run id (`tools/gate_checks/done_checker_static.py --clean-data-runs --path <id>`, S12 7412804725), its pytest basetemps once each `.out` is written (S11 7189519258), and its own worktrees. Every removed path goes into the report. Nothing outside the run's own ids is touched.
+7. Report: `report.md` and `report.json`.
+   - The header holds the base sha, the kitted head sha (the lead compares it with the PR head at merge check), the config hash, the tool versions and the host-slot id.
+   - Then one section per stage, a FINDINGS list, a STOP list, the hand-step list, and a "paste into PR body" block.
+   - Exit codes: 0 clean, 1 FINDINGS, 2 STOP, 9 host busy.
+8. Rerun rule (lead Q3), report-only. `--previous-report <json>` compares the new head with the last kitted head and reports whether `src/` or `data/` changed, or the base moved with `src/` or `data/` commits. The kit says whether a rerun was needed; it does not refuse.
+
+## Out of Scope
+The cell probes (ticket 2), the @slow-aware test selector and tests stage (ticket 3), and the SimQ k0 stage (ticket 4). The world matrix is rpg-planner's (ruled 2026-12-18; changes go through the config).
+
+## Acceptance Criteria
+- AC1: unit tests (CI, no host slot, since no `src` import) cover:
+  - CLI validation (short sha, `--work-root` under /tmp);
+  - config validation;
+  - each preflight failure mode;
+  - the stage pass rule (empty `.out`, `.out` without its summary line, rc 0 without a summary);
+  - serial ordering;
+  - exit-code mapping;
+  - the report schema;
+  - the rerun rule.
+- AC2: the static-stage parser is tested on a fixture cut from a real q94 section-1 output, with host paths scrubbed (mutants use the real data shape).
+- AC3: cleanup is tested: only the run's own ids are removed, and the removed list is in the report.
+- AC4: one real kit run on the host (with a slot from rpg-planner) on #1158's base f5eabfcb30547d3de152ecff10f3178b05c5873b and head 20318ae1e123be498699f1b56bd7dec721b83db6, static stage only. Its `report.md` is attached to the PR, and its findings are compared with q94 section 1 for the same pair, or for the nearest pair q94 ran.
+- AC5: mypy and code health are clean on the new package.
+
+## Related Tickets
+TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN (ticket 2); tickets 3-4 to follow. TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS (the SimQ sample, needed by ticket 4).
+
+## Related Docs
+docs/plans/test_architecture/standard_behaviour_kit.md; docs/guides/delivery_process.md.
+
+## Related Stored Artifacts
+None. The lane B kits q92 and q94 are on the measurement disk; ask testing-planner for their location.
+
+## Related Code Areas
+tools/test_architecture/behaviour_kit/ (new); tests/tools/ (unit tests); tools/gate_checks/done_checker_static.py (cleanup call).
+
+## Assumptions / Open Questions
+- Unit tests run on GitHub CI (owner ruling 2026-12-14: tooling that neither runs the sim nor imports src). AC4 is a host run and needs rpg-planner's HOST GO.
+- After #1160's merge-conflict fix. Not on M1's critical path.
+
+## Durable state, lifecycle and clocks
+None in the sim. The kit's own run outputs live under `--out` and are listed in the report.
+
+## Problem
+Every behaviour PR gets a hand-written kit that lives only on disk, with base, head and worlds hard-coded. That costs about a seat-day per PR, and the kits drift apart.
+
+## Approach
+A tracked, parameterised runner with a stage interface, strict serial stages, a content-based pass rule and one report. The stages are added ticket by ticket.
+
+## Revert Path
+Revert the PR. No other code depends on the package until tickets 2-4.
+
+## Implementation Notes
+## Test Summary
+## Files Changed
+## Completion Summary
