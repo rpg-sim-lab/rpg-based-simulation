@@ -118,7 +118,33 @@ computed route is heavier).
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
-**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. The owner merges as before. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+
+### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
+
+What a PR must show before it merges depends on its risk (owner, #1093 7836193209 item 1; restates #715 7186989213
+and #1045 7505730069). The planner names the evidence tier in the dispatch and in the PR body's Review notes. `## Tier`
+still picks the pipeline, and `## Route` still picks the messages.
+
+| Evidence tier | Use when | Before merge |
+|---|---|---|
+| SMALL | A bug fix or narrow change that adds no durable record or field and no shared mechanism. A no-code PR is SMALL. | CI green, one review recorded, a revert path in the ticket. Any measurement runs after the merge. |
+| BEHAVIOUR | The change alters what the simulation does. | SMALL's three, plus ONE standard kit run with one report: state hashes, multi-day hunger rows, predation by pair, SimQ k0, and the `@slow` tests of every test domain the PR touches (#1093 7709730784). Not a chain of runs. |
+| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit. |
+
+- **SimQ is measured nightly on main**, not re-pinned per PR (item 2). When the nightly score moves, the day's merges
+  are bisected and the owning planner gets a finding.
+- **Fewer plan rounds** (item 5). The rpg-designer world-rule check runs alongside the architecture review. An
+  `APPROVED_WITH_NOTES` verdict goes to code, and the notes are fixed during coding. The target is at most two plan
+  versions.
+- Until the standard kit and the nightly job land, a BEHAVIOUR PR runs the existing kit steps once, in one run with one
+  report.
+
+**Who merges** (item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
+`merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
+`data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
+on #1093. The owner merges every PR that changes game code, and decides every design question. Send merge-ready lines to
+the lead as before.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 
