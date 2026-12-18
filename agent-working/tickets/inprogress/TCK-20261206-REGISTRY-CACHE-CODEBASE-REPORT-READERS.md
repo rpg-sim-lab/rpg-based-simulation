@@ -38,7 +38,7 @@ Phase 1b of TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS (option B, 
 ## Scope
 - `codebase/reports/code_health_impact.py::load_registry_entries`: the default (no path) goes through `registry_cache.registry_entries()`; an injected path is read as today; a missing or ungeneratable registry no longer returns `[]`: the report marks its registry section `unavailable: <reason>`.
 - `codebase/reports/pr_impact_report.py` (l.55 on 27ebb86b8): stop passing `repo_root / "docs" / "REGISTRY.yaml"`; pass nothing.
-- `tools/hybrid_retrieval.py::load_default_registry_index()` (moved here from Phase 1a after CI, lead's option A, #1045 7461446384): a default-path function beside `load_registry_index`, built from `registry_cache.ensure_registry()`; the path-taking function stays; a vanished file is retried once and then raises `RegistryUnavailable`, never `{}`; a damaged file raises `RegistryUnavailable`. It was written and tested in the 1a branch (35 tests, M8 mutant) and is recoverable from commit cec7cf7d9 on `agent-working-registry-cache-loader` (`git show cec7cf7d9:tools/hybrid_retrieval.py`).
+- ~~`tools/hybrid_retrieval.py::load_default_registry_index()`~~ DROPPED, R1 (planner review of plan ec2941ff9): it has no production caller on main and would shift hybrid_retrieval.py line cites again. Phase 2 does not need it. Original text follows: `tools/hybrid_retrieval.py::load_default_registry_index()` (moved here from Phase 1a after CI, lead's option A, #1045 7461446384): a default-path function beside `load_registry_index`, built from `registry_cache.ensure_registry()`; the path-taking function stays; a vanished file is retried once and then raises `RegistryUnavailable`, never `{}`; a damaged file raises `RegistryUnavailable`. It was written and tested in the 1a branch (35 tests, M8 mutant) and is recoverable from commit cec7cf7d9 on `agent-working-registry-cache-loader` (`git show cec7cf7d9:tools/hybrid_retrieval.py`).
 - Tests for all three readers, including the unavailable case (never a populated-looking empty section); the two hybrid tests (`test_t12_hybrid_retrieval_default_index...`, `test_f2_hybrid_default_index...`) and mutant M8 come back with the hunk.
 
 ## Out of Scope
@@ -87,6 +87,7 @@ Two small default-path hunks plus tests, as planned in the parent's plan §5.
 Revert the PR; the reports open the committed file again.
 
 ## Implementation Notes
+Plan ec2941ff9 approved with notes (planner; to the lead). R1: hybrid hunk, its tests t12/f2 and mutant M8 are dropped; no wait on #1168. R2: codebase/reports import the loader as a package (`from tools.registry_cache import RegistryUnavailable, registry_entries`), no sys.path insert; checked read-only that the package import works and shares one `RegistryUnavailable` with the top-level name. R3: formatters print `registry: unavailable (<reason>)` on its own line and never a 0 count; one test per report parses the text and asserts it. No code until the lead's OK is relayed.
 
 ## Test Summary
 
