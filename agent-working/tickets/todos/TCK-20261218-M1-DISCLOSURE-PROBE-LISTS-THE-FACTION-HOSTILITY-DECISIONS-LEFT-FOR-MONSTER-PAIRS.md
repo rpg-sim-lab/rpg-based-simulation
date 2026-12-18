@@ -50,6 +50,8 @@ Removing the faction verdicts (that is item 7, at P5's lead-in).
 ## Related Tickets
 - TCK-20261109-M1-RECORD-AND-M1-DISCLOSURE (needs this before the record)
 - TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS (item 7, deferred; it retires what this probe pins)
+- overlap scan: 2 hits, none duplicate (the grown-monster newborn default is unrelated)
 
 ## Related Docs
 - docs/plans/systemic_world/roadmap.md §12.5 (amendment 2026-12-18)
