@@ -55,7 +55,9 @@ def test_every_taboo_declares_the_facts_it_reads_and_needs_fact_follows_it():
 
 
 _FACT_VALUES = (None, "", "a", "b")
-_ALL_FACTS = [BodyFacts(species=sp, faction=fa) for sp, fa in itertools.product(_FACT_VALUES, _FACT_VALUES)]
+_FIELDS = [f.name for f in dataclasses.fields(BodyFacts)]
+# Every combination over every BodyFacts field, so a field added later (the module docstring advertises one, e.g. a family) is checked without editing this test.
+_ALL_FACTS = [BodyFacts(**dict(zip(_FIELDS, combo))) for combo in itertools.product(_FACT_VALUES, repeat=len(_FIELDS))]
 
 
 def _projected(facts: BodyFacts, needs: frozenset) -> BodyFacts:
