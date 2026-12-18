@@ -340,7 +340,7 @@ Some tools should be invoked automatically based on the task — the user does n
 | Tool | Why |
 |---|---|
 | `Workflow` (`implement-ticket`, `investigate-simulation-result`, etc.) | Spawns many agents, costs real tokens — user must request the scale |
-| `git push`, PR creation, `git checkout`/merge to land a batch | Irreversible or visible to others — the user drives when a batch is ready to push, PR'd, or merged; do not decide this yourself |
+| `git push`, PR creation, `git checkout`/merge to land a batch | Irreversible or visible to others — the user drives when a batch is ready to push, PR'd, or merged; do not decide this yourself; the lead merges PRs that change no game code (#1093 7836193209 item 6; docs/guides/delivery_process.md, "Who merges") |
 
 The boundary is: **single read/query tools are free to invoke proactively; multi-agent orchestration and anything that changes shared/remote state requires the user to ask**.
 
