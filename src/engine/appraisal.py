@@ -141,7 +141,44 @@ def facts(body: "EntityState") -> BodyFacts:
     return BodyFacts(species=species_of(body) or None, faction=source_identity(body)[0] or None)
 
 
+_pair_fallback_reads = 0  # reads the holder could not serve (an entity that is neither of its pair); a gate-world test pins this at 0 over a relation() pass
+
+
+class _PairFacts:
+    """The two entities of ONE relation() call and the facts read from them, so each is resolved at most once per call (item 6 stage R2, tick cost).
+
+    A perf device and nothing more: private, never exported, never accepted or returned by a public function, and dropped when the call returns. It is
+    never held across calls or ticks, never stored on an entity or a module (a faction or species can change between calls). It holds the entities as
+    they are at the call, so a read through it equals ``facts(entity)`` at that instant. An entity that is neither of the pair is read fresh."""
+
+    __slots__ = ("first", "second", "_first_facts", "_second_facts", "__weakref__")
+
+    def __init__(self, first: "EntityState", second: "EntityState") -> None:
+        self.first = first
+        self.second = second
+        self._first_facts: Optional[BodyFacts] = None
+        self._second_facts: Optional[BodyFacts] = None
+
+    def of(self, entity: "EntityState") -> BodyFacts:
+        global _pair_fallback_reads
+        if entity is self.first:
+            if self._first_facts is None:
+                self._first_facts = facts(entity)
+            return self._first_facts
+        if entity is self.second:
+            if self._second_facts is None:
+                self._second_facts = facts(entity)
+            return self._second_facts
+        _pair_fallback_reads += 1
+        return facts(entity)
+
+
 def refuses_body(eater: "EntityState", body: "EntityState") -> bool:
+    """True when one of the eater's food taboos forbids the body (item 6 stage R2); see ``_refuses_body``."""
+    return _refuses_body(eater, body, _PairFacts(eater, body))
+
+
+def _refuses_body(eater: "EntityState", body: "EntityState", pair: _PairFacts) -> bool:
     """True when one of the eater's food taboos forbids the body: the species list matches OR the culture list matches, read lazily (item 6 stage R2).
     Stage 1 asks the species list of species facts alone (no resolve; a same-species pair ends here). Stage 2 resolves the eater's faction once for its full list and resolves the body's
     faction only when a taboo in that list reads a faction. Nothing is cached per entity."""
@@ -149,11 +186,11 @@ def refuses_body(eater: "EntityState", body: "EntityState") -> bool:
     species_only_eater, species_only_body = BodyFacts(species=eater_species), BodyFacts(species=body_species)
     if refuses(species_taboos_of(eater_species), species_only_eater, species_only_body):
         return True
-    eater_facts = facts(eater)
+    eater_facts = pair.of(eater)
     taboos = body_taboos(eater_facts)
     if not needs_fact(taboos, "faction"):
         return refuses(taboos, species_only_eater, species_only_body)
-    return refuses(taboos, eater_facts, facts(body))
+    return refuses(taboos, eater_facts, pair.of(body))
 
 
 def refuses_body_kind(eater: "EntityState", body_kind: Optional[str]) -> bool:
@@ -163,6 +200,11 @@ def refuses_body_kind(eater: "EntityState", body_kind: Optional[str]) -> bool:
 
 
 def can_eat(eater: "EntityState", other: "EntityState") -> bool:
+    """True when the living ``other``'s body feeds the eater and none of its food taboos forbids it; see ``_can_eat``."""
+    return _can_eat(eater, other, _PairFacts(eater, other))
+
+
+def _can_eat(eater: "EntityState", other: "EntityState", pair: _PairFacts) -> bool:
     """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content) and none of the eater's food taboos forbids it (item 6 stage R2; the diet fits first, the cheaper test)."""
     if not other.combat.alive:
         return False
@@ -170,7 +212,7 @@ def can_eat(eater: "EntityState", other: "EntityState") -> bool:
     _, other_body = get_kind_properties(species_of(other))
     if eater_body is None or other_body is None:
         return False
-    return bool(set(eater_body.diet or ()) & set(other_body.edible_as or ())) and not refuses_body(eater, other)
+    return bool(set(eater_body.diet or ()) & set(other_body.edible_as or ())) and not _refuses_body(eater, other, pair)
 
 
 def can_eat_item(eater: "EntityState", item_id: str) -> bool:
@@ -217,12 +259,16 @@ def _distance(entity: "EntityState", other: "EntityState") -> float:
 
 def appraise(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int]) -> Relation:
     """The non-faction relation of ``entity`` toward the perceived ``other``: PREDATION, THREATENING, WARY or NONE."""
+    return _appraise(entity, other, _PairFacts(entity, other), night=night, tick=tick)
+
+
+def _appraise(entity: "EntityState", other: "EntityState", pair: _PairFacts, *, night: bool, tick: Optional[int]) -> Relation:
     if entity.id == other.id or not perceives(entity, other, night=night, tick=tick):
         return Relation.NONE
     # Cheapest gate first; the KNOW-04 capability estimate runs only when every cheaper gate has passed.
-    if can_eat(entity, other) and entity.biological.hunger >= HUNT_HUNGER and can_overcome(entity, other):
+    if _can_eat(entity, other, pair) and entity.biological.hunger >= HUNT_HUNGER and can_overcome(entity, other):
         return Relation.PREDATION
-    if can_eat(other, entity):
+    if _can_eat(other, entity, pair):
         if _distance(entity, other) <= THREAT_RANGE and coming_for(other, entity, tick):
             return Relation.THREATENING
         if not can_overcome(entity, other):
