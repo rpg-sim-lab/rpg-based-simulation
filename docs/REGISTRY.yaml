@@ -8109,6 +8109,47 @@
   - content
   last_verified: '2026-10-09'
 - type: ticket
+  path: agent-working/tickets/done/TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE.md
+  ticket_id: TCK-20261218-CLAUDE-MD-LEAD-MERGES-NO-GAME-CODE
+  title: CLAUDE.md's merge row says the lead merges PRs that change no game code
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS.md
+  ticket_id: TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS
+  title: delivery_process.md states the SMALL / BEHAVIOUR / DESIGN evidence tiers
+    and who merges
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261218-PR-LIFECYCLE-DRAFT-UNTIL-REVIEWED.md
+  ticket_id: TCK-20261218-PR-LIFECYCLE-DRAFT-UNTIL-REVIEWED
+  title: 'PR Lifecycle: draft until reviewed, one full run at ready, at most one standalone
+    no-code PR per track per day'
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas: []
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
+- type: ticket
   path: agent-working/tickets/done/TCK-20261218-ROADMAP-RECORDS-M1-SLIMMING-AND-THE-POST-M1-PATH.md
   ticket_id: TCK-20261218-ROADMAP-RECORDS-M1-SLIMMING-AND-THE-POST-M1-PATH
   title: The roadmap records the owner's milestone 1 slimming and the post-M1 path
@@ -8119,6 +8160,21 @@
   artifact_files: []
   tags:
   - documentation
+- type: ticket
+  path: agent-working/tickets/done/TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON.md
+  ticket_id: TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON
+  title: Doc search down-weights done tickets, investigations and working-log rows
+    too (flip `DOWNWEIGHT_WIDER_HISTORY`)
+  tier: hotfix
+  ticket_type: chore
+  date: '2026-12-18'
+  related_code_areas:
+  - history_weight
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS.md
   ticket_id: TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS
@@ -8131,6 +8187,21 @@
   - src/engine/hostility.py (faction_hostile), tests/architecture/name_switch_allowlist.yaml
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261218-PR-BATCHING-REPORT-CHECK.md
+  ticket_id: TCK-20261218-PR-BATCHING-REPORT-CHECK
+  title: The post-close check reports a standalone no-code PR that should have ridden
+    its track's next PR
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-18'
+  related_code_areas:
+  - tools/gate_checks/post_close_check.py, tools/sessions/route.py, tests/tools/test_post_close_check.py.
+  artifact_files: []
+  tags:
+  - ai
+  - governance
+  - delivery
 - type: ticket
   path: agent-working/tickets/done/TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS.md
   ticket_id: TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS
@@ -8299,6 +8370,43 @@
   - cognition
   - architecture
 - type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS.md
+  ticket_id: TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS
+  title: 'Pilot on the two testing seats: a note warning at ~225k, auto-compaction
+    at ~250k guarded by a PreCompact note check, and a report on whether implementer
+    compactions land mid-ticket'
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/sessions/context_size.py, tools/sessions/seat_hook.py
+  - tools/sessions/seat_notes.py
+  - tools/sessions/session_start_hook.py
+  - tools/sessions/launch.py (scope 2 if env-based)
+  - .claude/settings.json (owner ask only)
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK.md
+  ticket_id: TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK
+  title: A PR that adds a durable record, a mechanism or a cross-domain seam must
+    carry a real design-fit reply, checked in CI without an LLM
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - src/engine/checkpoint_fields.py (read only)
+  - registries/mechanisms.yaml (read only)
+  - tools/sessions/route.py
+  - tools/agent-monitoring/gate_ledger.py
+  - tools/gate_checks/ (new detector and check)
+  - '.github/workflows/ (the new job''s home: the investigation picks pr-body-lint.yml,
+    owned here, or test.yml, which is testing-planner''s)'
+  artifact_files: []
+  tags:
+  - process-improvement
+- type: ticket
   path: agent-working/tickets/todos/TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS.md
   ticket_id: TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS
   title: A guild knows of a vein's region only because a member reported it
@@ -8350,6 +8458,21 @@
     settings in data.
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261217-RESET-LOSS-GUARD-RESTATE-OPEN-ITEMS-AND-VERIFY-NOTE-IDS.md
+  ticket_id: TCK-20261217-RESET-LOSS-GUARD-RESTATE-OPEN-ITEMS-AND-VERIFY-NOTE-IDS
+  title: After a reset a seat restates its open items to its planner, and the seat-note
+    check verifies every id a note names
+  tier: standard
+  ticket_type: feature
+  date: '2026-12-17'
+  related_code_areas:
+  - tools/sessions/seat_notes.py
+  - tools/sessions/session_start_hook.py
+  - tools/sessions/cards/ (only with the owner's yes)
+  artifact_files: []
+  tags:
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS.md
   ticket_id: TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS
@@ -8539,6 +8662,22 @@
   - src/domains/{chronicle,culture,fame,belief_institution}/
   artifact_files: []
   tags: []
+- type: ticket
+  path: agent-working/tickets/todos/TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL.md
+  ticket_id: TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL
+  title: Measure which listed skills seats actually use, and propose which ones to
+    disable
+  tier: standard
+  ticket_type: chore
+  date: '2026-12-16'
+  related_code_areas:
+  - tools/agent-monitoring/{real_token_usage,skill_usage_metric,generate_retro}.py,
+    tests/tools/.
+  artifact_files: []
+  tags:
+  - skills
+  - agent-monitoring
+  - process-improvement
 - type: ticket
   path: agent-working/tickets/todos/TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST.md
   ticket_id: TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST
