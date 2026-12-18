@@ -43,11 +43,12 @@ def repo(tmp_path):
 class Fake:
     """Stands in for every child process the kit starts, by what the command is. Records the order and refuses overlap."""
 
-    def __init__(self, head_ruff_extra=0, health_head="health_head.out", contracts_text=None, mypy_new_head="", crash=None, own_run="own-run-1", empty_label=None):
+    def __init__(self, head_ruff_extra=0, health_head="health_head.out", contracts_text=None, mypy_new_head="", crash=None, own_run="own-run-1", empty_label=None, mypy_raw="src/a.py:1: error: x  [assignment]\nFound 1 error in 1 file (checked 50 source files)\n", mypy_filter_text=None):
         self.calls: List[str] = []
         self.active = 0
         self.overlap = False
         self.cleanup_calls: List[List[str]] = []
+        self.mypy_raw, self.mypy_filter_text = mypy_raw, mypy_filter_text
         self.head_ruff_extra, self.health_head, self.contracts_text, self.mypy_new_head, self.crash, self.own_run, self.empty_label = head_ruff_extra, health_head, contracts_text, mypy_new_head, crash, own_run, empty_label
 
     def __call__(self, argv, cwd, env, out, stdin=None, timeout=0):
@@ -83,11 +84,12 @@ class Fake:
                 out.write_text("" if self.empty_label == "health" else (FIX / (self.health_head if side == "head" else "health_base.out")).read_text())
                 return 1
             if "mypy" in argv:
-                out.write_text("")
-                return 1
+                out.write_text(self.mypy_raw)
+                return 0 if self.mypy_raw.startswith("Success") else 1
             if "mypy_baseline" in argv:
-                out.write_text(self.mypy_new_head if side == "head" else "")
-                return 0
+                text = self.mypy_filter_text if self.mypy_filter_text is not None else (self.mypy_new_head if side == "head" else "")
+                out.write_text(text)
+                return min(len([ln for ln in text.splitlines() if ln.strip()]), 100)  # the real filter exits with the number of new errors
             if "codebase.structure.import_contracts" in argv:
                 out.write_text(self.contracts_text if (side == "head" and self.contracts_text) else (FIX / "contracts.out").read_text())
                 return 0
@@ -257,3 +259,89 @@ def test_the_previous_report_adds_a_report_only_rerun_verdict(repo, tmp_path):
     prev.write_text(json.dumps({"header": {"base": base, "head": base}}))
     code, fake, out, rep = run(repo, tmp_path, Fake(health_head="health_base.out"), extra=["--previous-report", str(prev)])
     assert code == 0 and rep["rerun"]["needed"] is True and "head changed" in rep["rerun"]["reasons"][0]  # src/a.py changed between base and head
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ review 7839728619 (blocking 1-5, items 6 and 8)
+def test_two_or_more_new_mypy_errors_are_findings_not_a_stop(repo, tmp_path):
+    """mypy_baseline filter exits with the number of new errors: rc 3 with 3 rows is FINDINGS, not 'did not finish'."""
+    rows = (FIX / "mypy_with_new.out").read_text().splitlines()[:3]
+    code, fake, out, rep = run(repo, tmp_path, Fake(health_head="health_base.out", mypy_new_head="\n".join(rows) + "\n"))
+    assert code == 1 and rep["stops"] == [] and sum(f.startswith("static: mypy: ") for f in rep["findings"]) == 3
+
+
+def test_an_invalid_baseline_is_a_stop(repo, tmp_path):
+    code, fake, out, rep = run(repo, tmp_path, Fake(mypy_filter_text="invalid baseline: cannot parse line 3\n"))
+    assert code == 2 and any("invalid baseline" in s for s in rep["stops"])
+
+
+def test_an_empty_mypy_output_is_a_stop_even_when_rc_is_1(repo, tmp_path):
+    """The 'mypy 0 was empty' failure: no summary line from mypy itself means the run did not finish."""
+    code, fake, out, rep = run(repo, tmp_path, Fake(mypy_raw=""))
+    assert code == 2 and any("no summary line" in s for s in rep["stops"])
+
+
+def test_a_git_failure_mid_run_is_a_stop_with_a_report_not_a_bare_exit_1(repo, tmp_path):
+    r, base, head = repo
+    fake = Fake(health_head="health_base.out")
+    deps = make_deps(fake)
+    real = deps.capture
+
+    def failing(argv, cwd=None):
+        if list(argv)[3:5] == ["worktree", "add"] and str(list(argv)[-2]).endswith("head"):
+            return 128, "fatal: boom"
+        return real(argv, cwd)
+
+    deps.capture = failing
+    out = tmp_path / "out"
+    code = cli.main(["run", "--base", base, "--head", head, "--out", str(out), "--work-root", str(tmp_path / "work"), "--host-gate", "/h", "--repo", str(r), "--python", "/venv/bin/python"], deps)
+    rep = json.loads((out / "report.json").read_text())
+    assert code == 2 and any("the run crashed" in s and "boom" in s for s in rep["stops"])
+    assert not any((tmp_path / "work").glob("*/*"))  # the base worktree that did get made is removed
+
+
+def test_an_unexpected_error_before_the_report_exists_exits_2_not_1(repo, tmp_path, capsys):
+    r, base, head = repo
+    deps = make_deps(Fake())
+    deps.now = lambda: (_ for _ in ()).throw(RuntimeError("clock"))
+    args = ["run", "--base", base, "--head", head, "--out", str(tmp_path / "o"), "--work-root", str(tmp_path / "w"), "--host-gate", "/h", "--repo", str(r)]
+    assert cli.main(args, deps) == 2 and "crashed" in capsys.readouterr().err
+
+
+def test_a_stop_skips_every_later_stage_and_the_report_names_the_stage_that_stopped(repo, tmp_path, monkeypatch):
+    ran: List[str] = []
+
+    class Later:
+        name = "cells"
+
+        def run(self, ctx):
+            ran.append("cells")
+            from tools.test_architecture.behaviour_kit.model import StageResult
+            return StageResult("cells")
+
+    real = cli.registry
+    monkeypatch.setattr(cli, "registry", lambda: {**real(), "cells": Later()})
+    code, fake, out, rep = run(repo, tmp_path, Fake(crash="codebase.structure"))
+    assert code == 2 and ran == []
+    skipped = {s["name"]: s for s in rep["stages"] if s["status"] == "NOT_RUN"}
+    assert set(skipped) == {"cells", "tests", "simq"} and all("stage static STOPped" in " ".join(s["notes"]) for s in skipped.values())
+
+
+def test_the_removed_caches_are_in_the_report(repo, tmp_path):
+    code, fake, out, rep = run(repo, tmp_path, Fake(health_head="health_base.out"))
+    assert len(rep["cleanup"]["caches"]) == 2 and all("mypy_cache_" in c for c in rep["cleanup"]["caches"])
+
+
+def test_other_sessions_writes_do_not_stop_the_kit_but_a_stray_file_does(repo, tmp_path):
+    """Monitoring shards and data/runs in the user's checkout are other sessions' writes; any other change is not."""
+    r, base, head = repo
+
+    class Neighbour(Fake):
+        def __call__(self, argv, cwd, env, out, stdin=None, timeout=0):
+            (r / "data" / "runs" / "someone-elses").mkdir(parents=True, exist_ok=True)
+            (r / "data" / "runs" / "someone-elses" / "f").write_text("x")
+            return super().__call__(argv, cwd, env, out, stdin, timeout)
+
+    (r / "agent-working" / "agent-monitoring" / "data").mkdir(parents=True)
+    (r / "agent-working" / "agent-monitoring" / "data" / "shard.jsonl").write_text("{}\n")
+    code, fake, out, rep = run(repo, tmp_path, Neighbour(health_head="health_base.out"))
+    assert code == 0 and rep["stops"] == []

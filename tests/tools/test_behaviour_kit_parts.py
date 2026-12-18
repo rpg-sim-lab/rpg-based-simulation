@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.test_architecture.behaviour_kit import config, preflight, report, rerun, runner, static_stage
+from tools.test_architecture.behaviour_kit import cleanup, config, preflight, report, rerun, runner, static_stage
 from tools.test_architecture.behaviour_kit.model import FINDINGS, NOT_AUTOMATED, PASS, STOP, StageResult, exit_code
 
 FIX = Path(__file__).parent / "fixtures" / "behaviour_kit" / "q94_section1"
@@ -136,7 +136,7 @@ def test_no_host_path_is_tracked_in_the_package():
     for f in pkg.iterdir():
         if f.suffix in (".py", ".yaml"):
             text = f.read_text(encoding="utf-8")
-            assert "/mnt/" not in text.replace("/mnt/data2/rpg-measure/lib/host_runs/q94/kit.sh", ""), f.name  # the one citation of q94's script is a docstring reference
+            assert "/mnt/" not in text, f.name  # no exemption: a docstring names q94's kit.sh without a host path
             assert "busy_gate.sh" not in text, f.name
 
 
@@ -324,3 +324,27 @@ def test_an_unreadable_previous_report_or_range_is_reported_not_raised():
 
     out = rerun.advise(PREV, "1" * 40, "3" * 40, boom)
     assert out["needed"] and "could not compare" in out["reasons"][0]
+
+
+def test_cleanup_tries_every_worktree_even_after_one_removal_fails(tmp_path):
+    """Review 7839728619 blocking 2: a failing `worktree remove` on one side must not leave the other registered."""
+    a, b = tmp_path / "base", tmp_path / "head"
+    a.mkdir()
+    b.mkdir()
+    seen = []
+
+    def git(argv):
+        seen.append(argv[-1])
+        if argv[-1] == str(a):
+            raise RuntimeError("remove failed")
+        return ""
+
+    removed, errors = cleanup.remove_worktrees(tmp_path, {"base": a, "head": b}, git)
+    assert seen == [str(a), str(b)] and removed == [str(b)] and len(errors) == 1 and "base worktree" in errors[0]
+
+
+def test_a_filter_exit_code_up_to_100_is_the_new_error_count_not_a_failure():
+    assert static_stage.FILTER_MAX_RC == 100 and static_stage.INVALID_BASELINE == "invalid baseline"
+    assert static_stage.MYPY_RAW_SUMMARY.match("Success: no issues found in 3 source files")
+    assert static_stage.MYPY_RAW_SUMMARY.match("Found 2 errors in 1 file (checked 50 source files)")
+    assert not static_stage.MYPY_RAW_SUMMARY.match("")

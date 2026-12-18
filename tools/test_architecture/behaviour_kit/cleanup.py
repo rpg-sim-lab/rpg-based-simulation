@@ -42,3 +42,18 @@ def remove_worktree(repo: Path, tree: Path, git: Callable[[Sequence[str]], str])
     git(["worktree", "remove", "--force", str(tree)])
     shutil.rmtree(tree, ignore_errors=True)
     return str(tree)
+
+
+def remove_worktrees(repo: Path, trees: Dict[str, Path], git: Callable[[Sequence[str]], str]) -> "tuple[List[str], List[str]]":
+    """Try every removal, even after one fails. Returns (removed paths, error messages); the caller turns errors into a STOP."""
+    removed: List[str] = []
+    errors: List[str] = []
+    for side, tree in trees.items():
+        try:
+            gone = remove_worktree(repo, tree, git)
+        except Exception as exc:  # noqa: BLE001 - the other side must still be tried
+            errors.append(f"{side} worktree {tree} could not be removed: {exc}")
+            continue
+        if gone:
+            removed.append(gone)
+    return removed, errors

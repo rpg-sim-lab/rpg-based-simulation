@@ -1,6 +1,6 @@
 """The static stage: ruff, code health, mypy through ``mypy_baseline filter`` and import contracts, each on base and on head. A finding on head that base lacks is a FINDING.
 
-Commands follow q94's section 1 (``/mnt/data2/rpg-measure/lib/host_runs/q94/kit.sh``): ruff over the changed ``.py`` files with rows compared as multisets after dropping line and
+Commands follow q94's section 1 (q94's ``kit.sh`` on the measurement disk): ruff over the changed ``.py`` files with rows compared as multisets after dropping line and
 column; ``codebase.health check --summary-for``; mypy over ``src/`` with a fresh cache through the baseline filter; ``import_contracts ci``. The parsers read only the ``.out`` files.
 """
 from __future__ import annotations
@@ -19,6 +19,11 @@ from tools.test_architecture.behaviour_kit.runner import Command, clean_env, run
 RUFF_SUMMARY = re.compile(r"^(All checks passed!|Found \d+ errors?\.|\[\*\] \d+ fixable.*|No fixes available.*|ruff: no changed python files.*)$")
 HEALTH_SUMMARY = re.compile(r"^(OK|FAIL): \d+ new, \d+ worse")
 MYPY_SUMMARY = re.compile(r"^mypy filter: raw lines \d+, \d+ new$")
+# mypy's own last line. It is required (an empty or truncated run has none) and stripped before the baseline filter.
+MYPY_RAW_SUMMARY = re.compile(r"^(Success: no issues found in \d+ source files?|Found \d+ errors? in \d+ files? \(checked \d+ source files?\))$")
+# ``mypy_baseline filter`` exits with the number of new errors (capped at 100), not 0/1.
+FILTER_MAX_RC = 100
+INVALID_BASELINE = "invalid baseline"
 CONTRACTS_SUMMARY = re.compile(r"^\*\*Import contracts \(blocking\):\*\* \d+ kept, \d+ broken")
 NO_RUFF_FILES = "ruff: no changed python files in this tree"
 
@@ -130,16 +135,26 @@ def _mypy_command(ctx: Context, side: str, env: Dict[str, str], cache: Path) -> 
     new = ctx.out / f"mypy_new_{side}.txt"
 
     def execute(cmd: Command, out: Path) -> int:
-        rc = ctx.process([ctx.python, "-B", "-m", "mypy", "src/", "--config-file", "pyproject.toml", "--no-error-summary"], tree, env, raw)
+        rc = ctx.process([ctx.python, "-B", "-m", "mypy", "src/", "--config-file", "pyproject.toml"], tree, env, raw)
         if rc not in (0, 1):
             out.write_text(f"mypy did not finish: rc {rc}; see {raw.name}\n", encoding="utf-8")
-            return rc
-        rc = ctx.process([ctx.python, "-B", "-m", "mypy_baseline", "filter"], tree, env, new, stdin=raw)
-        if rc not in (0, 1):
+            return rc or 70
+        raw_rows = [x for x in raw.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+        if not raw_rows or not MYPY_RAW_SUMMARY.match(raw_rows[-1].strip()):
+            out.write_text(f"mypy output has no summary line (empty or truncated; rc {rc}); see {raw.name}\n", encoding="utf-8")
+            return 70
+        body = ctx.out / f"mypy_body_{side}.txt"
+        body.write_text("".join(x + "\n" for x in raw_rows[:-1]), encoding="utf-8")
+        rc = ctx.process([ctx.python, "-B", "-m", "mypy_baseline", "filter"], tree, env, new, stdin=body)
+        new_text = new.read_text(encoding="utf-8", errors="replace") if new.exists() else ""
+        if INVALID_BASELINE in new_text.lower():
+            out.write_text(f"mypy_baseline filter: invalid baseline (rc {rc}); see {new.name}\n", encoding="utf-8")
+            return 70
+        if not 0 <= rc <= FILTER_MAX_RC:
             out.write_text(f"mypy_baseline filter did not finish: rc {rc}; see {new.name}\n", encoding="utf-8")
-            return rc
-        raw_lines = len([x for x in raw.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()])
-        new_lines = [x for x in new.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+            return rc or 70
+        raw_lines = len(raw_rows) - 1
+        new_lines = [x for x in new_text.splitlines() if x.strip()]
         out.write_text("".join(x + "\n" for x in new_lines) + f"mypy filter: raw lines {raw_lines}, {len(new_lines)} new\n", encoding="utf-8")
         return 0
 
@@ -181,6 +196,8 @@ class StaticStage:
             result.commands.append(res)
             for path in cmd.cleanup_paths:  # S11: remove the cache once the .out is written
                 shutil.rmtree(path, ignore_errors=True)
+                if not path.exists():
+                    result.removed.append(str(path))
             if not res.passed:
                 result.stops.append(f"static: {res.label}: {res.reason}")
         if result.stops:

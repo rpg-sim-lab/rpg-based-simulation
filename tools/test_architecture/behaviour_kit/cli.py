@@ -68,6 +68,8 @@ def main(argv: Optional[Sequence[str]] = None, deps: Optional[Deps] = None) -> i
         return run_kit(args, deps)
     except (preflight.UsageError, config_mod.ConfigError) as exc:
         return _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001 - before a report exists; an unexpected failure is a STOP (2), never the FINDINGS code (1)
+        return _fail(f"crashed before the report could be built: {type(exc).__name__}: {exc}")
 
 
 def run_kit(args: argparse.Namespace, deps: Deps) -> int:
@@ -132,7 +134,7 @@ def run_kit(args: argparse.Namespace, deps: Deps) -> int:
         except (RuntimeError, ValueError, KeyError) as exc:
             pre.stops.append(f"version check could not run: {exc}")
         header["helper_shas"] = preflight.helper_shas(head, git)
-    repo_before = preflight.snapshot(repo, deps.capture, cleanup.listing)
+    repo_before = preflight.snapshot(repo, deps.capture, cleanup.listing, shared=True)
     if repo_before["status"]:
         pre.stops.append(f"the repo checkout {repo} is not clean before the run")
     if pre.stops:
@@ -150,34 +152,37 @@ def run_kit(args: argparse.Namespace, deps: Deps) -> int:
         runs_before = {side: {d: cleanup.listing(t / d) for d in cleanup.RUN_DIRS} for side, t in trees.items()}
         ctx = Context(repo, args.python, base, head, trees, out, cfg, deps.process, git)
         known = registry()
-        stopped = False
+        stopped_by = ""
         for name in cfg.stages:
             stage = known[name]
-            if stopped and name == "static":
-                stages.append(StageResult(name, NOT_RUN, notes=["not run: an earlier stage STOPped"]))
+            if stopped_by:
+                stages.append(StageResult(name, NOT_RUN, notes=[f"not run: stage {stopped_by} STOPped"]))
                 continue
             try:
                 result = stage.run(ctx)
             except Exception as exc:  # noqa: BLE001 - a crashed stage is a STOP with the report still written
                 result = StageResult(name, STOP, stops=[f"{name}: crashed: {type(exc).__name__}: {exc}"])
             stages.append(result)
-            stopped = stopped or result.status == STOP
+            if result.status == STOP:
+                stopped_by = name
+            removed["caches"] += result.removed
         for side, tree in trees.items():
             ids = cleanup.new_run_ids(tree, runs_before[side])
             removed["data_runs"] += cleanup.remove_run_ids(tree, ids, args.python, deps.process, out)
             after = preflight.snapshot(tree, deps.capture, cleanup.listing)  # after this run's own ids are gone, the tree must be as it was
             pre.stops += preflight.snapshot_stops(f"{side} worktree", {k: v for k, v in tree_before[side].items() if k == "status"}, {k: v for k, v in after.items() if k == "status"})
+    except Exception as exc:  # noqa: BLE001 - the report is still written, with the exit code of a STOP
+        pre.stops.append(f"the run crashed: {type(exc).__name__}: {exc}")
     finally:
-        for side, tree in trees.items():
-            gone = cleanup.remove_worktree(repo, tree, git)
-            if gone:
-                removed["worktrees"].append(gone)
+        gone, errors = cleanup.remove_worktrees(repo, trees, git)
+        removed["worktrees"] += gone
+        pre.stops += errors
         if run_dir.exists():
             try:
                 run_dir.rmdir()
             except OSError:
                 pass
-    repo_after = preflight.snapshot(repo, deps.capture, cleanup.listing)
+    repo_after = preflight.snapshot(repo, deps.capture, cleanup.listing, shared=True)
     pre.stops += preflight.snapshot_stops("the repo checkout", repo_before, repo_after)
     return finish()
 

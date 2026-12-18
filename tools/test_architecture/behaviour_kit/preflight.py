@@ -91,10 +91,22 @@ def host_gate_rc(script: str, capture: Capture) -> int:
     return rc
 
 
-def snapshot(tree: Path, capture: Capture, listing: Callable[[Path], List[str]]) -> Dict[str, object]:
-    """What a clean tree looks like: git status plus the entries of the two run-output directories."""
+# Paths other sessions write into the user's own checkout while a run is going (monitoring shards, run output): not the kit's, so not its to judge.
+SHARED_WRITE_PREFIXES = ("agent-working/agent-monitoring/", "data/runs/", "reports/release_proof/")
+
+
+def snapshot(tree: Path, capture: Capture, listing: Callable[[Path], List[str]], shared: bool = False) -> Dict[str, object]:
+    """What a clean tree looks like: git status plus the entries of the two run-output directories.
+
+    ``shared=True`` is for the user's own checkout: status lines under SHARED_WRITE_PREFIXES are ignored and the run-output listings are left out, because other
+    sessions write there. The kit's own worktrees are snapshotted in full."""
     rc, status = capture(["git", "status", "--porcelain"], tree)
-    return {"status": status if rc == 0 else f"git status failed rc {rc}", "data/runs": listing(tree / "data" / "runs"), "reports/release_proof": listing(tree / "reports" / "release_proof")}
+    if rc != 0:
+        status = f"git status failed rc {rc}"
+    if shared:
+        kept = [ln for ln in status.splitlines() if not ln[3:].startswith(SHARED_WRITE_PREFIXES)]
+        return {"status": "".join(ln + "\n" for ln in kept)}
+    return {"status": status, "data/runs": listing(tree / "data" / "runs"), "reports/release_proof": listing(tree / "reports" / "release_proof")}
 
 
 def snapshot_stops(label: str, before: Dict[str, object], after: Dict[str, object]) -> List[str]:

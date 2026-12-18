@@ -27,6 +27,7 @@ class StageResult:
     stops: List[str] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
     hand_step: str = ""  # set for a stage that is not automated yet
+    removed: List[str] = field(default_factory=list)  # paths this stage removed itself (caches); they go into the report's removed list
 
 
 def exit_code(stages: List[StageResult], preflight_stops: List[str], host_busy: bool) -> int:
