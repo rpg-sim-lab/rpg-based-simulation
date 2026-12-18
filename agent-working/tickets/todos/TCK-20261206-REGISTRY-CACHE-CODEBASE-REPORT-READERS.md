@@ -27,7 +27,7 @@ refactor
 P2
 
 ## Request Summary
-Phase 1b of TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS (option B, owner #1045 7452132670). The lead split Phase 1 at #1045 7460363092 (D1): 1a (the loader `tools/registry_cache.py` and the three agent-working readers) shipped first; these two readers are codebase-owned and wait for codebase-planner's OK. Phase 2's owner ask waits for this ticket.
+Phase 1b of TCK-20261206-DOCS-REGISTRY-STOPS-CONFLICTING-BETWEEN-PRS (option B, owner #1045 7452132670). The lead split Phase 1 at #1045 7460363092 (D1): 1a (the loader `tools/registry_cache.py` and the three agent-working readers) shipped first; these two readers are codebase-owned; with no codebase seat live, the owner approved the change on #1093 7836579723 item 1 (2026-12-18). It is a speed-up (#1093 7836193209 item 3) and is exempt from the process-ticket freeze. Phase 2's owner ask waits for this ticket.
 
 ## Scope
 - `codebase/reports/code_health_impact.py::load_registry_entries`: the default (no path) goes through `registry_cache.registry_entries()`; an injected path is read as today; a missing or ungeneratable registry no longer returns `[]`: the report marks its registry section `unavailable: <reason>`.
