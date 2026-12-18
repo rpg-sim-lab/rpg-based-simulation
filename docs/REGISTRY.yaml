@@ -7384,6 +7384,17 @@
   - architecture
   - planning
 - type: doc
+  path: docs/plans/test_architecture/standard_behaviour_kit.md
+  title: 'Standard behaviour kit: one reusable base-vs-head run per PR (plan)'
+  status: active
+  layer: testing
+  authority: P2
+  audience: agent
+  tags:
+  - testing
+  - architecture
+  - planning
+- type: doc
   path: docs/plans/visual-asset-foundation/README.md
   title: Visual Asset Foundation — Structure Proposal (drawing tools + asset store)
   status: active
