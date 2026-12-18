@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P2
 audience: agent
@@ -21,6 +21,9 @@ Written at plan stage. Tier standard, route R1, evidence tier SMALL. Design-fit:
 6. Tests (below). Update tests/tools/test_registry_cache.py with t12 and f2 from cec7cf7d9.
 7. Before Implement ends: `git grep -l` for each changed module name under tests/ (done at plan stage, list in test_plan.md) and run every file listed.
 8. Docs: one line in docs/guides/delivery_process.md or the registry doc only if either names the old default path (grep `REGISTRY.yaml` in the two reports' docs at implement time; none expected). `generate_registry.py --check` last.
+
+## Review notes (planner, lead-approved)
+R1: step 5 and t12/f2/M8 are dropped: reverses lead ruling #1045 7461446384, no caller. R2: codebase/reports import `from tools.registry_cache import RegistryUnavailable, registry_entries`, no sys.path insert. R3: formatters print `registry: unavailable (<reason>)` on its own line, never a 0 count; one parsing test per report. The second call site (build_impact_report l.459) is covered by owner OK #1093 7836579723 item 1 (same file).
 
 ## Scope guards
 No change to `registry_cache.py`, `codebase_health_baseline.py` or `codebase_health_snapshot.py`, to the pins, or to `DOWNWEIGHT_*`. Files: 2 report modules, hybrid_retrieval.py, 3 test files, ticket + artifacts.

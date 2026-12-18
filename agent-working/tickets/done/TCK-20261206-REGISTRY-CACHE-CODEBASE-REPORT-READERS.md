@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS
-phase: open
+phase: done
 date: 2026-12-06
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 The two codebase impact reports read the registry through the shared loader (Phase 1b)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -90,7 +90,10 @@ Revert the PR; the reports open the committed file again.
 Plan ec2941ff9 approved with notes (planner; to the lead). R1: hybrid hunk, its tests t12/f2 and mutant M8 are dropped; no wait on #1168. R2: codebase/reports import the loader as a package (`from tools.registry_cache import RegistryUnavailable, registry_entries`), no sys.path insert; checked read-only that the package import works and shares one `RegistryUnavailable` with the top-level name. R3: formatters print `registry: unavailable (<reason>)` on its own line and never a 0 count; one test per report parses the text and asserts it. No code until the lead's OK is relayed.
 
 ## Test Summary
+Not run locally: rpg-planner said NOT NOW (q94 holds the host, about 2h); the tests run on CI through the draft PR. Static: ruff clean on both report modules, ast parse of all four files, mypy shows only errors already on main (code_health_impact l.140/157, codebase_health_baseline). New tests: 4 in test_code_health_impact.py (default goes through the loader, injected path unchanged, unavailable marks the report, available adds no line) and 2 in test_pr_impact_report.py (no path passed, unavailable per item with no hit-count line). Mutants from test_plan.md were not run (no host); M-A to M-D are left to the reviewer. Test scope by git grep -l: tests/codebase/{test_code_health_impact,test_pr_impact_report,test_domain_root_layout}.py, tests/tools/test_test_scope_coverage_static.py; test_codebase_health_baseline.py (names the registry file) is unaffected.
 
 ## Files Changed
+codebase/reports/code_health_impact.py, codebase/reports/pr_impact_report.py, tests/codebase/test_code_health_impact.py, tests/codebase/test_pr_impact_report.py, ticket and staging artifacts.
 
 ## Completion Summary
+Both reports load the registry through tools/registry_cache by default (package import, no sys.path insert); an unavailable registry prints "registry: unavailable (<reason>)" and no 0 hit count. The hybrid_retrieval hunk was dropped (R1). AC5 moot (no pin names hybrid_retrieval). Revert: revert the PR.

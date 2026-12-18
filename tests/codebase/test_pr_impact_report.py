@@ -377,3 +377,35 @@ def test_make_target_runs_successfully_against_real_repo():
     assert result.returncode == 0, result.stderr
     assert "src/observability/reporter.py" in result.stdout
     assert "criticality_tier" in result.stdout
+
+
+# ---------------------------------------------------------------------------
+# 6. Registry loaded through the shared loader (TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS)
+# ---------------------------------------------------------------------------
+
+
+def test_default_registry_is_loaded_with_no_path(monkeypatch):
+    calls = []
+    monkeypatch.setattr(chi, "load_registry_entries", lambda *args, **kwargs: calls.append((args, kwargs)) or [])
+    pir.build_pr_impact_report(
+        _REPO_ROOT, ["src/foo/bar.py"], graph=_fake_graph_two_symbols(), affected_runner=_degraded_no_match_affected_runner
+    )
+    assert calls == [((), {})]
+
+
+def test_unavailable_registry_is_marked_per_item_and_prints_no_zero_count(monkeypatch):
+    def boom():
+        raise chi.RegistryUnavailable("boom")
+
+    monkeypatch.setattr(chi, "_cached_registry_entries", boom)
+    report = pir.build_pr_impact_report(
+        _REPO_ROOT,
+        ["src/foo/bar.py", "src/foo/consumer.py"],
+        graph=_fake_graph_two_symbols(),
+        affected_runner=_degraded_no_match_affected_runner,
+    )
+    assert [e["report"]["registry_unavailable"] for e in report["entries"]] == ["boom", "boom"]
+    lines = pir.format_pr_impact_report(report).splitlines()
+    assert sum(line == "- registry: unavailable (boom)" for line in lines) == 2
+    assert not [line for line in lines if "required_tests_registry_hit_count" in line]
+    assert not [line for line in lines if line.rstrip().endswith(":** 0")]
