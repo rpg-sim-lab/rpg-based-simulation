@@ -27,6 +27,9 @@
   compatible_roles: ["hero", "worker", "citizen", "guard", "merchant", "blacksmith", "healer", "hunter", "mage", "ranger", "priest", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "medium"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
   common_knowledge:
     danger: "medium"
@@ -57,6 +60,9 @@
   compatible_roles: ["predator_hunter", "alpha"]
   power: "medium"
   wits: "small"
+  speed: "large"
+  temperament: "steady"
+  group_habit: "pack"
   home_range: "medium"
   common_knowledge:
     danger: "medium"
@@ -88,6 +94,9 @@
   camp_spawn_kind: "goblin_warrior"
   power: "small"
   wits: "medium"
+  speed: "medium"
+  temperament: "timid"
+  group_habit: "group"
   home_range: "medium"
   common_knowledge:
     danger: "low"
@@ -118,6 +127,10 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  danger: "medium"
+  speed: "medium"
+  temperament: "aggressive"
+  group_habit: "solitary"
   home_range: "small"
   common_knowledge:
     danger: "medium"
@@ -149,6 +162,9 @@
   camp_spawn_kind: "orc_warrior"
   power: "large"
   wits: "medium"
+  speed: "medium"
+  temperament: "aggressive"
+  group_habit: "group"
   home_range: "medium"
   common_knowledge:
     danger: "high"
@@ -180,6 +196,9 @@
   compatible_roles: ["ranger", "mage", "healer", "guard", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "large"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
 
 # STATE: ADDITIONAL
@@ -207,6 +226,9 @@
   compatible_roles: ["miner", "blacksmith", "guard", "merchant", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "small"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
 
 # STATE: ADDITIONAL
@@ -232,6 +254,9 @@
   compatible_roles: ["sentinel", "raider", "leader"]
   power: "medium"
   wits: "small"
+  speed: "small"
+  temperament: "aggressive"
+  group_habit: "group"
   home_range: "none"
   common_knowledge:
     danger: "high"
@@ -260,6 +285,9 @@
   compatible_roles: ["brute", "leader"]
   power: "large"
   wits: "small"
+  speed: "small"
+  temperament: "aggressive"
+  group_habit: "solitary"
   home_range: "medium"
 
 # STATE: ADDITIONAL
@@ -286,6 +314,9 @@
   compatible_roles: ["hunter", "guard", "shaman", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "medium"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
   common_knowledge:
     danger: "medium"
@@ -313,6 +344,10 @@
   compatible_roles: ["dragon_champion", "mage", "leader"]
   power: "large"
   wits: "large"
+  danger: "extreme"
+  speed: "large"
+  temperament: "steady"
+  group_habit: "solitary"
   home_range: "small"
 
 # STATE: ADDITIONAL
@@ -337,6 +372,9 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  speed: "small"
+  temperament: "steady"
+  group_habit: "solitary"
   home_range: "small"
 
 # STATE: ADDITIONAL
@@ -359,6 +397,9 @@
   compatible_roles: ["guardian", "healer", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "medium"
+  temperament: "steady"
+  group_habit: "solitary"
   home_range: "small"
 
 # STATE: ADDITIONAL
@@ -389,6 +430,9 @@
   compatible_roles: ["wild_creature"]
   power: "small"
   wits: "small"
+  speed: "large"
+  temperament: "timid"
+  group_habit: "group"
   home_range: "large"
   common_knowledge:
     danger: "low"

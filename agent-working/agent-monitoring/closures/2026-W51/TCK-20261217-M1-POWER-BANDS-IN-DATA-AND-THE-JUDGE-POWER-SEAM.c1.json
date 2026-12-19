@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ca6a3f47053dbbf44cd8e7393ca1538e8f573b53",
+  "close_ts": "2026-12-19T17:15:24Z",
+  "closure_id": "TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM",
+    "claude-TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM-1797700519553"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "586fc31d-d25c-4ea7-8dcc-21ea427db456": "rpg-implementer"
+  },
+  "session_ids": [
+    "586fc31d-d25c-4ea7-8dcc-21ea427db456"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM",
+  "tier": "standard",
+  "writer": "hand"
+}
