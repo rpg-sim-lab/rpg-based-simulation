@@ -1,0 +1,11 @@
+# The numbers of the one "can I win?" judgement (src/engine/power_judgement.py, M1 item 2). One record; no code default.
+# Every value here is a first pass awaiting tuning (docs/plans/deferred_tuning_decisions_register.md, D-14).
+- id: "power_settings"
+  display_name: "Power settings"
+  schema_version: "powersettings.v1"
+  band_cuts: [16.0, 32.0, 64.0]   # true_power at or above a cut moves up one band
+  band_step: 1.5                  # posture scaling per band of difference; no reader yet
+  basis_confidence: {observed: 0.7, fought: 0.9, kind_belief: 0.4}   # no reader yet
+  condition_fraction: 0.5         # a body under this fraction of its max hp counts one band lower
+  company_radius_tiles: 4         # Manhattan distance from the other body
+  company_min_bodies: 2           # this many companions count the other one band higher

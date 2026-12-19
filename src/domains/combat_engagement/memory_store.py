@@ -27,6 +27,14 @@ from src.domains.combat_engagement.schema import OpponentModel
 MAX_OPPONENT_MODELS_PER_ENTITY = 8
 
 
+def opponent_subject_key(target_id: int) -> str:
+    """
+    The per-individual OpponentModel key for a target entity (docs/mechanics/
+    04_strategic_cognition.md Sec 13.6: "keyed per individual, not per kind, for now").
+    """
+    return f"entity.{target_id}"
+
+
 def compute_salience(prior: Optional[OpponentModel], updated_estimated_power: float, outcome_severity: float = 0.0) -> float:
     """
     Salience rises with the magnitude of surprise (how wrong the prior estimate turned out to be,

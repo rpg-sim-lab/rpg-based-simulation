@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
-LEAVES = ("src.engine.body_verdicts", "src.engine.observed_acts", "src.engine.region_trauma", "src.engine.perceived_neighbours")
+LEAVES = ("src.engine.power_judgement", "src.engine.body_verdicts", "src.engine.observed_acts", "src.engine.region_trauma", "src.engine.perceived_neighbours")
 FORBIDDEN = frozenset({"src.engine.appraisal", "src.engine.tactical_threat", "src.engine.hostility"})
 
 
@@ -68,7 +68,7 @@ def test_a_leaf_never_reaches_the_modules_that_will_call_it(leaf):
 
 
 ENTRY_POINTS = (
-    "src.engine.body_verdicts", "src.engine.observed_acts", "src.engine.appraisal", "src.engine.tactical_threat", "src.engine.hostility",
+    "src.engine.power_judgement", "src.engine.body_verdicts", "src.engine.observed_acts", "src.engine.appraisal", "src.engine.tactical_threat", "src.engine.hostility",
     "src.engine.cognition", "src.engine.world_dynamics", "src.world.perception.gate",
 )
 

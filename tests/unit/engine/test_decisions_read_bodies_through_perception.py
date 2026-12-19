@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[3]
 DECISION_PATHS: Tuple[str, ...] = (
     "src/engine/tactical.py", "src/engine/tactical_threat.py", "src/engine/tactical_objective.py", "src/engine/tactical_avoid.py",
     "src/engine/tactical_hold.py", "src/engine/tactical_rest.py", "src/engine/tactical_destinations.py",
-    "src/engine/appraisal.py", "src/engine/body_verdicts.py", "src/engine/observed_acts.py", "src/engine/engagement_candidates.py", "src/engine/hostility.py", "src/engine/cognition.py", "src/engine/work_wake.py",
+    "src/engine/appraisal.py", "src/engine/body_verdicts.py", "src/engine/observed_acts.py", "src/engine/power_judgement.py", "src/engine/engagement_candidates.py", "src/engine/hostility.py", "src/engine/cognition.py", "src/engine/work_wake.py",
     "src/engine/domain/cognition.py", "src/engine/positioning.py",
     "src/ai/goals", "src/ai/coming_of_age.py",
     "src/systems/strategic_systems", "src/systems/world_systems/intake.py",
