@@ -84,7 +84,7 @@ Revert the PR.
 ## Implementation Notes
 
 ## Test Summary
-Host slot 2026-12-19 (rpg-planner GO, HOST JOB ENDED rc=0), pytest 389 passed over tests/tools: session_settings_freshness, session_resolve_and_hook, gate_ledger, generate_retro, retro_notes, retro_failures, closure_recorder_phase_evidence and the new test_retro_gate_breakdown (7 tests). The first run failed the golden fixed-corpus test because the no-ledger case gained a label line; fixed by keeping that case unchanged. Mutant: counting blocks by  instead of  fails test_only_non_blocking_fails_show_as_findings_never_as_no_gate_failures.
+Host slot 2026-12-19 (rpg-planner GO, HOST JOB ENDED rc=0), pytest 389 passed over tests/tools: session_settings_freshness, session_resolve_and_hook, gate_ledger, generate_retro, retro_notes, retro_failures, closure_recorder_phase_evidence and the new test_retro_gate_breakdown (7 tests). The first run failed the golden fixed-corpus test because the no-ledger case gained a label line; fixed by keeping that case unchanged. Mutant: counting blocks by `verdict` instead of `blocking` fails test_only_non_blocking_fails_show_as_findings_never_as_no_gate_failures.
 W51 regeneration into /mnt/data2/tmp-u24/awr (scratch, repo untouched), Notes preserved (2944 chars kept).
 Before: "_No gate failures this period._"
 After: "Blocking FAIL verdicts in the gate ledger: 25 of 113 (of which still unresolved: 0)", table: registry_entry_regenerated / ticket_not_staged 14, registry_stale_on_disk 11; "Non-blocking FAIL findings: 22 verdict rows ...". AC1 said 24 (14 + 10): the 11th stale block is a later row the report predates (63 runs now against 60 at its last note), so the section agrees with the ledger as of today.
