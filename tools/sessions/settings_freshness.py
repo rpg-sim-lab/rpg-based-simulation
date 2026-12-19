@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -236,6 +238,98 @@ def unstaged_tool_rows_line(directory: Path | str) -> str:
                 f"stage `{data}/` in your next commit or they never reach main.")
     except Exception as exc:
         return f"monitoring: the pending tool-row check failed ({type(exc).__name__}); not verified."
+
+
+# TCK-20261219-MONITORING-TOOL-ROWS-STRANDED-OUTSIDE-LAUNCH-WORKTREE: a seat that `cd`s into another worktree inside a Bash
+# command writes its rows there (the hook resolves the shell's cwd, which resets to the launch tree between calls), so the
+# launch-tree check above never sees them. Report-only; fail-open: any error or an exhausted budget prints nothing.
+_OTHER_TREE_TRANSCRIPTS = 8
+_OTHER_TREE_BUDGET_S = 2.0
+_OTHER_TREE_CAP = 40
+_OTHER_TREE_MAX_LINES = 5
+_MONITORING_KINDS = (".tools.jsonl", ".events.jsonl", ".runs.jsonl", ".gate_verdicts.jsonl", ".working_log.jsonl")
+_MONITORING_FIXED = ("governing_edits.jsonl", "manual_actions.jsonl")
+
+
+def _transcript_dir(launch: Path) -> Path:
+    return Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9-]", "-", str(launch))
+
+
+def _path_mentioned(path: str, blobs: list[bytes]) -> bool:
+    """True when `path` occurs in a blob followed by `/`, a quote, whitespace or the end: `wt/engage` never matches `wt/engage-rejected`."""
+    needle = path.encode()
+    for blob in blobs:
+        start = 0
+        while (at := blob.find(needle, start)) != -1:
+            nxt = blob[at + len(needle): at + len(needle) + 1]
+            if nxt == b"" or nxt in (b"/", b'"', b"'", b"\\", b" ", b"\n", b";", b"&", b")", b"`"):
+                return True
+            start = at + 1
+    return False
+
+
+def _is_monitoring_file(name: str) -> bool:
+    base = name.rsplit("/", 1)[-1]
+    return base.endswith(_MONITORING_KINDS) or base in _MONITORING_FIXED
+
+
+def _added_rows(root: Path, name: str, seat_ids: set[str]) -> int:
+    path = root / name
+    if not path.is_file():
+        return 0
+    tracked = _git(["ls-files", "--error-unmatch", name], root).returncode == 0
+    if tracked:
+        diff = _git(["diff", "HEAD", "--", name], root)
+        lines = [ln[1:] for ln in diff.stdout.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+    else:
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    if name.endswith(".tools.jsonl"):
+        def mine(line: str) -> bool:
+            try:
+                return json.loads(line).get("session_id") in seat_ids
+            except (ValueError, AttributeError):
+                return False
+        lines = [ln for ln in lines if mine(ln)]
+    return sum(1 for ln in lines if ln.strip())
+
+
+def unstaged_rows_other_trees(directory: Path | str) -> list[str]:
+    """Report lines (one per tree, most rows first, at most five) for monitoring rows this seat's sessions left uncommitted in
+    ANOTHER worktree of the repository. A worktree counts as this seat's when its path occurs in any of the seat's newest
+    transcripts (the shell cwd always resets to the launch tree, so the path only appears inside Bash command strings).
+    `*.tools.jsonl` rows must also carry one of the seat's transcript session ids; the other file kinds carry none."""
+    try:
+        deadline = time.monotonic() + _OTHER_TREE_BUDGET_S
+        launch = _worktree_root(directory)
+        if launch is None:
+            return []
+        transcripts = sorted(_transcript_dir(launch).glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:_OTHER_TREE_TRANSCRIPTS]
+        if not transcripts:
+            return []
+        listing = _git(["worktree", "list", "--porcelain"], launch)
+        trees = [Path(ln[9:]) for ln in listing.stdout.splitlines() if ln.startswith("worktree ")] if listing.returncode == 0 else []
+        trees = [t for t in trees if t.resolve() != launch.resolve()][:_OTHER_TREE_CAP]
+        blobs = [t.read_bytes() for t in transcripts]
+        seat_ids = {t.stem for t in transcripts}
+        data = (AGENT_MONITORING / "data").as_posix()
+        found: list[tuple[int, str]] = []
+        for tree in trees:
+            if time.monotonic() > deadline:
+                return []
+            if not _path_mentioned(str(tree), blobs):
+                continue
+            status = _git(["status", "--porcelain", "--untracked-files=all", "--", data], tree)
+            files = [ln[3:].strip() for ln in status.stdout.splitlines() if _is_monitoring_file(ln[3:].strip())] if status.returncode == 0 else []
+            rows = sum(_added_rows(tree, name, seat_ids) for name in files)
+            if rows:
+                weeks = ", ".join(sorted({Path(f).parent.name for f in files}))
+                found.append((rows, f"monitoring: {rows} row(s) in {len(files)} file(s) ({weeks}) sit in {tree}, not in any commit; "
+                                    f"they never reach main from there."))
+        if time.monotonic() > deadline:
+            return []
+        return [line for _, line in sorted(found, key=lambda x: -x[0])[:_OTHER_TREE_MAX_LINES]]
+    except Exception:  # noqa: BLE001 - report-only and fail-open: a broken check must not cost the SessionStart card
+        return []
 
 
 def main(argv: list[str] | None = None) -> int:
