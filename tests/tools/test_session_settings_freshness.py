@@ -396,3 +396,32 @@ def test_an_exhausted_budget_prints_nothing(tmp_path, monkeypatch):
     _dirty(trees["engage-rejected"], "x.events.jsonl", [{"a": 1}])
     monkeypatch.setattr(sf, "_OTHER_TREE_BUDGET_S", -1.0)
     assert sf.unstaged_rows_other_trees(r) == []
+
+
+def test_a_parent_tree_mentioned_only_as_the_front_of_the_launch_path_gives_no_line(tmp_path, monkeypatch):
+    # the main checkout is a worktree whose path prefixes every launch tree path: it must not look like this seat's tree
+    parent = tmp_path / "main"
+    parent.mkdir()
+    git(parent, "init", "-q")
+    git(parent, "config", "user.email", "t@example.com")
+    git(parent, "config", "user.name", "T")
+    (parent / "f").write_text("x")
+    git(parent, "add", "-A")
+    git(parent, "commit", "-qm", "base")
+    launch = parent / ".claude" / "worktrees" / "seat"
+    git(parent, "worktree", "add", "-q", "-b", "seat", str(launch))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    tdir = tmp_path / "home" / ".claude" / "projects" / _re.sub(r"[^A-Za-z0-9-]", "-", str(launch))
+    tdir.mkdir(parents=True)
+    (tdir / "s.jsonl").write_text(json.dumps({"cwd": str(launch), "message": f"cat {launch}/x"}) + "\n")
+    _dirty(parent, "x.events.jsonl", [{"a": 1}])
+    assert sf.unstaged_rows_other_trees(launch) == []
+    (tdir / "s.jsonl").write_text(json.dumps({"message": f"cd {parent} && ls"}) + "\n")
+    assert len(sf.unstaged_rows_other_trees(launch)) == 1
+
+
+def test_files_and_weeks_list_only_files_that_contributed_rows(tmp_path, monkeypatch):
+    r, trees = _seat_world(tmp_path, monkeypatch, session="s-seat")
+    _dirty(trees["engage-rejected"], "x.events.jsonl", [{"a": 1}])
+    _dirty(trees["engage-rejected"], "x.tools.jsonl", [{"session_id": "s-other"}])
+    assert "1 row(s) in 1 file(s)" in sf.unstaged_rows_other_trees(r)[0]

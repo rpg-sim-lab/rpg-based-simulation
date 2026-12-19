@@ -255,14 +255,18 @@ def _transcript_dir(launch: Path) -> Path:
     return Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9-]", "-", str(launch))
 
 
-def _path_mentioned(path: str, blobs: list[bytes]) -> bool:
-    """True when `path` occurs in a blob followed by `/`, a quote, whitespace or the end: `wt/engage` never matches `wt/engage-rejected`."""
+def _path_mentioned(path: str, blobs: list[bytes], listed: list[str] | None = None) -> bool:
+    """True when `path` occurs in a blob followed by `/`, a quote, whitespace or the end: `wt/engage` never matches
+    `wt/engage-rejected`. A hit that is only the front of a longer listed worktree path (the main checkout is a prefix of every
+    launch tree path) does not count."""
     needle = path.encode()
+    longer = [p.encode() for p in (listed or []) if len(p) > len(path) and p.startswith(path + "/")]
     for blob in blobs:
         start = 0
         while (at := blob.find(needle, start)) != -1:
             nxt = blob[at + len(needle): at + len(needle) + 1]
-            if nxt == b"" or nxt in (b"/", b'"', b"'", b"\\", b" ", b"\n", b";", b"&", b")", b"`"):
+            boundary = nxt == b"" or nxt in (b"/", b'"', b"'", b"\\", b" ", b"\n", b";", b"&", b")", b"`")
+            if boundary and not any(blob.startswith(lg, at) for lg in longer):
                 return True
             start = at + 1
     return False
@@ -308,6 +312,7 @@ def unstaged_rows_other_trees(directory: Path | str) -> list[str]:
             return []
         listing = _git(["worktree", "list", "--porcelain"], launch)
         trees = [Path(ln[9:]) for ln in listing.stdout.splitlines() if ln.startswith("worktree ")] if listing.returncode == 0 else []
+        listed = [str(t) for t in trees] + [str(launch)]
         trees = [t for t in trees if t.resolve() != launch.resolve()][:_OTHER_TREE_CAP]
         blobs = [t.read_bytes() for t in transcripts]
         seat_ids = {t.stem for t in transcripts}
@@ -316,11 +321,13 @@ def unstaged_rows_other_trees(directory: Path | str) -> list[str]:
         for tree in trees:
             if time.monotonic() > deadline:
                 return []
-            if not _path_mentioned(str(tree), blobs):
+            if not _path_mentioned(str(tree), blobs, listed):
                 continue
             status = _git(["status", "--porcelain", "--untracked-files=all", "--", data], tree)
             files = [ln[3:].strip() for ln in status.stdout.splitlines() if _is_monitoring_file(ln[3:].strip())] if status.returncode == 0 else []
-            rows = sum(_added_rows(tree, name, seat_ids) for name in files)
+            per_file = {name: _added_rows(tree, name, seat_ids) for name in files}
+            files = [name for name, n in per_file.items() if n]
+            rows = sum(per_file.values())
             if rows:
                 weeks = ", ".join(sorted({Path(f).parent.name for f in files}))
                 found.append((rows, f"monitoring: {rows} row(s) in {len(files)} file(s) ({weeks}) sit in {tree}, not in any commit; "
