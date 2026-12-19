@@ -103,6 +103,16 @@ Revert the PR. The original files are still in place until rpg deletes them afte
 ## Implementation Notes
 
 ## Test Summary
+Part (b), host slot 2026-12-19 (rpg-planner GO): tests/tools over the freshness, hook, gate_ledger and retro files, 389 passed (run 1 had one red from ticket 3, unrelated to this ticket). Four by-hand mutants, all killed in tests/tools/test_session_settings_freshness.py + test_session_resolve_and_hook.py:
+- drop the session filter: 2 failed, 115 passed;
+- tools-only file kinds: 6 or more failed;
+- cwd key (`"cwd":"<path>"` instead of a path mention): 8 failed, 109 passed, incl. test_an_events_row_in_a_tree_named_in_a_bash_command_is_reported;
+- prefix match is covered by test_a_path_that_prefixes_another_tree_path_does_not_match (red under the cwd mutant, as expected).
+Part (a), fold (read-only on the rpg trees, tsv sha256 b2549e10a463... matched):
+- 5 tools shards copied byte for byte, sha256 checked: 2026-W47 rpg-flight-weighs-free-swing (6009 lines), 2026-W47/48/49/50 rpg-gate-o3-by-group (921, 4183, 5384, 5383).
+- 2026-W51 rpg-gate-o3-by-group.tools.jsonl: copied whole after the lanes were relaunched, 4121 lines (tsv 4099 + 22 pre-relaunch rows), sha256 d252267075306f6000182594f9bb18a544055fbeaa4f4cb19cfa6c43f8e8cb7c. rpg deletes the original against this sha.
+- Week-level files dedupe-appended (in / already present / appended): W47 governing_edits 16/14/2 (the rpg tree's `git diff` adds exactly those 2, sha 7b3e93d8e468), W48 governing_edits 7/0/7, W48 manual_actions 4/0/4, W49 governing_edits 5/0/5, W49 manual_actions 1/0/1, W50 governing_edits 15/0/15, W50 manual_actions 2/0/2, W51 governing_edits 5/0/5, W51 manual_actions 21/0/21, W51 engage-rejected events 13/12/1.
+Limit: the engage-rejected tree is live (rpg-implementer-2); rows it writes after the last fold go to a follow-up fold.
 
 ## Files Changed
 
