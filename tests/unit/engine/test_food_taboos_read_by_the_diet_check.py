@@ -116,7 +116,7 @@ def test_a_species_with_an_empty_list_may_eat_its_own_and_the_effects_follow(wor
     a = _hungry(_first(world, "wolf"))
     b = _twin(_first(world, "wolf"), a)
     assert not can_eat(a, b)
-    cache = appraisal._cache_for(get_catalog())
+    cache = body_verdicts._cache_for(get_catalog())
     monkeypatch.setitem(cache.species, "wolf", frozenset())
     monkeypatch.setattr(cache, "union", {})  # the (species, faction) union memo was built from the old list
     monkeypatch.setattr(cache, "pair", {})  # the (eater kind, body kind) memo was built from the old list
@@ -128,7 +128,7 @@ def test_the_taboo_cache_follows_the_catalogue_instance(monkeypatch):
         """A weak-referenceable stand-in for a catalogue instance."""
 
     first, second = _Catalogue(), _Catalogue()
-    assert appraisal._cache_for(first) is appraisal._cache_for(first) and appraisal._cache_for(first) is not appraisal._cache_for(second)
+    assert body_verdicts._cache_for(first) is body_verdicts._cache_for(first) and body_verdicts._cache_for(first) is not body_verdicts._cache_for(second)
 
 
 def test_a_faction_id_the_catalogue_lacks_gets_no_culture_taboos_and_one_warning(world, caplog):
