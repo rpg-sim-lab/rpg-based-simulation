@@ -169,12 +169,21 @@ def test_wary_distance_exceeds_the_threat_range():
     assert WARY_DISTANCE > THREAT_RANGE
 
 
-def test_a_faction_does_not_hunt_its_own_members():
-    hungry = _entity(1, "meat_eater_large", (10.0, 10.0), hunger=HUNGRY, faction=Faction.NEUTRAL)
-    kin = _entity(2, "plant_eater_small", (10.0, 12.0), faction=Faction.NEUTRAL)
-    other = _entity(2, "plant_eater_small", (10.0, 12.0), faction=Faction.TOWN_COUNCIL)
+def test_two_members_of_a_people_faction_do_not_prey_on_each_other_through_the_declared_food_taboo():
+    """Item 6 stage R2 keeps the old behaviour by data: town_council declares `own_faction`, so the diet gate refuses a member of one's own faction (divergence 2.277).
+    A faction that declares no such taboo no longer protects its members (the control below); the old name-free veto was a string equality on every pair."""
+    hungry = _entity(1, "meat_eater_large", (10.0, 10.0), hunger=HUNGRY, faction=Faction.TOWN_COUNCIL)
+    kin = _entity(2, "plant_eater_small", (10.0, 12.0), faction=Faction.TOWN_COUNCIL)
+    other = _entity(2, "plant_eater_small", (10.0, 12.0), faction=Faction.NEUTRAL)
     assert relation(hungry, kin) is Relation.NONE
     assert relation(hungry, other) is Relation.PREDATION
+
+
+def test_a_faction_that_declares_no_food_taboo_does_not_protect_its_members_from_each_other():
+    """The deliberate opening of item 6 stage R2 (spider and wolf of one wild faction): the neutral faction declares no `own_faction`, so only the diet gate decides."""
+    hungry = _entity(1, "meat_eater_large", (10.0, 10.0), hunger=HUNGRY, faction=Faction.NEUTRAL)
+    kin = _entity(2, "plant_eater_small", (10.0, 12.0), faction=Faction.NEUTRAL)
+    assert relation(hungry, kin) is Relation.PREDATION
 
 
 def test_a_kind_never_hunts_its_own_species_whatever_its_faction():

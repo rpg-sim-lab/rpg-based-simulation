@@ -340,7 +340,8 @@ def test_wider_scope_numbers_pinned():
     # +src/engine/tactical_approach.py, +src/content/pursuit_settings.py.
     # 423 -> 425 on 2026-12-16 (M1 item 4 S3, rpg-planner ruling, pins are a planner decision #1045 7580614369): +src/engine/lead_search.py and
     # +src/ai/goals/told_area.py, both bound under `known_places` (functions only), so unbound_files and candidates are unchanged.
-    assert wider["scope_files"] == 425
+    # 425 -> 426 on 2026-12-19 (TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES, rpg-planner ruling): +src/core/food_taboos.py (the one food-taboo table and matchers), bound under `tactical_decision` (food_taboos.py::refuses)
+    assert wider["scope_files"] == 426
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
