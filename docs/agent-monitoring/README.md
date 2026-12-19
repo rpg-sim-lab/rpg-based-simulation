@@ -332,6 +332,17 @@ follow-up recommendation for whoever next revisits this area.
 
 A session leaves tool rows only if its worktree has the PostToolUse hook (`.claude/settings.json` names `tools/agent-monitoring/post_tool_hook.py` and the script exists; the hook command skips a missing script silently) and the rows are then committed. W41 measured 11 of 41 closing sessions with a tool row on `main` (27%); for the 19 sessions with a transcript, 8 had rows sitting in an unmerged worktree shard, 6 showed no hook event at all, and 5 showed hook events but left no row (`TCK-20261016-TOOLS-HOOK-LOADED-AND-LATE-ROWS-FLUSH`). SessionStart now prints a `monitoring:` line when the worktree lacks the hook, and another when tool rows in any week's shard are not in a commit. Both are report-only; there is no flush, because the rows are already written and a flush would be a second write path. Stage `agent-working/agent-monitoring/` in every commit.
 
+## Retro "Gate Failure Breakdown" reads the gate ledger
+
+`generate_retro.py` builds this section from the `gate_verdicts` ledger first (`gate_ledger.blocking_breakdown`,
+`TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER`). Blocking FAIL verdicts are listed per gate, failing
+sub-check and reason class; a block that was fixed and re-run still counts, with an "of which still unresolved" figure.
+A row with `verdict: FAIL` and `blocking: false` (a report-only WARN, or a post-close precheck) is shown as a finding on
+its own line and never as a block. The runs that ended in a non-DONE status follow as a separate table under their own
+label. "No gate failures" prints only when the ledger has no FAIL row and no run ended in a gate failure. A window with
+no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
+so the per-part counts can add up to more than the blocking total.
+
 ## Closing a finished week
 
 Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonical `runs.jsonl`,
