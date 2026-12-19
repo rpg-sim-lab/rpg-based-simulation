@@ -66,6 +66,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from tools import registry_cache
 from tools.agent_working_paths import AGENT_MONITORING, TICKETS, posix
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -159,8 +160,6 @@ def measure_registry_size(repo_root: Path) -> tuple | None:
     "not measured" (None), never ``(0, 0)``: a zero would read as an empty registry.
     """
     try:
-        from tools import registry_cache
-
         registry_path = registry_cache.ensure_registry(repo_root)
         size_bytes = registry_path.stat().st_size
         with registry_path.open("r", encoding="utf-8", errors="ignore") as handle:
