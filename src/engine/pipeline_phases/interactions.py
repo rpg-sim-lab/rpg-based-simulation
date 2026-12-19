@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from src.engine.carcass import lootable_corpse
+
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
     from src.core.updates import StateUpdate
@@ -47,7 +49,8 @@ class InteractionPhase:
                 elif target_ground:
                     final_target_id = target_ground.id
                 elif target_corpse:
-                    final_target_id = target_corpse.id
+                    lootable = lootable_corpse(entity, state, target_corpse)
+                    final_target_id = lootable.id if lootable else None
                 
                 if final_target_id is not None:
                     ent_upd = ent_upd or EntityUpdate(entity_id=e_id)

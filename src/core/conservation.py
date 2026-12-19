@@ -411,10 +411,14 @@ class ResourceTransactionResolver:
                 return TransactionResult(accepted=False, reason=ReasonCode.TARGET_LOCKED)
             
             # The body's coin is the body's own (EXCH-02): the looter takes what the corpse holds, whatever the intent says.
+            # A stack the looter did not take (a refused one) stays on the body, which keeps its decay tick; a body with nothing left is removed.
+            taken = {stack.item_id for stack in intent.items_add}
+            kept = [stack for stack in corpse.items if stack.item_id not in taken]
             return TransactionResult(
                 accepted=True,
                 inventory_update=InventoryUpdate(items_add=intent.items_add, gold_delta=corpse.gold),
-                corpse_remove=intent.source_id
+                corpse_remove=None if kept else intent.source_id,
+                corpse_update=replace(corpse, items=kept, gold=0) if kept else None,
             )
 
         elif intent.source_kind == "CRAFTING":

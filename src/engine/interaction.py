@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Dict, List
 
 from src.core.enums import ReasonCode
 from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
+from src.engine.carcass import corpse_take
 
 
 if TYPE_CHECKING:
@@ -126,7 +127,11 @@ class InteractionSystem:
                 elif ground_item:
                     proposed_items = ground_item.stack()  # a coin purse holds no item
                 elif corpse:
-                    proposed_items = list(corpse.items)
+                    take = corpse_take(entity, state, corpse)
+                    if take.nothing:
+                        refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
+                        continue
+                    proposed_items = take.items
                 elif chest:
                     proposed_items = list(chest.items)
                         
@@ -170,7 +175,7 @@ class InteractionSystem:
                         source_kind = "GROUND_ITEM"
                     elif corpse:
                         # Logic ID: TOWN-007 (Resource transfer intent for corpse)
-                        items = list(corpse.items)
+                        items = take.items
                         source_kind = "CORPSE"
                     elif chest:
                         # Logic ID: TOWN-009 (Looting completion triggers intent)

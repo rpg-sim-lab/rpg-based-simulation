@@ -106,4 +106,23 @@ Order unchanged: code starts when #1170 merges (rpg-planner says when); commit A
 - Meat already carried, bought or given from a people corpse taken by a non-declaring body is not traced.
 - A corpse's stacks mix its body meat and meat it was carrying: a people corpse's carried animal meat is refused too, and a non-people corpse's carried people meat is takeable.
 - A corpse whose dead entity is no longer in state is taken whole (the same fail-open as eating in place).
-- The declaring looter may stand at the refused corpse and re-start the 10-tick interaction; it takes nothing.
+
+### Amendment 2b (required change, rpg-planner): no stuck loop on a refused corpse
+
+**What sends a body to a corpse (inspected):** (i) the food carcass objective, gated by `known_places._usable_carcass`, which already refuses by the carcass key's kind (`refuses_body_kind`, unknown kind refused); (ii) `eat_at_corpse_in_place_update`, which already skips `refuses_body`; (iii) `InteractionPhase` (`pipeline_phases/interactions.py`): ambient, it starts an interaction on whatever corpse lies at the body's navigation target, however that target was set (a pursuit, a walk). Only (iii) is unfiltered; no loot goal exists.
+
+**Change:** one helper in `src/engine/carcass.py`, `takeable_items(taker, state, corpse)` (the filter of change 1), used by both change 1 and `InteractionPhase`. A corpse with no takeable item and no coin is not picked: no interaction starts on it. The tile lookup returns one corpse per position, so when that one is skipped, any other corpse at the same position that has something takeable is picked (highest id), so a refused corpse cannot hide a lootable one.
+
+**Decay clock:** the kept corpse is `replace(corpse, items=kept, gold=0)`, so `decay_tick` is unchanged; `world_dynamics` records MEAT_DECAYED with the kept meat when it leaves. A loot on the decay tick is the `readded` case of `economy._without_decay_of_looted_bodies` (no record that tick, recorded when it leaves).
+
+**Added tests**
+- A declaring body whose navigation target holds only a people corpse with only meat gets no interaction target from `InteractionPhase`, over several ticks, and its update is otherwise unchanged (it goes on to its next goal). `known_place_of` does not offer it that carcass as food.
+- Two corpses on one tile, the mapped one refused: the other is picked.
+- A kept-meat corpse keeps its `decay_tick`, is removed at it, and writes one MEAT_DECAYED with the kept quantity; loot on the decay tick writes none that tick and one when it leaves.
+
+### Amendment 2c (rpg-designer accepted the per-corpse-kind rule, no item-origin record; rpg-planner)
+
+- The `meat_yield` refinement is skipped; the plain per-kind rule stands. Limits names it: "possible later: refuse only up to the kind's meat_yield".
+- PR body lists the eat paths the taboo covers: eating in place (`eat_at_corpse_in_place_update`, `refuses_body`, before `corpse_meal`), scavenge selection (`known_places._usable_carcass`, `refuses_body_kind`; `corpse_meal` itself checks diet only, so the choice of carcass is the guard) and looting (new).
+- A test pins that a person kind of a declaring culture refuses a people carcass key with no faction on the scavenge path (an existing test is reused if it asserts exactly that). If it does not refuse, that is a fourth leak and is reported before any limit is written.
+- The next behaviour kit (post-fix head; the diag kit runs the pre-fix head) counts raw_meat refused at loot per world and whether those looters later reach the starving line, read beside the meal-source section.
