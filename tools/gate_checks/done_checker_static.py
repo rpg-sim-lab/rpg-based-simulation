@@ -1543,10 +1543,11 @@ def check_registry_entry_regenerated(
     closing ticket and its stored artifacts passed as `include`, and that fresh copy is read. A stale or
     absent on-disk file cannot change the verdict.
 
-    `regenerate` no longer regenerates anything; it only chooses how an uncommitted closing ticket is treated.
-    True (the formal pipeline's Finalize, which runs before the closing commit) passes the ticket and its stored
-    artifacts as `include`, so a ticket git neither tracks nor stages still indexes. False (the CLI, a hand
-    close) does not: the ticket must be tracked or staged, and an unstaged one FAILs `ticket_not_staged`.
+    The ticket and its stored artifacts are always passed as `include`. `regenerate` regenerates nothing; it only
+    chooses whether the tracked/staged guard applies. True (the formal pipeline's Finalize, which runs before the
+    closing commit) has no guard, so a ticket git neither tracks nor stages still indexes. False (the CLI, a hand
+    close) runs the guard BEFORE generation: the ticket must be tracked or staged, and an unstaged one FAILs
+    `ticket_not_staged`.
 
     Deliberately has no `tier` parameter: the check applies to every ticket close, all tiers including
     hotfix, so the absence of a tier-skip branch is itself the mechanism.
@@ -1559,11 +1560,18 @@ def check_registry_entry_regenerated(
     resolved_root = root.resolve()
     regen_note = ""
     entries: list = []
-    include = (
-        [posix(TICKETS / "done" / f"{ticket_id}.md"), posix(TICKETS / "done" / "*" / f"{ticket_id}.md"),
-         posix(STORED_ARTIFACTS / ticket_id)]
-        if regenerate else ()
-    )
+    if not regenerate:
+        # With `include` always on, an unstaged ticket would index anyway, so the guard must run first.
+        unstaged = _unstaged_closing_ticket(resolved_root, ticket_id)
+        if unstaged:
+            return _fail(
+                f"{unstaged} is not tracked or staged; run `git add {unstaged}` and re-run the check",
+                "ticket_not_staged",
+            )
+    include = [
+        posix(TICKETS / "done" / f"{ticket_id}.md"), posix(TICKETS / "done" / "*" / f"{ticket_id}.md"),
+        posix(STORED_ARTIFACTS / ticket_id),
+    ]
     with tempfile.TemporaryDirectory() as tmp:
         tmp_output = Path(tmp) / "REGISTRY.yaml"
         try:
@@ -1587,14 +1595,6 @@ def check_registry_entry_regenerated(
             "PASS",
             f"a freshly generated registry has a agent-working/tickets/done/ entry for {ticket_id}"
             + (f" (note: generation exited nonzero: {regen_note})" if regen_note else ""),
-        )
-    unstaged = _unstaged_closing_ticket(resolved_root, ticket_id)
-    if unstaged:
-        # generate_registry indexes `git ls-files` only, so no generated registry can hold this ticket.
-        return _fail(
-            f"{unstaged} is not tracked or staged, so no registry can index it "
-            f"(generate_registry indexes `git ls-files` only); run `git add {unstaged}` and re-run the check",
-            "ticket_not_staged",
         )
     return _fail(
         f"a freshly generated registry has no agent-working/tickets/done/ entry for {ticket_id}"
@@ -1630,8 +1630,9 @@ def run_finalize_selfcheck(
 ) -> list[dict]:
     """Aggregate all 4 Part B checks. Same return shape as `run_static_precheck`.
 
-    `regenerate_registry` is accepted for callers that still pass it and does nothing: the registry
-    check always generates to a temp path and never touches `docs/REGISTRY.yaml` (an ignored local copy)."""
+    `regenerate_registry` chooses whether the registry check's tracked/staged guard applies (True: no guard, the
+    pre-commit Finalize; False: the ticket must be tracked or staged). The check always generates to a temp path and
+    never touches `docs/REGISTRY.yaml` (an ignored local copy)."""
     checks = (
         ("migration_complete", check_migration_complete(ticket_id, tier)),
         ("ticket_finalized", check_ticket_finalized(ticket_id)),
