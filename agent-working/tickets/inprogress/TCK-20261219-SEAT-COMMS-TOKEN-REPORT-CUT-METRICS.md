@@ -72,6 +72,7 @@ Extend token_report; baseline first.
 Revert the commit; the baseline file stays as a record.
 
 ## Implementation Notes
+Step (1) done 2026-12-19: baseline frozen in agent-working/agent-monitoring/reports/seat-comms-baseline-2026-12-19.md from host job q122 (rc 0, kit /mnt/data2/tmp-u24/awr/kits/c4_baseline_kit.sh sha256 e3ea17fc5808bb46...); raw outputs in /mnt/data2/tmp-u24/awr/c4. Steps (2)-(5) are held until the C1 spike gives a -p fixture.
 
 ## Test Summary
 
