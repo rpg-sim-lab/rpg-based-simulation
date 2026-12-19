@@ -70,3 +70,14 @@ Base = #1170 head ac3431867. Two heads: A (trait only) and B (behaviour). Worlds
 
 ## Out of scope
 Scavenge own_faction and unknown-kind gaps; fighting between people factions; burial, looting lists; a CultureDefinition record; a validator rule forbidding non-declaring people cultures.
+
+## Addendum (rulings)
+
+Final: no v3. Source: rpg-planner's addendum after the architecture re-review (APPROVED_WITH_NOTES) and the designer's ruling. Where it differs from the text above, THIS section wins.
+
+1. **Range (replaces the "RANGE RISK" paragraph in Closed behaviour, item 2).** There is no movement loss for threat-labelled pairs: beyond 5 tiles WARY never moved anyone, because KEEP_DISTANCE acts at <=5 and FLEE at <=4, which is the FACTION_HOSTILE band anyway. Beyond 5 tiles only a belief input is lost (`engagement_candidates.py:45`, `danger` from THREATENING/WARY). Intruder-labelled pairs DO lose WARY/THREATENING avoidance. There is no faction-label WARY fallback in `relation()`. Divergence 2.278 carries this wording verbatim: "Fear at range between people of hostile factions came only from predation and ends with the any_people taboo. Enemy-labelled pairs are unchanged (hostile at any range). Threat-labelled pairs keep their in-range behaviour (FACTION_HOSTILE inside 5 tiles, where all avoidance acts anyway); beyond 5 tiles only a belief input is lost (engagement_candidates). Intruder-labelled pairs lose WARY avoidance, because intrusion is not yet modelled. Range fear by faction is deferred to the P5 lead-in (#1093 7836541049)."
+2. **Kit item 3 is replaced.** The "HOSTILE list must be empty" check is dropped. Instead: a split of people pairs by projection label (enemy / threat / intruder / none) times distance band (<=5, >5), plus KEEP_DISTANCE and FLEE_THREAT counts per label, base vs head. Also report human, orc and goblin deaths per cell. If intruder-labelled people pairs had KEEP_DISTANCE or FLEE_THREAT at base, the counts go in the PR body (rpg-planner takes them to the lead as an owner item); if none, the sentence stays as a stated limit in 2.278. The label is read with the same projection service `faction_hostile` uses, at the same positions.
+3. **Person property: option (y).** `src/ai/goals/kind_group.py::is_person` stays on `keeps_coin_and_trades` (owner line D43) and is not edited. `is_people_kind` reads the new `person` trait only. A pinned test asserts `is_person` (over every catalogued species) and the `person` trait give the same species set; an edit to either trait alone fails it. That test is the tripwire; rpg-planner files the unify follow-up. This adds to the v2 content test (`person` on exactly the six kinds).
+4. **Trait description, neutral:** "a kind of people (owner #1093 7859255892)". This replaces the longer description in "The person property".
+
+Order unchanged: code starts when #1170 merges (rpg-planner says when); commit A (trait), then commit B, then one BEHAVIOUR kit ask with both heads.
