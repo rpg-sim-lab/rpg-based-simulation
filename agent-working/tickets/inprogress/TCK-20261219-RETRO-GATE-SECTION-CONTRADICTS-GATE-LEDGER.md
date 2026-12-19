@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER
-phase: open
+phase: inprogress
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 The retro's "Gate Failure Breakdown" says "no gate failures" while its gate table has 24 blocks, and some FAIL verdicts carry only WARN/NA parts
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
