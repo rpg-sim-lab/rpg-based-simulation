@@ -1,0 +1,13 @@
+# Default config of the standard behaviour kit. The cell matrix is rpg-planner's ruling of 2026-12-18; a change is a reviewed data edit of this file.
+# Stages run in the listed order, strictly in series. A stage whose ticket has not landed reports "not yet automated: hand step".
+version: 1
+stages: [static, cells, tests, simq]
+cells:
+  worlds: [crowded_frontier, frontier_living_world, urban_political]
+  seeds: [42, 123, 456]
+  ticks: 7200          # hashes, hunger rows and predation pairs
+  timing:              # tick-time medians, as q94 does
+    seeds: [42]
+    ticks: 1000
+    repeats: 3
+anchor_sample: []      # SimQ anchor keys; empty until the SimQ stage ticket
