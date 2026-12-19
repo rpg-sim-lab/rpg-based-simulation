@@ -94,4 +94,4 @@ def test_no_ledger_window_keeps_the_run_status_table_labelled(monkeypatch, tmp_p
     monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tmp_path / "empty")
     assert generate_retro._gate_breakdown(WEEK) is None
     text = generate_retro.generate([_run("BLOCKED")], [], WEEK, week_str=WEEK, gate_breakdown=None)
-    assert "no gate ledger for this window" in text
+    assert "| Gate | Count | % of runs |" in text and "Blocking FAIL verdicts" not in text

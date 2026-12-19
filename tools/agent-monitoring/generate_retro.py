@@ -1600,8 +1600,9 @@ def generate(
     if gate_breakdown is not None:
         lines.extend(_ledger_breakdown_lines(gate_breakdown))
     if gate_counter:
-        lines.append("Runs that ended in a gate failure (run status)" if gate_breakdown is not None else "Runs that ended in a gate failure (run status; no gate ledger for this window)")
-        lines.append("")
+        if gate_breakdown is not None:
+            lines.append("Runs that ended in a gate failure (run status)")
+            lines.append("")
         lines.append("| Gate | Count | % of runs |")
         lines.append("|---|---|---|")
         for gate, count in gate_counter.most_common():
