@@ -33,12 +33,12 @@ You receive a ticket ID. Read:
 
 Use whichever path is available:
 
-**If `docs/REGISTRY.yaml` exists (preferred):**
-1. Read it once. Filter entries where `type: ticket` and either: `related_code_areas` overlaps with the current ticket's Related Code Areas, **or** `tags` intersects candidate Subsystem/Topic tags derived from the current ticket's own title/summary (same seed-vocabulary substring match `tools/registry_query.py` uses — reference that module by path to stay conceptually in sync, even though this is prose, not code that imports it). Tags are a second dimension alongside `related_code_areas` here; a topic like `faction` can span multiple modules that `related_code_areas` alone would miss.
+**If the registry loads (preferred):** `docs/REGISTRY.yaml` is a generated, untracked local copy and may not be on disk, so do not open it; load the entries with `tools/registry_cache.py`'s `registry_entries()` (builds them on demand).
+1. Load the entries once. Filter entries where `type: ticket` and either: `related_code_areas` overlaps with the current ticket's Related Code Areas, **or** `tags` intersects candidate Subsystem/Topic tags derived from the current ticket's own title/summary (same seed-vocabulary substring match `tools/registry_query.py` uses — reference that module by path to stay conceptually in sync, even though this is prose, not code that imports it). Tags are a second dimension alongside `related_code_areas` here; a topic like `faction` can span multiple modules that `related_code_areas` alone would miss.
 2. For each matching ticket, read the ticket file and any listed `artifact_files` (investigation.md, plan.md — skip test_plan.md unless the regression surface is relevant).
 3. Do not scan `agent-working/stored_artifacts/` or `agent-working/tickets/done/` by directory — the registry is the index.
 
-**Fallback (no REGISTRY.yaml yet):**
+**Fallback (the loader fails, `RegistryUnavailable`):**
 1. Read `agent-working/tickets/done/` listing, filter by name similarity to the affected modules (e.g., if working on `src/content/`, look for tickets with `CONTENT`, `PHASE2[0-8]`, or module-specific names).
 2. For promising matches, check `agent-working/stored_artifacts/{ticket_id}/` for investigation.md and plan.md. Join by ticket_id — the folder name is the ticket ID. Also consider whether the candidate ticket's own frontmatter `tags` overlap with candidate Subsystem/Topic tags for the current ticket — a lightweight supplementary check, not a new file-scan mechanism (this path has no registry to query, so it cannot replicate `filter_registry`).
 3. Do not read every file in `agent-working/stored_artifacts/` — only the ones matched from `agent-working/tickets/done/`.

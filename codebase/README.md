@@ -39,6 +39,6 @@ counts needs the codebase domain plus an owner decision. How to read the check: 
 
 - `pyproject.toml` (ruff, complexipy, mypy, `[tool.mypy_baseline]`) and `.pre-commit-config.yaml`: the tools read them from
   the repository root.
-- `tools/hooks/post-commit-reindex.sh`, `registry_post_merge_regen.sh`: agent-working's hooks.
+- `tools/hooks/post-commit-reindex.sh`: agent-working's hook.
 - Cross-domain registries in `registries/` (tags, layers, mechanisms, ...).
 - Docs: `docs/guidelines/python_code_standard.md` and `docs/plans/codebase_health/`, as for every other domain.

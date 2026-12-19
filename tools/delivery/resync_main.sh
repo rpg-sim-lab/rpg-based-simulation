@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Resync the current feature branch with origin/main: merge, regenerate docs/REGISTRY.yaml, check it, commit.
-# TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES.
-# TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2 would make this script unneeded.
+# Resync the current feature branch with origin/main: merge and commit.
+# TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES; TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2 removed its
+# registry steps (docs/REGISTRY.yaml is an ignored local copy now, so there is nothing to regenerate or stage).
 #
 #   tools/delivery/resync_main.sh [--push]
 #
-# One merge commit with two parents, never a rebase. Only docs/REGISTRY.yaml may conflict; any other conflict aborts
-# the merge. The PR's own diff is hashed before and after (merge_ready.py --own-diff-hash, without the registry and the
-# monitoring shards). --push does a plain push, never a forced one; without it the push command is printed.
+# One merge commit with two parents, never a rebase. Any conflict aborts the merge and names the file(s). A branch cut
+# before the registry was untracked carries docs/REGISTRY.yaml and meets one modify/delete conflict on it at its first
+# merge of main; the message gives the recipe. The PR's own diff is hashed before and after (merge_ready.py
+# --own-diff-hash, without the registry and the monitoring shards). --push does a plain push, never a forced one; without it the push command is printed.
 #
 # Exit: 0 done or already up to date; 1 stopped; 2 usage; 3 merged and committed, but the own diff changed (not pushed:
 # look at the merge first; a file that both sides touched can change the hash with no own edit).
@@ -74,25 +75,21 @@ if git merge-base --is-ancestor "$main_sha" HEAD; then
 fi
 before=$(own_diff_hash) || stop "could not hash the own diff"
 
-# Staging the registry first lets `merge --abort` also undo a regenerated copy.
 abort() {
-    git add docs/REGISTRY.yaml 2>/dev/null || true
     git merge --abort || stop "$*; merge --abort failed, the tree is mid-merge: resolve by hand"
     stop "$*"
 }
 
-# The empty driver cannot run (git says so: "cannot run"), so every two-sided registry change is a conflict, and it is
-# regenerated below.
 message="Merge remote-tracking branch 'origin/main' into $branch"
-if ! git -c merge.registry-regen.driver= merge --no-ff --no-commit -m "$message" "$main_sha"; then
+if ! git merge --no-ff --no-commit -m "$message" "$main_sha"; then
     git rev-parse -q --verify MERGE_HEAD >/dev/null || stop "git merge failed (see above)"
     conflicts=$(git diff --name-only --diff-filter=U)
-    [ "$conflicts" = "docs/REGISTRY.yaml" ] || abort "conflicts other than docs/REGISTRY.yaml: ${conflicts//$'\n'/ }"
+    if grep -qx "docs/REGISTRY.yaml" <<<"$conflicts"; then
+        echo "docs/REGISTRY.yaml conflicts: this branch was cut before the registry was untracked (modify/delete)." >&2
+        echo "Merge by hand: git merge origin/main; git rm --cached docs/REGISTRY.yaml; git commit --no-edit; push." >&2
+    fi
+    abort "merge conflict in: ${conflicts//$'\n'/ }"
 fi
-
-python3 -B tools/generate_registry.py || abort "generate_registry.py failed"
-git add docs/REGISTRY.yaml || abort "could not stage docs/REGISTRY.yaml"
-python3 -B tools/generate_registry.py --check || abort "generate_registry.py --check failed"
 git commit --no-edit || abort "git commit failed"
 
 new_head=$(git rev-parse HEAD)

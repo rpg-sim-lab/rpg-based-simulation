@@ -538,3 +538,49 @@ def test_compute_churn_target_pathspec_defaults_to_repo_wide(tmp_path):
     explicit_dot_call = chb.compute_churn_lines_changed(tmp_path, target_pathspec=".")
     assert default_call == explicit_dot_call
     assert default_call == 11
+
+
+# ---------------------------------------------------------------------------
+# Registry loaded through the shared loader (TCK-20261206-REGISTRY-CACHE-CODEBASE-REPORT-READERS)
+# ---------------------------------------------------------------------------
+
+
+def _no_match_runner(symbol, depth, graph_path):
+    return "No unique node match for X\n"
+
+
+def test_load_registry_entries_default_goes_through_the_shared_loader(monkeypatch):
+    sentinel = [{"path": "docs/x.md"}]
+    monkeypatch.setattr(chi, "_cached_registry_entries", lambda: sentinel)
+    assert chi.load_registry_entries() == sentinel
+
+
+def test_load_registry_entries_injected_path_is_read_as_before(tmp_path, monkeypatch):
+    monkeypatch.setattr(chi, "_cached_registry_entries", lambda: pytest.fail("the loader must not be used"))
+    registry = tmp_path / "REGISTRY.yaml"
+    registry.write_text("- path: docs/a.md\n", encoding="utf-8")
+    assert chi.load_registry_entries(registry) == [{"path": "docs/a.md"}]
+    assert chi.load_registry_entries(tmp_path / "missing.yaml") == []
+
+
+def test_default_registry_failure_marks_the_report_unavailable_not_empty(monkeypatch):
+    def boom():
+        raise chi.RegistryUnavailable("boom")
+
+    monkeypatch.setattr(chi, "_cached_registry_entries", boom)
+    report = chi.build_impact_report(
+        _REPO_ROOT, "src/foo/bar.py", graph=_fake_graph_two_symbols(), affected_runner=_no_match_runner
+    )
+    assert report["registry_unavailable"] == "boom"
+    text = chi.format_impact_report(report)
+    assert "registry: unavailable (boom)" in text
+    assert "none found via registry" not in text
+
+
+def test_available_registry_adds_no_registry_line(monkeypatch):
+    monkeypatch.setattr(chi, "_cached_registry_entries", lambda: [])
+    report = chi.build_impact_report(
+        _REPO_ROOT, "src/foo/bar.py", graph=_fake_graph_two_symbols(), affected_runner=_no_match_runner
+    )
+    assert report["registry_unavailable"] is None
+    assert "registry:" not in chi.format_impact_report(report)

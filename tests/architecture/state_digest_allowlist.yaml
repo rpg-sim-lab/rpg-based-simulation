@@ -708,8 +708,6 @@ patterns:
   - path: state.world_indexes
     site: 'rebuilt each tick from the state (tick-keyed; sub-indexes reused only while CacheInvalidationPolicy says clean): src/engine/world_index.py:106-132'
 unexercised:
-- path: state.entities[].cognition.memory.spatial.area_searches[].intent_kind
-  reason: "single-member enum (SearchIntentKind has only MATERIAL, owner #1093 7800077363): no type-correct change exists; hashed through AreaSearch's canonical dict (src/core/cognition.py:364); this pin fails once a second member lands (TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE); executed check: tests/unit/engine/test_leads_without_coordinates.py::test_the_area_search_dict_carries_its_intent_kind"
 - path: state.entities[].strategic.beliefs
   reason: 'type never populated in sample states; synthesis failed: hashing raised on a type-correct value. Declared Any, so no typed record can be built from the hint.'
 - path: state.information_source_profiles

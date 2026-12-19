@@ -118,7 +118,34 @@ computed route is heavier).
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
-**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. The owner merges as before. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+
+### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
+
+What a PR must show before it merges depends on its risk (owner, #1093 7836193209 item 1; restates #715 7186989213
+and #1045 7505730069). The planner names the evidence tier in the dispatch and in the PR body's Review notes. `## Tier`
+still picks the pipeline, and `## Route` still picks the messages.
+
+| Evidence tier | Use when | Before merge |
+|---|---|---|
+| SMALL | A bug fix or narrow change that adds no durable record or field and no shared mechanism. A no-code PR is SMALL. | CI green, one review recorded, a revert path in the ticket. Any measurement runs after the merge. |
+| BEHAVIOUR | The change alters what the simulation does. | SMALL's three, plus ONE standard kit run with one report: state hashes, multi-day hunger rows, predation by pair, SimQ k0, and the `@slow` tests of every test domain the PR touches (#1093 7709730784). Not a chain of runs. |
+| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit. |
+
+- **SimQ is measured nightly on main**, not re-pinned per PR (item 2). When the nightly score moves, the day's merges
+  are bisected and the owning planner gets a finding.
+- **Fewer plan rounds** (item 5). The rpg-designer world-rule check runs alongside the architecture review. An
+  `APPROVED_WITH_NOTES` verdict goes to code, and the notes are fixed during coding. The target is at most two plan
+  versions.
+- Until the standard kit and the nightly job land, a BEHAVIOUR PR runs the existing kit steps once, in one run with one
+  report.
+
+**Who merges** (item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
+`merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
+`data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
+on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
+merges every PR that changes game code, and decides every design question. Send merge-ready lines to the lead as
+before.
 
 ### Closing a ticket with no implementation (`## Disposition`)
 
@@ -145,18 +172,12 @@ the precheck's `staging_artifacts_complete` NA, in step with `migration_complete
 
 ### Running `done_checker_static.py` by hand
 
-The CLI is a read-only gate: it never writes a tracked file. The registry check generates
-`docs/REGISTRY.yaml` to a temp path and reads the on-disk file, reporting a stale file rather than
-rewriting it. The Finalize step that does regenerate it is `--regenerate-registry` on the CLI
-(or `make docs-registry`); the formal pipeline's own call regenerates by default.
+The CLI is a read-only gate: it never writes a tracked file. The registry check generates the registry to a temp path, with the closing ticket and its stored artifacts passed as `include`, and reads that; it never reads `docs/REGISTRY.yaml` (an ignored local copy). `--regenerate-registry` is accepted and does nothing.
 
-Every regeneration (`generate_registry.py`, `make docs-registry`, the post-merge hook, the closure
-tool, Finalize) indexes only files git tracks or has staged, so an untracked draft under `docs/` or
-`agent-working/tickets/` never reaches a committed registry. A `git archive` export or any root that
+Every regeneration (`generate_registry.py`, `make docs-registry`, the loader) indexes only files git tracks or has staged, so an untracked draft under `docs/` or
+`agent-working/tickets/` never reaches the registry. A `git archive` export or any root that
 is not a git top level is indexed as before. A closing ticket that is not yet committed reaches the
-registry in two ways: the closure tool and the Finalize check pass it (and its stored artifacts) as
-`include`, and `generate_registry.py --include-untracked PATH` does the same by hand. For a bare
-`make docs-registry`, `git add` the closing ticket first.
+check through `include`; for a bare `make docs-registry`, `git add` the closing ticket first.
 
 Closing a ticket also leaves no stale copy behind: `check_ticket_finalized` fails naming a
 same-basename file under `agent-working/tickets/todos/` (any subfolder), and
@@ -468,7 +489,7 @@ Checking CI status and diagnosing a failure is read-only — do it proactively o
    - To rule out "the push simply never arrived" before concluding the run is genuinely absent: `git ls-remote origin <branch>` and compare its reported SHA against the PR's own `headRefOid` — a cheap, read-only disambiguator between "push didn't land" and "push landed, no run was ever going to be created for it."
 2. **Never conclude root cause from the job name or a guess.** Pull real logs (`gh api repos/{owner}/{repo}/actions/jobs/{id}/logs`) for every failing job. Do not assume it's a known local-sandbox quirk (e.g. bare `python3` lacking `pydantic`) without checking the actual CI log first — CI runs in a clean `astral-sh/setup-uv` + `uv sync --locked --no-install-project` environment and does not share the sandbox's gaps.
    - **If log fetching itself fails with a TLS/cert error** (`gh run view --log`, `gh api .../logs`, or a raw `curl` to the redirect target all fail the same way): check `echo | openssl s_client -connect <host>:443 -showcerts | grep issuer` (or `... | openssl x509 -noout -subject -issuer`). Two patterns have been seen. (1) A network filter block page (e.g. `O = Fortinet, CN = Fortiguard SDNS Blocked Page`) in place of the real host: raw log fetching is blocked at the sandbox's network layer for that host (`results-receiver.actions.githubusercontent.com`, `*.blob.core.windows.net`). (2) On u24desktop, `api.github.com` and the Actions hosts present certificates from a corporate intercepting CA (`DC=vn, DC=com, DC=tma, CN=tma-ADCA-CA`), with intermittent handshake timeouts and 502s: the host is reachable but flaky, and the same call often works on a retry. Either way it is not an SSL misconfiguration you can fix. Do not keep retrying variations of the same fetch. Instead: (a) try `gh api repos/{owner}/{repo}/check-runs/{job_id}/annotations` first — sometimes enough on its own; (b) reproduce the failing job locally by running the exact same command from the relevant `.github/workflows/*.yml` job block (e.g. `pytest tests/api tests/cli tests/tools ... -m "not slow and not extra_slow"`) — this is usually more actionable than the raw log anyway. A local repro will include environment-only noise (e.g. live-server tests failing for lack of a running server) that the real CI runner doesn't hit — cross-check any suspicious failure by fetching the job list (`gh run list --workflow=test.yml --json databaseId,conclusion`) for the last known-green run on the base branch and confirming that job passed there, before treating a locally-reproduced failure as real.
-   - **Predict GitHub's mergeability with a text merge, never with the registry driver that keeps our side.** `git merge-tree --write-tree origin/main HEAD` reports what GitHub will see. A local merge or merge-tree that runs the registry driver (`merge.registry-regen.driver true`, which keeps our side) reads clean and proves nothing, because GitHub never runs that driver (shown on #589: clean locally, `CONFLICTING` on GitHub). What each tool runs: `tools/delivery/merge_ready.py` and `tools/delivery/verify_record.py` predict GitHub's merge with a text merge of `docs/REGISTRY.yaml` (`merge.registry-regen.driver=git merge-file %A %O %B`), as GitHub does; `tools/delivery/resync_main.sh` keeps the empty driver on purpose (#1129): there `docs/REGISTRY.yaml` always conflicts and is regenerated from the merged tree, never text-merged, because a text-merged registry can come out clean but wrong when both sides add entries, and any other conflict aborts the resync. A `docs/REGISTRY.yaml` conflict is still fixed by the plain local merge of `origin/main` plus a push, where the driver or `make docs-registry` regenerates it.
+   - **Predict GitHub's mergeability with a text merge, never with the registry driver that keeps our side.** `git merge-tree --write-tree origin/main HEAD` reports what GitHub will see. A local merge or merge-tree that runs the registry driver (`merge.registry-regen.driver true`, which keeps our side) reads clean and proves nothing, because GitHub never runs that driver (shown on #589: clean locally, `CONFLICTING` on GitHub). What each tool runs: `tools/delivery/merge_ready.py` and `tools/delivery/verify_record.py` predict GitHub's merge with a text merge of `docs/REGISTRY.yaml` (`merge.registry-regen.driver=git merge-file %A %O %B`), as GitHub does; `tools/delivery/resync_main.sh` has no registry step: it merges `origin/main` and any conflict aborts the resync, naming the file, with the modify/delete recipe for `docs/REGISTRY.yaml` in its message. The `-c merge.registry-regen.driver=...` flag in `merge_ready.py` and `verify_record.py` is now inert (`.gitattributes` has no `registry-regen` line) and is kept only for branches cut before the landing. A branch cut before the registry was untracked meets one modify/delete conflict on `docs/REGISTRY.yaml` at its first merge of main: `git rm --cached docs/REGISTRY.yaml`, `git commit --no-edit`, push. There is no registry conflict otherwise.
    - **Step-level conclusions stay readable even when raw logs are unreachable** (`gh api repos/{owner}/{repo}/actions/jobs/{job_id} --jq '.steps[]'`): each step's own name and `conclusion` (`success`/`failure`/`skipped`) is metadata, not a log, so it is never subject to the TLS block above. This alone can localize a failure — e.g. "`Build: success`, `Configure Pages: failure`, everything after skipped" identifies the exact failing stage with zero log access, and is why a job that runs many test paths in one combined step (e.g. `unit-infra` before `TCK-20260916-CI-PER-DIRECTORY-STEPS-FOR-BLOCKED-LOGS` split it) is much harder to diagnose blind than one split into a step per directory with `if: always()` on each — a diagnostic technique confirmed twice in this repo on 2026-09-16 before any test file was touched. `tools/delivery/pr_status.py`'s `FAILING` verdict fetches exactly this metadata for every failing job automatically, without ever reading a log body.
    - **A partial log fetch is not evidence that log fetching works.** The TLS block above is per-job-blob-shard and unpredictable, not all-or-nothing: a fetch across several jobs in one run can silently return logs for some and omit exactly the ones that failed, reading as a successful fetch rather than a blocked one. Confirm every job you actually needed a log for came back — an empty or missing result for one specific job, sitting among several that returned real content, is not "fetching is broken," it is that job's own log being blocked while its siblings' were not.
 3. **Classify each failure before acting.** The evidence record, failure classes and prohibitions live in `docs/testing/regression_policy.md` §13; use those. The CI-specific cases:
@@ -500,6 +521,18 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 
 **Ride-along (owner rule, 2026-11-11, #715 6793205403).** Small no-code changes ride in the next PR on their track instead of a PR of their own: doc wording, monitoring week close-outs and re-closes, and glossary, registry or summary text. Each still closes its own ticket. A PR stands alone only when it changes `src/` behaviour, carries evidence (a measurement or proof run the PR is for), unblocks a seat that is waiting on it, or is the only open PR on its track. Why: every merge costs a full CI run, an owner merge, and a REGISTRY resync for every other open PR.
 
+**At most one standalone no-code PR per track per day** (lead, 12-18, a speed-up under #1093 7836193209). This covers
+ticket filings, wording and small `tests/architecture` hotfixes. A second one the same day rides the track's next PR,
+unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
+post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK). It never blocks.
+
+**Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
+review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)
+(TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS), so marking it ready starts the one full run. A red run gets
+one fix push. A PR that changes no game code (every path on the `tools/test_architecture/ci_no_code_skip.py` allowlist)
+skips the same lanes on every push: unit core/world and gameplay, integration, API/CLI/engine/logging, simulation quality,
+perf/cert/arena, scenario and migration; unit infra/observability runs only its docs, tools and pinned doc-reading tests.
+
 **Weigh the fix (owner rule, 2026-11-07, widened the same day; issue #715 comments 6697776913 and 6698958617).** Before spending time on any fix, in any domain, weigh whether it is worth it, and prefer the
 simpler fix when it is enough. Some fixes cannot be avoided (determinism, conservation, a hard rule the owner set), and those
 are done properly. Others may be better as a smaller fix, a named known gap, or a follow-up. The planner states the choice and
@@ -521,9 +554,6 @@ option changes a rule the owner set.
    not to skip. The pre-push hook's check D names the touched lanes and this command; it is advisory, never runs tests and never
    blocks. `tests/tools/test_delivery_ci_lanes.py` fails if `test.yml` gains a regex variable, output or pytest step the
    resolver cannot map. Scoping which tests to run inside a lane stays test-scoper's job.
-   Check E (`TCK-20261024-PRE-PUSH-WARNS-ON-A-STALE-DOCS-REGISTRY`) runs `python3 tools/generate_registry.py --check` only when the
-   branch diff touches a `.md` under `docs/`, the tickets or the stored artifacts, and adds one advisory line naming
-   `make docs-registry` when `docs/REGISTRY.yaml` is stale (exit 2); any other result or a timeout says nothing.
    Check G (`TCK-20261113-PRE-PUSH-CHECKS-HAND-EDITED-PARITY-LEDGER-SHARDS`) runs only when the branch diff touches
    `docs/parity_ledger/*.yaml`: each such shard as pushed must parse into a list of mappings with ids, and its new or changed entries
    must pass `parity_ledger_writer.validate_entry` (legacy entries are exempt). It warns, naming `tools/parity_ledger_writer.py`;

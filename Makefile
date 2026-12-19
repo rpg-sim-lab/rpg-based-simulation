@@ -1,4 +1,4 @@
-.PHONY: help install install-py install-fe build dev serve stop clean lint profile-api memray-profile docs-serve docs-build docs-registry tag-report docs-artifacts brainstorm-idea-index knowledge-index knowledge-index-update search-server search-server-docker search-server-stop search-server-logs install-hooks install-prek-hooks uninstall-prek-hooks eval-search evaluate evaluate-full simq-full-audit simq-full-audit-full simq-full-audit-slow simq-corpus-diversity-slow-isolated mcp-server-test world-list world-validate world-compile world-resolve world-inspect world-template catalog-list sim sim-debug sim-quick sim-world sim-sweep check-resources export-run retention-plan retention-clean warehouse-init warehouse-ingest typecheck-py typecheck-baseline-sync typecheck-pyrefly typecheck-pyrefly-baseline-sync lint-py code-health-size code-health-complexity code-health-dup code-health parity-ledger-schema-check dashboard-install dashboard-build dashboard-dev dashboard-serve ticket-stats-report test-collect agent-monitoring-index simq-corpus-registry parity-index parity-index-check simq-long-run-lifecycle-observation content-inventory codebase-health-snapshot codebase-health-scorecard codebase-health-pr-impact docs-registry-check setup-merge-drivers working-log-duplicate-check working-log-content-duplicate-check duplicate-run-record-check sidecar-attribution-coverage-check tool-call-count-mismatch-check event-seq-integrity-check monitoring-integrity-backlog-check monitoring-anomaly-validate premise-staleness-check tools-orphan-check planning-doc-staleness-check
+.PHONY: help install install-py install-fe build dev serve stop clean lint profile-api memray-profile docs-serve docs-build docs-registry tag-report docs-artifacts brainstorm-idea-index knowledge-index knowledge-index-update search-server search-server-docker search-server-stop search-server-logs install-hooks install-prek-hooks uninstall-prek-hooks eval-search evaluate evaluate-full simq-full-audit simq-full-audit-full simq-full-audit-slow simq-corpus-diversity-slow-isolated mcp-server-test world-list world-validate world-compile world-resolve world-inspect world-template catalog-list sim sim-debug sim-quick sim-world sim-sweep check-resources export-run retention-plan retention-clean warehouse-init warehouse-ingest typecheck-py typecheck-baseline-sync typecheck-pyrefly typecheck-pyrefly-baseline-sync lint-py code-health-size code-health-complexity code-health-dup code-health parity-ledger-schema-check dashboard-install dashboard-build dashboard-dev dashboard-serve ticket-stats-report test-collect agent-monitoring-index simq-corpus-registry parity-index parity-index-check simq-long-run-lifecycle-observation content-inventory codebase-health-snapshot codebase-health-scorecard codebase-health-pr-impact working-log-duplicate-check working-log-content-duplicate-check duplicate-run-record-check sidecar-attribution-coverage-check tool-call-count-mismatch-check event-seq-integrity-check monitoring-integrity-backlog-check monitoring-anomaly-validate premise-staleness-check tools-orphan-check planning-doc-staleness-check
 
 # Default
 help: ## Show available commands
@@ -345,11 +345,8 @@ docs-serve: ## Start the website wiki dev server (http://localhost:3000); genera
 docs-build: ## Build the website wiki to website/build/; generates World Knowledge first
 	cd website && npm run build
 
-docs-registry: ## Regenerate docs/REGISTRY.yaml from frontmatter
+docs-registry: ## Write the ignored local copy docs/REGISTRY.yaml from frontmatter (for grep; not committed)
 	$(PYTHON3) tools/generate_registry.py
-
-docs-registry-check: ## Report whether docs/REGISTRY.yaml is stale relative to a fresh regeneration
-	$(PYTHON3) tools/generate_registry.py --check
 
 working-log-duplicate-check: ## Report duplicate ticket_ids in agent-working/tickets/working_log.csv, non-blocking
 	$(PYTHON3) tools/gate_checks/working_log_duplicate_check.py
@@ -377,21 +374,6 @@ monitoring-anomaly-validate: ## Aggregate coherence validator (duplicate runs, s
 
 premise-staleness-check: ## Report Related Code Areas citation resolution rate, non-blocking (pass --touched-paths for the close-time sweep)
 	$(PYTHON3) tools/gate_checks/premise_staleness_check.py
-
-setup-merge-drivers: ## Install the local merge driver + post-merge hook that regenerate docs/REGISTRY.yaml on conflict
-	git config merge.registry-regen.driver true
-	git config merge.registry-regen.name "regenerate docs/REGISTRY.yaml on conflict"
-	cp tools/hooks/registry_post_merge_regen.sh "$$(git rev-parse --path-format=absolute --git-path hooks)/post-merge"
-	chmod +x "$$(git rev-parse --path-format=absolute --git-path hooks)/post-merge"
-	@echo "[setup-merge-drivers] docs/REGISTRY.yaml merge driver + post-merge hook installed"
-	@echo "[setup-merge-drivers] note: the first merge on a branch that also introduces the"
-	@echo "  merge=registry-regen line in .gitattributes (i.e. pulling this line in from"
-	@echo "  main for the first time) resolves without this driver -- see .gitattributes'"
-	@echo "  own comment. Every subsequent merge on that branch uses it normally."
-	@echo "[setup-merge-drivers] activation is per-CLONE, not versioned: a clone that never runs"
-	@echo "  this target gets ordinary conflict behaviour with no warning, indistinguishable from"
-	@echo "  the cold-start case above. Worktrees of this clone share .git/config and the hooks"
-	@echo "  directory, so this one run covers all of them -- only a separate clone needs its own."
 
 brainstorm-idea-index: ## Regenerate the per-idea cross-document index (docs/brainstorm/idea_index.json)
 	$(PYTHON3) tools/generate_brainstorm_idea_index.py
@@ -571,7 +553,7 @@ search-server: ## FALLBACK ONLY — start search server directly via uvicorn (ex
 	@echo "[search-server] Fallback mode — use make search-server-docker for persistent deployment"
 	uvicorn tools.search_server:app --host 127.0.0.1 --port 8765 --reload
 
-install-hooks: ## Install git hooks (post-commit: registry regen after a stale merge commit; the incremental knowledge reindex is opt-in via git config --bool knowledge.reindexOnCommit true). OVERWRITES an existing post-commit hook; install-prek-hooks does not
+install-hooks: ## Install git hooks (post-commit: the incremental knowledge reindex, opt-in via git config --bool knowledge.reindexOnCommit true). OVERWRITES an existing post-commit hook; install-prek-hooks does not
 	cp tools/hooks/post-commit-reindex.sh .git/hooks/post-commit
 	chmod +x .git/hooks/post-commit
 	@echo "[hooks] post-commit hook installed"

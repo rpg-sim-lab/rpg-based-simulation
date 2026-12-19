@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "7d3521e066f6ad6bdc2d6e1d876fa34d3ea99662",
+  "close_ts": "2026-12-18T12:49:48Z",
+  "closure_id": "TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON",
+    "claude-TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON-1797598186745"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "213b86b5-b5f9-4687-a6c0-3469c798b728": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "213b86b5-b5f9-4687-a6c0-3469c798b728"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-SEARCH-DOWNWEIGHT-WIDER-HISTORY-ON",
+  "tier": "hotfix",
+  "writer": "hand"
+}

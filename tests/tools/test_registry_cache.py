@@ -104,6 +104,13 @@ def test_t1_missing_cache_regenerates_once_and_writes_the_fingerprint_named_file
     assert _cache_files(repo) == [f"{rc.fingerprint(repo)}.yaml"]
 
 
+def test_t1b_a_fresh_checkout_with_no_docs_registry_file_loads_entries_and_does_not_create_one(repo):
+    # TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2: docs/REGISTRY.yaml is not committed, so a fresh checkout has none.
+    assert not (repo / "docs" / "REGISTRY.yaml").exists()
+    assert rc.registry_entries(repo)
+    assert not (repo / "docs" / "REGISTRY.yaml").exists()
+
+
 def test_t2_stale_after_a_staged_change_regenerates_and_serves_the_new_content(repo, counter):
     rc.registry_entries(repo)
     fp1 = rc.fingerprint(repo)

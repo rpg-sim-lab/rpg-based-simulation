@@ -463,6 +463,8 @@ def test_done_tickets_are_down_weighted_only_with_the_wider_reading(tmp_path, mo
         conn_dir.mkdir()
         return [r.kind for r in _fuse(conn_dir, monkeypatch, rows, dense=[0, 1], lexical=[], docs_root=tmp_path)]
 
+    assert _hr.DOWNWEIGHT_WIDER_HISTORY is True  # the shipped default (owner #1093 7835279251)
+    monkeypatch.setattr(_hr, "DOWNWEIGHT_WIDER_HISTORY", False)
     assert order() == ["ticket", "doc"]
     monkeypatch.setattr(_hr, "DOWNWEIGHT_WIDER_HISTORY", True)
     assert order() == ["doc", "ticket"]
