@@ -49,7 +49,7 @@ Entry point: `PerceptionUpdatePhase.run(entities, world_signals, tick)`.
 
 **World-side prerequisite:**
 - **Designed:** `PerceptionGate` (at `src/world/perception/gate.py`) runs **before** the Perception Update stage. The gate performs catalog-driven binary sense-channel gating — only signals that pass the gate reach `world_signals` for the Perception Update stage to score. The Perception Update stage never re-evaluates gate eligibility.
-- **Today:** the Perception Update stage does not run, so the gate runs before nothing and does not populate `world_signals`. Its only production use is a per-neighbour detectability check: `src/engine/appraisal.py::perceives` (line 50) and `src/engine/tactical.py::_target_still_perceived` (line 90), both reached through the singleton in `src/engine/behavior_consumers.py` (line numbers at main 3533fde71). It is registered as the mechanism `sense_gated_detection` in `registries/mechanisms.yaml`; its reach is measured there and its effect is not.
+- **Today:** the Perception Update stage does not run, so the gate runs before nothing and does not populate `world_signals`. Its only production use is a per-neighbour detectability check: `src/engine/body_verdicts.py::perceives` and `src/engine/tactical.py::_target_still_perceived` (line 90), both reached through the singleton in `src/engine/behavior_consumers.py` (line numbers at main 3533fde71). It is registered as the mechanism `sense_gated_detection` in `registries/mechanisms.yaml`; its reach is measured there and its effect is not.
 
 ---
 
@@ -127,7 +127,7 @@ All replacements use `dataclasses.replace` — the original entity is never muta
 
 ## World-Side Backing: PerceptionGate
 
-`src/world/perception/gate.py` — **designed** to run before the Perception Update stage in the engine loop; **today** that stage does not run, and the gate is called per neighbour from `src/engine/appraisal.py::perceives` and `src/engine/tactical.py::_target_still_perceived` (main 3533fde71). Registry entry: `sense_gated_detection`.
+`src/world/perception/gate.py` — **designed** to run before the Perception Update stage in the engine loop; **today** that stage does not run, and the gate is called per neighbour from `src/engine/body_verdicts.py::perceives` and `src/engine/tactical.py::_target_still_perceived` (main 3533fde71). Registry entry: `sense_gated_detection`.
 
 | Property | Detail |
 |---|---|
@@ -193,7 +193,7 @@ This is the **read-phase direct update pattern**: the phase owns a narrow, bound
 
 | Domain / System | Direction | Detail |
 |---|---|---|
-| **PerceptionGate** (`src/world/perception/gate.py`) | **Designed:** upstream prerequisite. **Today:** per-neighbour check | Designed: the gate runs before the Perception Update stage and filters which signals reach the salience evaluator. Today that stage does not run; the gate gates one neighbour's detectability for `appraisal.perceives` and `tactical._target_still_perceived` (main 3533fde71), and is registered as `sense_gated_detection` |
+| **PerceptionGate** (`src/world/perception/gate.py`) | **Designed:** upstream prerequisite. **Today:** per-neighbour check | Designed: the gate runs before the Perception Update stage and filters which signals reach the salience evaluator. Today that stage does not run; the gate gates one neighbour's detectability for `body_verdicts.perceives` and `tactical._target_still_perceived` (main 3533fde71), and is registered as `sense_gated_detection` |
 | **Emotion domain** (event-driven, see emotion_contract.md) | Reads emotion outputs | `fear` and `curiosity` from `EmotionalModel` modulate salience scores and attention focus thresholds |
 | **Motivation / needs** | Reads motivation outputs | `dominant_need` drives attention focus tag selection |
 | **Adventure domain** | Feeds downstream | `perceived_opportunities` and `perceived_threats` become route candidates for adventure scoring |
