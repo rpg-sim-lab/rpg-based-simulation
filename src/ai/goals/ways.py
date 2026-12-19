@@ -6,11 +6,12 @@ TCK-20261009-A-STARVATION-DEATH-RECORDS-THE-WAYS-IN-REACH-AND-THE-WAYS-TRIED-M0-
 The food ways (SURV-06) a subject can take now, as one pure read of the state. The hunger scorer and the starvation-death record both ask
 this module, so what the pull judged open and what the record says were open cannot diverge. Nothing here changes state or behaviour.
 
-`ways_in_reach` is the TRUE-MAP set. Until M1's honest-perception child lands, what the subject's pull judged open (H6 column a) equals it;
-the record keeps both columns and a test pins that they are equal until then.
+`ways_in_reach` reads what the subject knows and perceives (M1 item 4). The starvation record's true column runs the same function on a copy of
+the subject that knows every standing place.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from enum import Enum
 from typing import Optional, Tuple
 
@@ -23,6 +24,7 @@ from src.ai.goals.opening_steps import (
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, BuildingState, EntityState
 from src.engine.appraisal import can_eat_item
+from src.engine.known_places import every_standing_place, with_known_places
 from src.engine.service_admission import admits
 from src.engine.work_shift import inn_in_reach as _inn_in_reach
 
@@ -60,3 +62,12 @@ def ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKi
     if work_in_reach(entity, state) is not None:
         ways.append(WayKind.WORK_SHIFT)
     return tuple(ways)
+
+
+def true_ways_in_reach(entity: EntityState, state: AuthoritativeState) -> Tuple[WayKind, ...]:
+    """Every food way that is truly open, by the same ``ways_in_reach`` run on a copy of the subject that knows every standing place and no
+    refusal (HUNT stays what it perceives). For the observer's record only: the copy is read and dropped, nothing is written and no RNG drawn."""
+    places = every_standing_place(state)
+    spatial = replace(entity.cognition.memory.spatial, known_places={})
+    blank = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial)))
+    return ways_in_reach(with_known_places(blank, places, len(places)), state)

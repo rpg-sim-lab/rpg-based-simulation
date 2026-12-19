@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d7d6e82437a21991468de0f946c4086acbb6552c",
+  "close_ts": "2026-12-18T22:33:58Z",
+  "closure_id": "TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES",
+    "claude-TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES-1797633234177"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9e37f5a2-7d76-4cfc-96b9-2166665e4aee": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "9e37f5a2-7d76-4cfc-96b9-2166665e4aee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES",
+  "tier": "standard",
+  "writer": "hand"
+}

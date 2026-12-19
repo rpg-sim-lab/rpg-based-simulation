@@ -43,6 +43,7 @@ for _p in (str(_REPO_ROOT), str(_REPO_ROOT / "tools"), str(_REPO_ROOT / "tools" 
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import closure_record  # noqa: E402
 import gate_ledger  # noqa: E402
 from monitoring_shard_paths import shard_paths  # noqa: E402
 
@@ -72,7 +73,6 @@ LAYER2_PREFIXES = ("tools/", ".claude/workflows/", ".claude/agents/")
 ADVISORY_JOBS = {"code-health-sarif": "continue-on-error, result not meaningful (advisory)"}
 ARCH_PHASE, ARCH_AGENT, ARCH_GATE_ID = "Architecture-Verify", "architecture-reviewer", "Architecture-Verify:verdict"
 OD12_MAX_PRS, OD12_FILES_LIMIT, RESYNC_WALK = 50, 3000, 10
-CONDITION_6 = "off until TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS"
 HEADER = ("Report-only: nothing here fails the PR. It is not required by branch protection: the SDLC merge rule that "
           "would make checks branch-protection-required is deferred with the machine account (owner, #715 "
           "6889318166 item 1). This code and its path list come from the PR itself (§28a residual).")
@@ -208,8 +208,26 @@ def ticket_conditions(ctx: Context, tid: str, rel: Path, changed: list[str]) -> 
     out.append(Line(sec, "4 tier and priority", *_guard(lambda: dcs.check_ticket_field_values_valid(
         tid, ticket_path=root / rel))))
     out.append(_docs_forward(root, tid, tier, changed, body))
-    out.append(Line(sec, "6 closure record", CONDITION_6))
+    out.append(_condition_6(root, tid))
     return out
+
+
+def _condition_6(root: Path, tid: str) -> Line:
+    """Closure record for one closing ticket: none -> missing; one parseable file -> recorded; two or more files ->
+    `recorded (N files)`. Report-only. Closes before the record layer existed have no record."""
+    sec, label = f"ticket {tid}", "6 closure record"
+    try:
+        paths = closure_record.find_for_ticket(root, tid)
+        if not paths:
+            return Line(sec, label, MISSING, "no closure record under agent-working/agent-monitoring/closures/")
+        parsed = sum(1 for p in paths if closure_record.parse_record(p.read_text(encoding="utf-8")) is not None)
+    except Exception as exc:  # noqa: BLE001 -- a failed read is reported, never a pass
+        return Line(sec, label, f"unknown (read failed: {type(exc).__name__})", _safe(exc))
+    if parsed == 0:
+        return Line(sec, label, FLAG, f"{len(paths)} closure file(s) found but none parses as a schema-1 record")
+    if len(paths) > 1:
+        return Line(sec, label, f"{RECORDED} ({len(paths)} files)", _safe(", ".join(p.name for p in paths[:4])))
+    return Line(sec, label, RECORDED, _safe(paths[0].name))
 
 
 def _disposition(body: str) -> "tuple[str, str] | None":

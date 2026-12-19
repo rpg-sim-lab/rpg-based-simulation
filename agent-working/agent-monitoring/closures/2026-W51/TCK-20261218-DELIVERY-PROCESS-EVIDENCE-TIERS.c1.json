@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0fa90656281826b64e7172d350e8ebf9a8a7f64a",
+  "close_ts": "2026-12-18T09:28:21Z",
+  "closure_id": "TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS",
+    "claude-TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS-1797586099472"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0e531ad9-20b0-4e61-adea-a9e4401e43d0": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "0e531ad9-20b0-4e61-adea-a9e4401e43d0"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-DELIVERY-PROCESS-EVIDENCE-TIERS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

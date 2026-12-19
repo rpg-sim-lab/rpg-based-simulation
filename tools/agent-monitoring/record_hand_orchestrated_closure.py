@@ -79,11 +79,9 @@ run/event monitoring writes above still happen either way; only the working-log 
 guarded. This is a deliberate "fail loudly" choice over a silent idempotent skip -- see that
 ticket's Implementation Notes for the reasoning.
 
-It also regenerates `docs/REGISTRY.yaml` (TCK-20260930-DONE-CHECKER-DISPOSITION-CLOSURES, Scope 3
-addendum) via `generate_registry()`, the same function the pipeline's Finalize step uses, so a hand
-closure needs no separate `make docs-registry` step. Fail-open like the log write: a failure only
-warns. Precondition: the ticket must already be in `agent-working/tickets/done/` when this runs (the documented
-closing order), or the regenerated registry will not carry its `agent-working/tickets/done/` entry.
+It no longer touches `docs/REGISTRY.yaml` (TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2): the file is an
+ignored local copy, and the done-checker's registry check generates its own temp copy. The closing
+ticket must already be in `agent-working/tickets/done/` and tracked or staged when the done-checker runs.
 """
 from __future__ import annotations
 
@@ -100,6 +98,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import record_events  # noqa: E402
 import record_run  # noqa: E402
+import closure_record  # noqa: E402
 from vocabulary import (  # noqa: E402
     CANONICAL_TIERS, WORKFLOW_AGENT_PREFIXES, WORKFLOW_AGENTS, infer_workflow, is_known_agent,
 )
@@ -111,7 +110,6 @@ from vocabulary import PATH_REASONS, PATH_REASONS_NEEDING_NOTE, SKIP_REASONS  # 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from working_log_writer import append_working_log_row  # noqa: E402
 from working_log_parser import parse_working_log, parse_pending_working_log_shards  # noqa: E402
-from generate_registry import generate_registry  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -647,6 +645,12 @@ def main() -> None:
         "Review event. Give it only once the review comment exists; without it the event stays skipped, so a missing review shows.",
     )
     parser.add_argument(
+        "--approval-ref", action="append", default=[], metavar="ISSUE#COMMENT",
+        help="An owner-approval comment this close cites, as <issue number>#<comment id> (repeatable). Recorded in the closure "
+        "record as approval_refs_cited: shape-checked only, and not counted as an approval until the derived view resolves it. "
+        "Optional; it never blocks a close.",
+    )
+    parser.add_argument(
         "--allow-shared-summaries", action="store_true",
         help="Record events whose summaries equal another ticket's already-recorded ones (refused otherwise); the run row "
         "then carries summaries_shared: true",
@@ -659,6 +663,11 @@ def main() -> None:
     if args.path_reason == "unstated":
         print("HINT: no --path-reason given, recorded as 'unstated'. Say why this was not the pipeline: "
               f"{', '.join(r for r in PATH_REASONS if r != 'unstated')}.", file=sys.stderr)
+
+    bad_refs = [r for r in args.approval_ref if closure_record.parse_approval_ref(r) is None]
+    if bad_refs:
+        print(f"ERROR: --approval-ref {bad_refs} is not <issue number>#<comment id>; nothing was written.", file=sys.stderr)
+        sys.exit(1)
 
     sidecar_warning = check_sidecar_matches_ticket(args.ticket_id)
     if sidecar_warning:
@@ -819,6 +828,18 @@ def main() -> None:
     if not events_ok:
         print(f"WARNING: event-record append failed for {len(event_records)} record(s)", file=sys.stderr)
 
+    # TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS: the closure record (L1). Written before the working_log duplicate
+    # check below, so a re-run after a partial failure still records it. It never fails or slows the close: write_for_close
+    # never raises, and `exists` is a note, not an error.
+    closer_session = os.environ.get("CLAUDE_CODE_SESSION_ID") or None
+    closure_status = closure_record.write_for_close(
+        args.ticket_id, args.tier, "hand",
+        session_ids=[closer_session, *(row.get("session_id") for row in resolution.claimed)],
+        run_ids=[run_record["run_id"], run_record["execution_id"]], approval_refs=args.approval_ref,
+    )
+    if closure_status == closure_record.EXISTS:
+        print(f"NOTE: closure record already exists for {args.ticket_id}, not written again.", file=sys.stderr)
+
     artifacts_path = args.artifacts_path
     if artifacts_path is None:
         artifacts_path = (
@@ -859,15 +880,6 @@ def main() -> None:
 
     for stale in remove_stale_active_copies(args.ticket_id):
         print(f"REMOVED stale active-directory copy of {args.ticket_id}: {stale}")
-
-    try:
-        generate_registry(
-            Path(".").resolve(), Path("docs/REGISTRY.yaml").resolve(),
-            include=[f"agent-working/tickets/done/{args.ticket_id}.md", f"agent-working/tickets/done/*/{args.ticket_id}.md",
-                     f"agent-working/stored_artifacts/{args.ticket_id}"],
-        )
-    except Exception as e:  # noqa: BLE001 - registry regeneration must never fail a closure
-        print(f"WARNING: docs/REGISTRY.yaml regeneration failed: {e}", file=sys.stderr)
 
     clear_sidecar_if_matches(args.ticket_id)
 

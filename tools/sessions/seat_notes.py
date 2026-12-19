@@ -23,7 +23,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from tools.agent_working_paths import AGENT_WORKING_ROOT  # noqa: E402
-from tools.handover_home import handover_base  # noqa: E402
+from tools.handover_home import HANDOVER_CAP_CHARS, handover_base  # noqa: E402
 from tools.sessions.roster import Roster, handover_rel, load_roster  # noqa: E402
 
 RULES_REL = AGENT_WORKING_ROOT / "lead" / "rules_in_force.md"
@@ -192,6 +192,18 @@ def start_lines(rel_note: str, root: Path) -> str:
     for flag in note_flags(path.read_text(encoding="utf-8", errors="replace"), load_page(root), root):
         lines.append(f"seat-notes: your note is stale: {flag}")
     return "\n".join(lines)
+
+
+def cap_warning(path: Path) -> str:
+    """One line when the note at `path` is over the cap SessionStart shows; "" otherwise or when it cannot be read."""
+    try:
+        length = len(Path(path).read_text(encoding="utf-8", errors="replace").strip())
+    except OSError:
+        return ""
+    if length <= HANDOVER_CAP_CHARS:
+        return ""
+    return (f"seat-notes: {Path(path).name} is {length} chars, over the {HANDOVER_CAP_CHARS} cap; only the first "
+            f"{HANDOVER_CAP_CHARS} are shown at the next session start. Compact it now.")
 
 
 def _missing_comments(rules: list[Rule]) -> list[str]:

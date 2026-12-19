@@ -235,3 +235,57 @@ def test_a_data_dir_run_does_not_print_the_drift_report(monkeypatch, capsys):
     monkeypatch.setattr(wc, "doc_drift_summary", lambda root=None: ["SHOULD NOT PRINT"])
     assert wc.main(["--week", "2026-W01", "--data-dir", "x"]) == 0
     assert "SHOULD NOT PRINT" not in capsys.readouterr().out
+
+
+# TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS: L3 at week close
+
+def test_close_week_without_a_runner_never_reaches_l3(tmp_path):
+    data = _fixture(tmp_path)
+    assert "integration" not in wc.close_week(WEEK, data, AFTER)
+
+
+def test_close_week_calls_the_runner_after_the_fold_and_reports_its_result(tmp_path):
+    data = _fixture(tmp_path)
+    seen = []
+
+    def runner(week, data_dir):
+        seen.append((week, Path(data_dir), sorted(p.name for p in (Path(data_dir) / week).iterdir())))
+        return {"appended": 2, "already": 0, "pending": 1, "error": None}
+
+    result = wc.close_week(WEEK, data, AFTER, integration_runner=runner)
+    assert result["integration"]["appended"] == 2
+    assert seen == [(WEEK, data, ["events.jsonl", "runs.jsonl", "tools.jsonl"])]  # the fold had already happened
+
+
+def test_a_failing_runner_warns_and_leaves_the_fold_untouched(tmp_path, capsys):
+    data = _fixture(tmp_path)
+    plain = _fixture(tmp_path / "plain")
+    wc.close_week(WEEK, plain, AFTER)
+
+    def boom(week, data_dir):
+        raise OSError("locked")
+
+    result = wc.close_week(WEEK, data, AFTER, integration_runner=boom)
+    assert result["integration"]["error"] == "OSError: locked" and "WARNING" in capsys.readouterr().err
+    assert {p.name: p.read_bytes() for p in (data / WEEK).iterdir()} == {p.name: p.read_bytes() for p in (plain / WEEK).iterdir()}
+
+
+def test_week_close_leaves_closure_integration_jsonl_alone_and_stays_idempotent(tmp_path):
+    data = _fixture(tmp_path)
+    keep = data / WEEK / "closure_integration.jsonl"
+    keep.write_text('{"closure_id":"X#c1"}\n', encoding="utf-8")
+    wc.close_week(WEEK, data, AFTER)
+    assert keep.read_text() == '{"closure_id":"X#c1"}\n'
+    first = _snapshot(tmp_path)
+    wc.close_week(WEEK, data, AFTER)
+    assert _snapshot(tmp_path) == first
+    assert not any("closure_integration" in line for k in ("runs", "events", "tools")
+                   for line in (data / WEEK / f"{k}.jsonl").read_text().splitlines())
+
+
+def test_cli_with_data_dir_skips_l3(tmp_path):
+    data = _fixture(tmp_path)
+    proc = subprocess.run([sys.executable, str(_TOOLS / "week_close.py"), "--week", WEEK, "--data-dir", str(data),
+                           "--today", "2026-09-28"], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "closure integration" not in proc.stdout

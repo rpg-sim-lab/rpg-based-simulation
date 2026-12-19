@@ -1,0 +1,3 @@
+# Added input: a seam in the change
+
+The change's final signature is `selected_lead(state, entity, material: str)` in `src/engine/lead_search.py`. It is called from `src/ai/goals/told_area.py`.

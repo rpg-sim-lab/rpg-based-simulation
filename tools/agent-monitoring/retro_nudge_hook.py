@@ -11,6 +11,7 @@ epic_staleness_check.py; pre_tool_hook.py/post_tool_hook.py are unconditional
 loggers with no such gating, not a shared pattern.
 """
 import json
+import re
 import sys
 import time
 from datetime import datetime
@@ -24,12 +25,16 @@ _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
+from tools.handover_home import handover_dir  # noqa: E402
 
 THRESHOLD = 5
 RUNS_FILE = AGENT_MONITORING / "data"
 RETRO_DIR = AGENT_MONITORING / "retro"
 STATE_FILE = Path(".claude/.retro_nudge_state.json")
 COOLDOWN_S = 3600  # fallback only, used if no session_id is available
+NOTE_EDIT_WINDOW_S = 60
+# A seat note, not its history or draft files: no further dot in the name, no subfolder.
+_NOTE_NAME = re.compile(r"\.claude/handover/([A-Za-z0-9_-]+\.md)\b")
 
 
 def _load_state() -> dict:
@@ -56,16 +61,38 @@ def _count_done_since(cutoff: float) -> int:
     return count
 
 
-try:
-    payload = json.load(sys.stdin)
-    session_id = payload.get("session_id", "")
+def _cap_messages(payload: dict) -> list:
+    """A warning for each seat note this tool call wrote that is now over the cap. Runs on every call: it is not part
+    of the once-per-session nudge. A shell command counts only for a note changed within the last minute."""
+    try:
+        tool_input = payload.get("tool_input") or {}
+        tool = payload.get("tool_name")
+        if tool in ("Write", "Edit"):
+            text, recent = str(tool_input.get("file_path", "")), False
+        elif tool == "Bash":
+            text, recent = str(tool_input.get("command", "")), True
+        else:
+            return []
+        names = sorted(set(_NOTE_NAME.findall(text)))
+        if not names:
+            return []
+        from tools.sessions.seat_notes import cap_warning  # only when a note was touched: it loads the roster
 
+        notes = [handover_dir(payload.get("cwd") or ".") / name for name in names]
+        return [w for w in (cap_warning(n) for n in notes
+                            if not recent or (n.is_file() and time.time() - n.stat().st_mtime <= NOTE_EDIT_WINDOW_S)) if w]
+    except Exception:
+        return []
+
+
+def _nudges(session_id: str) -> list:
+    """The retro and week-close nudges, at most once per session."""
     state = _load_state()
     now = time.time()
     if session_id and state.get("session_id") == session_id:
-        sys.exit(0)
+        return []
     if not session_id and now - state.get("ts", 0) < COOLDOWN_S:
-        sys.exit(0)
+        return []
 
     cutoff = latest_retro_week_end_ts(RETRO_DIR)  # 0.0 with no dated retro: threshold already crossed
     count = _count_done_since(cutoff)
@@ -84,6 +111,17 @@ try:
     if messages:
         STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
         STATE_FILE.write_text(json.dumps({"session_id": session_id, "ts": now}))
+    return messages
+
+
+try:
+    payload = json.load(sys.stdin)
+    messages = _cap_messages(payload)
+    try:
+        messages += _nudges(payload.get("session_id", ""))
+    except Exception:
+        pass
+    if messages:
         print(json.dumps({
             "hookSpecificOutput": {
                 "hookEventName": "PostToolUse",

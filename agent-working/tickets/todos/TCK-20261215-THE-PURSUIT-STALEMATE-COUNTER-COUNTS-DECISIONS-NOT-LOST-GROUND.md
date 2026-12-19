@@ -37,7 +37,7 @@ Fresh-eyes finding 1 on PR #1139 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDE
 
 ## Scope
 1. Measure first: the chase-length distribution (ticks from pursuit start to adjacent, STALEMATE_BREAK or target loss) on the standard anchor worlds at the post-#1139 main head, with the share ended by STALEMATE_BREAK while distance was falling.
-2. Make the counter track lack of progress: it grows only when the distance to the target did not fall since the last decision (or another general progress measure), and resets when ground is gained. One rule for all pursuers; no kind- or case-specific exception (#1045 7506452892).
+2. Make the counter track lack of progress: it grows only when the distance to the target did not fall since the last decision (or another general progress measure), and resets when ground is gained. One rule for all pursuers; no kind- or case-specific exception (#715 7074277591, #1093 7651419538; no case-specific quick fixes: #1045 7505730069).
 3. Unit tests: a gaining chase never trips STALEMATE_BREAK; a blocked chase still does, within the same bound as today; an oscillating chase still does.
 4. Docs: tactical_contract.md §5 (Anti-Stalemate, `stale_ticks > 10` "without a target change or outcome"), ch02 anti-stalemate wording, parity rows COMB-010 / COMB-274 / COMB-275 in combat_movement.yaml (COMB-274 is `verified` on an audit-only evidence line with no test_path; give it a real test), and a divergence line in intentional_divergences.md (near §2.87) if the behaviour changes.
 5. Re-measure an anchor sample before readiness (behaviour PRs move pillars).

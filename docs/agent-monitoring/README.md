@@ -351,6 +351,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   that week.
 - `retro_nudge_hook.py` adds a report-only line when a finished week still holds shards. It never blocks
   and the close is never scheduled: one session closes one week, and the implementer commits it.
+- The same hook warns, on every call and outside its once-per-session gate, when a Write, Edit or shell command leaves
+  a seat handover note over the 8000 characters SessionStart shows.
 
 - **Retro tool rows are selected by their own `ts`** (`TCK-20261110-RETRO-READERS-SELECT-TOOL-ROWS-BY-TS`). Tool rows have carried
   `run_id=None` since W42 (adhoc-null attribution), so `generate_retro.py` picks a week's or `--days` window's tool rows with
@@ -385,6 +387,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   `--data-dir`) prints a short summary of `tools/gate_checks/doc_drift.py` at HEAD of the checkout it runs in, with the full SHA:
   counts per state and the first docs that need re-verifying. It is report-only: a failure becomes one "skipped" line, the exit status
   is unchanged, and it writes nothing. The meaning of the states is in `docs/guides/delivery_process.md` ("Docs as the review source").
+
+- After the fold, the close appends the week's closure integration rows (`closure_integration.jsonl`, L3: merge and CI facts read from `origin/main` and GitHub for closures whose PR has merged; `--no-integration` skips it, and it is off with `--data-dir`). A failure is one warning and leaves the fold and exit status unchanged. The closure record layers are described in `schema.md` ("Closure record layers").
 
 Code: `tools/agent-monitoring/week_close.py`, `week_close_nudge.py`.
 
