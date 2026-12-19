@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER
-phase: inprogress
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 The retro's "Gate Failure Breakdown" says "no gate failures" while its gate table has 24 blocks, and some FAIL verdicts carry only WARN/NA parts
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -73,7 +73,7 @@ tools/agent-monitoring/generate_retro.py, tools/agent-monitoring/gate_ledger.py,
 None new. The retro reads the existing gate_verdicts rows.
 
 ## Problem
-The retro's summary tells a reader there were no gate failures when the ledger shows 24 blocks.
+tools/agent-monitoring/generate_retro.py:1575 (before the fix) printed "No gate failures this period" from run status while the ledger showed 24 blocks.
 
 ## Approach
 Read the ledger in the summary, and make the FAIL label agree with its parts.
@@ -82,6 +82,7 @@ Read the ledger in the summary, and make the FAIL label agree with its parts.
 Revert the PR.
 
 ## Implementation Notes
+Decision (investigation): option (ii). The FAIL-with-only-WARN rows are deliberate (`done_checker_static.py` main(), report-only WARN recorded as a non-blocking FAIL; schema.md `blocking`); the retro reads `blocking`. Blocking verdicts are counted over every row in the window, so a block later fixed still counts, with an unresolved figure.
 
 ## Test Summary
 Host slot 2026-12-19 (rpg-planner GO, HOST JOB ENDED rc=0), pytest 389 passed over tests/tools: session_settings_freshness, session_resolve_and_hook, gate_ledger, generate_retro, retro_notes, retro_failures, closure_recorder_phase_evidence and the new test_retro_gate_breakdown (7 tests). The first run failed the golden fixed-corpus test because the no-ledger case gained a label line; fixed by keeping that case unchanged. Mutant: counting blocks by `verdict` instead of `blocking` fails test_only_non_blocking_fails_show_as_findings_never_as_no_gate_failures.
@@ -90,5 +91,8 @@ Before: "_No gate failures this period._"
 After: "Blocking FAIL verdicts in the gate ledger: 25 of 113 (of which still unresolved: 0)", table: registry_entry_regenerated / ticket_not_staged 14, registry_stale_on_disk 11; "Non-blocking FAIL findings: 22 verdict rows ...". AC1 said 24 (14 + 10): the 11th stale block is a later row the report predates (63 runs now against 60 at its last note), so the section agrees with the ledger as of today.
 
 ## Files Changed
+tools/agent-monitoring/gate_ledger.py (blocking_breakdown), tools/agent-monitoring/generate_retro.py (section + _gate_breakdown), tests/tools/test_retro_gate_breakdown.py, docs/agent-monitoring/README.md, this ticket and its staging artifacts.
 
 ## Completion Summary
+The retro's Gate Failure Breakdown now reads the gate ledger: blocking FAILs per gate, sub-check and reason class, non-blocking FAIL findings on their own line, and the run-status table under its own label. "No gate failures" prints only when the ledger has no FAIL row and no run ended in a gate failure. No-ledger windows are byte-identical to before. W51 regenerated in scratch shows 25 blocks (14 ticket_not_staged + 11 registry_stale_on_disk) against AC1's 24 (14 + 10): the 11th is a row newer than the report. Option (ii) chosen; no writer change. Known limit: a verdict with several failing sub-checks counts once in each part.
+
