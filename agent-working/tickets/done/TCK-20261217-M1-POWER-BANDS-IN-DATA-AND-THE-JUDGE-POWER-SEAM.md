@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM
-phase: inprogress
+phase: done
 date: 2026-12-17
 tags: [combat, cognition, content]
 ---
@@ -15,7 +15,7 @@ tags: [combat, cognition, content]
 Power bands in data and the `judge_power` seam (M1 item 2, PR1)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -42,11 +42,11 @@ Plan steps 1-7 and the designer rulings, in the staging plan.
 Any caller of `judge_power` (PR2), KindExperience, new durable state, parity rows (PR2).
 
 ## Acceptance Criteria
-- [ ] Cuts and step live in data, validated, with no code default.
-- [ ] Every placed kind declares its bands.
-- [ ] A level-1 band mismatch is a list (one-time script), not a failure.
-- [ ] `judge_power` follows the spec and the designer rulings; a tie is no.
-- [ ] The seam writes nothing, has no caller and moves no state hash.
+- [x] Cuts and step live in data, validated, with no code default.
+- [x] Every placed kind declares its bands.
+- [x] A level-1 band mismatch is a list (one-time script), not a failure.
+- [x] `judge_power` follows the spec and the designer rulings; a tie is no.
+- [x] The seam writes nothing, has no caller and moves no state hash.
 
 ## Related Tickets
 - TCK-20261109-M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL
@@ -55,13 +55,18 @@ Any caller of `judge_power` (PR2), KindExperience, new durable state, parity row
 - docs/plans/systemic_world/m1_kernel_spec_items_2_6.md (item 2)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM/
 
 ## Related Code Areas
 src/content/, src/engine/, src/domains/combat_engagement/
 
 ## Assumptions / Open Questions
 - PR body limit (Q4): OBSERVED = perceived now with an OpponentModel entry at any tick; a typed first-seen record is C5b's.
+- Company uses `faction_hostile`, which depends on engagement and distance: for a contextual threat or intruder pair the other body reads hostile once engaged while its idle pack does not, so the company bonus can vanish in the fight and `can_overcome` can change when a target is picked. Decide in PR2 plan.
+- `perceived_neighbours` includes a body that recently hit the observer even when the sense gate fails; `judge_power` uses `perceives` only, so that attacker is judged unseen and a felt-hit companion is not counted. Decide in PR2 plan.
+- A FLED outcome alone gives the FOUGHT basis, so the true band is read while the other is unperceived (the plan includes FLED). Decide in PR2 plan.
+- `perceived=` is not checked: callers must pass an uncapped perceived list. Decide in PR2 plan.
+- Designer rulings D1-D3 on the first three are recorded in plan.md ("PR2 open decisions").
 
 ## Durable state, lifecycle and clocks
 None: `PowerJudgement` is not stored or serialised.
@@ -98,4 +103,4 @@ Revert the PR's merge commit. No durable state or save format changes; only the 
 - tests/unit/: 3 new seam test files, leaf-import guard, patch targets that followed the moved code
 
 ## Completion Summary
-Not complete: the band list script and the PR kit are still to run.
+Power-band cuts and kind fields are in data and `judge_power` judges one body against another, with no caller yet; step 0 moved the verdict functions into leaf modules so the seam can import them. Behaviour is unchanged (q109: state and canonical hashes equal, SimQ moved cells 0). PR2 adds the callers and decides the open points above.

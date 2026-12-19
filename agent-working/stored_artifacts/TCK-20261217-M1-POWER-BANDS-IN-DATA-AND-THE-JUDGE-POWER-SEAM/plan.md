@@ -102,6 +102,23 @@ PR body states the Q4 limit (OBSERVED needs only perception now plus any earlier
 ## Known PR2 risk (not solved here)
 `can_overcome`, `appraise` and `present_threat_terms` take no `state`; PR2 has to pass it down to them.
 
+## PR2 open decisions (PR1 fresh-eyes review, rpg-planner ruling)
+
+Decide each in the PR2 plan, with a test on a real contextual pair, not a monkeypatched `faction_hostile`.
+
+1. Company uses `faction_hostile`, which depends on engagement and distance: for a contextual threat or intruder pair the other body reads hostile once engaged while its idle pack does not, so the company bonus can vanish in the fight and `can_overcome` can change when a target is picked.
+2. `perceived_neighbours` includes a body that recently hit the observer even when the sense gate fails; `judge_power` uses `perceives` only, so that attacker is judged unseen and a felt-hit companion is not counted.
+3. A FLED outcome alone gives the FOUGHT basis, so the true band is read while the other is unperceived (the plan includes FLED).
+4. `perceived=` is not checked: callers must pass an uncapped perceived list.
+
+Designer rulings on 1-3 (via rpg-planner); they are PR2 decisions, not PR1 code:
+- D1 (point 1): one context for every body counted, the target included: `combat_engaged=False`, at the target's distance from the observer (a `faction_hostile` form taking an explicit context). Test: the same scene judged before and after the observer picks the target gives the same `company_count`.
+- D2 (point 2): a felt-only body is not observed: no OBSERVED, condition or company. Exclude it explicitly by "passes `perceives`", not by relying on `faction_hostile`. An unseen felt-hit attacker still gets KIND_BELIEF; an "unknown kind" belief is C5b.
+- D3 (point 3): FLED alone as FOUGHT is intended (designer 12-17 Q6); keep 0.9, no new condition. The base reads the current `true_power`, not a remembered one; a remembered snapshot is C5b's typed record.
+None changes a band or a data value.
+
+PR2 also binds `judge_power` under `combat_engagement`, splits predation pairs and avoid reasons by human role (merchant, blacksmith; expect more flight from them), checks that a goblin warlord is underrated until observed, and accounts for levels moving bands. `goblin_warlord` sharing `warlord_base` stays as it is (designer fyi).
+
 ## Acceptance criteria -> tests
 | criterion | tests |
 |---|---|
