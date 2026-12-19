@@ -60,7 +60,7 @@ def body(template, ident, x, *, band=1, hp=10, max_hp=10, faction="town", fought
 
 
 def state_of(world, *bodies, when=DAY):
-    return replace(world, entities={b.id: b for b in bodies}, world_time=when, tick=when, spatial_grid=None, _spatial_grid_cache=None, _readonly_entities_cache=None)
+    return replace(world, entities={b.id: b for b in bodies}, world_time=when, tick=when, _spatial_grid_cache=None, _readonly_entities_cache=None)
 
 
 def judge(world, observer, other, *company, when=DAY, **kwargs):
@@ -169,11 +169,16 @@ def test_dead_lodged_and_out_of_sight_bodies_are_not_company(world, templates):
     assert judge(world, observer, other, dead, lodged, mate, unseen).company_count == 1
 
 
-def test_company_shares_the_others_faction_or_species(world, templates):
+def test_company_shares_the_others_faction_or_species(world, templates, monkeypatch):
+    # Both verdicts are held equal for every body, so only the faction-or-species clause can tell them apart.
+    monkeypatch.setattr(power_judgement, "faction_hostile", lambda observer_, x, **_: False)
+    monkeypatch.setattr(power_judgement, "can_eat", lambda x, observer_: False)
     observer, other = watched(world, templates)
     same_faction = body(templates["wolf"], 3, 13)
+    same_species = body(templates["human"], 3, 13, faction="wild_beast_pack")
     neither = body(templates["wolf"], 4, 13, faction="wild_beast_pack")
     assert judge(world, observer, other, same_faction, neither).company_count == 1
+    assert judge(world, observer, other, same_species, neither).company_count == 1
 
 
 @pytest.mark.parametrize("verdict", ["faction_hostile", "can_eat"])
