@@ -9,44 +9,64 @@ date: 2026-12-19
 tags: []
 ---
 
-# Plan v1: people cultures declare a taboo on eating any people
+# Plan v2 (final): people cultures declare a taboo on eating any people
 
-Owner #1093 7859255892. Builds on R2 (#1170, head ac3431867, unmerged): this branch starts from that head and is rebased onto main after #1170 merges. PLAN STAGE ONLY: no code, no host job. Design-review trigger: `BodyFacts` gains a field (architecture-reviewer + rpg-designer; summary to the lead before code, #1093 7799831239).
+Replaces v1 (sha af4eabb0). Answers the merged notes of rpg-planner (architecture review NEEDS_CHANGES, designer APPROVED_WITH_NOTES): notes 1-6 are marked N1-N6 below. Owner #1093 7859255892. Builds on R2 (#1170, head ac3431867); code starts only after the design summary reaches the lead and after #1170 merges, then this branch is rebased onto main. No code, no host job in this stage.
 
 ## DESIGN
 
-### The taboo id and matcher
-New row in `TABOO_MATCHERS` (`src/core/food_taboos.py`): `any_people`, `lambda eater, body: body.people is True`. It reads ONLY the body fact `people`; the eater side is not read, because the taboo is declared by the eater's culture, so its presence in the eater's list IS the eater-side condition. `TABOO_NEEDS["any_people"] = frozenset({"people"})`. The existing key-equality test and the "matcher reads only its declared needs" test cover the new row with no edit except the new field joining the `_ALL_FACTS` grid (built from `dataclasses.fields(BodyFacts)`, so it follows automatically). Unknown (`None`) matches nothing, like every fact.
+### Commit order (N1)
+Commit A (content only): the trait `person`. Commit B (behaviour): the taboo, the fact, the readers, the factions, tests and docs. The kit measures both heads against the #1170 head.
 
-### The declared people property: reuse `keeps_coin_and_trades`, recommended (decision for the designer)
-Options checked:
-1. `keeps_coin_and_trades` (traits.yaml:18; owner decision 43). Declared on exactly human, goblin, orc, elf, dwarf, lizardfolk. `src/engine/serves.py` already reads it as "money, wages and trade are people-only rules" and names the kinds people. The set equals `humanoid` + `tool_user` on the species today, so nothing existing separates the candidates. Already declared, zero content edits to species, no catalogue-fingerprint move from species.
-2. A new trait `person` on the same six: one more content row, and a trait flows through the resolver into merged entity traits (`resolver.py:507`), which may move state hashes for reasons unrelated to this change.
-3. A new species field `is_person: bool`: cleanest name, but a schema field with one reader, and a second place to keep in step with (1).
-4. `humanoid` / `tool_user`: describe anatomy and tools, not personhood (a dragonkin or a golem could be either); rejected.
-Recommendation: (1). Risk stated: it ties the taboo to an economic trait, so a future coin-less people kind (a feral people) or a coin-using non-person would silently fall outside or inside the taboo. Mitigation: the single reader is one function `is_people_kind(species_id)` in `src/engine` (beside `serves.keeps_coin`), so a later rename to `person` changes one function and one content row. The designer decides between (1) and (2); the plan below works for either.
-Note owner #1093 7835337051 said "no keeps_coin_and_trades read" for the R2 diet check: this plan does not read it in the diet check or matcher; the matcher reads a generic body fact `people`, and only the fact filler `is_people_kind` names the trait. If the designer reads that rule to forbid the trait even there, take option (2).
+### The person property (N1)
+New trait `person` in `data/content/foundation/traits.yaml` ("A kind of people: a body that, by culture, may be protected from being eaten (item 6, owner #1093 7859255892)"), added to `natural_traits` of exactly human, goblin, orc, elf, dwarf and lizardfolk. `serves.py` and `keeps_coin_and_trades` are untouched; nothing reads `keeps_coin_and_trades` for the taboo, in the matcher or in the fact filler (#1093 7835337051). Content test: `person` is in `natural_traits` of exactly those six kinds and no other catalogued species; and the set is NOT derived from keeps_coin_and_trades (the test names both sets, so a later divergence shows).
+Hash note: a trait in `natural_traits` flows into merged entity traits (`resolver.py:507`, `_merge_trait_ids`), so commit A alone may move the t0 state hash or the trajectory hash even though no reader exists. The kit reports t0 and trajectory hashes for head A against the #1170 head per cell BEFORE the behaviour commit. A move is a finding with its cause (the trait merge), not a reason to go back.
 
-### BodyFacts gains `people: Optional[bool] = None`
-`facts(body)` fills it from the body's species: `people=is_people_kind(species_of(body))`. `refuses_body_kind(eater, body_kind)` fills `BodyFacts(species=kind, people=is_people_kind(kind))`, because a carcass key carries a kind. Unknown species -> `None` (matches nothing). Lifetime: derived per call, never stored; the per-species answer is memoised in `_TabooCache.people: Dict[Optional[str], Optional[bool]]` on the catalogue instance (same lifetime and weak key as the other maps; a catalogue swap never reads a stale answer). `species_pair` is unchanged and holds only the species list: `any_people` is declared by a culture, not a species, so it is NOT part of the kind-pair memo (the pair memo holds `species_taboos_of(eater)`, and `people` of the body would not make the culture list kind-pure). Answer to the planner's question: species_pair cannot hold it while the taboo lives on the culture; if the designer instead puts `any_people` on the six people species' own `food_taboos`, `species_pair` holds it for free and the faction edits vanish, but that moves the declaration from the culture to the species and contradicts #1093 7835337051 ("a culture adds to it"); not recommended.
+### Matcher and fact
+`TABOO_MATCHERS["any_people"] = lambda eater, body: body.people is True` (reads only the body fact; the eater's culture declaring it is the eater-side condition). `TABOO_NEEDS["any_people"] = frozenset({"people"})`. `BodyFacts` gains `people: Optional[bool] = None`; `_ALL_FACTS` follows from `dataclasses.fields`. Unknown matches nothing.
 
-### Content
-`data/content/social/factions.yaml`: the 12 factions that declare `own_faction` now declare `["own_faction", "any_people"]` (hero_guild, town_council, goblin_warband, merchant_league, bandit_company, forest_wardens, orc_clan, dwarven_mine_clan, moon_cult, arcane_circle, swamp_tribe, dragon_cult). Not declared: neutral, wild_beast_pack, undead_remnants, spirit_court, wild_fauna (not people cultures). Content test pins the set equal to the own_faction set. Edge: dragon_cult, moon_cult, forest_wardens and arcane_circle list non-people kinds (dragonkin, spirit) in `common_species`; a dragonkin in dragon_cult would inherit the culture's taboo and not eat people (the taboo is the culture's, the body fact is the victim's). Designer to confirm that reading (it is the owner's culture-adds-to-species rule applied literally).
-Schema description for both `food_taboos` fields gains the `any_people` entry; `validate_taboos` accepts it through the table keys (no validator edit).
+### One constructor for kind-only facts (N2)
+`kind_facts(species_id) -> BodyFacts` in `src/engine/appraisal.py` fills `species` and `people` (`people` from `person in species.natural_traits`, memoised per species id in `_TabooCache.people` on the catalogue instance; unknown species: both None). EVERY site that builds a kind-only BodyFacts calls it, so none can leave `people=None`:
+- `facts(body)`: `replace(kind_facts(species_of(body)), faction=source_identity(body)[0] or None)`;
+- `refuses_body_kind` (:184): `kind_facts(body_kind)`;
+- `species_pair` (:159): both sides via `kind_facts`;
+- the no-faction branch of `_culture_refuses` (:170): both sides via `kind_facts`.
+Reason (found by the architecture review): with v1's wording the last two branches left `people=None`, so a culture declaring `any_people` WITHOUT `own_faction` would refuse nothing on the no-faction branch. A unit case builds exactly that culture (a test-catalogue faction with `food_taboos: ["any_people"]` only) and asserts `can_eat` False for a person body and True for a non-person body, through `can_eat` (no faction resolve is needed: `needs_fact(taboos, "faction")` is False).
+`species_pair` stays the memo of the SPECIES list only; `any_people` lives on the culture, so it is not held there (the species-declared alternative was rejected in v1: it contradicts #1093 7835337051). Cost: one extra dict lookup per kind; the tick bar is measured.
 
-### What changes at run time (closed behaviour, written as in 2.277 C2)
-`can_eat(a, b)` is False whenever a's culture declares `any_people` and b's species is a people kind, whatever the factions. The relation early exit then makes the pair NONE (not PREDATION, not WARY, not THREATENING) when neither side can eat the other: two people of different declaring cultures lose all three, not only predation. Pairs where only one side declares (e.g. a people body of a non-declaring faction, a wild-beast-pack troll or wolf vs a person) keep the other direction: a wolf can still prey on a person and the person still appraises the wolf; a person never appraises a wild body as food-for-the-wild-body differently than before. Combat, faction hostility and attack_allowed from faction verdicts are untouched: fighting between people factions is out of scope (#1093 7836541049).
-Scavenge path: `_usable_carcass` selection already uses `refuses_body_kind`, so `any_people` holds at carcass selection and in place (it needs only the body KIND, unlike own_faction); the C1 limit (unknown carcass kind; `corpse_meal` checks diet only) stays and stays in TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND. The same fix therefore closes the people half of the scavenge gap but not the own_faction half or the unknown-kind half; out of scope as the ticket says.
-Tripwire carried from R2: the second culture-list consumer splits `culture_of(body)` from `culture_taboos_of`; this change adds no second consumer.
+### Content (N1, N3)
+After commit A, commit B edits `factions.yaml`: the 12 factions that declare `own_faction` also declare `["own_faction", "any_people"]` (hero_guild, town_council, goblin_warband, merchant_league, bandit_company, forest_wardens, orc_clan, dwarven_mine_clan, moon_cult, arcane_circle, swamp_tribe, dragon_cult). Not declared: neutral, wild_beast_pack, undead_remnants, spirit_court, wild_fauna. Content test: the `any_people` set equals the `own_faction` set. Schema descriptions of both `food_taboos` fields name the people case ("any_people: a body whose kind is a person; a people culture declares it"). Dragonkin and spirit (N3): the literal reading is intended (body list = species list plus culture list): a dragonkin in dragon_cult does not eat people. The kit reports dragonkin, and spirit if it eats, hunger and deaths per cell next to orc and human; a starvation rise is a finding, not a STOP.
 
-## Files (8)
-`src/core/food_taboos.py`, `src/engine/appraisal.py` (people fact, `is_people_kind`, cache map; ~25 lines), `src/content/schema.py` (descriptions), `data/content/social/factions.yaml`, `tests/unit/core/test_food_taboos_table.py`, `tests/unit/engine/test_food_taboos_read_by_the_diet_check.py`, docs (divergence 2.277 amended or new 2.278 per designer; ch03:90; conflict-combat; survival-needs; parity COMB-372 or new row), `registries/mechanisms.yaml` (entry text; scope pin 426 unchanged since no new src file).
+### Closed behaviour (written precisely; N4b)
+`can_eat(a, b)` is False when a's culture declares `any_people` and b's kind is a person, whatever the factions. In `relation()` (hostility.py:82-84) the order is: faction_hostile first, then the `can_eat` early exit to NONE, then appraisal. Consequences for two people of different declaring cultures:
+1. No PREDATION, no WARY, no THREATENING (both `can_eat` false).
+2. The faction verdict is untouched. `faction_hostile` (`is_hostile_compat`, faction.py:187): label `enemy` is hostile at any range; label `threat` only within 5 tiles or when combat-engaged; `intruder` only when intruding or engaged. RANGE RISK: two people of hostile factions whose label is `threat` and who are more than 5 tiles apart were not FACTION_HOSTILE, so before this change they could still be WARY (one could eat the other and cannot overcome it): the subject kept distance at WARY_DISTANCE (`tactical_avoid.py:78`). After it they are NONE at range and become FACTION_HOSTILE only inside 5 tiles. So hostile people out of range lose the WARY KEEP_DISTANCE avoidance at WARY_DISTANCE; this is a real behaviour loss for hostile pairs, not only a cannibalism fix. The kit counts it (see Kit).
+3. `attack_allowed` (hostility.py:103): where the faction verdict is False, a pair of declaring people no longer has the PREDATION permission, in either direction (the prey's right to strike back included); `recently_fought` still permits. So an attack between declaring people needs the faction verdict or a recent hit.
+4. `is_feeding_kill` is never true for a person-on-person kill by declaring cultures (PREDATION is impossible), so such kills count toward trauma (ENV-07; cross-reference ch05).
+5. Wild pairs and one-sided pairs keep the other direction: a wolf still preys on a person.
+Per culture (N4a): a person in a culture that does not declare `any_people` (a data choice; none intended) may eat people; no validator forbids a cannibal or outcast culture (N5).
+Scavenge path: `_usable_carcass` selection uses `refuses_body_kind`, which now fills `people` from the carcass kind, so `any_people` holds at selection and in place; the own_faction and unknown-kind halves stay in TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND.
 
-## Behaviour and bars
-BEHAVIOUR tier (#1093 7836193209). Kit = R2's kit v5 shape on the new head vs base = #1170 head (so the delta is this change alone; a second comparison vs main is not needed because R2 is gate-verified): tick ratio median <= 1.03; hashes per world per cell reported (expected to move where orc-on-human predation stops, crowded_frontier; other worlds reported either way); hunger rows per day; predation by kind pair (people-on-people must be empty, the STOP line); relation counts by (kind pair, relation) so the WARY/THREATENING losses between people are listed; extinction STOP lines (goblin already extinct at both arms); SimQ k0 on the anchors; @slow in touched domains (unit/engine, content, core, mechanic_scenarios, integration) listed in the PR body (#1093 7709730784). Expect the orc food source in crowded_frontier to shift: report hunger and deaths of orc and human per cell; an orc starvation increase is a finding to report, not hide.
+### Docs (N4)
+- NEW divergence 2.278 (citing #1093 7859255892; rationale class Intentional Gameplay Change; Verification: the new test file), stating (a) the taboo is per culture, so a person in a culture that does not declare it may eat people; (b) between people of different declaring cultures: no WARY or THREATENING, no PREDATION right in attack_allowed where the faction verdict is False (the prey's right to strike back included), `is_feeding_kill` never true, so such kills count toward trauma (ENV-07, cross-ref ch05); plus the range note above and the dragonkin/spirit reading.
+- 2.277 gets ONE line: "see 2.278".
+- NEW parity row COMB-373 in `docs/parity_ledger/combat_movement.yaml` (status verified, priority P1, so a test_path is not required but given: `tests/unit/engine/test_food_taboos_read_by_the_diet_check.py`); COMB-372 is not rewritten.
+- ch03 (economic laws, the 03:90 eating rule), conflict-combat world rule, survival-needs world rule: one sentence each; schema descriptions (above); `registries/mechanisms.yaml` entry text for the tactical-decision mechanism (scope pin 426 unchanged: no new src file).
+
+## Files (about 12)
+`src/core/food_taboos.py`, `src/engine/appraisal.py`, `src/content/schema.py`, `data/content/foundation/traits.yaml`, `data/content/living/species.yaml`, `data/content/social/factions.yaml`, two test files plus a content test, divergences, parity ledger, ch03 and two world rules, mechanisms.yaml.
+
+## Kit (BEHAVIOUR tier; N6)
+Base = #1170 head ac3431867. Two heads: A (trait only) and B (behaviour). Worlds crowded_frontier, frontier_living_world, urban_political; seed 42; 7200 ticks; tick repeats as in kit v5. Reports:
+1. t0 and trajectory hashes per cell for A and for B vs base (A's move, if any, explained by the trait merge).
+2. "orc_clan eats merchant_league in crowded_frontier" reads 0 at B (quoted in the PR body; base 185).
+3. Per world, people pairs moving from WARY or THREATENING to NONE, split into hostile and non-hostile factions (by `faction_hostile` at the same positions): the HOSTILE list must be EMPTY at B; if not empty, it is the range risk made visible and a finding to the planner, not shipped silently.
+4. FACTION_HOSTILE counts per people pair at both arms (equal expected).
+5. Avoid and flee counts (KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE) driven by WARY and THREATENING, per world at both arms.
+6. Regional trauma deltas per region (person-on-person kills now count).
+7. Hunger rows per day; predation by kind pair (no people-on-people pair); orc, human, dragonkin and spirit hunger and deaths per cell; extinction lines.
+8. SimQ k0 on the anchors (#1123); touched @slow (`-m "not extra_slow"`) in unit/engine, content, content_semantics, core, combat, observability, tools, mechanic_scenarios, integration, tests/architecture, listed in the PR body (#1093 7709730784); tick median ratio <= 1.03.
+9. The q100 faction table is re-read for people bodies in non-declaring factions (neutral included); the list goes in the PR body (N5).
 
 ## Out of scope
-Scavenge own_faction gap; fighting between people factions; burial/looting lists; a CultureDefinition record.
-
-## Questions for the designer
-Q1 reuse `keeps_coin_and_trades` (rec) or new trait `person`; Q2 literal culture reading for dragonkin/spirit in people factions; Q3 divergence entry amended 2.277 or new 2.278; Q4 should a people-kind in a non-declaring faction (none placed today per the q100 faction table: to be re-checked in the kit) also be covered, e.g. by validation.
+Scavenge own_faction and unknown-kind gaps; fighting between people factions; burial, looting lists; a CultureDefinition record; a validator rule forbidding non-declaring people cultures.

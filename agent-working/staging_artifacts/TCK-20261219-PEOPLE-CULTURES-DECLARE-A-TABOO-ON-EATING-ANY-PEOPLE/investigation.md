@@ -33,3 +33,11 @@ q100 out_v5 section F (R2, kit v5): orc eats human in crowded_frontier, same_fac
 
 ## Not checked (stated)
 No run, no spy counts for which people pairs exist beyond q100 section F; faction placement of people kinds in non-declaring factions is a kit check, not yet known.
+
+## v2 additions (merged review notes)
+- Hostility order in `relation()` (hostility.py:82-84): faction verdict, then the `can_eat` early exit, then appraisal. `is_hostile_compat` (faction.py:187): `enemy` hostile at any range; `threat` only within 5 tiles or engaged; `intruder` only when intruding or engaged. So a hostile `threat` pair beyond 5 tiles was reached only through appraisal (WARY/THREATENING); the taboo removes that path. Measured by the kit, not yet known.
+- `attack_allowed` grants PREDATION permission both ways; with no PREDATION between declaring people only the faction verdict or `recently_fought` permits an attack.
+- `is_feeding_kill` needs PREDATION, so person kills of declaring cultures count toward trauma (ENV-07).
+- Kind-only BodyFacts are built at four sites (facts, refuses_body_kind, species_pair, the no-faction branch of `_culture_refuses`); one constructor `kind_facts` serves all.
+- Next free ids: divergence 2.278 and parity row COMB-373 (origin/main last: 2.276, COMB-371; R2 holds 2.277 and COMB-372).
+- Property: `person` replaces the keeps_coin_and_trades recommendation of v1 (designer Q1; #1093 7835337051 forbids the borrow even in a filler).
