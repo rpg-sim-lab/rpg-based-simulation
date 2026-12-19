@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Tool rows written in a tree other than the seat's launch worktree never reach main: fold the stranded rows and warn about every such tree
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
