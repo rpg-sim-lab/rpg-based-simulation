@@ -81,3 +81,29 @@ Final: no v3. Source: rpg-planner's addendum after the architecture re-review (A
 4. **Trait description, neutral:** "a kind of people (owner #1093 7859255892)". This replaces the longer description in "The person property".
 
 Order unchanged: code starts when #1170 merges (rpg-planner says when); commit A (trait), then commit B, then one BEHAVIOUR kit ask with both heads.
+
+## Amendment 2: the taboo applies where a body takes the item (rpg-planner ruling on q112; written 2026-12-20, before code)
+
+**Found (q112, probe FIFO trace):** a declaring-culture body loots `raw_meat` from a people corpse (CORPSE transfer) and later eats it as carried food. The item records no origin, so no diet-time check can apply. The same route leaks `own_faction` on the base.
+
+**Loot path (inspected):** `InteractionPhase` points a body whose navigation target holds a corpse at that corpse; `src/engine/interaction.py` (completion) builds the one CORPSE transfer with `items = list(corpse.items)`; `src/core/conservation.py` CORPSE branch accepts it and removes the whole corpse. `LootAction` (`src/actions/loot.py`) has no importer.
+
+**Changes**
+1. `src/engine/interaction.py`, corpse branch only: the items the taker may take are `corpse.items`, minus `RAW_MEAT_ITEM` (`src/engine/carcass.py`) when `dead = state.entities.get(corpse.original_entity_id)` is known and `appraisal.refuses_body(taker, dead)`. That is the food-taboo check already used by `eat_at_corpse_in_place_update` (the `food_taboos` table; no new relation, no new record). The filtered list is used for both the capacity check and the intent. When nothing is left to take and the corpse holds no coin, no intent is made and the interaction is reset.
+2. `src/core/conservation.py`, CORPSE branch: the corpse keeps every stack whose item id the transfer did not take. Something kept: `corpse_update` (kept stacks, `gold=0`), else `corpse_remove` as today. No taboo knowledge in core. A transfer that takes everything is unchanged.
+3. Docs in the same change: ch03 3.2 and ch04 food taboos (looting a people corpse), divergence 2.278, parity COMB-373.
+
+**Tests** (unit/engine)
+- A declaring looter at a people corpse takes the other items and the coin, not the meat; the corpse stays with its meat and no coin; no MEAT_DECAYED record.
+- The same looter, corpse holding only meat and no coin: no transfer, corpse unchanged.
+- A non-declaring looter takes everything; the corpse is removed.
+- A declaring looter at a non-people corpse (different faction) takes everything, meat included.
+- A declaring looter at an own-faction non-people corpse does not take the meat (`own_faction`, the base leak).
+
+**Proof:** t0 hashes equal; the next behaviour run's probe reads 0 people-meat meals by declaring cultures (carried and direct).
+
+**Known limits (PR body)**
+- Meat already carried, bought or given from a people corpse taken by a non-declaring body is not traced.
+- A corpse's stacks mix its body meat and meat it was carrying: a people corpse's carried animal meat is refused too, and a non-people corpse's carried people meat is takeable.
+- A corpse whose dead entity is no longer in state is taken whole (the same fail-open as eating in place).
+- The declaring looter may stand at the refused corpse and re-start the 10-tick interaction; it takes nothing.
