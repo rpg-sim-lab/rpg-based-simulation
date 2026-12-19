@@ -9,6 +9,7 @@ about the other's kind (KIND_BELIEF). Limit: OBSERVED does not require the entry
 """
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, Optional, Sequence
@@ -128,7 +129,7 @@ def _company(
 
     The perceived set has no saliency cap, so the count does not depend on the order of the bodies."""
     if perceived is None:
-        perceived = perceived_neighbours(observer, state, max_targets=len(state.entities))
+        perceived = perceived_neighbours(observer, state, max_targets=sys.maxsize)
     near = [
         body for body in perceived
         if body.id not in (observer.id, other.id) and body.combat.alive

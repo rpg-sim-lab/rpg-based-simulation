@@ -84,7 +84,10 @@ Revert the PR's merge commit. No durable state or save format changes; only the 
 ## Test Summary
 - q105 unit dirs at 281e4cd2f: 4730 passed, 6 failed. 2 were step-0 test references to the moved taboo cache (fixed, 74ecb3209); 4 came from the kit's OBS_MODE=OFF env (they pass at base and head without it).
 - The 3 new seam test files: 62 passed, after 2 test fixture fixes (a state field that does not exist; a company fixture that used a wolf, which can eat the observer).
-- Still owed: the PR kit (wider suites, `@slow`, mypy, lint-imports, code health, no-hash-move gate-world proof).
+- Band list (q108, band_list_kit_v2.sh, head c5b1b1f66): `/mnt/data2/rpg-measure/power-bands/out_band_list_v2/band_list.out` sha256 73ebf6df8ec331a9e3f5e8a778e23b2500af6ea1bb95c61b7ce8837630688586 (json 734635c9acee1c47e4e97006030d78c52d49467d8952c5e7b5e44675daa3b672). `compiles=35 bodies=1870 level1_groups=35 mismatch_groups_gate=3 mismatch_groups_other=3 absent_species=4`. Mismatches (gate and other alike): goblin leader 40.0 is large (declared small); human blacksmith 14.5 and merchant 12.5 are small (declared medium). No compiled body: dragonkin, dwarf, slime, troll.
+- Cuts [16.0, 32.0, 64.0] are final; the 3 mismatches are kept (designer ruling, `.claude/handover/drafts/rpg-designer-item2-final-band-cuts.md`, sha256 5a40b4381e691667749e403cc042f7679d8bbf01b777f5d2344d3f49e3995987).
+- PR kit (q109, head c5b1b1f66 vs ca6a3f470, `/mnt/data2/rpg-measure/power-bands/out_v1`): t0 state and canonical hashes equal 9/9, catalogue fingerprint moved 9/9; 7200-tick final hash equal 3/3; hunger rows and predation by kind pair equal; SimQ moved cells 0; @slow 105 passed, 2 failed (also at base), 47 skipped, 2 xfail, 1 xpass; mypy new 0; import contracts 17 kept. Two reds at head only: the perception guard (P1) on a `len(state.entities)` no-cap argument (replaced by `sys.maxsize`) and the mechanism-registry pins (5 new src files: scope 426 to 431, unbound 280 to 283).
+- PR2 plan note (rpg-planner ruling): PR2, which adds the callers, binds `src/engine/power_judgement.py::judge_power` under `combat_engagement`; PR1 leaves it unbound because nothing calls it.
 
 ## Files Changed
 - src/content/: power_settings.py (new), schema.py, repository.py, matrix.py, validator.py

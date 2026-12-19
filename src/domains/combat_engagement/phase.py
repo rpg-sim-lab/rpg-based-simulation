@@ -27,7 +27,6 @@ from src.domains.combat_engagement.schema import OpponentModel
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.systems.strategic_systems.belief import BeliefEntry
 
-
 # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN: the stable belief key this phase writes.
 # MUST stay equal to HelpNeedEvaluator.evaluate()'s own lookup key
 # (src/domains/cooperation/evaluators.py), because StrategicUpdate.beliefs_add_or_update is
