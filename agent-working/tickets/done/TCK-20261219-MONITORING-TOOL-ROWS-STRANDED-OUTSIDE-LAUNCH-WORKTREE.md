@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Tool rows written in a tree other than the seat's launch worktree never reach main: fold the stranded rows and warn about every such tree
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -103,6 +103,7 @@ Revert the PR. The original files are still in place until rpg deletes them afte
 ## Implementation Notes
 
 ## Test Summary
+close-week (q114, q118, q120, q121, each rc 0, canonical tools rows before -> after, shards 2/1/1/1 -> 0): W47 13310 -> 20240 (+6930 = 6009 + 921), W48 5460 -> 9643 (+4183), W49 7699 -> 13083 (+5384), W50 10240 -> 15623 (+5383); runs and events unchanged (W47 70/656, W48 27/255, W49 57/551, W50 44/444). The rise equals each folded rpg shard, so no duplicate row was dropped. Commits: W47 9364a6653, W48 e1b385eb6, W49 401b349aa, W50 d43cf8796. The engage-rejected events file was rechecked before closing: 13 lines, all already present, 0 appended.
 Part (b), host slot 2026-12-19 (rpg-planner GO): tests/tools over the freshness, hook, gate_ledger and retro files, 389 passed (run 1 had one red from ticket 3, unrelated to this ticket). Four by-hand mutants, all killed in tests/tools/test_session_settings_freshness.py + test_session_resolve_and_hook.py:
 - drop the session filter: 2 failed, 115 passed;
 - tools-only file kinds: 6 or more failed;
@@ -115,5 +116,8 @@ Part (a), fold (read-only on the rpg trees, tsv sha256 b2549e10a463... matched):
 Limit: the engage-rejected tree is live (rpg-implementer-2); rows it writes after the last fold go to a follow-up fold.
 
 ## Files Changed
+tools/sessions/settings_freshness.py (unstaged_rows_other_trees), tools/sessions/session_start_hook.py (loop), tests/tools/test_session_settings_freshness.py and test_session_resolve_and_hook.py, docs/agent-monitoring/README.md (limits line, commit 0e0f0f1fb), the fold of the stranded rpg rows into agent-working/agent-monitoring/data (d78ddc138, 6ca449310), W47-W50 close-week commits, this ticket and its staging artifacts.
 
 ## Completion Summary
+SessionStart now reports monitoring rows of any file kind left in another worktree that the seat's own transcripts name (report only, fails open). The 25.6k rows stranded by the two rpg lanes were folded into this branch (5 whole-file tools shards byte for byte, the final W51 shard 4121 lines sha d2522670…cb7c, 10 week-level files deduplicated) and W47-W50 were closed. Limits: the warning is a look-here line, not a count of fault (only tools rows carry a session_id); the originals stay until rpg deletes them against the recorded sha; the engage-rejected tree is live, so rows written after the last fold go to a follow-up fold. Not done: the retro re-measure of W47-W50 rpg-implementer tool rows (test plan item) was not run in a host slot.
+
