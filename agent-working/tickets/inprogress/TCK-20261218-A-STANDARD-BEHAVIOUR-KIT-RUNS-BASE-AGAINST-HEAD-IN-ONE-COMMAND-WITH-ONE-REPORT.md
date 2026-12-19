@@ -111,6 +111,17 @@ A tracked, parameterised runner with a stage interface, strict serial stages, a 
 Revert the PR. No other code depends on the package until tickets 2-4.
 
 ## Implementation Notes
+- Package `tools/test_architecture/behaviour_kit/`: `cli` (preflight, worktrees, stages, cleanup, report), `preflight`, `static_stage`, `runner`, `cleanup`, `report`, `rerun`, `config`/`default.yaml`, `model`.
+- Host gate: checked once in preflight and again before every static command (review item 7). rc 9 at any point exits 9 and runs nothing further. The queue is not read: busy_gate already counts the queued lane's heavy words, so a second queue check would duplicate it.
+- Compare rules (review item 9): a health entry on both sides whose value grew is a FINDING (report-only entries become notes); import contracts are compared by broken-contract name, so one fixed plus one newly broken is a finding.
+- Nits fixed: `--work-root` and `--out` are normalised (`..` folded) before the /tmp test, `--out` is refused under /tmp, a failing `git rev-parse` is a usage error, `rerun.advise` accepts a previous report that is not an object.
+- AC4 (host run) and AC5 (mypy, code health on the package) are still to run in a host slot; see Completion Summary once done.
+
 ## Test Summary
+- `tests/tools/test_behaviour_kit_run.py` (end to end with a fake process runner) and `tests/tools/test_behaviour_kit_parts.py` (parsers on a q94 section-1 fixture, preflight, cleanup, rerun): 88 passed locally, run in 3 s with no `src` import.
+- Added for review items 7, 9 and the nits: host busy between commands, health growth, contract names, dotdot paths, non-object previous report.
+
 ## Files Changed
+- New: `tools/test_architecture/behaviour_kit/*`, `tests/tools/test_behaviour_kit_run.py`, `tests/tools/test_behaviour_kit_parts.py`, `tests/tools/fixtures/behaviour_kit/q94_section1/*`.
+- `docs/REGISTRY.yaml` is not part of this branch (untracked on main since #1171).
 ## Completion Summary

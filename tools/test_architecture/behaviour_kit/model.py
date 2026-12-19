@@ -27,12 +27,13 @@ class StageResult:
     stops: List[str] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
     hand_step: str = ""  # set for a stage that is not automated yet
+    host_busy: bool = False  # the host gate returned busy (rc 9) between two commands of this stage
     removed: List[str] = field(default_factory=list)  # paths this stage removed itself (caches); they go into the report's removed list
 
 
 def exit_code(stages: List[StageResult], preflight_stops: List[str], host_busy: bool) -> int:
     """9 host busy, 2 any STOP, 1 any FINDING, else 0. A STOP outranks a FINDING; the host-busy stop outranks both."""
-    if host_busy:
+    if host_busy or any(s.host_busy for s in stages):
         return EXIT_HOST_BUSY
     if preflight_stops or any(s.stops or s.status == STOP for s in stages):
         return EXIT_STOP

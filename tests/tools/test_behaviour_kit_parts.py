@@ -208,18 +208,18 @@ def test_the_clean_env_has_no_inherited_variables_and_writes_no_bytecode(tmp_pat
 def test_the_health_parser_finds_q94s_four_blocking_new_violations_on_head_and_none_on_base():
     head, base = static_stage.parse_health(read("health_head.out")), static_stage.parse_health(read("health_base.out"))
     assert head.summary.startswith("FAIL: 6 new, 2 worse") and base.summary.startswith("OK: 2 new, 2 worse")
-    assert sorted(head.blocking - base.blocking) == [
+    assert sorted(set(head.blocking) - set(base.blocking)) == [
         "new: src/core/food_taboos.py [ruff F401]",
         "new: src/core/food_taboos.py [ruff I001]",
         "new: src/engine/appraisal.py [ruff I001]",
         "new: src/engine/known_places.py [ruff I001]",
     ]
-    assert base.blocking == set() and len(head.report_only) == 4 == len(base.report_only)  # the four report-only duplicate blocks are on both sides
+    assert base.blocking == {} and len(head.report_only) == 4 == len(base.report_only)  # the four report-only duplicate blocks are on both sides
 
 
 def test_the_health_parser_ignores_improved_and_gone_sections():
     head = static_stage.parse_health(read("health_head.out"))
-    assert not any("scorers.py" in k for k in head.blocking | head.report_only)
+    assert not any("scorers.py" in k for k in set(head.blocking) | set(head.report_only))
 
 
 def test_the_ruff_parser_counts_rows_without_line_or_column_and_finds_head_only_rows():
@@ -348,3 +348,54 @@ def test_a_filter_exit_code_up_to_100_is_the_new_error_count_not_a_failure():
     assert static_stage.MYPY_RAW_SUMMARY.match("Success: no issues found in 3 source files")
     assert static_stage.MYPY_RAW_SUMMARY.match("Found 2 errors in 1 file (checked 50 source files)")
     assert not static_stage.MYPY_RAW_SUMMARY.match("")
+
+
+# ----- review item 9: values and contract names
+_WORSE = "WORSE than baseline (1):\n  src/a.py:3 [ruff E501] {} > ceiling 2\n"
+
+
+def _stage_compare(tmp_path, health_base, health_head, contracts_base, contracts_head):
+    from tools.test_architecture.behaviour_kit.model import StageResult
+
+    for label, text in (("health_base", health_base), ("health_head", health_head), ("contracts_base", contracts_base), ("contracts_head", contracts_head), ("ruff_base", ""), ("ruff_head", ""), ("mypy_base", ""), ("mypy_head", "")):
+        (tmp_path / f"{label}.out").write_text(text, encoding="utf-8")
+    ctx = static_stage.Context(tmp_path, "py", "b", "h", {}, tmp_path, None, None, None)
+    result = StageResult("static")
+    static_stage.StaticStage()._compare(ctx, result)
+    return result
+
+
+def test_a_health_entry_on_both_sides_that_grew_is_a_finding_and_one_that_shrank_is_not(tmp_path):
+    grew = _stage_compare(tmp_path, _WORSE.format(3), _WORSE.format(5), "17 kept, 0 broken", "17 kept, 0 broken")
+    assert any("grew 3 -> 5" in f for f in grew.findings)
+    shrank = _stage_compare(tmp_path, _WORSE.format(5), _WORSE.format(3), "17 kept, 0 broken", "17 kept, 0 broken")
+    assert not shrank.findings
+
+
+def test_contracts_are_compared_by_name_so_one_fixed_and_one_new_break_is_a_finding(tmp_path):
+    base = "**Import contracts (blocking):** 16 kept, 1 broken\n- broken: `old contract`\n"
+    head = "**Import contracts (blocking):** 16 kept, 1 broken\n- broken: `new contract`\n"
+    result = _stage_compare(tmp_path, "", "", base, head)
+    assert result.findings == ["import contracts: `new contract` is broken on head and not on base"]
+
+
+# ----- review nits
+def test_dotdot_cannot_hide_a_work_root_or_out_dir_under_tmp():
+    from pathlib import Path
+    import pytest
+    from tools.test_architecture.behaviour_kit import preflight
+
+    with pytest.raises(preflight.UsageError):
+        preflight.check_work_root(Path("/mnt/data/x/../../tmp/w"), lambda p: 7)
+    with pytest.raises(preflight.UsageError):
+        preflight.check_out_dir(Path("/var/tmp/out"))
+    with pytest.raises(preflight.UsageError):
+        preflight.check_out_dir(Path("/mnt/data/../../tmp/out"))
+    assert preflight.check_out_dir(Path("/mnt/data/out")) == Path("/mnt/data/out")
+
+
+def test_rerun_advice_survives_a_previous_report_that_is_not_an_object():
+    from tools.test_architecture.behaviour_kit import rerun
+
+    for bad in ([], {"header": "x"}, {"header": None}):
+        assert rerun.advise(bad, "a" * 40, "b" * 40, lambda argv: "")["needed"] is True

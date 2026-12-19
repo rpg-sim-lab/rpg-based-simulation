@@ -15,7 +15,9 @@ def _changed(git: Callable[[Sequence[str]], str], old: str, new: str) -> List[st
 
 
 def advise(previous: Dict[str, Any], base: str, head: str, git: Callable[[Sequence[str]], str]) -> Dict[str, Any]:
-    header = previous.get("header", {})
+    header = previous.get("header") if isinstance(previous, dict) else None
+    if not isinstance(header, dict):
+        return {"needed": True, "reasons": ["the previous report has no header object, so nothing can be compared"], "previous_head": None, "previous_base": None}
     prev_head, prev_base = header.get("head"), header.get("base")
     if not prev_head or not prev_base:
         return {"needed": True, "reasons": ["the previous report has no base and head shas, so nothing can be compared"], "previous_head": prev_head, "previous_base": prev_base}

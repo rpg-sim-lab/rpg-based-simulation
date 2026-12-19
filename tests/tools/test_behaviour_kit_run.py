@@ -102,9 +102,14 @@ class Fake:
 def make_deps(fake, versions=None, gate_rc=0, forbidden=()):
     versions = versions or {"mypy": "2.4.1", "pytest": "9.2.0", "ruff": "0.9.0", "mypy-baseline": "0.7.4"}
 
+    gate_calls = []
+
     def capture(argv, cwd=None):
         argv = list(argv)
         if argv[:1] == ["bash"]:
+            if isinstance(gate_rc, (list, tuple)):  # one rc per call; the last repeats
+                gate_calls.append(1)
+                return gate_rc[min(len(gate_calls), len(gate_rc)) - 1], ""
             return gate_rc, ""
         if len(argv) > 3 and argv[1:3] == ["-I", "-B"]:
             return 0, json.dumps(versions) + "\n"
@@ -183,6 +188,12 @@ def test_a_busy_host_exits_9_and_runs_nothing(repo, tmp_path):
     code, fake, out, rep = run(repo, tmp_path, gate_rc=9)
     assert code == 9 and fake.calls == [] and "busy_gate rc 9" in rep["stops"][0]
     assert not (tmp_path / "work").exists()
+
+
+def test_a_host_that_becomes_busy_between_commands_exits_9_and_stops_the_rest(repo, tmp_path):
+    code, fake, out, rep = run(repo, tmp_path, gate_rc=[0, 0, 0, 9])  # preflight, then before ruff_base and health_base, busy before mypy_base
+    assert code == 9 and any("became busy" in s and "mypy_base" in s for s in rep["stops"])
+    assert not any("mypy" in str(c) for c in fake.calls)
 
 
 def test_a_failed_host_gate_that_is_not_busy_is_a_stop(repo, tmp_path):

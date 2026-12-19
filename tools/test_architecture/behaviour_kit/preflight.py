@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import tomllib
@@ -55,7 +56,7 @@ def check_work_root(path: Path, device_of: Callable[[Path], int], forbidden: Seq
     """Absolute, not under /tmp or /var/tmp, and not on the root filesystem (the kit's trees are large)."""
     if not path.is_absolute():
         raise UsageError(f"--work-root: must be an absolute path (got {str(path)!r})")
-    resolved = Path(*path.parts)
+    resolved = Path(os.path.normpath(path))  # '..' is folded away without touching the disk, so a path of dotdot hops cannot hide a forbidden root
     for root in forbidden:
         if resolved == root or root in resolved.parents:
             raise UsageError(f"--work-root: must not be under {root} (got {str(path)!r})")
@@ -64,6 +65,15 @@ def check_work_root(path: Path, device_of: Callable[[Path], int], forbidden: Seq
         probe = probe.parent
     if device_of(probe) == device_of(Path("/")):
         raise UsageError(f"--work-root: must not be on the root filesystem (got {str(path)!r})")
+    return resolved
+
+
+def check_out_dir(path: Path, forbidden: Sequence[Path] = FORBIDDEN_ROOTS) -> Path:
+    """The report directory is outside /tmp and /var/tmp as well (the .out files and mypy caches land there)."""
+    resolved = Path(os.path.normpath(path.absolute()))
+    for root in forbidden:
+        if resolved == root or root in resolved.parents:
+            raise UsageError(f"--out: must not be under {root} (got {str(path)!r})")
     return resolved
 
 

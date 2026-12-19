@@ -78,11 +78,17 @@ def run_kit(args: argparse.Namespace, deps: Deps) -> int:
     if not args.host_gate:
         raise preflight.UsageError(f"--host-gate (or ${ENV_HOST_GATE}) is required: the kit runs inside a host slot")
     cfg = config_mod.load(args.config)
-    out: Path = args.out
+    out: Path = preflight.check_out_dir(args.out, deps.forbidden_roots)
     if out.exists() and any(out.iterdir()):
         raise preflight.UsageError(f"--out: {out} is not empty")
     out.mkdir(parents=True, exist_ok=True)
-    repo = args.repo or Path(deps.capture(["git", "rev-parse", "--show-toplevel"], None)[1].strip())
+    if args.repo:
+        repo = args.repo
+    else:
+        top_rc, top = deps.capture(["git", "rev-parse", "--show-toplevel"], None)
+        if top_rc != 0:
+            raise preflight.UsageError(f"--repo not given and the current directory is not a git checkout (git rev-parse rc {top_rc})")
+        repo = Path(top.strip())
 
     def git(argv: Sequence[str]) -> str:
         rc, text = deps.capture(["git", "-C", str(repo), *argv], None)
@@ -150,7 +156,7 @@ def run_kit(args: argparse.Namespace, deps: Deps) -> int:
             trees[side] = tree
         tree_before = {side: preflight.snapshot(t, deps.capture, cleanup.listing) for side, t in trees.items()}
         runs_before = {side: {d: cleanup.listing(t / d) for d in cleanup.RUN_DIRS} for side, t in trees.items()}
-        ctx = Context(repo, args.python, base, head, trees, out, cfg, deps.process, git)
+        ctx = Context(repo, args.python, base, head, trees, out, cfg, deps.process, git, lambda: preflight.host_gate_rc(args.host_gate, deps.capture))
         known = registry()
         stopped_by = ""
         for name in cfg.stages:

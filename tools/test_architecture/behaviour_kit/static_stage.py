@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Sequence, Set, Tuple
 
 from tools.test_architecture.behaviour_kit.config import Config
-from tools.test_architecture.behaviour_kit.model import FINDINGS, PASS, STOP, StageResult
+from tools.test_architecture.behaviour_kit.model import EXIT_HOST_BUSY, FINDINGS, PASS, STOP, StageResult
 from tools.test_architecture.behaviour_kit.runner import Command, clean_env, run_command
 
 RUFF_SUMMARY = re.compile(r"^(All checks passed!|Found \d+ errors?\.|\[\*\] \d+ fixable.*|No fixes available.*|ruff: no changed python files.*)$")
@@ -41,6 +41,7 @@ class Context:
     config: Config
     process: Callable[..., int]
     git: Callable[[Sequence[str]], str]
+    gate: Callable[[], int] = lambda: 0  # the host gate's rc; checked before every command, 9 = busy
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------- parsers
@@ -57,20 +58,21 @@ def parse_ruff(text: str) -> "Counter[str]":
     return rows
 
 
+_FIRST_NUMBER = re.compile(r"\d+")
 _HEALTH_ENTRY = re.compile(r"^\s+(?P<path>\S+?):\d+(?P<mid>.*?)(?P<tag>\[[^\]]+\])")
 
 
 @dataclass
 class Health:
-    blocking: Set[str]
-    report_only: Set[str]
+    blocking: Dict[str, int]  # key (no line number, no value) -> the entry's value (its first number after the tag)
+    report_only: Dict[str, int]
     summary: str
 
 
 def parse_health(text: str) -> Health:
     """The NEW and WORSE entries of ``codebase.health check``, keyed without line numbers or counts. ``(report-only)`` entries are kept apart."""
-    blocking: Set[str] = set()
-    report_only: Set[str] = set()
+    blocking: Dict[str, int] = {}
+    report_only: Dict[str, int] = {}
     section = ""
     summary = ""
     for line in text.splitlines():
@@ -83,11 +85,13 @@ def parse_health(text: str) -> Health:
             m = _HEALTH_ENTRY.match(line)
             if m:
                 key = f"{section}: {m['path']}{m['mid'].rstrip()} {m['tag']}"
-                (report_only if "(report-only)" in line else blocking).add(key)
+                number = _FIRST_NUMBER.search(line[m.end():])
+                (report_only if "(report-only)" in line else blocking)[key] = int(number[0]) if number else 0
     return Health(blocking, report_only, summary)
 
 
 _CONTRACTS = re.compile(r"(\d+) kept, (\d+) broken")
+_BROKEN_NAME = re.compile(r"^- broken: `(?P<name>[^`]+)`", re.M)
 
 
 def parse_contracts(text: str) -> Tuple[int, int]:
@@ -95,6 +99,10 @@ def parse_contracts(text: str) -> Tuple[int, int]:
     if not m:
         raise ValueError("no 'N kept, M broken' line")
     return int(m[1]), int(m[2])
+
+
+def broken_contract_names(text: str) -> Set[str]:
+    return {m["name"] for m in _BROKEN_NAME.finditer(text)}
 
 
 _MYPY_ROW = re.compile(r"^(?P<path>[^\s:]+):\d+(?::\d+)?:\s*(?P<rest>.*)$")
@@ -192,6 +200,10 @@ class StaticStage:
             result.status = STOP
             return result
         for cmd in commands:
+            if ctx.gate() == EXIT_HOST_BUSY:
+                result.host_busy = True
+                result.stops.append(f"static: the host became busy (busy_gate rc 9) before {cmd.label}; nothing further ran")
+                break
             res = run_command(cmd, ctx.out, ctx.process)
             result.commands.append(res)
             for path in cmd.cleanup_paths:  # S11: remove the cache once the .out is written
@@ -217,11 +229,20 @@ class StaticStage:
             for row, count in sorted((head - base).items()):
                 result.findings.append(f"{kind}: {row}" + (f" (x{count})" if count > 1 else ""))
         h, b = parse_health(self._read(ctx, "health_head")), parse_health(self._read(ctx, "health_base"))
-        for key in sorted(h.blocking - b.blocking):
-            result.findings.append(f"code health: {key}")
-        for key in sorted(h.report_only - b.report_only):
-            result.notes.append(f"code health (report-only): {key}")
+        for key in sorted(h.blocking):
+            if key not in b.blocking:
+                result.findings.append(f"code health: {key}")
+            elif h.blocking[key] > b.blocking[key]:  # same entry on both sides, worse on head
+                result.findings.append(f"code health: {key} grew {b.blocking[key]} -> {h.blocking[key]}")
+        for key in sorted(h.report_only):
+            if key not in b.report_only:
+                result.notes.append(f"code health (report-only): {key}")
+            elif h.report_only[key] > b.report_only[key]:
+                result.notes.append(f"code health (report-only): {key} grew {b.report_only[key]} -> {h.report_only[key]}")
         result.notes.append(f"code health head: {h.summary}; base: {b.summary}")
         (_, head_broken), (_, base_broken) = parse_contracts(self._read(ctx, "contracts_head")), parse_contracts(self._read(ctx, "contracts_base"))
-        if head_broken > base_broken:
+        head_names, base_names = broken_contract_names(self._read(ctx, "contracts_head")), broken_contract_names(self._read(ctx, "contracts_base"))
+        for name in sorted(head_names - base_names):  # by contract name: one fixed and one newly broken is still a finding
+            result.findings.append(f"import contracts: `{name}` is broken on head and not on base")
+        if head_broken > base_broken and not head_names - base_names:
             result.findings.append(f"import contracts: {head_broken} broken on head, {base_broken} on base")
