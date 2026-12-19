@@ -42,7 +42,8 @@ def test_refuses_reads_only_the_eaters_taboos():
     assert refuses(set(), KNOWN, same_species) is False
 
 
-def test_any_people_matches_only_a_body_known_to_be_a_person():
+def test_any_people_matches_only_a_body_known_to_be_a_person() -> None:
+    """The matcher reads only the body's ``people`` fact, and only True matches."""
     matcher = TABOO_MATCHERS["any_people"]
     assert matcher(BodyFacts(), BodyFacts(people=True)) is True  # the eater's facts are not read
     assert matcher(BodyFacts(people=True), BodyFacts(people=False)) is False
