@@ -100,6 +100,7 @@ def test_a_wolf_and_a_spider_of_one_wild_faction_are_no_longer_refused_by_the_fa
 
 
 def test_two_hungry_bodies_of_one_people_faction_do_not_prey_on_each_other(world):
+    """The control eater is in ``neutral``: a goblin in another people faction no longer fits, because that culture declares ``any_people`` too."""
     human = _hungry(_in_faction(_first(world, "human"), "bandit_company"))
     goblin = _beside(_in_faction(_first(world, "goblin"), "bandit_company"), human)
     assert refuses_body(human, goblin) and can_eat(human, goblin) is False  # the own_faction taboo, not the diet
@@ -112,6 +113,12 @@ def test_kind_facts_fills_people_from_the_person_trait_and_leaves_an_unknown_kin
     assert kind_facts("orc").people is True and kind_facts("wolf").people is False
     assert kind_facts("no_such_kind").people is None and kind_facts("no_such_kind").species == "no_such_kind"
     assert kind_facts(None).species is None and kind_facts("").people is None
+
+
+def test_a_body_whose_people_fact_is_unknown_does_not_match_any_people(world):
+    """Fail-open on purpose (rpg-planner 2026-12-19): a kind the catalogue does not hold leaves ``people`` unknown, so ``any_people`` does not refuse it."""
+    human = _in_faction(_first(world, "human"), "town_council")
+    assert "any_people" in body_taboos(facts(human)) and refuses_body_kind(human, "no_such_kind") is False
 
 
 def test_people_of_two_different_declaring_cultures_do_not_eat_each_other(world):
