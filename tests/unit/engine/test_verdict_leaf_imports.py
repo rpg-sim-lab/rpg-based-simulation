@@ -82,7 +82,15 @@ def test_every_entry_point_imports_first_in_a_fresh_interpreter(first):
 
 
 def test_the_old_import_paths_offer_the_leaf_objects_themselves():
-    from src.engine import appraisal, body_verdicts, hostility, observed_acts, region_trauma, tactical_threat, world_dynamics
+    from src.engine import (
+        appraisal,
+        body_verdicts,
+        hostility,
+        observed_acts,
+        region_trauma,
+        tactical_threat,
+        world_dynamics,
+    )
 
     for module, leaf, names in (
         (appraisal, body_verdicts, ("perceives", "can_eat", "source_identity", "refuses_body", "species_pair")),

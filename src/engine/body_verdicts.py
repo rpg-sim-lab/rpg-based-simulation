@@ -8,7 +8,10 @@ import logging
 import weakref
 from typing import TYPE_CHECKING, Any, Dict, FrozenSet, Optional, Set, Tuple
 
-from src.content_semantics.faction import get_faction_id_str, get_faction_semantics_service
+from src.content_semantics.faction import (
+    get_faction_id_str,
+    get_faction_semantics_service,
+)
 from src.content_semantics.relation import RelationContext
 from src.core.food_taboos import BodyFacts, needs_fact, refuses
 from src.core.species import species_of

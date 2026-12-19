@@ -13,7 +13,8 @@ from src.engine.engagement_hold import closing_recent_ticks
 THREAT_RANGE = 4.0
 
 
-def _distance(a: EntityState, position: Tuple[float, float]) -> float:
+def distance_to(a: EntityState, position: Tuple[float, float]) -> float:
+    """Manhattan distance from ``a``'s position to ``position``."""
     ax, ay = a.navigation.position
     return abs(ax - position[0]) + abs(ay - position[1])
 
@@ -28,8 +29,8 @@ def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional
     previous = other.navigation.last_position
     if tick is None or moved is None or previous is None:
         return False
-    distance_now = _distance(subject, other.navigation.position)
-    if not (distance_now <= THREAT_RANGE and distance_now < _distance(subject, previous)):  # the geometry first: the settings read below happens only for a body that did close
+    distance_now = distance_to(subject, other.navigation.position)
+    if not (distance_now <= THREAT_RANGE and distance_now < distance_to(subject, previous)):  # the geometry first: the settings read below happens only for a body that did close
         return False
     return 0 <= tick - moved <= closing_recent_ticks()
 

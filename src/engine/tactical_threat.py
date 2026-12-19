@@ -15,7 +15,7 @@ being clearly outmatched. Merely seeing a hostile somewhere is not such a threat
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Optional, Sequence
 
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -27,10 +27,10 @@ from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.engine.observed_acts import (  # noqa: F401
     ATTACKED_RECENTLY_WINDOW_TICKS,
     THREAT_RANGE,
-    _distance,
     attacked_me_recently,
     closed_the_distance,
     coming_for,
+    distance_to,
 )
 from src.engine.starvation import STARVING_LINE
 
@@ -61,7 +61,7 @@ class ThreatTerm(str, Enum):
 def _is_closing(entity: EntityState, hostile: EntityState, distance_now: float) -> bool:
     """The hostile is within threat range and nearer than it was at its previous position."""
     previous = hostile.navigation.last_position
-    return distance_now <= THREAT_RANGE and previous is not None and distance_now < _distance(entity, previous)
+    return distance_now <= THREAT_RANGE and previous is not None and distance_now < distance_to(entity, previous)
 
 
 def perceived_threats(entity: EntityState, neighbors: List[EntityState]) -> List[EntityState]:
@@ -85,7 +85,7 @@ def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], t
     terms: List[ThreatTerm] = []
     if entity.combat.hp / max(1, entity.combat.max_hp) < WOUNDED_HP_RATIO:
         terms.append(ThreatTerm.WOUNDED)
-    distances = [_distance(entity, h.navigation.position) for h in hostiles]
+    distances = [distance_to(entity, h.navigation.position) for h in hostiles]
     if any(d <= ADJACENT_DISTANCE for d in distances):
         terms.append(ThreatTerm.ADJACENT)
     if any(coming_for(h, entity, tick) for h in hostiles):  # PERC-02b: coming for the subject by what it can observe, never by the hostile's task
@@ -120,7 +120,7 @@ def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:
     if hit_tick is None or hostile.id not in subject.combat.last_hit_attackers or tick - hit_tick > NEED_WAKE_CADENCE:
         return False
     if subject.biological.hunger >= STARVING_LINE:
-        return _distance(subject, hostile.navigation.position) <= max(1, hostile.combat.range)
+        return distance_to(subject, hostile.navigation.position) <= max(1, hostile.combat.range)
     return True
 
 

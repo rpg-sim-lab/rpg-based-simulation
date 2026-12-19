@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Tuple
 
 from src.core.calendar import is_night
-from src.engine.appraisal import Relation, appraise, can_eat, source_identity
+from src.engine.appraisal import Relation, appraise, can_eat, source_identity  # noqa: F401  (callers import source_identity from here)
 
 # The faction and engagement verdicts live in the leaf module ``body_verdicts``; they are imported back so existing imports from here keep working.
 from src.engine.body_verdicts import (  # noqa: F401
