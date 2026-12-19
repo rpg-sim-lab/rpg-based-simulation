@@ -352,3 +352,6 @@ backend.hcl
 .tf-home/
 .tflint-plugins/
 .trivy-cache/
+
+# Generated local copy of the doc registry (make docs-registry); not committed
+docs/REGISTRY.yaml

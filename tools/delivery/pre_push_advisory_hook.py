@@ -44,12 +44,6 @@ defends against):
   whose pytest paths hold a changed file, plus the one command that runs them. It never runs a test (hook
   timeouts) and says nothing when no lane is specifically touched.
 
-- **E — `docs/REGISTRY.yaml` is stale (advisory, TCK-20261024-PRE-PUSH-WARNS-ON-A-STALE-DOCS-REGISTRY).** Only when
-  the branch diff touches a registry source (a `.md` under `docs/`, `agent-working/tickets/` or
-  `agent-working/stored_artifacts/`, the trees `tools/generate_registry.py` reads) does it run
-  `python3 tools/generate_registry.py --check` (offline, a few seconds); exit 2 means stale and yields one line naming
-  `make docs-registry`. A push that touches none of those pays nothing; any other exit or a timeout says nothing.
-
 - **G — a hand-edited parity ledger shard (advisory, TCK-20261113-PRE-PUSH-CHECKS-HAND-EDITED-PARITY-LEDGER-SHARDS).** Only when
   the branch diff touches `docs/parity_ledger/*.yaml`: each such shard as pushed must parse into a list of mappings with ids, and
   its new or changed entries must pass `parity_ledger_writer.validate_entry` (legacy entries are exempt). The line names the writer.
@@ -209,34 +203,6 @@ def check_ci_lanes(run_command=default_run_command, base_ref: str = "origin/main
     ]
 
 
-_REGISTRY_SOURCE_ROOTS = ("docs/", f"{posix(TICKETS)}/", f"{posix(STORED_ARTIFACTS)}/")
-_REGISTRY_STALE_EXIT = 2  # generate_registry.py --check: on-disk output differs from a fresh regeneration
-
-
-def check_registry_fresh(run_command=default_run_command, base_ref: str = "origin/main") -> List[str]:
-    try:
-        diff = run_command(["git", "diff", "--name-only", f"{base_ref}...HEAD"])
-        if diff.returncode != 0:
-            return []
-        # the registry file itself counts too: a branch whose only registry-relevant change is a bad merge of
-        # docs/REGISTRY.yaml (no doc or ticket .md of its own) must still reach the check
-        feeds = [p for p in diff.stdout.splitlines()
-                 if p == "docs/REGISTRY.yaml" or (p.endswith(".md") and p.startswith(_REGISTRY_SOURCE_ROOTS))]
-        if not feeds:
-            return []
-        # default 30 s timeout on purpose: the hook entry sets none, so Claude Code's 60 s covers ALL checks (A-E);
-        # a longer budget here could get the whole hook killed and drop checks A-D with it
-        result = run_command([sys.executable, "tools/generate_registry.py", "--check"])
-    except Exception:
-        return []  # an uncertain check says nothing (includes a timeout)
-    if result.returncode != _REGISTRY_STALE_EXIT:
-        return []
-    return [
-        "pre-push: this branch changes docs, tickets or docs/REGISTRY.yaml and the registry is stale (CI's Registry re-sync gate "
-        "will fail). Run `make docs-registry`, then `git add docs/REGISTRY.yaml` and commit it."
-    ]
-
-
 _LEDGER_SHARD = re.compile(r"^docs/parity_ledger/[^/]+\.yaml$")
 
 
@@ -299,8 +265,8 @@ _POST_COMMIT_SCRIPT = "tools/hooks/post-commit-reindex.sh"
 
 def check_installed_post_commit_current(run_command=default_run_command) -> List[str]:
     """Check F (TCK-20261112-REGISTRY-REGEN-SKIPPED-BY-A-STALE-HOOK-OR-AN-UNTRACKED-DOC): the shared post-commit hook is a copy
-    that only `make install-hooks` refreshes, so a stale copy silently skips the registry regeneration after a merge
-    finished with `git commit`. Warn-only; no installed hook, or any error, says nothing."""
+    that only `make install-hooks` refreshes, so a stale copy keeps running a hook step that has since changed
+    (the retired registry regeneration was one). Warn-only; no installed hook, or any error, says nothing."""
     try:
         common = run_command(["git", "rev-parse", "--git-common-dir"])
         if common.returncode != 0:
@@ -316,8 +282,8 @@ def check_installed_post_commit_current(run_command=default_run_command) -> List
     except Exception:
         return []
     return [
-        "pre-push: the installed post-commit hook differs from HEAD's tools/hooks/post-commit-reindex.sh, so a merge "
-        "finished with `git commit` may skip the docs/REGISTRY.yaml regeneration. Run `make install-hooks` to refresh it."
+        "pre-push: the installed post-commit hook differs from HEAD's tools/hooks/post-commit-reindex.sh, so it may run "
+        "a retired step (the docs/REGISTRY.yaml regeneration fails once that file is ignored). Run `make install-hooks` to refresh it."
     ]
 
 
@@ -331,7 +297,6 @@ def run_all_checks(
     findings.extend(check_monitoring_shard_staged(run_command))
     findings.extend(check_squash_merged_finished(run_command, base_ref))
     findings.extend(check_ci_lanes(run_command, base_ref))
-    findings.extend(check_registry_fresh(run_command, base_ref))
     findings.extend(check_installed_post_commit_current(run_command))
     findings.extend(check_parity_ledger_shards(run_command, base_ref))
     findings.extend(check_ticket_overlap(run_command, base_ref))

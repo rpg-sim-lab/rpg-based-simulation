@@ -22,9 +22,10 @@ place — not a post-hoc filter over already-collected results. Do not swap this
 for a filter-after-the-fact; that would still pay the cost of walking (and risk
 of double-counting) the excluded files' commit history.
 
-`docs/REGISTRY.yaml` itself is still counted in the plain *size* metric (its own
+`docs/REGISTRY.yaml` itself is still measured in the plain *size* metric (its own
 row in the table, matching D24 §C's own inclusion) — the exclusion is specific
-to the churn dimension only, per investigation.md's explicit clarification.
+to the churn dimension only. The file is no longer committed, so its size is read from the loader's
+cache copy (`tools/registry_cache.py`) and reads "not measured" where the loader cannot build one.
 
 "Docs (.md)" counts only `docs/**/*.md` (not the whole repo) — a repo-wide `*.md`
 count is dominated by `agent-working/stored_artifacts/`/`agent-working/tickets/` process-doc corpora (6,230
@@ -65,6 +66,7 @@ import sys
 import tomllib
 from pathlib import Path
 
+from tools import registry_cache
 from tools.agent_working_paths import AGENT_MONITORING, TICKETS, posix
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -150,14 +152,20 @@ def count_docs(repo_root: Path) -> int:
     return len(_git_ls_files(repo_root, "docs/*.md"))
 
 
-def measure_registry_size(repo_root: Path) -> tuple:
-    """Return the byte size and line count of ``docs/REGISTRY.yaml``, or (0, 0) when it is missing."""
-    registry_path = repo_root / "docs" / "REGISTRY.yaml"
-    if not registry_path.exists():
-        return 0, 0
-    size_bytes = registry_path.stat().st_size
-    with registry_path.open("r", encoding="utf-8", errors="ignore") as handle:
-        line_count = sum(1 for _ in handle)
+def measure_registry_size(repo_root: Path) -> tuple | None:
+    """Return (bytes, lines) of the loader's cached registry copy, or None when it cannot be measured.
+
+    ``docs/REGISTRY.yaml`` is an ignored local file, not a tracked one, so the size is read from the
+    copy ``tools/registry_cache.py`` builds on demand. A tree where the loader cannot build one reports
+    "not measured" (None), never ``(0, 0)``: a zero would read as an empty registry.
+    """
+    try:
+        registry_path = registry_cache.ensure_registry(repo_root)
+        size_bytes = registry_path.stat().st_size
+        with registry_path.open("r", encoding="utf-8", errors="ignore") as handle:
+            line_count = sum(1 for _ in handle)
+    except (registry_cache.RegistryUnavailable, OSError):
+        return None
     return size_bytes, line_count
 
 
@@ -249,7 +257,8 @@ def build_report(repo_root: Path) -> dict:
     source_loc, source_files = measure_py_tree(repo_root, "src/")
     test_loc, test_files = measure_py_tree(repo_root, "tests/")
     ratio = (test_loc / source_loc) if source_loc else 0.0
-    registry_bytes, registry_lines = measure_registry_size(repo_root)
+    registry_size = measure_registry_size(repo_root)
+    registry_bytes, registry_lines = registry_size if registry_size is not None else (None, None)
     return {
         "source_loc": source_loc,
         "source_files": source_files,
@@ -271,6 +280,11 @@ def build_report(repo_root: Path) -> dict:
 def format_report(report: dict) -> str:
     """Render a baseline report as text."""
     unused_deps = ", ".join(report["unused_core_dependencies"]) or "none"
+    registry_size_text = (
+        "not measured"
+        if report["registry_size_bytes"] is None
+        else f"{report['registry_size_bytes']:,} bytes / {report['registry_size_lines']:,} lines"
+    )
     lines = [
         "Codebase Health Baseline (live, computed fresh — not a cached snapshot)",
         "=" * 74,
@@ -281,7 +295,7 @@ def format_report(report: dict) -> str:
         f"{'Test subdirectories':<50} {report['test_subdirectories']:,}",
         f"{'Commits (full history)':<50} {report['commit_count']:,}",
         f"{'Docs (.md, under docs/)':<50} {report['doc_count']:,}",
-        f"{'docs/REGISTRY.yaml size':<50} {report['registry_size_bytes']:,} bytes / {report['registry_size_lines']:,} lines",
+        f"{'docs/REGISTRY.yaml size':<50} {registry_size_text}",
         f"{'Dead bytecode files (.pyc w/ no source)':<50} {report['dead_bytecode_files']:,}",
         f"{'Declared-but-unused core dependencies':<50} {unused_deps}",
         f"{'Churn (lines changed, excl. bookkeeping)':<50} {report['churn_lines_changed_excl_bookkeeping']:,}",

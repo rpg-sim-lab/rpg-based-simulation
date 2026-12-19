@@ -1,2 +1,5 @@
 {"ts":"2026-12-12T16:08:20.620990Z","category":"handover_recovery","source":"sample","session_id":"461f8bf8-9140-4247-8778-58ddd650b207","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-13T13:23:13.547985Z","category":"handover_recovery","source":"sample","session_id":"4039e4c9-9718-49b8-bab0-9f7d0b2c2500","session_role":"agent-working-implementer-u24","batch":null,"count":1}
+{"ts":"2026-12-12T15:30:30.121837Z","category":"handover_recovery","source":"sample","session_id":"14e533cc-49ed-4751-b084-085831b3ae1c","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-13T04:33:11.928270Z","category":"handover_recovery","source":"sample","session_id":"14e533cc-49ed-4751-b084-085831b3ae1c","session_role":"lead-planner-u24","batch":null,"count":1}
+{"ts":"2026-12-13T05:07:13.845814Z","category":"handover_recovery","source":"sample","session_id":"14e533cc-49ed-4751-b084-085831b3ae1c","session_role":"lead-planner-u24","batch":null,"count":1}

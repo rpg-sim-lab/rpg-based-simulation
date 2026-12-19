@@ -208,7 +208,8 @@ def read_snapshots(history_path: Path) -> list:
 
 
 def _build_scalar_row(latest: dict, previous: dict | None, key: str) -> dict:
-    if previous is None or key not in previous:
+    # a value of None means "not measured" (the registry size where the loader cannot build the file): no trend from it
+    if previous is None or key not in previous or latest[key] is None or previous[key] is None:
         return {
             "latest": latest[key],
             "previous": None,
@@ -275,7 +276,9 @@ def build_scorecard(snapshots: list) -> dict:
     return {"no_snapshots_yet": False, "dimensions": dimensions}
 
 
-def _format_scalar_value(value: float | int) -> str:
+def _format_scalar_value(value: float | int | None) -> str:
+    if value is None:
+        return "not measured"
     if isinstance(value, float):
         return f"{value:.2f}"
     return f"{value:,}"

@@ -87,12 +87,12 @@ The guarantee is narrower than "every run is deterministic". It is guaranteed fo
 ```bash
 make docs-serve      # Start site at http://localhost:3000
 make docs-build      # Build static site (website/build/)
-make docs-registry   # Regenerate docs/REGISTRY.yaml after adding new docs
+make docs-registry   # Write the ignored local copy docs/REGISTRY.yaml (for grep)
 ```
 
 **How docs are classified:** every `.md` file carries a YAML frontmatter block (`status`, `layer`, `authority`, `audience`). The schema is defined in [`docs/guidelines/frontmatter_schema.md`](docs/guidelines/frontmatter_schema.md). Run `python3 tools/validate_frontmatter.py <path>` to check any file or directory.
 
-**Machine-readable index:** [`docs/REGISTRY.yaml`](docs/REGISTRY.yaml) is a generated flat list of all tagged docs and closed tickets. Agents and scripts query it instead of scanning the tree.
+**Machine-readable index:** `docs/REGISTRY.yaml` is a generated flat list of all tagged docs and closed tickets. It is not committed (it is in `.gitignore`); agents and scripts load it through `tools/registry_cache.py` or `python3 tools/registry_query.py` instead of scanning the tree, and `make docs-registry` writes the local copy for `grep`.
 
 ---
 
