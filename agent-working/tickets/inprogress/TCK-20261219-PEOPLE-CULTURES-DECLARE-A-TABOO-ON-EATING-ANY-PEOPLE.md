@@ -79,6 +79,8 @@ Add one declared taboo to the existing vocabulary and declare it on people cultu
 Revert the PR; the taboo list returns to R2's entries.
 
 ## Implementation Notes
+- `kind_facts`: no kind id gives no facts; an id the catalogue lacks keeps its species (so `own_species` behaves as before) and leaves `people` unknown.
+- Test expectations changed with commit B, all following the new behaviour: the taboo vocabulary tuple gains `any_people`; a people body's taboo set gains it; the own-faction test's control eater is now in `neutral` (a goblin in another declaring faction is refused).
 - Ruling (rpg-planner 2026-12-19): the human trait pins in `tests/unit/content/test_resolvers.py` move from 4 to 5 with `person` appended (commit A follow-up; pins are a planner decision, #1045 7580614369). Goes in the PR body.
 - Commit A hash report (job q104, 744b89c82 against ca6a3f470): t0 state and canonical hashes equal in 9/9 cells, 7200-tick seed-42 hashes equal in 3/3 worlds (every 100 ticks); only the catalogue fingerprint moved.
 - Ruling (rpg-planner 2026-12-19): `engine/appraisal.py` joins `DECLARED_TRAIT_GATES` in `tests/unit/content/test_kind_properties.py` as the second declared trait reader (`kind_facts`, plan N2). The read is not moved into the content layer; the is_person (D43) unify follow-up collapses the readers later. Goes in the PR body.

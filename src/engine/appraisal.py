@@ -2,7 +2,7 @@
 
 A kind declares properties (diet, edibility, size, power, wits) and nothing else. Whether one entity can eat, can overcome or is
 threatened by another is derived here, from those properties, the observer's own KNOW-04 prior and what is perceived. No function reads a
-role, a trait list or a predator/prey label, and none mutates state. Constants live in one table with their fiction reason.
+role or a predator/prey label (the one declared trait read is ``person``, in ``kind_facts``), and none mutates state. Constants live in one table with their fiction reason.
 """
 from __future__ import annotations
 
@@ -17,10 +17,12 @@ from src.engine.behavior_consumers import get_kind_properties
 
 # The pair verdicts live in the leaf module ``body_verdicts``; they are imported back so existing imports from here keep working.
 from src.engine.body_verdicts import (  # noqa: F401
+    PERSON_TRAIT,
     body_taboos,
     can_eat,
     culture_taboos_of,
     facts,
+    kind_facts,
     perceives,
     refuses_body,
     refuses_body_kind,

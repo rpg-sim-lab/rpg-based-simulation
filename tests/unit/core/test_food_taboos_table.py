@@ -21,13 +21,13 @@ OTHER = BodyFacts(species="wolf", faction="hero_guild")
 
 
 def test_the_vocabulary_is_the_tables_keys():
-    assert FOOD_TABOOS == tuple(TABOO_MATCHERS) == ("own_species", "own_faction")
+    assert FOOD_TABOOS == tuple(TABOO_MATCHERS) == ("own_species", "own_faction", "any_people")
 
 
 @pytest.mark.parametrize("taboo", FOOD_TABOOS)
 def test_every_row_matches_two_known_equal_facts_and_nothing_else(taboo):
     matcher = TABOO_MATCHERS[taboo]
-    same = BodyFacts(species="troll", faction="wild_beast_pack")
+    same = BodyFacts(species="troll", faction="wild_beast_pack", people=True)
     assert matcher(KNOWN, same) is True
     assert matcher(KNOWN, OTHER) is False
     for unknown in (BodyFacts(), BodyFacts(species=None, faction=None), BodyFacts(species="", faction="")):
@@ -42,6 +42,14 @@ def test_refuses_reads_only_the_eaters_taboos():
     assert refuses(set(), KNOWN, same_species) is False
 
 
+def test_any_people_matches_only_a_body_known_to_be_a_person():
+    matcher = TABOO_MATCHERS["any_people"]
+    assert matcher(BodyFacts(), BodyFacts(people=True)) is True  # the eater's facts are not read
+    assert matcher(BodyFacts(people=True), BodyFacts(people=False)) is False
+    assert matcher(BodyFacts(people=True), BodyFacts()) is False
+    assert needs_fact(["any_people"], "people") and not needs_fact(["any_people"], "faction")
+
+
 def test_the_validator_accepts_the_vocabulary_and_rejects_anything_else():
     assert validate_taboos([]) == () and validate_taboos(["own_faction", "own_species"]) == ("own_faction", "own_species")
     with pytest.raises(ValueError):
@@ -54,7 +62,7 @@ def test_every_taboo_declares_the_facts_it_reads_and_needs_fact_follows_it():
     assert not needs_fact([], "faction")
 
 
-_FACT_VALUES = (None, "", "a", "b")
+_FACT_VALUES = (None, "", "a", "b", True)
 _FIELDS = [f.name for f in dataclasses.fields(BodyFacts)]
 # Every combination over every BodyFacts field, so a field added later (the module docstring advertises one, e.g. a family) is checked without editing this test.
 _ALL_FACTS = [BodyFacts(**dict(zip(_FIELDS, combo))) for combo in itertools.product(_FACT_VALUES, repeat=len(_FIELDS))]

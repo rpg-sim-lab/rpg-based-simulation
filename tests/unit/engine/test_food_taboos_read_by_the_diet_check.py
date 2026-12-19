@@ -16,6 +16,7 @@ from src.engine.appraisal import (
     can_eat,
     culture_taboos_of,
     facts,
+    kind_facts,
     refuses_body,
     refuses_body_kind,
     source_identity,
@@ -60,9 +61,10 @@ def world():
     return compile_world("frontier_living_world", 42)
 
 
-def test_the_data_pins_which_factions_declare_own_faction_and_no_species_overrides_the_default():
+def test_the_data_pins_which_factions_are_people_cultures_and_no_species_overrides_the_default():
     catalog = get_catalog()
     assert {f.id for f in catalog.factions.values() if "own_faction" in f.food_taboos} == PEOPLE_CULTURES
+    assert {f.id for f in catalog.factions.values() if "any_people" in f.food_taboos} == PEOPLE_CULTURES
     assert all(list(s.food_taboos) == ["own_species"] for s in catalog.species.values())
 
 
@@ -77,7 +79,7 @@ def test_a_species_defaults_to_own_species_and_a_faction_to_none():
 def test_a_body_list_is_the_species_list_plus_the_culture_list(world):
     human = _in_faction(_first(world, "human"), "town_council")
     wolf = _first(world, "wolf")
-    assert body_taboos(facts(human)) == {"own_species", "own_faction"} == species_taboos_of("human") | culture_taboos_of(facts(human))
+    assert body_taboos(facts(human)) == {"own_species", "own_faction", "any_people"} == species_taboos_of("human") | culture_taboos_of(facts(human))
     assert body_taboos(facts(wolf)) == {"own_species"}
 
 
@@ -102,8 +104,49 @@ def test_two_hungry_bodies_of_one_people_faction_do_not_prey_on_each_other(world
     goblin = _beside(_in_faction(_first(world, "goblin"), "bandit_company"), human)
     assert refuses_body(human, goblin) and can_eat(human, goblin) is False  # the own_faction taboo, not the diet
     assert relation(human, goblin, night=False, tick=5) is Relation.NONE and relation(goblin, human, night=False, tick=5) is Relation.NONE
-    rival = _in_faction(goblin, "goblin_warband")
-    assert not refuses_body(human, rival) and can_eat(human, rival)  # control: the same bodies in different factions may eat each other
+    outsider = _in_faction(human, "neutral")
+    assert not refuses_body(outsider, goblin) and can_eat(outsider, goblin)  # control: the diet allows it; a faction with no taboo does not refuse it
+
+
+def test_kind_facts_fills_people_from_the_person_trait_and_leaves_an_unknown_kind_unknown():
+    assert kind_facts("orc").people is True and kind_facts("wolf").people is False
+    assert kind_facts("no_such_kind").people is None and kind_facts("no_such_kind").species == "no_such_kind"
+    assert kind_facts(None).species is None and kind_facts("").people is None
+
+
+def test_people_of_two_different_declaring_cultures_do_not_eat_each_other(world):
+    human = _hungry(_in_faction(_first(world, "human"), "town_council"))
+    orc = _hungry(_beside(_in_faction(_first(world, "goblin"), "hero_guild"), human))
+    assert not can_eat(human, orc) and not can_eat(orc, human)
+    assert relation(human, orc, night=False, tick=5) is not Relation.PREDATION and relation(orc, human, night=False, tick=5) is not Relation.PREDATION
+
+
+def test_the_taboo_is_on_people_only_and_a_wild_body_still_preys_on_a_person(world):
+    human = _in_faction(_first(world, "human"), "town_council")
+    wolf = _first(world, "wolf")
+    assert not refuses_body(human, wolf) and can_eat(human, wolf)
+    assert not refuses_body(wolf, human) and can_eat(wolf, human)
+
+
+def test_a_culture_with_any_people_and_no_own_faction_refuses_people_without_resolving_the_bodys_faction(world, monkeypatch):
+    """The no-faction branch of the culture test: it must fill ``people`` (the architecture review's finding on plan v1)."""
+    eater = _in_faction(_first(world, "human"), "bandit_company")
+    person = _in_faction(_first(world, "goblin"), "town_council")
+    wolf = _first(world, "wolf")
+    cache = appraisal._cache_for(get_catalog())
+    monkeypatch.setitem(cache.faction, "bandit_company", frozenset({"any_people"}))
+    monkeypatch.setattr(cache, "union", {})
+    calls = []
+    real = appraisal.source_identity
+    monkeypatch.setattr(appraisal, "source_identity", lambda e: calls.append(e.id) or real(e))
+    assert can_eat(eater, person) is False and calls == [eater.id]
+    assert can_eat(eater, wolf) is True
+
+
+def test_a_scavenger_of_a_people_culture_refuses_any_persons_carcass_key(world):
+    human = _in_faction(_first(world, "human"), "town_council")
+    assert refuses_body_kind(human, "orc") is True and refuses_body_kind(human, "wolf") is False
+    assert refuses_body_kind(_in_faction(human, "neutral"), "orc") is False  # a person outside a declaring culture
 
 
 def test_a_scavenger_refuses_its_own_kinds_carcass_key_but_not_anothers(world):
