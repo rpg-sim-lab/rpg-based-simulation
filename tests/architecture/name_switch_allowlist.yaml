@@ -619,7 +619,7 @@ rows:
   symbol: FlowFieldService.get_flow_direction
   name: '''world_boss'''
   count: 1
-  reason: a WORLD_BOSS target finds entities whose kind is 'world_boss'
+  reason: a WORLD_BOSS target finds entities whose kind is 'world_boss' (U-14, allowlisted past item 6 stage R2, world_boss has no species entry, so a boss species field has nowhere to live; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/systems/world_systems/routine.py
   symbol: RoutineService.get_role_utility_boost
@@ -649,13 +649,13 @@ rows:
   symbol: BossService.check_for_boss_spawn._is_active_living_boss
   name: '''world_boss'''
   count: 1
-  reason: boss spawn control, finds a living boss by the kind name world_boss
+  reason: boss spawn control, finds a living boss by the kind name world_boss (U-14, allowlisted past item 6 stage R2, world_boss has no species entry, so a boss species field has nowhere to live; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/boss.py
   symbol: BossService.check_for_lair_spawn._is_active_living_lair_occupant
   name: '''dragonkin'''
   count: 1
-  reason: lair spawn control, finds a living lair occupant by the kind name dragonkin
+  reason: lair spawn control, finds a living lair occupant by the kind name dragonkin (U-15, allowlisted past item 6 stage R2, needs a declared lair field, which is home-range territory; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/calamity.py
   symbol: CalamityService.apply_calamity_consequences
@@ -751,7 +751,7 @@ rows:
   symbol: ThreatService.process_threat_evolution
   name: '''world_boss'''
   count: 1
-  reason: threat evolution picks out entities by the kind name world_boss
+  reason: threat evolution picks out entities by the kind name world_boss (U-14, allowlisted past item 6 stage R2, world_boss has no species entry, so a boss species field has nowhere to live; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 # Context branches, narrow exceptions and world ids (TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES). Baseline; ruled by rpg-planner (PR #1160 comment 7801800580). No new row may join on a debt ruling.
 - file: src/ai/goals/scorers.py

@@ -1,8 +1,10 @@
 """TCK-20261111-POST-COMMIT-REINDEX-OPT-IN: the post-commit hook reindexes knowledge search only when the clone opts in
-(`git config --bool knowledge.reindexOnCommit true`); the registry regen for a merge commit is unconditional.
+(`git config --bool knowledge.reindexOnCommit true`). It no longer regenerates docs/REGISTRY.yaml after a merge commit
+(TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2: the file is an ignored local copy).
 
 Real `tools/hooks/post-commit-reindex.sh` installed as .git/hooks/post-commit of a temp repo, with a stub
-`tools/knowledge_search.py` that writes a marker file when it is run, a fake knowledge.db, and a stub generate_registry.
+`tools/knowledge_search.py` that writes a marker file when it is run, a fake knowledge.db, and a stub generate_registry
+that must never run.
 Everything lives in tmp_path."""
 import shutil
 import subprocess
@@ -13,18 +15,10 @@ import pytest
 from tools.agent_working_paths import KNOWLEDGE_INDEX
 
 _REPO = Path(__file__).resolve().parents[2]
-_REGEN_SUBJECT = "auto-regenerate docs/REGISTRY.yaml after merge"
 _SKIP = "reindex skipped (opt-in)"
 _RUN = "running incremental reindex"
 _KS_STUB = 'from pathlib import Path\nPath("reindex.ran").write_text("x")\n'
-_REG_STUB = '''import sys
-from pathlib import Path
-marker = Path("docs/.regenerated")
-if "--check" in sys.argv:
-    sys.exit(0 if marker.exists() else 2)
-marker.write_text("x")
-Path("docs/REGISTRY.yaml").write_text("regenerated\\n")
-'''
+_REG_STUB = 'from pathlib import Path\nPath("generator.ran").write_text("x")\n'  # any run is a failure
 
 
 def _git(repo, *args, check=True):
@@ -41,10 +35,9 @@ def repo(tmp_path):
     (root / KNOWLEDGE_INDEX / "knowledge.db").write_text("db")
     (root / "tools" / "knowledge_search.py").write_text(_KS_STUB)
     (root / "tools" / "generate_registry.py").write_text(_REG_STUB)
-    (root / "docs" / "REGISTRY.yaml").write_text("old\n")
     (root / "docs" / "a.md").write_text("a\n")
     (root / "f.txt").write_text("base\n")
-    (root / ".gitignore").write_text("reindex.ran\nagent-working/.index/\n")
+    (root / ".gitignore").write_text("reindex.ran\ngenerator.ran\nagent-working/.index/\n")
     _git(root.parent, "init", "-q", "-b", "main", str(root))
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "init")
@@ -71,10 +64,6 @@ def _merge_commit(repo):
     (repo / "f.txt").write_text("resolved\n")
     _git(repo, "add", "f.txt")
     return _git(repo, "commit", "--no-edit")
-
-
-def _regen_commits(repo):
-    return _git(repo, "log", "--format=%s").stdout.splitlines().count(_REGEN_SUBJECT)
 
 
 def test_unset_opt_in_skips_the_reindex_and_says_so(repo):
@@ -109,33 +98,24 @@ def test_no_index_means_no_skip_line_and_no_reindex(repo):
     assert not (repo / "reindex.ran").exists()
 
 
-@pytest.mark.parametrize("opt_in", [None, "true"])
-def test_merge_commit_regenerates_the_registry_whatever_the_opt_in(repo, opt_in):
-    if opt_in:
-        _git(repo, "config", "--bool", "knowledge.reindexOnCommit", opt_in)
+def test_a_merge_commit_regenerates_no_registry_and_adds_no_commit(repo):
+    before = _git(repo, "rev-list", "--count", "HEAD").stdout.strip()
     done = _merge_commit(repo)
-    assert "[registry-post-commit]" in done.stdout + done.stderr
-    assert _regen_commits(repo) == 1
+    assert "registry" not in (done.stdout + done.stderr).lower()
+    assert not (repo / "generator.ran").exists()
+    # init + side + main + the merge itself: no follow-up auto-regenerate commit
+    assert int(_git(repo, "rev-list", "--count", "HEAD").stdout.strip()) == int(before) + 3
+    assert "auto-regenerate" not in _git(repo, "log", "--format=%s").stdout
 
 
-def test_a_failing_opted_in_reindex_does_not_stop_the_merge_registry_regen(repo):
-    # set -e would otherwise exit the hook at the failed reindex, before the always-on registry block. The merge commit must
-    # itself touch docs/ so the reindex block runs (and fails) in the same hook run as the regen.
+def test_a_failing_opted_in_reindex_prints_its_failure_and_does_not_fail_the_commit(repo):
     (repo / "tools" / "knowledge_search.py").write_text("import sys\nsys.exit(3)\n")
     _git(repo, "config", "--bool", "knowledge.reindexOnCommit", "true")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-qm", "stub reindex fails")
-    _git(repo, "switch", "-q", "-c", "side")
-    (repo / "f.txt").write_text("side\n")
-    (repo / "docs" / "a.md").write_text("side doc\n")
-    _git(repo, "commit", "-qam", "side change")
-    _git(repo, "switch", "-q", "main")
-    (repo / "f.txt").write_text("main\n")
-    _git(repo, "commit", "-qam", "main change")
-    assert _git(repo, "merge", "side", check=False).returncode != 0
-    (repo / "f.txt").write_text("resolved\n")
-    _git(repo, "add", "f.txt")
-    done = _git(repo, "commit", "--no-edit")
-    out = done.stdout + done.stderr
-    assert "reindex failed (exit 3)" in out
-    assert _regen_commits(repo) == 1
+    (repo / "docs" / "a.md").write_text("changed\n")
+    done = _git(repo, "commit", "-qam", "docs change with a failing reindex")
+    assert done.returncode == 0 and "reindex failed (exit 3)" in done.stdout + done.stderr
+
+
+def test_the_hook_script_has_no_registry_step():
+    text = (_REPO / "tools" / "hooks" / "post-commit-reindex.sh").read_text(encoding="utf-8")
+    assert "REGISTRY" not in text and "generate_registry" not in text

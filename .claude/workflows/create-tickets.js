@@ -405,7 +405,7 @@ const INVESTIGATION_SCHEMA = {
   },
 }
 
-// domain_area → REGISTRY.yaml layer(s) mapping — used in Investigate prompt
+// domain_area → doc registry layer(s) mapping — used in Investigate prompt
 const DOMAIN_TO_LAYERS = {
   combat:         ['combat', 'mechanics'],
   economy:        ['systems', 'mechanics'],

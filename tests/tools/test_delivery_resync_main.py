@@ -1,7 +1,7 @@
-"""Tests for tools/delivery/resync_main.sh (TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES).
+"""Tests for tools/delivery/resync_main.sh (TCK-20261213-REGISTRY-RESYNC-SCRIPT-MERGES-MAIN-AND-REGENERATES, simplified by
+TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2: docs/REGISTRY.yaml is untracked, so the script has no registry step).
 
-Each test has a bare origin and a clone in tmp_path, with a stub `tools/generate_registry.py` whose registry is the
-sorted list of the files under docs/. The real script and the real merge_ready.py run against them. No network.
+Each test has a bare origin and a clone in tmp_path. The real script and the real merge_ready.py run against them. No network.
 """
 import os
 import subprocess
@@ -13,19 +13,6 @@ from tools.agent_working_paths import AGENT_MONITORING
 
 SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "delivery" / "resync_main.sh"
 SHARD = (AGENT_MONITORING / "data" / "2026-W51" / "x.tools.jsonl").as_posix()
-_STUB = '''import sys
-from pathlib import Path
-if Path("docs/fail-generator.md").exists():
-    sys.exit(1)
-if Path("docs/spoil-merged-file.md").exists():
-    Path("other.txt").write_text("spoiled\\n")
-    sys.exit(1)
-want = "".join(f"{p.name}\\n" for p in sorted(Path("docs").glob("*.md")))
-target = Path("docs/REGISTRY.yaml")
-if "--check" in sys.argv:
-    sys.exit(0 if target.read_text() == want and not Path("docs/fail-check.md").exists() else 2)
-target.write_text(want)
-'''
 _ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
         "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
@@ -54,8 +41,7 @@ def repo(tmp_path):
     git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
     git(tmp_path, "clone", "-q", str(origin), str(clone))
     git(clone, "switch", "-q", "-c", "main")
-    commit(clone, {"tools/generate_registry.py": _STUB, ".gitattributes": "docs/REGISTRY.yaml merge=registry-regen\n",
-                   "docs/a.md": "a\n", "docs/REGISTRY.yaml": "a.md\n", "shared.txt": "1\n2\n3\n4\n5\n6\n7\n8\n9\n",
+    commit(clone, {"docs/a.md": "a\n", "docs/REGISTRY.yaml": "a.md\n", "shared.txt": "1\n2\n3\n4\n5\n6\n7\n8\n9\n",
                    SHARD: "{}\n"}, "init")
     git(clone, "push", "-q", "origin", "main")
     git(clone, "switch", "-q", "-c", "work")
@@ -95,39 +81,47 @@ def test_clean_merge_gives_one_two_parent_commit_and_the_same_own_diff(repo):
     assert git(repo, "status", "--porcelain") == ""
 
 
-def test_a_registry_only_conflict_is_regenerated_in_the_merge_commit(repo):
-    git(repo, "config", "merge.registry-regen.driver", "true")  # an installed driver must not hide the conflict
-    commit(repo, {"docs/own.md": "own\n", "docs/REGISTRY.yaml": "a.md\nown.md\n"}, "own doc")
+def test_a_branch_that_still_carries_the_registry_gets_the_modify_delete_recipe(repo):
+    """A branch cut before the landing modified the tracked registry; main deleted it: one modify/delete conflict."""
+    commit(repo, {"docs/own.md": "own\n", "docs/REGISTRY.yaml": "a.md\nown.md\n"}, "own doc and registry")
     old = head(repo)
-    advance_main(repo, {"docs/main.md": "main\n", "docs/REGISTRY.yaml": "a.md\nmain.md\n"})
+    git(repo, "switch", "-q", "main")
+    before = git(repo, "rev-parse", "origin/main")
+    git(repo, "rm", "-q", "docs/REGISTRY.yaml")
+    git(repo, "commit", "-q", "-m", "untrack the registry")
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "update-ref", "refs/remotes/origin/main", before)
+    git(repo, "switch", "-q", "work")
     done = resync(repo)
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert "CONFLICT" in done.stdout
-    assert (repo / "docs" / "REGISTRY.yaml").read_text() == "a.md\nmain.md\nown.md\n"
-    assert git(repo, "rev-list", "--count", f"{old}..HEAD", "--first-parent") == "1"
-    assert len(git(repo, "rev-list", "--parents", "-n", "1", "HEAD").split()) == 3
-    assert " UNCHANGED" in done.stdout
-    assert git(repo, "status", "--porcelain") == ""
+    assert_stopped_clean(repo, done, old)
+    assert "merge conflict in: docs/REGISTRY.yaml" in done.stderr
+    assert "git rm --cached docs/REGISTRY.yaml" in done.stderr and "git commit --no-edit" in done.stderr
 
 
-def test_any_other_conflict_aborts(repo):
+def test_a_conflict_aborts_naming_the_file(repo):
     commit(repo, {"shared.txt": "own\n"}, "own edit")
     old = head(repo)
     advance_main(repo, {"shared.txt": "main\n"})
     done = resync(repo)
     assert_stopped_clean(repo, done, old)
-    assert "conflicts other than docs/REGISTRY.yaml: shared.txt" in done.stderr
+    assert "merge conflict in: shared.txt" in done.stderr
+    assert "git rm --cached" not in done.stderr
 
 
-@pytest.mark.parametrize("registry_on_main", ["a.md\n", "a.md\nfail-generator.md\n"])
-def test_a_failing_generator_aborts(repo, registry_on_main):
-    """The second case also changes the registry on main, so the abort has a regenerated path to restore."""
-    commit(repo, {"own.txt": "own\n"}, "own work")
+def test_two_sided_changes_to_the_registry_file_are_not_special(repo):
+    """With no driver and no registry step, a text conflict on it aborts like any other file."""
+    commit(repo, {"docs/REGISTRY.yaml": "a.md\nown.md\n"}, "own registry change")
     old = head(repo)
-    advance_main(repo, {"docs/fail-generator.md": "x\n", "docs/REGISTRY.yaml": registry_on_main})
+    advance_main(repo, {"docs/REGISTRY.yaml": "a.md\nmain.md\n"})
     done = resync(repo)
     assert_stopped_clean(repo, done, old)
-    assert "generate_registry.py failed" in done.stderr
+    assert "merge conflict in: docs/REGISTRY.yaml" in done.stderr
+
+
+def test_the_script_has_no_registry_generation_step():
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "generate_registry" not in text and "git add docs/REGISTRY.yaml" not in text
+    assert "merge.registry-regen" not in text
 
 
 def test_a_changed_own_diff_exits_3_and_is_not_pushed(repo):
@@ -181,25 +175,6 @@ def test_refusals(repo, prepare, reason):
 def test_an_unknown_argument_is_usage(repo):
     done = resync(repo, "--force")
     assert done.returncode == 2 and "usage:" in done.stderr
-
-
-def test_a_failing_check_aborts(repo):
-    commit(repo, {"own.txt": "own\n"}, "own work")
-    old = head(repo)
-    advance_main(repo, {"docs/fail-check.md": "x\n"})
-    done = resync(repo)
-    assert_stopped_clean(repo, done, old)
-    assert "generate_registry.py --check failed" in done.stderr
-
-
-def test_a_failed_abort_stops_and_says_the_tree_is_mid_merge(repo):
-    """The generator edits a file the merge brought in and fails, so `git merge --abort` refuses."""
-    commit(repo, {"own.txt": "own\n"}, "own work")
-    advance_main(repo, {"docs/spoil-merged-file.md": "x\n", "other.txt": "main\n"})
-    done = resync(repo)
-    assert done.returncode == 1, done.stdout + done.stderr
-    assert "STOPPED: generate_registry.py failed; merge --abort failed, the tree is mid-merge" in done.stderr
-    assert (repo / ".git" / "MERGE_HEAD").exists()
 
 
 def test_a_merge_in_progress_is_refused_and_left_alone(repo):

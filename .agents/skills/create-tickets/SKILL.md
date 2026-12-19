@@ -82,7 +82,7 @@ slower or more familiar — the native path is primary.
    - Use node names from graphify as primary file targets.
 
    **Step 2 — Docs and REGISTRY.yaml:**
-   - Query `docs/REGISTRY.yaml` for entries in the relevant layer.
+   - Query the doc registry (`registry_cache.registry_entries()` or `python3 tools/registry_query.py`; `docs/REGISTRY.yaml` is an untracked local copy) for entries in the relevant layer.
    - Read highest-authority matching docs (P0 first).
 
    **Step 3 — Prior ticket history:**

@@ -601,7 +601,7 @@ pre-check, `tools/gate_checks/mechanics_auditor_static.py::verify_entry_test_pat
    confirm steps 2-4 above actually landed, aggregating 4 checks (as of
    `TCK-20260709-REGISTRY-REGEN-ON-CLOSE`, up from 3): `agent-working/stored_artifacts/` complete,
    `agent-working/staging_artifacts/` gone, ticket in `agent-working/tickets/done/`, exactly one `working_log.csv` row, and
-   `docs/REGISTRY.yaml` regenerated with the closing ticket's entry landed in it. The stored-artifacts,
+   the closing ticket's entry present in a freshly generated registry (temp copy; `docs/REGISTRY.yaml` is an untracked local file). The stored-artifacts,
    staging-gone and working-log conditions are report-only (`WARN`, recorded in the gate ledger); a
    `FAIL` of the other two (or unparseable script output) returns `FINALIZE_INCOMPLETE` with `failing_items` instead of
    falling through to `DONE`.

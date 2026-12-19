@@ -48,8 +48,8 @@ assert UNRATED not in AUTHORITY_VALUES and UNRATED not in STATUS_VALUES
 # History down-weighting (TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY item 2b, owner #715 6911224913): a
 # `status: historical` document under docs/, or a status-less one under docs/brainstorm/, keeps this share of its score.
 DOWNWEIGHT_FACTOR: float = 0.5
-# The wider reading (done tickets, investigations and working-log rows are history too) is the owner's to decide: off.
-DOWNWEIGHT_WIDER_HISTORY: bool = False
+# The wider reading (done tickets, investigations and working-log rows are history too): on, owner #1093 7835279251.
+DOWNWEIGHT_WIDER_HISTORY: bool = True
 _WIDER_HISTORY_SOURCE_TYPES = frozenset(("ticket", "investigation", "working_log"))
 
 _SOURCE_TYPE_TO_KIND = {

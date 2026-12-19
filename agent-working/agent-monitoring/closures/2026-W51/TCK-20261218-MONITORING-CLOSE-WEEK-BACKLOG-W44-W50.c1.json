@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "f95fde327be04a9573519d8d60f3e62a8993e718",
+  "close_ts": "2026-12-18T17:57:40Z",
+  "closure_id": "TCK-20261218-MONITORING-CLOSE-WEEK-BACKLOG-W44-W50#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-MONITORING-CLOSE-WEEK-BACKLOG-W44-W50",
+    "claude-TCK-20261218-MONITORING-CLOSE-WEEK-BACKLOG-W44-W50-1797616659330"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7adeefb9-0fb7-45ce-96f8-831f4a2c944f": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "7adeefb9-0fb7-45ce-96f8-831f4a2c944f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-MONITORING-CLOSE-WEEK-BACKLOG-W44-W50",
+  "tier": "hotfix",
+  "writer": "hand"
+}

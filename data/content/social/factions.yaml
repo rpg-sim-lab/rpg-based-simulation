@@ -7,6 +7,7 @@
   common_species: ["human", "elf", "dwarf"]
   themes: ["frontier", "village"]
   legacy_engine_bucket: "HERO_GUILD"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
 
 # STATE: EXISTING-LOGIC
 - id: "town_council"
@@ -17,6 +18,7 @@
   common_species: ["human", "dwarf", "elf"]
   themes: ["village", "frontier"]
   legacy_engine_bucket: "TOWN_COUNCIL"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
 
 # STATE: EXISTING-LOGIC
 - id: "neutral"
@@ -48,6 +50,7 @@
   common_species: ["goblin"]
   themes: ["goblin", "frontier"]
   legacy_engine_bucket: "MONSTER_HORDE"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
   hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
@@ -59,6 +62,7 @@
   common_species: ["human", "dwarf", "elf"]
   themes: ["trade", "frontier"]
   legacy_engine_bucket: "NEUTRAL"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
   hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
@@ -70,6 +74,7 @@
   common_species: ["human", "goblin", "orc"]
   themes: ["bandit", "frontier"]
   legacy_engine_bucket: "MONSTER_HORDE"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
   hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
@@ -81,6 +86,7 @@
   common_species: ["elf", "human", "spirit"]
   themes: ["forest", "sacred"]
   legacy_engine_bucket: "HERO_GUILD"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
   hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
@@ -92,6 +98,7 @@
   common_species: ["orc"]
   themes: ["orc", "frontier"]
   legacy_engine_bucket: "MONSTER_HORDE"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
   hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
@@ -103,6 +110,7 @@
   common_species: ["dwarf"]
   themes: ["dwarven", "mine"]
   legacy_engine_bucket: "HERO_GUILD"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
 
 # STATE: ADDITIONAL
 - id: "moon_cult"
@@ -113,6 +121,7 @@
   common_species: ["human", "goblin", "spirit"]
   themes: ["moon", "arcane", "corrupted"]
   legacy_engine_bucket: "MONSTER_HORDE"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
 
 # STATE: ADDITIONAL
 - id: "undead_remnants"
@@ -134,6 +143,7 @@
   common_species: ["human", "elf", "spirit"]
   themes: ["arcane", "moon"]
   legacy_engine_bucket: "NEUTRAL"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
   hazard_immunities: ["ARCANE_CORRUPTION"]
 
 # STATE: ADDITIONAL
@@ -145,6 +155,7 @@
   common_species: ["lizardfolk"]
   themes: ["swamp"]
   legacy_engine_bucket: "MONSTER_HORDE"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
   hazard_immunities: ["NATURAL_TERRAIN"]
 
 # STATE: ADDITIONAL
@@ -156,6 +167,7 @@
   common_species: ["human", "dragonkin", "orc"]
   themes: ["dragon", "volcanic", "cult"]
   legacy_engine_bucket: "MONSTER_HORDE"
+  food_taboos: ["own_faction"]  # a people culture: its members do not eat one another (item 6 stage R2; stand-in for a culture list)
 
 # STATE: ADDITIONAL
 - id: "spirit_court"
