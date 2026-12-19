@@ -1,0 +1,84 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE
+phase: open
+date: 2026-12-19
+tags: []
+---
+
+# TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE
+
+## Title
+People cultures declare a taboo on eating any people, read generically from the declared food-taboo list
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 8; src 1-150; layers 3
+
+## Request Summary
+Owner #1093 7859255892 (relayed by lead-planner-u24, 12-19): people must not eat other people. Today orc_clan orcs eat merchant_league humans in crowded_frontier (seed 42, 185 PREDATION evaluations over 7200 ticks; identical at main and on R2 #1170). R2's own_faction taboo stops it only inside one faction. The fix is one more entry in R2's declared food-taboo vocabulary, declared by people cultures and read by the same generic matcher path, with no people-only code branch. Lane B's next ticket, straight after R2 (#1170).
+
+## Scope
+- A new taboo id in `src/core/food_taboos.py` (name chosen at plan stage, e.g. `any_people`) with its matcher and its `TABOO_NEEDS` row. The matcher reads a declared body fact (for example a declared people-ness property of the species/body model, never a kind or faction name).
+- If `BodyFacts` gains a field: the field, how `facts()` fills it, and its lifetime. That makes it a plan-stage design review trigger (architecture-reviewer + rpg-designer alongside; summary to the lead before code; #1093 7799831239).
+- Content: the people factions declare the new taboo in `data/content/social/factions.yaml`. The species-pair memo (`species_pair`) may hold it only if the fact is catalogue-pure per kind.
+- Docs: divergence entry (extends 2.277), ch03, COMB-372 or a new ledger row, CONFLICT/SURV world-rule lines.
+
+## Out of Scope
+- The scavenge-path own_faction gap (TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND), unless the plan shows the same fix closes both.
+- Fighting between people factions (#1093 7836541049 covers fighting, not eating).
+
+## Acceptance Criteria
+- No people body appraises another people body as PREDATION in any gate world (kit: predation by kind pair shows no people-on-people pair; the STOP line for people-on-people is empty).
+- Behaviour kit (BEHAVIOUR tier, #1093 7836193209): hashes vs base (a change is expected where orc-on-human predation stops; diff reported per cell), hunger rows, predation by pair, SimQ k0, touched @slow, tick ratio <= 1.03.
+- Tests pin: two people of different people factions, hungry, diet fits: NONE both ways; a people body and a wild body: unchanged; the matcher reads only its declared facts (existing projection test covers the new row).
+
+## Related Tickets
+TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES (R2, #1170); TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND.
+
+## Related Docs
+docs/guidelines/intentional_divergences.md 2.277; docs/mechanics/03_economic_laws.md; docs/world_rules/capability-progression/conflict-combat.md; docs/world_rules/design_principles.md (P6).
+
+## Related Stored Artifacts
+agent-working/stored_artifacts/TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES/ (plan, design note with the culture_of tripwire).
+
+## Related Code Areas
+src/core/food_taboos.py; src/engine/appraisal.py; src/content/schema.py; data/content/social/factions.yaml.
+
+## Assumptions / Open Questions
+- Which declared property marks a people body (existing trait such as keeps_coin_and_trades, or a new declared field)? Decide at plan stage with rpg-designer; the matcher must read a declared property, not a name.
+- Evidence: q100 out_v5 section F (orc eats human, same_faction=False, people_on_people=True).
+
+## Durable state, lifecycle and clocks
+Static content only (declared taboo list); any new BodyFacts field is derived per call, not stored.
+
+## Problem
+People of different factions eat each other (orc_clan on merchant_league), which the owner rules must not happen.
+
+## Approach
+Add one declared taboo to the existing vocabulary and declare it on people cultures; the generic diet gate does the rest.
+
+## Revert Path
+Revert the PR; the taboo list returns to R2's entries.
+
+## Implementation Notes
+## Test Summary
+## Files Changed
+## Completion Summary
