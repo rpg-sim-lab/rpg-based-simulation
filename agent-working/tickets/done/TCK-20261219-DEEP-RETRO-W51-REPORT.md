@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-DEEP-RETRO-W51-REPORT
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Deep monitoring retro of 2026-W51 (W50 for comparison) is committed with its stamped findings
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -74,9 +74,14 @@ Run generate_retro for W51 and W50, then a read-only analysis of the jsonl rows.
 Revert the commit.
 
 ## Implementation Notes
+The reports and the three retro tickets reached main in commit 097b0ca79 (from the planner branch). This close checks AC1 on main ca6a3f470 and later and adds nothing to the reports.
 
 ## Test Summary
+Inspected 2026-12-19: RETRO-2026-W51.md and RETRO-2026-W50.md exist under retro/, retro/index.md lists both, and the W51 Notes hold one `<!-- retro-note runs=60 final -->` marker (AC1). A regeneration of W51 on the ticket 3 branch (scratch path) kept the Notes (2944 chars).
 
 ## Files Changed
+agent-working/agent-monitoring/retro/RETRO-2026-W51.md, RETRO-2026-W50.md, index.md (already on main, 097b0ca79). This ticket file.
 
 ## Completion Summary
+Both reports and the index are on main with the stamped W51 Notes entry (AC1). The lead had the path and the top findings on 12-19 (AC2, per the planner). Finding 3 is fixed by TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER and finding 2 by TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2; the other proposals stay with the owner via the lead.
+
