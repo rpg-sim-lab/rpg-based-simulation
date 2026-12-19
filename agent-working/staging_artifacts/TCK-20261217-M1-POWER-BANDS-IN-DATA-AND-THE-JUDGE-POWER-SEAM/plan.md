@@ -9,107 +9,112 @@ date: 2026-12-17
 tags: [combat, cognition, content]
 ---
 
-# M1 item 2, PR1: power bands in data (S0) and the `judge_power` seam (S1). DRAFT plan
+# M1 item 2, PR1: power bands in data (S0) and the `judge_power` seam (S1). Plan v2 (design review A-H and designer rulings folded in)
 
 Ticket: TCK-20261109-M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL (build order at 437635391). Code read in `/mnt/data2/rpg-wt/places-s3` (HEAD 7f6680fb8, PR #1154). Nothing was run that imports src.
 Marks: **[I]** inspected in source, **[F]** inferred (not verified).
 Sources: `rpg-designer-item2-build-order.md`; `rpg-designer-perceived-power-which-model-governs-v2.md` + amendment1; `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` item 2.
 
+Code was read in this branch after merging origin/main ca6a3f470 (merge 5198f94c7). Nothing was run that imports `src`; the import closure below is a static AST walk of top-level, non-TYPE_CHECKING imports.
+Sources: `rpg-designer-item2-build-order.md`; `rpg-designer-item2-pr1-rulings.md`; `rpg-planner-item2-pr1-design-review.md` (A-H); `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` item 2.
+Marks: **[I]** inspected in source, **[F]** inferred (not verified).
+
 ## Facts that shape the plan
-- [I] `PROPERTY_BANDS` has 3 values (`content/schema.py:71`); the power scale has 4 (extreme = 3). Do not widen `PROPERTY_BANDS`; the scale is the ordinal `COMMON_KNOWLEDGE_DANGER_LEVELS` index 0..3.
-- [I] `true_power` = atk + 0.5 def + 0.1 max_hp (`domains/combat_engagement/power.py:46`). `believed_danger_rank` already returns 0..3, unknown = 1 (`cognition/common_knowledge.py`).
-- [I] Layer order (`codebase/structure/importlinter.toml:47`): `src.engine` is above `src.domains`. The seam needs `perceives`, `perceived_neighbours` and the hostility verdict, all in engine. So it cannot sit next to `OpponentPerceptionService` without a new violation.
-- [I] No state records how long a body has been perceived. `OpponentModel` has only `last_updated_tick` (rewritten on every evaluation, `phase.py:140-175`), at most 8 entries.
-- [I] `hostility.relation()` calls `appraise()`, which calls `can_overcome()`. PR2 routes that into `judge_power`, so a seam that calls `relation()` for company would recurse.
+- [I] `PROPERTY_BANDS` has 3 values (`content/schema.py:72`); the power scale has 4 (extreme = 3). Do not widen `PROPERTY_BANDS`.
+- [I] `true_power` = atk + 0.5 def + 0.1 max_hp. `believed_danger_rank` returns 0..3, unknown = 1.
+- [I] `src.engine` is above `src.domains`, so the seam lives in `src/engine/` (Q3, accepted).
+- [I] **Import cycle (review A), wider than reviewed.** PR2 makes `appraisal.can_overcome` and `tactical_threat.present_threat_terms` call `judge_power`. The seam needs `perceives`, `can_eat`, `faction_hostile` and `perceived_neighbours`, which today reach `appraisal`, `tactical_threat` or `hostility` three ways: directly; through `attacked_me_recently`; and through `perceived_neighbours -> cognition -> world_dynamics -> hostility` (one constant, `HAZARD_GROWTH_TRAUMA_THRESHOLD`). Moving only the verdict functions leaves the third path.
 
 ## Steps
-1. **Settings family (S0).**
-   - New `data/content/strategy/power_settings.yaml`, one record:
-     ```yaml
-     - id: "power_settings"
-       display_name: "Power settings"
-       schema_version: "powersettings.v1"
-       band_cuts: [16.0, 32.0, 64.0]   # true_power >= cut moves up one band; PLACEHOLDER (Q1)
-       band_step: 1.5                  # PR2 posture scaling; PLACEHOLDER
-       basis_confidence: {observed: 0.7, fought: 0.9, kind_belief: 0.4}   # no M1 reader; PLACEHOLDER
-       company_radius_tiles: 4
-       company_min_bodies: 2
-     ```
-   - `content/schema.py`: `PowerSettingsDefinition(CatalogBaseDefinition)`. Validator: exactly 3 cuts, finite, > 0, strictly increasing; `band_step` > 1; confidence keys exactly the three bases, each in [0, 1]; radius and min bodies ints >= 1.
-   - `content/repository.py`: `ContentFamilySpec("strategy.power_settings", ...)` plus the dict and the lookup map (same places as `perception_settings`).
-   - New `content/power_settings.py`: frozen `PowerSettings` + `power_settings(catalog=None)` + `PowerSettingsError`; no code default. Copy `content/pursuit_settings.py`. Add `band_of(power: float, cuts) -> int` here (pure).
-   - Condition thresholds "under half hp" are the rule's own text, not tuning: one named constant in the seam.
-2. **Kind fields (S0).**
-   - `SpeciesDefinition`: optional `danger` (scale words; absent = the kind's `power`), `speed` (small/medium/large), `temperament` (timid/steady/aggressive), `group_habit` (solitary/group/pack), with field validators like `validate_band`.
-   - `species.yaml`: fill from the designer's table (Q2). No values invented by the implementer. Once filled, add the three required ones to `_missing_kind_properties` (CAT-PROP-001, `validator.py:141`).
-3. **Level-1 band check (S0).** Pure function in `content/validator.py`, `kind_band_mismatch_issues(repo, settings)`, severity INFO, rule `CAT-BAND-001`: archetype stat profile -> `band_of` vs `species.power`. Never an ERROR. Before using archetype stats, confirm compiled level-1 bodies carry the same atk/def/max_hp ([F]; `worldassembly` resolves stats around line 745); that confirmation needs a host slot.
-4. **Typed shapes (S1).** New `src/engine/power_judgement.py` (Q3):
-   ```python
-   class PowerBasis(str, Enum): OBSERVED, FOUGHT, KIND_BELIEF
-   @dataclass(frozen=True, slots=True)
-   class PowerJudgement:
-       perceived_band: int   # 0..3
-       own_band: int         # 0..3
-       can_overcome: bool
-       basis: PowerBasis
-       confidence: float
-   def judge_power(observer: EntityState, other: EntityState, state: AuthoritativeState) -> PowerJudgement
-   ```
-   Not stored, not serialised: no new durable state.
-5. **Logic (S1), pure read.**
-   - `wits_ok` = the observer's species `wits` is medium or large (undeclared = not ok).
-   - Basis, in order: FOUGHT if `wits_ok` and `OpponentModel[f"entity.{other.id}"].outcomes` is non-empty; else OBSERVED if `wits_ok` and `_has_watched(observer, other, state)` (Q4); else KIND_BELIEF.
-   - Base: OBSERVED/FOUGHT = `band_of(true_power(other))`; KIND_BELIEF = `believed_danger_rank(observer, other)`. `true_power(other)` is read **only** inside the gated branch.
-   - Condition: -1 if `other.combat.hp * 2 < max_hp`.
-   - Company: +1 if >= 2 bodies (not the observer, not `other`) among `perceived_neighbours(observer, state)` stand within 4 tiles (Manhattan, as `THREAT_RANGE`) of `other` and get the same verdict as `other` (Q5).
-   - Clamp once, after all modifiers. `own_band` = `band_of(true_power(observer))`, -1 if own hp under half, clamped. `can_overcome = own_band > perceived_band`.
-   - Move `opponent_subject_key` from `phase.py:30` to `memory_store.py` and re-export it, so the seam does not import the phase.
-6. **Register and ticket.** Entry beside D-11 in `docs/plans/deferred_tuning_decisions_register.md` (cuts, step, confidences; BALANCE). No Bible, parity or divergence edit: no behaviour changes, and X1 point 9 says Bible 13 is amended with the behaviour change (PR2).
-7. **Gates**: see the test plan. `graphify update .` is skipped in a worktree.
+
+### 0. Break the cycle first (own commit; moves code only)
+| new leaf module | moved into it | old home |
+|---|---|---|
+| `src/engine/observed_acts.py` | `attacked_me_recently`, `ATTACKED_RECENTLY_WINDOW_TICKS`, `closed_the_distance`, `coming_for` and their Manhattan helper and range | `tactical_threat` |
+| `src/engine/body_verdicts.py` | `perceives`, `source_identity`, `can_eat` with the food-taboo block it needs (`facts`, the taboo caches, `species_pair`, `refuses_body`, `refuses_body_kind`), `is_wild_creature`, `is_engaged`, `faction_hostile` | `appraisal`, `hostility` |
+| `src/engine/region_trauma.py` | `HAZARD_GROWTH_TRAUMA_THRESHOLD` (same value) | `world_dynamics` |
+- The old modules import the names back, so every current `from ... import` keeps working. `cognition` and `perceived_neighbours` import from the leaves.
+- Neither leaf imports `appraisal`, `tactical_threat` or `hostility`. Bodies are moved byte for byte.
+- A moved function reads its new module's globals, so test monkeypatches must follow: `test_food_taboos_read_by_the_diet_check.py` (`perceives`, `source_identity`, `get_kind_properties`), `test_perc02a_senses_signals_night.py` (`get_perception_gate`), `test_attacker_outranks_group_target.py` (the window). Patch target only; no expected value changes. [F] there may be more; the run finds them.
+- `registries/mechanisms.yaml` cites `tactical_threat.py::coming_for`, `hostility.py::is_engaged`, `appraisal.py::perceives`: repoint those three. rpg-planner owns that content, so approving this plan covers them.
+
+### 1. Settings family (S0)
+- New `data/content/strategy/power_settings.yaml`, one record: `band_cuts: [16, 32, 64]` (PLACEHOLDER, Q1), `band_step: 1.5` (PLACEHOLDER), `basis_confidence: {observed: 0.7, fought: 0.9, kind_belief: 0.4}` (PLACEHOLDER, no M1 reader), `company_radius_tiles: 4`, `company_min_bodies: 2`.
+- `PowerSettingsDefinition` in `content/schema.py`: exactly 3 finite, positive, strictly increasing cuts; `band_step` > 1; confidence keys exactly the three bases in [0, 1]; radius and min bodies ints >= 1.
+- `content/repository.py` family spec, dict and lookup map; `content/matrix.py` entry with `evidence_tests`; `_registries_by_kind`; one row in `docs/mechanics/content_usage_matrix.md`.
+- `content/power_settings.py`: frozen `PowerSettings`, `power_settings(catalog=None)`, `PowerSettingsError`, `band_of(power, cuts)`; no code default (pattern: `content/pursuit_settings.py`).
+- (G) The company radius has one home, the data record; `THREAT_RANGE` is not reused. Distance is Manhattan.
+- The "under half hp" test is the rule's own text: one named constant in the seam.
+
+### 2. Kind fields (S0)
+- `SpeciesDefinition`: optional `danger` (small/medium/large/extreme; absent = the kind's `power`), `speed` (small/medium/large), `temperament` (timid/steady/aggressive), `group_habit` (solitary/group/pack), each validated.
+- `data/content/living/species.yaml`: the designer's Q2 table, all 14 species. `danger` is written only where it differs from `power` (spider medium, dragonkin extreme).
+- After filling, add `speed`, `temperament`, `group_habit` to `_missing_kind_properties` (CAT-PROP-001).
+
+### 3. Level-1 band list (S0; per ruling Q1)
+- **No `CAT-BAND-001` validator rule** (dropped from v1): the ruling counts compiled bodies only, and a rule inside `validate()` would also change assembly warning counts.
+- A script under `/mnt/data2/rpg-measure/power-bands/` (not in the repo), own host slot, compiles the 7 gate worlds and lists: declared power band per kind; each archetype's level-1 `true_power`; t0 min/median/max by kind per world. Mismatches go to rpg-designer; none is a failure. Expected: spider, human commoners.
+- The 7 worlds are [F]: the 7 with `merchant_caravan` (investigation.md); the script prints the list.
+
+### 4. Typed shapes (S1), `src/engine/power_judgement.py`
+```python
+class PowerBasis(str, Enum): OBSERVED, FOUGHT, KIND_BELIEF
+@dataclass(frozen=True, slots=True)
+class PowerJudgement:
+    perceived_band: int      # 0..3
+    own_band: int            # 0..3
+    can_overcome: bool
+    basis: PowerBasis
+    confidence: float
+    base_band: int = 0             # (B) the logged inputs: the verdict can be recomputed from them
+    condition_delta: int = 0
+    company_count: int = 0
+    own_base_band: int = 0
+    own_condition_delta: int = 0
+def judge_power(observer, other, state, *, settings: Optional[PowerSettings] = None) -> PowerJudgement   # (H)
+```
+Not stored, not serialised: no new durable state.
+
+### 5. Logic (S1), pure read
+- `seen = perceives(observer, other, night=is_night(state.world_time), tick=state.tick)`, computed once.
+- `wits_ok`: species `wits` is medium or large; undeclared is not ok.
+- Basis, in order: FOUGHT if `wits_ok` and the observer's own `OpponentModel` for this individual has any outcome (FLED included; a witness never writes one, [I] investigation.md); else OBSERVED if `wits_ok` and `seen` and that entry exists, **written at any tick** (D, Q4); else KIND_BELIEF.
+- `base_band`: OBSERVED/FOUGHT = `band_of(true_power(other))`, read only inside that branch; KIND_BELIEF = `believed_danger_rank`.
+- (C) `condition_delta` = -1 only if `seen` and `other.combat.hp * 2 < max_hp`.
+- Company, only if `seen` (an unperceived body's position is not read either): bodies, not the observer and not `other`, among the observer's perceived neighbours, within `company_radius_tiles` of `other`, with the same `(faction_hostile(observer, x), can_eat(x, observer))` pair as `other`, **and** sharing `other`'s faction id or species (Q5). No `relation()` call. +1 if `company_count >= company_min_bodies`.
+- (E) Determinism: call `perceived_neighbours(observer, state, max_targets=len(state.entities))`, so no saliency cap applies and the count does not depend on order. Its radius stays the default 10 tiles from the observer. **For the designer check:** this counts every perceived body, not the 5 most salient.
+- `perceived_band` = clamp(base + condition + company), clamped once. `own_band` = clamp(own base - 1 if own hp under half). `can_overcome = own_band > perceived_band`.
+- Move `opponent_subject_key` from `combat_engagement/phase.py` to `memory_store.py` and re-export it.
+- Module imports: the leaves, `perceived_neighbours`, `domains.combat_engagement` (`power`, `memory_store`), `cognition.common_knowledge`, content and core. Never `appraisal`, `tactical_threat`, `hostility`.
+
+### 6. Register and ticket
+Entry beside D-11 in `docs/plans/deferred_tuning_decisions_register.md`: cuts, step, confidences and the Q2 kind values (BALANCE). No Bible chapter, parity or divergence edit: no behaviour changes; parity rows land with PR2.
+
+### 7. PR body and gates
+PR body states the Q4 limit (OBSERVED needs only perception now plus any earlier entry; a typed first-seen record is C5b's) and the moved functions. Gates: test_plan.md. `graphify update .` is skipped in a worktree.
 
 ## Scope guards
-- No caller of `judge_power`. `appraisal.can_overcome`, `tactical_threat.py:93-94`, CombatPosture, risk evaluator, selector and `capability_estimate` stay byte-identical.
+- No caller of `judge_power`. The decision functions that PR2 changes keep their bodies; step 0 only moves code.
 - No KindExperience, no `OpponentModel` field, no new durable state.
 - No edit to `apparent_power`, `OpponentPerceptionService` or the self estimate.
 - No faction, species or `kind` name test inside the seam.
-- No kill-reward, hostility-name or ally-strength work.
 - The wolf-vs-wounded-person strict xfail stays.
 
-## Acceptance criteria -> tests (ids in the test plan)
+## Known PR2 risk (not solved here)
+`can_overcome`, `appraise` and `present_threat_terms` take no `state`; PR2 has to pass it down to them.
+
+## Acceptance criteria -> tests
 | criterion | tests |
 |---|---|
 | cuts and step live in data, validated, no code default | C1-C6 |
-| every placed kind declares its bands | K1-K3 (blocked on Q2) |
-| level-1 mismatch is a list, not a failure | K4 |
+| every placed kind declares its bands | K1-K3 |
+| level-1 mismatch is a list, not a failure | the script output (step 3) |
 | a tie is no; spec cases | J1-J5 |
-| wits and exposure gate the true band (B1 shape) | J6-J9 |
-| company and condition | J10-J15 |
-| the seam writes nothing, no caller, no hash move | A1-A4 |
+| wits and exposure gate the true band | J6-J9 |
+| company, condition, logged inputs | J10-J17 |
+| no cycle | I1-I2 |
+| the seam writes nothing, no caller, no hash move | A1-A4, hash run |
 The ticket's "appraisal reads only bands" is PR2, not PR1.
 
 ## Reuse
-`power.true_power`; `common_knowledge.believed_danger_rank`; `appraisal.perceives` / `can_eat`; `perceived_neighbours`; `hostility.faction_hostile`; `calendar.is_night`; `species_of`; `behavior_consumers.get_kind_properties`; settings pattern of `content/pursuit_settings.py` and its test.
-
-## Open questions for rpg-planner
-- **Q1. Cut points.** By hand from archetype YAML (not compiled bodies): humans 12.5-27.5, goblins 12.5-15 (warlord 40), wolf 18, spider 21, orc 35.5-40, troll 58, dragon cult champion 73, small grazer 5.5. No cuts fit every declared kind band. **Recommend:** ship [16, 32, 64] as a placeholder and send rpg-designer the mismatch list; he fixes cuts or kind bands before PR2.
-- **Q2. Values for `danger` / `speed` / `temperament` / `group_habit`.** I found none in the rulings or spec. **Recommend:** ask rpg-designer for one table now (14 species). If late, ship the schema with fields optional, so S1 is not blocked.
-- **Q3. Seam location.** The build order says next to `OpponentPerceptionService`; the layer contract forbids it. **Recommend:** `src/engine/power_judgement.py`, beside `appraisal.py`; tell rpg-designer.
-- **Q4. "Perceived >= 1 strategic cadence" has no record.** **Recommend:** OBSERVED = perceived now (gate) and an `OpponentModel` for it exists with `last_updated_tick < state.tick`. No new state. It is narrow: entries are written only by the engagement phase, so hunting will mostly read KIND_BELIEF. rpg-designer should confirm before PR2; the alternative (a typed first-seen record) moves the hash.
-- **Q5. Company verdict without recursion.** **Recommend:** verdict = the pair (`faction_hostile(observer, x)`, `can_eat(x, observer)`); both power-free. Consequence: for a wild observer, neutral bystanders beside a neutral target also count. rpg-designer to confirm.
-- **Q6. Which outcomes mean "has fought it"?** `FLED` is an outcome too. **Recommend:** any non-empty `outcomes`; first confirm in `learning.py` / `learning_outcome.py` that a witness entry never gets one.
-- **Q7. Parity row for an unwired seam?** **Recommend:** none in PR1; all rows land with PR2.
-
-Related note: A2 (a remembered band on `OpponentModel`) is not built; the build order says M1 reads the current band.
-
-
-## Designer rulings (override the draft's recommendations)
-
-# rpg-designer rulings on item 2 PR1 (plan 084d4f3f70a7e7a3), relayed verbatim in substance by rpg-planner 2026-12-17
-Q1: placeholder band_cuts [16,32,64] OK for PR1 (no reader). The INFO list counts only from COMPILED bodies (gate-world compiler path), not archetype YAML. Per kind: declared power band; each archetype's level-1 true_power from the compiler path; t0 min/median/max true_power by kind in the 7 gate worlds. Expected mismatches (not errors, owner A): spider (small declared, 21 -> medium), human commoners 12.5 (small). Designer sets the final cuts within one round of the compiled list.
-Q2 (danger / speed / temperament / group_habit; danger defaults to power unless shown; BALANCE values, go in the register; CAT-PROP-001 may require the other three):
-human medium/medium/steady/group; wolf medium/large/steady/pack; goblin small/medium/timid/group; spider medium/medium/aggressive/solitary (danger above power); orc large/medium/aggressive/group; elf medium/large/steady/group; dwarf medium/small/steady/group; undead medium/small/aggressive/group; troll large/small/aggressive/solitary; lizardfolk medium/medium/steady/group; dragonkin extreme/large/steady/solitary (danger above power); slime small/small/steady/solitary; spirit medium/medium/steady/solitary; small_plant_eater small/large/timid/group.
-Q4: OBSERVED = observer perceives the other NOW and holds an OpponentModel entry for this individual at any tick. Do NOT test last_updated_tick < state.tick (rewritten every evaluation; phase-order flip). PR body states the limit; a typed first-seen record is C5b's.
-Q5: Company = bodies within 4 tiles of the other with the same (faction_hostile toward observer, can_eat observer) verdict as the other AND sharing the other's faction id or species. No relation() call.
-Q6: any outcome in the observer's OWN OpponentModel entry, FLED included, counts as fought. Confirm in learning.py / learning_outcome.py that a witness never writes an outcome; if one does, witness entries don't count.
-wits_ok: species wits medium or large; undeclared = not ok (per-individual wits is C5b's).
-Q3 src/engine/power_judgement.py and parity row with PR2: fine.
+`power.true_power`; `common_knowledge.believed_danger_rank`; `perceived_neighbours`; the moved verdicts; `calendar.is_night`; `species_of`; `behavior_consumers.get_kind_properties`; the settings pattern of `content/pursuit_settings.py` and its test.

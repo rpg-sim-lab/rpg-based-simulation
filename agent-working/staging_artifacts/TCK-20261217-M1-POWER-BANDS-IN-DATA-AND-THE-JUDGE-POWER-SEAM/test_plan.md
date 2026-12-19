@@ -9,9 +9,9 @@ date: 2026-12-17
 tags: [combat, cognition, content]
 ---
 
-# M1 item 2, PR1: DRAFT test plan
+# M1 item 2, PR1: test plan v2
 
-Companion to `rpg-implementer-item2-pr1-plan.md`. Nothing here was run; paths and existing test patterns were inspected in `/mnt/data2/rpg-wt/places-s3`.
+Companion to plan.md v2. Nothing here was run.
 Tests pass their own `PowerSettings` or a temp catalog where the exact value matters, so designer retuning does not break them.
 
 ## Settings: `tests/unit/content/test_power_settings.py` (copy `test_pursuit_settings.py`)
@@ -26,26 +26,33 @@ Tests pass their own `PowerSettings` or a temp catalog where the exact value mat
 - K1 each new field accepts its vocabulary and refuses anything else.
 - K2 absent `danger` reads as the kind's power band.
 - K3 every shipped species declares speed, temperament, group_habit (only once the designer's table is in).
-- K4 `CAT-BAND-001` reports a synthetic mismatched archetype as INFO, reports nothing for a matching one, and the catalog still loads.
+- K4 dropped with the validator rule: the level-1 list is the compiled-body script output (plan step 3).
 
 ## Seam: `tests/unit/engine/test_power_judgement.py`
-Bodies built with real `EntityState` factories and warmed content; at least one fixture from a compiled world (hand-built bodies differ in species and stats).
+Bodies built with real `EntityState` factories and warmed content; company fixtures share a faction id or species; settings passed with `settings=`; at least one fixture from a compiled world (hand-built bodies differ in species and stats).
 - J1 equal bands -> `can_overcome` False, at each level including 3 v 3.
 - J2 one band above -> True; one below -> False.
 - J3 wolf (1) vs a person believed medium, wounded -> True.
 - J4 clamps: wounded band-0 target stays 0; band-3 plus company stays 3; wounded band-0 observer stays 0. A case where clamping only once differs from clamping per step (3 + company - condition).
 - J5 hp exactly half is not "under half"; one below is (both sides); odd max_hp.
 - J6 wits small: KIND_BELIEF even with a long-standing model and fight outcomes.
-- J7 wits medium, no model: KIND_BELIEF; model updated this tick only: KIND_BELIEF; updated on an earlier tick and perceived now: OBSERVED (per Q4).
+- J7 wits medium: perceived with no model -> KIND_BELIEF; model but not perceived, no outcome -> KIND_BELIEF; model and perceived -> OBSERVED, whether it was written on this tick or earlier (Q4).
 - J8 fight outcome: FOUGHT with the current true band, also when the body has levelled since (13.6 case) and when not perceived now.
 - J9 KIND_BELIEF: changing the other's atk/def/max_hp (hp fraction held) changes nothing (the B1 property). Undeclared species or belief -> 1.
 - J10 company: +1 at exactly 2 bodies at distance 4; none with 1; none at distance 5.
 - J11 the observer and `other` are never counted.
 - J12 dead, lodged or unperceived bodies are not counted.
-- J13 a body with a different verdict is not counted (hostile vs neutral; eats-me vs not).
-- J14 more than 5 perceived bodies (saliency cap): result pinned and deterministic; report it to the designer if the cap can hide company.
+- J13 a body with a different verdict is not counted (hostile vs neutral; eats-me vs not), nor one with the same verdict but neither `other`'s faction id nor species.
+- J14 more than 5 perceived bodies, company ranked past the fifth: still counted; same result for every entity insertion order.
 - J15 night: a body the gate loses at night neither gives OBSERVED nor counts as company.
 - J16 `confidence` equals the data value for each basis.
+- J17 not perceived (FOUGHT): no condition and no company, however wounded or accompanied. Every case recomputes `perceived_band`, `own_band` and `can_overcome` from the logged fields.
+
+## Cycle: `tests/unit/engine/test_power_judgement_imports.py`
+- I1 static: the top-level import closure of `power_judgement`, `body_verdicts`, `observed_acts` and `perceived_neighbours` contains none of `appraisal`, `tactical_threat`, `hostility`.
+- I2 fresh interpreter per case: import `power_judgement`, `appraisal`, `tactical_threat`, `hostility`, `cognition`, `world_dynamics`, `perception.gate` first, then the rest; all succeed.
+- I3 re-exports are the same objects (`appraisal.perceives is body_verdicts.perceives`, and so on).
+I1 sits in `tests/unit` because `tests/architecture` is testing-planner's.
 
 ## Architecture: `tests/architecture/` and existing guards
 - A1 state fingerprint and entity cognition identical before and after a `judge_power` call covering all three bases.
@@ -55,14 +62,14 @@ Bodies built with real `EntityState` factories and warmed content; at least one 
 
 ## No hash move
 - Claim [inferred]: no caller, no state field, so state and record hashes do not move. The catalog fingerprint does change (new family, new species fields).
-- Check: a base-vs-branch record-hash comparison on the gate worlds. **Needs an rpg-planner host slot.** Also confirm with that run that a stored provenance manifest carrying the old catalog fingerprint is not rejected (`kernel.py:335-365`).
-- The same slot covers the compiled level-1 stat confirmation for the mismatch list.
+- Check: a base-vs-branch record-hash comparison on the gate worlds. **Needs an rpg-planner host slot.** Also confirm with that run that a stored provenance manifest carrying the old catalog fingerprint is not rejected (`kernel.py:335-365`). Step 0 is covered by the same comparison: moved code, same hashes.
+- The level-1 list script takes its own slot.
 
 ## S10 run (only with a host slot)
 1. Targeted: `tests/unit/content tests/unit/engine tests/unit/combat tests/unit/domains tests/unit/cognition tests/unit/core tests/unit/worldassembly tests/unit/worldbuilding`.
 2. `tests/architecture tests/mechanic_scenarios`.
 3. Content schema and species fields change, so also whole `tests/unit`, `tests/integration`, `tests/tools` (value-change rule), and `@slow` tests in touched domains.
-4. Grep tests for each changed module name (`content.schema`, `content.repository`, `content.validator`, `memory_store`, `phase.opponent_subject_key`) and for species-field or family-count pins.
+4. Grep tests for each changed module name (`content.schema`, `content.repository`, `content.validator`, `memory_store`, `phase.opponent_subject_key`, `appraisal`, `tactical_threat`, `hostility`, `world_dynamics`, `cognition`, `perceived_neighbours`) and for species-field or family-count pins.
 5. `make typecheck-py` (mypy gate).
 6. `lint-imports --config codebase/structure/importlinter.toml`.
 7. `python3 -m codebase.health check`.
