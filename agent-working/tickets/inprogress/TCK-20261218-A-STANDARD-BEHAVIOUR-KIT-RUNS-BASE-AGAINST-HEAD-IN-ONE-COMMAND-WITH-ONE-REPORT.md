@@ -115,6 +115,7 @@ Revert the PR. No other code depends on the package until tickets 2-4.
 - Host gate: checked once in preflight and again before every static command (review item 7). rc 9 at any point exits 9 and runs nothing further. The queue is not read: busy_gate already counts the queued lane's heavy words, so a second queue check would duplicate it.
 - Compare rules (review item 9): a health entry on both sides whose value grew is a FINDING (report-only entries become notes); import contracts are compared by broken-contract name, so one fixed plus one newly broken is a finding.
 - Nits fixed: `--work-root` and `--out` are normalised (`..` folded) before the /tmp test, `--out` is refused under /tmp, a failing `git rev-parse` is a usage error, `rerun.advise` accepts a previous report that is not an object.
+- Slip (standing rule: local pytest needs rpg-planner's host slot): on 2026-12-19, while fixing review items 7, 9 and the nits, I ran `tests/tools/test_behaviour_kit_run.py` and `tests/tools/test_behaviour_kit_parts.py` locally four times with -n 1, about 4 s each, with no slot. The tests import no `src`; the rule still applies. Reported to testing-planner; later runs go through CI or a slot.
 - AC4 (host run) and AC5 (mypy, code health on the package) are still to run in a host slot; see Completion Summary once done.
 
 ## Test Summary
