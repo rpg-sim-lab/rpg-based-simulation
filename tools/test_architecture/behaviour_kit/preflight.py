@@ -86,7 +86,8 @@ def installed_versions(python: str, capture: Capture) -> Dict[str, str]:
     rc, out = capture([python, "-I", "-B", "-c", code], None)
     if rc != 0:
         raise RuntimeError(f"could not read the installed tool versions (rc {rc}): {out.strip()[:200]}")
-    return json.loads(out.strip().splitlines()[-1])
+    versions: Dict[str, str] = json.loads(out.strip().splitlines()[-1])
+    return versions
 
 
 def version_stops(installed: Dict[str, str], locks: Dict[str, Dict[str, str]]) -> List[str]:

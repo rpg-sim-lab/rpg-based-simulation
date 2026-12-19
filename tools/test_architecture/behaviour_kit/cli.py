@@ -12,7 +12,7 @@ import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from tools.test_architecture.behaviour_kit import cleanup, config as config_mod, preflight, rerun, report, runner
 from tools.test_architecture.behaviour_kit.model import EXIT_STOP, NOT_RUN, STOP, StageResult, exit_code
@@ -23,7 +23,7 @@ ENV_HOST_GATE = "BEHAVIOUR_KIT_HOST_GATE"
 ENV_HOST_SLOT = "BEHAVIOUR_KIT_HOST_SLOT_ID"
 
 
-def _capture(argv: Sequence[str], cwd: Optional[Path] = None) -> tuple:
+def _capture(argv: Sequence[str], cwd: Optional[Path] = None) -> Tuple[int, str]:
     proc = subprocess.run(list(argv), cwd=str(cwd) if cwd else None, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     return proc.returncode, proc.stdout
 
@@ -33,7 +33,7 @@ class Deps:
     """Everything that touches the outside world, so a unit test can replace it."""
 
     process: Callable[..., int] = runner.run_process
-    capture: Callable[..., tuple] = _capture
+    capture: Callable[..., Tuple[int, str]] = _capture
     device_of: Callable[[Path], int] = lambda p: os.stat(p).st_dev
     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
     forbidden_roots: Sequence[Path] = preflight.FORBIDDEN_ROOTS
