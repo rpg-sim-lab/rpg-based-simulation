@@ -11,9 +11,7 @@ tags: [combat, cognition, content]
 
 # M1 item 2, PR1: power bands in data (S0) and the `judge_power` seam (S1). Plan v2 (design review A-H and designer rulings folded in)
 
-Ticket: TCK-20261109-M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL (build order at 437635391). Code read in `/mnt/data2/rpg-wt/places-s3` (HEAD 7f6680fb8, PR #1154). Nothing was run that imports src.
-Marks: **[I]** inspected in source, **[F]** inferred (not verified).
-Sources: `rpg-designer-item2-build-order.md`; `rpg-designer-perceived-power-which-model-governs-v2.md` + amendment1; `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` item 2.
+Parent ticket: TCK-20261109-M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL.
 
 Code was read in this branch after merging origin/main ca6a3f470 (merge 5198f94c7). Nothing was run that imports `src`; the import closure below is a static AST walk of top-level, non-TYPE_CHECKING imports.
 Sources: `rpg-designer-item2-build-order.md`; `rpg-designer-item2-pr1-rulings.md`; `rpg-planner-item2-pr1-design-review.md` (A-H); `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` item 2.
@@ -39,12 +37,12 @@ Marks: **[I]** inspected in source, **[F]** inferred (not verified).
 - `registries/mechanisms.yaml` cites `tactical_threat.py::coming_for`, `hostility.py::is_engaged`, `appraisal.py::perceives`: repoint those three. rpg-planner owns that content, so approving this plan covers them.
 
 ### 1. Settings family (S0)
-- New `data/content/strategy/power_settings.yaml`, one record: `band_cuts: [16, 32, 64]` (PLACEHOLDER, Q1), `band_step: 1.5` (PLACEHOLDER), `basis_confidence: {observed: 0.7, fought: 0.9, kind_belief: 0.4}` (PLACEHOLDER, no M1 reader), `company_radius_tiles: 4`, `company_min_bodies: 2`.
+- New `data/content/strategy/power_settings.yaml`, one record: `band_cuts: [16, 32, 64]` (PLACEHOLDER, Q1), `band_step: 1.5` (PLACEHOLDER), `basis_confidence: {observed: 0.7, fought: 0.9, kind_belief: 0.4}` (PLACEHOLDER, no M1 reader), `condition_fraction: 0.5`, `company_radius_tiles: 4`, `company_min_bodies: 2`.
 - `PowerSettingsDefinition` in `content/schema.py`: exactly 3 finite, positive, strictly increasing cuts; `band_step` > 1; confidence keys exactly the three bases in [0, 1]; radius and min bodies ints >= 1.
 - `content/repository.py` family spec, dict and lookup map; `content/matrix.py` entry with `evidence_tests`; `_registries_by_kind`; one row in `docs/mechanics/content_usage_matrix.md`.
 - `content/power_settings.py`: frozen `PowerSettings`, `power_settings(catalog=None)`, `PowerSettingsError`, `band_of(power, cuts)`; no code default (pattern: `content/pursuit_settings.py`).
 - (G) The company radius has one home, the data record; `THREAT_RANGE` is not reused. Distance is Manhattan.
-- The "under half hp" test is the rule's own text: one named constant in the seam.
+- The "under half hp" line is data (`condition_fraction`, N3), not a constant in the seam.
 
 ### 2. Kind fields (S0)
 - `SpeciesDefinition`: optional `danger` (small/medium/large/extreme; absent = the kind's `power`), `speed` (small/medium/large), `temperament` (timid/steady/aggressive), `group_habit` (solitary/group/pack), each validated.
@@ -52,7 +50,7 @@ Marks: **[I]** inspected in source, **[F]** inferred (not verified).
 - After filling, add `speed`, `temperament`, `group_habit` to `_missing_kind_properties` (CAT-PROP-001).
 
 ### 3. Level-1 band list (S0; per ruling Q1)
-- **No `CAT-BAND-001` validator rule** (dropped from v1): the ruling counts compiled bodies only, and a rule inside `validate()` would also change assembly warning counts.
+- **A one-time script replaces the `CAT-BAND-001` validator rule** of v1: the ruling counts compiled bodies only, and a rule inside `validate()` would also change assembly warning counts.
 - A script under `/mnt/data2/rpg-measure/power-bands/` (not in the repo), own host slot, compiles the 7 gate worlds and lists: declared power band per kind; each archetype's level-1 `true_power`; t0 min/median/max by kind per world. Mismatches go to rpg-designer; none is a failure. Expected: spider, human commoners.
 - The 7 worlds are [F]: the 7 with `merchant_caravan` (investigation.md); the script prints the list.
 
@@ -71,7 +69,8 @@ class PowerJudgement:
     company_count: int = 0
     own_base_band: int = 0
     own_condition_delta: int = 0
-def judge_power(observer, other, state, *, settings: Optional[PowerSettings] = None) -> PowerJudgement   # (H)
+def judge_power(observer, other, state, *, settings: Optional[PowerSettings] = None,
+                perceived: Optional[Sequence[EntityState]] = None) -> PowerJudgement   # (H); perceived = N5, the caller's uncapped set
 ```
 Not stored, not serialised: no new durable state.
 
@@ -80,7 +79,7 @@ Not stored, not serialised: no new durable state.
 - `wits_ok`: species `wits` is medium or large; undeclared is not ok.
 - Basis, in order: FOUGHT if `wits_ok` and the observer's own `OpponentModel` for this individual has any outcome (FLED included; a witness never writes one, [I] investigation.md); else OBSERVED if `wits_ok` and `seen` and that entry exists, **written at any tick** (D, Q4); else KIND_BELIEF.
 - `base_band`: OBSERVED/FOUGHT = `band_of(true_power(other))`, read only inside that branch; KIND_BELIEF = `believed_danger_rank`.
-- (C) `condition_delta` = -1 only if `seen` and `other.combat.hp * 2 < max_hp`.
+- (C) `condition_delta` = -1 only if `seen` and `other.combat.hp < max_hp * condition_fraction`.
 - Company, only if `seen` (an unperceived body's position is not read either): bodies, not the observer and not `other`, among the observer's perceived neighbours, within `company_radius_tiles` of `other`, with the same `(faction_hostile(observer, x), can_eat(x, observer))` pair as `other`, **and** sharing `other`'s faction id or species (Q5). No `relation()` call. +1 if `company_count >= company_min_bodies`.
 - (E) Determinism: call `perceived_neighbours(observer, state, max_targets=len(state.entities))`, so no saliency cap applies and the count does not depend on order. Its radius stays the default 10 tiles from the observer. **For the designer check:** this counts every perceived body, not the 5 most salient.
 - `perceived_band` = clamp(base + condition + company), clamped once. `own_band` = clamp(own base - 1 if own hp under half). `can_overcome = own_band > perceived_band`.

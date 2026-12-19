@@ -11,7 +11,7 @@ tags: [combat, cognition, content]
 
 # M1 item 2, PR1: test plan v2
 
-Companion to plan.md v2. Nothing here was run.
+Companion to plan.md v2. Ids are case labels; test names are descriptive and do not carry them. Run results are in the ticket's Test Summary.
 Tests pass their own `PowerSettings` or a temp catalog where the exact value matters, so designer retuning does not break them.
 
 ## Settings: `tests/unit/content/test_power_settings.py` (copy `test_pursuit_settings.py`)
@@ -26,7 +26,7 @@ Tests pass their own `PowerSettings` or a temp catalog where the exact value mat
 - K1 each new field accepts its vocabulary and refuses anything else.
 - K2 absent `danger` reads as the kind's power band.
 - K3 every shipped species declares speed, temperament, group_habit (only once the designer's table is in).
-- K4 dropped with the validator rule: the level-1 list is the compiled-body script output (plan step 3).
+- K1, K3 are in `test_species_kind_words.py`. K4 (CAT-BAND-001) is replaced by a one-time script: the level-1 list is the compiled-body script output (plan step 3).
 
 ## Seam: `tests/unit/engine/test_power_judgement.py`
 Bodies built with real `EntityState` factories and warmed content; company fixtures share a faction id or species; settings passed with `settings=`; at least one fixture from a compiled world (hand-built bodies differ in species and stats).
@@ -48,7 +48,7 @@ Bodies built with real `EntityState` factories and warmed content; company fixtu
 - J16 `confidence` equals the data value for each basis.
 - J17 not perceived (FOUGHT): no condition and no company, however wounded or accompanied. Every case recomputes `perceived_band`, `own_band` and `can_overcome` from the logged fields.
 
-## Cycle: `tests/unit/engine/test_power_judgement_imports.py`
+## Cycle: `tests/unit/engine/test_verdict_leaf_imports.py`
 - I1 static: the top-level import closure of `power_judgement`, `body_verdicts`, `observed_acts` and `perceived_neighbours` contains none of `appraisal`, `tactical_threat`, `hostility`.
 - I2 fresh interpreter per case: import `power_judgement`, `appraisal`, `tactical_threat`, `hostility`, `cognition`, `world_dynamics`, `perception.gate` first, then the rest; all succeed.
 - I3 re-exports are the same objects (`appraisal.perceives is body_verdicts.perceives`, and so on).
@@ -57,7 +57,7 @@ I1 sits in `tests/unit` because `tests/architecture` is testing-planner's.
 ## Architecture: `tests/architecture/` and existing guards
 - A1 state fingerprint and entity cognition identical before and after a `judge_power` call covering all three bases.
 - A2 same inputs twice -> equal results, independent of entity insertion order.
-- A3 source test: no module in `src/` outside its own file imports `power_judgement` (PR2 removes this test).
+- A3 `test_no_module_calls_the_judgement_yet` in `test_power_judgement.py` (PR2 removes it). A1 is `test_judging_writes_nothing` there.
 - A4 existing guards stay green: `test_no_name_switches_in_decision_paths.py`, `test_no_new_hardcoded_gameplay_truth.py`, the P1 perceived-neighbours guard (`test_decisions_read_bodies_through_perception.py`), `tests/mechanic_scenarios/test_hungry_wolf_meets_a_wounded_person.py` (xfail still xfails).
 
 ## No hash move
