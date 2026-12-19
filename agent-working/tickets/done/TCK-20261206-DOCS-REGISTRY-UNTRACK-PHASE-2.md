@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2
-phase: open
+phase: done
 date: 2026-12-06
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 Stop committing docs/REGISTRY.yaml so queued PRs stop conflicting on it (option B, Phase 2)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -88,9 +88,18 @@ Untrack the file once every reader goes through the loader; move done_checker's 
 Revert the PR, then one `make docs-registry` and commit, which re-tracks the file.
 
 ## Implementation Notes
+Code at ef189c936, baseline-test fix 3e1ddaed0, review fixes 18c05b398 (R2-1..R2-4, agent-working-planner-u24 review 12-19), parity baseline tighten and INFRA-264 note eac35c6ed. docs/REGISTRY.yaml is untracked; done_checker generates the registry to a temp path with the closing ticket passed as `include`; the CLI (`regenerate=False`) runs the tracked/staged guard before generation (`ticket_not_staged`), the Finalize path has no guard. Parity INFRA-417 and INFRA-264 are `unsupported` (rpg-planner review 12-19, OK; INFRA-264 note added on its nit); INFRA-263 v2_evidence updated. Push decided by agent-working-planner-u24 (12-19).
 
 ## Test Summary
+- Host slot (d) from rpg-planner 12-19, HOST JOB ENDED rc=0. Tests: the plan's list plus every tests/ file naming a changed module, 60 files: 1641 passed, 36 skipped, 2 xfailed, 0 INTERNALERROR (/mnt/data2/tmp-u24/reg2-run/pytest.out).
+- Mutant (by hand, once): the CLI guard disabled turns test_registry_reason_ticket_not_staged_names_the_working_order red; restored.
+- AC2 (/mnt/data2/tmp-u24/reg2-run/ac2.out, ac2_harness.sh), merge flag `merge.registry-regen.driver=git merge-file %A %O %B`. Phase-2 arm: merge-tree rc 0, then rc 0 after landing A. Control arm (registry tracked, each closure regenerates it): rc 0, then rc 1 with `CONFLICT (content): Merge conflict in docs/REGISTRY.yaml`. The closures in the harness are SIMULATED (ticket move, shard line, working_log row); that the real closure tool no longer writes the registry is covered by the unit tests in tests/tools/test_record_hand_orchestrated_closure.py. The first two real closes after landing are the second proof.
+- AC3: the done_checker tests cover absent-from-done/ (FAIL entry_absent) and unstaged (FAIL ticket_not_staged). AC4: wording in CLAUDE.md and docs.
+- make parity-ledger-schema-check OK (0 rose, 0 new); baseline tightened (4 fell).
+- ruff on the 15 touched .py files: 1621 at the merge base, 1600 at head. mypy on done_checker_static, pre_push_advisory_hook and route_scope: 56 errors at both. No new errors.
 
 ## Files Changed
+52 paths against the merge base (shards excluded): CLAUDE.md, docs (README, ai/*, guidelines, guides/delivery_process.md, parity_ledger/infrastructure.yaml), .claude agents/skills/workflows, .gitattributes, .gitignore, Makefile, README.md, codebase/{README.md, baselines, reports}, tools/{delivery,gate_checks,hooks,test_architecture} and the tests that cover them; docs/REGISTRY.yaml untracked; tools/hooks/registry_post_merge_regen.sh and its tests removed.
 
 ## Completion Summary
+docs/REGISTRY.yaml is no longer tracked, so two ticket-closing PRs no longer collide on it (AC2 proven by merge-tree). The done-checker still fails a close whose ticket is absent from done/ or not tracked/staged. Open: first two real closes after landing; per-clone cleanup after merge (cmp then rm the post-merge hook, unset merge.registry-regen.driver and .name, make install-hooks).

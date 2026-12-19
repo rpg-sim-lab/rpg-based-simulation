@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261218-DELIVERY-PROCESS-CI-SKIP-LANDED-WORDING
-phase: open
+phase: done
 date: 2026-12-18
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 delivery_process.md still says the CI skip has not landed yet, though #1167 merged it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -83,9 +83,13 @@ Replace the text in one place, as given in Scope.
 Revert the commit.
 
 ## Implementation Notes
+The replacement text was applied in the REG 2 branch (TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2) while that branch edited the same section of delivery_process.md, so the two edits did not collide. Rides the REG 2 PR.
 
 ## Test Summary
+AC1: grep for "Until that ticket lands" / "once that ticket lands" in docs/guides/delivery_process.md returns 0. AC2: the lane list is the one given in Scope (checked by eye against the ticket text, not against the #1167 PR body). AC3: tests/tools and tests/integrity ran green on the REG 2 head (1641 passed); tests/docs and tests/unit/docs were not run separately here.
 
 ## Files Changed
+docs/guides/delivery_process.md
 
 ## Completion Summary
+Done. Two sentences describing the CI skip as future work now describe it as landed.
