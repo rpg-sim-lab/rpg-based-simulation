@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-MERGE-READY-COUNTS-SUPERSEDED-CANCELLED-RUNS-AS-FAILS
-phase: open
+phase: done
 date: 2026-12-20
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 merge_ready / pr_status count the cancelled check-runs of a superseded run on the same head as fails
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -66,7 +66,7 @@ tools/delivery/pr_status.py, tools/delivery/merge_ready.py, tests/tools/test_del
 None: read-only report tool.
 
 ## Problem
-GitHub keeps the cancelled check-runs of a superseded workflow run on the same head; pr_status treats each as a failure, so merge_ready says NOT READY on a green PR.
+GitHub keeps the cancelled check-runs of a superseded workflow run on the same head; pr_status treats each as a failure, (tools/delivery/pr_status.py `_evaluate_contexts`, before this fix), so merge_ready says NOT READY on a green PR.
 
 ## Approach
 Group check-runs by name before classifying; drop a cancelled one when the newest same-name run completed passing, and record it as a skip note with its run id.
@@ -81,10 +81,11 @@ Revert the pr_status.py change; the tool goes back to failing closed on these.
 - The `gh pr checks` `cancel` row of a skipped name is not re-counted; a real failure of the newest run is still seen through the check-run view.
 
 ## Test Summary
-- First host run q132 (head e34db7a48): 92 passed, 3 failed; the three failures were my own negative tests lacking a `runs/<id>/jobs` rule in the fake runner (the old cancelled run now reaches the job-detail fetch). Fixed by adding the two `_run_jobs_rule` lines to the helper; the rerun result is added below once it ends.
+- First host run q132 (head e34db7a48): 92 passed, 3 failed; the three failures were my own negative tests lacking a `runs/<id>/jobs` rule in the fake runner (the old cancelled run now reaches the job-detail fetch). Fixed by adding the two `_run_jobs_rule` lines to the helper; rerun q139 (head 62ab9b122): 95 passed, rc 0 (`tests/tools/test_delivery_pr_status.py` + `test_delivery_merge_ready.py`, kit `hotfix_pr_status_kit.sh`).
 - Ruff (findings main -> now): pr_status.py 14 -> 14, merge_ready.py 0 -> 0, test_delivery_pr_status.py 170 -> 170, test_delivery_merge_ready.py 120 -> 120 (new code adds none; the rest are the files' existing baseline). Mypy on the two tools files: 3 errors remain on lines I did not add (statuses `Optional` iteration, `_absent_reason` argument); the ones my first version added are fixed.
 
 ## Files Changed
 tools/delivery/pr_status.py, tools/delivery/merge_ready.py, tests/tools/test_delivery_pr_status.py, tests/tools/test_delivery_merge_ready.py
 
 ## Completion Summary
+merge_ready/pr_status skip a cancelled check-run or run only when the newest same-name one completed passing, and name it in the ci line. Negative cases (newest cancelled, failed, pending, none newer) stay failing. 95 tests pass (q139). Residual: push and pull_request runs of one workflow count as one name; one-level recursion.
