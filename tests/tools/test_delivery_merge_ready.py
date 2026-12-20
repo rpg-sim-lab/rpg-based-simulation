@@ -364,3 +364,16 @@ def test_a_close_commit_in_a_real_repo(tmp_path, monkeypatch):
     git("commit", "-q", "-m", "move code out")
     moved = check(git("rev-parse", "HEAD"))
     assert moved.state == "FAIL" and "tools/b.py" in moved.detail, moved
+
+
+def test_superseded_skip_notes_reach_the_ci_line(capsys: pytest.CaptureFixture[str], green: dict) -> None:
+    """AC2: the skip notes are on the ci line of merge_ready."""
+    green["context_notes"] = [
+        "superseded, skipped: unit (cancelled check-run 1000, run 50578563346; newer same-name check-run 2000 passed)",
+        "no required checks configured",
+    ]
+    code, out = run_main(capsys, Fake(), "--approved-head", APPROVED)
+    assert code == 0, out
+    ci = next(line for line in out if line.startswith("ci:"))
+    assert "superseded, skipped: unit" in ci and "50578563346" in ci
+    assert "no required checks" not in ci
