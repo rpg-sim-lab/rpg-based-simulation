@@ -95,10 +95,10 @@ def _cap_value(warning: str) -> str:
 def _once(advisory: str, value: str, session_id: str) -> bool:
     """True when this session has not yet been shown `advisory` for `value`; fails open."""
     try:
-        from tools.sessions.advisory_once import emit_once
+        from tools.sessions.advisory_once import emit_once  # noqa: PLC0415 - a hook stays importable when tools.sessions is not
 
         return emit_once(advisory, value, session_id)
-    except Exception:
+    except Exception:  # noqa: BLE001 - advisory hook: any failure means the line prints as before
         return True
 
 
