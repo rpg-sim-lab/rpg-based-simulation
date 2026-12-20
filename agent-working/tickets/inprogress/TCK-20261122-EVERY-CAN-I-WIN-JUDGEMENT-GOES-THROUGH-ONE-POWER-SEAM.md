@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM
-phase: open
+phase: inprogress
 date: 2026-11-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Every "can I win" judgement goes through one power-judgement seam
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ refactor
 
 ## Priority
 P2
+
+## Route
+R3
+
+## Estimate
+files 35; src 401+; layers 3
 
 ## Request Summary
 The owner's direction (#715 7078469868, relayed by lead-planner-u24): "can I win" is ONE power-judgement component, the observer's estimate of the opponent's power from observation, inspection or memory, with no quick inline comparisons.
@@ -68,6 +74,7 @@ None.
 OpponentModel memory already exists. This ticket adds no new durable state unless v2 is chosen; then the plan names it.
 
 ## Implementation Notes
+- 2026-12-20 (rpg-planner): this ticket is M1 item 2 PR2 and closes with it. All of S2 of the designer's build order (every can-I-win read, empty-allow-list source test), D1-D3 and the perceived= contract of TCK-20261217 (stored plan.md "PR2 open decisions"), the judge_power binding under combat_engagement, docs and parity, one measurement. KindExperience is PR3 with its own design-fit.
 
 ## Test Summary
 
