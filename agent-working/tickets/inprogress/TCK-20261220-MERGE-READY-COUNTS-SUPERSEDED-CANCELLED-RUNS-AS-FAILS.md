@@ -75,9 +75,16 @@ Group check-runs by name before classifying; drop a cancelled one when the newes
 Revert the pr_status.py change; the tool goes back to failing closed on these.
 
 ## Implementation Notes
+- Order rule: "newest" same-name = greatest `(started_at, id)` for check-runs and `(created_at, id)` for workflow runs; a missing timestamp sorts oldest. A newer run still queued (no `started_at`) therefore may sort oldest: then a cancelled older run stays the "newest" and blocks (fails closed); if a passing run sorts newest, the queued one still counts as pending. Either way the verdict is never GREEN wrongly.
+- Limit: run-level grouping is by workflow path, so a push run and a pull_request run of one workflow on the same head count as the same name; acceptable on one head.
+- `_verdict_from_applicable_runs` recurses once: the filtered list has no superseded run left, so the inner call skips none.
+- The `gh pr checks` `cancel` row of a skipped name is not re-counted; a real failure of the newest run is still seen through the check-run view.
 
 ## Test Summary
+- First host run q132 (head e34db7a48): 92 passed, 3 failed; the three failures were my own negative tests lacking a `runs/<id>/jobs` rule in the fake runner (the old cancelled run now reaches the job-detail fetch). Fixed by adding the two `_run_jobs_rule` lines to the helper; the rerun result is added below once it ends.
+- Ruff (findings main -> now): pr_status.py 14 -> 14, merge_ready.py 0 -> 0, test_delivery_pr_status.py 170 -> 170, test_delivery_merge_ready.py 120 -> 120 (new code adds none; the rest are the files' existing baseline). Mypy on the two tools files: 3 errors remain on lines I did not add (statuses `Optional` iteration, `_absent_reason` argument); the ones my first version added are fixed.
 
 ## Files Changed
+tools/delivery/pr_status.py, tools/delivery/merge_ready.py, tests/tools/test_delivery_pr_status.py, tests/tools/test_delivery_merge_ready.py
 
 ## Completion Summary

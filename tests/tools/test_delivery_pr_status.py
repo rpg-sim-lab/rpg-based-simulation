@@ -751,7 +751,7 @@ def test_failing_workflow_verdict_is_kept_and_standalone_failure_is_added():
 OLD_RUN, NEW_RUN = 50578563346, 50578563806
 
 
-def _superseded_runs(new_conclusion="success", new_status="completed"):
+def _superseded_runs(new_conclusion: str | None = "success", new_status: str = "completed") -> list[dict]:
     return [
         {"id": OLD_RUN, "head_sha": "abc123", "path": TARGET, "status": "completed",
          "conclusion": "cancelled", "created_at": "2026-12-20T10:00:00Z"},
@@ -760,7 +760,9 @@ def _superseded_runs(new_conclusion="success", new_status="completed"):
     ]
 
 
-def _paired_check_runs(names, new_conclusion="success", new_status="completed", old_conclusion="cancelled"):
+def _paired_check_runs(
+    names: list[str], new_conclusion: str | None = "success", new_status: str = "completed", old_conclusion: str = "cancelled",
+) -> list[dict]:
     runs = []
     for i, name in enumerate(names):
         old = _cr(name, conclusion=old_conclusion, run_id=OLD_RUN, cid=1000 + i)
@@ -771,9 +773,13 @@ def _paired_check_runs(names, new_conclusion="success", new_status="completed", 
     return runs
 
 
-def _superseded_status(new_conclusion="success", new_status="completed", names=("unit", "lint"), extra=()):
+def _superseded_status(
+    new_conclusion: str | None = "success", new_status: str = "completed", names: tuple = ("unit", "lint"), extra: tuple | list = (),
+) -> dict:
     return _status_of([
         _runs_list_rule(_superseded_runs(new_conclusion, new_status)),
+        _run_jobs_rule(OLD_RUN, []),
+        _run_jobs_rule(NEW_RUN, []),
         _check_runs_rule(_paired_check_runs(names, new_conclusion, new_status) + list(extra)),
         _annotations_rule(2000, []),
         _annotations_rule(2001, []),
@@ -782,7 +788,8 @@ def _superseded_status(new_conclusion="success", new_status="completed", names=(
     ])
 
 
-def test_superseded_cancelled_runs_and_checks_are_skipped_and_named():
+def test_superseded_cancelled_runs_and_checks_are_skipped_and_named() -> None:
+    """AC1-AC3: #1174's shape is GREEN and every skip is named with its run id."""
     result = _superseded_status(extra=[_cr("ruff", cid=900)])
     assert result["verdict"] == "GREEN"
     assert result["failing_contexts"] == []
@@ -793,29 +800,34 @@ def test_superseded_cancelled_runs_and_checks_are_skipped_and_named():
     assert result["superseded_skipped_runs"] == [{"run_id": OLD_RUN, "path": TARGET}]
 
 
-def test_superseded_skip_is_printed_in_human_output(capsys):
+def test_superseded_skip_is_printed_in_human_output(capsys: pytest.CaptureFixture[str]) -> None:
+    """AC2: the human output names the skipped check."""
     pr_status._print_human(_superseded_status())
     assert f"superseded, skipped: unit (cancelled check-run 1000, run {OLD_RUN}" in capsys.readouterr().out
 
 
-def test_newest_same_name_cancelled_still_fails():
+def test_newest_same_name_cancelled_still_fails() -> None:
+    """AC1: a newest same-name run that is cancelled still blocks."""
     result = _superseded_status(new_conclusion="cancelled")
     assert result["verdict"] == "FAILING"
 
 
-def test_newest_same_name_failed_still_fails():
+def test_newest_same_name_failed_still_fails() -> None:
+    """AC1: a newest same-name run that failed still blocks and nothing is skipped."""
     result = _superseded_status(new_conclusion="failure")
     assert result["verdict"] == "FAILING"
     assert result["superseded_skipped"] == []
 
 
-def test_newest_same_name_pending_stays_pending_not_green():
+def test_newest_same_name_pending_stays_pending_not_green() -> None:
+    """AC1: a newest same-name run still pending never reads GREEN."""
     result = _superseded_status(new_conclusion=None, new_status="in_progress")
     assert result["verdict"] != "GREEN"
     assert result["superseded_skipped"] == []
 
 
-def test_cancelled_with_no_newer_same_name_run_still_fails():
+def test_cancelled_with_no_newer_same_name_run_still_fails() -> None:
+    """AC1: a cancelled check with no newer same-name run still blocks."""
     result = _status_of([
         _runs_list_rule([GREEN_RUN]),
         _check_runs_rule([_cr("unit", conclusion="cancelled", run_id=1, cid=77)]),
@@ -825,7 +837,8 @@ def test_cancelled_with_no_newer_same_name_run_still_fails():
     assert result["superseded_skipped"] == []
 
 
-def test_gh_pr_checks_cancel_row_of_a_skipped_name_does_not_refail():
+def test_gh_pr_checks_cancel_row_of_a_skipped_name_does_not_refail() -> None:
+    """The gh pr checks cancel row of a skipped name is not counted again."""
     result = _status_of([
         _runs_list_rule(_superseded_runs()),
         _check_runs_rule(_paired_check_runs(["unit"])),

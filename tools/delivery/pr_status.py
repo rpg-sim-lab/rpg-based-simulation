@@ -233,7 +233,7 @@ def _superseded_cancelled_runs(applicable: list) -> list:
     by_path: dict = {}
     for r in applicable:
         by_path.setdefault(r.get("path") or r.get("name"), []).append(r)
-    skipped = []
+    skipped: list[dict] = []
     for runs in by_path.values():
         newest = max(runs, key=lambda r: (r.get("created_at") or "", r.get("id") or 0))
         if newest.get("status") != "completed" or newest.get("conclusion") not in PASSING_CONCLUSIONS:
@@ -248,6 +248,7 @@ def _superseded_cancelled_runs(applicable: list) -> list:
 def _verdict_from_applicable_runs(applicable: list, head_sha: str, run_command: CommandRunner) -> dict:
     skipped_runs = _superseded_cancelled_runs(applicable)
     if skipped_runs:
+        # Ends after one level: the filtered list has no superseded run left, so the inner call skips none.
         skipped_ids = {id(r) for r in skipped_runs}
         result = _verdict_from_applicable_runs(
             [r for r in applicable if id(r) not in skipped_ids], head_sha, run_command
@@ -428,7 +429,7 @@ def _evaluate_contexts(
     """Every context at ``head_sha`` that is not part of another workflow's run. Returns failing /
     pending / unknown lists plus ``examined`` and ``notes``; any fetch error lands in ``errors`` so the
     caller can refuse GREEN."""
-    out = {
+    out: dict[str, Any] = {
         "examined": 0, "failing": [], "pending": [], "unrecognized": [], "errors": [], "notes": [],
         "required": None, "superseded_skipped": [],
     }
@@ -444,6 +445,7 @@ def _evaluate_contexts(
 
     voting_names: set = set()
     other_names: set = set()
+    check_runs = check_runs or []
     superseded_ids = _superseded_cancelled_ids(check_runs, other_run_ids)
     superseded_names = {cr.get("name") for cr in check_runs if cr.get("id") in superseded_ids}
     for cr in check_runs:
