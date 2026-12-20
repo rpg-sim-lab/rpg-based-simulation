@@ -37,17 +37,19 @@ Found by the people-taboo behaviour kit v5 (q112, head bdc2fe840 against base ca
 
 At t0 every orc body in crowded_frontier (seeds 42, 123 and 456) has 2 edible nodes, both unknown to it and 79-129 tiles away (Manhattan). It has no non-people prey, no known food place and nothing carried. At base the orcs lived on people carcasses. Owner #1093 7859255892 point 2 ("People must not eat other people") removes that food. At head on seed 42, orcs 34, 35 and 37 died (COMBAT, hunger 100) having taken no non-people food, and the orc kind died out. Orcs that survived on the other seeds lived on carried berries.
 
+2026-12-20 (rpg-planner, from q128 on head 283e0068a vs base debcc1822, console /mnt/data2/rpg-measure/lib/host_runs/q128/console.log and lane B's trail read): goblins show the same mechanism. In crowded_frontier s456, goblin eid 30 was the base run's only goblin alive at the end, and it lived on a looted human carcass (ate eid 5 from tick 501 to 1981, then town meals). At head it refused human carcasses at ticks 161 and 280, ate and acquired nothing else, was at the starving line from 951, and was killed (COMBAT, undead eid 39) at 1000, so the goblin kind died out. The scope therefore covers goblin_warband bodies as well as orcs. This is separate from the goblin extinctions that also happen at base (TCK-20261219-GOBLINS-AND-SMALL-PLANT-EATERS-...).
+
 The orc extinction is a STOP that goes to the owner via the lead. This ticket is the "orc food supply" option in that ask. Do not start it before the owner's answer.
 
 ## Scope
-Give orcs in the gate worlds a non-people food source they can know of or find. This is a data change (world or content files), not a taboo change.
+Give orcs and goblins (goblin_warband) in the gate worlds a non-people food source they can know of or find. This is a data change (world or content files), not a taboo change.
 
 ## Out of Scope
 The people taboo and food_taboos data. Orc diet rules beyond adding a reachable source. Other kinds' extinctions (TCK-20261219-GOBLINS-AND-SMALL-PLANT-EATERS-DIE-OUT-IN-THE-GATE-WORLDS-AT-MAIN).
 
 ## Acceptance Criteria
-1. In crowded_frontier, each orc body has at least one non-people food source that it knows at t0, or can find by its own search before the starving line.
-2. On seeds 42, 123 and 456 at 7200 ticks, no orc extinction is attributable to hunger. The report gives, per orc, the non-people food it took before death.
+1. In crowded_frontier, each orc and goblin body has at least one non-people food source that it knows at t0, or can find by its own search before the starving line.
+2. On seeds 42, 123 and 456 at 7200 ticks, no orc or goblin extinction is attributable to hunger. The report gives, per orc and goblin, the non-people food it took before death.
 3. Food amounts and distances live in data files (#715 6997644382).
 4. food_taboos is unchanged.
 5. The people taboo is unchanged, and so is any culture's declared taboo list.
