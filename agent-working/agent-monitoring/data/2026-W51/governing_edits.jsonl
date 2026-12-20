@@ -35,3 +35,4 @@
 {"ts":"2026-12-20T13:45:23.484958Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-20T13:45:26.060908Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-20T13:45:28.642691Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-20T13:47:24.212769Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
