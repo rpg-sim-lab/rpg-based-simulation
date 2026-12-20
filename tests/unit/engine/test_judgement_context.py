@@ -4,6 +4,7 @@ The packets are the ones ``ConcurrentExecutionAdapter`` itself builds for a comp
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Iterator
 
@@ -39,8 +40,11 @@ class _CapturingManager:
 
 @pytest.fixture(scope="module")
 def scene() -> Scene:
-    """(state, packet of each living entity)."""
-    state = compile_world("crowded_frontier", 42).readonly_view()
+    """(state, packet of each living entity). As compiled no body of this world out-bands another, so one is made strong: the judge then answers both ways."""
+    compiled = compile_world("crowded_frontier", 42)
+    strong = compiled.entities[min(eid for eid, body in compiled.entities.items() if body.combat.alive)]
+    strong = replace(strong, combat=replace(strong.combat, atk=10_000, max_hp=10_000, hp=10_000))
+    state = replace(compiled, entities={**compiled.entities, strong.id: strong}).readonly_view()
     manager = _CapturingManager()
     items = [WorkItem(owner_id=i, work_id=str(i), work_class=WorkClass.CRITICAL, work_kind="ENTITY_ACT", payload={}, priority=0) for i in sorted(state.entities)]
     with pytest.raises(_CapturedError):

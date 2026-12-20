@@ -76,6 +76,8 @@ OpponentModel memory already exists. This ticket adds no new durable state unles
 ## Implementation Notes
 - 2026-12-20 (rpg-planner): this ticket is M1 item 2 PR2 and closes with it. All of S2 of the designer's build order (every can-I-win read, empty-allow-list source test), D1-D3 and the perceived= contract of TCK-20261217 (stored plan.md "PR2 open decisions"), the judge_power binding under combat_engagement, docs and parity, one measurement. KindExperience is PR3 with its own design-fit.
 
+- Step 1, `access_audit/declarations.py` `combat_engagement` pin is now ('entities','tick'): world_time still read via select_candidate(state=) -> appraisal is_night; outside the entry-only scan (rpg-planner ruling 2026-12-21).
+
 ## Test Summary
 
 ## Files Changed

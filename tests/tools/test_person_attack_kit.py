@@ -1124,7 +1124,7 @@ def test_a_relation_call_leaves_the_state_the_entities_and_the_perception_gate_c
     second = reads_.inputs(prior, 1, 2)
     after = (json.dumps([wolf.to_canonical_dict(), human.to_canonical_dict()], sort_keys=True, default=str), snapshot(gate), snapshot(factions), prior.entities[1].combat)
     assert before == after and warm == first == second and set(prior.entities) == {1, 2} and prior.tick == 10
-    assert first["relation_form"] == "night_tick" and first["relation_attacker_to_victim"] in ("PREDATION", "NONE", "WARY", "THREATENING", "FACTION_HOSTILE")
+    assert first["relation_form"] == "state" and first["relation_attacker_to_victim"] in ("PREDATION", "NONE", "WARY", "THREATENING", "FACTION_HOSTILE")
 
 
 def test_the_recount_rule_flags_a_labelling_defect_and_makes_the_cell_invalid() -> None:     # NEW (M2: the old R1 labelling check, moved to cell validity)
