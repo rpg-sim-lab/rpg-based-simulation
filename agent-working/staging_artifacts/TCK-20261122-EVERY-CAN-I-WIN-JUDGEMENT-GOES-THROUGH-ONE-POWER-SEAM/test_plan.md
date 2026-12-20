@@ -22,6 +22,8 @@ tags: [combat, cognition]
 | R5/R6 | target order prefers the weaker judged band; tie by hp fraction |
 | layering | import contracts; the phase takes the judge protocol |
 | source | empty allow-list test, with a mutant that reads `apparent_power` in a decision module |
+| settings shape | step^1 is not AVOID, step^2 is AVOID; one band-equal hostile is not OUTMATCHED; missing or non-positive ratios are rejected |
+| TCK-20260915 | goblin_scout vs orc_warchief is AVOID through `CombatPostureSelector` |
 | no write | judge_power and every changed caller write nothing (existing read-only test extended) |
 | determinism | hash run in the kit; company count independent of insertion order (kept from PR1) |
 

@@ -9,7 +9,9 @@ date: 2026-12-20
 tags: [combat, cognition]
 ---
 
-# Plan v1: M1 item 2 PR2. Every can-I-win read goes through `judge_power`
+# Plan v2: M1 item 2 PR2. Every can-I-win read goes through `judge_power`
+
+v1 is commit 9badd9121 (sha256 498f7cba). v2 folds in the designer review (APPROVED_WITH_NOTES, no blocker), its rulings on A-C and rpg-planner's notes; the architecture design-fit result is not in yet.
 
 Ticket 1122 (ACs fit: empty allow-list source test; measured change ruled by the designer; Bible, parity, divergence). Designer S1 answers its scope 2: "OBSERVED = observer perceives the other NOW and holds an OpponentModel entry for this individual at any tick"; REMEMBERED is C5b's. Facts and site numbers R1-R6: investigation.md.
 
@@ -22,16 +24,18 @@ Ticket 1122 (ACs fit: empty allow-list source test; measured change ruled by the
 | D3 | FLED alone = FOUGHT, 0.9, current `true_power`; a remembered snapshot is C5b (limit) |
 | perceived= | typed: `UncappedPerceived` (frozen tuple built only by `uncapped_perceived(observer, state)` in `perceived_neighbours`); `judge_power` takes that type or None. A capped list cannot be passed by mistake (mypy + one runtime check) |
 | roles | band-cut consequences: predation pairs and avoid reasons split by human role (merchant, blacksmith, others); goblin warlord fights started against it and lost, reported |
-| rewards | no change (investigation: level is paid once). If a change turns out to be needed, it goes to the designer before any run |
+| rewards | no change (investigation: level is paid once). If a change turns out to be needed, it goes to the designer before any run. Limit, stated beside the band mismatches: kill XP uses the KIND band, so a goblin warlord kill pays as small |
+| R3/R4 shape | as designed: one band stronger falls to risk, two bands is AVOID |
+| settings (#715 6997644382) | the selector's AVOID multiplier (`selector.py`, 1.5) and `OUTMATCH_RATIO` (`tactical_threat.py`, 1.5) move into `power_settings.yaml` at their current values, validated, no code default. No data value changes. One band sits exactly on the AVOID boundary (opponent = self x 1.5, the test is strict >), so both sides are computed the same way |
 
 ## Design: how each read changes
 - **Layering.** `PowerJudgement` and `PowerBasis` move to `domains/combat_engagement/schema.py` (re-exported by `power_judgement`). The engine passes a `judge(observer, other, state)` protocol into the engagement phase, beside the candidate selector. No domain -> engine import.
 - **R1** `can_overcome(entity, other, state)` returns `judge_power(...).can_overcome`. No new veto in `appraise` (N6). `appraise`, `relation`, `perceived_hostile`, `attack_allowed` take `state` in place of `(night, tick)`; callers updated (tactical, opening_steps, engagement_candidates, tactical_avoid, candidate_selector + scheduler, legality, hostility).
-- **R2** `present_threat_terms(entity, hostiles, state)`: each near hostile weighs `step ^ (base_band + condition_delta - own_band)`; OUTMATCHED when the sum >= `OUTMATCH_RATIO` (1.5). The company term is left out here: the sum already counts the group (**question A**). Callers: present_threats, safety_retreat_warranted, need_yields/in_danger, work_wake, present_threat goals.
+- **R2** `present_threat_terms(entity, hostiles, state)`: each near hostile weighs `step ^ (base_band + condition_delta - own_band)`; OUTMATCHED when the sum >= the data ratio (1.5). The company term is left out: the sum already counts the group (ruling A). At step 1.5: one equal hostile = 1.0 (not), two equal = 2.0, one a band stronger = 1.5, three a band weaker = 2.0 (all outmatched). Callers: present_threats, safety_retreat_warranted, need_yields/in_danger, work_wake, present_threat goals.
 - **R3, R4** one scale: self = `true_power(actor)`, opponent = self x `step ^ (perceived_band - own_band)`. `SelfCombatEstimate.estimated_power`, apparent_power's 0.7/0.3, the +15 for a weapon, the magnitude noise and the 0.4/0.6 memory blend leave the decision. Kept: self constraints (near death, no stamina), memory's confidence/uncertainty step, gap uncertainty read on the scaled gap. `OpponentModel.estimated_power` is still written and feeds salience only.
   - With step 1.5: equal bands = ratio 1; one band stronger = 0.67 (not AVOID, the selector's test is strict >); two = 0.44 (AVOID, safety lock).
-- **R5** `target_score` orders by `own_band - perceived_band` (judged once per hostile). `combat_capability_against` and the combat term of `CapabilityEstimateService` have no other caller: deleted, with their tests and the COMB-316 ledger row rewritten (**question B**).
-- **R6** raw `h.combat.hp` becomes the visible fraction `hp / max_hp` (**question C**). `select_best_target` (dead, reads hp) is deleted with its test.
+- **R5** `target_score` orders by `own_band - perceived_band` (judged once per hostile). `combat_capability_against` and the combat term of `CapabilityEstimateService` have no other caller: deleted with their tests (ruling B, on condition the architecture review confirms no flag-OFF path reads the term). COMB-316 is rewritten to say the seam is the only combat-capability read; the row is not dropped.
+- **R6** raw `h.combat.hp` becomes the visible fraction `hp / max_hp` (ruling C). `select_best_target` (dead, reads hp) is deleted with its test.
 - **Source test**, empty allow-list: outside `power.py` and `power_judgement.py`, no module in the decision dirs imports or calls `true_power`, `apparent_power`, `believed_danger_rank`, `combat_capability_against`, reads `SelfCombatEstimate.estimated_power`, or compares `.combat.atk` / `.def_stat`. `true_power(actor)` for the posture number (R3) moves into the seam's result (`own_power`), so no exception is needed.
 - **Registry.** Bind `power_judgement.py::judge_power` under `combat_engagement` (rpg-planner owns the content); update the completeness pins with dated comments.
 
@@ -49,18 +53,13 @@ Bible 13.2, 13.3, 13.9, header and limits (D2 unknown kind, D3 snapshot, static 
 ## Kit asked (no host run without your approval)
 `tools.test_architecture.behaviour_kit` base debcc1822-or-newer vs head: state/canonical hashes (expected to MOVE after step 1; equal at step 1), 7200-tick finals, hunger rows, predation pairs (split by human role), SimQ anchor sample with moved cells, @slow in tests/mechanic_scenarios and every touched test domain, mypy, ruff, health, import contracts.
 Full test dirs for S10: tests/unit, tests/integration, tests/mechanic_scenarios, tests/tools, tests/architecture.
-Own counts, pre-registered (spy on an evidence branch): B1 appraisals reading another's true stats without wits/exposure: 0. B2 verdicts differing from a recompute of the logged inputs: 0. B4 the wolf xfail passes and is removed. B5 band recomputed from true_power differs: 0 (t0 and after level-ups). B6 decision reads of SelfCombatEstimate power or apparent_power: 0. B7 judgements comparing two scales: 0. Reported: B8 verdict flips vs base by posture; hunts, flights, wary avoidance, engagements by kind pair and human role; deaths by cause.
-S5 re-reads: TCK-20260915 (close if first contact refuses), kill reward (above).
+Own counts, pre-registered (spy on an evidence branch): B1 appraisals reading another's true stats without wits/exposure: 0. B2 verdicts differing from a recompute of the logged inputs: 0. B4 the wolf xfail passes and is removed. B5 band recomputed from true_power differs: 0 (t0 and after level-ups). B6 decision reads of SelfCombatEstimate power or apparent_power: 0. B7 judgements comparing two scales: 0. Reported: B8 verdict flips vs base by posture, split by kind pair AND human role; hunts, flights, wary avoidance, engagements by kind pair and human role; deaths by cause.
+S5 re-reads: TCK-20260915 (close if first contact refuses; its test confirms AVOID through the selector, not only the 0.44 ratio), kill reward (above).
 
 ## Scope guards
 No KindExperience, no new durable field, no band or data value change, no name/faction/species branch in the seam, no reward change, no optimisation.
 
-## Questions for rpg-planner / designer
-- A: OUTMATCHED without the company term (recommended), or with it.
-- B: delete the capability-estimate combat term (recommended: its only caller goes), or keep it for the flag-OFF self model.
-- C: focus-fire tie-break by hp fraction (recommended, visible), or drop the hp tie-break.
-
-## Added after v1 (rpg-planner, 2026-12-20; appended, the sections above are unchanged)
+## Cost bar and STOP rule (rpg-planner, 2026-12-20)
 - **Cost bar, pre-registered.** R1 puts `judge_power` (an uncapped neighbourhood scan) inside `appraise` / `relation` on the movement and scheduler path, where relation calls run into the hundreds of thousands per run (q112, rpg-planner). Report tick wall time, base vs head, per world, against a 3% bar. Over the bar is an owner ask through the lead, not a silent fix; optimisation stays out of scope. Step 1 (state threading) has its own hash-equal arm in the kit.
 - **STOP rule (#1093 7859255892).** The kit reports extinctions per world, base vs head. Any NEW extinction is a STOP to rpg-planner before anything else.
 - The kit ask waits until the plan is final.
