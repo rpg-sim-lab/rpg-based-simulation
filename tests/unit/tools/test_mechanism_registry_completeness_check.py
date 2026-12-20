@@ -347,7 +347,7 @@ def test_wider_scope_numbers_pinned():
     # +src/engine/power_judgement.py: unbound, the new seam with no caller yet; PR2 adds the callers and binds judge_power under `combat_engagement`;
     # +src/engine/region_trauma.py: unbound, a leaf module of constants and functions;
     # +src/content/power_settings.py: unbound, a data loader; its classes are config shapes, not mechanisms.
-    # 431 -> 430 on 2026-12-20 (R3a, TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF, rpg-planner approves, from the check's own output): -src/world/regional_sovereignty.py, deleted. It was bound, so unbound_files (280), candidates (67) and wired (19) are unchanged.
+    # 431 -> 430 on 2026-12-20 (R3a, TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF, rpg-planner approves, from the check's own output): -src/world/regional_sovereignty.py, deleted. It was bound, so unbound_files (283), candidates (67) and wired (19) are unchanged.
     assert wider["scope_files"] == 430
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
