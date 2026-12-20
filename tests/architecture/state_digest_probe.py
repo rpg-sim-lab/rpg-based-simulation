@@ -410,13 +410,13 @@ WEAK = ('constant', 'unexercised')  # statuses a sample that did exercise the pa
 
 
 def merge(per_sample: List[List[Result]]) -> Dict[str, Result]:
-    """One result per path across the samples: covered or unhashed beat constant and unexercised; a disagreement keeps ``unhashed`` and says so."""
+    """One result per path across the samples: covered or unhashed beat constant and unexercised, and constant beats unexercised; a disagreement keeps ``unhashed`` and says so."""
     merged: Dict[str, Result] = {}
     for results in per_sample:
         for r in results:
             old = merged.get(r.path)
-            if old is None or (old.status in WEAK and r.status not in WEAK):
-                merged[r.path] = r
+            if old is None or (old.status in WEAK and r.status not in WEAK) or (old.status == "unexercised" and r.status == "constant"):
+                merged[r.path] = r  # constant (the field has one value) says more than unexercised (never reached)
             elif old.status != r.status and old.status not in WEAK and r.status not in WEAK:
                 merged[r.path] = Result(r.path, r.owner, r.field, "unhashed", "samples disagree: " + old.status + " vs " + r.status)
     return merged

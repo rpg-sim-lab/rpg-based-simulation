@@ -92,7 +92,9 @@ def _carcass_place(i, dead_kind, food=True, pos=(7.0, 5.0)):
 
 def test_a_meat_eater_takes_a_known_carcass_of_another_kind_and_the_corpse_need_not_exist_in_the_world():
     from src.engine.known_places import CLASS_CARCASS
+    # The builder default faction is HERO_GUILD, a people culture that refuses a people carcass, so the wolf states a non-declaring one.
     wolf = _knows(_body(10, "wolf", 5, 5), _carcass_place(1, "goblin"))
+    wolf = dataclasses.replace(wolf, identity=dataclasses.replace(wolf.identity, properties={**(wolf.identity.properties or {}), "faction_id": "wild_beast_pack"}))
     got = known_place_of(_state([wolf]), wolf, CLASS_CARCASS)   # no corpses in the state: the live corpse is never read from afar
     assert got is not None and got.place_id == "carcass:1"
 

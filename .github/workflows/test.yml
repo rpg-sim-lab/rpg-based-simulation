@@ -13,7 +13,12 @@ on:
     # because this workflow's cancel-in-progress group evicted it. The jobs below whose `if:` names
     # `schedule` still run nightly from here.
     - cron: "0 3 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      perf_calibrate:
+        description: "Also run the 8-trial perf tripwire A/A calibration (off by default; a plain dispatch skips it)"
+        type: boolean
+        default: false
 
 concurrency:
   group: test-${{ github.ref }}
@@ -1026,15 +1031,15 @@ jobs:
           name: perf-tripwire
           path: reports/perf/tripwire/
           if-no-files-found: ignore
-      # A/A noise measurement on this runner (the recalibration PERF-M2-T03B asks for): `gh workflow run test.yml --ref <branch>`. Not a PR step.
+      # A/A noise measurement on this runner (the recalibration PERF-M2-T03B asks for): Runs only when asked: `gh workflow run test.yml --ref <branch> -f perf_calibrate=true`. Not a PR step.
       - name: Perf tripwire A/A calibration (manual dispatch only)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.perf_calibrate
         run: |
           mkdir -p reports/perf
           python3 tools/perf/tripwire.py calibrate --trials 8 > reports/perf/tripwire-calibration.json
           { echo "### Perf tripwire A/A calibration"; echo "runner: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs), $(nproc) vCPU"; echo '```json'; cat reports/perf/tripwire-calibration.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Perf tripwire A/A calibration artifact
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.perf_calibrate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: perf-tripwire-calibration

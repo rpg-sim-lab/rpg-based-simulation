@@ -292,7 +292,7 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
         line = sf.session_code_line(worktree)
         if line:
             notes.append(line)
-        for line in (sf.monitoring_hook_line(worktree), sf.unstaged_tool_rows_line(worktree)):
+        for line in (sf.monitoring_hook_line(worktree), sf.unstaged_tool_rows_line(worktree), *sf.unstaged_rows_other_trees(worktree)):
             if line:
                 notes.append(line)
     if link_shared_graph(worktree) == "linked":
