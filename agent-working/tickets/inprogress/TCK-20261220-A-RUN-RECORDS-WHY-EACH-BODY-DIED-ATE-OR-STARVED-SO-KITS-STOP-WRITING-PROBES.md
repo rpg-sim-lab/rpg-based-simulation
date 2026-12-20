@@ -15,7 +15,7 @@ tags: [observability]
 A run records why each body died, ate or starved, so kits stop writing one probe per question
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -39,6 +39,8 @@ What exists, so this ticket only adds the gaps:
 - `LifecycleComponent.death_record` holds cause, tick, last attacker and hazard kind for every death (src/observability/death_ledger.py reads it).
 - `meal_eaten`, `hunger_weakened_entered` and `hunger_starving_entered` events (src/observability/extraction/hunger.py) carry kind group, the hunger drop and the eating way (`sources`), but not what was eaten (carcass species/eid, node, town meal).
 - Run ledger starving milestones (docs/observability/starvation_watch.md, gate row V9).
+
+Dispatch (2026-12-20): moved from u24 lane B to the ubuntu agent-working seats (owner #1093 7887010239; rpg-planner dispatch and STOP list #634 7886971092; refusal and AC5 rulings #634 7887024436). Plan stage only until rpg-planner approves.
 
 ## Scope
 1. One per-body cause record, built by READ-ONLY observation of the states the run already produces, in every observability mode kits use (including OFF/LIGHT), written as one file per run:
