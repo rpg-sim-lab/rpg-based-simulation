@@ -215,6 +215,7 @@ def _hungry_at_a_person(faction_id: str) -> tuple:
 
 @pytest.mark.parametrize("faction_id, eats", [("town_council", False), ("neutral", True)])
 def test_eating_in_place_skips_a_persons_carcass_only_for_a_declaring_culture(faction_id: str, eats: bool) -> None:
+    """A starving body on the carcass: a declaring culture is offered no meal, a non-declaring one is."""
     eater, state = _hungry_at_a_person(faction_id)
     update = eat_at_corpse_in_place_update(state, eater, [])
     assert (update is not None) is eats
