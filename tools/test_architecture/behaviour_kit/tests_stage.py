@@ -104,11 +104,15 @@ class TestsStage:
 
     def _slow_list(self, ctx: Context, result: StageResult, groups: List[List[str]], base_argv: List[str], env: Dict[str, str]) -> None:
         targets = [t for g in groups for t in g]
-        argv = [*base_argv, "-p", "no:xdist", "--collect-only", "-q", "-m", f"slow and {ctx.config.tests.marker}", *targets]
+        argv = [*[a for a in base_argv if a != "-v"], "-p", "no:xdist", "--collect-only", "-q", "-m", f"slow and {ctx.config.tests.marker}", *targets]
         res = self._step(ctx, result, self._pytest(ctx, "tests_slow_collect", ctx.trees["head"], argv, env, COLLECT_SUMMARY, frozenset({0, RC_NO_TESTS})))
         if res is None or not res.passed:
             return
-        result.slow_tests = pytest_parse.slow_ids((ctx.out / "tests_slow_collect.out").read_text(encoding="utf-8", errors="replace"))
+        text = (ctx.out / "tests_slow_collect.out").read_text(encoding="utf-8", errors="replace")
+        result.slow_tests = pytest_parse.slow_ids(text)
+        expected = pytest_parse.collected_count(text)
+        if expected is not None and expected != len(result.slow_tests):  # q131: a tree-form listing (-v with -q) parsed to 0 ids and nothing said so
+            result.stops.append(f"tests: the @slow collect-only output says {expected} selected but {len(result.slow_tests)} test ids were read from it")
         (ctx.out / "slow_tests.txt").write_text("".join(f"{t}\n" for t in result.slow_tests), encoding="utf-8")
 
     def _reds(self, ctx: Context, result: StageResult, groups: List[List[str]], base_argv: List[str], env: Dict[str, str]) -> None:

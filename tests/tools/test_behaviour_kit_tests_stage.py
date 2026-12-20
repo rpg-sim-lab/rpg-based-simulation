@@ -153,7 +153,8 @@ def test_slow_ids_keep_only_test_id_lines():
 class FakePytest:
     """Stands in for pytest by what the command asks: a group run, a collect-only, or a rerun of one id."""
 
-    def __init__(self, reds: Dict[str, int] = (), head_green=(), base_green=(), group_items=3, no_summary=False, internal=False):
+    def __init__(self, reds: Dict[str, int] = (), head_green=(), base_green=(), group_items=3, no_summary=False, internal=False, slow_tree=False):
+        self.slow_tree = slow_tree
         self.reds = list(reds)
         self.head_green, self.base_green = set(head_green), set(base_green)
         self.group_items, self.no_summary, self.internal = group_items, no_summary, internal
@@ -164,7 +165,8 @@ class FakePytest:
         self.calls.append(argv)
         side = Path(cwd).name
         if "--collect-only" in argv:
-            out.write_text("tests/unit/views/test_a.py::test_slow_one\n\n1 test collected in 0.1s\n")
+            tree = self.slow_tree
+            out.write_text("collected 5 items / 4 deselected / 1 selected\n\n<Dir head>\n  <Module test_a.py>\n" if tree else "tests/unit/views/test_a.py::test_slow_one\n\n1/5 tests collected (4 deselected) in 0.1s\n")
             return 0
         if "-n" in argv and argv[argv.index("-n") + 1] == "0":
             test_id = argv[-1]
@@ -260,3 +262,16 @@ def test_a_config_without_a_tests_section_is_a_stop(tmp_path):
     ctx = make_ctx(tmp_path, FakePytest())
     ctx = Context(**{**ctx.__dict__, "config": type(ctx.config)(**{**ctx.config.__dict__, "tests": config_mod.EMPTY_TESTS})})
     assert TestsStage().run(ctx).status == STOP
+
+
+def test_a_slow_collect_listing_that_parses_to_fewer_ids_than_pytest_selected_is_a_stop(tmp_path):
+    """q131: `-v` with `-q` printed a tree, 64 selected, 0 ids read, and the report said no slow tests ran."""
+    res = TestsStage().run(make_ctx(tmp_path, FakePytest(slow_tree=True)))
+    assert res.status == STOP and any("says 1 selected but 0 test ids" in s for s in res.stops)
+
+
+def test_the_slow_collect_command_is_not_verbose(tmp_path):
+    fake = FakePytest()
+    TestsStage().run(make_ctx(tmp_path, fake))
+    collect = next(c for c in fake.calls if "--collect-only" in c)
+    assert "-v" not in collect and "-q" in collect

@@ -51,3 +51,14 @@ def red_ids(text: str) -> List[str]:
 def slow_ids(text: str) -> List[str]:
     """Test ids from a ``--collect-only -q`` output: the lines of the form ``path::name``."""
     return sorted({line.strip() for line in text.splitlines() if re.match(r"^tests/\S+\.py::\S", line.strip())})
+
+
+def collected_count(text: str) -> Optional[int]:
+    """The number pytest says it selected in a ``--collect-only`` run: ``collected N items / M deselected / K selected`` (K), or ``N tests collected``, else None."""
+    selected: Optional[int] = None
+    for m in COLLECTED.finditer(text):
+        selected = int(m.group(3)) if m.group(3) else int(m.group(1))
+    if selected is None:
+        m2 = re.search(r"(\d+)(?:/\d+)? tests? collected", text)
+        selected = int(m2.group(1)) if m2 else None
+    return selected
