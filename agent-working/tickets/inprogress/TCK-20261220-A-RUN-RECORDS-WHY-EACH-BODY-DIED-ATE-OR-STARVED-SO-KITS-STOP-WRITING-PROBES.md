@@ -40,7 +40,7 @@ What exists, so this ticket only adds the gaps:
 - `meal_eaten`, `hunger_weakened_entered` and `hunger_starving_entered` events (src/observability/extraction/hunger.py) carry kind group, the hunger drop and the eating way (`sources`), but not what was eaten (carcass species/eid, node, town meal).
 - Run ledger starving milestones (docs/observability/starvation_watch.md, gate row V9).
 
-Dispatch (2026-12-20): moved from u24 lane B to the ubuntu agent-working seats (owner #1093 7887010239; rpg-planner dispatch and STOP list #634 7886971092; refusal and AC5 rulings #634 7887024436). Plan stage only until rpg-planner approves.
+Dispatch (2026-12-20): moved from u24 lane B to the ubuntu agent-working seats (owner #1093 7887010239; rpg-planner dispatch and STOP list #634 7886971092; refusal and AC5 rulings #634 7887024436). Plan stage only until rpg-planner approves. Approved to code with conditions 2026-12-20 (#634 7887781326); they are in plan.md section 11. Three additions to the scope below come from it: loot refusals read from the target tile, one loot row per accepted corpse transfer, and the food_true row. TCK-20261029 stays open.
 
 ## Scope
 1. One per-body cause record, built by READ-ONLY observation of the states the run already produces, in every observability mode kits use (including OFF/LIGHT), written as one file per run:
