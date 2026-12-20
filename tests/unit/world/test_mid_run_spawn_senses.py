@@ -1,4 +1,4 @@
-"""PERC-02a on the mid-run spawners: every ``EntityGenerator.spawn_*`` path refuses a content species with no usable sense profile, and the catalog load refuses one before any tick
+"""PERC-02a on the mid-run spawners: every ``EntityGenerator.spawn_*`` path refuses a content species with no usable sense profile, and the world compile refuses one before any tick
 (TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK; STRAT-352)."""
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import shutil
 
 import pytest
 
-from src.content.repository import CatalogRepository
+from src.content.repository import CatalogRepository, check_sense_profiles
 from src.core.species import SenseProfileError
 from src.systems.world_systems.generator import EntityGenerator
 
@@ -82,11 +82,13 @@ def _content_with_a_dangling_profile(tmp_path, species_id):
     return content
 
 
-def test_catalog_load_refuses_a_dangling_profile_on_a_species_that_bears_no_newborns(catalog, tmp_path):
+def test_the_all_species_check_refuses_a_dangling_profile_on_a_species_that_bears_no_newborns(catalog, tmp_path):
     assert catalog.species[IDLE_SPECIES].reproduction_profile is None
     content = _content_with_a_dangling_profile(tmp_path, IDLE_SPECIES)
+    repo = CatalogRepository(str(content))
+    repo.load_all()  # the load itself accepts it, so the validator can report it
     with pytest.raises(SenseProfileError, match=f"'{IDLE_SPECIES}'"):
-        CatalogRepository(str(content)).load_all()
+        check_sense_profiles(repo)
 
 
 def test_the_compile_path_refuses_it_before_tick_zero_and_does_not_log_it_away(tmp_path, monkeypatch, caplog):

@@ -12,6 +12,7 @@ from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
+from src.content.repository import check_sense_profiles
 from src.core.state import (
     AuthoritativeState,
     RegionState,
@@ -694,6 +695,7 @@ class WorldCompiler:
         entities: Dict[int, EntityState] = {}
         town_entity_ids: Set[int] = set()
         next_entity_id = 1
+        check_sense_profiles(warmed_catalog())
         # LAW-SPAWN-OCCUPANCY: track tiles already claimed by buildings, resource nodes, and
         # previously-placed entities so a colliding draw can be deterministically resolved
         # (TCK-20260817-STANDARD-SPAWN-OCCUPANCY-COLLISION-RNG-ROOT-CAUSE). Seeded once, before

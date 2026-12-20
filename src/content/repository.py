@@ -294,7 +294,9 @@ def _check_newborn_archetype(repo: "CatalogRepository", species_id: str, species
 
 
 def check_sense_profiles(repo: "CatalogRepository") -> None:
-    """Every species in content resolves a usable sense profile at load (``SenseProfileError`` naming it), so a mid-run spawn never meets a broken species first (PERC-02)."""
+    """Every species in content resolves a usable sense profile (``SenseProfileError`` naming it), so a mid-run spawn never meets a broken species first (PERC-02).
+
+    A build gate, not part of ``load_all``: a catalog with a broken species must still load for ``CatalogValidator`` to report it."""
     for species_id in repo.species:
         species_sense_profile(repo, species_id)
 
@@ -527,7 +529,6 @@ class CatalogRepository(ProfileLookups):
 
         check_reproduction_profiles(self)
         check_risen_profiles(self)
-        check_sense_profiles(self)
 
         # Detect ignored files
         ignored_files = self._find_ignored_files()
