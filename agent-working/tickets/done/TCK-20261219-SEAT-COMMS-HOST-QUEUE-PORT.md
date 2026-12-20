@@ -85,6 +85,9 @@ Switch the runner back to the lib/ copies, which stay as the cited versions.
 - q155 (head 8c120644a): 25 passed, rc 0 (control tests incl. the CLI tests and rpg-planner's three conditions).
 - Ruff on the host-queue files: 138 -> 0. Mypy: 2 old errors on lines not added here.
 - H6 control-to-test mapping: plan Revision 4 and 4.1.
+- Known gap: no cancel of a RUNNING job (needs a runner change, C3b).
+- Known gap: v5 does not enforce priority or aging, so there is no starvation limit; `before` is a file-order move until the priority runner lands (C3b).
+- Known gap: no runner-level timeout or MemoryMax in v5; the classifier checks kit text, not behaviour; holder job id is C3b.
 
 ## Files Changed
 tools/sessions/host_queue/** (python layer, v5 vendored copies and SHA256SUMS), registries/host_queue.yaml, tests/tools/test_host_queue_*.py, tests/tools/host_queue_support.py, plan under agent-working/staging_artifacts/
