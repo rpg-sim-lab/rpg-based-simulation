@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -205,3 +207,40 @@ def test_cli_before_without_a_reason_is_rejected_and_by_a_domain_planner_is_refu
     assert stop.value.code == 2
     assert _cli(monkeypatch, root, AW_PLANNER, "before", "q2", "--before", "q1", "--reason", "x") == 2
     assert [r[0] for r in ledger.rows(root)] == ["q1", "q2"]
+
+
+# --- rpg-planner's conditions on the controls (sign-off, 12-20) ------------------------------------------------------
+
+def test_a_withdrawn_row_stays_in_the_ledger_and_the_runner_skips_it(tmp_path: Path) -> None:
+    """(a) The line keeps its id, so history and the q-number sequence stay intact; the runner's pick (first "approved" line) skips it."""
+    root = _root(tmp_path, {"q1": "approved", "q2": "approved"})
+    control.withdraw(root, "q1", RPG, ROSTER, "stale", now=NOW, wait=1)
+    assert [r[0] for r in ledger.rows(root)] == ["q1", "q2"]
+    pick = subprocess.run(["awk", "-F", "\t", '$7 == "approved" { print $1; exit }', str(root / ledger.LEDGER)], capture_output=True, text=True, check=True)
+    assert pick.stdout.strip() == "q2"
+
+
+@pytest.mark.skipif(shutil.which("flock") is None, reason="v5 needs flock")
+def test_host_wait_returns_stopped_for_a_withdrawn_job(tmp_path: Path) -> None:
+    """A seat waiting on a withdrawn job gets rc 1 (stopped) at once, not a full max-wait."""
+    root = _root(tmp_path, {"q1": "approved"})
+    control.withdraw(root, "q1", RPG, ROSTER, "stale", now=NOW, wait=1)
+    res = subprocess.run(["bash", str(root / "host_wait.sh"), "q1", "5"], capture_output=True, text=True, check=False, timeout=30)
+    assert res.returncode == 1 and "withdrawn by rpg-planner: stale" in res.stdout
+
+
+def test_rpg_planner_can_withdraw_an_asked_row_that_was_never_approved(tmp_path: Path) -> None:
+    """(c) A stale ask with no approval (approved column "-") is withdrawn by rpg-planner, whoever asked."""
+    root = _root(tmp_path, {"q1": "asked"})
+    assert row_of(root, "q1")[11] == "-"
+    control.withdraw(root, "q1", RPG, ROSTER, "stale ask, superseded", now=NOW, wait=1)
+    row = row_of(root, "q1")
+    assert row[6] == "stopped" and "stale ask, superseded" in row[9]
+
+
+def test_the_move_audit_row_carries_the_pair_a_priority_runner_must_honour(tmp_path: Path) -> None:
+    """(b) An audited `before` is an exception that wins over a priority sort for that pair; the audit row is its record."""
+    root = _root(tmp_path, {"q1": "approved", "q2": "approved"})
+    control.move_before(root, "q2", "q1", RPG, "short job", now=NOW, wait=1)
+    row = _audit_rows(root)[0]
+    assert (row["action"], row["job_id"], row["other_id"], row["actor_role"], row["reason"]) == ("move-before", "q2", "q1", "rpg-planner", "short job")

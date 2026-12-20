@@ -89,3 +89,12 @@ v5 shell scripts are vendored byte-identical and frozen; this ticket adds the Py
 | Queue tool unavailable | Bash exits rc 75 on a lock timeout and `hq_die` on a missing root; the runner retries writes; Python raises `LockTimeout` and writes nothing. | `test_python_waits_for_a_bash_held_lock_then_fails_writing_nothing`, `test_sidecar_fails_closed_on_another_schema_and_is_not_overwritten` | No fallback when the queue root is missing; callers see a refusal. C2's `seat_status` shows an empty view (exit 0) for it. |
 
 Also added at fix round 1: `test_a_for_header_with_command_substitution_is_refused` and `test_a_one_line_for_loop_still_scans_its_do_body` (planner's review of the `for` header skip; v5 has no classifier, so there is no v5 behaviour to diverge from).
+
+
+## Revision 4.1: rpg-planner sign-off on the queue controls (12-20)
+
+rpg-planner signed off `withdraw` and `before` (plan Rev 4 H6 rows) with three conditions, all built:
+- (a) A withdraw never deletes a line: the row stays with its id; status is `stopped` (v5 `host_wait.sh` returns rc 1 only for ended/stopped, so a new status name would leave waiting seats idle), and `last` reads "withdrawn by <instance>: <reason>"; an audit row records it. Tests: the id stays and the runner's first-approved pick skips it; `host_wait.sh` returns 1.
+- (b) `before` is a file-order move today (v5 has no priority sort). When the written priority (host_queue.yaml, RPG first + aging) orders the runner, an audited `before` is an exception that wins over the sort for that pair. The audit row (`move-before`, job, other job) is the record that runner must read; `before` is re-expressed through those rows then. Test: the audit row shape.
+- (c) Withdraw accepts an asked row with no approval, by rpg-planner for any asker (rpg-planner will withdraw its stale asked rows with reason "stale ask, superseded"). Test included.
+Running jobs cannot be cancelled until C3b (accepted).
