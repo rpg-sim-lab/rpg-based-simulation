@@ -42,3 +42,13 @@ Outnumbered panic (head count, `cognition.py:137`); cooperation partner fit (can
 
 ## TCK-20260915 (3x mismatch) [F, arithmetic only]
 goblin_scout own band small (12.5), orc_warchief 40 = large: two bands, ratio 1.5^-2 = 0.44, death_risk 0.9, safety lock rejects; selector gives AVOID. Also holds on kind belief if the orc's believed danger is high. To confirm by test.
+
+## Step-1 conditions (rpg-planner CODE GO, 2026-12-20): partial findings, to finish BEFORE step 1 is committed
+(a) Context types reaching `verify_attack_legality` / `attack_allowed` [I unless marked]:
+- state: `executor.py:156`, `pipeline_phases/actions.py:308` (`sliding_state`), `tactical_objective.py:105,123` (via ActionIntentAdapter).
+- `WorkerPacket`: `worker_logic.py:40` (ENTITY_ACT) and the whole tactical pass (`execute_brain(packet, ...)`): `tactical.py:448`, `tactical_hold.py:44`, `tactical_flight_guard.py:90`.
+- pass-through: `ActionRouter.execute_action` -> `combat_actions.py:57` (guarded by `if context:`) -> `combat.py` `resolve_attack` and `:185,:280,:347,:441`.
+- NOT yet traced: `information_intent_execution.py:60` (adapter context); the movement-phase opportunity attack path into `combat.py`.
+- tests: a grep for Mock / SimpleNamespace / Context-class doubles in unit and integration files calling either function found none (pattern-based).
+(b) Fields `get_neighbor_view` really reads (`engine/domain/view.py`, `engine/spatial.py`): `subject.navigation.lodged_in`; `getattr(state, "_spatial_grid_cache", None)`; `getattr(state, "spatial_grid", None)`; else builds from `state.entities` and writes `_spatial_grid_cache` (a frozen packet must not reach that branch: the executor sets `spatial_grid`, `executor.py:329`). Plus `world_time`, `tick`. `WorkerPacket` carries `tick`, `world_time`, `spatial_grid`, `entities` (property over `all_entities=state.entities`).
+(c) Both executors are reachable: `kernel.py:199-202` picks `ConcurrentExecutionAdapter` when `profile.max_worker_count > 0`, else `LocalSequentialExecutor`; `tools/test_architecture/rpg_gate_run.py:64` uses the sequential one. Still to check: which profile/executor the behaviour kit arms use; if both are reachable the kit runs both.
