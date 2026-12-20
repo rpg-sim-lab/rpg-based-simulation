@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-THE-PERF-A-A-CALIBRATION-RUNS-ONLY-WHEN-A-DISPATCH-ASKS-FOR-IT
-phase: open
+phase: done
 date: 2026-12-20
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The perf A/A calibration runs only when a dispatch asks for it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -65,7 +65,7 @@ None.
 None.
 
 ## Problem
-Any workflow_dispatch runs an 8-trial perf calibration that tooling dispatches never need; it gets cancelled and turns a green dispatch red.
+Any workflow_dispatch (.github/workflows/test.yml:1030) runs an 8-trial perf calibration that tooling dispatches never need; it gets cancelled and turns a green dispatch red.
 
 ## Approach
 Gate the step on an explicit dispatch input.
@@ -74,6 +74,10 @@ Gate the step on an explicit dispatch input.
 Revert the PR; the calibration runs on every dispatch again.
 
 ## Implementation Notes
+test.yml: `workflow_dispatch` gets boolean input `perf_calibrate` (default false); the calibration step and its artifact step run only when `github.event_name == 'workflow_dispatch' && inputs.perf_calibrate`; the step comment names the flag. tests/static/test_ci_perf_tripwire_step.py pinned the old condition and now pins the new one and the input default (the first dispatch failed that test; fixed).
 ## Test Summary
+Plain dispatch run 50611122980 on the branch: all jobs green, calibration step and artifact step skipped, Perf / cert / arena completed. No local pytest.
 ## Files Changed
+.github/workflows/test.yml; tests/static/test_ci_perf_tripwire_step.py; this ticket.
 ## Completion Summary
+AC1 and AC2 met by run 50611122980. Not run: a dispatch with -f perf_calibrate=true (the calibration itself is out of scope).
