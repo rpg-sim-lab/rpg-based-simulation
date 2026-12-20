@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c06874b56b3cff0ac813949b4d23bb8983ad0d2d",
+  "close_ts": "2026-12-20T15:16:45Z",
+  "closure_id": "TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK",
+    "claude-TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK-1797779801784"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "891e2f23-e7c3-4c3e-a592-a7ab1d67e8ba": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "891e2f23-e7c3-4c3e-a592-a7ab1d67e8ba"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK",
+  "tier": "standard",
+  "writer": "hand"
+}

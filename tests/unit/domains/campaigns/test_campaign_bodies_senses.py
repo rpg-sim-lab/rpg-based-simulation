@@ -2,6 +2,8 @@
 refused at build with SenseProfileError when their species has no usable sense profile, and build exactly as before for a profiled kind."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 from src.core.species import SenseProfileError
@@ -55,8 +57,21 @@ def break_profile():
         reset_behavior_consumers()
 
 
-def test_a_campaign_episode_body_of_a_species_in_content_with_no_usable_profile_fails_at_build_naming_the_site(break_profile):
-    break_profile("slime")  # in content, in no compiled world, so the compile path does not reach it first
+def test_the_compile_preflight_refuses_an_unprofiled_species_before_any_campaign_body_is_built(break_profile: Callable[[str], None]) -> None:
+    """A species in no compiled world is still caught, by the world compile."""
+    break_profile("slime")
+    orch = CampaignOrchestrator(_make_manifest(n_episodes=2))
+    orch.state.persistent_entities[42] = _carry("slime")
+    with pytest.raises(SenseProfileError, match="slime") as exc:
+        orch._build_initial_state(11, _real_episode_spec())
+    assert "campaign episode body" not in str(exc.value)  # the site check names slime too; this is the preflight
+
+
+def test_a_campaign_episode_body_of_a_species_in_content_with_no_usable_profile_fails_at_build_naming_the_site(
+        break_profile: Callable[[str], None], monkeypatch: pytest.MonkeyPatch) -> None:
+    """isolates the campaign-site check behind the compile preflight"""
+    break_profile("slime")
+    monkeypatch.setattr("src.worldbuilding.compiler.check_sense_profiles", lambda *_args, **_kwargs: None)
     orch = CampaignOrchestrator(_make_manifest(n_episodes=2))
     orch.state.persistent_entities[42] = _carry("slime")
     with pytest.raises(SenseProfileError, match="campaign episode body 42"):

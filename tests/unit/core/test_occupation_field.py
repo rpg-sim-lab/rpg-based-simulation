@@ -271,23 +271,30 @@ def test_k6c_every_src_builder_chain_names_its_kind():
 def test_every_production_kind_writer_is_one_of_the_tested_sites():
     """The writers above are the whole list: a new `.kind(...)` builder call in src fails here until it is added to the list and tested (K2 v1.1)."""
     root = Path(__file__).resolve().parents[3]
-    sites = set()
+    sites, checked_sites = set(), set()
     for path in sorted((root / "src").rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "species_builder":
+                checked_sites.add(str(path.relative_to(root)))
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "kind" and len(n.args) == 1:
                 base = n.func.value
                 while isinstance(base, ast.Call) and isinstance(base.func, ast.Attribute):
                     base = base.func.value
                 if isinstance(base, ast.Call) and isinstance(base.func, ast.Name) and base.func.id == "V2EntityBuilder":
                     sites.add(str(path.relative_to(root)))
+    # generator.py spawns write through species_builder (checked_builder.py) since TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK
     assert sites == {
-        "src/entities/checked_builder.py", "src/entities/archetype_factory.py", "src/systems/world_systems/generator.py",
+        "src/entities/checked_builder.py", "src/entities/archetype_factory.py",
         "src/observability/readiness/harness.py",
         "src/worldassembly/entity_spawner.py", "src/worldbuilding/compiler.py",
         # the scenario fixtures (designer ruling (a), 2026-11-16): tested in test_occupation_fixture_writers.py
         "src/certification/scenarios.py", "src/perf/scenarios.py", "src/testing/scenario_runner.py",
     }, sorted(sites)
+    # species_builder callers write the kind through checked_builder.py, so they are pinned here too
+    assert checked_sites == {
+        "src/domains/campaigns/runner.py", "src/domains/campaigns/survivor_rebuild.py", "src/systems/world_systems/generator.py",
+    }, sorted(checked_sites)
 
 
 def test_k6_every_gate_world_body_has_a_declared_species_at_t0():
