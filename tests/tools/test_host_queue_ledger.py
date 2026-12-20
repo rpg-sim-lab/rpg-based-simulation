@@ -61,8 +61,8 @@ def test_value_rules_match_hq_set(tmp_path: Path, value: str, expected: str) -> 
     assert row_of(root, "q1")[11] == expected
 
 
-def test_only_status_and_approved_columns_are_writable(tmp_path: Path) -> None:
-    """Only status and approved columns are writable."""
+def test_only_status_last_and_approved_columns_are_writable(tmp_path: Path) -> None:
+    """Only the status, last and approved columns are writable (last: the withdraw note)."""
     with pytest.raises(ledger.LedgerError):
         ledger.set_columns(_fixture(tmp_path), "q1", {3: "x"})
 

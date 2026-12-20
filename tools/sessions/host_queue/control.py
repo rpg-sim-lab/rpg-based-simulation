@@ -23,7 +23,7 @@ def _stamp(now: datetime | None) -> str:
     return (now or datetime.now(timezone.utc)).strftime(_FMT)
 
 
-def _audit(root: Path, at: str, action: str, job_id: str, other_id: str, who: Approver, reason: str) -> None:
+def _audit(root: Path, at: str, action: str, job_id: str, other_id: str, who: Approver, reason: str) -> None:  # noqa: PLR0913 - the audit row's columns
     table = ext.audit_table(root)
     event = f"{at}-{len(table.rows()) + 1}"
     table.upsert({"event": event, "at": at, "action": action, "job_id": job_id, "other_id": other_id,
@@ -36,7 +36,7 @@ def _require_reason(reason: str) -> str:
     return reason.strip()
 
 
-def withdraw(root: Path, job_id: str, who: Approver, roster: Roster, reason: str, now: datetime | None = None,
+def withdraw(root: Path, job_id: str, who: Approver, roster: Roster, reason: str, now: datetime | None = None,  # noqa: PLR0913 - one argument per fact the audit row records
              wait: float = ledger.LOCK_WAIT_SECONDS) -> None:
     """Stop a job that has not been claimed. Allowed to its asker, the asker's domain planner, and rpg-planner."""
     reason = _require_reason(reason)
@@ -56,7 +56,7 @@ def withdraw(root: Path, job_id: str, who: Approver, roster: Roster, reason: str
         ledger.set_columns_unlocked(root, job_id, {ledger.STATUS_COL: "stopped", ledger.LAST_COL: f"withdrawn by {who.instance}: {reason}"[:200]})
 
 
-def move_before(root: Path, job_id: str, before_id: str, who: Approver, reason: str, now: datetime | None = None,
+def move_before(root: Path, job_id: str, before_id: str, who: Approver, reason: str, now: datetime | None = None,  # noqa: PLR0913 - one argument per fact the audit row records
                 wait: float = ledger.LOCK_WAIT_SECONDS) -> None:
     """Put `job_id` ahead of `before_id` in the run order. rpg-planner only (it decides exceptions to the order)."""
     reason = _require_reason(reason)

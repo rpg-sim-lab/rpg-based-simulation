@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from tools.sessions import state
-from tools.sessions.host_queue import approve, install, ledger, prune, standing
+from tools.sessions.host_queue import approve, control, install, ledger, prune, standing
 from tools.sessions.host_queue.config import REPO_ROOT, load_config
 from tools.sessions.host_queue.identity import Refusal, resolve_approver
 from tools.sessions.roster import load_roster
@@ -57,6 +57,13 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
     w = sub.add_parser("wait")
     w.add_argument("job_id")
     w.add_argument("--max-wait", type=int, required=True)
+    wd = sub.add_parser("withdraw")
+    wd.add_argument("job_id")
+    wd.add_argument("--reason", required=True)
+    bf = sub.add_parser("before")
+    bf.add_argument("job_id")
+    bf.add_argument("--before", required=True, dest="before_id")
+    bf.add_argument("--reason", required=True)
     pr = sub.add_parser("prune")
     pr.add_argument("--apply", action="store_true")
     args = ap.parse_args(argv)
@@ -92,6 +99,14 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
             print("revoked" if standing.revoke(root, args.standing_id) else "no such standing approval")
             return 0
         approver = resolve_approver(os.environ, roster, state.state_root(str(REPO_ROOT)))
+        if args.cmd == "withdraw":
+            control.withdraw(root, args.job_id, approver, roster, args.reason)
+            print(f"withdrawn {args.job_id} by {approver.instance}")
+            return 0
+        if args.cmd == "before":
+            control.move_before(root, args.job_id, args.before_id, approver, args.reason)
+            print(f"moved {args.job_id} before {args.before_id} by {approver.instance}")
+            return 0
         if args.cmd == "approve":
             res = approve.approve(root, args.job_id, approver, roster, cfg, REPO_ROOT, ticket=args.ticket)
         elif args.cmd == "claim":
