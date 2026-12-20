@@ -73,7 +73,7 @@ def test_concern_investigator_encodes_context_scan_ordering():
     markers = [
         "search_docs",
         "graphify query",
-        "docs/REGISTRY.yaml",
+        "registry_cache",
         "agent-working/tickets/working_log.csv",
     ]
     positions = [text.index(m) for m in markers]

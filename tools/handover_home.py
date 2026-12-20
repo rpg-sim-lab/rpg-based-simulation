@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 HANDOVER_REL = Path(".claude/handover")
+HANDOVER_CAP_CHARS = 8000  # SessionStart shows this much of a note; more is cut
 
 
 def main_checkout_root(cwd: Path | str = ".") -> Path | None:

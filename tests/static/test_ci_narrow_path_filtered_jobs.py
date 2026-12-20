@@ -122,6 +122,9 @@ def test_perf_cert_arena_and_migration_lanes_have_if_conditions() -> None:
     assert jobs["frontend"].get("if"), "frontend must have a truthy 'if' condition"
 
 
+_CODE_LANES_CLAUSE = "(needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && "
+
+
 # 2. Primary anti-scope-creep guard: none of the 9 out-of-scope jobs gained an `if:`.
 def test_no_other_fast_lane_job_gained_an_if_condition() -> None:
     jobs = _jobs()
@@ -132,6 +135,9 @@ def test_no_other_fast_lane_job_gained_an_if_condition() -> None:
             continue
         # TCK-20261005-CI-SKIP-HEAVY-JOBS-ON-REGISTRY-ONLY-RESYNC: the only `if` an out-of-scope job may
         # carry is the re-sync skip, which reads the `resync-gate` output and never the path-filter gate.
+        # TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS: exactly one more clause is allowed, the
+        # no-code/draft gate on `run_code_lanes`; any other changed-files reference still fails.
+        condition = condition.replace(_CODE_LANES_CLAUSE, "")
         assert "resync-gate" in condition and "changed-files" not in condition, (
             f"job {job_name!r} is out of scope for this ticket but gained an 'if' condition "
             f"({condition!r})"

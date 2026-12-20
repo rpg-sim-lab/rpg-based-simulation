@@ -1367,25 +1367,33 @@ def test_reasoned_fail_still_unpacks_and_compares_as_a_plain_two_tuple(tmp_path,
     assert (status, evidence) == tuple(result) and len(result) == 2
 
 
-def test_registry_reason_registry_file_missing(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-
-    result = check_registry_entry_regenerated("TCK-FAKE", regenerate=False)
-    assert result[0] == "FAIL"
-    assert result.reason == "registry_file_missing"
-
-
-def test_registry_reason_stale_on_disk(tmp_path, monkeypatch):
-    # A fresh registry has the done/ entry, the file on disk (written before the ticket moved) does not.
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "REGISTRY.yaml").write_text("[]\n", encoding="utf-8")
+def test_a_ticket_closes_on_a_tree_with_no_registry_file(tmp_path, monkeypatch):
+    # docs/REGISTRY.yaml is an ignored local copy (TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2): its absence is the normal
+    # state of a fresh checkout and must not fail the check or make it write one.
     (tmp_path / TICKETS / "done").mkdir(parents=True)
     _write_ticket(tmp_path / TICKETS / "done" / "TCK-FAKE.md", "TCK-FAKE")
     monkeypatch.chdir(tmp_path)
 
-    result = check_registry_entry_regenerated("TCK-FAKE", regenerate=False)
-    assert result[0] == "FAIL"
-    assert result.reason == "registry_stale_on_disk"
+    for regenerate in (True, False):
+        assert check_registry_entry_regenerated("TCK-FAKE", regenerate=regenerate)[0] == "PASS"
+    assert not (tmp_path / "docs" / "REGISTRY.yaml").exists()
+
+
+def test_a_stale_on_disk_registry_file_cannot_change_the_verdict(tmp_path, monkeypatch):
+    # Permanent form of the by-hand mutant "the check reads the on-disk file": a stale file that lacks a ticket that IS in
+    # done/ must not make the check FAIL, and a file that lists a ticket that is NOT in done/ must not make it PASS.
+    (tmp_path / "docs").mkdir()
+    stale = tmp_path / "docs" / "REGISTRY.yaml"
+    stale.write_text("[]\n", encoding="utf-8")
+    (tmp_path / TICKETS / "done").mkdir(parents=True)
+    _write_ticket(tmp_path / TICKETS / "done" / "TCK-FAKE.md", "TCK-FAKE")
+    monkeypatch.chdir(tmp_path)
+    assert check_registry_entry_regenerated("TCK-FAKE", regenerate=False)[0] == "PASS"
+
+    stale.write_text("- type: ticket\n  ticket_id: TCK-GHOST\n  path: agent-working/tickets/done/TCK-GHOST.md\n", encoding="utf-8")
+    before = stale.read_bytes()
+    assert check_registry_entry_regenerated("TCK-GHOST", regenerate=False)[0] == "FAIL"
+    assert stale.read_bytes() == before
 
 
 def test_registry_reason_entry_absent_with_regenerate(tmp_path, monkeypatch):
@@ -1413,8 +1421,6 @@ def test_registry_reason_entry_absent_read_only_when_fresh_registry_lacks_it(tmp
 def _git_repo_with_done_ticket(tmp_path, ticket_id="TCK-FAKE"):
     for cmd in (["git", "init", "-q"], ["git", "config", "user.email", "t@example.com"], ["git", "config", "user.name", "T"]):
         subprocess.run(cmd, cwd=tmp_path, check=True)
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "REGISTRY.yaml").write_text("[]\n", encoding="utf-8")
     (tmp_path / TICKETS / "done").mkdir(parents=True)
     ticket = tmp_path / TICKETS / "done" / f"{ticket_id}.md"
     _write_ticket(ticket, ticket_id)
@@ -1428,38 +1434,25 @@ def test_registry_reason_ticket_not_staged_names_the_working_order(tmp_path, mon
     result = check_registry_entry_regenerated("TCK-FAKE", regenerate=False)
     assert result[0] == "FAIL" and result.reason == "ticket_not_staged"
     assert f"git add {rel}" in result[1]
-    assert result[1].index("git add " + rel) < result[1].index("make docs-registry") < result[1].index("git add docs/REGISTRY.yaml")
+    assert "make docs-registry" not in result[1] and "git add docs/REGISTRY.yaml" not in result[1]
 
 
-def test_a_staged_ticket_keeps_the_stale_on_disk_class(tmp_path, monkeypatch):
+def test_a_staged_ticket_passes_read_only_and_nothing_is_written(tmp_path, monkeypatch):
     rel = _git_repo_with_done_ticket(tmp_path)
     subprocess.run(["git", "add", rel], cwd=tmp_path, check=True)
-    monkeypatch.chdir(tmp_path)
-
-    result = check_registry_entry_regenerated("TCK-FAKE", regenerate=False)
-    assert result[0] == "FAIL" and result.reason == "registry_stale_on_disk"
-
-
-def test_a_staged_ticket_and_a_regenerated_registry_pass(tmp_path, monkeypatch):
-    from generate_registry import generate_registry
-
-    rel = _git_repo_with_done_ticket(tmp_path)
-    subprocess.run(["git", "add", rel], cwd=tmp_path, check=True)
-    generate_registry(tmp_path, tmp_path / "docs" / "REGISTRY.yaml")
     monkeypatch.chdir(tmp_path)
 
     assert check_registry_entry_regenerated("TCK-FAKE", regenerate=False)[0] == "PASS"
+    assert not (tmp_path / "docs" / "REGISTRY.yaml").exists()
 
 
-def test_outside_a_git_checkout_the_read_only_check_is_unchanged(tmp_path, monkeypatch):
-    # not a git top level: indexable_paths is None, so the stale-on-disk class still applies (see test_registry_reason_stale_on_disk)
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "REGISTRY.yaml").write_text("[]\n", encoding="utf-8")
+def test_outside_a_git_checkout_the_read_only_check_indexes_the_tree(tmp_path, monkeypatch):
+    # not a git top level: indexable_paths is None, so every file is indexed and the ticket is found
     (tmp_path / TICKETS / "done").mkdir(parents=True)
     _write_ticket(tmp_path / TICKETS / "done" / "TCK-FAKE.md", "TCK-FAKE")
     monkeypatch.chdir(tmp_path)
 
-    assert check_registry_entry_regenerated("TCK-FAKE", regenerate=False).reason == "registry_stale_on_disk"
+    assert check_registry_entry_regenerated("TCK-FAKE", regenerate=False)[0] == "PASS"
 
 
 def test_regenerate_true_still_passes_for_an_untracked_ticket(tmp_path, monkeypatch):
@@ -1771,11 +1764,11 @@ def test_registry_entry_check_ordering_guard_fails_if_ticket_still_inprogress(tm
     assert "TCK-FAKE" in evidence
 
 
-def test_claude_md_documents_registry_regen_trigger():
+def test_claude_md_documents_the_untracked_registry():
     doc_path = Path(__file__).parent.parent.parent / "CLAUDE.md"
     content = doc_path.read_text(encoding="utf-8")
-    assert "regenerated unconditionally" in content
-    assert "git add docs/REGISTRY.yaml" in content
+    assert "generated local copy, not a tracked file" in content
+    assert "make setup-merge-drivers" not in content and "regenerated unconditionally" not in content
 
 
 # ---------------------------------------------------------------------------
@@ -3116,45 +3109,30 @@ def test_ticket_without_disposition_still_fails_migration_when_artifacts_missing
     assert status == "FAIL" and "Missing or empty" in evidence
 
 
-def test_registry_check_is_read_only_by_default_and_reports_stale_file(tmp_path, monkeypatch):
-    (tmp_path / TICKETS / "done").mkdir(parents=True)
-    _write_ticket(tmp_path / TICKETS / "done" / "TCK-FAKE.md", "TCK-FAKE")
-    registry = tmp_path / "docs" / "REGISTRY.yaml"
-    registry.parent.mkdir(parents=True)
-    registry.write_text("# Generated: 2000-01-01\n[]\n", encoding="utf-8")
-    before = registry.read_bytes()
-    monkeypatch.chdir(tmp_path)
-    status, evidence = check_registry_entry_regenerated("TCK-FAKE", regenerate=False)
-    assert status == "FAIL" and "stale" in evidence and "make docs-registry" in evidence
-    assert registry.read_bytes() == before
-
-
-def test_registry_check_read_only_passes_when_disk_file_has_entry(tmp_path, monkeypatch):
+def test_registry_check_writes_no_registry_file_in_any_mode(tmp_path, monkeypatch):
     (tmp_path / TICKETS / "done").mkdir(parents=True)
     _write_ticket(tmp_path / TICKETS / "done" / "TCK-FAKE.md", "TCK-FAKE")
     monkeypatch.chdir(tmp_path)
-    check_registry_entry_regenerated("TCK-FAKE")  # default: regenerates, writes the file
-    before = (tmp_path / "docs" / "REGISTRY.yaml").read_bytes()
-    status, _ = check_registry_entry_regenerated("TCK-FAKE", regenerate=False)
-    assert status == "PASS"
-    assert (tmp_path / "docs" / "REGISTRY.yaml").read_bytes() == before
+    for regenerate in (True, False):
+        assert check_registry_entry_regenerated("TCK-FAKE", regenerate=regenerate)[0] == "PASS"
+    assert not (tmp_path / "docs" / "REGISTRY.yaml").exists()
 
 
-def test_finalize_selfcheck_default_still_regenerates_the_registry(tmp_path, monkeypatch):
+def test_finalize_selfcheck_default_does_not_write_the_registry(tmp_path, monkeypatch):
     _scaffold_finalize_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
     run_finalize_selfcheck("TCK-FAKE", "standard")
-    assert (tmp_path / "docs" / "REGISTRY.yaml").exists()
+    assert not (tmp_path / "docs" / "REGISTRY.yaml").exists()
 
 
-def test_cli_does_not_write_registry_without_flag_and_does_with_it(tmp_path, monkeypatch, capsys):
+def test_cli_regenerate_registry_flag_is_an_accepted_no_op(tmp_path, monkeypatch, capsys):
     from gate_checks import done_checker_static as dcs
     _scaffold_finalize_repo(tmp_path)
     monkeypatch.chdir(tmp_path)
-    dcs.main(["--ticket-id", "TCK-FAKE", "--part", "finalize"])
+    plain = dcs.main(["--ticket-id", "TCK-FAKE", "--part", "finalize", "--no-record"])
+    flagged = dcs.main(["--ticket-id", "TCK-FAKE", "--part", "finalize", "--regenerate-registry", "--no-record"])
+    assert plain == flagged
     assert not (tmp_path / "docs" / "REGISTRY.yaml").exists()
-    dcs.main(["--ticket-id", "TCK-FAKE", "--part", "finalize", "--regenerate-registry"])
-    assert (tmp_path / "docs" / "REGISTRY.yaml").exists()
 
 
 def test_delivery_process_guide_carries_disposition_rule_exactly_once():

@@ -732,12 +732,6 @@ class TestRealDocsTree:
         rc = generate_registry(repo_root, output)
         assert rc == 0
 
-    def test_check_flag_detects_no_drift_against_real_registry(self):
-        repo_root = Path(__file__).resolve().parents[2]
-        real_output = repo_root / "docs" / "REGISTRY.yaml"
-        rc = generate_registry(repo_root, real_output, check=True)
-        assert rc == 0
-
     def test_skip_doc_subdirs_exist_on_disk(self):
         repo_root = Path(__file__).resolve().parents[2]
         docs_dir = repo_root / "docs"

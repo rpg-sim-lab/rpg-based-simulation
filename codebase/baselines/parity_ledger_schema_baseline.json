@@ -1,8 +1,8 @@
 {
   "counts": {
     "combat_movement.yaml": {
-      "allOf/0/then/properties/test_path/type": 235,
-      "allOf/2/else/then/properties/test_path/type": 261,
+      "allOf/0/then/properties/test_path/type": 234,
+      "allOf/2/else/then/properties/test_path/type": 259,
       "properties/proof_type/enum": 4
     },
     "infrastructure.yaml": {
@@ -11,8 +11,8 @@
       "properties/proof_type/enum": 19
     },
     "progression.yaml": {
-      "allOf/0/then/properties/test_path/type": 83,
-      "allOf/2/else/then/properties/test_path/type": 93
+      "allOf/0/then/properties/test_path/type": 80,
+      "allOf/2/else/then/properties/test_path/type": 90
     },
     "social_narrative.yaml": {
       "allOf/0/then/properties/test_path/type": 164,

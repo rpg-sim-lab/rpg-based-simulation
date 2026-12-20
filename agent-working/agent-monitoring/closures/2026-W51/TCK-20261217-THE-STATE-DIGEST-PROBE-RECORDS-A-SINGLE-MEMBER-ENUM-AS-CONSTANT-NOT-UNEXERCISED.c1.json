@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0fa90656281826b64e7172d350e8ebf9a8a7f64a",
+  "close_ts": "2026-12-18T10:02:58Z",
+  "closure_id": "TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-c4b7442d3c034b75",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED",
+    "claude-TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED-1797588177125"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7c809db6-b7d0-49f8-b8e1-a2c9bb5905c7": "testing-implementer"
+  },
+  "session_ids": [
+    "7c809db6-b7d0-49f8-b8e1-a2c9bb5905c7"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261217-THE-STATE-DIGEST-PROBE-RECORDS-A-SINGLE-MEMBER-ENUM-AS-CONSTANT-NOT-UNEXERCISED",
+  "tier": "hotfix",
+  "writer": "hand"
+}

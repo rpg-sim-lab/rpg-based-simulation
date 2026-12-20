@@ -17,7 +17,7 @@ STORE_ACCESS_ALLOWED = {
     "src/core/cognition.py": "the typed memory (SpatialMemory.known_places and its canonical dict)",
     "src/engine/known_places.py": "the writer and its readers (known_place, known_places_of, known_place_of, known_nodes_view)",
 }
-PERCEPTION_READERS = ("src/domains/perception/phase.py", "src/engine/perceived_neighbours.py", "src/engine/appraisal.py", "src/ai/goals/perceived_view.py")
+PERCEPTION_READERS = ("src/domains/perception/phase.py", "src/engine/perceived_neighbours.py", "src/engine/appraisal.py", "src/engine/body_verdicts.py", "src/ai/goals/perceived_view.py")
 
 
 def _store_accesses(path: Path):
