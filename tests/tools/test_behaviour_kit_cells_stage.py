@@ -292,7 +292,7 @@ def test_a_clean_run_passes_runs_every_cell_and_one_twin_per_world(tmp_path, spy
     assert res.status == PASS and res.stops == []
     assert len(probe.calls) == 2 * 2 * 2 + 2  # base+head x worlds x seeds, plus one twin per world
     assert sum(1 for c in probe.calls if "--spies" not in c) == 2
-    assert any("good_patch: cells_head_w1_s42: 6 seen" in n for n in res.notes) and any(n.startswith("state_hash: cells_head_w1_s42") for n in res.notes)
+    assert any("good_patch: cells_head_w1_s42: 6 seen" in n for n in res.notes) and any(n.startswith("state_hash: state_hash cells_head_w1_s42") for n in res.notes)
     assert any("twin of w1 s42" in n and "equal" in n for n in res.notes) and res.notes[-1].startswith("cells: 8 cells")
 
 
