@@ -5,6 +5,7 @@ import logging
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional
 from src.core.state import AuthoritativeState
+from src.observability.cause_record import CauseRecord
 from src.observability.config import ObservabilityMode as _RunObservabilityMode
 from src.observability.event_extractor import EventExtractor
 from src.observability.event_shapers import FactionShaper, ProgressionShaper, SocialShaper, StrategyShaper
@@ -75,9 +76,16 @@ class EventRecorder:
     @classmethod
     def for_run(cls, run_id: str, **kwargs: Any) -> "EventRecorder":
         """Build a recorder that stamps ``run_id`` on every event envelope it emits (arguments as for the constructor)."""
+        causes = CauseRecord.open_for(run_id)  # before the recorder is built: a raise leaves no drain thread behind
         recorder = cls(**kwargs)
         recorder.run_id = run_id
+        recorder._causes = causes
         return recorder
+
+    def observe_causes(self, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
+        """One tick for the cause record (TCK-20261220), in every observability mode; nothing when it is off."""
+        if self._causes is not None:
+            self._causes.observe(prior, current, update)
 
     def __init__(
         self,
@@ -89,6 +97,7 @@ class EventRecorder:
     ) -> None:
         self.enabled = enabled
         self.run_id: Optional[str] = None  # set by the owner (the kernel) once the run id is resolved
+        self._causes: Optional[CauseRecord] = None  # set by for_run only
         self.max_events = max_events
         self.run_dir = run_dir
         self.events: List[SimulationEvent] = []
@@ -412,6 +421,14 @@ class EventRecorder:
             except Exception as e:
                 logger.error(f"Error closing simulation_events.jsonl handle: {e}")
             self._file_handle = None
+
+        # 4. Close the cause record, in its own guard.
+        if self._causes is not None:
+            try:
+                self._causes.close()
+            except Exception as e:
+                logger.error(f"Error closing the cause record: {e}")
+            self._causes = None
 
 
 EventRecorder.closing_event_sources.extend([StarvationRecorder.closing_event, RunLedger.closing_event, DeathLedger.closing_event, SleepLedger.closing_event])

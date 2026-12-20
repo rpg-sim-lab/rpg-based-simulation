@@ -1,0 +1,146 @@
+"""
+src/ai/goals/food_observation.py
+───────────────────────────────────────────────────────────────────────────────
+TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES
+
+The engine verdicts the cause record asks for, as reads: what a body knows of as food, why a meal or a loot was refused, and the TRUE food in
+reach. OBSERVER ONLY: no scorer, pipeline phase or system imports this module (tests/architecture/test_cause_record_is_an_observer.py), it is
+not imported from ``goals/__init__``, it draws no RNG and writes no simulation state.
+
+Every function takes the PRIOR state and the body as it was there, never the live state: the spatial lookups keep their index on the state they
+are given.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any, List, Optional, Tuple
+
+from src.ai.goals.ways import true_ways_in_reach, ways_in_reach
+from src.core.items import food_hunger_recovery
+from src.core.species import species_of
+from src.core.state import AuthoritativeState, EntityState
+from src.engine.appraisal import can_eat_item
+from src.engine.body_verdicts import refuses_body_kind, source_identity
+from src.engine.carcass import RAW_MEAT_ITEM, corpse_take, lootable_corpse
+from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH, corpse_meal
+from src.engine.known_places import (
+    CLASS_BUILDING,
+    CLASS_CARCASS,
+    CLASS_NODE,
+    PLACE_ID_PREFIX,
+    KnownPlace,
+    every_standing_place,
+    known_place_of,
+    with_known_places,
+)
+from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
+from src.engine.spatial_query import SpatialQueryService
+
+PRESSING_HUNGER = ESCALATION_ONSET * HUNGER_LINE  # the hunger at which the pull escalates and a sleeper wakes
+FOOD_TABOO, OUT_OF_REACH, NOTHING_EDIBLE, UNEXPLAINED = "food_taboo", "out_of_reach", "nothing_edible", "unexplained"
+
+
+def distance_to(entity: EntityState, position: Tuple[float, float]) -> float:
+    """Manhattan tiles from the body to ``position``."""
+    here = entity.navigation.position
+    return abs(position[0] - here[0]) + abs(position[1] - here[1])
+
+
+def identity_of(entity: EntityState) -> Tuple[str, str]:
+    """(species, culture) as the food taboos read them; culture is the faction id."""
+    return species_of(entity), source_identity(entity)[0]
+
+
+def known_food(entity: EntityState, state: AuthoritativeState) -> List[KnownPlace]:
+    """Every place the body remembers and can use as food, nearest first (ties by place id). The public reader, with an ``accept`` that only collects."""
+    found: List[KnownPlace] = []
+
+    def collect(place: KnownPlace) -> bool:
+        found.append(place)
+        return True
+
+    for place_class in (CLASS_BUILDING, CLASS_NODE, CLASS_CARCASS):
+        known_place_of(state, entity, place_class, accept=collect)
+    return sorted(found, key=lambda p: (distance_to(entity, p.position), p.place_id))
+
+
+def refused_carcasses(entity: EntityState, state: AuthoritativeState) -> List[KnownPlace]:
+    """Remembered carcasses whose kind the body's taboos forbid, nearest first."""
+    prefix = PLACE_ID_PREFIX[CLASS_CARCASS]
+    places = [p for p in entity.cognition.memory.spatial.known_places.values()
+              if p.place_id.startswith(prefix) and refuses_body_kind(entity, p.place_kind.split(":", 1)[1])]
+    return sorted(places, key=lambda p: (distance_to(entity, p.position), p.place_id))
+
+
+def carried_food(entity: EntityState) -> List[dict]:
+    """The carried stacks the body's diet can eat."""
+    return [{"item": s.item_id, "quantity": s.quantity} for s in entity.inventory.items
+            if food_hunger_recovery(s.item_id) > 0.0 and can_eat_item(entity, s.item_id)]
+
+
+def open_ways(entity: EntityState, state: AuthoritativeState) -> List[str]:
+    """What the hunger pull judges open to the body now."""
+    return [way.value for way in ways_in_reach(entity, state)]
+
+
+def true_food(entity: EntityState, state: AuthoritativeState) -> Tuple[List[str], List[KnownPlace]]:
+    """The TRUE ways and places to eat, for a body that knows every standing place. Observer only: no scorer ever reads it."""
+    places = every_standing_place(state)
+    spatial = replace(entity.cognition.memory.spatial, known_places={})
+    blank = replace(entity, cognition=replace(entity.cognition, memory=replace(entity.cognition.memory, spatial=spatial)))
+    knows_all = with_known_places(blank, places, len(places))
+    return [way.value for way in true_ways_in_reach(entity, state)], known_food(knows_all, state)
+
+
+def hunger_corpse_target(entity: EntityState, state: AuthoritativeState) -> Optional[Any]:
+    """The corpse the body was eating: the ``corpse_id`` of its held EAT task first, else the corpse its hunger objective names, else None."""
+    payload = entity.task.payload or {}
+    if payload.get("action") == "EAT":
+        held = (state.corpses or {}).get(payload.get("corpse_id"))
+        if held is not None:
+            return held
+    strategic = entity.strategic
+    project = strategic.projects.get(strategic.current_project_id or "")
+    if project is None or getattr(project, "kind", "") != "hunger":
+        return None
+    for objective in project.objectives:
+        if objective.id != project.active_objective_id:
+            continue
+        if objective.target_entity_id is None and objective.target is not None:
+            try:
+                return (state.corpses or {}).get(int(objective.target))
+            except ValueError:
+                return None
+    return None
+
+
+def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeState) -> str:
+    """Why a meal from ``corpse`` fails, asked in the order ``eat_at_corpse_update`` asks; ``unexplained`` when none of the three fits."""
+    dead = state.entities.get(corpse.original_entity_id)
+    if dead is not None and refuses_body_kind(entity, species_of(dead) or None):
+        return FOOD_TABOO
+    if distance_to(entity, corpse.position) > EAT_AT_CORPSE_REACH:
+        return OUT_OF_REACH
+    return UNEXPLAINED if corpse_meal(entity, corpse, state.tick) else NOTHING_EDIBLE
+
+
+def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:
+    """``(corpse, meat units left)`` for the corpse the interaction router would ask about for this body, when the taboo leaves meat on it; else None.
+    Built on the public lookups in the router's order (tests/unit/ai/test_food_observation.py holds it to ``InteractionPhase._target_at``)."""
+    upd = update.entity_updates.get(entity.id)
+    target = entity.navigation.target
+    if upd is not None and upd.navigation is not None and upd.navigation.target_set:
+        target = upd.navigation.target_set
+    if not target:
+        return None
+    if SpatialQueryService.get_node_at(state, target) or SpatialQueryService.get_ground_item_at(state, target):
+        return None
+    mapped = SpatialQueryService.get_corpse_at(state, target)
+    if mapped is None:
+        return None
+    taken = lootable_corpse(entity, state, mapped)
+    corpse = mapped if taken is None else taken
+    left = sum(s.quantity for s in corpse.items) - sum(s.quantity for s in corpse_take(entity, state, corpse).items)
+    if left <= 0 or not any(s.item_id == RAW_MEAT_ITEM for s in corpse.items):
+        return None
+    return corpse, int(left)
