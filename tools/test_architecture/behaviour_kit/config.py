@@ -40,6 +40,7 @@ class TestsConfig:
     heavy_alone: Tuple[str, ...]
     red_rerun_cap: int
     roots: Tuple[str, ...]  # empty = every selected target; else only targets under one of these roots (one queue job per root)
+    generic_stems: Tuple[str, ...] = ()  # file stems too common to name a module by (``schema``): only the dotted path or the file path names such a module
 
 
 EMPTY_TESTS = TestsConfig({}, {}, (), (), "", "not extra_slow", 1, (), (), 40, ())
@@ -84,7 +85,7 @@ def _tests(raw: Any) -> TestsConfig:
         return EMPTY_TESTS
     if not isinstance(raw, dict):
         raise ConfigError("tests: must be a mapping")
-    extra = sorted(set(raw) - {"domains", "no_tests", "kernel_reached", "always", "integration", "marker", "workers", "pytest_args", "heavy_alone", "red_rerun_cap", "roots"})
+    extra = sorted(set(raw) - {"domains", "no_tests", "kernel_reached", "always", "integration", "marker", "workers", "pytest_args", "heavy_alone", "red_rerun_cap", "roots", "generic_stems"})
     if extra:
         raise ConfigError(f"tests: unknown key(s): {', '.join(extra)}")
     domains_raw, no_tests_raw = raw.get("domains"), raw.get("no_tests", {})
@@ -113,6 +114,7 @@ def _tests(raw: Any) -> TestsConfig:
         heavy_alone=_strings(raw.get("heavy_alone", []), "tests.heavy_alone", allow_empty=True),
         red_rerun_cap=_positive(raw.get("red_rerun_cap", 40), "tests.red_rerun_cap"),
         roots=_strings(raw.get("roots", []), "tests.roots", allow_empty=True),
+        generic_stems=_strings(raw.get("generic_stems", []), "tests.generic_stems", allow_empty=True),
     )
 
 

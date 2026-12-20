@@ -16,6 +16,7 @@ tests:                 # the tests stage; a change here is a reviewed data edit,
   workers: 1                 # pytest -n; the standing host rule is 1, rpg-planner may raise it per run
   pytest_args: [--resource-budget, large]
   red_rerun_cap: 40          # red ids classified against base; more than this is a STOP with the rest listed
+  generic_stems: [schema, schemas, models, model, types, config, constants, utils, helpers, base, common, registry, loader]   # a bare stem like these matches half the tests; the dotted module path still names the module
   roots: []                  # empty = every selected target; one or more directory roots = one queue job per root
   always: [tests/mechanic_scenarios, tests/architecture]
   integration: tests/integration

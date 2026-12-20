@@ -37,8 +37,8 @@ def changed_packages(changed: Iterable[str]) -> List[str]:
     return sorted({p.split("/")[1] for p in changed if p.startswith("src/") and p.count("/") >= 2})
 
 
-def name_patterns(changed: Iterable[str]) -> Dict[str, "re.Pattern[str]"]:
-    """Changed path -> a regex for text that names it as a whole word: the dotted module path or the file stem for a ``.py`` file under ``src/`` or ``tools/``,
+def name_patterns(changed: Iterable[str], generic: Iterable[str] = ()) -> Dict[str, "re.Pattern[str]"]:
+    """Changed path -> a regex for text that names it as a whole word: the dotted module path, the path or the file stem (unless it is a generic stem) for a ``.py`` file under ``src/`` or ``tools/``,
     the path or the file name for a data, config or registry file. A stem inside a longer word does not match."""
     out: Dict[str, "re.Pattern[str]"] = {}
     for path in changed:
@@ -47,7 +47,10 @@ def name_patterns(changed: Iterable[str]) -> Dict[str, "re.Pattern[str]"]:
             module = path[:-3].replace("/", ".")
             if module.endswith(".__init__"):
                 module = module[: -len(".__init__")]
-            names |= {module, Path(path).stem} if Path(path).stem != "__init__" else {module}
+            stem = Path(path).stem
+            names |= {module, path}
+            if stem != "__init__" and stem not in set(generic):
+                names.add(stem)
         elif path.startswith(DATA_PREFIXES):
             names |= {path, Path(path).name}
         if names:
@@ -80,7 +83,7 @@ def select(changed: Sequence[str], cfg: TestsConfig, test_files: Sequence[str], 
     for d in cfg.always:
         add(d, "always")
     dirs_selected = [t for t in reasons if not t.endswith(".py")]
-    patterns = name_patterns(changed)
+    patterns = name_patterns(changed, cfg.generic_stems)
     for path in sorted(test_files):
         text = None
         for module, pattern in sorted(patterns.items()):
