@@ -33,7 +33,7 @@ R2
 files 8; src 151-400; layers 1
 
 ## Request Summary
-lead-planner-u24 finding from the token analysis (owner #1093 7884003786: speed the process up). Today one RPG behaviour question costs 3-5 kit versions, because each kit writes its own probe to recover causes the run already knew. The people taboo alone needed 17 probe scripts and 15 kits (~4.3k lines). Examples from q128/q129 (2026-12-20): goblin eid 30's last meals and refusals, human eid 6's missing town meals and "food in reach" (not recorded, so it needed a run), and the killer of each fearing-side death. rpg-planner agrees and files it in-domain.
+lead-planner-u24 finding from the token analysis (owner #1093 7884003786: speed the process up). Today one RPG behaviour question costs 3-5 kit versions, because each kit writes its own probe to recover causes the run already knew. The people taboo alone needed 17 probe scripts and 15 kits (~4.3k lines). Examples from q128/q129 (2026-12-20): goblin eid 30's last meals and refusals, human eid 6's missing town meals and "food in reach" (not recorded, so it needed a run), and the killer of each fearing-side death. rpg-planner agrees and files it in-domain. Owner exception to the no-pickups rule (7609112756): YES, #1093 7884048859 (12-20). Lane B order: people-taboo PR, M1 HARD mid-run-spawned senses, this ticket, then testing's kit #2 (spy plugins; the library ticket TCK-20261220-THE-CELLS-STAGE-RUNS-SPY-PLUGINS-... has a reader spy for this ticket's reader).
 
 What exists, so this ticket only adds the gaps:
 - `LifecycleComponent.death_record` holds cause, tick, last attacker and hazard kind for every death (src/observability/death_ledger.py reads it).
