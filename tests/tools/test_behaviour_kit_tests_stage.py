@@ -153,8 +153,9 @@ def test_slow_ids_keep_only_test_id_lines():
 class FakePytest:
     """Stands in for pytest by what the command asks: a group run, a collect-only, or a rerun of one id."""
 
-    def __init__(self, reds: Dict[str, int] = (), head_green=(), base_green=(), group_items=3, no_summary=False, internal=False, slow_tree=False):
+    def __init__(self, reds: Dict[str, int] = (), head_green=(), base_green=(), group_items=3, no_summary=False, internal=False, slow_tree=False, base_missing=()):
         self.slow_tree = slow_tree
+        self.base_missing = set(base_missing)
         self.reds = list(reds)
         self.head_green, self.base_green = set(head_green), set(base_green)
         self.group_items, self.no_summary, self.internal = group_items, no_summary, internal
@@ -170,6 +171,9 @@ class FakePytest:
             return 0
         if "-n" in argv and argv[argv.index("-n") + 1] == "0":
             test_id = argv[-1]
+            if side == "base" and test_id in self.base_missing:  # pytest: the id is not in the file at base
+                out.write_text(f"ERROR: not found: {test_id}\n(no match in any of [<Module test_a.py>])\n")
+                return 4
             green = test_id in (self.head_green if side == "head" else self.base_green)
             out.write_text(("=== 1 passed in 0.1s ===\n" if green else f"FAILED {test_id}\n=== 1 failed in 0.1s ===\n"))
             return 0 if green else 1
@@ -231,6 +235,27 @@ def test_a_red_in_a_new_test_file_and_a_red_that_passes_alone_are_findings(tmp_p
     assert res.status == FINDINGS
     assert f"red on head, a new test (no such file at base): {RED_NEW}" in res.findings
     assert any("green alone on head" in f and RED_A in f for f in res.findings)
+
+
+def test_a_red_new_test_inside_a_file_that_exists_at_base_is_a_finding_not_a_stop(tmp_path):
+    # the base rerun exits 4 (pytest "not found"); that answers "no such test at base", it is not a failed command
+    new_in_old_file = "tests/unit/views/test_a.py::test_added_on_head"
+    fake = FakePytest(reds=[new_in_old_file], base_missing={new_in_old_file})
+    res = TestsStage().run(make_ctx(tmp_path, fake))
+    assert res.status == FINDINGS and not res.stops
+    assert res.findings == [f"red on head, a new test (no such test at base): {new_in_old_file}"]
+    assert any("base_rc=no such test at base" in n for n in res.notes)
+
+
+def test_rc_4_on_the_head_rerun_is_still_a_stop(tmp_path):
+    class HeadNotFound(FakePytest):
+        def __call__(self, argv, cwd, env, out, stdin=None, timeout=0):
+            if "-n" in argv and argv[list(argv).index("-n") + 1] == "0" and Path(cwd).name == "head":
+                out.write_text("ERROR: not found: x\n(no match in any of [])\n")
+                return 4
+            return super().__call__(argv, cwd, env, out, stdin, timeout)
+    res = TestsStage().run(make_ctx(tmp_path, HeadNotFound(reds=[RED_A])))
+    assert res.status == STOP
 
 
 def test_more_reds_than_the_cap_is_a_stop_with_the_rest_listed(tmp_path):

@@ -20,6 +20,8 @@ from tools.test_architecture.behaviour_kit.static_stage import Context
 PYTEST_SUMMARY = re.compile(r"^=+ .* in [\d.]+s")
 COLLECT_SUMMARY = re.compile(r"\b(tests?|items?) collected\b|^no tests collected")
 RC_NO_TESTS = 5  # pytest: nothing collected
+RC_NOT_FOUND = 4  # pytest: a node id that does not exist (a new test inside a file that exists at base)
+NOT_FOUND_SUMMARY = re.compile(r"^=+ .* in [\d.]+s|^ERROR: not found:|^\(no match in any of")
 
 
 def _slug(label: str) -> str:
@@ -128,16 +130,18 @@ class TestsStage:
             if head_rc is None:
                 return
             if (ctx.trees["base"] / rel).exists():
-                base_rc = self._rerun(ctx, result, f"tests_rerun_base_{n}", ctx.trees["base"], test_id, base_argv, env)
+                base_rc = self._rerun(ctx, result, f"tests_rerun_base_{n}", ctx.trees["base"], test_id, base_argv, env, base=True)
                 if base_rc is None:
                     return
             else:
                 base_rc = None
-            result.notes.append(f"red {n}: head_rc={head_rc} base_rc={'no such file at base' if base_rc is None else base_rc} {test_id}")
+            result.notes.append(f"red {n}: head_rc={head_rc} base_rc={'no such file at base' if base_rc is None else 'no such test at base' if base_rc == RC_NOT_FOUND else base_rc} {test_id}")
             if head_rc == 0:
                 result.findings.append(f"red in its group run, green alone on head (order-dependent or flaky): {test_id}")
             elif base_rc is None:
                 result.findings.append(f"red on head, a new test (no such file at base): {test_id}")
+            elif base_rc == RC_NOT_FOUND:
+                result.findings.append(f"red on head, a new test (no such test at base): {test_id}")
             elif base_rc == 0:
                 result.findings.append(f"red on head, green on base: {test_id}")
             else:
@@ -146,7 +150,9 @@ class TestsStage:
             result.stops.append(f"tests: {len(ids)} red ids, more than the cap of {cfg.red_rerun_cap}: {len(rest)} are unclassified (listed in the notes); a human looks")
             result.notes += [f"unclassified red: {i}" for i in rest]
 
-    def _rerun(self, ctx: Context, result: StageResult, label: str, tree: Path, test_id: str, base_argv: List[str], env: Dict[str, str]) -> Optional[int]:
+    def _rerun(self, ctx: Context, result: StageResult, label: str, tree: Path, test_id: str, base_argv: List[str], env: Dict[str, str], base: bool = False) -> Optional[int]:
         argv = [*base_argv, "-n", "0", test_id]
-        res = self._step(ctx, result, self._pytest(ctx, label, tree, argv, env))
+        # on base only, rc 4 (the id is not there) is an answer: a new test in a file that already exists at base
+        cmd = self._pytest(ctx, label, tree, argv, env, NOT_FOUND_SUMMARY, frozenset({0, 1, RC_NOT_FOUND})) if base else self._pytest(ctx, label, tree, argv, env)
+        res = self._step(ctx, result, cmd)
         return res.rc if res is not None and res.passed else None
