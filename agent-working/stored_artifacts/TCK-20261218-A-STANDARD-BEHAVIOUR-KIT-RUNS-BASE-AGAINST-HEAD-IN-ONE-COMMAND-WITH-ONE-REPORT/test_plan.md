@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT
 artifact_type: test_plan
-phase: open
+phase: done
 date: 2026-12-18
 tags: [testing]
 ---
@@ -26,5 +26,6 @@ Written at close.
 
 - Level: unit on GitHub CI (no `src` import, no host slot); one host run for AC4.
 - Proof kind: positive and negative cases per rule; parsers on a real-shaped fixture; end to end on a real temporary git repo with a fake process.
+- Oracle source: q94 section 1 real output (food-taboos-r2 out_v1 and out_v5) for the parsers and summaries; the exit-code table in the ticket for the codes; the q113 report for the real run.
 - Expected effect: a head with new findings exits 1, a clean head 0, a STOP 2, a busy host 9; an empty or summary-less `.out` is never a pass.
 - Selected commands: `gh workflow run test.yml --ref testing-behaviour-kit-runner` (Tools a-e and f-z jobs run tests/tools).

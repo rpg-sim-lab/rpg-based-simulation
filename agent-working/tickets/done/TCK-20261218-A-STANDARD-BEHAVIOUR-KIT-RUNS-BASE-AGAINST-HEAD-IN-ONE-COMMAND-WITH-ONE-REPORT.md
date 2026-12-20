@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT
-phase: open
+phase: done
 date: 2026-12-18
 tags: [testing, architecture]
 ---
@@ -15,7 +15,7 @@ tags: [testing, architecture]
 A standard behaviour kit runs base against head in one command with one report
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -89,7 +89,8 @@ TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATI
 docs/plans/test_architecture/standard_behaviour_kit.md; docs/guides/delivery_process.md.
 
 ## Related Stored Artifacts
-None. The lane B kits q92 and q94 are on the measurement disk; ask testing-planner for their location.
+- agent-working/stored_artifacts/TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT/ (plan.md, investigation.md, test_plan.md)
+- The lane B kits q92 and q94 are on the measurement disk (food-taboos-r2); the host runs q113, q123 and q124 are under testing-branch-scope/behaviour-kit-ac4/.
 
 ## Related Code Areas
 tools/test_architecture/behaviour_kit/ (new); tests/tools/ (unit tests); tools/gate_checks/done_checker_static.py (cleanup call).
@@ -132,3 +133,4 @@ Revert the PR. No other code depends on the package until tickets 2-4.
 - New: `tools/test_architecture/behaviour_kit/*`, `tests/tools/test_behaviour_kit_run.py`, `tests/tools/test_behaviour_kit_parts.py`, `tests/tools/fixtures/behaviour_kit/q94_section1/*`.
 - `docs/REGISTRY.yaml` is not part of this branch (untracked on main since #1171).
 ## Completion Summary
+The behaviour kit (`python -m tools.test_architecture.behaviour_kit run`) runs the static stage (ruff, code health, mypy through the baseline filter, import contracts) on a base and a head in detached worktrees, one command at a time, with a host-gate check before each, a fresh mypy cache, run-id-scoped cleanup, and one report (`report.md`, `report.json`) with the exit code (0 clean, 1 FINDINGS, 2 STOP, 9 host busy). The cells, tests and simq stages are reported as hand steps (kits 2 to 4). Review 7839728619 items 1-10 and the nits are fixed. AC1-AC3: 88 unit tests, CI green on f24b6f76d. AC4: q113 ran the static stage on f5eabfcb3 against 20318ae1e (kit_rc=1, one ruff finding in a test file that is not ours; no STOP; the summaries match q94's nearest pair), report attached to the PR (comment 7878793478). AC5: mypy on the package found two real no-any-return errors in q123, fixed in f24b6f76d, clean in q124 (rc 0); code health over the package rc 0. Open for later: the kit README and the queue-id snippet ride kit 3 (`BEHAVIOUR_KIT_HOST_SLOT_ID="queue $qid"`); the q113 report's host slot reads "queue unknown". Revert path: delete `tools/test_architecture/behaviour_kit/` and its two test files; nothing else imports them.
