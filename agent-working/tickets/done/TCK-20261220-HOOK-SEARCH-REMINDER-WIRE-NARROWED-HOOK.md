@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK
-phase: open
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 The search_docs reminder fires on every grep/find even after search_docs was called: wire the narrowed hook that was built but never registered
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -78,7 +78,12 @@ Revert this ticket's PR. The frozen C4 baseline (892c9a07f) is never rewritten.
 - AC4 (before/after counter) waits on the W1a/C4 counter; not claimed here.
 
 ## Test Summary
+Host run q157 (head 569bb6da9, folded B0+B2, 9 tools test files, rpg_light): 233 passed, 2 failed. The two reds were pins in tests/tools/test_session_resolve_and_hook.py on the old handover-note format; updated on purpose (fdd72997c). q158 (head fdd72997c, that file): 81 passed, rc 0. Ruff on tests/tools/test_context_search_hook.py: unchanged against the base (same findings, none added). AC4 (before/after counter) is not claimed: it waits on the W1a/C4 counter.
 
 ## Files Changed
+.claude/settings.json
+tests/tools/test_context_search_hook.py
+agent-working/tickets/done/TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK.md
 
 ## Completion Summary
+The inline context-search entries are replaced by the narrowed hook (owner #1093 7884061139). AC1-AC3 met by tests; AC4 open until the counter lands. Closed together with TCK-20261220-SESSION-START-OUTPUT-ACTIONABLE-ONLY on one branch.

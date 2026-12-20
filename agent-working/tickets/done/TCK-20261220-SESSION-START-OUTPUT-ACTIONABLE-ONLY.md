@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-SESSION-START-OUTPUT-ACTIONABLE-ONLY
-phase: open
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 SessionStart prints ~10 KB per seat (the whole handover note and every advisory): print only actionable lines and point to the note
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -79,11 +79,13 @@ Measured bytes of `_handover_text` output per real roster note (before -> after)
 Tools-only measure script: /mnt/data2/tmp-u24/awr/measure_ss.py (not committed).
 
 ## Test Summary
-Result: not yet run (host rule: parent runs tests/tools/test_session_start_actionable.py and tests/tools/test_session_start_handover_hook.py). Ruff clean on the new test file; hook file ruff 33 -> 32 findings (pre-existing debt, none added).
+Host run q157 (head 569bb6da9, folded B0+B2, 9 tools test files, rpg_light): 233 passed, 2 failed. The two reds were pins in tests/tools/test_session_resolve_and_hook.py on the old handover-note format; updated on purpose (fdd72997c). q158 (head fdd72997c, that file): 81 passed, rc 0. Ruff on the hook file 33 -> 32 findings (none added); mypy on the hook file: no new error (the 3 listed are old). Planner ruling 12-20: the Seat rules block stays inline (authority and needs-the-user lines); Lessons and History become a path pointer; new tests assert the seat-rules block is in the output and survives a cut NOW section. Bytes per role (note chars -> output chars): rpg-designer 8010 -> 2825 (0.35), rpg-planner 8120 -> 2824 (0.35), testing-planner 7716 -> 2722 (0.35), agent-working-planner-u24 7652 -> 2732 (0.36), lead-planner-u24 7553 -> 2723 (0.36), architecture-planner-u24 5170 -> 2731 (0.53), agent-working-implementer-u24 7244 -> 3832 (0.53). AC1 (8 KB note at most half) holds; the implementer note is slightly over half because its Seat rules are long, so the number is reported, nothing dropped.
 
 ## Files Changed
 tools/sessions/session_start_hook.py
 tests/tools/test_session_start_actionable.py
-agent-working/tickets/inprogress/TCK-20261220-SESSION-START-OUTPUT-ACTIONABLE-ONLY.md
+tests/tools/test_session_resolve_and_hook.py
+agent-working/tickets/done/TCK-20261220-SESSION-START-OUTPUT-ACTIONABLE-ONLY.md
 
 ## Completion Summary
+SessionStart prints the note path, the NOW section and the whole Seat rules section; Lessons and History are a path pointer. All flags still print. AC1-AC4 met.
