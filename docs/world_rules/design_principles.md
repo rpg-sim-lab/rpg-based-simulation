@@ -41,6 +41,7 @@ Check (ask before code):
 - Does the record's identity, key, lifecycle or seam signature name why one use wants it?
 - Can a named second consumer use it without a breaking change or a checkpoint migration?
 - Does the use-specific logic sit in a policy the use supplies, not in the lifecycle?
+- Does the plan name the likely second consumers, so the reviewer can check them?
 
 Bad example, PR #1154 `AreaSearch` before the fix (owner hold 7799757328, design confirmed 7800077363): the record was keyed by material and its lifecycle called `known_node_of`, so every future search would have been a "material" search and changing that would have needed a migration.
 Good shape after the fix: key `intent_kind:subject@region_id`; a lifecycle that never reads the kind; a policy that supplies wanted, found and selected; and the remaining coupling written down (the sight check, ordering across kinds), with a tripwire test that fails if a second kind arrives before that deferral (TCK-20261217-AREA-SEARCH-SECOND-KIND-NEEDS-POLICY-SIGHT-AND-BRAIN-CHOICE).

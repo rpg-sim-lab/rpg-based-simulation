@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from tools.test_architecture.behaviour_kit import cleanup, config as config_mod, preflight, rerun, report, runner
+from tools.test_architecture.behaviour_kit import cleanup, config as config_mod, job, preflight, rerun, report, runner
 from tools.test_architecture.behaviour_kit.model import EXIT_STOP, NOT_RUN, STOP, StageResult, exit_code
 from tools.test_architecture.behaviour_kit.stages import registry
 from tools.test_architecture.behaviour_kit.static_stage import Context
@@ -53,6 +53,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--repo", type=Path, default=None, help="the git checkout to take base and head from (default: the current one)")
     run.add_argument("--python", default=sys.executable, help="the interpreter that runs ruff, mypy and code health (default: this one)")
     run.add_argument("--previous-report", type=Path, default=None, help="report.json of the last kitted head; adds a report-only rerun verdict")
+    job.add_arguments(sub.add_parser("job", help="render a host job script (kit.sh) and params.json from the one reviewed template, or --check a rendered job"))
     return ap
 
 
@@ -64,6 +65,8 @@ def _fail(message: str) -> int:
 def main(argv: Optional[Sequence[str]] = None, deps: Optional[Deps] = None) -> int:
     args = _parser().parse_args(argv)
     deps = deps or Deps()
+    if args.command == "job":
+        return job.main(args)
     try:
         return run_kit(args, deps)
     except (preflight.UsageError, config_mod.ConfigError) as exc:
