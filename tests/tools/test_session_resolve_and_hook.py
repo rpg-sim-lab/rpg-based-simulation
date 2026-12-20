@@ -188,7 +188,7 @@ def test_an_instance_gets_its_own_handover_note_not_the_roles(world):
     out = _ctx(world, _payload(repo, agent_type="session-rpg-implementer", session_title="rpg-implementer-3"),
                {"SESSION_ROLE": "rpg-implementer-3"})
     assert "THIRD-INSTANCE-NOTE" in out and "FIRST-INSTANCE-NOTE" not in out
-    assert "Your handover note (.claude/handover/rpg-implementer-3.md)" in out
+    assert "Your handover note: " in out and "/.claude/handover/rpg-implementer-3.md" in out  # TCK-20261220-SESSION-START-OUTPUT-ACTIONABLE-ONLY: the path, then the excerpt
 
 
 def test_unresolved_gets_the_fallback_listing_and_one_launch_hint_and_nothing_privileged(world):
@@ -692,7 +692,7 @@ def test_an_over_cap_handover_note_says_its_size_and_the_cap_instead_of_cutting_
     (root / ".claude" / "handover" / f"{WRITER}.md").write_text("x" * (hook.HANDOVER_CAP_CHARS + 500))
     out = _ctx(world, _payload(repo))
     assert f"your handover note is {hook.HANDOVER_CAP_CHARS + 500} chars, over the {hook.HANDOVER_CAP_CHARS} cap" in out
-    assert out.count("over the") >= 1 and "note cut at" in out
+    assert out.count("over the") >= 1 and "Compact it" in out  # TCK-20261220-SESSION-START-OUTPUT-ACTIONABLE-ONLY: the note is no longer printed whole, so there is no "note cut at" line
 
 
 def test_a_note_under_the_cap_has_no_size_line(world):
