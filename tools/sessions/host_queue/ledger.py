@@ -20,6 +20,7 @@ LOCK = "host_queue.lock"
 COLUMNS = 14
 HEADER = "#id\tseat\tkit\tkit_sha256\thead\tenv\tstatus\trc\tsummary\tlast\tasked\tapproved\tstarted\tended"
 STATUS_COL = 7
+LAST_COL = 10
 APPROVED_COL = 12
 LOCK_WAIT_SECONDS = 60.0  # hq_locked: flock -w 60
 
@@ -91,8 +92,8 @@ def atomic_write(path: Path, data: bytes) -> None:
 
 def set_columns_unlocked(root: Path, job_id: str, updates: dict[int, str]) -> bool:
     """Rewrite the rows whose first field is `job_id` (awk `$1 == id`), like hq_set_unlocked. Caller holds the lock."""
-    if not set(updates) <= {STATUS_COL, APPROVED_COL}:
-        raise LedgerError(f"only columns {STATUS_COL} and {APPROVED_COL} may be written, got {sorted(updates)}")
+    if not set(updates) <= {STATUS_COL, LAST_COL, APPROVED_COL}:
+        raise LedgerError(f"only columns {STATUS_COL}, {LAST_COL} and {APPROVED_COL} may be written, got {sorted(updates)}")
     lines = read_bytes(root).decode("utf-8").split("\n")
     if lines and lines[-1] == "":
         lines.pop()
@@ -116,3 +117,21 @@ def set_columns(root: Path, job_id: str, updates: dict[int, str], wait: float = 
     """Set columns."""
     with locked(root, wait):
         return set_columns_unlocked(root, job_id, updates)
+
+
+def move_before_unlocked(root: Path, job_id: str, before_id: str) -> bool:
+    """Move the line of `job_id` to just above the line of `before_id`; every other line keeps its bytes. Caller holds the lock.
+
+    The runner takes the first "approved" line in file order, so this is how a logged priority exception changes the order.
+    """
+    lines = read_bytes(root).decode("utf-8").split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    ids = [line.split("\t")[0] for line in lines]
+    if job_id not in ids or before_id not in ids or job_id == before_id:
+        return False
+    moved = lines.pop(ids.index(job_id))
+    ids = [line.split("\t")[0] for line in lines]
+    lines.insert(ids.index(before_id), moved)
+    atomic_write(root / LEDGER, ("\n".join(lines) + "\n").encode("utf-8"))
+    return True

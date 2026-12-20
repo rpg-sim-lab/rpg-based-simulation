@@ -16,8 +16,11 @@ from tools.sessions.host_queue import ledger
 SCHEMA = "#schema=1"
 EXT_FILE = "host_queue_ext.tsv"
 STANDING_FILE = "host_queue_standing.tsv"
+AUDIT_FILE = "host_queue_audit.tsv"
 EXT_COLUMNS = ("id", "class", "approver_role", "approver_instance", "approval_path", "standing_id", "approved_sha", "ticket", "pruned_at", "pruned_bytes")
 STANDING_COLUMNS = ("standing_id", "approver_role", "approver_instance", "wrapper_sha", "roots", "run_id", "phase", "granted_at", "expires_at", "revoked_at")
+
+AUDIT_COLUMNS = ("event", "at", "action", "job_id", "other_id", "actor_role", "actor_instance", "reason")
 
 
 class SidecarUnusable(ledger.LedgerError):
@@ -91,3 +94,8 @@ def ext_table(root: Path) -> Table:
 def standing_table(root: Path) -> Table:
     """Standing table."""
     return Table(root / STANDING_FILE, STANDING_COLUMNS)
+
+
+def audit_table(root: Path) -> Table:
+    """The audit record of manual exceptions (withdraw, priority move). One row per event, never rewritten."""
+    return Table(root / AUDIT_FILE, AUDIT_COLUMNS)
