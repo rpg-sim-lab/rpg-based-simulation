@@ -15,7 +15,7 @@ tags: []
 SimQ sees births, deaths by cause, meals, and a living body stuck at max hunger
 
 ## Status
-INPROGRESS
+OPEN
 
 ## Tier
 standard

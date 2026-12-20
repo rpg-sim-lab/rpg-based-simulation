@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-HOST-QUEUE-PORT
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Port rpg-planner's host queue into the repo byte for byte, with planner-path approval, standing per-phase approval and prune rules
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -72,9 +72,22 @@ Port it with its behaviour, add the planner path.
 Switch the runner back to the lib/ copies, which stay as the cited versions.
 
 ## Implementation Notes
+- v5 shell scripts are vendored byte-identical in `tools/sessions/host_queue/v5/` (SHA table `SHA256SUMS`); `cli verify` with `HOST_QUEUE_LIVE_LIB=/mnt/data2/rpg-measure/lib` reports "vendored files verified" (busy_gate `b1b1bafc`). Nothing was installed on the live queue root.
+- Python layer: ledger (flock-compatible, writes only the status, last and approved columns), ext and standing sidecars (`#schema=1`), a conservative static kit classifier, identity from session bindings, approve, prune, and a CLI.
+- Fix round: the classifier skips a `for`/`select` header (a `$( )` in it is refused, a same-line `do` body is still scanned); ruff 138 -> 0 on the host-queue files; mypy has only the old `resolve.py:66` and `guard.py:195` errors.
+- Queue controls (fix round): `withdraw <id> --reason` (asker, its domain planner, or rpg-planner; only a job still asked or approved) and `before <id> --before <id> --reason` (rpg-planner only; two approved unclaimed jobs). Both run under the claim lock and write an audit row (`host_queue_audit.tsv`) before the ledger changes. A withdrawn row keeps its id with status `stopped` and a `last` text "withdrawn by ...", because v5 `host_wait.sh` only knows ended and stopped.
+- rpg-planner SIGN-OFF (2026-12-20, cross-session message) on withdraw, before and the audit file, with conditions (a) a withdraw never deletes a line, (b) an audited `before` wins over a future priority sort for that pair, (c) withdraw accepts an asked row with no approval. All three are built and tested; plan Rev 4.1.
+- Residual risk and named gaps: no cancel of a RUNNING job (C3b); v5 does not enforce priority or aging (no starvation limit); `before` is a file-order move until the priority runner lands; a runaway job holds the head of line (the classifier proves text, not behaviour; no runner-level timeout or MemoryMax in v5, C3b); holder job id is C3b.
 
 ## Test Summary
+- q131 (kit #3 tests stage, earlier head): peak 1,317,352 KB RSS (1.26 GiB, `time -v`), about 0.7G under the 2G MemoryMax; 46:06 wall, rc 0 (testing-planner N3 evidence).
+- q153 (head 34514fdac): 104 passed, rc 0 (all five host-queue test files: vendored, ledger, classify, approve, control).
+- q155 (head 8c120644a): 25 passed, rc 0 (control tests incl. the CLI tests and rpg-planner's three conditions).
+- Ruff on the host-queue files: 138 -> 0. Mypy: 2 old errors on lines not added here.
+- H6 control-to-test mapping: plan Revision 4 and 4.1.
 
 ## Files Changed
+tools/sessions/host_queue/** (python layer, v5 vendored copies and SHA256SUMS), registries/host_queue.yaml, tests/tools/test_host_queue_*.py, tests/tools/host_queue_support.py, plan under agent-working/staging_artifacts/
 
 ## Completion Summary
+The host queue v5 scripts are vendored byte-identical and a Python layer adds typed ledger access, sidecars, a static kit classifier, identity-checked approval, prune, and the logged withdraw and move-before controls (rpg-planner signed off with three conditions, all built). 104 + 25 tests pass on the host. Named gaps: no cancel of a running job, no priority/aging enforcement, no runner-level timeout (C3b).
