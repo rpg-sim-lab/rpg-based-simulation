@@ -228,7 +228,34 @@ def _fetch_failing_job_details(run_command: CommandRunner, run_id) -> list:
     return details
 
 
+def _superseded_cancelled_runs(applicable: list) -> list:
+    """Cancelled workflow runs with a newer same-workflow run on the same head that COMPLETED passing."""
+    by_path: dict = {}
+    for r in applicable:
+        by_path.setdefault(r.get("path") or r.get("name"), []).append(r)
+    skipped = []
+    for runs in by_path.values():
+        newest = max(runs, key=lambda r: (r.get("created_at") or "", r.get("id") or 0))
+        if newest.get("status") != "completed" or newest.get("conclusion") not in PASSING_CONCLUSIONS:
+            continue
+        skipped.extend(
+            r for r in runs
+            if r is not newest and r.get("status") == "completed" and r.get("conclusion") == "cancelled"
+        )
+    return skipped
+
+
 def _verdict_from_applicable_runs(applicable: list, head_sha: str, run_command: CommandRunner) -> dict:
+    skipped_runs = _superseded_cancelled_runs(applicable)
+    if skipped_runs:
+        skipped_ids = {id(r) for r in skipped_runs}
+        result = _verdict_from_applicable_runs(
+            [r for r in applicable if id(r) not in skipped_ids], head_sha, run_command
+        )
+        result["superseded_skipped_runs"] = [
+            {"run_id": r.get("id"), "path": r.get("path")} for r in skipped_runs
+        ]
+        return result
     completed = [r for r in applicable if r.get("status") == "completed"]
     failed = [r for r in completed if r.get("conclusion") in FAILURE_CONCLUSIONS]
 
@@ -370,13 +397,41 @@ def _fetch_annotations(run_command: CommandRunner, check_run_id) -> list:
     ]
 
 
+def _check_run_order(cr: dict) -> tuple:
+    return (cr.get("started_at") or "", cr.get("id") or 0)
+
+
+def _superseded_cancelled_ids(check_runs: list, other_run_ids: set) -> dict:
+    """Map id of each CANCELLED check-run to the id of the newest same-name check-run on the same head,
+    but only when that newest one COMPLETED passing. A cancelled run with no newer passing same-name
+    run is absent here and keeps failing (TCK-20261220-MERGE-READY-COUNTS-SUPERSEDED-CANCELLED-RUNS-AS-FAILS)."""
+    by_name: dict = {}
+    for cr in check_runs:
+        m = _ACTIONS_RUN_ID_RE.search(cr.get("details_url") or "")
+        if m and int(m.group(1)) in other_run_ids:
+            continue
+        by_name.setdefault(cr.get("name"), []).append(cr)
+    superseded: dict = {}
+    for runs in by_name.values():
+        newest = max(runs, key=_check_run_order)
+        if newest.get("status") != "completed" or newest.get("conclusion") not in PASSING_CONCLUSIONS:
+            continue
+        for cr in runs:
+            if cr is not newest and cr.get("status") == "completed" and cr.get("conclusion") == "cancelled":
+                superseded[cr.get("id")] = newest.get("id")
+    return superseded
+
+
 def _evaluate_contexts(
     head_sha: str, pr_number, other_run_ids: set, run_command: CommandRunner,
 ) -> dict:
     """Every context at ``head_sha`` that is not part of another workflow's run. Returns failing /
     pending / unknown lists plus ``examined`` and ``notes``; any fetch error lands in ``errors`` so the
     caller can refuse GREEN."""
-    out = {"examined": 0, "failing": [], "pending": [], "unrecognized": [], "errors": [], "notes": [], "required": None}
+    out = {
+        "examined": 0, "failing": [], "pending": [], "unrecognized": [], "errors": [], "notes": [],
+        "required": None, "superseded_skipped": [],
+    }
 
     check_runs, err = _fetch_paginated(run_command, f"commits/{head_sha}/check-runs", "check_runs")
     if err:
@@ -389,6 +444,8 @@ def _evaluate_contexts(
 
     voting_names: set = set()
     other_names: set = set()
+    superseded_ids = _superseded_cancelled_ids(check_runs, other_run_ids)
+    superseded_names = {cr.get("name") for cr in check_runs if cr.get("id") in superseded_ids}
     for cr in check_runs:
         name = cr.get("name")
         m = _ACTIONS_RUN_ID_RE.search(cr.get("details_url") or "")
@@ -396,6 +453,12 @@ def _evaluate_contexts(
             other_names.add(name)
             continue
         voting_names.add(name)
+        if cr.get("id") in superseded_ids:
+            out["superseded_skipped"].append({
+                "name": name, "check_run_id": cr.get("id"), "run_id": int(m.group(1)) if m else None,
+                "newer_check_run_id": superseded_ids[cr.get("id")],
+            })
+            continue
         out["examined"] += 1
         if cr.get("status") != "completed":
             out["pending"].append({"name": name, "source": "check-run"})
@@ -431,6 +494,8 @@ def _evaluate_contexts(
             for name, bucket in gh_all:
                 if name in other_names:
                     continue
+                if bucket == "cancel" and name in superseded_names:
+                    continue
                 if bucket in GH_CHECKS_FAILING and name not in failing_names:
                     out["failing"].append({
                         "name": name, "source": "gh pr checks only", "conclusion": bucket, "annotations": [],
@@ -461,7 +526,21 @@ def _apply_contexts(result: dict, ctx: dict) -> dict:
     """Fold the context evaluation into the workflow-derived verdict. Only ever makes it stricter."""
     result["contexts_examined"] = ctx["examined"]
     result["failing_contexts"] = ctx["failing"]
-    result["context_notes"] = ctx["notes"] + ([ctx["required"]] if ctx["required"] else [])
+    result["superseded_skipped"] = ctx["superseded_skipped"]
+    skipped_runs = [
+        f"superseded, skipped: workflow run {r['run_id']} ({r['path']}), cancelled; newer same-workflow run passed"
+        for r in result.get("superseded_skipped_runs") or []
+    ]
+    result["context_notes"] = (
+        ctx["notes"]
+        + skipped_runs
+        + [
+            f"superseded, skipped: {s['name']} (cancelled check-run {s['check_run_id']}, run {s['run_id']}; "
+            f"newer same-name check-run {s['newer_check_run_id']} passed)"
+            for s in ctx["superseded_skipped"]
+        ]
+        + ([ctx["required"]] if ctx["required"] else [])
+    )
 
     if ctx["failing"]:
         names = ", ".join(f"{f['name']} ({f['source']})" for f in ctx["failing"])
