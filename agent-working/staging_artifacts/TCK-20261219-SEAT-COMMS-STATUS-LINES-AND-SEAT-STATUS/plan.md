@@ -9,7 +9,7 @@ date: 2026-12-20
 tags: [ai, governance, delivery]
 ---
 
-# Plan: C2 status lines, seat_status, Stop advisory, compact reconcile (Revision 2)
+# Plan: C2 status lines, seat_status, Stop advisory, compact reconcile (Revision 2, H7 added)
 
 Revision 2 (12-20) folds testing-planner R1-R5, design-fit F1-F7 (`review_findings.md`) and owner #1093 7880739749 (the H4 escalation table is adopted, so C2 writes it into the guide). Revision 1 is in git history (7ce551758).
 
@@ -27,6 +27,14 @@ Revision 2 (12-20) folds testing-planner R1-R5, design-fit F1-F7 (`review_findin
 - **Lifecycle:** created on first post; rotation as above; two generations kept; state-root runtime data like leases; inspection via `status_lines.py read --peek`.
 - **Injected seams (R1):** `post(..., now=, root=)`, `read(role, reader, root, limit_bytes=)`; ids come from the lock-held seq, so tests need no id source, only a clock.
 - **Subscriber:** a finished phase posts to a designer when its run record names one (C1 field); C2 supplies `post`; wiring waits on C1 (open item).
+
+## Urgent path (H7, lead roles review 12-20)
+- A line may carry `urgent` (bool). It is accepted only with a reason class `urgency` in: blocked_work | new_defect | data_loss_or_security | broken_shared_infra | real_deadline, and then it requires `severity` (high|critical), `expected_response` (<= 120 chars, e.g. "answer within the next stop"), and `fallback` (a role to take it if the recipient is unavailable, validated with `state._check_role`). A line missing any of these raises `StatusError`; nothing is written.
+- Delivery: `post` of an urgent line also sends the cross-session wake (the existing session messaging, found through `find_session_instance`) to the recipient's live session; if no live session is found or the send fails, the line is re-posted to the `fallback` role with `via_fallback: true`, and the poster is told. The post itself never fails because the wake failed (the durable line is written first).
+- Reader side: urgent lines list first in `read`, in the UserPromptSubmit unread line ("N unread, M urgent") and in `seat_status` (view 3), and they are exempt from rotation loss like `owner_flag` (F3).
+- Fits H4: the escalation table gains a row `urgent (blocked, defect, data loss or security, broken shared infra, deadline)` handled by the named recipient at its next prompt, else the fallback role.
+- Tests: each of the five classes accepted; missing severity, response or fallback rejected; a wake to a live fake session sent after the durable write; wake failure falls back to the fallback role and the line is not lost; urgent sorts first; urgent survives rotation.
+- Acceptance criterion added: an urgent line reaches the recipient or its fallback and is never silently dropped.
 
 ## seat_status.py (read-only, for the lead)
 Three views: (1) seats x tickets (instance records plus run records when `_runs/` exists); (2) host queue state from a v5 ledger given by `--queue` or `HOST_QUEUE_ROOT`: parsed by an explicit 14-column count, any other width prints "ledger format unrecognised" and exits 0 (F6); counts of asked/approved/running/ended and the oldest waiting id; (3) unread lines per seat, owner_flag first, using the same seq logic as `unread_count`. Read-only means: no lock, no cursor move, a torn last line tolerated. A missing queue path gives an empty view, exit 0. `--json` for tests. Fixtures are labelled "inspected" (copied from a v5 ledger header); N3: once C3 lands, a test compares the fixture header with the vendored `host_queue_common.sh` header.
@@ -55,4 +63,4 @@ Three views: (1) seats x tickets (instance records plus run records when `_runs/
 R1 ids and clock; R2 half-written last line, post after a fragment; R3 posts crossing the limit in the 8x25 run, every seq readable or counted lost; F3 unread requires_action line survives rotation; R4 the table in `review_findings.md`; R5 fail-open cases and the 50 MB tail; F5 unknown `v` and `from_role` mapping and a bad role; F6 illegal pairs and the 14-column ledger parse plus an unrecognised width; F7 exact Stop JSON and the compact cases. N2: the detector runs over a small labelled committed set and the false-positive and false-negative counts are asserted. N1 (host queue versus GitHub CI for tests/tools) is the planner's call; tests go through the host queue until it rules.
 
 ## Out of scope / open
-`needs_user` on run records (C1); designer-subscriber wiring (C1); settings Stop entry and cards (C5); the `--runs` escalation row in the guide is written as conditional on C1. Residual: the question detector is heuristic; a false negative is silent, a false positive is one blocked stop answered once.
+`needs_user` on run records (C1); the exact wake transport stays the existing cross-session send (no new channel); designer-subscriber wiring (C1); settings Stop entry and cards (C5); the `--runs` escalation row in the guide is written as conditional on C1. Residual: the question detector is heuristic; a false negative is silent, a false positive is one blocked stop answered once.
