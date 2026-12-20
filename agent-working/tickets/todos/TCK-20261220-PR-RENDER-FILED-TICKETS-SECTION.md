@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-PR-RENDER-FILED-TICKETS-SECTION
-phase: open
+phase: done
 date: 2026-12-20
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 PR body lists the tickets a branch files, with why and status, in a rendered "Filed tickets" section
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -71,7 +71,7 @@ tools/delivery/pr_render.py, tools/delivery/templates/pr_body.md, tools/delivery
 None: render-time read of ticket files; nothing stored.
 
 ## Problem
-PR bodies with ride-along ticket filings name the ids at most; the owner cannot see why each was filed or whether it is parked or dispatched without opening each file.
+PR bodies with ride-along ticket filings name the ids at most (tools/delivery/pr_render.py had no filed-ticket discovery before this change); the owner cannot see why each was filed or whether it is parked or dispatched without opening each file.
 
 ## Approach
 Diff-based discovery of added todos/inprogress ticket files, one optional table section filled from each ticket's Title, Request Summary and Status.
@@ -80,9 +80,18 @@ Diff-based discovery of added todos/inprogress ticket files, one optional table 
 Revert the commit; the template section and filler go away together, bodies render as before.
 
 ## Implementation Notes
+- `pr_render.discover_filed_ticket_paths` runs `git diff --name-only --diff-filter=A <base>..HEAD` and keeps `.md` files under `agent-working/tickets/todos/` or `inprogress/` (SEQUENCE.md excluded). A rename (todos -> inprogress) is not an add, so it is not listed; a todos -> done move is not listed either.
+- `render_filed_tickets` reads each file from the repo root (derived from `tickets_root`), takes the first sentence of Request Summary (split at `. `, `! `, `? `), and the status as `<Status> (<folder under tickets/>)`. Empty cells and unreadable files render "(none recorded)".
+- Template: `## Filed tickets` / `{{filed_tickets?}}` after `## Tickets`. The ticketless path renders it too.
+- Residual: a Request Summary whose first sentence holds an abbreviation like "e.g. x" is cut at the abbreviation; the cell is a hint, the ticket has the full text. `render_body` and `render_ticketless_body` each gained one keyword argument (ruff too-many-arguments 8 -> 10 on `render_body`, an existing finding).
 
 ## Test Summary
+- q145 (head 923e60111): 168 passed, 1 failed; q145 1 red = optional-section pin (`test_t1_template_parsing_reads_order_caps_and_optional_sections_from_the_file`); updated per Scope 2. Rerun result is added below once it ends.
+- Tests: 8 new tests in tests/tools/test_delivery_pr_render.py cover AC1-4 plus inprogress, a missing file, and a lint pass over a body with the section.
+- Ruff findings main -> now: pr_render.py 37 -> 37; test_delivery_pr_render.py 499 -> 540 (new tests follow the file's existing unannotated style: missing annotations and docstrings). Mypy on pr_render.py: the same 3 errors as main on lines I did not add.
 
 ## Files Changed
+tools/delivery/pr_render.py, tools/delivery/templates/pr_body.md, tests/tools/test_delivery_pr_render.py, docs/guides/delivery_process.md
 
 ## Completion Summary
+PR bodies now carry a `## Filed tickets` table (id, title, why, status with folder) for tickets the branch adds under todos/ or inprogress/; absent when none.

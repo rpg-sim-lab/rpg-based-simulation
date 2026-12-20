@@ -1438,7 +1438,7 @@ def test_t1_template_parsing_reads_order_caps_and_optional_sections_from_the_fil
         "## Summary", "## Problem", "## Change", "## Behaviour change", "## SimQ coverage", "## Verification", "## Revert path"]
     assert {s.heading: s.cap for s in sections if s.cap} == {
         "## Summary": 2, "## Problem": 4, "## Change": 4, "## Behaviour change": 3, "## Verification": 3, "## Revert path": 2}
-    assert [s.heading for s in sections if s.optional] == ["## Governing paths touched"]
+    assert [s.heading for s in sections if s.optional] == ["## Governing paths touched", "## Filed tickets"]
 
 
 @pytest.mark.parametrize("text, message", [
