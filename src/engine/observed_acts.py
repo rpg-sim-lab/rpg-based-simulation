@@ -1,0 +1,56 @@
+"""What one body can observe another doing to it: a recorded hit and a recent closing step (PERC-02b).
+
+A leaf module (it imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``), so the verdict modules and the power seam can read these without an import cycle. ``tactical_threat`` imports the names back.
+"""
+from __future__ import annotations
+
+from typing import Optional, Tuple
+
+from src.core.state import EntityState
+from src.engine.engagement_hold import closing_recent_ticks
+
+# A hostile counts as near enough to close on, or to outmatch, the subject within this Manhattan distance.
+THREAT_RANGE = 4.0
+
+
+def distance_to(a: EntityState, position: Tuple[float, float]) -> float:
+    """Manhattan distance from ``a``'s position to ``position``."""
+    ax, ay = a.navigation.position
+    return abs(ax - position[0]) + abs(ay - position[1])
+
+
+def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional[int]) -> bool:
+    """True when ``other``'s last step closed the distance to ``subject``, it stands within ``THREAT_RANGE``, and that step is RECENT: ``other`` moved within ``closing_recent_ticks`` ticks of ``tick``
+    (typed ``last_position`` and ``navigation.last_moved_tick``; what any observer sees of a body coming closer; the same bound as the CLOSING term, so a passer-by far off is not coming for the
+    subject). Closing is an act only while recent: a body that closed and then stands still or sleeps stops acting (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP;
+    divergence 2.211 as amended). ``tick`` is required (no default, so a caller cannot forget it); None, or a body that never stepped (``last_moved_tick`` None, e.g. restored from a checkpoint
+    that predates the field), reads not closing. It reads no task, target or mode of ``other``: a body's intent is not observable (PERC-02)."""
+    moved = other.navigation.last_moved_tick
+    previous = other.navigation.last_position
+    if tick is None or moved is None or previous is None:
+        return False
+    distance_now = distance_to(subject, other.navigation.position)
+    if not (distance_now <= THREAT_RANGE and distance_now < distance_to(subject, previous)):  # the geometry first: the settings read below happens only for a body that did close
+        return False
+    return 0 <= tick - moved <= closing_recent_ticks()
+
+
+# D-13 (docs/plans/deferred_tuning_decisions_register.md): how recent a hit makes its attacker "attacking me" in target selection. 10 ticks today because that equals the row 88 act-test
+# window (NEED_WAKE_CADENCE); a separate constant on purpose, since the two mean different things and may be retuned apart. No test pins them equal.
+ATTACKED_RECENTLY_WINDOW_TICKS = 10
+
+
+def attacked_me_recently(hostile: EntityState, subject: EntityState, tick: int, window: Optional[int] = None) -> bool:
+    """True when `hostile` is one of the bodies that took hp from `subject` in its last hit and that hit is within ATTACKED_RECENTLY_WINDOW_TICKS (target_score's self-defence term).
+
+    Reads the typed hit record (`last_hit_attackers`, `last_hit_tick`); a hostile that targets the subject but has not hit it does not count."""
+    hit_tick = subject.combat.last_hit_tick
+    limit = ATTACKED_RECENTLY_WINDOW_TICKS if window is None else window  # read at call time: the named constant stays the one tuning point (a test changes it)
+    return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= limit
+
+
+def coming_for(other: EntityState, entity: EntityState, tick: Optional[int] = None) -> bool:
+    """True when ``other`` is coming for ``entity`` by what ``entity`` can observe: ``other``'s last step closed the distance to it within ``closing_recent_ticks``, or ``other`` hit it within
+    ``ATTACKED_RECENTLY_WINDOW_TICKS`` (the typed hit record). With no ``tick`` neither half reads (False). The one predicate of 'coming for me' (appraisal THREATENING, the
+    TARGETED term); it reads no task, target or movement mode of ``other``."""
+    return closed_the_distance(other, entity, tick) or (tick is not None and attacked_me_recently(other, entity, tick))

@@ -341,7 +341,13 @@ def test_wider_scope_numbers_pinned():
     # 423 -> 425 on 2026-12-16 (M1 item 4 S3, rpg-planner ruling, pins are a planner decision #1045 7580614369): +src/engine/lead_search.py and
     # +src/ai/goals/told_area.py, both bound under `known_places` (functions only), so unbound_files and candidates are unchanged.
     # 425 -> 426 on 2026-12-19 (TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES, rpg-planner ruling): +src/core/food_taboos.py (the one food-taboo table and matchers), bound under `tactical_decision` (food_taboos.py::refuses)
-    assert wider["scope_files"] == 426
+    # 426 -> 431 on 2026-12-19 (TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM, rpg-planner ruling), five new files:
+    # +src/engine/body_verdicts.py: bound under `tactical_decision` (is_engaged, moved there);
+    # +src/engine/observed_acts.py: bound under `tactical_decision` (coming_for, moved there);
+    # +src/engine/power_judgement.py: unbound, the new seam with no caller yet; PR2 adds the callers and binds judge_power under `combat_engagement`;
+    # +src/engine/region_trauma.py: unbound, a leaf module of constants and functions;
+    # +src/content/power_settings.py: unbound, a data loader; its classes are config shapes, not mechanisms.
+    assert wider["scope_files"] == 431
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -429,7 +435,9 @@ def test_wider_scope_numbers_pinned():
     # 276 -> 277 on 2026-12-11 (the same ticket, PR1b, rpg-planner ruling, from the check's own output): src/simulation_quality/scorers/table.py is unbound: registries/mechanisms.yaml has no SimQ scoring entry to bind it under; it adds no unbound candidate (candidates stay 67)
     # 281 -> 278 on 2026-12-13 (TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE review fixes, rpg-planner ruling, from the check's own output): src/core/activity.py, src/content/activity_settings.py and src/engine/interruption.py are now cited (true bindings, so the count goes down)
     # 278 -> 280 on 2026-12-15 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, rpg-planner ruling, confirmed by the q53 kit run): src/core/approach_memory.py (a typed model) and src/content/pursuit_settings.py (a settings loader) are unbound, like wayround_settings; src/engine/tactical_approach.py is cited by tactical_decision
-    assert wider["unbound_files"] == 280
+    # 280 -> 283 on 2026-12-19 (same ticket, rpg-planner ruling): +src/engine/region_trauma.py (leaf constant module),
+    # +src/content/power_settings.py (data loader), +src/engine/power_judgement.py (no caller until PR2, which binds it).
+    assert wider["unbound_files"] == 283
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

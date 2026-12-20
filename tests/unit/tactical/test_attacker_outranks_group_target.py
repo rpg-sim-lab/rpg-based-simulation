@@ -13,7 +13,7 @@ import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.state import AuthoritativeState, GroupRecord, SocialBond
-from src.engine import tactical_threat
+from src.engine import observed_acts, tactical_threat
 from src.engine.tactical import TacticalDecisionSystem
 
 TICK = 900
@@ -62,7 +62,7 @@ def test_the_window_is_the_named_constant_and_changing_it_changes_the_window(mon
     assert window == 10  # D-13's value; no test pins it equal to the row 88 act-test window
     assert _pick(*_scene(hit_tick=TICK - window)) == ATTACKER
     assert _pick(*_scene(hit_tick=TICK - window - 1)) == SHARED
-    monkeypatch.setattr(tactical_threat, "ATTACKED_RECENTLY_WINDOW_TICKS", 3)
+    monkeypatch.setattr(observed_acts, "ATTACKED_RECENTLY_WINDOW_TICKS", 3)
     assert _pick(*_scene(hit_tick=TICK - 3)) == ATTACKER
     assert _pick(*_scene(hit_tick=TICK - 4)) == SHARED
 

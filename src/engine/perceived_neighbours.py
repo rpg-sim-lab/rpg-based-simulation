@@ -15,10 +15,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List
 
 from src.core.calendar import is_night
-from src.engine.appraisal import perceives
+from src.engine.body_verdicts import perceives
 from src.engine.cognition import SensoryFilter
 from src.engine.domain_logic import SimulationDomainLogic
-from src.engine.tactical_threat import attacked_me_recently
+from src.engine.observed_acts import attacked_me_recently
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
