@@ -98,6 +98,10 @@ No new durable state. The check reads the catalog's species sense_profile at con
 - 2026-12-20, M1 HARD by owner order #1093 7884048859 item (2); the 12-17 'not M1 HARD' note above is superseded.
 - 2026-12-20, rpg-planner ruling B (checked build, `species_builder`), GO with conditions: a real compile-path test for the load refusal; a mutant check on the source scan; kit EQUAL in both cells. The bear/harpy/golem labels: rpg-planner sent 'leave the rows' to rpg-designer; ruling pending, to be recorded here before the PR. Plan: staging artifacts.
 
+- 2026-12-20, rpg-designer ruled (d) = (iii), LEAVE the faction-map rows (investigation.md 9aa749b7 §(d), generator.py:38-40), with two conditions:
+  1. PR-body disclosure, verbatim: "bear/harpy/golem (and goblin_warrior, goblin_raider, orc_warrior, bandit) are occupation-label keys of SPAWN_KIND_CATALOG_FACTION with no species; unreachable today. If a spawner ever passes one, check B gives baseline senses at DEBUG, the silent fallback the kernel spec forbids for species."
+  2. Skippable work, no ticket of its own: drop these keys the next time generator.py's map is touched for another reason.
+
 ## Test Summary
 
 ## Files Changed
