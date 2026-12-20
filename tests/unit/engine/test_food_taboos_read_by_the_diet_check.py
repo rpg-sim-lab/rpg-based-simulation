@@ -24,6 +24,7 @@ from src.engine.appraisal import (
 from src.engine.behavior_consumers import get_catalog
 from src.engine.hostility import relation
 from tests.helpers.scenario import compile_world
+from tests.helpers.judgement import clock
 
 HUNGRY = HUNT_HUNGER + 40.0
 # The factions that declare own_faction, pinned as authoring intent ("people cultures"): a change is a deliberate, reviewed edit (plan v6 F4).
@@ -84,7 +85,7 @@ def test_a_body_list_is_the_species_list_plus_the_culture_list(world):
 def test_two_hungry_wolves_do_not_prey_on_each_other(world):
     a = _hungry(_first(world, "wolf"))
     b = _hungry(_twin(_first(world, "wolf"), a))
-    assert relation(a, b, night=False, tick=5) is Relation.NONE and relation(b, a, night=False, tick=5) is Relation.NONE
+    assert relation(a, b, state=clock(False, 5)) is Relation.NONE and relation(b, a, state=clock(False, 5)) is Relation.NONE
     assert not can_eat(a, b) and refuses_body(a, b)
 
 
@@ -101,7 +102,7 @@ def test_two_hungry_bodies_of_one_people_faction_do_not_prey_on_each_other(world
     human = _hungry(_in_faction(_first(world, "human"), "bandit_company"))
     goblin = _beside(_in_faction(_first(world, "goblin"), "bandit_company"), human)
     assert refuses_body(human, goblin) and can_eat(human, goblin) is False  # the own_faction taboo, not the diet
-    assert relation(human, goblin, night=False, tick=5) is Relation.NONE and relation(goblin, human, night=False, tick=5) is Relation.NONE
+    assert relation(human, goblin, state=clock(False, 5)) is Relation.NONE and relation(goblin, human, state=clock(False, 5)) is Relation.NONE
     rival = _in_faction(goblin, "goblin_warband")
     assert not refuses_body(human, rival) and can_eat(human, rival)  # control: the same bodies in different factions may eat each other
 
@@ -155,7 +156,7 @@ def test_a_same_species_pair_runs_the_perception_gate_at_most_once(world, monkey
     real = appraisal.perceives
     for module in (appraisal, body_verdicts):  # appraise reads it here, faction_hostile there
         monkeypatch.setattr(module, "perceives", lambda *a, **k: calls.append(1) or real(*a, **k))
-    assert relation(human, mate, night=False, tick=5) is not Relation.PREDATION
+    assert relation(human, mate, state=clock(False, 5)) is not Relation.PREDATION
     assert len(calls) <= 1
 
 

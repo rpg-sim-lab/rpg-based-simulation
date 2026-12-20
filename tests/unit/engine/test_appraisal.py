@@ -20,6 +20,7 @@ from src.engine.legality import LegalityServiceV2
 from src.content.common_knowledge_seed import seeded_knowledge
 from src.core.self_model import SelfModelBundle
 from src.core.species import species_of
+from tests.helpers.judgement import clock
 
 HUNGRY, SATED = 99.0, 0.0
 
@@ -84,12 +85,12 @@ def test_predation_needs_hunger_an_overlapping_diet_and_a_believed_advantage():
 def test_overcoming_is_a_strict_comparison_of_own_power_against_the_believed_danger():
     eater = lambda species: _entity(1, species, (10.0, 10.0), hunger=HUNGRY)  # noqa: E731
     equal = _entity(2, "plant_eater_medium", (10.0, 12.0))
-    assert appraisal.can_overcome(eater("meat_eater_medium"), equal) is False  # a tie is "cannot"
-    assert appraisal.can_overcome(eater("meat_eater_large"), equal) is True  # large beats a medium belief
-    assert appraisal.can_overcome(eater("meat_eater_small"), _entity(2, "plant_eater_small", (10.0, 12.0))) is False  # small beats nothing
-    assert appraisal.can_overcome(eater("meat_eater_large"), _entity(2, "inedible_large", (10.0, 12.0))) is False  # extreme is never overcome
+    assert appraisal.can_overcome(eater("meat_eater_medium"), equal, clock()) is False  # a tie is "cannot"
+    assert appraisal.can_overcome(eater("meat_eater_large"), equal, clock()) is True  # large beats a medium belief
+    assert appraisal.can_overcome(eater("meat_eater_small"), _entity(2, "plant_eater_small", (10.0, 12.0)), clock()) is False  # small beats nothing
+    assert appraisal.can_overcome(eater("meat_eater_large"), _entity(2, "inedible_large", (10.0, 12.0)), clock()) is False  # extreme is never overcome
     unknown = _entity(2, "plant_eater_unknown", (10.0, 12.0))
-    assert appraisal.can_overcome(eater("meat_eater_medium"), unknown) == appraisal.can_overcome(eater("meat_eater_medium"), equal)  # no belief = medium
+    assert appraisal.can_overcome(eater("meat_eater_medium"), unknown, clock()) == appraisal.can_overcome(eater("meat_eater_medium"), equal, clock())  # no belief = medium
 
 
 def test_wary_reads_what_the_other_is_and_never_the_subjects_hunger():
@@ -112,15 +113,15 @@ def test_threatening_needs_proximity_and_either_a_recent_hit_or_a_closing_step()
     """PERC-02b: 'coming for me' reads what the subject can observe (a closing step, a hit it felt), never the other's task. The same scenarios as before, driven by 'hit recently'."""
     me = _entity(1, "plant_eater_medium", (10.0, 10.0))
     near, far = (10.0, 10.0 + THREAT_RANGE), (10.0, 10.0 + THREAT_RANGE + 2)
-    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", near), night=False, tick=HIT_TICK) is Relation.THREATENING
+    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", near), state=clock(False, HIT_TICK)) is Relation.THREATENING
     closing = _entity(2, "meat_eater_medium", near, last_position=(near[0], near[1] + 1.0))
     assert relation(me, closing, tick=CLOSING_READ_TICK) is Relation.THREATENING
     assert relation(me, _entity(2, "meat_eater_medium", near)) is Relation.WARY  # near but idle: wary only
-    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", far), night=False, tick=HIT_TICK) is Relation.WARY  # hit by it but not near
+    assert _relation(_struck_by(me, 2), _entity(2, "meat_eater_medium", far), state=clock(False, HIT_TICK)) is Relation.WARY  # hit by it but not near
     # a still targeter: its task names the subject but it neither closed nor struck, so it is not coming for the subject yet (known limit, divergence 2.211)
     assert relation(me, _entity(2, "meat_eater_medium", near, payload={"target_id": 1})) is Relation.WARY
     # a hit older than the window no longer counts
-    assert _relation(_struck_by(me, 2, tick=HIT_TICK - 11), _entity(2, "meat_eater_medium", near), night=False, tick=HIT_TICK) is Relation.WARY
+    assert _relation(_struck_by(me, 2, tick=HIT_TICK - 11), _entity(2, "meat_eater_medium", near), state=clock(False, HIT_TICK)) is Relation.WARY
 
 
 def test_a_faction_verdict_beats_predation():
@@ -152,17 +153,17 @@ def test_predation_permits_the_attack_when_factions_refuse_and_a_sated_one_does_
 
 def relation(entity, other, tick=None):
     """The appraisal tests judge by day (night False) and undated signals (tick None) unless a row reads a closing step, which needs the tick it is recent at: both are passed, never defaulted."""
-    return _relation(entity, other, night=False, tick=tick)
+    return _relation(entity, other, state=clock(False, tick))
 
 
 def perceived_hostile(entity, other):
-    return _perceived_hostile(entity, other, night=False, tick=None)
+    return _perceived_hostile(entity, other, state=clock(False, None))
 
 
 def _attack_allowed(attacker, target, context):
     """The faction rule or, failing it, appetite or defence: the two checks `verify_attack_legality` applies in turn."""
     from src.engine.hostility import attack_allowed
-    return attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context), night=False, tick=None)
+    return attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context), state=clock(False, None))
 
 
 def test_wary_distance_exceeds_the_threat_range():

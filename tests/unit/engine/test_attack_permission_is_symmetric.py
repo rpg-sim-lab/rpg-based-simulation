@@ -11,6 +11,7 @@ from src.core.enums import EntityRole, Faction
 from src.engine import behavior_consumers
 from src.engine.hostility import ATTACK_RELATIONS, Relation, attack_allowed, is_wild_creature, relation
 from src.engine.legality import LegalityServiceV2
+from tests.helpers.judgement import DAY_WORLD_TIME, clock
 
 FACTION_OF = {"wolf": "wild_beast_pack", "orc": "orc_clan", "troll": "orc_clan", "small_plant_eater": "wild_fauna"}
 SEEDS = (11, 42, 97)
@@ -47,18 +48,18 @@ def _old_rule(attacker, target, faction_verdict, *, night, tick):
     """The rule before this change: the attacker hunts the target, or the TARGET's task names the attacker and it holds an attack relation to it."""
     if is_wild_creature(attacker) or is_wild_creature(target):
         faction_verdict = False
-    if faction_verdict or relation(attacker, target, night=night, tick=tick) is Relation.PREDATION:
+    if faction_verdict or relation(attacker, target, state=clock(night, tick)) is Relation.PREDATION:
         return True
-    return target.task.payload.get("target_id") == attacker.id and relation(target, attacker, night=night, tick=tick) in ATTACK_RELATIONS
+    return target.task.payload.get("target_id") == attacker.id and relation(target, attacker, state=clock(night, tick)) in ATTACK_RELATIONS
 
 
 @pytest.mark.parametrize("seed", SEEDS)
 @pytest.mark.parametrize("predator_kind,prey_kind", PAIRS)
 def test_b0_a_prey_may_strike_its_predator_between_the_predators_blows(predator_kind, prey_kind, seed):
     predator, prey = _pair(predator_kind, prey_kind, seed)
-    assert relation(predator, prey, night=False, tick=None) is Relation.PREDATION  # the predator hunts the prey: the setup is the stage-2 trace's shape
-    assert attack_allowed(predator, prey, False, night=False, tick=None)
-    assert attack_allowed(prey, predator, False, night=False, tick=None)  # B0: the prey's strike is legal with the predator's payload None
+    assert relation(predator, prey, state=clock(False, None)) is Relation.PREDATION  # the predator hunts the prey: the setup is the stage-2 trace's shape
+    assert attack_allowed(predator, prey, False, state=clock(False, None))
+    assert attack_allowed(prey, predator, False, state=clock(False, None))  # B0: the prey's strike is legal with the predator's payload None
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -73,11 +74,11 @@ def test_control_the_old_rule_refused_the_same_strike(predator_kind, prey_kind, 
 @pytest.mark.parametrize("predator_kind,prey_kind", PAIRS)
 def test_a_pair_where_neither_hunts_the_other_is_refused_both_ways(predator_kind, prey_kind, seed):
     predator, prey = _pair(predator_kind, prey_kind, seed, predator_hunger=0.0)  # a fed body does not hunt
-    assert relation(predator, prey, night=False, tick=None) is not Relation.PREDATION
-    assert not attack_allowed(predator, prey, False, night=False, tick=None)
-    assert not attack_allowed(prey, predator, False, night=False, tick=None)
+    assert relation(predator, prey, state=clock(False, None)) is not Relation.PREDATION
+    assert not attack_allowed(predator, prey, False, state=clock(False, None))
+    assert not attack_allowed(prey, predator, False, state=clock(False, None))
     hungry, _ = _pair(predator_kind, prey_kind, seed)
-    assert attack_allowed(hungry, prey, False, night=False, tick=None)  # control: hunger alone is what flips the same pair to allowed
+    assert attack_allowed(hungry, prey, False, state=clock(False, None))  # control: hunger alone is what flips the same pair to allowed
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -86,7 +87,7 @@ def test_a_pair_where_neither_hunts_the_other_is_refused_both_ways(predator_kind
 def test_permission_is_symmetric_for_every_sampled_pair(predator_kind, prey_kind, hunger, seed):
     a, b = _pair(predator_kind, prey_kind, seed, predator_hunger=hunger)
     for verdict in (False,):
-        assert attack_allowed(a, b, verdict, night=False, tick=None) == attack_allowed(b, a, verdict, night=False, tick=None)
+        assert attack_allowed(a, b, verdict, state=clock(False, None)) == attack_allowed(b, a, verdict, state=clock(False, None))
 
 
 def test_control_the_old_rule_was_not_symmetric_for_the_hungry_pair():
@@ -101,9 +102,9 @@ def test_the_legality_entry_point_agrees_both_ways(seed):
     from src.core.state import AuthoritativeState
 
     predator, prey = _pair("orc", "wolf", seed)
-    state = AuthoritativeState(tick=5, seed=seed, entities={predator.id: predator, prey.id: prey})
-    assert LegalityServiceV2.verify_attack_legality(predator, prey, state, night=False)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
-    assert LegalityServiceV2.verify_attack_legality(prey, predator, state, night=False)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
+    state = AuthoritativeState(tick=5, seed=seed, world_time=DAY_WORLD_TIME, entities={predator.id: predator, prey.id: prey})
+    assert LegalityServiceV2.verify_attack_legality(predator, prey, state)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
+    assert LegalityServiceV2.verify_attack_legality(prey, predator, state)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
 
 
 # ---- the real legality path, both ways: a recent hit permits, a task never does
@@ -111,8 +112,8 @@ def _legal(attacker, target, seed):
     from src.core.enums import ReasonCode
     from src.core.state import AuthoritativeState
 
-    state = AuthoritativeState(tick=5, seed=seed, entities={attacker.id: attacker, target.id: target})
-    return LegalityServiceV2.verify_attack_legality(attacker, target, state, night=False)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
+    state = AuthoritativeState(tick=5, seed=seed, world_time=DAY_WORLD_TIME, entities={attacker.id: attacker, target.id: target})
+    return LegalityServiceV2.verify_attack_legality(attacker, target, state)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
 
 
 def _targeting(entity, other):
@@ -181,7 +182,7 @@ def test_b5_no_forced_reflex_the_prey_does_not_choose_its_predator_as_a_target(p
     from src.engine.hostility import perceived_hostile
 
     predator, prey = _pair(predator_kind, prey_kind, 42)
-    assert not perceived_hostile(prey, predator, night=False, tick=None)
+    assert not perceived_hostile(prey, predator, state=clock(False, None))
 
 
 # ---- a recent hit keeps the pair engaged while the attacker repositions between blows (tactical_threat.attacked_me_recently, both directions)
@@ -198,8 +199,8 @@ def _legal_at(attacker, target, seed):
     from src.core.enums import ReasonCode
     from src.core.state import AuthoritativeState
 
-    state = AuthoritativeState(tick=NOW, seed=seed, entities={attacker.id: attacker, target.id: target})
-    return LegalityServiceV2.verify_attack_legality(attacker, target, state, night=False)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
+    state = AuthoritativeState(tick=NOW, seed=seed, world_time=DAY_WORLD_TIME, entities={attacker.id: attacker, target.id: target})
+    return LegalityServiceV2.verify_attack_legality(attacker, target, state)[1] is not ReasonCode.FRIENDLY_FIRE_ILLEGAL
 
 
 def _repositioning_fed_pair(predator_kind, prey_kind, seed):

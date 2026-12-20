@@ -12,7 +12,6 @@ from __future__ import annotations
 from dataclasses import replace as dataclass_replace
 from typing import Dict, List, Optional, Protocol, Tuple
 
-from src.core.calendar import is_night
 from src.core.lodging_rules import is_lodged
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import RiskLevel
@@ -253,7 +252,7 @@ class EngagementCandidateSelector(Protocol):
     """
 
     def __call__(
-        self, actor: EntityState, nearby: List[EntityState], *, night: bool, tick: int
+        self, actor: EntityState, nearby: List[EntityState], *, state: AuthoritativeState
     ) -> Tuple[Optional[EntityState], bool]:
         """Return (body, is_attack_target), or (None, False) when no body is worth appraising."""
         ...
@@ -310,7 +309,6 @@ class CombatEngagementPhase:
         # between src.engine and src.domains.combat_engagement.
         from src.engine.spatial_query import SpatialQueryService
 
-        night = is_night(state.world_time)
 
         # Real spatial index query -- see the TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER
         # comment below for why this replaced a dead hand-rolled grid check.
@@ -338,7 +336,7 @@ class CombatEngagementPhase:
                 for e in (state.entities.get(nid) for nid in nearby_ids if nid != actor.id)
                 if e is not None and e.combat.alive and e.lifecycle.active and not is_lodged(e)  # F3: a lodger is never a target
             ]
-            target, is_attack_target = select_candidate(actor, nearby, night=night, tick=state.tick)
+            target, is_attack_target = select_candidate(actor, nearby, state=state)
 
             if target is None:
                 # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN (correction, 2026-09-08): the

@@ -96,9 +96,9 @@ def _panic_holds(entity: "EntityState", threats: List["EntityState"], tick: int)
     return not past_line or any(hostile_acts_on(h, entity, tick) for h in threats)
 
 
-def _has_tactical_hostiles(entity: "EntityState", neighbors: List["EntityState"], night: bool = False, tick: Optional[int] = None) -> bool:
+def _has_tactical_hostiles(entity: "EntityState", neighbors: List["EntityState"], state: "AuthoritativeState") -> bool:
     """True when the tactical pass would count a perceived neighbour as a hostile (the list the engagement branch acts on), not merely a threat the subject's appraisal fears."""
-    return bool(classify_neighbours(entity, neighbors, source_identity(entity), night, tick).hostiles)
+    return bool(classify_neighbours(entity, neighbors, source_identity(entity), state).hostiles)
 
 
 def _open_or_none(entity: "EntityState", destination: Optional[Tuple[float, float]], tick: int, purpose: TargetPurpose) -> Optional[Tuple[float, float]]:
@@ -152,26 +152,26 @@ def _hunt_project_names_prey(entity: "EntityState", prey: List["EntityState"]) -
     return objective is not None and objective.target_entity_id is not None and any(h.id == objective.target_entity_id for h in prey)
 
 
-def _prey_in_sight(entity: "EntityState", hostiles: List["EntityState"], night: bool = False, tick: Optional[int] = None) -> List["EntityState"]:
+def _prey_in_sight(entity: "EntityState", hostiles: List["EntityState"], state: "AuthoritativeState") -> List["EntityState"]:
     """The hostiles the subject regards as prey (`Relation.PREDATION`, the test `opening_steps._hunt_step` uses): the fight a pressing HUNGER does not stop."""
-    return [h for h in hostiles if relation(entity, h, night=night, tick=tick) is Relation.PREDATION]
+    return [h for h in hostiles if relation(entity, h, state=state) is Relation.PREDATION]
 
 
-def _need_path_first(entity: "EntityState", hostiles: List["EntityState"], tick: int, night: bool = False) -> Tuple[bool, List["EntityState"]]:
+def _need_path_first(entity: "EntityState", hostiles: List["EntityState"], state: "AuthoritativeState") -> Tuple[bool, List["EntityState"]]:
     """SURV-07 LAW P: whether the need path runs ahead of everything that reacts to a hostile in sight, and the prey that makes the hunt the need's way.
 
     A need past its escalation onset gives way only to a hostile ACTING on the subject (`need_yields`). The hunt exemption (designer's ruling on LAW P): with HUNGER pressing and
     prey in sight, the fight with the prey is the need's way, unless the subject has an active need project whose objective names no living target (that walk stays on the
     need path). Exempt: the need path does not run first and the target is taken from the prey only. The one place this is computed: the panic freeze and the main order read it."""
-    need_first = bool(hostiles) and entity_need_is_pressing(entity) and not need_yields(entity, hostiles, tick)
-    hunt_prey = _prey_in_sight(entity, hostiles, night, tick) if need_first and entity_hunger_is_pressing(entity) and not _need_way_is_not_a_hunt(entity) else []
+    need_first = bool(hostiles) and entity_need_is_pressing(entity) and not need_yields(entity, hostiles, state.tick)
+    hunt_prey = _prey_in_sight(entity, hostiles, state) if need_first and entity_hunger_is_pressing(entity) and not _need_way_is_not_a_hunt(entity) else []
     return need_first and not hunt_prey, hunt_prey
 
 
-def _panic_yields_to_need(entity: "EntityState", neighbors: List["EntityState"], tick: int, night: bool = False) -> bool:
+def _panic_yields_to_need(entity: "EntityState", neighbors: List["EntityState"], state: "AuthoritativeState") -> bool:
     """A panic with no destination does not freeze against a pressing need while nothing acts on the subject and no prey is in sight (rpg-designer, scope 2(c)): the same
     `need_first` the main order computes, over the same tactical hostiles, so the yielded tick takes the need path and never falls through to engagement."""
-    return _need_path_first(entity, classify_neighbours(entity, neighbors, source_identity(entity), night, tick).hostiles, tick, night)[0]
+    return _need_path_first(entity, classify_neighbours(entity, neighbors, source_identity(entity), state).hostiles, state)[0]
 
 
 def _suspend_project_for_threat(entity: "EntityState", hostiles: List["EntityState"], tick: int) -> Optional[StrategicUpdate]:
@@ -269,13 +269,13 @@ class TacticalDecisionSystem:
             social_context=entity.social
         )
         
-        threats = present_threats(entity, perceived_threats(entity, neighbors), state.tick)  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
+        threats = present_threats(entity, perceived_threats(entity, neighbors), state)  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
         purpose = purpose_of(entity, None, MovementMode.RETREAT)
         panic_destination = retreat_destination(state, entity, threats, purpose) if (emotion.is_fleeing and threats) else None
         # A flight with no destination is not flight (designer ruling, V3): a panic that resolves to the subject's own tile is not taken, and the tick
         # falls through the existing order (in-place survival, then the arrival at a building). A real tactical hostile keeps the old freeze, so the
         # fall-through never turns a held panic into a fight the subject would not otherwise start.
-        if emotion.is_fleeing and _panic_holds(entity, threats, state.tick) and (panic_destination is not None or (_has_tactical_hostiles(entity, neighbors, is_night(state.world_time), state.tick) and not _panic_yields_to_need(entity, neighbors, state.tick, is_night(state.world_time)))):  # no threat in sight, no flight: low HP, dread and grudge feed the panic but never flee alone (divergence 2.114)
+        if emotion.is_fleeing and _panic_holds(entity, threats, state.tick) and (panic_destination is not None or (_has_tactical_hostiles(entity, neighbors, state) and not _panic_yields_to_need(entity, neighbors, state))):  # no threat in sight, no flight: low HP, dread and grudge feed the panic but never flee alone (divergence 2.114)
              # PANIC: Move away from the perceived threats, inside the current region
              # (MOV-01 / LOC-01); hold position when no valid destination exists (MOV-03).
              retreat_to = _destination_or_hold(entity, panic_destination)
@@ -303,19 +303,19 @@ class TacticalDecisionSystem:
             entity_pressures = MotivationPressureSet.empty()
 
         _src_faction_id, _src_identity_source = source_identity(entity)
-        hood = classify_neighbours(entity, neighbors, (_src_faction_id, _src_identity_source), is_night(state.world_time), state.tick)
+        hood = classify_neighbours(entity, neighbors, (_src_faction_id, _src_identity_source), state)
         hostiles, hostile_identity_sources = hood.hostiles, hood.hostile_identity_sources
 
         # SURV-07 LAW P (TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED): a need past its escalation onset gives way only to a hostile ACTING on the subject
         # (`need_yields`). With hostiles in sight and none acting, the need path runs first: before the presence test below, role obligation, cohesion and target
         # selection (so a follower too takes no part in the group's target). Flight keeps AGENCY-07's `present_threat_to`. The hunt exemption is inside `_need_path_first`.
-        need_first, hunt_prey = _need_path_first(entity, hostiles, state.tick, is_night(state.world_time))
+        need_first, hunt_prey = _need_path_first(entity, hostiles, state)
 
         # 4. Strategic Persistence (Pillar 5.1): a need project the subject is walking to is not suspended for a hostile that is not acting on it
         strat_up = None if (need_first and _serves_a_need(entity)) or (hunt_prey and _hunt_project_names_prey(entity, hunt_prey)) else _suspend_project_for_threat(entity, hostiles, state.tick)
 
         # Safety pressure (AGENCY-07): a cautious entity retreats from a present threat, never from a hostile merely seen
-        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure, state.tick):
+        if safety_retreat_warranted(entity, hostiles, entity_pressures.safety_pressure, state):
             purpose = purpose_of(entity, None, MovementMode.RETREAT)
             retreat_dest = retreat_destination(state, entity, hostiles, purpose)
             retreat_to = _destination_or_hold(entity, retreat_dest)

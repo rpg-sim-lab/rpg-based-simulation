@@ -15,7 +15,7 @@ being clearly outmatched. Merely seeing a hostile somewhere is not such a threat
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Optional, Sequence
+from typing import TYPE_CHECKING, List, Sequence
 
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -33,6 +33,9 @@ from src.engine.observed_acts import (  # noqa: F401
     distance_to,
 )
 from src.engine.starvation import STARVING_LINE
+
+if TYPE_CHECKING:
+    from src.engine.judgement_context import JudgementContext
 
 # A subject whose safety disposition is above this is "cautious" for the SAFETY_PRESSURE_RETREAT branch (the
 # value that gate has always used; content has levels 0.9 and 0.75 and below, so it separates high from the rest).
@@ -77,11 +80,12 @@ def perceived_threats(entity: EntityState, neighbors: List[EntityState]) -> List
     ]
 
 
-def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> List[ThreatTerm]:
+def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], state: "JudgementContext") -> List[ThreatTerm]:
     """
     The AGENCY-07 threat terms that hold for `entity` given the hostiles it perceives, in a fixed order; empty when
     nothing present threatens it (seeing a distant, untargeting hostile at full health is not a threat).
     """
+    tick = state.tick
     terms: List[ThreatTerm] = []
     if entity.combat.hp / max(1, entity.combat.max_hp) < WOUNDED_HP_RATIO:
         terms.append(ThreatTerm.WOUNDED)
@@ -98,15 +102,15 @@ def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], t
     return terms
 
 
-def present_threats(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> List[EntityState]:
+def present_threats(entity: EntityState, hostiles: Sequence[EntityState], state: "JudgementContext") -> List[EntityState]:
     """The perceived ``hostiles`` when they make a present threat to ``entity`` (`present_threat_terms` is non-empty), else none: the ONE test that a panic flight
     (`TacticalDecisionSystem`), a retreat project's adoption (`CombatRetreatScorer`) and its completion (`retreat_outcome`) share (TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT)."""
-    return list(hostiles) if hostiles and present_threat_terms(entity, hostiles, tick) else []
+    return list(hostiles) if hostiles and present_threat_terms(entity, hostiles, state) else []
 
 
-def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float, tick: Optional[int] = None) -> bool:
+def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float, state: "JudgementContext") -> bool:
     """A cautious subject retreats only from a present threat; it never retreats from a hostile merely seen."""
-    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles, tick))
+    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles, state))
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:

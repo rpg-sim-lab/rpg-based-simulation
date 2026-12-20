@@ -98,20 +98,25 @@ class MotiveReads:
 
     def __init__(self, relation: Callable, attacked_me_recently: Callable, can_eat: Callable, is_night: Optional[Callable] = None, source_identity: Optional[Callable] = None) -> None:
         params = inspect.signature(relation).parameters          # the form is chosen by the SIGNATURE, never by try/except TypeError: a TypeError inside relation() must surface
-        has_night, has_tick = "night" in params, "tick" in params
+        has_night, has_tick, has_state = "night" in params, "tick" in params, "state" in params  # "state": the tree's relation() takes the prior state as state=
         if has_night != has_tick:
-            raise ValueError(f"unsupported relation() signature (night={has_night}, tick={has_tick}): the kit knows 'night_tick' and 'plain'")
+            raise ValueError(f"unsupported relation() signature (night={has_night}, tick={has_tick}): the kit knows 'state', 'night_tick' and 'plain'")
         if has_night and is_night is None:
             raise ValueError("this tree's relation() takes night= but no is_night was given")
         self.relation_fn, self.attacked_me_recently, self.can_eat, self.is_night, self.source_identity = relation, attacked_me_recently, can_eat, is_night, source_identity
-        self.form = "night_tick" if has_night else "plain"
-        self.call_form = "relation(entity, other, source" + (", night=is_night(world_time), tick=tick" if has_night else "") + ")" if source_identity else "relation(entity, other" + (", night=is_night(world_time), tick=tick" if has_night else "") + ")"
+        self.form = "state" if has_state else "night_tick" if has_night else "plain"
+        extra = {"state": ", state=prior", "night_tick": ", night=is_night(world_time), tick=tick", "plain": ""}[self.form]
+        self.call_form = "relation(entity, other" + (", source" if source_identity else "") + extra + ")"
 
-    def relation_value(self, entity: Any, other: Any, tick: Any, world_time: Any) -> tuple:
+    def relation_value(self, entity: Any, other: Any, prior: Any) -> tuple:
         """(the Relation VALUE, the identity source passed or None). ``source`` mirrors the engine's attack path (tactical_avoid.py passes ``source_identity(entity)``, the entity's own); a tree that cannot give it is called with the default."""
         source = self.source_identity(entity) if self.source_identity is not None else None
         args = (entity, other) if source is None else (entity, other, source)
-        kwargs: Dict[str, Any] = {"night": bool(self.is_night(world_time)), "tick": tick} if self.form == "night_tick" else {}
+        kwargs: Dict[str, Any] = {}
+        if self.form == "state":
+            kwargs = {"state": prior}
+        elif self.form == "night_tick":
+            kwargs = {"night": bool(self.is_night(prior.world_time)), "tick": prior.tick}
         return jsonable(self.relation_fn(*args, **kwargs)), (None if source is None else jsonable(source))
 
     @staticmethod
@@ -134,8 +139,8 @@ class MotiveReads:
             return {"prior_bodies_present": False}
         tick, world_time = prior.tick, getattr(prior, "world_time", None)
         payload = attacker.task.payload if isinstance(attacker.task.payload, dict) else {}
-        forward, forward_source = self.relation_value(attacker, victim, tick, world_time)
-        backward, backward_source = self.relation_value(victim, attacker, tick, world_time)
+        forward, forward_source = self.relation_value(attacker, victim, prior)
+        backward, backward_source = self.relation_value(victim, attacker, prior)
         return {
             "prior_bodies_present": True, "prior_tick": tick, "prior_world_time": world_time, "relation_call_form": self.call_form, "relation_form": self.form,
             "relation_source": {"attacker_side": forward_source, "victim_side": backward_source}, "relation_source_default": forward_source is None or backward_source is None,

@@ -1,7 +1,7 @@
 """PERC-02a review findings (rpg-designer ruling, #955): P1-1 the clock and P1-2 lodging.
 
 P1-1: an attack's legality (`hostility.attack_allowed`) and a feeding kill (`hostility.is_feeding_kill`) judge perception by the same night clock as the tactical decision
-(`is_night(state.world_time)`), and `night` and `tick` are required arguments of `relation`, `perceived_hostile`, `attack_allowed` and `perceives`: a forgotten one fails at the call.
+(`is_night(state.world_time)`), a forgotten clock fails at the call: `state` is a required argument of `relation`, `perceived_hostile` and `attack_allowed` (they read night and the tick from it), and `night` and `tick` of `perceives`.
 P1-2: a held pursuit target is kept by `appraisal.perceives`, the one eligibility rule (alive, neither body lodged, then the gate), not by a gate call of its own.
 
 The pair is a hungry wild dragonkin (large, medium vision, no night vision) and a still human (medium visibility) two tiles away, in the compiled `frontier_living_world`: by day the
@@ -22,6 +22,7 @@ from src.engine.tactical import _held_target_in_view
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
+from tests.helpers.judgement import clock
 
 NIGHT_WORLD_TIME = 0
 assert is_night(NIGHT_WORLD_TIME) and not is_night(DAY_WORLD_TIME)
@@ -54,23 +55,24 @@ def _pair(world, world_time, dx=2.0):
 
 # --- P1-1 -------------------------------------------------------------------------------------------------------------------------------------------
 
-def test_night_and_tick_are_required_keyword_arguments_of_the_signal_chain():
-    for fn in (relation, perceived_hostile, attack_allowed, perceives):
+def test_the_clock_is_a_required_keyword_argument_of_the_signal_chain() -> None:
+    for fn, names in ((relation, ("state",)), (perceived_hostile, ("state",)), (attack_allowed, ("state",)), (perceives, ("night", "tick"))):
         params = inspect.signature(fn).parameters
-        for name in ("night", "tick"):
+        for name in names:
             assert params[name].kind is inspect.Parameter.KEYWORD_ONLY and params[name].default is inspect.Parameter.empty, f"{fn.__name__}.{name} must be required keyword-only"
 
 
 @pytest.mark.parametrize("fn,args", [(relation, 2), (perceived_hostile, 2), (perceives, 2), (attack_allowed, 3)])
-def test_a_forgotten_night_or_tick_fails_at_the_call(world, fn, args):
+def test_a_forgotten_clock_fails_at_the_call(world, fn, args) -> None:
     _, a, b = _pair(world, DAY_WORLD_TIME)
     call = (a, b) if args == 2 else (a, b, False)
     with pytest.raises(TypeError):
         fn(*call)
-    with pytest.raises(TypeError):
-        fn(*call, night=False)
-    with pytest.raises(TypeError):
-        fn(*call, tick=0)
+    if fn is perceives:
+        with pytest.raises(TypeError):
+            fn(*call, night=False)
+        with pytest.raises(TypeError):
+            fn(*call, tick=0)
 
 
 @pytest.mark.parametrize("world_time", [DAY_WORLD_TIME, NIGHT_WORLD_TIME])
@@ -78,7 +80,7 @@ def test_the_decision_and_the_legality_agree_on_the_same_target_by_day_and_by_ni
     """By day the hunt is allowed and by night it is refused, and the decision's `perceived_hostile` says the same as the legality's verdict."""
     state, hunter, prey = _pair(world, world_time, dx=NIGHT_DX if world_time == NIGHT_WORLD_TIME else 2.0)
     night = is_night(state.world_time)
-    decided = perceived_hostile(hunter, prey, night=night, tick=state.tick)
+    decided = perceived_hostile(hunter, prey, state=clock(night, state.tick))
     legal, reason = LegalityServiceV2.verify_attack_legality(hunter, prey, state)
     refused_on_the_relation = (not legal) and reason is ReasonCode.FRIENDLY_FIRE_ILLEGAL
     assert decided is (not night)
@@ -86,7 +88,7 @@ def test_the_decision_and_the_legality_agree_on_the_same_target_by_day_and_by_ni
     assert decided is not refused_on_the_relation
 
 
-def test_a_context_with_no_clock_must_be_given_night_and_is_never_read_as_day(world):
+def test_a_context_with_no_clock_raises_and_is_never_read_as_day(world) -> None:
     state, hunter, prey = _pair(world, NIGHT_WORLD_TIME, dx=NIGHT_DX)
 
     class NoClock:  # a context that carries entities and a tick but no world_time
@@ -97,8 +99,6 @@ def test_a_context_with_no_clock_must_be_given_night_and_is_never_read_as_day(wo
 
     with pytest.raises(TypeError, match="world_time"):
         LegalityServiceV2.verify_attack_legality(hunter, prey, NoClock())
-    legal, reason = LegalityServiceV2.verify_attack_legality(hunter, prey, state, night=True)
-    assert reason is ReasonCode.FRIENDLY_FIRE_ILLEGAL
 
 
 def test_a_night_kill_of_a_target_the_killer_cannot_perceive_is_not_a_feeding_kill(world):
@@ -108,7 +108,7 @@ def test_a_night_kill_of_a_target_the_killer_cannot_perceive_is_not_a_feeding_ki
 
 def test_the_same_pair_by_day_is_a_feeding_kill(world):
     state, hunter, prey = _pair(world, DAY_WORLD_TIME)
-    assert relation(hunter, prey, night=False, tick=state.tick) is Relation.PREDATION
+    assert relation(hunter, prey, state=clock(False, state.tick)) is Relation.PREDATION
     assert is_feeding_kill(state, hunter.id, prey) is True
 
 
@@ -167,15 +167,9 @@ def test_an_attack_intent_routed_through_the_action_phase_is_judged_by_the_state
 
 def test_at_two_tiles_by_night_the_decision_and_the_legality_both_see_the_pair(world):
     state, hunter, prey = _pair(world, NIGHT_WORLD_TIME, dx=2.0)
-    assert perceived_hostile(hunter, prey, night=True, tick=state.tick) is True
+    assert perceived_hostile(hunter, prey, state=clock(True, state.tick)) is True
     legal, reason = LegalityServiceV2.verify_attack_legality(hunter, prey, state)
     assert reason is not ReasonCode.FRIENDLY_FIRE_ILLEGAL and reason is ReasonCode.OUT_OF_RANGE  # seen, so refused only for range
-
-
-def test_at_two_tiles_by_night_a_context_given_night_reaches_out_of_range_not_the_relation_refusal(world):
-    state, hunter, prey = _pair(world, NIGHT_WORLD_TIME, dx=2.0)
-    legal, reason = LegalityServiceV2.verify_attack_legality(hunter, prey, state, night=True)
-    assert reason is ReasonCode.OUT_OF_RANGE
 
 
 def test_a_night_kill_of_a_target_seen_at_two_tiles_is_a_feeding_kill(world):
