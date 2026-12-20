@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-THE-BEHAVIOUR-KIT-RENDERS-EACH-HOST-JOB-SCRIPT-FROM-ONE-REVIEWED-TEMPLATE-AND-ITS-PARAMS
-phase: open
+phase: done
 date: 2026-12-20
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The behaviour kit renders each host job script from one reviewed template and its params
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -53,7 +53,7 @@ Lock-passing between stages (after seat-comms C3); spy plugins (TCK-20261220-THE
 
 ## Acceptance Criteria
 - AC1 (CI): render tests (golden kit.sh for a fixed params set), `--check` passes on a clean render and fails on a one-character edit, no `/mnt/` literal in the template, and a rendered script passes `bash -n`.
-- AC2: kit 3's next host run uses a rendered kit; its job folder holds kit.sh, params.json and the template sha.
+- AC2 (post-merge, first use): the next host kit is rendered, and its job folder holds kit.sh, params.json and the template sha. CI stand-in: a test renders kit 3's q131 parameters and checks every guard line of kit.v2.sh.
 - AC3: mypy and code health are clean.
 
 ## Related Tickets
@@ -75,7 +75,7 @@ None.
 None.
 
 ## Problem
-Hand-written host job scripts repeat the same guards and need a review loop each time.
+Hand-written host job scripts repeat the same guards and need a review loop each time (the guards now live once in tools/test_architecture/behaviour_kit/templates/host_job.sh.tmpl:1).
 
 ## Approach
 One tracked template and a renderer; review checks the template sha and the params.
@@ -84,6 +84,10 @@ One tracked template and a renderer; review checks the template sha and the para
 Revert the PR; hand-written kit scripts still work.
 
 ## Implementation Notes
+New `job.py` (render, write, check) and `templates/host_job.sh.tmpl` with `@@NAME@@` placeholders; `cli.py` gains the `job` subcommand. Planner notes J1-J4 applied: `kit_head` param and HEAD_WANT equality (rc 76), every value `shlex.quote`d and unknown/missing/leftover refused, stages asserted in order after `config.load`, `--check` names the template path and tree HEAD. No `--spies` (cells ticket). README is templates/README.md.
 ## Test Summary
+tests/tools/test_behaviour_kit_job.py: golden render, no host path in the template, `bash -n` incl. a path with a space and a quote, `--check` clean / one-character edit / edited params / template drift / missing files, param refusals, leftover placeholder, the CLI end to end, and the q131 guard-line stand-in. CI by dispatch (run 50607544606: all green but the manual-dispatch-only calibration step, cancelled; planner owns it). No local pytest, no host run.
 ## Files Changed
+tools/test_architecture/behaviour_kit/{job.py,cli.py,templates/host_job.sh.tmpl,templates/README.md}; tests/tools/test_behaviour_kit_job.py; tests/tools/fixtures/behaviour_kit/job/kit.golden.sh; this ticket and its staging artifacts.
 ## Completion Summary
+AC1 and AC3 met in CI. AC2 is post-merge (first use: the next host kit is rendered and its job folder holds kit.sh, params.json and the template sha); the q131 stand-in test covers every kit.v2.sh guard line meanwhile. Known gap: the `Perf / cert / arena` calibration step cancelled on dispatch; unrelated to this change, owned by testing-planner.

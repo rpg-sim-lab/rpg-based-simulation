@@ -115,3 +115,31 @@ def test_the_cli_job_subcommand_writes_and_checks(tmp_path, capsys):
     assert cli.main(["job", "--check", str(out)]) == 1
     assert cli.main(["job", "--base", PARAMS["base"]]) == 2  # a missing flag is a usage error
     assert "missing" in capsys.readouterr().err
+
+
+def test_a_render_of_kit_3s_q131_params_holds_every_guard_line_of_its_hand_written_kit_v2():
+    """CI stand-in for AC2: q131's parameters (the change 9b06ac052 under the kit head 1e713c457, tests stage only) render with each guard kit.v2.sh carried by hand."""
+    params = {
+        **PARAMS,
+        "base": "af2de310a37f4b6bca96f8dec5d095e021af2a2d",
+        "head": "9b06ac052058ce09dff97d4a5366eb66c0259313",
+        "kit_head": "1e713c457de5e66cd64f3cdbe7cd71b6d206752b",
+        "stages": ["tests"],
+    }
+    text = job.render(params)
+    for guard in (
+        'HEAD_WANT',  # the HEAD_WANT check
+        'git -C "$REPO" worktree add --detach "$SRC" "$KIT_HEAD"',  # a detached worktree at the kit head
+        "trap 'git -C \"$REPO\" worktree remove --force",  # removed on exit
+        'test "$(git rev-parse HEAD)" = "$KIT_HEAD"',  # the head check
+        'assert list(cfg.stages) == sys.argv[2].split()',  # the stages assert (yaml-built, not sed)
+        'qid=$(basename "$(dirname "$(readlink -f "$0")")"); [[ $qid =~ ^q[0-9]+$ ]] || qid=unknown',
+        'BEHAVIOUR_KIT_HOST_SLOT_ID="queue $qid"',
+        "rpg_host_gate",  # the busy gate, before the kit
+        "gate kit",
+        '/usr/bin/time -v -o "$B/time.out"',
+        '"$PY" -B -m tools.test_architecture.behaviour_kit run',
+        'echo "kit_rc=$rc" | tee "$B/kit.rc"',
+        "HOST JOB ENDED rc=",
+    ):
+        assert guard in text, guard
