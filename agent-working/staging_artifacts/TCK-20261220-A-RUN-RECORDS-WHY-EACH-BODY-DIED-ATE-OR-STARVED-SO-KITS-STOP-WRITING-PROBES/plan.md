@@ -9,30 +9,32 @@ date: 2026-12-20
 tags: [observability]
 ---
 
-# Plan v1: the cause record and its reader
+# Plan v2: the cause record and its reader
 
-Facts and file references: `investigation.md`. Tests: `test_plan.md`. No code before rpg-planner approves.
+Facts and file references: `investigation.md`. Tests: `test_plan.md`. No code before rpg-planner approves. v2 takes in the architecture review of v1 (section 10).
 
 ## 1. Decisions
 
-**D1. A separate observer with its own switch.** `CauseRecord` is on only when `OBS_CAUSE_RECORD_DIR` (or the `SIM_` / `RPG_` prefix) names a directory. It is off by default in every mode and works the same in every mode, OFF included. It writes `<dir>/cause_record_<run_id>.jsonl`. One setting says both "on" and "where", so a kit cannot turn it on without a place to write. A missing settings file, an unusable directory or an existing file raises when the kernel is built, before tick 0: an explicit request must not fail silently.
+**D1. A separate observer with its own switch.** `CauseRecord` is on only when `OBS_CAUSE_RECORD_DIR` (or the `SIM_` / `RPG_` prefix) names a directory. It is off by default in every mode and works the same in every mode, OFF included. It writes `<dir>/cause_record_<run_id>.jsonl`. One setting says both "on" and "where", so a kit cannot turn it on without a place to write. A missing settings file or an unusable directory raises when the kernel is built, before tick 0: an explicit request must not fail silently. If the file name is taken (the scenario restore route builds a second kernel with the same run id), the next free suffix `_2`, `_3` is used; nothing is overwritten. It is an explicit opt-in diagnostic, so it also runs under a zero-budget profile where the ledgers stay silent; the doc page says so.
 
-**D2. One instance per `EventRecorder`.** The recorder is per kernel, so a second kernel in the process cannot reset it. No class-level state.
+**D2. One instance per `EventRecorder`.** The recorder is per kernel, so a second kernel in the process cannot reset it. No class-level state. It is opened only in `EventRecorder.for_run`, which the kernel uses; the campaign orchestrator's own recorder never opens one. Settings are loaded and the file opened before the recorder is built, so a raise leaves no drain thread behind. It loads its own watch settings (`load_watch_settings`) and raises if they are absent, because `current_watch()` is process-wide.
 
-**D3. One line in the kernel.** `_phase_observability` calls `self._event_recorder.observe_causes(prior_state, self._state, update)` before its OFF return. With the switch off this is one `None` check. `kernel.py` is at its length ceiling (1357), so the ceiling goes to 1358 in `codebase/baselines/code_health_exceptions.jsonl`, stated in the PR; no lines are joined to avoid it.
+**D3. One line in the kernel.** `_phase_observability` calls `self._event_recorder.observe_causes(prior_state, self._state, update)` before its OFF return. With the switch off this is one `None` check. Three length ceilings in `codebase/baselines/code_health_exceptions.jsonl` rise by one: the module (1357), class `Kernel` (1316) and `_phase_observability` (131). The PR states it; no lines are joined to avoid it.
 
-**D4. Engine reads live in `src/ai/goals/food_observation.py`.** This follows `ways.py`, which the starvation record and the hunger scorer share. Pure functions, nothing written, no RNG:
+**D4. Engine reads live in `src/ai/goals/food_observation.py`.** Its nearest precedent is the observer-only `true_ways_in_reach` in `ways.py`; no scorer calls it, and its docstring says so. It holds only reads that need an engine verdict and is not imported from `goals/__init__.py`. Nothing written, no RNG. EAT and loot verdicts read the prior state, as the engine did:
 - `known_food(entity, state)`: every place the body remembers and can use as food (`known_place_of` with a collecting `accept`), nearest first;
 - `refused_carcasses(entity, state)`: remembered carcasses whose kind `refuses_body_kind` forbids;
-- `corpse_meal_refusal(entity, corpse, state)`: `food_taboo`, `out_of_reach` or `nothing_edible`, asked in the order `eat_at_corpse_update` asks;
-- `loot_refusal(entity, corpse, state)`: the units of meat `corpse_take` leaves behind, or None;
+- `corpse_meal_refusal(entity, corpse, state)`: `food_taboo`, `out_of_reach` or `nothing_edible`, built from `refuses_body_kind`, `corpse_meal` and `EAT_AT_CORPSE_REACH`; `unexplained` (counted in the footer) when none fits;
+- `hunger_corpse_target(entity, state)`: the corpse the body's current hunger objective names, or None, read as `eat_at_hunger_corpse` reads it;
+- `PRESSING_HUNGER`: the escalation onset times the hunger line, from `need_pull`, so 57 is typed nowhere;
+- `loot_refusal(entity, update, state)`: the corpse the router would ask about and the units of meat `corpse_take` leaves on it, or None. It mirrors `_target_at`: this tick's `target_set` before the stored target; a node or ground item on the tile wins; the mapped corpse first, the others only when that one is refused whole;
 - `identity_of(entity)`: species and culture id. Culture is the faction, through the same resolver the taboos use.
 
 **D5. Shared rules are moved, not copied.** `RunLedger._items_that_left` and the attack predicate in `_count_attacks` move to `src/observability/tick_facts.py`, and `RunLedger` calls them there. The record's attack rows are then the gate's rows by construction. `is_meal` and `EAT_SOURCES` are used as they are.
 
-**D6. Writes are off the tick path.** Rows go to a `BoundedObservabilityQueue` (100,000) and a `QueueDrainWorker` writes them, as the goal-choice trace does. Dropped rows are counted.
+**D6. Writes are off the tick path.** Rows go to a `BoundedObservabilityQueue` (100,000) and a `QueueDrainWorker` serialises and writes them, as the goal-choice trace does. Dropped rows are counted. At close the worker is stopped, the rest drained, and the footer written directly, not through the queue. `QueueDrainWorker.stop()` gives up after 1 s without saying so, so the footer also carries `rows_enqueued`, `rows_written` and `write_failures`.
 
-**D7. A partial record never reads as zero.** The first row is a header, the last a footer with counts per row type, `dropped`, `errors`, `unknown_deaths`, `unknown_killers` and `unsourced_meals`. An exception in `observe` is logged once, counted in `errors`, and never reaches the tick. The reader refuses a file with no footer, or with `dropped` or `errors` above 0, unless `--allow-incomplete` is given.
+**D7. A partial record never reads as zero.** The first row is a header, the last a footer with counts per row type, `rows_enqueued`, `rows_written`, `write_failures`, `dropped`, `errors`, `unknown_deaths`, `unknown_killers`, `unsourced_meals`, `unresolved_eat_targets` and `unexplained_refusals`. An exception in `observe` is logged once, counted in `errors`, and never reaches the tick. The reader refuses a file with no footer, with `dropped`, `errors` or `write_failures` above 0, or with enqueued and written counts that differ, unless `--allow-incomplete` is given.
 
 **D8. Settings** are in `config/simulation_quality/cause_record.yaml`, beside `starvation_watch.yaml`: `hunger_sample_every: 50` and `food_reach_tiles: 20` (the scavenge radius). The dispatch said a `data/` file. `config/simulation_quality/` is where the observers' settings live, and it keeps an observer setting out of the content tree.
 
@@ -44,8 +46,8 @@ JSONL, sorted keys, ordered by tick, then row type, then eid. Only the header ca
 |---|---|---|
 | `header` | first | schema version, run id, seed, settings, the three line values |
 | `body` | a body first appears | eid, species, culture, kind group, hunger |
-| `death` | a `death_record` first appears, or a body is removed | eid, species, culture, cause, hazard kind, `killer` {eid, species, culture} for COMBAT and DEFEAT, `last_attacker` eid for other causes, hunger |
-| `meal` | `is_meal` is true | eid, hunger before/after, `ate`: a list of {way, item, and: corpse id + dead eid + species, or node id + kind, or building id + kind} |
+| `death` | a `death_record` first appears, or a body is removed | eid, species, culture, cause, hazard kind, `killer` {eid, species, culture} for COMBAT and DEFEAT (from the prior state, else its cached `body` identity), `last_attacker` eid for other causes, hunger |
+| `meal` | `is_meal` is true | eid, hunger before/after, `ate` (food items only, so other goods that left the pack that tick do not count): a list of {way, item, and: corpse id + dead eid + species, or node id + kind, or building id + kind} |
 | `refusal` | see below | eid, hunger, verb `eat` or `loot`, target, reason, `basis` |
 | `line` | hunger crosses a line, up or down | eid, line (`pressing` 57, `weakened` 85, `starving` 95), direction, hunger |
 | `food_known` | upward starving crossing | eid, `ways` (what its pull judges open), `carried`, `places` {id, kind, distance, last seen, in reach}, `nearest_in_reach`, `refused_carcasses` |
@@ -54,8 +56,8 @@ JSONL, sorted keys, ordered by tick, then row type, then eid. Only the header ca
 | `footer` | close | last tick and the counts of D7 |
 
 **Refusals**
-- `emitted`: the typed reason the engine wrote. These are the failure reason of an EAT, and rejected transfers of the food sources or CORPSE. One row each.
-- `derived`: the observer's own verdict. Two cases: an EAT at a corpse that ended `SOURCE_DEPLETED`, split by `corpse_meal_refusal`; and a loot refusal, where a living body's target tile holds a corpse and `loot_refusal` is not None. The loot case is a standing state, so it gives one row per body and corpse. The set behind that is pruned when either is gone.
+- `emitted`: the typed reason in `update.rejection_events`: action kind `EAT`, or a target starting `CORPSE:`. One row each. The other two places are wrong sources: a later movement code can overwrite `navigation.failure_reason`, and an intent result does not say whether a `TOWN_SERVICE` was a meal, a bed or a repair.
+- `derived`: the observer's own verdict. Two cases: an EAT that ended `SOURCE_DEPLETED`, split by `corpse_meal_refusal`; and a loot refusal from `loot_refusal`. The failed EAT wipes its own payload, so its corpse comes from `hunger_corpse_target`; when that names none, the target is null and counted. The loot row means "the router would refuse this": it has no distance test, so the row carries `distance` and `arrived`. It is a standing state, so it gives at most two rows per body and corpse: when first asked, and when first asked on arrival. The set behind that is pruned when either is gone.
 - Ruling 7887024436 point (a) named `INTERACTION_RESET` for loot. The code never reaches it on a taboo refusal (investigation F2), so the loot case is read from the target tile instead. No listed file is touched.
 
 `food_known` lists only what the body remembers and can use. A source in the world that it has not perceived does not appear. Living prey appears only as the `HUNT_EAT_RAW` way.
@@ -115,10 +117,26 @@ JSONL, sorted keys, ordered by tick, then row type, then eid. Only the header ca
 
 ## 8. Questions for rpg-planner
 
-- **Q1. Loot refusals from the target tile** instead of `INTERACTION_RESET` (F2). Recommended: yes; the other hook would record none of them.
+- **Q1. Loot refusals from the target tile** instead of `INTERACTION_RESET` (F2). Recommended: yes; the other hook would record none of them. The row says whether the body had arrived, so q128's count (every time the router asked) and a stricter one can both be read.
 - **Q2. The origin of carried food.** An item holds no origin, so a `CARRIED_FOOD` meal names the item but not the body it came from. q128 section 2 counted people-meat eaten from the pack. Recommended: add one `loot` row per accepted CORPSE transfer (corpse, species, food taken), so the reader can say which bodies the meat may have come from. It is a small addition to scope 1, so it is yours to accept; the plan leaves it out until then.
 - **Q3. Close TCK-20261029 as in section 5?** Recommended: yes.
 
 ## 9. Revert
 
 Revert the commits. No state, schema or data migration. With the switch off, the runtime difference is one `None` check per tick.
+
+## 10. Architecture review of v1: NEEDS_CHANGES, all findings taken
+
+| finding | change |
+|---|---|
+| 1 HIGH: a failed EAT's corpse id is wiped before the observer runs | `hunger_corpse_target`, with a counted null |
+| 2 HIGH: wrong source for emitted refusals | `rejection_events` |
+| 3 the loot read is not the router's question | `loot_refusal` mirrors it; `distance` and `arrived` in the row |
+| 4 rows lost at shutdown uncounted | D6, D7 counts |
+| 5 opening order, other recorders, restore | D1, D2 |
+| 6 no source for the pressing line; global watch settings | D2, D4 |
+| 7 three kernel ceilings | D3 |
+| 8-12 notes | D1, D4, section 2; H1 must include a starving crossing |
+| 13, 14 STOP list clean; size proportionate | none needed |
+
+The two HIGH findings were checked again in the code (`actions.py:54-60` and the `payload_set={}` branch; `economy.py:171-177`). The reviewer judged no listed file is needed. v2 itself has not been re-reviewed by that reviewer.

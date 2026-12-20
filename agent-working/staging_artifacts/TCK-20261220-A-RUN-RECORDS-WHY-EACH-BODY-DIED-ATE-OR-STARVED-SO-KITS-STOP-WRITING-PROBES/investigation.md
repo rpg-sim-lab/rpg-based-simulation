@@ -36,6 +36,8 @@ So a hook on `INTERACTION_RESET` would miss the refusals q128 counted (it wrappe
 | food a body knows of | `known_place_of` (usability filter, public), `ways_in_reach` (`src/ai/goals/ways.py`) | a list, not only the nearest |
 | refusal verdicts | `refuses_body_kind`, `corpse_take`, `corpse_meal` (pure) | nobody records them |
 
+- A failed EAT ends its task with `payload_set={}` (`pipeline_phases/actions.py`, `_ENDS_HELD_EAT_REASONS`), and its rejection event carries no target, so the corpse id reaches no observer. The body's hunger objective in the prior state names the corpse (`tactical_avoid.eat_at_hunger_corpse`). The in-place route already filters refused, empty and far corpses.
+- `update.rejection_events` holds each refusal with its action or transfer kind and `KIND:id` target (`pipeline_phases/actions.py`, `economy.py`). `navigation.failure_reason` can be overwritten by a movement code in the same tick (`pipeline_phases/movement.py:28-49`).
 - `IntentResult` carries `source_kind`, `source_id`, `accepted` and `reason`, but no item. The eaten item is read from what left between the two states, as V4 already does.
 - `SOURCE_DEPLETED` on an EAT at a corpse has three causes in code order: the kind taboo, the eater being more than 2 tiles away, and no edible food left (`core_actions.eat_at_corpse_update`, `corpse_meal`). The observer can tell them apart by asking in the same order.
 - `known_place_of(..., accept=f)` calls `f` on every place that passed the body's own usability filter. A collecting `accept` therefore lists all known usable food through the public reader, with no edit to `known_places.py`.
@@ -44,7 +46,7 @@ So a hook on `INTERACTION_RESET` would miss the refusals q128 counted (it wrappe
 ## 3. Import and size limits
 
 - Observability may import the engine only through the `Kernel` facade (import-linter `c02`, `test_phase18_import_boundaries.py`). It may import `src.ai.goals`; `starvation_record.py` already imports `src.ai.goals.ways` so that the record and the scorer ask one module. The food and refusal reads follow that precedent.
-- `src/engine/kernel.py` is 1357 lines and its module-length ceiling is 1357. One added line needs a recorded ceiling raise.
+- `src/engine/kernel.py` is 1357 lines and its module-length ceiling is 1357. One added line needs recorded raises of three ceilings: module, class and `_phase_observability`.
 - The hot-path contract forbids file writes on the tick path (`docs/architecture/observability_hot_path_safety_contract.md` section 3). `BoundedObservabilityQueue` + `QueueDrainWorker` is the repo's route, as `GoalChoiceTraceWriter` uses it.
 - `docs/engine/contracts/observability_contract.md`: section 3, structures must not grow with the run; section 5, an observer error must not stall a tick; section 7, process-wide ledgers are reset by a second kernel. A per-recorder instance avoids the last one.
 - `EventRecorder` is built per kernel in every mode, and `shutdown()` is called in every mode. `reset_run_state` runs in every mode too, so `current_watch()` is set in OFF.
