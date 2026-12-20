@@ -38,6 +38,8 @@ Filed by rpg-planner on 2026-11-09 as a filing only (no code), on lead-planner-u
 2. The decision-76 cumulative watch against v1 shows no stop, or every stop is ruled by the owner (done item 3).
 3. Every milestone 1 ticket and every repair started is closed or moved out by owner ruling (done item 4).
 4. Write docs/plans/systemic_world/m1_disclosure.md in the v1 disclosure format (done item 5).
+   It carries this line verbatim, next to the §12.3 / item 7 deferral (why each monster kind fights, at P5's lead-in), or as its own bullet under disclosed-not-met (rpg-planner 2026-12-20, for TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS AC2):
+   "Milestone 1 closes with monster-pair faction hostility disclosed, not met (§12.3, owner #1093 7836541049). The sites that read the faction verdict for a pair are pinned in tests/architecture/faction_verdict_sites.yaml and can only shrink; TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS names the probe. Three routes reach the verdict: R1 (faction_hostile and its wrappers relation, perceived_hostile, is_feeding_kill) runs behind the perception gate and the decision 47 wild exemption; R2 (are_entities_hostile) reads it with neither; the direct reads (legality's attack permission, which attack_allowed then checks against the wild exemption only, and the kill reward class) read it without the perception gate. serves reads a building's controller against a body and is not a pair."
 5. Re-record the 5k behaviour test and the SimQ anchors, or record an owner-accepted staleness with a due date within 14 days (done item 6).
 
 ## Out of Scope
