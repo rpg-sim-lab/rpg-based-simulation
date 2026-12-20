@@ -1,0 +1,291 @@
+"""Static kit analysis for the planner path: what a kit invokes, never what its text mentions (testing-planner R1-R3).
+
+`analyze(kit_text, cfg, repo_root)` returns an Analysis: `rpg_only` (+ reasons) says the kit must go to rpg-planner; `refusals`
+lists planner-path rules the kit breaks. Conservative and syntactic: anything it cannot parse (command substitution, a
+variable-expanded command word, a variable limit, a sourced file other than the busy gate) is a refusal, never a pass.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+import re
+import shlex
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from tools.sessions.host_queue.config import Config
+
+_KEYWORDS = {"if", "then", "else", "elif", "fi", "for", "do", "done", "while", "until", "case", "esac", "in", "{", "}", "!", "select", "time"}
+_LOOP_OPEN = {"for", "while", "until", "select"}
+_ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_SPLIT = re.compile(r"(?:&&|\|\||;|\||\n|&)")
+_PY_NAMES = ("python", "pytest", "py.test", "uv", "uvx", "mypy", "ruff", "coverage", "tox")
+
+
+@dataclass
+class Step:
+    words: list[str]
+    heavy: bool = False
+    scoped: bool = False
+    memory_bytes: int | None = None
+    timeout_s: int | None = None
+    gated: bool = False
+    in_loop: bool = False
+
+
+@dataclass
+class Analysis:
+    steps: list[Step] = field(default_factory=list)
+    rpg_reasons: list[str] = field(default_factory=list)
+    refusals: list[str] = field(default_factory=list)
+    top_level_cap_s: int | None = None
+
+    @property
+    def rpg_only(self) -> bool:
+        return bool(self.rpg_reasons)
+
+    @property
+    def planner_ok(self) -> bool:
+        return not self.rpg_reasons and not self.refusals
+
+
+def parse_memory(text: str) -> int | None:
+    m = re.fullmatch(r"(\d+)([KMGT]?)(?:i?B?)?", text.strip(), re.I)
+    if not m or text.strip().lower() == "infinity":
+        return None
+    mult = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3, "T": 1024**4}[m.group(2).upper()]
+    return int(m.group(1)) * mult
+
+
+def parse_duration(text: str) -> int | None:
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([smhd]?)", text.strip())
+    if not m:
+        return None
+    return int(float(m.group(1)) * {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}[m.group(2)])
+
+
+def _logical_lines(text: str) -> list[str]:
+    out, buf = [], ""
+    for raw in text.split("\n"):
+        line = raw.rstrip()
+        if line.endswith("\\"):
+            buf += line[:-1] + " "
+            continue
+        out.append(buf + line)
+        buf = ""
+    if buf:
+        out.append(buf)
+    return out
+
+
+def _statements(line: str) -> list[str]:
+    """Split one logical line into simple commands (quotes respected by walking it)."""
+    parts, cur, quote, i = [], "", "", 0
+    while i < len(line):
+        ch = line[i]
+        if quote:
+            cur += ch
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+            cur += ch
+        elif ch == "#" and (not cur or cur[-1] in " \t"):
+            break
+        else:
+            m = _SPLIT.match(line, i)
+            if m:
+                parts.append(cur)
+                cur = ""
+                i = m.end()
+                continue
+            cur += ch
+        i += 1
+    parts.append(cur)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _unwrap(words: list[str], step: Step) -> list[str] | None:
+    """Strip env assignments and timeout/systemd-run/env/nice/setsid/exec wrappers, recording limits. None = unparsable."""
+    while words:
+        w = words[0]
+        if _ASSIGN.match(w):
+            words = words[1:]
+        elif w in {"exec", "env", "nice", "setsid", "command", "stdbuf"}:
+            words = words[1:]
+        elif w == "timeout":
+            i = 1
+            while i < len(words) and words[i].startswith("-"):
+                i += 2 if words[i] in {"-k", "-s", "--kill-after", "--signal"} else 1
+            if i >= len(words):
+                return None
+            secs = parse_duration(words[i])
+            if secs is None:
+                return None
+            step.timeout_s = secs if step.timeout_s is None else min(step.timeout_s, secs)
+            words = words[i + 1:]
+        elif w == "systemd-run":
+            i, props = 1, []
+            while i < len(words) and words[i] != "--":
+                if words[i] == "--scope":
+                    step.scoped = True
+                if words[i] in {"-p", "--property"} and i + 1 < len(words):
+                    props.append(words[i + 1])
+                    i += 1
+                elif words[i].startswith("--property="):
+                    props.append(words[i].split("=", 1)[1])
+                elif not words[i].startswith("-"):
+                    break
+                i += 1
+            for prop in props:
+                if prop.startswith("MemoryMax="):
+                    step.memory_bytes = parse_memory(prop.split("=", 1)[1]) or -1
+            words = words[i + 1:] if i < len(words) and words[i] == "--" else words[i:]
+        else:
+            break
+    return words
+
+
+def _is_heavy(words: list[str], cfg: Config) -> bool:
+    cmd = Path(words[0]).name
+    if cmd == "git":
+        sub = next((x for x in words[1:] if not x.startswith("-")), "")
+        return sub not in cfg.allowlist_git
+    return cmd not in cfg.allowlist_commands
+
+
+def _rpg_reason(words: list[str], cfg: Config, repo_root: Path) -> str | None:
+    cmd = Path(words[0]).name
+    if cmd in cfg.rpg_command_names or any(fnmatch.fnmatch(cmd, p) for p in cfg.rpg_command_patterns):
+        return f"invokes {cmd}"
+    if cmd.startswith("python") or cmd in {"uv", "uvx"}:
+        rest = [x for x in words[1:]]
+        if "-m" in rest and rest.index("-m") + 1 < len(rest):
+            mod = rest[rest.index("-m") + 1]
+            if any(mod == p or mod.startswith(p + ".") or mod.startswith(p) for p in cfg.rpg_module_prefixes):
+                return f"runs module {mod}"
+            if cfg.behaviour_marker in mod:
+                return _behaviour_reason(rest, cfg, repo_root)
+            return None
+        script = next((x for x in rest if not x.startswith("-")), "")
+        base = Path(script).stem if script else ""
+        if script and any(fnmatch.fnmatch(base, p.removesuffix(".py")) for p in cfg.rpg_command_patterns):
+            return f"runs script {Path(script).name}"
+        if cfg.behaviour_marker in script:
+            return _behaviour_reason(rest, cfg, repo_root)
+    return None
+
+
+def _behaviour_reason(args: list[str], cfg: Config, repo_root: Path) -> str | None:
+    """R2: planner path only for a literal, readable --config whose stages are a subset of the allowed stages."""
+    cfg_path = None
+    for i, a in enumerate(args):
+        if a == "--config" and i + 1 < len(args):
+            cfg_path = args[i + 1]
+        elif a.startswith("--config="):
+            cfg_path = a.split("=", 1)[1]
+    if not cfg_path or "$" in cfg_path or "`" in cfg_path:
+        return "behaviour kit without a literal --config"
+    path = Path(cfg_path) if Path(cfg_path).is_absolute() else repo_root / cfg_path
+    try:
+        text = path.read_text(encoding="utf-8")
+        data = json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
+        stages = data["stages"]
+        stage_names = {s if isinstance(s, str) else s["name"] for s in stages}
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError):
+        return "behaviour kit config unreadable or without a stages list"
+    if not stage_names <= cfg.planner_stages:
+        return f"behaviour kit stages {sorted(stage_names - cfg.planner_stages)} are rpg-planner's"
+    return None
+
+
+def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:
+    result = Analysis()
+    depth_loops = 0
+    gate_armed = False
+    for line in _logical_lines(text):
+        if "`" in line or "$(" in line:
+            for stmt in _statements(line):
+                if "`" in stmt or "$(" in stmt:
+                    result.refusals.append(f"command substitution is not parsed: {stmt[:60]}")
+            continue
+        for stmt in _statements(line):
+            try:
+                words = shlex.split(stmt, comments=True)
+            except ValueError:
+                result.refusals.append(f"unparsable statement: {stmt[:60]}")
+                continue
+            while words and words[0] in _KEYWORDS:
+                if words[0] in _LOOP_OPEN:
+                    depth_loops += 1
+                if words[0] == "done":
+                    depth_loops = max(0, depth_loops - 1)
+                words = words[1:]
+            if not words or (len(words) == 1 and words[0].endswith("()")) or re.fullmatch(r"[A-Za-z_]\w*\(\)", words[0] if words else ""):
+                continue
+            step = Step(words=list(words), in_loop=depth_loops > 0)
+            rest = _unwrap(words, step)
+            if not rest:
+                if not words or all(_ASSIGN.match(w) for w in words):
+                    continue
+                result.refusals.append(f"unparsable wrapper: {stmt[:60]}")
+                continue
+            step.words = rest
+            cmd = Path(rest[0]).name
+            if rest[0] in {"source", "."}:
+                if len(rest) < 2 or not Path(rest[1]).name.startswith("busy_gate"):
+                    result.refusals.append(f"sources a file other than the busy gate: {stmt[:60]}")
+                continue
+            if "$" in rest[0]:
+                result.refusals.append(f"command word is a variable: {rest[0]}")
+                continue
+            if step.timeout_s is None and "$" in stmt and re.search(r"timeout\s+\S*\$", stmt):
+                result.refusals.append(f"timeout value is a variable: {stmt[:60]}")
+                continue
+            if cmd == "rpg_host_gate":
+                gate_armed = True
+                continue
+            if cmd == "exec" or cmd == "rpg_light.sh":
+                pass
+            reason = _rpg_reason(rest, cfg, repo_root)
+            if reason:
+                result.rpg_reasons.append(reason)
+            top = step.timeout_s is not None and any(("$0" in w or "BASH_SOURCE" in w) for w in rest)
+            if top and cmd in {"bash", "sh"}:
+                result.top_level_cap_s = step.timeout_s
+                continue
+            step.heavy = _is_heavy(rest, cfg)
+            if cmd == "rpg_light.sh":
+                step.heavy, step.scoped, step.memory_bytes, step.gated = False, True, 1024**3, True
+            if step.heavy:
+                step.gated = gate_armed
+                gate_armed = False
+                result.steps.append(step)
+    _apply_rules(result, cfg)
+    return result
+
+
+def _apply_rules(result: Analysis, cfg: Config) -> None:
+    heavy = [s for s in result.steps if s.heavy]
+    for s in heavy:
+        label = " ".join(s.words[:3])
+        if not s.scoped or s.memory_bytes is None:
+            result.refusals.append(f"MemoryMax: step `{label}` is not in a systemd --scope with MemoryMax")
+        elif s.memory_bytes < 0 or s.memory_bytes > cfg.max_memory_bytes:
+            result.refusals.append(f"MemoryMax: step `{label}` has a MemoryMax that is unparsable, infinity or above the cap")
+        if not s.gated:
+            result.refusals.append(f"gate: step `{label}` has no rpg_host_gate before it")
+    cap = cfg.max_job_seconds
+    if result.top_level_cap_s is not None:
+        if result.top_level_cap_s > cap:
+            result.refusals.append(f"cap: top-level timeout {result.top_level_cap_s} s is above {cap} s")
+    elif heavy:
+        if any(s.timeout_s is None for s in heavy):
+            result.refusals.append("cap: no top-level timeout and a heavy step has no timeout of its own")
+        elif any(s.in_loop for s in heavy):
+            result.refusals.append("cap: a heavy step sits in a loop and there is no top-level timeout")
+        elif sum(s.timeout_s or 0 for s in heavy) > cap:
+            result.refusals.append(f"cap: step timeouts sum to {sum(s.timeout_s or 0 for s in heavy)} s, above {cap} s")
