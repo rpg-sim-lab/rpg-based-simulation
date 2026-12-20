@@ -12,12 +12,12 @@ from src.core.movement_modes import MovementMode
 from src.engine.movement import MovementSystem
 from src.core.updates import StateUpdate, EntityUpdate
 
-def create_mock_entity(e_id, pos, faction=Faction.HERO_GUILD, role=EntityRole.MONSTER, mode=MovementMode.WANDER):
+def create_mock_entity(e_id, pos, faction=Faction.HERO_GUILD, role=EntityRole.MONSTER, mode=MovementMode.WANDER, hp=100):
     return (V2EntityBuilder(e_id)
         .kind("actor")
         .location(pos[0], pos[1])
         .identity(role=role, faction=faction)
-        .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
+        .combat(hp=hp, max_hp=100, alive=True, readiness=100.0)
         .navigation(movement_mode=mode)
         .combat(alive=True)
         .build())
@@ -44,22 +44,22 @@ def test_sidestep_recovery():
     assert updates[1].moved_this_tick is True
 
 def test_yielding_recovery():
-    """Verify that high-priority entity can force a low-priority entity to yield."""
-    hero = create_mock_entity(1, (1.0, 1.0), role=EntityRole.HERO)
-    monster = create_mock_entity(2, (2.0, 1.0), role=EntityRole.MONSTER)
+    """Verify that a body under 30% hp can force a healthier one to yield."""
+    mover = create_mock_entity(1, (1.0, 1.0), hp=20)
+    occupant = create_mock_entity(2, (2.0, 1.0))
     
-    state = AuthoritativeState(tick=1, seed=42, entities={1: hero, 2: monster})
+    state = AuthoritativeState(tick=1, seed=42, entities={1: mover, 2: occupant})
     
-    # Hero tries to move to monster's tile. Block sidesteps (1,0) and (1,2)
+    # The mover tries to move to the occupant's tile. Block sidesteps (1,0) and (1,2)
     s1 = create_mock_entity(3, (1.0, 0.0))
     s2 = create_mock_entity(4, (1.0, 2.0))
-    state = AuthoritativeState(tick=1, seed=42, entities={1: hero, 2: monster, 3: s1, 4: s2})
+    state = AuthoritativeState(tick=1, seed=42, entities={1: mover, 2: occupant, 3: s1, 4: s2})
     
-    updates = MovementSystem.resolve_move(state, hero, (2.0, 1.0))
+    updates = MovementSystem.resolve_move(state, mover, (2.0, 1.0))
     
-    # Hero should succeed
+    # The mover should succeed
     assert updates[1].new_position == (2.0, 1.0)
-    # Monster should have yielded
+    # The occupant should have yielded
     assert 2 in updates
     assert updates[2].new_position != (2.0, 1.0)
     assert updates[2].navigation.failure_reason is None and updates[2].navigation.failure_reason_clear is True  # a yield is a move: the clear, no code (2.214)
