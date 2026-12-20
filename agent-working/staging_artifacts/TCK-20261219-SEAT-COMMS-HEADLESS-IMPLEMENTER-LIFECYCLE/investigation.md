@@ -42,3 +42,11 @@ Total known cost 0.81 USD (s3d and s4 not captured), against the 10.5 USD cap. S
 
 ## Per-phase mode choice (proposal)
 Default headless; the launcher uses interactive Remote Control only when the phase prompt is flagged `interactive` (none today).
+
+## Open items for the build plan (planner, 12-20)
+1. Per-role deny rules (`--disallowedTools` / settings) for case (c); a settings change, so part of the C1 owner bundle.
+2. The supervisor records `blocked` from `run_status` for case (a), and `stalled`/`timed_out` from rc 124 for case (d).
+3. Start-pack schema and run-record end fields (status, changed files + sha, commands with outcomes, evidence paths, open questions, next-step-safe), from the roles-review findings at e8b2722c5, `agent-working/agent-orchestration/roles-review-findings-2026-12-20.md` section 1 M3.
+4. Measure the start-pack size.
+5. Test MCP elicitation and a blocking hook.
+6. After the C1 PR merges: copy `/mnt/data2/tmp-u24/awr/c1/s1_fresh/stream.jsonl` into the C4 branch's test fixtures, then delete `/mnt/data2/tmp-u24/awr/c1` and note the delete in the ticket (planner approval 12-20; the worktree stays, the build continues there).
