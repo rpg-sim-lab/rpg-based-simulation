@@ -9,32 +9,50 @@ date: 2026-12-20
 tags: [ai, governance, delivery]
 ---
 
-# Plan: C2 status lines, seat_status, Stop advisory, compact reconcile
+# Plan: C2 status lines, seat_status, Stop advisory, compact reconcile (Revision 2)
 
-## Files (9 + rule draft)
-`tools/sessions/status_lines.py`, `seat_status.py`, `stop_advisory.py`; edits to `seat_hook.py` (register the Stop and UserPromptSubmit status checks) and `session_start_hook.py` (compact reconcile); tests `tests/tools/test_{status_lines,seat_status,stop_advisory,session_start_compact}.py`; `rule_text_draft.md` (staging, not applied). No settings, card, roster or doc rule edit.
+Revision 2 (12-20) folds testing-planner R1-R5, design-fit F1-F7 (`review_findings.md`) and owner #1093 7880739749 (the H4 escalation table is adopted, so C2 writes it into the guide). Revision 1 is in git history (7ce551758).
+
+## Files (10 + rule draft)
+`tools/sessions/status_lines.py`, `status_schema.py` (the state enum and legal pairs, F6), `seat_status.py`, `stop_advisory.py`; edits to `seat_hook.py` (Stop and UserPromptSubmit checks), `session_start_hook.py` (compact reconcile) and `docs/guides/cross_session_messages.md` (fyi/ack become status lines; `needs_user` becomes an `owner_flag` line; the H4 escalation table, adopted); tests `tests/tools/test_{status_lines,seat_status,stop_advisory,session_start_compact}.py`; `rule_text_draft.md` (staging; now only the wording source for the guide edit). No settings, card or roster edit.
 
 ## status_lines.py: the durable store
-- **Location:** `<state root>/_status/<to>.jsonl`, one file per recipient role; cursors in `<state root>/_status/_cursors/<reader>.json` (last id read, last unread count printed). Outside the work tree, so never committed.
-- **Record** (frozen dataclass `StatusLine`, JSON per line): `id` (`<ts>-<from>-<4 hex>`), `ticket_id`, `step`, `from`, `to`, `kind` in status|question|finding|owner_flag, `state` (C1 vocabulary), `requires_action` (bool), `summary` (<= 280 chars), `evidence` (list of path or sha strings), `ts` (UTC). A bad value raises `StatusError`; nothing is written.
-- **Rules:** `owner_flag` is accepted only with `to` = a lead role (the lead alone turns it into an owner ask); `question` needs `requires_action: true`.
-- **post:** under `state._locked` (flock), append one line; rotate when the file passes 1 MB (rename to `<to>.1.jsonl`, replacing the older generation).
-- **read:** lines after the cursor id, searching `.1.jsonl` then the current file; a cursor id that rotated away returns everything (conservative). `read --peek` does not move the cursor; plain read moves it.
-- **unread_count(role):** used by the hook; one cheap file read.
-- **Lifecycle:** created on first post; closed lines never deleted by code; rotation keeps two generations (about 2 MB per recipient); the files are state-root runtime data like leases (inspection: `status_lines.py read`).
-- **Subscriber:** a finished phase posts to a designer when its run record names one (C1 field); C2 provides the `post` call and a `to` list; wiring waits on C1 and is listed as open.
+- **Location:** `<state root>/_status/<to>.jsonl`; one lock file `<to>.lock` beside it (F1: `path.with_suffix(".lock")` as `append_binding` does; append and rotate both run under that lock, never a lock on the .jsonl, which breaks on rename); cursors `<state root>/_status/_cursors/<reader>.json` written with `_atomic_write` (F4). Outside the work tree, never committed.
+- **Record** (frozen dataclass `StatusLine`; field `from_role` serialised as `from`, F5): `v: 1` (reader skips and counts unknown versions, F5), `seq` (per-recipient monotonic integer assigned under the lock, R1/F4), `id` = `<seq>-<from>` (ts is display only), `ticket_id` and `step` optional (F6), `from`, `to` (both validated with `state._check_role`), `kind` in status|question|finding|owner_flag, `state` (from `status_schema`), `requires_action`, `summary` (<= 280), `evidence` (list of path or sha strings), `ts`. A bad value raises `StatusError`; nothing is written.
+- **Legal (kind, state) pairs (F6):** defined once in `status_schema.py` with the state enum (the C1 run-record field imports it later, no second copy). `question` needs `requires_action: true`; `owner_flag` only to a lead role.
+- **post:** under the lock: read the last complete line for the next seq; if the file ends in a fragment (no final newline) cut it back to the last newline first (F2); append one line with a single `os.write` on an `O_APPEND` fd; then rotate if over the limit (parameter, default 1 MB).
+- **read:** takes no lock. Returns lines with `seq` > the cursor's `seq` (positional, never an id sort, F4). An unparseable LAST line is skipped and the cursor does not move past it (R2/F2); an unparseable earlier line is reported as corrupt, not dropped silently. `--peek` leaves the cursor; plain read moves it to the last returned seq.
+- **Rotation without loss (F3/R3):** rotation drops only lines whose seq is at or below the minimum cursor of the known readers of that file; a line with `requires_action` or kind `owner_flag` that is still unread is carried into the new generation instead of deleted. When a read finds a seq gap anyway (reader never registered, cursor missing) it prints "N lines lost to rotation" from the gap size. Readers are known from the files in `_cursors/`; a recipient with no cursor file counts as cursor 0, so nothing is dropped before its first read.
+- **unread_count(role):** cheap tail read: last seq in the file minus the cursor seq; no full parse.
+- **Lifecycle:** created on first post; rotation as above; two generations kept; state-root runtime data like leases; inspection via `status_lines.py read --peek`.
+- **Injected seams (R1):** `post(..., now=, root=)`, `read(role, reader, root, limit_bytes=)`; ids come from the lock-held seq, so tests need no id source, only a clock.
+- **Subscriber:** a finished phase posts to a designer when its run record names one (C1 field); C2 supplies `post`; wiring waits on C1 (open item).
 
 ## seat_status.py (read-only, for the lead)
-Three views from fixtures-or-real state: (1) seats x tickets (instance records + run records when `_runs/` exists, else instances only); (2) host queue state read from a v5-format ledger path given by `--queue` or `HOST_QUEUE_ROOT` (no C3 import; shows asked/approved/running/ended counts and the oldest waiting id); (3) unread lines per seat (counts from cursors, owner_flag lines listed first). `--json` for tests.
+Three views: (1) seats x tickets (instance records plus run records when `_runs/` exists); (2) host queue state from a v5 ledger given by `--queue` or `HOST_QUEUE_ROOT`: parsed by an explicit 14-column count, any other width prints "ledger format unrecognised" and exits 0 (F6); counts of asked/approved/running/ended and the oldest waiting id; (3) unread lines per seat, owner_flag first, using the same seq logic as `unread_count`. Read-only means: no lock, no cursor move, a torn last line tolerated. A missing queue path gives an empty view, exit 0. `--json` for tests. Fixtures are labelled "inspected" (copied from a v5 ledger header); N3: once C3 lands, a test compares the fixture header with the vendored `host_queue_common.sh` header.
 
 ## stop_advisory.py
-`stop_advisory(payload, roster, state_root)`: fires only for a long-lived seat that is not a lead, when the turn's last assistant text ends with a question to the user (last paragraph ends with `?` and addresses the user, not a quoted tool question); text from `payload["last_assistant_message"]` or the last assistant message of `transcript_path`. Fail-open (any error: silent). Output: one line telling it to raise an `owner_flag` status line to the lead instead of asking the owner. Per-ticket roles (C1 `lifetime`) are exempt; until the field exists an absent value reads as long_lived. Registered in `seat_hook.py` for event `Stop`; the settings.json `Stop` hook entry is a bundle item (C5), not made here.
+- **Pure rule (R4):** `is_user_question(text) -> bool`. Take the last paragraph outside code fences and blockquotes, strip trailing whitespace and the characters `*`, `_`, `)`; true iff it ends with `?`. A question followed by a closing statement paragraph is silent.
+- **Fire when:** the seat is long-lived and not a lead, and `is_user_question` holds for the last assistant text (`payload["last_assistant_message"]`, else the tail of `transcript_path`). Per-ticket roles (C1 `lifetime`) are exempt; an absent value reads as long_lived.
+- **Fail-open (R5):** `stop_hook_active: true` is silent (no loop); unreadable roster, missing payload, unknown role (found via session id -> `find_session_instance`; unknown is silent) are silent; the transcript is read from its tail only (last ~256 KB); test with a ~50 MB fixture under a fixed time bound.
+- **Output shape (F7), decided before code:** the Stop event does not take `hookSpecificOutput.additionalContext`. Output is `{"decision": "block", "reason": "<one line: raise an owner_flag status line to the lead instead of asking the owner>"}`, which the model sees and answers once; `stop_hook_active` stops a second block. Build step 1 re-reads the hooks reference (claude-code-guide) and the test asserts the exact JSON; if the doc says otherwise the plan is revised before code. `systemMessage` is rejected: it reaches the user, not the seat.
+- Registered in `seat_hook.py` for `Stop`; the settings.json `Stop` entry is a bundle item (C5).
 
 ## Unread status count
-`seat_hook.py` also registers `unread_line` for UserPromptSubmit: prints "N unread status lines (python3 tools/sessions/status_lines.py read)" only when the count differs from the cursor's last printed count.
+`seat_hook.py` registers `unread_line` for UserPromptSubmit: prints "N unread status lines (python3 tools/sessions/status_lines.py read)" only when the count differs from the cursor's last printed count. Fail-open and cheap (tail read).
 
 ## Compact reconcile (D1 b)
-`session_start_hook.py`, source `compact`: run `seat_notes.note_flags` for the seat's note; no flags: nothing added; flags: one line asking for a /clear and naming the flags. Pass and fail tests.
+`session_start_hook.py`, source `compact`: locate the seat note with `seat_notes(root, roster)` and `load_page(root)`; run `note_flags`; filter to the staleness flags only (a missing Reconciled line and superseded rules are other flags). Staleness flags: one line "reconcile your note (flags: ...)" (wording not "/clear"); none: nothing added. Missing note or any error: silent (fail-open). Tests: staleness flag fires; missing-Reconciled-line alone is silent (the chosen behaviour); no flags silent; raised error silent.
+
+## Seam list (F7)
+- `status_schema`: `STATES`, `LEGAL_PAIRS: dict[str, frozenset[str]]`, `check_pair(kind, state) -> None`.
+- `status_lines`: `post(from_role, to, kind, state, summary, *, ticket_id=None, step=None, requires_action=False, evidence=(), root=None, now=None, limit_bytes=1_000_000) -> StatusLine`; `read(role, reader=None, *, peek=False, root=None) -> ReadResult(lines, lost, corrupt, skipped_unknown_version)`; `unread_count(role, root=None) -> int`.
+- `stop_advisory`: `is_user_question(text) -> bool`; `stop_advisory(payload, roster, state_root) -> dict | None`.
+- `seat_status`: `build_view(root, queue_path=None) -> dict`; `main(argv)`.
+- `session_start_hook`: `compact_reconcile_line(payload, root) -> str | None`.
+
+## Tests added by the reviews
+R1 ids and clock; R2 half-written last line, post after a fragment; R3 posts crossing the limit in the 8x25 run, every seq readable or counted lost; F3 unread requires_action line survives rotation; R4 the table in `review_findings.md`; R5 fail-open cases and the 50 MB tail; F5 unknown `v` and `from_role` mapping and a bad role; F6 illegal pairs and the 14-column ledger parse plus an unrecognised width; F7 exact Stop JSON and the compact cases. N2: the detector runs over a small labelled committed set and the false-positive and false-negative counts are asserted. N1 (host queue versus GitHub CI for tests/tools) is the planner's call; tests go through the host queue until it rules.
 
 ## Out of scope / open
-`needs_user` on run records (C1 run-record field, C1 not built); designer-subscriber wiring (C1); settings Stop entry and cards (C5); rewriting cross_session_messages.md (draft only, owner bundle). Residual: a question detector is heuristic; a false negative is silent, a false positive is one advisory line.
+`needs_user` on run records (C1); designer-subscriber wiring (C1); settings Stop entry and cards (C5); the `--runs` escalation row in the guide is written as conditional on C1. Residual: the question detector is heuristic; a false negative is silent, a false positive is one blocked stop answered once.

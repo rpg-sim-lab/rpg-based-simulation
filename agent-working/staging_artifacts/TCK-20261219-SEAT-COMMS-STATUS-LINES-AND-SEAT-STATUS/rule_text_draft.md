@@ -11,7 +11,7 @@ tags: [ai, governance, delivery]
 
 # Rule text draft (NOT applied): cross_session_messages.md and the escalation table
 
-For the owner bundle via the planner and lead. No rule document is edited by this ticket.
+Wording source only. Owner #1093 7880739749 adopted the H4 table, so C2 writes it into docs/guides/cross_session_messages.md (Revision 2). The `--runs` mention in the stalled row is conditional on C1.
 
 ## cross_session_messages.md, replacement for the first Classes row and the Envelope
 - Messages are only for blocking questions, findings and authority decisions. `fyi` and `ack` become status lines (`python3 tools/sessions/status_lines.py post ...`); a seat reads its own with `status_lines.py read`.
