@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "aaf658515382af2e9ff4cc06aca78d6ed614b9ec",
+  "close_ts": "2026-12-20T14:24:58Z",
+  "closure_id": "TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-MATCHES-RUFF-ROWS-WITHOUT-THEIR-NUMBERS-SO-AN-IMPROVED-ROW-IS-NOT-NEW#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-MATCHES-RUFF-ROWS-WITHOUT-THEIR-NUMBERS-SO-AN-IMPROVED-ROW-IS-NOT-NEW",
+    "claude-TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-MATCHES-RUFF-ROWS-WITHOUT-THEIR-NUMBERS-SO-AN-IMPROVED-ROW-IS-NOT-NEW-1797776696585"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "3094e4d6-0771-4e47-b8b2-5c003b78e1cc": "testing-implementer"
+  },
+  "session_ids": [
+    "3094e4d6-0771-4e47-b8b2-5c003b78e1cc"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-MATCHES-RUFF-ROWS-WITHOUT-THEIR-NUMBERS-SO-AN-IMPROVED-ROW-IS-NOT-NEW",
+  "tier": "hotfix",
+  "writer": "hand"
+}
