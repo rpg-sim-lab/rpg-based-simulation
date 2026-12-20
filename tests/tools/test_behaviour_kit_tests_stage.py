@@ -166,7 +166,7 @@ class FakePytest:
         side = Path(cwd).name
         if "--collect-only" in argv:
             tree = self.slow_tree
-            out.write_text("collected 5 items / 4 deselected / 1 selected\n\n<Dir head>\n  <Module test_a.py>\n" if tree else "tests/unit/views/test_a.py::test_slow_one\n\n1/5 tests collected (4 deselected) in 0.1s\n")
+            out.write_text("collected 5 items / 4 deselected / 1 selected\n\n<Dir head>\n  <Module test_a.py>\n\n1/5 tests collected (4 deselected) in 0.1s\n" if tree else "tests/unit/views/test_a.py::test_slow_one\n\n1/5 tests collected (4 deselected) in 0.1s\n")
             return 0
         if "-n" in argv and argv[argv.index("-n") + 1] == "0":
             test_id = argv[-1]
