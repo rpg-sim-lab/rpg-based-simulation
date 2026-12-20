@@ -1,0 +1,93 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT
+phase: open
+date: 2026-12-20
+tags: [process-improvement, agent-monitoring]
+---
+
+# TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT
+
+## Title
+Mocked tools tests wait an hour in the host queue: run tests/tools files that import no src outside the queue
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R1
+
+## Estimate
+files 4; src 0; layers 0
+
+## Request Summary
+Child of TCK-20261219-SEAT-COMMUNICATION-EPIC, re-scoped to the agent-working process optimization (owner #1093 7884003786, D1-D6). WS0 review: agent-working/agent-orchestration/ws0-reconciliation-2026-12-20.md (614483b96). Filed by agent-working-planner-u24.
+
+## Scope
+A static import scan (ast, no execution) that lists tests/tools files whose import closure never reaches src/ or a heavy module; a runner that executes only that list outside the host queue with a CPU/time cap; everything else stays queued. OWNER ITEM (D5 host policy): the allowlist rule is approved once by the owner; testing-planner validates the scan and list at the interface.
+
+## Out of Scope
+RPG code and measurement; the C1 worker lifecycle (D3); any permission, deny-list, gate-policy or role change except the owner item named here.
+
+## Acceptance Criteria
+1. The scan is static only (ast, -B, no writes). 2. A file importing src transitively is never on the list (test with a planted transitive import). 3. q132-shaped kits run in under a minute without a queue slot. 4. busy_gate is respected (no run while a measurement is active, if testing requires it).
+
+## Related Tickets
+TCK-20261219-SEAT-COMMUNICATION-EPIC
+
+## Related Docs
+docs/guides/cross_session_messages.md, docs/agent-monitoring/README.md
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+tools/sessions/host_queue/, tools/gate_checks/, tests/tools/
+
+## Assumptions / Open Questions
+Whether runs must still pause during active measurement is testing-planner's/rpg-planner's call.
+
+## Durable state, lifecycle and clocks
+None: the list is computed per run.
+
+## Problem
+Host rule: every pytest goes through the queue; on 12-20 a <1 min mocked test (q132) waited behind a 1h job.
+
+## Approach
+Allowlist by static import closure; queue keeps everything that touches src.
+
+## Revert Path
+Revert this ticket's PR. The frozen C4 baseline (892c9a07f) is never rewritten.
+
+## Implementation Notes
+Interface note (for testing-planner validation before first use):
+- Scan: `python3 -B -m tools.sessions.preflight_scan [--summary] [--root R] [--test-dir D]` prints JSON to stdout, writes nothing, executes and imports nothing from the repo (ast only; about 1.4 s, 30 MB on the real tree). Class `RepoScan` in tools/sessions/preflight_scan.py.
+- Method: for each tests/tools/test_*.py, breadth-first import closure over repo modules (absolute and relative imports; `from a import b` also tries submodule a.b; every parent package `__init__.py` is part of the closure; cycles handled). Roots are the test file plus every conftest.py from its directory up to the repo root. Imports are not followed into `src` or the heavy list (numpy, pandas, scipy, torch, ...): reaching either excludes the file. Imports inside functions or TYPE_CHECKING blocks count (conservative). Unresolvable non-repo names are treated as stdlib/third-party and allowed unless heavy.
+- Unknowns that DISQUALIFY (in the test, any closure module, or a conftest): importlib.import_module, __import__, runpy.run_module/run_path, pytest.importorskip, `pytest_plugins =`, subprocess run/Popen/call/check_* whose arguments mention sys.executable, "python*", "-m", "-c" or a .py path, and unparseable source. No plugin is named in pyproject (no addopts/-p).
+- List location: not stored; computed per run. JSON keys `allowlisted` (sorted paths), `excluded` (sorted; per file `reasons` as sorted strings with the shortest import chain `a.py -> b.py -> import src.x`, and `own_closure_clean`), `counts`.
+- Runner: `python3 -B -m tools.sessions.preflight_run [--dry-run] [--timeout S] [--python PY]`. Refuses (rc 2) when the list is empty, or when busy_gate (`rpg_busy` from busy_gate_with_light_jobs.sh with LIGHT_OK=0, so any rpg pytest/measurement counts) reports a heavy job. Otherwise `timeout S nice -n 19 env PY=.. rpg_light.sh <root> -q <files>`: rpg_light.sh gives the 1G MemoryMax/no-swap scope and its own light-lock and memory-floor refusals. Nothing in hooks, docs or kits uses it yet.
+- Real-tree result (357 test files in tests/tools): 0 allowlisted, 357 excluded. EVERY file is excluded because tests/conftest.py imports src (src.core.items, src.core.registries) at module level, and pytest loads it for any test under tests/. 242 files are excluded only for that reason (own closure clean; tests/tools/conftest.py is clean). Other reasons among the 115: reaches src 17, subprocess launching python 94 (run 90, Popen 4), dynamic imports 14 (__import__ 7, import_module 4, importorskip 2, run_path 1), heavy numpy 2 (a file can have several).
+- Consequence: the list stays empty (so AC3, q132-shaped kits outside the queue, is NOT met on today's tree) until the run can skip tests/conftest.py. rpg_light.sh refuses --noconftest/--confcutdir/-c/--rootdir, and I did not edit lib files or the conftest. Decision for owner/testing-planner: either (a) allow `--noconftest` plus a tools-local conftest in the light launcher, or (b) split the src-importing fixtures out of tests/conftest.py into tests/ subdirs that need them. Until then the runner refuses with "allowlist is empty".
+
+## Test Summary
+Result: not run (host rule: parent runs tests/tools/test_preflight_scan.py through the queue). ruff 0 findings on 3 files; mypy 0 errors on 3 files.
+
+## Files Changed
+- tools/sessions/preflight_scan.py (new)
+- tools/sessions/preflight_run.py (new)
+- tests/tools/test_preflight_scan.py (new)
+- agent-working/tickets/inprogress/TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT.md
+
+## Completion Summary
