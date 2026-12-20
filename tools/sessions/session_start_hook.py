@@ -135,17 +135,30 @@ def find_claude_pid(environ=os.environ, proc_root: Path = Path("/proc")) -> int 
 NOW_CAP_CHARS = 2500  # a NOW section longer than this is cut; the note path says where the rest is
 NO_NOW_LINES = 30  # a note without a NOW section shows its first lines
 _NOW_HEADING = re.compile(r"^##\s+NOW\b", re.IGNORECASE)
+_SEAT_RULES_HEADING = re.compile(r"^##\s+Seat rules\b", re.IGNORECASE)
 _ANY_HEADING = re.compile(r"^#{1,2}\s")
 
 
-def _note_excerpt(text: str) -> tuple[str, str]:
-    """(label, excerpt): the note's `## NOW` section (to the next `#`/`##` heading), else its first lines."""
-    lines = text.splitlines()
-    begin = next((i for i, row in enumerate(lines) if _NOW_HEADING.match(row)), None)
+def _section(lines: list[str], heading: "re.Pattern[str]") -> str | None:
+    """The section whose heading matches, up to the next `#`/`##` heading; None when absent."""
+    begin = next((i for i, row in enumerate(lines) if heading.match(row)), None)
     if begin is None:
-        return f"first {NO_NOW_LINES} lines; no NOW section", "\n".join(lines[:NO_NOW_LINES])
+        return None
     stop = next((i for i in range(begin + 1, len(lines)) if _ANY_HEADING.match(lines[i])), len(lines))
-    return "NOW section", "\n".join(lines[begin:stop]).strip()
+    return "\n".join(lines[begin:stop]).strip()
+
+
+def _note_excerpt(text: str) -> tuple[str, str, str]:
+    """(label, now excerpt, seat rules): the note's `## NOW` section, else its first lines; the `## Seat rules` section whole.
+
+    Seat rules carry the authority and needs-the-user lines, so they stay inline (never cut, never dropped).
+    """
+    lines = text.splitlines()
+    rules = _section(lines, _SEAT_RULES_HEADING) or ""
+    now = _section(lines, _NOW_HEADING)
+    if now is None:
+        return f"first {NO_NOW_LINES} lines; no NOW section", "\n".join(lines[:NO_NOW_LINES]), rules
+    return "NOW section", now, rules
 
 
 def _handover_text(role: "Role", root: Path, instance_id: str | None = None) -> str:
@@ -157,7 +170,7 @@ def _handover_text(role: "Role", root: Path, instance_id: str | None = None) -> 
     if not path.is_file():
         return f"(no handover note yet at {rel}; create one at the first HARD reset boundary)"
     text = path.read_text(encoding="utf-8", errors="replace").strip()
-    label, excerpt = _note_excerpt(text)
+    label, excerpt, rules = _note_excerpt(text)
     cut = ""
     if len(excerpt) > NOW_CAP_CHARS:
         excerpt = excerpt[:NOW_CAP_CHARS]
@@ -167,7 +180,8 @@ def _handover_text(role: "Role", root: Path, instance_id: str | None = None) -> 
         # TCK-20261015-SESSION-LAYER-MEASURES-SEAT-SUFFIX-RESET-RECORD-NOTE-CAP: say it, do not only cut it
         over = (f"session-roles: your handover note is {len(text)} chars, over the {HANDOVER_CAP_CHARS} cap. "
                 "Compact it at the next HARD boundary.\n")
-    return over + f"Your handover note: {path} ({len(text)} chars; read it in full if you need more than its {label}):\n{excerpt}{cut}"
+    tail = f"\n{rules}\n(Lessons and History: read the note at {path} when you need them.)" if rules and rules not in excerpt else ""
+    return over + f"Your handover note: {path} ({len(text)} chars; read it in full if you need more than its {label} and Seat rules):\n{excerpt}{cut}{tail}"
 
 
 def _reread_lines(source: str, role: "Role", root: Path, instance_id: str | None) -> list[str]:

@@ -28,7 +28,8 @@ def _write_note(root: Path, text: str) -> Path:
 
 def _big_note(now_body: str = "- item: owner seat-x. Next: ship.") -> str:
     filler = "\n".join(f"- lesson line {i} " + "x" * 60 for i in range(120))
-    return f"# Handover\nReconciled against: rules_in_force 2026-12-01\n\n## NOW\n{now_body}\n\n## NEXT\n{filler}\n"
+    rules = "## Seat rules\n- authority-marker: dispatch only from the planner.\n- needs-the-user: merge, push_default_branch.\n\n"
+    return f"# Handover\nReconciled against: rules_in_force 2026-12-01\n\n## NOW\n{now_body}\n\n{rules}## Lessons\n{filler}\n"
 
 
 def test_eight_kb_note_output_drops_by_at_least_half(tmp_path: Path) -> None:
@@ -47,6 +48,25 @@ def test_now_section_reaches_the_session_and_later_sections_do_not(tmp_path: Pat
     assert "the-now-marker" in out
     assert "lesson line 5" not in out
     assert str(tmp_path / REL) in out
+
+
+def test_seat_rules_block_is_in_the_output_and_lessons_are_not(tmp_path: Path) -> None:
+    """The Seat rules (authority, needs-the-user) stay inline; Lessons become a path pointer."""
+    _write_note(tmp_path, _big_note())
+    out = hook._handover_text(ROLE, tmp_path)
+    assert "## Seat rules" in out
+    assert "authority-marker" in out and "needs-the-user" in out
+    assert "lesson line 5" not in out
+    assert "Lessons and History: read the note at" in out
+
+
+def test_seat_rules_are_not_cut_when_the_now_section_is(tmp_path: Path) -> None:
+    """A long NOW section is cut; the Seat rules after it still print."""
+    long_now = "\n".join("y" * 100 for _ in range(100))
+    _write_note(tmp_path, _big_note(long_now))
+    out = hook._handover_text(ROLE, tmp_path)
+    assert f"cut at {hook.NOW_CAP_CHARS} chars" in out
+    assert "authority-marker" in out
 
 
 def test_note_without_now_section_shows_first_lines(tmp_path: Path) -> None:
