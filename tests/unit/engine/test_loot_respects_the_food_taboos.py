@@ -13,7 +13,7 @@ import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.cognition import KnownPlace
-from src.core.enums import EntityRole, Faction
+from src.core.enums import EntityRole, Faction, ReasonCode
 from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState, CorpseState, EntityState
 from src.core.updates import (
@@ -26,9 +26,11 @@ from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import behavior_consumers, known_places
 from src.engine.apply import ApplyPath
 from src.engine.carcass import RAW_MEAT_ITEM, lootable_corpse
+from src.engine.domain.core_actions import eat_at_corpse_update
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.interaction import InteractionSystem
 from src.engine.pipeline_phases.interactions import InteractionPhase
+from src.engine.tactical_rest import eat_at_corpse_in_place_update
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.systems.world_systems.generator import EntityGenerator
 
@@ -201,3 +203,28 @@ def test_a_partial_loot_on_the_decay_tick_records_the_decay_when_the_body_leaves
     again, update = _decay(kept, kept.tick)
     assert _decayed_quantities(update) == [3.0]
     assert CORPSE_ID not in _after(again, ResourceTransactionSystem.resolve_all(again, update)).corpses
+
+
+def _hungry_at_a_person(faction_id: str) -> tuple:
+    """A starving human of ``faction_id`` on the carcass of a goblin of another faction, so only the people taboo can refuse it."""
+    eater = _body(1, "human", faction_id)
+    eater = replace(eater, biological=replace(eater.biological, hunger=100.0))
+    dead = _dead(2, "goblin", "goblin_warband")
+    return eater, _state(eater, [dead], [_corpse(dead)])
+
+
+@pytest.mark.parametrize("faction_id, eats", [("town_council", False), ("neutral", True)])
+def test_eating_in_place_skips_a_persons_carcass_only_for_a_declaring_culture(faction_id: str, eats: bool) -> None:
+    eater, state = _hungry_at_a_person(faction_id)
+    update = eat_at_corpse_in_place_update(state, eater, [])
+    assert (update is not None) is eats
+
+
+@pytest.mark.parametrize("faction_id, eats", [("town_council", False), ("neutral", True)])
+def test_an_eat_action_aimed_at_a_persons_carcass_is_refused_where_the_meal_is_taken(faction_id: str, eats: bool) -> None:
+    """No selection step ran: the action names the corpse itself."""
+    eater, state = _hungry_at_a_person(faction_id)
+    update = eat_at_corpse_update(eater, CORPSE_ID, state, state.tick)
+    assert bool(update.resource_transfers) is eats
+    if not eats:
+        assert update.navigation.failure_reason == ReasonCode.SOURCE_DEPLETED

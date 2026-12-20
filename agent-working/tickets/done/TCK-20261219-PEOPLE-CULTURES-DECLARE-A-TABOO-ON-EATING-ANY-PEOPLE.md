@@ -87,6 +87,7 @@ Revert the PR; the taboo list returns to R2's entries.
 - Amendment 2 (plan.md): the taboo also applies where a body takes the item. A declaring looter leaves a people corpse's raw meat (`carcass.takeable_items`, `conservation.py` keeps untaken stacks); a corpse with nothing takeable starts no interaction. Static health follow-ups moved branches into helpers with behaviour equal (q136).
 - Gate lists (rpg-planner): `engine/body_verdicts.py` joins `DECLARED_TRAIT_GATES`; true-map lookup allowlist rows `carcass.lootable_corpse corpses` (added) and `resolve->_corpse_result corpses` (moved).
 - Re-anchor (owner #1093 7883055505): `frontier_extended_seed42_200t` NARRATIVE 2.0201 -> 2.9344, the 8-offset mean, grade S unchanged, from q129 rows (sha d2dcb5e6, head 283e0068a).
+- Fresh-eyes review of #1176: an eat-point guard in `eat_at_corpse_update` reads the same kind taboos as selection (`refuses_body_kind`), per rpg-planner; `own_faction` there stays with TCK-20261218-A-CORPSE-RECORDS-... Tests for both eat sites.
 - Gate ledger: no unresolved verdict row for this ticket.
 
 ## Test Summary

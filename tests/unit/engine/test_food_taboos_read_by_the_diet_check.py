@@ -127,9 +127,9 @@ def test_a_body_whose_people_fact_is_unknown_does_not_match_any_people(world: Au
 def test_people_of_two_different_declaring_cultures_do_not_eat_each_other(world: AuthoritativeState) -> None:
     """The taboo covers any people, not only the eater's own culture."""
     human = _hungry(_in_faction(_first(world, "human"), "town_council"))
-    orc = _hungry(_beside(_in_faction(_first(world, "goblin"), "hero_guild"), human))
-    assert not can_eat(human, orc) and not can_eat(orc, human)
-    assert relation(human, orc, night=False, tick=5) is not Relation.PREDATION and relation(orc, human, night=False, tick=5) is not Relation.PREDATION
+    goblin = _hungry(_beside(_in_faction(_first(world, "goblin"), "hero_guild"), human))
+    assert not can_eat(human, goblin) and not can_eat(goblin, human)
+    assert relation(human, goblin, night=False, tick=5) is not Relation.PREDATION and relation(goblin, human, night=False, tick=5) is not Relation.PREDATION
 
 
 def test_the_taboo_is_on_people_only_and_a_wild_body_still_preys_on_a_person(world: AuthoritativeState) -> None:
