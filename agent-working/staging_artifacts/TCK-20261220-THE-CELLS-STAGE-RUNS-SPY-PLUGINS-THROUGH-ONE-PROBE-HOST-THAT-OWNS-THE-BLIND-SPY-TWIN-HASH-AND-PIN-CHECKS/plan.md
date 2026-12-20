@@ -19,7 +19,7 @@ Reusable: the probe host, the spy declaration, the checks (blind, twin, pins), t
 ### Files (all under tools/, no src change)
 
 - `tools/rpg_measure/behaviour_probes/spies/__init__.py`: `@dataclass(frozen=True) SpyDecl(name, kind, patch_targets, hooks)`; `kind` is `"patch"` or `"reader"`; `hooks` is a small object with `on_tick(kernel, tick)`, `on_call(target, args, kwargs, result)` (patch kind), `on_end(kernel) -> rows` (reader kind), `records() -> dict`. A spy module exposes `SPY: SpyDecl`. `load(name)` imports `tools.rpg_measure.behaviour_probes.spies.<name>`.
-- `.../spies/hash.py`: the built-in `hash` spy (reader-less, tick hook): per-tick `CanonicalStateHasher.get_hash(kernel.state)` every `hash_every` ticks; summary lines in `hash_summary.py`.
+- `.../spies/state_hash.py`: the built-in `state_hash` spy (named so it does not shadow the builtin `hash`; always on) (reader-less, tick hook): per-tick `CanonicalStateHasher.get_hash(kernel.state)` every `hash_every` ticks; summary lines in `state_hash_summary.py`.
 - `.../spies/<name>_summary.py`: `summarise(records) -> List[str]`, stdlib only, importable on CI.
 - `tools/rpg_measure/behaviour_probes/cell_probe.py <world> <seed> <ticks> <out.json> --spies a,b [--hash-every N]`: builds with `rpg_gate_run.build_kernel`, requires PINNED (same rule as `arm_child`), applies each patch spy's targets via a library wrapper that counts calls, runs ticks calling hooks, writes ONE json: `{world, seed, ticks, final_hash, spies: {name: {records, calls}}, blind: [...], runner}` and exits 0; a blind spy is recorded in `blind`, never silently dropped.
 - `tools/test_architecture/behaviour_kit/cells_stage.py`: the stage (replaces the `NotAutomated` cells entry): builds the matrix from `cells.worlds x seeds` at `cells.ticks`, runs `cell_probe` per cell through `ctx.process` into its own `.out`, then the checks below, then the report lines. Its `.out` summary line ends the file.
@@ -29,18 +29,21 @@ Reusable: the probe host, the spy declaration, the checks (blind, twin, pins), t
 
 ### Library-owned checks (a spy cannot skip them)
 
-(a) blind-spy: patch spy with zero calls on a cell that has bodies, or a target module path that does not resolve or was not patched; reader spy returning no rows for a cell with bodies. Result: STOP naming spy and cell.
-(b) `hash` built-in; its final hash is the twin and AC2 comparison value.
-(c) per-cell env: `PYTHONHASHSEED=0`, `python -B`, timeout, and a `resume` marker file per cell (skip a cell whose out json exists and whose params sha matches).
-Pins: params carry `pins` per spy; mismatch is a STOP (`spy_pins.compare`), checked in the stage before any cell runs, from the tree under test.
-Twin: after the matrix, run cell 0 with `--spies hash` only; final hashes equal or STOP; if the spy file sha differs from the recorded pin for the base side, run the twin over the whole matrix.
+Base vs head (R1): the cells stage runs the matrix on both trees. The spy files and `cell_probe` load from one fixed place, the kit's own tools tree, for both sides, so base and head are measured by identical spies; only the patch targets resolve per side (inside each tree). A target module whose sha differs between base and head is expected in a behaviour PR: it is a note, not a STOP.
+
+(a) Blind spy (R3): a patch spy with fewer than `min_calls` (default 1) calls on a cell, a target module path that does not resolve or was not patched, or a reader spy returning no rows for a cell with bodies is a STOP naming spy and cell. Zero calls can be legitimate (a predation spy in a world with no predators): `SpyDecl.exempt_worlds` maps a world to a reason, and an exempted silent spy is a note carrying the reason, not a STOP.
+(b) `state_hash` built-in, always on; its final hash is the twin and AC2 comparison value.
+(c) per-cell env: `PYTHONHASHSEED=0`, `python -B`, timeout.
+Pins (R2): the job params carry the pins (sha256 of each spy file and of every target module) rendered at job time; the stage compares them with the tree at run time before any cell runs, so a reviewed job runs what was reviewed. A mismatch is a STOP. Pins guard against the job and the tree drifting apart; base-vs-head differences in target modules are the note above, never a pin failure.
+Twin (R4): after the matrix, one twin cell per world (cell 0 of each world) with `state_hash` only; its final hash must equal the spied run's, or STOP. A perturbing spy may touch only one world's code path, so one twin per world. No "rerun the whole matrix when a spy sha changes" clause; pins cover that.
+Cell json (R5): every cell json carries `schema: 1` and the kit params sha. Resume only inside the same job dir and the same params sha; the report lists the resumed cells.
 
 ### Order and AC map
 
 1. AC1 first: spy API + `spy_pins` + `cells_stage` with a fake process and fake probe outputs; unit tests listed in test_plan.md. No host.
 2. `cell_probe` written against the API; its CI test uses a fake kernel (monkeypatch `build_kernel`, so no `src` import on CI).
 3. AC3: mypy/code-health/architecture on CI via PR checks.
-4. AC2: one host cell through the queue after rpg-planner's HOST GO; the job script comes from the existing job template once it supports `cells` (otherwise a hand script, flagged).
+4. AC2 (R6): one host cell through the queue after rpg-planner's HOST GO. The job script is rendered by `behaviour_kit job --stages cells --spies state_hash ...` from the #1177 template, never hand-written; if the template lacks something the cells stage needs, stop and tell testing-planner.
 
 ### Scope guards
 
@@ -48,5 +51,5 @@ No src change; no hunger/predation spy; no job template change in this ticket (n
 
 ## Open questions for the planner
 
-- Q1: `spies/hash.py` as a spy file inside the package vs built into `cell_probe` (the ticket says "built-in `hash` spy"). Plan: a package file, always loaded, so it is a plugin by the same API.
+- Q1: `spies/hash.py` as a spy file inside the package vs built into `cell_probe` (the ticket says "built-in `state_hash` spy"). Plan: a package file, always loaded, so it is a plugin by the same API.
 - Q2: `standard_behaviour_kit.md` is cited by the ticket but is not in this tree; confirm the intended path.

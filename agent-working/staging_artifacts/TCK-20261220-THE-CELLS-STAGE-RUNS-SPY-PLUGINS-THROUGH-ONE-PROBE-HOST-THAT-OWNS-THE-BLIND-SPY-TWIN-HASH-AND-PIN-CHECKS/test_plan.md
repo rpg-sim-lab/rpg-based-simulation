@@ -23,7 +23,10 @@ tags: [testing]
 ## Cases
 - Blind spy: patch spy with zero calls; patch target module path that does not resolve; target not patched (call count 0 while another spy fires); reader spy with no rows on a cell with bodies; reader spy on an empty cell (not blind); reader spy with no patch targets (valid).
 - Pins: unchanged sha passes; changed spy file sha is a STOP; changed target-module sha is a STOP; target dotted path resolving to a package `__init__.py`.
-- Twin: equal final hash passes; unequal is a STOP; spy-file sha changed triggers the full-matrix twin (count of twin runs asserted).
+- Twin: equal final hash passes; unequal is a STOP; one twin per world (count of twin runs = number of worlds, asserted); a spy that perturbs only one world is caught by that world's twin.
+- Blind exemptions: `min_calls` 0 for an exempted world gives a note with its reason; a silent spy in a non-exempt world is a STOP; zero exemption reason is a config error.
+- Base vs head: a target module whose sha differs between base and head is a note, not a STOP; base and head load the same spy file.
+- Cell json: `schema: 1` and params sha present; resume skips only a cell in the same job dir with the same params sha, and the report lists resumed cells.
 - Config: `cells.spies` unknown name, wrong type, duplicate; `hash_every` zero; empty list valid.
 - Resume: a cell with an out json and matching params sha is skipped; a different params sha re-runs.
 - Report: each spy's summarise lines appear; the `.out` ends with the stage summary line; a missing summary is a failed step (runner rule).
