@@ -59,3 +59,8 @@ No KindExperience, no new durable field, no band or data value change, no name/f
 - A: OUTMATCHED without the company term (recommended), or with it.
 - B: delete the capability-estimate combat term (recommended: its only caller goes), or keep it for the flag-OFF self model.
 - C: focus-fire tie-break by hp fraction (recommended, visible), or drop the hp tie-break.
+
+## Added after v1 (rpg-planner, 2026-12-20; appended, the sections above are unchanged)
+- **Cost bar, pre-registered.** R1 puts `judge_power` (an uncapped neighbourhood scan) inside `appraise` / `relation` on the movement and scheduler path, where relation calls run into the hundreds of thousands per run (q112, rpg-planner). Report tick wall time, base vs head, per world, against a 3% bar. Over the bar is an owner ask through the lead, not a silent fix; optimisation stays out of scope. Step 1 (state threading) has its own hash-equal arm in the kit.
+- **STOP rule (#1093 7859255892).** The kit reports extinctions per world, base vs head. Any NEW extinction is a STOP to rpg-planner before anything else.
+- The kit ask waits until the plan is final.
