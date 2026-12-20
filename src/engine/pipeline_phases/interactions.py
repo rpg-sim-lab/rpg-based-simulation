@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Optional
 from src.engine.carcass import lootable_corpse
 
 if TYPE_CHECKING:
+    from src.core.models.world_records import CorpseState, GroundItemState
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
 
@@ -21,8 +22,8 @@ class InteractionPhase:
         # Use optimized spatial lookups
         # Logic ID: PERF-007 (Spatial Query Service)
         target_node = SpatialQueryService.get_node_at(state, target_pos)
-        target_ground = SpatialQueryService.get_ground_item_at(state, target_pos)
-        target_corpse = SpatialQueryService.get_corpse_at(state, target_pos)
+        target_ground: Optional[GroundItemState] = SpatialQueryService.get_ground_item_at(state, target_pos)
+        target_corpse: Optional[CorpseState] = SpatialQueryService.get_corpse_at(state, target_pos)
         if target_node:
             return target_node.id
         if target_ground:
