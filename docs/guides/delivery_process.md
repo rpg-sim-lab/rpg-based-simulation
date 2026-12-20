@@ -428,10 +428,18 @@ over-45-days-old line is a finding in the project sync's dry run, never a block.
 ## Revert path       (how to undo it)
 ## Governing paths touched   (only when the diff touches a governing path)
 ## Tickets           (table: ticket, tier, title)
+## Filed tickets     (only when the branch adds tickets under todos/ or inprogress/)
 ## Review notes      (the only hand-written section)
 
 Closes: TCK-…, TCK-…
 ```
+
+`## Filed tickets` (owner rule #1093 7887341564) lists each ticket the branch files, one row each: id, title, why (the first
+sentence of its `## Request Summary`) and status with its folder, e.g. `OPEN (todos/seat-communication)`. `pr_render.py` finds
+them as ticket files the branch adds under `agent-working/tickets/todos/` (any subfolder) or `inprogress/`
+(`git diff --diff-filter=A` against the base), not from commit subjects. A modified ticket, or one moved to `done/`, is not
+listed (the moved one shows in `## Tickets`), and the section is dropped when the branch files nothing. Filed tickets stay
+out of `Closes:`; `pr_body_lint.py` does not check the section.
 
 The template file `tools/delivery/templates/pr_body.md` is the only source of section order, headings, fillers and per-ticket
 line caps (`{{filler|lines=N}}`; a `?` drops a section that renders empty). Reorder or rename sections, or change a cap, in the
