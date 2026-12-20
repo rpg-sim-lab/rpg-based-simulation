@@ -10,7 +10,7 @@ import pytest
 
 from tests.tools.host_queue_support import REPO, add_row, make_root, row_of, write_kit
 from tools.sessions import roster as roster_mod
-from tools.sessions.host_queue import control, ext, ledger
+from tools.sessions.host_queue import cli, control, ext, ledger
 from tools.sessions.host_queue.identity import Approver, Refusal
 
 ROSTER = roster_mod.load_roster(REPO)
@@ -157,3 +157,51 @@ def test_a_withdraw_racing_a_claim_has_exactly_one_winner(tmp_path: Path) -> Non
         assert (final == "running" and "refused" in outcome and "withdrawn" not in outcome) or (
             final == "stopped" and "withdrawn" in outcome and "claimed" not in outcome), (final, outcome)
 
+
+
+# --- the commands seats type: cli.main with a fixed approver ---------------------------------------------------------
+
+def _cli(monkeypatch: pytest.MonkeyPatch, root: Path, who: Approver, *argv: str) -> int:
+    monkeypatch.setattr(cli, "resolve_approver", lambda *_a, **_k: who)
+    return cli.main(["--root", str(root), *argv])
+
+
+def test_cli_withdraw_stops_an_approved_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """`withdraw q1 --reason ...` exits 0, says who withdrew it, and the job is stopped."""
+    root = _root(tmp_path, {"q1": "approved"})
+    assert _cli(monkeypatch, root, AW_PLANNER, "withdraw", "q1", "--reason", "superseded by q2") == 0
+    assert "withdrawn q1 by agent-working-planner-u24" in capsys.readouterr().out
+    assert row_of(root, "q1")[6] == "stopped" and len(_audit_rows(root)) == 1
+
+
+def test_cli_withdraw_without_a_reason_is_rejected_and_changes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A missing --reason is a usage error (argparse exit 2) and the job stays approved."""
+    root = _root(tmp_path, {"q1": "approved"})
+    with pytest.raises(SystemExit) as stop:
+        _cli(monkeypatch, root, AW_PLANNER, "withdraw", "q1")
+    assert stop.value.code == 2 and row_of(root, "q1")[6] == "approved"
+
+
+def test_cli_withdraw_by_the_wrong_planner_prints_refused_and_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """A refusal prints REFUSED on stderr, exits 2, and writes nothing."""
+    root = _root(tmp_path, {"q1": "approved"})
+    assert _cli(monkeypatch, root, TESTING, "withdraw", "q1", "--reason", "x") == 2
+    assert "REFUSED" in capsys.readouterr().err and row_of(root, "q1")[6] == "approved" and _audit_rows(root) == []
+
+
+def test_cli_before_moves_a_job_ahead(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """`before q2 --before q1 --reason ...` by rpg-planner exits 0 and reorders the ledger."""
+    root = _root(tmp_path, {"q1": "approved", "q2": "approved"})
+    assert _cli(monkeypatch, root, RPG, "before", "q2", "--before", "q1", "--reason", "short job") == 0
+    assert "moved q2 before q1 by rpg-planner" in capsys.readouterr().out
+    assert [r[0] for r in ledger.rows(root)] == ["q2", "q1"]
+
+
+def test_cli_before_without_a_reason_is_rejected_and_by_a_domain_planner_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A missing --reason is a usage error; a domain planner's move is refused; the order is unchanged both times."""
+    root = _root(tmp_path, {"q1": "approved", "q2": "approved"})
+    with pytest.raises(SystemExit) as stop:
+        _cli(monkeypatch, root, RPG, "before", "q2", "--before", "q1")
+    assert stop.value.code == 2
+    assert _cli(monkeypatch, root, AW_PLANNER, "before", "q2", "--before", "q1", "--reason", "x") == 2
+    assert [r[0] for r in ledger.rows(root)] == ["q1", "q2"]
