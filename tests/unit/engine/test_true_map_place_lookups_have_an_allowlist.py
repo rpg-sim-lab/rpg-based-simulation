@@ -74,6 +74,8 @@ ALLOWLIST = {
     ('src/engine/blacksmith.py', 'BlacksmithSystem.enforce', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/building_arrival.py', '_hunger_arrival', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/building_arrival.py', 'building_arrival_update', 'buildings'): 'ARRIVAL_OR_ACTION',
+    # Scans only corpses at the position of the corpse SpatialQueryService already mapped from the body's target (the loot taboo's fallback to another corpse on that tile).
+    ('src/engine/carcass.py', 'lootable_corpse', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._entity_and_world_fields', 'buildings'): 'INFRA',
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._entity_and_world_fields', 'corpses'): 'INFRA',
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._entity_and_world_fields', 'resource_nodes'): 'INFRA',
