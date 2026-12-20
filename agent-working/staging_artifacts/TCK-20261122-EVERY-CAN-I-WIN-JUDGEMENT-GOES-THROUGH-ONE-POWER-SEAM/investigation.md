@@ -43,12 +43,20 @@ Outnumbered panic (head count, `cognition.py:137`); cooperation partner fit (can
 ## TCK-20260915 (3x mismatch) [F, arithmetic only]
 goblin_scout own band small (12.5), orc_warchief 40 = large: two bands, ratio 1.5^-2 = 0.44, death_risk 0.9, safety lock rejects; selector gives AVOID. Also holds on kind belief if the orc's believed danger is high. To confirm by test.
 
-## Step-1 conditions (rpg-planner CODE GO, 2026-12-20): partial findings, to finish BEFORE step 1 is committed
-(a) Context types reaching `verify_attack_legality` / `attack_allowed` [I unless marked]:
-- state: `executor.py:156`, `pipeline_phases/actions.py:308` (`sliding_state`), `tactical_objective.py:105,123` (via ActionIntentAdapter).
-- `WorkerPacket`: `worker_logic.py:40` (ENTITY_ACT) and the whole tactical pass (`execute_brain(packet, ...)`): `tactical.py:448`, `tactical_hold.py:44`, `tactical_flight_guard.py:90`.
-- pass-through: `ActionRouter.execute_action` -> `combat_actions.py:57` (guarded by `if context:`) -> `combat.py` `resolve_attack` and `:185,:280,:347,:441`.
-- NOT yet traced: `information_intent_execution.py:60` (adapter context); the movement-phase opportunity attack path into `combat.py`.
-- tests: a grep for Mock / SimpleNamespace / Context-class doubles in unit and integration files calling either function found none (pattern-based).
-(b) Fields `get_neighbor_view` really reads (`engine/domain/view.py`, `engine/spatial.py`): `subject.navigation.lodged_in`; `getattr(state, "_spatial_grid_cache", None)`; `getattr(state, "spatial_grid", None)`; else builds from `state.entities` and writes `_spatial_grid_cache` (a frozen packet must not reach that branch: the executor sets `spatial_grid`, `executor.py:329`). Plus `world_time`, `tick`. `WorkerPacket` carries `tick`, `world_time`, `spatial_grid`, `entities` (property over `all_entities=state.entities`).
-(c) Both executors are reachable: `kernel.py:199-202` picks `ConcurrentExecutionAdapter` when `profile.max_worker_count > 0`, else `LocalSequentialExecutor`; `tools/test_architecture/rpg_gate_run.py:64` uses the sequential one. Still to check: which profile/executor the behaviour kit arms use; if both are reachable the kit runs both.
+## Step-1 conditions (rpg-planner CODE GO, 2026-12-20): answered before step 1
+[F] read in source; [I] inferred. Trace by an Explore subagent plus spot reads; no code or test run.
+
+### (a) Context types reaching `verify_attack_legality` / `attack_allowed`
+`attack_allowed` takes no context today (`night`, `tick`); its only production caller is `legality.py:303`. Two production types reach legality, and both satisfy `JudgementContext`:
+- `AuthoritativeState` [F], including `readonly_view()` / `to_readonly()` and `replace()` copies: information intent (`information_intent_execution.py:60` `context=state`), movement opportunity attack (`movement.py:336` `resolve_move(state, ...)` -> `movement.py:159` `resolve_multi_attack` -> `combat.py:347`), action routing (`actions.py:251` sliding copy -> `:308`), local executor ACT (`executor.py:156`) and BRAIN (`executor.py:173` -> tactics), tactical objective.
+- `WorkerPacket` [F] (concurrent executor): ACT `worker_logic.py:40`, BRAIN `worker_logic.py:48` -> tactics.
+No dict, dataclass or other context class comes from `src/`. `context=None` is a default on the router and adapter; no production caller omits it [I]: attack skips legality on a falsy context (`combat_actions.py:56`), skill and AoE would raise `TypeError` (unchanged by this PR). One test double reaches legality without `world_time` (`test_perc02a_review_night_clock_and_lodging.py` `NoClock`) and already expects `TypeError` (grep and spot reads, not every call site).
+
+### (b) Protocol fields
+`JudgementContext`: `tick: int`, `world_time: int`, `entities: Mapping[int, EntityState]`. These are all that `judge_power`, `perceived_neighbours`, `relation` and `_reads_alike` read from the context [F]. `WorkerPacket` carries `tick` and `world_time` as fields and `entities` as a property over `all_entities`.
+`spatial_grid` is NOT a member: `AuthoritativeState` has no such field. `DomainView._get_cached_spatial_grid` reads `_spatial_grid_cache` then `spatial_grid` by `getattr`, else builds from `entities`; the packet's `spatial_grid` is set by the executor (`executor.py:319`). The sliding copy in `actions.py` clears the cache after each update, so the grid does not go stale there [F]. The packet-vs-state test (step 1) compares `judge_power` results and `company_count` on a crowded scene.
+
+### (c) Executors the gate worlds can reach: both
+- Serial (`LocalSequentialExecutor`, context = state): `rpg_gate_run.build_kernel` injects it (`:64`); the kit's gate, pair, hunger and leash-twin arms all use `build_kernel`.
+- Parallel (`ConcurrentExecutionAdapter`, context = packet): `Kernel` picks it when no executor is injected and `max_worker_count > 0` (`kernel.py:197-200`); the SimQ anchor arms do (`evaluate_simq` -> `calibrate_simq`, `PROD_SMALL`, `max_worker_count=2`).
+So the step-1 equal-hash check and the kit run both arms: serial through `build_kernel`, and a parallel arm (the same cells without the injected executor). `tools.test_architecture.behaviour_kit` runs only the static checks; the cell arms are the hand scripts (`power-bands/behaviour_kit_v1.sh`).
