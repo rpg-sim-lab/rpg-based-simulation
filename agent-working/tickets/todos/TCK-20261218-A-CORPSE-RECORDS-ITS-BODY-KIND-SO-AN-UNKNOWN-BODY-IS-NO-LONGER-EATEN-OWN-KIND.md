@@ -57,7 +57,7 @@ Needs a durable record and a checkpoint change, so a plan-stage design review co
 A new corpse field; lifecycle follows the corpse. To be designed.
 
 ## Implementation Notes
-None yet.
+The #1176 eat-point guard mirrors selection (kind taboos); widen both together when faction is visible at selection.
 
 ## Test Summary
 None yet.
