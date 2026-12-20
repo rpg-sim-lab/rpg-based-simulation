@@ -202,6 +202,30 @@ def _food_result(
     return _carried_food_result(intent, inventory)
 
 
+def _corpse_result(state: Any, intent: ResourceTransferIntent, inventory_full: bool, reservations: Optional[Dict[Any, int]]) -> TransactionResult:
+    """A CORPSE transfer: the looter's stacks and the body's coin move, and what was not taken stays on the body."""
+    if inventory_full:
+        return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL)
+    corpse = state.corpses.get(intent.source_id)
+    if not corpse:
+        return TransactionResult(accepted=False, reason=ReasonCode.SOURCE_MISSING)
+
+    # P0.2 Refinement: Account for in-tick reservations
+    if reservations and reservations.get(("CORPSE", intent.source_id), 0) > 0:
+        return TransactionResult(accepted=False, reason=ReasonCode.TARGET_LOCKED)
+
+    # The body's coin is the body's own (EXCH-02): the looter takes what the corpse holds, whatever the intent says.
+    # A stack the looter did not take (a refused one) stays on the body, which keeps its decay tick; a body with nothing left is removed.
+    taken = {stack.item_id for stack in intent.items_add}
+    kept = [stack for stack in corpse.items if stack.item_id not in taken]
+    return TransactionResult(
+        accepted=True,
+        inventory_update=InventoryUpdate(items_add=intent.items_add, gold_delta=corpse.gold),
+        corpse_remove=None if kept else corpse.id,
+        corpse_update=replace(corpse, items=kept, gold=0) if kept else None,
+    )
+
+
 def _reward_result(intent: ResourceTransferIntent, inventory_full: bool, reservations: Optional[Dict[Any, int]]) -> TransactionResult:
     """A COMBAT or QUEST grant. A quest accounts for in-tick reservations first (P0.2); both grant XP/gold only if the items fit
     (Progression Rule: if it has items, it must fit)."""
@@ -400,26 +424,7 @@ class ResourceTransactionResolver:
             )
 
         elif intent.source_kind == "CORPSE":
-            if inventory_full:
-                 return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL)
-            corpse = state.corpses.get(intent.source_id)
-            if not corpse:
-                return TransactionResult(accepted=False, reason=ReasonCode.SOURCE_MISSING)
-            
-            # P0.2 Refinement: Account for in-tick reservations
-            if reservations and reservations.get(("CORPSE", intent.source_id), 0) > 0:
-                return TransactionResult(accepted=False, reason=ReasonCode.TARGET_LOCKED)
-            
-            # The body's coin is the body's own (EXCH-02): the looter takes what the corpse holds, whatever the intent says.
-            # A stack the looter did not take (a refused one) stays on the body, which keeps its decay tick; a body with nothing left is removed.
-            taken = {stack.item_id for stack in intent.items_add}
-            kept = [stack for stack in corpse.items if stack.item_id not in taken]
-            return TransactionResult(
-                accepted=True,
-                inventory_update=InventoryUpdate(items_add=intent.items_add, gold_delta=corpse.gold),
-                corpse_remove=None if kept else intent.source_id,
-                corpse_update=replace(corpse, items=kept, gold=0) if kept else None,
-            )
+            return _corpse_result(state, intent, inventory_full, reservations)
 
         elif intent.source_kind == "CRAFTING":
             # RPG-RES-200: Conversion must account for removals
