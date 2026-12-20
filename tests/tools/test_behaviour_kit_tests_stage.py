@@ -72,7 +72,7 @@ def test_a_test_that_names_a_changed_module_as_a_whole_word_is_selected_and_a_lo
 
 def test_a_named_test_under_a_selected_directory_runs_with_its_directory_and_is_counted():
     files = ["tests/unit/views/test_a.py"]
-    sel = test_selector.select(["src/views/v.py"], CFG, files, lambda p: "views.v")
+    sel = test_selector.select(["src/views/v.py"], CFG, files, lambda p: "import src.views.v")
     assert "tests/unit/views/test_a.py" not in sel.targets and sel.covered_by_dir == 1 and sel.name_counts == {"src/views/v.py": 1}
 
 
