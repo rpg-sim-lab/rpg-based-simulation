@@ -1,0 +1,117 @@
+---
+status: active
+layer: simulation
+authority: P1
+audience: agent
+ticket_id: TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE
+phase: open
+date: 2026-12-20
+tags: [calibration, corpus]
+---
+
+# TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE
+
+## Title
+SimQ runs every anchor nightly on main and names the merges behind a move
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 5; src 0; layers 2
+
+## Request Summary
+Filed by rpg-planner on 2026-12-20; status OPEN and not yet dispatched. The ticket carries out owner rule #1093 7836193209 ("SimQ measured nightly on main, bisected on a move"). The M1 item 12 record needs it too: per #1093 7836541049, that record uses the nightly SimQ and falls back to the campaign. The design inputs are ubuntu's answers on #634 7887088700. Today the informational "SimQ grade-anchor drift" job in test.yml runs only the fast (500 ticks or fewer) keys, on each push to main, and ends in `|| true`, so nobody sees a move. This ticket replaces that job. It does not add a second signal.
+
+## Scope
+1. **Comparator (rpg-planner domain):** `tools/rpg_measure/simq_nightly.py`, with three subcommands.
+   - `run` runs each anchored key in `tests/simulation_quality/fixtures/grade_anchors.json` at k0, using the existing `tools.calibrate_simq --name --profile --seed --ticks --audit-mode` recipe. That is 81 keys from 200 to 2000 ticks, about 2.5k CPU-s on ubuntu. It runs on N workers and writes one JSON row per (key, pillar): grade, score and status.
+   - `compare` reads tonight's rows against two references: (a) the pins (grade_anchors.json, plus held exceptions in at_the_line_cells.json), and (b) the previous night's rows.
+   - `report` writes a markdown summary.
+   A pillar has **moved** when its grade band changes, or when its score moves by more than max(0.05, 20% of the anchor) (today's rule). Status flips (scored to no-data or back) are listed in their own section. A move against the previous night is **NEW**. A move against the pins that was already present the night before is **KNOWN**.
+2. **Merge range:** when there is a NEW move, the report lists the first-parent merges on main between the previous night's sha and tonight's. Merges that touch no `src/`, `data/` or `config/simulation_quality/` file are dropped. A merge that touches a scorer or the anchors is flagged as its own cause.
+3. **Job wiring (testing domain, routed to testing-planner):** replace the `simq-grade-drift` job in `.github/workflows/test.yml`.
+   - It runs on `schedule` (nightly, at a fixed hour) and on `workflow_dispatch` only, never on PRs or pushes.
+   - Each night's rows are uploaded as an artifact, and the next night downloads the previous night's artifact as its baseline.
+   - The report goes into the job summary.
+   - The job goes red only on a NEW move or a run failure. KNOWN drift stays green with a listing.
+   - A `workflow_dispatch` input `confirm_keys` reruns the named keys at k1..k8 on two named shas and reports the median move, so a finding is confirmed before it is opened (ubuntu (c)).
+   - Remove the `make simq-full-audit-full || true` step.
+4. A doc line in `docs/simulation_quality/` covers the cadence, the tolerance rule, NEW vs KNOWN, and the merge-range rule.
+
+## Out of Scope
+- Automatic bisect beyond the merge-range listing; a follow-up ticket if the listing proves too coarse.
+- Per-pillar tolerances from the k0..k8 spread. ubuntu offers this after R3a; it gets its own ticket when u24 asks.
+- Re-anchoring. Only `tools/test_architecture/simq_reanchor.py` writes pins, after a planner ruling.
+- Running on the u24 or ubuntu measurement host. GitHub runners keep the nightly off the host slot (ubuntu (c): about 40 min of slot a night otherwise).
+- TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS: the per-PR sample stays a separate ticket.
+
+## Acceptance Criteria
+1. `simq_nightly.py run` on a dispatch covers all anchored keys at k0 and writes the rows artifact. The job summary shows the key count, the pillar-row count (expect 891 at 11 pillars) and the wall time.
+2. `compare` unit tests on fixture rows, one per case:
+   - a grade-band change counts as a move;
+   - a score change of exactly the tolerance does not, and one just above it does;
+   - a status flip is listed separately;
+   - a move present the night before is KNOWN;
+   - a move that is new tonight is NEW;
+   - with no previous-night artifact, every move is reported as against the pins only, and the job states that it has no baseline.
+3. The merge-range listing is tested on a fixture git range: a merge touching only docs is dropped, and a merge touching a scorer is flagged.
+4. The job is red on a NEW move or a run failure and green on KNOWN-only drift. Show both on dispatch runs: one with an injected fixture move, one clean.
+5. The `confirm_keys` dispatch reruns k1..k8 for one named key on two shas and reports the median.
+6. The old `simq-full-audit-full || true` step is gone, and no second SimQ drift job exists.
+
+## Related Tickets
+- TCK-20260903-WORLD-COMPILE-REPORT-BASELINE-STALENESS (added the informational job this replaces)
+- TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS
+- TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
+- TCK-20261214-SIMQ-OFFSETS-PERTURB-THE-START-NOT-ONLY-THE-RUNTIME-SEED
+
+## Related Docs
+- docs/simulation_quality/
+- #634 7887088700 (ubuntu recipe, pins, bisect unit, tolerance)
+- #1093 7836193209, #1093 7836541049, #1093 7608097334
+
+## Related Stored Artifacts
+- none
+
+## Related Code Areas
+- tools/calibrate_simq.py, tools/evaluate_simq.py
+- tests/simulation_quality/fixtures/grade_anchors.json, at_the_line_cells.json
+- .github/workflows/test.yml (simq-grade-drift job)
+- tools/rpg_measure/
+
+## Assumptions / Open Questions
+- A GitHub runner fits 81 k0 cells inside the job limit: about 2.5k CPU-s on ubuntu, which is about 21 min on 2 workers. AC1 records the real wall time. If it is over 90 min, split the keys into two matrix jobs.
+- The k0 seeds and profiles come from each anchor's own record. If an anchor key cannot be resolved via `--name` (seen before as RUN_FAILED probe keys), report it as a run failure for that key, never a skip.
+
+## Durable state, lifecycle and clocks
+None in the simulation. The nightly rows are a CI artifact kept for GitHub's default retention. The previous night is found through the artifact API, which is the only cross-night state.
+
+## Problem
+SimQ drift on main is invisible. The only job runs the fast keys with `|| true`, so it never goes red, and nothing compares one night with the last.
+
+## Approach
+Use one nightly job, built on the existing calibrate_simq recipe. A comparator owned by rpg-planner judges each night against the pins and against the previous night, and lists the merges behind a NEW move.
+
+## Revert Path
+Revert the PR. The old informational job comes back as it was. Nothing writes pins or simulation state.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
