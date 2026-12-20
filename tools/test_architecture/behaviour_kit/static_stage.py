@@ -58,6 +58,23 @@ def parse_ruff(text: str) -> "Counter[str]":
     return rows
 
 
+_NUMBER = re.compile(r"\b\d+\b")
+
+
+def parse_ruff_values(text: str) -> Dict[str, List[Tuple[int, str]]]:
+    """Rows keyed on ``path: rest`` with every number in ``rest`` replaced by ``#`` (so "(46 > 10)" and "(45 > 10)" are one row), each key holding its
+    rows' (first number, full row text), sorted by value, largest first. A row with no number has value 0. Ruff's own names (``F401``) are not numbers: ``\\b`` keeps ``x2`` whole."""
+    rows: Dict[str, List[Tuple[int, str]]] = {}
+    for line in text.splitlines():
+        m = _RUFF_ROW.match(line)
+        if m:
+            number = _NUMBER.search(m["rest"])
+            rows.setdefault(f"{m['path']}: {_NUMBER.sub('#', m['rest'])}", []).append((int(number[0]) if number else 0, f"{m['path']}: {m['rest']}"))
+    for values in rows.values():
+        values.sort(key=lambda v: v[0], reverse=True)
+    return rows
+
+
 _FIRST_NUMBER = re.compile(r"\d+")
 # An entry is ``path:<line> ... [tag]`` (ruff, jscpd) or ``path <symbol> [tag] <value>`` with no line (complexipy, line_count): the line is optional.
 _HEALTH_ENTRY = re.compile(r"^\s+(?P<path>[^\s:]+)(?::\d+)?(?P<mid>.*?)(?P<tag>\[[^\]]+\])")
@@ -230,15 +247,30 @@ class StaticStage:
         result.status = STOP if result.stops else FINDINGS if result.findings else PASS
         return result
 
+    def _compare_ruff(self, ctx: Context, result: StageResult) -> None:
+        """A key (path + message without its numbers) is a FINDING when it has more rows on head, or when a head value is above its base partner (both sorted, largest first).
+        An improved or unchanged value is not a finding (q147: ``compile`` 46 -> 45 read as two new rows)."""
+        head, base = parse_ruff_values(self._read(ctx, "ruff_head")), parse_ruff_values(self._read(ctx, "ruff_base"))
+        for key in sorted(head):
+            h, b = head[key], base.get(key, [])
+            if len(h) > len(b):
+                extra = len(h) - len(b)
+                result.findings.append(f"ruff: {h[len(b)][1]}" + (f" (x{extra})" if extra > 1 else ""))
+            for (hv, htext), (bv, _) in zip(h, b):
+                if hv > bv:
+                    result.findings.append(f"ruff: {htext} grew {bv} -> {hv}")
+                elif hv < bv:
+                    result.notes.append(f"ruff (improved): {htext} was {bv}")
+
     @staticmethod
     def _read(ctx: Context, label: str) -> str:
         return (ctx.out / f"{label}.out").read_text(encoding="utf-8", errors="replace")
 
     def _compare(self, ctx: Context, result: StageResult) -> None:
-        for kind, parse in (("ruff", parse_ruff), ("mypy", parse_mypy_new)):
-            head, base = parse(self._read(ctx, f"{kind}_head")), parse(self._read(ctx, f"{kind}_base"))
-            for row, count in sorted((head - base).items()):
-                result.findings.append(f"{kind}: {row}" + (f" (x{count})" if count > 1 else ""))
+        self._compare_ruff(ctx, result)
+        head_mypy, base_mypy = parse_mypy_new(self._read(ctx, "mypy_head")), parse_mypy_new(self._read(ctx, "mypy_base"))  # mypy messages carry no counts, so the full row is the key
+        for row, count in sorted((head_mypy - base_mypy).items()):
+            result.findings.append(f"mypy: {row}" + (f" (x{count})" if count > 1 else ""))
         h, b = parse_health(self._read(ctx, "health_head")), parse_health(self._read(ctx, "health_base"))
         for side, health in (("head", h), ("base", b)):
             if health.expected_blocking is not None and health.parsed_blocking < health.expected_blocking:

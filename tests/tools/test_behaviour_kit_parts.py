@@ -440,3 +440,42 @@ def test_a_failing_summary_with_fewer_parsed_blocking_rows_is_a_stop(tmp_path):
     head = (Q134 / "health_head.out").read_text().replace("InteractionPhase.route_interaction_intent [complexipy cognitive-complexity] 32 > ceiling 28", "(a row shape the parser cannot read)")
     result = _compare_files(tmp_path, head, (Q134 / "health_base.out").read_text())
     assert len(result.stops) == 1 and "counts 1 blocking entries but 0 were parsed" in result.stops[0] and result.stops[0].startswith("code health head")
+
+
+# ---- ruff rows compare without their numbers (q147: an improved `compile` 46 -> 45 read as two new rows)
+Q147 = Path(__file__).parent / "fixtures" / "behaviour_kit" / "q147_static"
+
+
+def _ruff_findings(tmp_path, base: str, head: str):
+    (tmp_path / "ruff_base.out").write_text(base)
+    (tmp_path / "ruff_head.out").write_text(head)
+    for label in ("mypy_base", "mypy_head"):
+        (tmp_path / f"{label}.out").write_text("Success: no new errors\n")
+    result = StageResult("static")
+    ctx = type("C", (), {"out": tmp_path})()
+    static_stage.StaticStage()._compare_ruff(ctx, result)
+    return result
+
+
+def test_q147s_improved_compile_rows_are_not_findings(tmp_path):
+    result = _ruff_findings(tmp_path, (Q147 / "ruff_base.out").read_text(), (Q147 / "ruff_head.out").read_text())
+    assert result.findings == []
+    assert any("too complex" in n and "was 46" in n for n in result.notes)
+
+
+def test_a_value_that_rises_on_the_same_row_is_one_finding_naming_both_values(tmp_path):
+    base = "a.py:3:1: complex-structure: `f` is too complex (10 > 8)\n"
+    head = "a.py:9:1: complex-structure: `f` is too complex (12 > 8)\n"
+    assert _ruff_findings(tmp_path, base, head).findings == ["ruff: a.py: complex-structure: `f` is too complex (12 > 8) grew 10 -> 12"]
+
+
+def test_a_new_row_and_a_higher_row_count_are_still_findings(tmp_path):
+    base = "a.py:1:1: F401 unused\n"
+    head = "a.py:1:1: F401 unused\na.py:2:1: F401 unused\nb.py:1:1: E1 new\n"
+    assert _ruff_findings(tmp_path, base, head).findings == ["ruff: a.py: F401 unused", "ruff: b.py: E1 new"]
+
+
+def test_two_rows_on_one_key_pair_largest_with_largest(tmp_path):
+    base = "a.py:1:1: too-many-branches: Too many branches (20 > 12)\na.py:50:1: too-many-branches: Too many branches (14 > 12)\n"
+    head = "a.py:1:1: too-many-branches: Too many branches (19 > 12)\na.py:50:1: too-many-branches: Too many branches (15 > 12)\n"
+    assert _ruff_findings(tmp_path, base, head).findings == ["ruff: a.py: too-many-branches: Too many branches (15 > 12) grew 14 -> 15"]
