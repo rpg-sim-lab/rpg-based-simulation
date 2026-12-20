@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 
 from src.core.species import species_of
-from src.engine import appraisal
+from src.engine import appraisal, body_verdicts
 from src.engine.appraisal import (
     HUNT_HUNGER,
     Relation,
@@ -116,7 +116,7 @@ def test_a_species_with_an_empty_list_may_eat_its_own_and_the_effects_follow(wor
     a = _hungry(_first(world, "wolf"))
     b = _twin(_first(world, "wolf"), a)
     assert not can_eat(a, b)
-    cache = appraisal._cache_for(get_catalog())
+    cache = body_verdicts._cache_for(get_catalog())
     monkeypatch.setitem(cache.species, "wolf", frozenset())
     monkeypatch.setattr(cache, "union", {})  # the (species, faction) union memo was built from the old list
     monkeypatch.setattr(cache, "pair", {})  # the (eater kind, body kind) memo was built from the old list
@@ -128,7 +128,7 @@ def test_the_taboo_cache_follows_the_catalogue_instance(monkeypatch):
         """A weak-referenceable stand-in for a catalogue instance."""
 
     first, second = _Catalogue(), _Catalogue()
-    assert appraisal._cache_for(first) is appraisal._cache_for(first) and appraisal._cache_for(first) is not appraisal._cache_for(second)
+    assert body_verdicts._cache_for(first) is body_verdicts._cache_for(first) and body_verdicts._cache_for(first) is not body_verdicts._cache_for(second)
 
 
 def test_a_faction_id_the_catalogue_lacks_gets_no_culture_taboos_and_one_warning(world, caplog):
@@ -153,7 +153,8 @@ def test_a_same_species_pair_runs_the_perception_gate_at_most_once(world, monkey
     mate = _twin(_first(world, "human"), human)
     calls = []
     real = appraisal.perceives
-    monkeypatch.setattr(appraisal, "perceives", lambda *a, **k: calls.append(1) or real(*a, **k))
+    for module in (appraisal, body_verdicts):  # appraise reads it here, faction_hostile there
+        monkeypatch.setattr(module, "perceives", lambda *a, **k: calls.append(1) or real(*a, **k))
     assert relation(human, mate, night=False, tick=5) is not Relation.PREDATION
     assert len(calls) <= 1
 
@@ -177,7 +178,7 @@ def test_a_refusal_resolves_no_more_than_it_needs(world, monkeypatch):
     only a people eater (a culture list that reads a faction) resolves both."""
     calls = []
     real = appraisal.source_identity
-    monkeypatch.setattr(appraisal, "source_identity", lambda e: calls.append(e.id) or real(e))
+    monkeypatch.setattr(body_verdicts, "source_identity", lambda e: calls.append(e.id) or real(e))
     wolf = _first(world, "wolf")
     twin = _twin(wolf, wolf)
     assert refuses_body(wolf, twin) is True and calls == []  # same species: ends in stage 1, no resolve
@@ -219,7 +220,7 @@ def test_a_second_species_pair_read_does_not_reach_the_catalogue(world, monkeypa
     can_eat(wolf, spider)  # warms the pair
     reached = []
     real = appraisal.get_kind_properties
-    monkeypatch.setattr(appraisal, "get_kind_properties", lambda kind: reached.append(kind) or real(kind))
+    monkeypatch.setattr(body_verdicts, "get_kind_properties", lambda kind: reached.append(kind) or real(kind))
     assert appraisal.species_pair("wolf", "spider") == _uncached_species_pair("wolf", "spider")
     can_eat(wolf, spider)
     refuses_body(wolf, spider)
@@ -234,5 +235,5 @@ def test_can_eat_equals_the_uncached_rule_over_gate_world_pairs(world):
             if a.id == b.id:
                 continue
             fits, refused = _uncached_species_pair(species_of(a) or None, species_of(b) or None)
-            expected = bool(b.combat.alive) and fits and not refused and not appraisal._culture_refuses(a, b, species_of(a) or None, species_of(b) or None)
+            expected = bool(b.combat.alive) and fits and not refused and not body_verdicts._culture_refuses(a, b, species_of(a) or None, species_of(b) or None)
             assert can_eat(a, b) is expected

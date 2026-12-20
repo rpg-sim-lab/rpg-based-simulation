@@ -12,6 +12,7 @@ from src.core.state import GroundItemState
 from src.domains.world_emergence.schema import WorldEvent as _WorldEvent, WorldEventCategory as _WorldEventCategory
 from src.engine.carcass import RAW_MEAT_ITEM
 from src.engine.hostility import is_feeding_kill
+from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
 from src.world.births import BirthService
 
 if TYPE_CHECKING:
@@ -20,8 +21,6 @@ if TYPE_CHECKING:
     from src.systems.world_systems.generator import EntityGenerator
     from src.engine.cadence import SystemCadence
 
-# Trauma above this value (Mechanics Bible 05, regional trauma) drives hazard growth. Not adjustable here.
-HAZARD_GROWTH_TRAUMA_THRESHOLD = 50.0
 # Hazard added per application while trauma stays above the threshold (LEG-RPG-139).
 HAZARD_GROWTH_STEP = 0.01
 

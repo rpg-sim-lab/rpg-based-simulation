@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ca6a3f47053dbbf44cd8e7393ca1538e8f573b53",
+  "close_ts": "2026-12-20T02:11:47Z",
+  "closure_id": "TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT",
+    "claude-TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT-1797732706140"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "67614448-81e2-4bb8-9b94-50cf73506cb8": "testing-implementer"
+  },
+  "session_ids": [
+    "67614448-81e2-4bb8-9b94-50cf73506cb8"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-A-STANDARD-BEHAVIOUR-KIT-RUNS-BASE-AGAINST-HEAD-IN-ONE-COMMAND-WITH-ONE-REPORT",
+  "tier": "standard",
+  "writer": "hand"
+}

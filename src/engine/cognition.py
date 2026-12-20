@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, List, Tuple, Dict
 from src.content_semantics.faction import are_entities_allied, are_entities_hostile
 from src.content_semantics.relation import RelationContext
-from src.engine.world_dynamics import HAZARD_GROWTH_TRAUMA_THRESHOLD
+from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
