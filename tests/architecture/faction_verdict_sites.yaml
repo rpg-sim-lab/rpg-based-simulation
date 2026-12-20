@@ -5,6 +5,8 @@
 # Rows and reasons come from rpg-planner's site list v1 (sha256 30ce9d32564a43a58cc07cfa9f8fe5fefe199c77037e943d635c3f64b4e2d717), on the measurement disk.
 # A row is (file, symbol, callee, kind) with a count. kind: call, ref (the callee read without a call) or compare (a same-faction id compare). pair: false marks a site that
 # is not a body pair (a building's controller against a subject).
+# Lane A's item 2 PR2 will change rows in its own diff: power_judgement._reads_alike moves to a faction_hostile_in form; relation and attack_allowed get new arguments but keep the same
+# callees. The "remove or lower the row in the same change" rule covers it.
 # Limits: dynamic dispatch and getattr are not seen; a callee rebound by assignment is not seen; packages outside name_switch_scan.SCAN are not scanned (as the name-switch probe).
 # A bare name counts only where the module imports the callee (aliases included) or defines it at module level; a local variable or parameter of that name does not.
 # An attribute (call or read) is matched by its name alone, so a generic name (relation, attack_allowed) on an unrelated object over-reports. Such a row goes in `excluded` with a
