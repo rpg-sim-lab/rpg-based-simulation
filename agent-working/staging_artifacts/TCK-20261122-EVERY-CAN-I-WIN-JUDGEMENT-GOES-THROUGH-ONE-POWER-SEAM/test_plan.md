@@ -24,6 +24,8 @@ tags: [combat, cognition]
 | source | empty allow-list test, with a mutant that reads `apparent_power` in a decision module |
 | settings shape | step^1 is not AVOID, step^2 is AVOID; one band-equal hostile is not OUTMATCHED; missing or non-positive ratios are rejected |
 | TCK-20260915 | goblin_scout vs orc_warchief is AVOID through `CombatPostureSelector` |
+| legality context | PREDATION from a WorkerPacket equals the state's answer; a context without the protocol raises only when PREDATION must be judged |
+| consideration | bravery does not change a `judge_power` result (Bible 13.4) |
 | no write | judge_power and every changed caller write nothing (existing read-only test extended) |
 | determinism | hash run in the kit; company count independent of insertion order (kept from PR1) |
 
