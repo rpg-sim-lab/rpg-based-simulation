@@ -10,7 +10,7 @@ import shutil
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Sequence, Set, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from tools.test_architecture.behaviour_kit.config import Config
 from tools.test_architecture.behaviour_kit.model import EXIT_HOST_BUSY, FINDINGS, PASS, STOP, StageResult
@@ -59,7 +59,9 @@ def parse_ruff(text: str) -> "Counter[str]":
 
 
 _FIRST_NUMBER = re.compile(r"\d+")
-_HEALTH_ENTRY = re.compile(r"^\s+(?P<path>\S+?):\d+(?P<mid>.*?)(?P<tag>\[[^\]]+\])")
+# An entry is ``path:<line> ... [tag]`` (ruff, jscpd) or ``path <symbol> [tag] <value>`` with no line (complexipy, line_count): the line is optional.
+_HEALTH_ENTRY = re.compile(r"^\s+(?P<path>[^\s:]+)(?::\d+)?(?P<mid>.*?)(?P<tag>\[[^\]]+\])")
+_HEALTH_COUNTS = re.compile(r"^(?:OK|FAIL): (?P<new>\d+) new, (?P<worse>\d+) worse.*?(?:\((?P<report_only>\d+) report-only\))?$")
 
 
 @dataclass
@@ -67,6 +69,8 @@ class Health:
     blocking: Dict[str, int]  # key (no line number, no value) -> the entry's value (its first number after the tag)
     report_only: Dict[str, int]
     summary: str
+    expected_blocking: Optional[int] = None  # the summary's new + worse - report-only; None when the summary has no counts
+    parsed_blocking: int = 0  # blocking rows read, before keys collapse
 
 
 def parse_health(text: str) -> Health:
@@ -75,6 +79,7 @@ def parse_health(text: str) -> Health:
     report_only: Dict[str, int] = {}
     section = ""
     summary = ""
+    parsed = 0
     for line in text.splitlines():
         if line and not line[0].isspace():
             section = "new" if line.startswith("NEW") else "worse" if line.startswith("WORSE") else ""
@@ -86,8 +91,14 @@ def parse_health(text: str) -> Health:
             if m:
                 key = f"{section}: {m['path']}{m['mid'].rstrip()} {m['tag']}"
                 number = _FIRST_NUMBER.search(line[m.end():])
-                (report_only if "(report-only)" in line else blocking)[key] = int(number[0]) if number else 0
-    return Health(blocking, report_only, summary)
+                if "(report-only)" in line:
+                    report_only[key] = int(number[0]) if number else 0
+                else:
+                    blocking[key] = int(number[0]) if number else 0
+                    parsed += 1
+    counts = _HEALTH_COUNTS.match(summary)
+    expected = int(counts["new"]) + int(counts["worse"]) - int(counts["report_only"] or 0) if counts else None
+    return Health(blocking, report_only, summary, expected, parsed)
 
 
 _CONTRACTS = re.compile(r"(\d+) kept, (\d+) broken")
@@ -216,7 +227,7 @@ class StaticStage:
             result.status = STOP
             return result
         self._compare(ctx, result)
-        result.status = FINDINGS if result.findings else PASS
+        result.status = STOP if result.stops else FINDINGS if result.findings else PASS
         return result
 
     @staticmethod
@@ -229,6 +240,9 @@ class StaticStage:
             for row, count in sorted((head - base).items()):
                 result.findings.append(f"{kind}: {row}" + (f" (x{count})" if count > 1 else ""))
         h, b = parse_health(self._read(ctx, "health_head")), parse_health(self._read(ctx, "health_base"))
+        for side, health in (("head", h), ("base", b)):
+            if health.expected_blocking is not None and health.parsed_blocking < health.expected_blocking:
+                result.stops.append(f"code health {side}: the summary counts {health.expected_blocking} blocking entries but {health.parsed_blocking} were parsed ({health.summary!r}); a row shape the parser does not read would pass silently")
         for key in sorted(h.blocking):
             if key not in b.blocking:
                 result.findings.append(f"code health: {key}")

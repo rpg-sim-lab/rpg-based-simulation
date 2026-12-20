@@ -399,3 +399,44 @@ def test_rerun_advice_survives_a_previous_report_that_is_not_an_object():
 
     for bad in ([], {"header": "x"}, {"header": None}):
         assert rerun.advise(bad, "a" * 40, "b" * 40, lambda argv: "")["needed"] is True
+
+
+# ------------------------------------------------------------------------------------------------------------------------------ complexipy rows (no line number)
+Q134 = Path(__file__).parent / "fixtures" / "behaviour_kit" / "q134_health"
+ROUTE = "worse: src/engine/pipeline_phases/interactions.py InteractionPhase.route_interaction_intent [complexipy cognitive-complexity]"
+
+
+def test_a_complexipy_row_without_a_line_is_a_blocking_entry_keyed_by_path_symbol_and_tag():
+    head, base = static_stage.parse_health((Q134 / "health_head.out").read_text()), static_stage.parse_health((Q134 / "health_base.out").read_text())
+    assert head.blocking == {ROUTE: 32} and base.blocking == {}
+    assert head.expected_blocking == 1 == head.parsed_blocking and base.expected_blocking == 0
+    assert len(head.report_only) == 4 and len(base.report_only) == 4  # the jscpd rows keep their own shape and stay report-only
+
+
+def test_a_health_row_with_a_line_and_one_without_parse_the_same_way_apart_from_the_key():
+    text = "NEW violations (no baseline row) (2):\n  src/a.py:12 [ruff F401]\n  src/b.py Cls.meth [complexipy cognitive-complexity] 40 > ceiling 28\nFAIL: 2 new, 0 worse, 0 improved, 0 gone, 1 unchanged (0 report-only)\n"
+    h = static_stage.parse_health(text)
+    assert h.blocking == {"new: src/a.py [ruff F401]": 0, "new: src/b.py Cls.meth [complexipy cognitive-complexity]": 40} and h.expected_blocking == h.parsed_blocking == 2
+
+
+def _compare_files(tmp_path, head_text, base_text):
+    from tools.test_architecture.behaviour_kit.static_stage import StaticStage
+
+    ruff = "All checks passed!\n"
+    for name, text in {"ruff_head": ruff, "ruff_base": ruff, "mypy_head": "", "mypy_base": "", "health_head": head_text, "health_base": base_text, "contracts_head": (FIX / "contracts.out").read_text(), "contracts_base": (FIX / "contracts.out").read_text()}.items():
+        (tmp_path / f"{name}.out").write_text(text)
+    result = StageResult("static")
+    ctx = type("C", (), {"out": tmp_path})()
+    StaticStage()._compare(ctx, result)
+    return result
+
+
+def test_the_stage_reports_the_complexipy_row_as_a_finding(tmp_path):
+    result = _compare_files(tmp_path, (Q134 / "health_head.out").read_text(), (Q134 / "health_base.out").read_text())
+    assert result.stops == [] and result.findings == [f"code health: {ROUTE}"]
+
+
+def test_a_failing_summary_with_fewer_parsed_blocking_rows_is_a_stop(tmp_path):
+    head = (Q134 / "health_head.out").read_text().replace("InteractionPhase.route_interaction_intent [complexipy cognitive-complexity] 32 > ceiling 28", "(a row shape the parser cannot read)")
+    result = _compare_files(tmp_path, head, (Q134 / "health_base.out").read_text())
+    assert len(result.stops) == 1 and "counts 1 blocking entries but 0 were parsed" in result.stops[0] and result.stops[0].startswith("code health head")
