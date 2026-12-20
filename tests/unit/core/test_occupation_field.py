@@ -281,8 +281,9 @@ def test_every_production_kind_writer_is_one_of_the_tested_sites():
                     base = base.func.value
                 if isinstance(base, ast.Call) and isinstance(base.func, ast.Name) and base.func.id == "V2EntityBuilder":
                     sites.add(str(path.relative_to(root)))
+    # generator.py spawns write through species_builder (checked_builder.py) since TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK
     assert sites == {
-        "src/entities/checked_builder.py", "src/entities/archetype_factory.py", "src/systems/world_systems/generator.py",
+        "src/entities/checked_builder.py", "src/entities/archetype_factory.py",
         "src/observability/readiness/harness.py",
         "src/worldassembly/entity_spawner.py", "src/worldbuilding/compiler.py",
         # the scenario fixtures (designer ruling (a), 2026-11-16): tested in test_occupation_fixture_writers.py

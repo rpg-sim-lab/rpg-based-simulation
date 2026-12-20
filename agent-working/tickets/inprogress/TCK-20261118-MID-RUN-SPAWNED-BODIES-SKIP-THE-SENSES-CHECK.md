@@ -102,6 +102,11 @@ No new durable state. The check reads the catalog's species sense_profile at con
   1. PR-body disclosure, verbatim: "bear/harpy/golem (and goblin_warrior, goblin_raider, orc_warrior, bandit) are occupation-label keys of SPAWN_KIND_CATALOG_FACTION with no species; unreachable today. If a spawner ever passes one, check B gives baseline senses at DEBUG, the silent fallback the kernel spec forbids for species."
   2. Skippable work, no ticket of its own: drop these keys the next time generator.py's map is touched for another reason.
 
+- 2026-12-20, expectation change ruled by rpg-planner 12-20 (q143 @ 802e3fb5c), reason below. It lifts plan item (e) "no existing expectation changes" for two tests only; the all-species compile preflight and `species_builder` stay.
+  1. `test_every_production_kind_writer_is_one_of_the_tested_sites`: `generator.py` leaves the expected set. Its writers moved into the checked seam (`checked_builder.py`), which is already listed; the set shrinking is the intended result. The per-spawn-method tests in `test_mid_run_spawn_senses.py` now guard `generator.py`.
+  2. The campaign-site test's premise (a species in no compiled world, so the compile path does not reach it) is the gap this ticket closes. Split: a new test shows the compile preflight refuses the species before any campaign body is built; the site test patches the preflight to a no-op so the site check stays proven as defence in depth.
+- 2026-12-20, q143 result: gate worlds EQUAL, 0 logged errors in both arms. The 2 SimQ reds (`simq_routing` seed42 500t and 1000t COGNITION) also fail at base: disclose in the PR body.
+
 ## Test Summary
 
 ## Files Changed
