@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE
-phase: open
+phase: done
 date: 2026-12-19
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 People cultures declare a taboo on eating any people, read generically from the declared food-taboo list
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -84,6 +84,26 @@ Revert the PR; the taboo list returns to R2's entries.
 - Ruling (rpg-planner 2026-12-19): the human trait pins in `tests/unit/content/test_resolvers.py` move from 4 to 5 with `person` appended (commit A follow-up; pins are a planner decision, #1045 7580614369). Goes in the PR body.
 - Commit A hash report (job q104, 744b89c82 against ca6a3f470): t0 state and canonical hashes equal in 9/9 cells, 7200-tick seed-42 hashes equal in 3/3 worlds (every 100 ticks); only the catalogue fingerprint moved.
 - Ruling (rpg-planner 2026-12-19): `engine/appraisal.py` joins `DECLARED_TRAIT_GATES` in `tests/unit/content/test_kind_properties.py` as the second declared trait reader (`kind_facts`, plan N2). The read is not moved into the content layer; the is_person (D43) unify follow-up collapses the readers later. Goes in the PR body.
+- Amendment 2 (plan.md): the taboo also applies where a body takes the item. A declaring looter leaves a people corpse's raw meat (`carcass.takeable_items`, `conservation.py` keeps untaken stacks); a corpse with nothing takeable starts no interaction. Static health follow-ups moved branches into helpers with behaviour equal (q136).
+- Gate lists (rpg-planner): `engine/body_verdicts.py` joins `DECLARED_TRAIT_GATES`; true-map lookup allowlist rows `carcass.lootable_corpse corpses` (added) and `resolve->_corpse_result corpses` (moved).
+- Re-anchor (owner #1093 7883055505): `frontier_extended_seed42_200t` NARRATIVE 2.0201 -> 2.9344, the 8-offset mean, grade S unchanged, from q129 rows (sha d2dcb5e6, head 283e0068a).
+- Gate ledger: no unresolved verdict row for this ticket.
+
 ## Test Summary
+Result: PASS at 53b88c49f: 1960 passed, 4 skipped, 2 xfailed, 1 xpassed over 153 test files incl. @slow (q136); static verdict 0 items; code health OK.
+- Behaviour equivalence, 283e0068a vs 53b88c49f: crowded_frontier s42 and frontier_living_world s456 hashes equal 10/10 (q136).
+- Re-anchor (q138, 691fbcdc2): 17 passed, 82 skipped; the RED4 narrative stability test PASSED.
+- simq_routing seed42 500t/1000t red at base too; the hunting test XPASSes at base and head; reds seen only in the full run have an environment cause (q129).
+- SimQ anchor sample (q129): 47 PASS, 17 OUT, 2 PARTIAL; 20 cells moved against base.
+Known gap: grade_regression 16 passed, 82 skipped in the archive tree (no calibration report), so the re-anchored cell is checked by the RED4 stability test only.
+Known gap: tick median ratios over 1.03 (crowded_frontier 1.099, frontier_living_world 1.052), accepted by the owner (#1093 7883055505).
+
 ## Files Changed
+- src: core/food_taboos.py, core/conservation.py, content/schema.py, engine/{appraisal,body_verdicts,carcass,hostility,interaction}.py, engine/pipeline_phases/interactions.py
+- data: content/foundation/traits.yaml, content/living/species.yaml, content/social/factions.yaml
+- docs: guidelines/intentional_divergences.md (2.278), mechanics/03 and 04, parity_ledger (COMB-373, TOWN-076), mechanics/resource_conservation_contract.md (partial corpse take), world_rules (conflict-combat, survival-needs); registries/mechanisms.yaml
+- tests: unit/content (person trait, kind properties, resolvers), unit/core (taboo table), unit/engine (diet check, loot taboo, known_place_of), architecture allowlist, simulation_quality grade anchor fixture
+
 ## Completion Summary
+People cultures declare `any_people`, so a person of a declaring culture eats no person in place, by scavenge selection or by loot. People-meat meals by declaring cultures fell from 48 to 0 in the measured cells. No new durable record; the rule is declared content read by the existing taboo path.
+Known gap: extinct at head and not at base: orc (crowded_frontier s42), goblin (crowded_frontier s456), small_plant_eater (frontier_living_world s42); deaths 212 -> 213, starvation 0 -> 3 (#1093 7883066824).
