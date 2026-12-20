@@ -30,7 +30,7 @@ P1
 R2
 
 ## Estimate
-files 5; src 0; layers 2
+files 8; src 0; layers 2
 
 ## Request Summary
 Filed by rpg-planner on 2026-12-20; status OPEN and not yet dispatched. The ticket carries out owner rule #1093 7836193209 ("SimQ measured nightly on main, bisected on a move"). The M1 item 12 record needs it too: per #1093 7836541049, that record uses the nightly SimQ and falls back to the campaign. The design inputs are ubuntu's answers on #634 7887088700. Today the informational "SimQ grade-anchor drift" job in test.yml runs only the fast (500 ticks or fewer) keys, on each push to main, and ends in `|| true`, so nobody sees a move. This ticket replaces that job. It does not add a second signal.
@@ -42,13 +42,18 @@ Filed by rpg-planner on 2026-12-20; status OPEN and not yet dispatched. The tick
    - `report` writes a markdown summary.
    A pillar has **moved** when its grade band changes, or when its score moves by more than max(0.05, 20% of the anchor) (today's rule). Status flips (scored to no-data or back) are listed in their own section. A move against the previous night is **NEW**. A move against the pins that was already present the night before is **KNOWN**.
 2. **Merge range:** when there is a NEW move, the report lists the first-parent merges on main between the previous night's sha and tonight's. Merges that touch no `src/`, `data/` or `config/simulation_quality/` file are dropped. A merge that touches a scorer or the anchors is flagged as its own cause.
-3. **Job wiring (testing domain, routed to testing-planner):** replace the `simq-grade-drift` job in `.github/workflows/test.yml`.
-   - It runs on `schedule` (nightly, at a fixed hour) and on `workflow_dispatch` only, never on PRs or pushes.
-   - Each night's rows are uploaded as an artifact, and the next night downloads the previous night's artifact as its baseline.
-   - The report goes into the job summary.
-   - The job goes red only on a NEW move or a run failure. KNOWN drift stays green with a listing.
-   - A `workflow_dispatch` input `confirm_keys` reruns the named keys at k1..k8 on two named shas and reports the median move, so a finding is confirmed before it is opened (ubuntu (c)).
-   - Remove the `make simq-full-audit-full || true` step.
+3. **Job wiring (rpg-planner owns the new file; testing-planner is the BLOCKING reviewer of every CI part, per its reply of 2026-12-20):** the job goes in a NEW workflow file, `.github/workflows/simq-nightly.yml`, never in test.yml. test.yml's `concurrency: test-${{ github.ref }}` with cancel-in-progress would cancel a scheduled run on every push or dispatch to main, the same eviction that moved the slow suite to slow-regression.yml (TCK-20261001-SIMQ-GRADE-ANCHORS-RED-ON-MAIN-UNREPORTED). A separate file also keeps `confirm_keys` out of test.yml's dispatch (#1178).
+   - It runs on `schedule` (nightly, at a fixed hour) and on `workflow_dispatch` only, never on PRs or pushes. It has its own concurrency group with no cancel-in-progress.
+   - **Baseline:** the previous night is the newest SUCCESSFUL scheduled run on main, read with `permissions: actions: read`. Artifact retention covers at least one missed night (7 days or more). The first night, or a missing or expired artifact, starts a new baseline, says so in the summary, and is not red.
+   - A `confirm_keys` dispatch reruns the named keys at k1..k8 on two named shas and reports the median move, so a finding is confirmed before it is opened (ubuntu (c)). It NEVER replaces the nightly baseline: its artifact has a different name, and only scheduled runs are read as the baseline.
+   - The report goes into the job summary. The job goes red only on a NEW move or a run failure; KNOWN drift stays green with a listing.
+   - **Seat-readable post:** a NEW move is also posted ONCE, on change, as an issue comment where rpg-planner reads it (pattern: rpg-gate-report.yml). There is no repeat post while the same move stays. This takes over the HELD testing todo TCK-20261216-THE-SIMQ-DRIFT-JOB-REPORTS-NEW-BAND-REDS-BY-TEST-ID-WHERE-A-SEAT-READS-THEM, which testing-planner closes as superseded when this merges.
+   - Values reach `run:` only through `env:` (the env-guard rule). No single uncached sim run may be longer than the job timeout; split the keys into a matrix if needed.
+   - **Remove** the `simq-grade-drift` job and its `make simq-full-audit-full || true` step from test.yml. In the SAME PR, update everything that depends on it:
+     - test.yml:1275, the sdlc-close aggregate `needs` list;
+     - tests/static/test_ci_step_summary_reporting.py:419-439, the expected job names;
+     - tests/tools/test_post_close_check.py:77-96 (the fixture needs-list), and :596 and :951 (they read the real job's `if:`); change or remove these.
+     - Do NOT touch docs/plans/test_architecture/reference/current_test_system_overview.md:330 or roadmap.md:151; testing-planner updates both after the merge.
 4. A doc line in `docs/simulation_quality/` covers the cadence, the tolerance rule, NEW vs KNOWN, and the merge-range rule.
 
 ## Out of Scope
@@ -70,7 +75,9 @@ Filed by rpg-planner on 2026-12-20; status OPEN and not yet dispatched. The tick
 3. The merge-range listing is tested on a fixture git range: a merge touching only docs is dropped, and a merge touching a scorer is flagged.
 4. The job is red on a NEW move or a run failure and green on KNOWN-only drift. Show both on dispatch runs: one with an injected fixture move, one clean.
 5. The `confirm_keys` dispatch reruns k1..k8 for one named key on two shas and reports the median.
-6. The old `simq-full-audit-full || true` step is gone, and no second SimQ drift job exists.
+6. The old simq-grade-drift job is gone from test.yml, with every listed dependent updated in the same PR, and no second SimQ drift job exists.
+7. Baseline tests: (a) the newest successful scheduled run is chosen and a failed or dispatch run is skipped; (b) with no artifact, a new baseline starts and the job is green; (c) a confirm_keys dispatch leaves the baseline unchanged.
+8. A NEW move posts exactly one issue comment; the same move on the next night posts nothing; a fixture shows both.
 
 ## Related Tickets
 - TCK-20260903-WORLD-COMPILE-REPORT-BASELINE-STALENESS (added the informational job this replaces)
@@ -89,7 +96,8 @@ Filed by rpg-planner on 2026-12-20; status OPEN and not yet dispatched. The tick
 ## Related Code Areas
 - tools/calibrate_simq.py, tools/evaluate_simq.py
 - tests/simulation_quality/fixtures/grade_anchors.json, at_the_line_cells.json
-- .github/workflows/test.yml (simq-grade-drift job)
+- .github/workflows/test.yml (simq-grade-drift job, removed), new .github/workflows/simq-nightly.yml
+- tests/static/test_ci_step_summary_reporting.py, tests/tools/test_post_close_check.py
 - tools/rpg_measure/
 
 ## Assumptions / Open Questions
