@@ -129,3 +129,16 @@ def test_a_step_in_a_loop_needs_the_top_level_cap() -> None:
 def test_rpg_light_counts_as_scoped_and_gated() -> None:
     """Rpg light counts as scoped and gated."""
     assert run(kit("PY=python3 rpg_light.sh /tree tests/tools\n")).refusals == []
+
+
+def test_a_for_header_with_command_substitution_is_refused() -> None:
+    """The word list of a for header can run a command; it is refused, never skipped."""
+    text = kit("for f in $(pytest --collect-only -q x); do\nrpg_host_gate || exit 9\ntimeout 60 systemd-run --scope -p MemoryMax=2G -- true\ndone\n")
+    assert any("command substitution" in r for r in run(text).refusals)
+
+
+def test_a_one_line_for_loop_still_scans_its_do_body() -> None:
+    """Skipping the for header must not drop the body on the same line."""
+    a = run(kit("for x in a b; do rpg_host_gate || exit 9; pytest tests/tools; done\n"))
+    assert any(s.words[0] == "pytest" and s.heavy for s in a.steps)
+    assert any("MemoryMax" in r for r in a.refusals)
