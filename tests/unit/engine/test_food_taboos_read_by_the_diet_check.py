@@ -145,12 +145,12 @@ def test_a_culture_with_any_people_and_no_own_faction_refuses_people_without_res
     eater = _in_faction(_first(world, "human"), "bandit_company")
     person = _in_faction(_first(world, "goblin"), "town_council")
     wolf = _first(world, "wolf")
-    cache = appraisal._cache_for(get_catalog())
+    cache = body_verdicts._cache_for(get_catalog())
     monkeypatch.setitem(cache.faction, "bandit_company", frozenset({"any_people"}))
     monkeypatch.setattr(cache, "union", {})
     calls = []
-    real = appraisal.source_identity
-    monkeypatch.setattr(appraisal, "source_identity", lambda e: calls.append(e.id) or real(e))
+    real = body_verdicts.source_identity
+    monkeypatch.setattr(body_verdicts, "source_identity", lambda e: calls.append(e.id) or real(e))
     assert can_eat(eater, person) is False and calls == [eater.id]
     assert can_eat(eater, wolf) is True
 

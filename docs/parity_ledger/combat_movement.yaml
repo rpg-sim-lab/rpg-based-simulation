@@ -5260,7 +5260,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/core/food_taboos.py (TABOO_MATCHERS any_people, BodyFacts.people), src/engine/appraisal.py (kind_facts, can_eat, refuses_body, refuses_body_kind), data/content/foundation/traits.yaml (person), data/content/social/factions.yaml; loot: src/engine/carcass.py (corpse_take, lootable_corpse), src/engine/interaction.py, src/core/conservation.py (CORPSE branch keeps what was not taken); tests/unit/engine/test_loot_respects_the_food_taboos.py."
+  v2_evidence: "src/core/food_taboos.py (TABOO_MATCHERS any_people, BodyFacts.people), src/engine/body_verdicts.py (kind_facts, can_eat, refuses_body, refuses_body_kind), data/content/foundation/traits.yaml (person), data/content/social/factions.yaml; loot: src/engine/carcass.py (corpse_take, lootable_corpse), src/engine/interaction.py, src/core/conservation.py (CORPSE branch keeps what was not taken); tests/unit/engine/test_loot_respects_the_food_taboos.py."
   proof_type: regression
   test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.278.
