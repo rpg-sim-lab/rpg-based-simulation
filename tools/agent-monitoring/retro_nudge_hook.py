@@ -79,18 +79,33 @@ def _cap_messages(payload: dict) -> list:
         from tools.sessions.seat_notes import cap_warning  # only when a note was touched: it loads the roster
 
         notes = [handover_dir(payload.get("cwd") or ".") / name for name in names]
-        return [w for w in (cap_warning(n) for n in notes
-                            if not recent or (n.is_file() and time.time() - n.stat().st_mtime <= NOTE_EDIT_WINDOW_S)) if w]
+        warnings = [w for w in (cap_warning(n) for n in notes
+                                if not recent or (n.is_file() and time.time() - n.stat().st_mtime <= NOTE_EDIT_WINDOW_S)) if w]
+        return [w for w in warnings if _once("seat-notes-cap", _cap_value(w), payload.get("session_id", ""))]
     except Exception:
         return []
+
+
+def _cap_value(warning: str) -> str:
+    """The note's name and its length in 500-char bands, so a note that grows a little is not reprinted."""
+    match = re.match(r"seat-notes: (\S+) is (\d+) chars", warning)
+    return f"{match.group(1)}:{int(match.group(2)) // 500}" if match else warning
+
+
+def _once(advisory: str, value: str, session_id: str) -> bool:
+    """True when this session has not yet been shown `advisory` for `value`; fails open."""
+    try:
+        from tools.sessions.advisory_once import emit_once
+
+        return emit_once(advisory, value, session_id)
+    except Exception:
+        return True
 
 
 def _nudges(session_id: str) -> list:
     """The retro and week-close nudges, at most once per session."""
     state = _load_state()
     now = time.time()
-    if session_id and state.get("session_id") == session_id:
-        return []
     if not session_id and now - state.get("ts", 0) < COOLDOWN_S:
         return []
 
@@ -98,17 +113,17 @@ def _nudges(session_id: str) -> list:
     count = _count_done_since(cutoff)
 
     messages = []
-    if count >= THRESHOLD:
+    if count >= THRESHOLD and (not session_id or _once("retro-nudge", str(count), session_id)):
         messages.append(
             f"agent-monitoring-retro: {count} implement-ticket runs have completed "
             f"DONE since the last dated retro report (threshold {THRESHOLD}). "
             "Run /agent-monitoring-retro to review the accumulated data."
         )
     close_message = nudge_message(weeks_needing_close(RUNS_FILE))
-    if close_message:
+    if close_message and (not session_id or _once("close-week", close_message, session_id)):
         messages.append(close_message)
 
-    if messages:
+    if messages and not session_id:
         STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
         STATE_FILE.write_text(json.dumps({"session_id": session_id, "ts": now}))
     return messages
