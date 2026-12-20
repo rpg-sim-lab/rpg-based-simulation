@@ -1,0 +1,280 @@
+# Faction-verdict sites (TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS).
+# Every place a decision reads the faction verdict for a pair of bodies, in the gating packages of name_switch_scan.SCAN, as of main debcc1822.
+# Milestone 1 closes with monster-pair faction hostility disclosed, not met (owner #1093 7836541049). This list can only shrink: "done" means it is empty at P5's lead-in
+# (TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS). A new site or a higher count fails the test; a gone site or a lower count fails it too: remove or lower the row in the same change.
+# Rows and reasons come from rpg-planner's site list v1 (sha256 30ce9d32564a43a58cc07cfa9f8fe5fefe199c77037e943d635c3f64b4e2d717), on the measurement disk.
+# A row is (file, symbol, callee, kind) with a count. kind: call, ref (the callee read without a call) or compare (a same-faction id compare). pair: false marks a site that
+# is not a body pair (a building's controller against a subject).
+# Limits: dynamic dispatch and getattr are not seen; a callee rebound by assignment is not seen; packages outside name_switch_scan.SCAN are not scanned (as the name-switch probe).
+# Attribute calls and name reads are matched by name alone, so a generic name (relation, attack_allowed) on an unrelated object over-reports. Such a row goes in `excluded` with a
+# reason; the matcher is never narrowed. An `excluded` entry that matches no site fails as stale.
+rows:
+- file: src/ai/goals/opening_steps.py
+  symbol: _hunt_step
+  callee: relation
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the hunt target must be PREDATION, so a faction verdict can veto a hunt step'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/ai/goals/scorers.py
+  symbol: CombatEngageScorer.score
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: goal scoring counts perceived hostiles (R2: no perception gate, no wild exemption)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/ai/goals/scorers_support.py
+  symbol: perceived_hostiles
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the shared hostile list for the scorers (R2: no perception gate, no wild exemption)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/domains/cooperation/providers.py
+  symbol: PartnerCandidateProvider.get_candidates
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: a cooperation candidate is excluded or flagged when hostile (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/body_verdicts.py
+  symbol: faction_hostile
+  callee: is_hostile_compat
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: R1 root: the perceived pair''s faction verdict at the engagement or distance context (perception gate first, decision 47: a wild creature on either side gives
+    False)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/candidate_selector.py
+  symbol: MovementCandidateSelector._adjacent_hostile
+  callee: perceived_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: an engaged adjacent perceived_hostile picks the fight target'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/candidate_selector.py
+  symbol: MovementCandidateSelector.unengaged_adjacent_hostile
+  callee: perceived_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: an unengaged adjacent perceived_hostile starts a fight'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/cognition.py
+  symbol: AppraisalSystem.evaluate_emotional_state
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: nearby hostiles drive fear and emotion (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/cognition.py
+  symbol: SensoryFilter.filter_saliency
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: a hostile raises saliency, so it decides what a body attends to (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/combat.py
+  symbol: CombatResolutionSystem.resolve_aoe_attack
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: an area attack skips non-hostile bystanders (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/combat_rewards.py
+  symbol: CombatRewardClassificationService.classify_defeated_target
+  callee: is_hostile_compat
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the reward class of a kill; not a fight decision, but a faction read on the pair'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/engagement_candidates.py
+  symbol: select_engagement_candidate
+  callee: relation
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the tactical attack target is FACTION_HOSTILE or PREDATION'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/hostility.py
+  symbol: attack_allowed
+  callee: relation
+  kind: call
+  count: 2
+  pair: true
+  reason: 'disclosed per #1093 7836541049: takes the faction verdict from legality; wild exemption; else a recent hit or PREDATION either way'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/hostility.py
+  symbol: is_feeding_kill
+  callee: relation
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: reads relation()==PREDATION; a faction verdict makes it not a feeding kill, so trauma counts'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/hostility.py
+  symbol: perceived_hostile
+  callee: relation
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the attack-target test: relation in {FACTION_HOSTILE, PREDATION}'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/hostility.py
+  symbol: relation
+  callee: faction_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the faction verdict comes FIRST, the appraisal only when it is False (faction for people); every relation() caller inherits the faction read'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/legality.py
+  symbol: LegalityServiceV2._attack_permitted
+  callee: is_hostile_compat
+  kind: call
+  count: 2
+  pair: true
+  reason: 'disclosed per #1093 7836541049: CONFLICT-03 symmetric declared hostility; feeds attack_allowed at verify_attack_legality'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/legality.py
+  symbol: LegalityServiceV2._is_engagement_hostile
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: engagement hostility at distance 1 (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/legality.py
+  symbol: LegalityServiceV2.check_flanking.has_hostile_at
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: a hostile on a tile, for movement and engagement legality (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/legality.py
+  symbol: LegalityServiceV2.verify_attack_legality
+  callee: attack_allowed
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: hands the faction verdict to attack_allowed'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/power_judgement.py
+  symbol: _reads_alike
+  callee: faction_hostile
+  kind: call
+  count: 2
+  pair: true
+  reason: 'disclosed per #1093 7836541049: company count: bodies whose faction_hostile reading matches the target''s (item 2 PR1; no production caller until PR2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/serves.py
+  symbol: serves
+  callee: is_hostile_compat
+  kind: call
+  count: 1
+  pair: false
+  reason: 'disclosed per #1093 7836541049: a building''s controller faction against a subject; NOT a body pair'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/tactical.py
+  symbol: _prey_in_sight
+  callee: relation
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: keeps hostiles whose relation is PREDATION, so a faction verdict removes prey from the list'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/tactical_avoid.py
+  symbol: classify_neighbours
+  callee: relation
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the avoid and engage split by relation (faction hostile vs WARY or THREATENING)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/tactical_threat.py
+  symbol: perceived_threats
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the threat list for tactical flee or fight (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/world_dynamics.py
+  symbol: _feeding_kill_event
+  callee: is_feeding_kill
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the trauma and feeding classification of a death, through is_feeding_kill'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/systems/strategic_systems/intelligence.py
+  symbol: StrategicIntelligenceSystem.fused_strategic_pass
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: the strategic intel hostile scan (a nested helper; reported as its outer method) (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/systems/strategic_systems/intelligence.py
+  symbol: _threat_resolved
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: a strategic lead: is the threat still hostile (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/systems/world_systems/intake.py
+  symbol: ConcernIntakeSystem.evaluate_salience
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049: a hostile within 3 tiles is salient (R2)'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+excluded:
+- file: src/content_semantics/faction.py
+  symbol: are_entities_hostile
+  callee: is_hostile_compat
+  kind: call
+  reason: 'the R2 root: FactionSemanticsService reaches the verdict here, so it is the verdict itself and not a decision site; its callers are pinned instead'
+- file: src/domains/campaigns/grief_urgency.py
+  symbol: NemesisRelationImporter._build_nemesis_blocker
+  callee: relation
+  kind: ref
+  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
+- file: src/domains/campaigns/grief_urgency.py
+  symbol: NemesisRelationImporter.apply
+  callee: relation
+  kind: ref
+  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
+- file: src/domains/campaigns/grief_urgency.py
+  symbol: NemesisRelationImporter.build_strategic_update
+  callee: relation
+  kind: ref
+  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
+- file: src/domains/campaigns/orchestrator.py
+  symbol: CampaignOrchestrator._advance_nemesis_relations
+  callee: relation
+  kind: ref
+  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
+- file: src/domains/campaigns/orchestrator.py
+  symbol: CampaignOrchestrator._build_initial_state
+  callee: relation
+  kind: ref
+  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
+- file: src/domains/campaigns/orchestrator.py
+  symbol: CampaignOrchestrator._emit_nemesis_event
+  callee: relation
+  kind: ref
+  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
