@@ -28,6 +28,8 @@ class StageResult:
     notes: List[str] = field(default_factory=list)
     hand_step: str = ""  # set for a stage that is not automated yet
     host_busy: bool = False  # the host gate returned busy (rc 9) between two commands of this stage
+    selection: List[str] = field(default_factory=list)  # the tests stage: every selected target with its reasons, sorted
+    slow_tests: List[str] = field(default_factory=list)  # the tests stage: the @slow test ids that ran
     removed: List[str] = field(default_factory=list)  # paths this stage removed itself (caches); they go into the report's removed list
 
 
