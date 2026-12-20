@@ -1,14 +1,16 @@
 # Compliance IDs: TOWN-005, TOWN-010, TOWN-020
 from __future__ import annotations
 from dataclasses import replace
-from typing import TYPE_CHECKING, Dict, List
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from src.core.enums import ReasonCode
 from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
+from src.engine.carcass import corpse_take
 
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
+    from src.core.models.world_records import CorpseState, GroundItemState
+    from src.core.state import AuthoritativeState, EntityState, ItemStack, ResourceNodeState
     from src.core.updates import StateUpdate, EntityUpdate
 
 
@@ -37,6 +39,21 @@ class InteractionSystem:
     def get_weight(item_kind: str) -> float:
         # VERIFIED v2: inventory_slots_and_weight
         return InteractionSystem.ITEM_WEIGHTS.get(item_kind, InteractionSystem.ITEM_WEIGHTS["__DEFAULT__"])
+
+    @staticmethod
+    def _proposed_items(state: AuthoritativeState, entity: EntityState, node: Optional[ResourceNodeState], ground_item: Optional[GroundItemState],
+                        corpse: Optional[CorpseState]) -> Optional[List[ItemStack]]:
+        """What completing the channel on a node, ground item or corpse would add to the inventory; None when the corpse holds nothing for this looter."""
+        from src.core.state import ItemStack
+
+        if node:
+            return [ItemStack(node.yields_item, 1)]
+        if ground_item:
+            return ground_item.stack()  # a coin purse holds no item
+        if corpse is None:
+            return []
+        take = corpse_take(entity, state, corpse)
+        return None if take.nothing else take.items
 
     @staticmethod
     def enforce(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
@@ -119,17 +136,11 @@ class InteractionSystem:
                 
                 # Capacity/Weight check before completion/intent emission
                 from src.core.inventory import InventoryService
-                from src.core.state import ItemStack
-                proposed_items = []
-                if node:
-                    proposed_items = [ItemStack(node.yields_item, 1)]
-                elif ground_item:
-                    proposed_items = ground_item.stack()  # a coin purse holds no item
-                elif corpse:
-                    proposed_items = list(corpse.items)
-                elif chest:
-                    proposed_items = list(chest.items)
-                        
+                proposed_items = list(chest.items) if chest else InteractionSystem._proposed_items(state, entity, node, ground_item, corpse)
+                if proposed_items is None:
+                    refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
+                    continue
+
                 if not InventoryService.can_add_items(entity.inventory, proposed_items):
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     # can_add_items is False for an unknown item id AND for lack of capacity. Only
@@ -170,7 +181,7 @@ class InteractionSystem:
                         source_kind = "GROUND_ITEM"
                     elif corpse:
                         # Logic ID: TOWN-007 (Resource transfer intent for corpse)
-                        items = list(corpse.items)
+                        items = proposed_items
                         source_kind = "CORPSE"
                     elif chest:
                         # Logic ID: TOWN-009 (Looting completion triggers intent)

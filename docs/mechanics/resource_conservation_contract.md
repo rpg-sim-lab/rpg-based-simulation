@@ -51,7 +51,7 @@ Items, gold, and node charges in the world obey strict conservation. An entity c
    - `SHOP_SELL`: building functional, has liquidity (gold), entity has items
    - `HOME_STORAGE`: withdraw → storage has items; deposit → storage has capacity AND entity has items
 
-4. **Atomicity (Gate 4):** On success, a single `TransactionResult` is returned that bundles all updates (`inventory_update`, `node_update` / `ground_item_remove` / `corpse_remove` / `building_update` / `home_storage_update`). The apply path commits all fields together. On failure, `TransactionResult(accepted=False, reason=<ReasonCode>)` is returned and nothing is mutated.
+4. **Atomicity (Gate 4):** On success, a single `TransactionResult` is returned that bundles all updates (`inventory_update`, `node_update` / `ground_item_remove` / `corpse_remove` or `corpse_update` / `building_update` / `home_storage_update`). The apply path commits all fields together. On failure, `TransactionResult(accepted=False, reason=<ReasonCode>)` is returned and nothing is mutated.
 
    **Grouped transfers.** Intents that share a `group_id` commit together or not at all. `ResourceTransactionSystem.resolve_all` trial-resolves a group's intents in order on group-local copies of the in-tick node charges, reservations, treasury, building purse and stock, and the world-effect lists, applying each accepted intent's effects to the copies before the next intent is resolved. A later intent in the group therefore sees what the group's earlier intents would take: two harvests of a one-charge node, or two wages from one purse, cannot both pass. The live records are written only by the commit loop, once the whole group is accepted; a rejected group leaves them unchanged.
 
@@ -124,7 +124,7 @@ Runs during the kernel's **Resolution** stage (`kernel.md`). Specifically within
 - `entity.inventory` (items added/removed, gold delta)
 - `resource_node.remaining_charges` (decremented)
 - `ground_item` (removed from state)
-- `corpse` (removed from state)
+- `corpse` (removed from state when the transfer takes every stack; otherwise it stays with the stacks not taken, `gold=0` and the same `decay_tick`)
 - `building.inventory` / `building.gold` (stock and liquidity updated)
 - `home_storage` (items added or removed)
 - `state.processed_transaction_ids` (transaction_id registered)

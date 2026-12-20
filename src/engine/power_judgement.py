@@ -1,0 +1,153 @@
+"""The one "can I win?" judgement (M1 item 2): the observer's band for another body against its own, read from what the observer can know.
+
+A pure read of state: nothing is stored or changed. It has no caller yet. The result carries its inputs, so the verdict can be recomputed from them.
+This module imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``: they are to call it.
+
+The band of the other body is its own true band only when the observer is clever enough (kind wits medium or large) and either has a recorded fight
+outcome against that body (FOUGHT) or perceives it now and already holds a memory entry for it (OBSERVED). Otherwise it is what the observer believes
+about the other's kind (KIND_BELIEF). Limit: OBSERVED does not require the entry to be older than this tick; a typed first-seen record is later work.
+"""
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from enum import Enum
+from typing import TYPE_CHECKING, Optional, Sequence
+
+from src.cognition.common_knowledge import believed_danger_rank
+from src.content.power_settings import PowerSettings, band_of, power_settings
+from src.content.schema import DANGER_BANDS, PROPERTY_BANDS
+from src.core.calendar import is_night
+from src.core.species import species_of
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.power import true_power
+from src.engine.behavior_consumers import get_kind_properties
+from src.engine.body_verdicts import (
+    can_eat,
+    faction_hostile,
+    perceives,
+    source_identity,
+)
+from src.engine.perceived_neighbours import perceived_neighbours
+from src.engine.tile_distance import manhattan_tile_distance
+
+if TYPE_CHECKING:
+    from src.core.state import AuthoritativeState, EntityState
+
+_TOP_BAND = len(DANGER_BANDS) - 1
+_LEAST_WITS = PROPERTY_BANDS.index("medium")
+
+
+class PowerBasis(str, Enum):
+    """What the other body's band was read from."""
+
+    OBSERVED = "observed"
+    FOUGHT = "fought"
+    KIND_BELIEF = "kind_belief"
+
+
+@dataclass(frozen=True, slots=True)
+class PowerJudgement:
+    """One judgement: the two bands, the verdict, and the inputs they were computed from."""
+
+    perceived_band: int
+    own_band: int
+    can_overcome: bool
+    basis: PowerBasis
+    confidence: float
+    base_band: int = 0
+    condition_delta: int = 0
+    company_count: int = 0  # counted only up to the data's company_min_bodies
+    own_base_band: int = 0
+    own_condition_delta: int = 0
+
+
+def judge_power(
+    observer: "EntityState",
+    other: "EntityState",
+    state: "AuthoritativeState",
+    *,
+    settings: Optional[PowerSettings] = None,
+    perceived: Optional[Sequence["EntityState"]] = None,
+) -> PowerJudgement:
+    """Judge ``other`` as ``observer`` can. A tie is "cannot overcome".
+
+    ``perceived`` is the observer's uncapped perceived set, for a caller that already holds it; None reads it here."""
+    rules = power_settings() if settings is None else settings
+    night, tick = is_night(state.world_time), state.tick
+    seen = perceives(observer, other, night=night, tick=tick)
+
+    basis = _basis(observer, other, seen)
+    base = believed_danger_rank(observer, other) if basis is PowerBasis.KIND_BELIEF else band_of(true_power(other), rules.band_cuts)
+    # What is not perceived is not read: neither the other's hp nor who stands near it.
+    condition = -1 if seen and _is_worn(other, rules) else 0
+    company = _company(observer, other, state, rules, perceived) if seen else 0
+
+    perceived_band = _clamp(base + condition + (1 if company >= rules.company_min_bodies else 0))
+    own_base = band_of(true_power(observer), rules.band_cuts)
+    own_condition = -1 if _is_worn(observer, rules) else 0
+    own_band = _clamp(own_base + own_condition)
+    confidence = {
+        PowerBasis.OBSERVED: rules.observed_confidence,
+        PowerBasis.FOUGHT: rules.fought_confidence,
+        PowerBasis.KIND_BELIEF: rules.kind_belief_confidence,
+    }[basis]
+    return PowerJudgement(
+        perceived_band=perceived_band, own_band=own_band, can_overcome=own_band > perceived_band, basis=basis, confidence=confidence,
+        base_band=base, condition_delta=condition, company_count=company, own_base_band=own_base, own_condition_delta=own_condition,
+    )
+
+
+def _clamp(band: int) -> int:
+    return max(0, min(_TOP_BAND, band))
+
+
+def _is_worn(body: "EntityState", rules: PowerSettings) -> bool:
+    return body.combat.hp < body.combat.max_hp * rules.condition_fraction
+
+
+def _basis(observer: "EntityState", other: "EntityState", seen: bool) -> PowerBasis:
+    species, _ = get_kind_properties(species_of(observer))
+    if species is None or species.wits is None or PROPERTY_BANDS.index(species.wits) < _LEAST_WITS:
+        return PowerBasis.KIND_BELIEF
+    model = observer.cognition.memory.combat.opponent_stats.get(opponent_subject_key(other.id))
+    if model is None:
+        return PowerBasis.KIND_BELIEF
+    if model.outcomes:
+        return PowerBasis.FOUGHT
+    return PowerBasis.OBSERVED if seen else PowerBasis.KIND_BELIEF
+
+
+def _company(
+    observer: "EntityState",
+    other: "EntityState",
+    state: "AuthoritativeState",
+    rules: PowerSettings,
+    perceived: Optional[Sequence["EntityState"]],
+) -> int:
+    """Perceived living bodies near ``other`` that read to the observer as ``other`` does and share its faction or species, counted up to the data's minimum.
+
+    The perceived set has no saliency cap, so the count does not depend on the order of the bodies."""
+    if perceived is None:
+        perceived = perceived_neighbours(observer, state, max_targets=sys.maxsize)
+    near = [
+        body for body in perceived
+        if body.id not in (observer.id, other.id) and body.combat.alive
+        and manhattan_tile_distance(body.navigation.position, other.navigation.position) <= rules.company_radius_tiles
+    ]
+    count = 0
+    for body in near:
+        count += _reads_alike(observer, other, body, state)
+        if count >= rules.company_min_bodies:
+            break
+    return count
+
+
+def _reads_alike(observer: "EntityState", other: "EntityState", body: "EntityState", state: "AuthoritativeState") -> bool:
+    faction, species = source_identity(other)[0], species_of(other)
+    if not ((faction and source_identity(body)[0] == faction) or (species and species_of(body) == species)):
+        return False
+    if can_eat(body, observer) != can_eat(other, observer):
+        return False
+    night, tick = is_night(state.world_time), state.tick
+    return faction_hostile(observer, body, night=night, tick=tick) == faction_hostile(observer, other, night=night, tick=tick)

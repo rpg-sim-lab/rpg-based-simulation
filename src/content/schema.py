@@ -1,9 +1,10 @@
 # Compliance IDs: WORLD-CAT-001, WORLD-CAT-002, WORLD-CAT-003
 from __future__ import annotations
 
+import math
 from typing import Optional, Any, Dict, List, Literal, Tuple
 from enum import Enum
-from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator, ValidationInfo
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
 
@@ -70,6 +71,10 @@ MODELLED_BIOLOGICAL_NEEDS = ("hunger", "sleep")
 COMMON_KNOWLEDGE_DANGER_LEVELS = ("low", "medium", "high", "extreme")
 # Decisions 46 and 50: a kind declares PROPERTIES in coarse bands, never a label (no predator/prey/grazer/hunter flag).
 PROPERTY_BANDS = ("small", "medium", "large")
+DANGER_BANDS = PROPERTY_BANDS + ("extreme",)  # the four-step power and danger scale; the index is the step
+SPEED_BANDS = PROPERTY_BANDS
+TEMPERAMENTS = ("timid", "steady", "aggressive")
+GROUP_HABITS = ("solitary", "group", "pack")
 HOME_RANGE_BANDS = ("none",) + PROPERTY_BANDS  # a kind's home range: none keeps no home, else the coarse band (the tiles table is Item 6 stage R1)
 # Decision 44: food classes name what a body can eat (diet) and what its own body feeds (edibility). Behaviour derives
 # hunting, grazing and fleeing from these properties; no module may read a role or trait list for it.
@@ -251,8 +256,22 @@ class SpeciesDefinition(CatalogBaseDefinition):
     wits: Optional[str] = Field(None, description="Coarse wits band of the kind: small, medium or large (absent = undeclared)")
     common_knowledge: Optional[CommonKnowledgeDefinition] = Field(
         None, description="KNOW-04: declared folk belief about this kind; absent means nothing is commonly believed")
-    food_taboos: List[str] = Field(default_factory=lambda: ["own_species"], description="Item 6 stage R2: the body relations this kind will not eat, from the closed vocabulary in src/core/food_taboos.py (own_species: a body of the same species; own_faction: a body of the same faction). The default is own_species; an empty list means the kind may eat its own. A body's list is this list plus its culture's list (today the faction's food_taboos, a STAND-IN for a culture list). A taboo turns the diet gate off for that body, so it also silences same-species PREDATION, WARY and THREATENING and changes attack_allowed and is_feeding_kill (engine/hostility.py). Body relations only: item-class food taboos, burial, looting and combat targeting are other lists")
+    food_taboos: List[str] = Field(default_factory=lambda: ["own_species"], description="Item 6 stage R2: the body relations this kind will not eat, from the closed vocabulary in src/core/food_taboos.py (own_species: a body of the same species; own_faction: a body of the same faction; any_people: a body whose kind is a person, a people culture declares it). The default is own_species; an empty list means the kind may eat its own. A body's list is this list plus its culture's list (today the faction's food_taboos, a STAND-IN for a culture list). A taboo turns the diet gate off for that body, so it also silences same-species PREDATION, WARY and THREATENING and changes attack_allowed and is_feeding_kill (engine/hostility.py). Body relations only: item-class food taboos, burial, looting and combat targeting are other lists")
     home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
+
+    danger: Optional[str] = Field(None, description="How dangerous the kind is in truth: small, medium, large or extreme (absent = its power band); no reader yet")
+    speed: Optional[str] = Field(None, description="Coarse speed band of the kind: small, medium or large (absent = undeclared); no reader yet")
+    temperament: Optional[str] = Field(None, description="timid, steady or aggressive (absent = undeclared); no reader yet")
+    group_habit: Optional[str] = Field(None, description="solitary, group or pack (absent = undeclared); no reader yet")
+
+    @field_validator("danger", "speed", "temperament", "group_habit")
+    @classmethod
+    def validate_kind_word(cls, v: Optional[str], info: ValidationInfo) -> Optional[str]:
+        """Reject a kind property outside its closed vocabulary."""
+        words = {"danger": DANGER_BANDS, "speed": SPEED_BANDS, "temperament": TEMPERAMENTS, "group_habit": GROUP_HABITS}[str(info.field_name)]
+        if v is not None and v not in words:
+            raise ValueError(f"{info.field_name} must be one of {words}")
+        return v
 
     @field_validator("food_taboos")
     @classmethod
@@ -298,7 +317,7 @@ class FactionDefinition(CatalogBaseDefinition):
     common_species: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
     hazard_immunities: List[str] = Field(default_factory=list, description="Hazard-kind tags this faction's members endure without harm (e.g. 'NATURAL_TERRAIN', 'CHAOS_CORRUPTION').")
-    food_taboos: List[str] = Field(default_factory=list, description="Item 6 stage R2: body relations this faction's members will not eat, added to their species' list (closed vocabulary in src/core/food_taboos.py; people factions declare own_faction). STAND-IN for a culture list: no culture content record exists yet, so the faction record carries it (owner #1093 7835620934); a later CultureDefinition changes only engine culture_taboos_of(facts). Body relations only. Limit: own_faction is applied by appraisal and when eating in place, not yet on the scavenge path (a carcass key has no faction, and eat_at_hunger_corpse routes to corpse_meal, which checks diet only; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND)")
+    food_taboos: List[str] = Field(default_factory=list, description="Item 6 stage R2: body relations this faction's members will not eat, added to their species' list (closed vocabulary in src/core/food_taboos.py; people factions declare own_faction and any_people, the latter refusing a body whose kind is a person whatever its faction). STAND-IN for a culture list: no culture content record exists yet, so the faction record carries it (owner #1093 7835620934); a later CultureDefinition changes only engine culture_taboos_of(facts). Body relations only. Limit: own_faction is applied by appraisal and when eating in place, not yet on the scavenge path (a carcass key has no faction, and eat_at_hunger_corpse routes to the EAT action, which checks diet and the kind-only taboos; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND)")
 
     @field_validator("food_taboos")
     @classmethod
@@ -737,6 +756,32 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
         if self.press_on_min > self.press_on_max:
             raise ValueError("press_on_min must not exceed press_on_max")
         return self
+
+
+class PowerSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the power judgement's numbers: a one-record family like `defaults`, so the values are part of the catalog fingerprint (the run's identity)."""
+    band_cuts: List[float] = Field(..., min_length=3, max_length=3, description="The three true_power cut points between the four power bands, strictly increasing")
+    band_step: float = Field(..., gt=1.0, description="Factor per band of difference for posture scaling; above 1")
+    basis_confidence: Dict[str, float] = Field(..., description="Confidence of a judgement per basis: observed, fought, kind_belief")
+    condition_fraction: float = Field(..., gt=0.0, le=1.0, description="A body under this fraction of its max hp counts one band lower")
+    company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance from the other body within which a companion counts")
+    company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
+
+    @field_validator("band_cuts")
+    @classmethod
+    def validate_cuts(cls, v: List[float]) -> List[float]:
+        """Reject cuts that are not finite, positive and strictly increasing."""
+        if not all(math.isfinite(c) and c > 0 for c in v) or not all(a < b for a, b in zip(v, v[1:])):
+            raise ValueError("band_cuts must be finite, positive and strictly increasing")
+        return v
+
+    @field_validator("basis_confidence")
+    @classmethod
+    def validate_confidence(cls, v: Dict[str, float]) -> Dict[str, float]:
+        """Reject a missing or extra basis, or a confidence outside [0, 1]."""
+        if set(v) != {"observed", "fought", "kind_belief"} or not all(0.0 <= c <= 1.0 for c in v.values()):
+            raise ValueError("basis_confidence needs exactly observed, fought and kind_belief, each in [0, 1]")
+        return v
 
 
 class ItemDefinition(CatalogBaseDefinition):

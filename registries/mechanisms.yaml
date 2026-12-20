@@ -199,7 +199,7 @@ mechanisms:
 
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267)."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
     systems: [combat]
     depends_on: []
     state: done
@@ -211,8 +211,8 @@ mechanisms:
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
       - src/ai/goals/present_threat.py::acting_threat_to
-      - src/engine/tactical_threat.py::coming_for
-      - src/engine/hostility.py::is_engaged
+      - src/engine/observed_acts.py::coming_for
+      - src/engine/body_verdicts.py::is_engaged
       - src/engine/engagement_hold.py::engagement_hold_ticks
       - src/engine/engagement_hold.py::longest_default_attack_interval
       - src/engine/engagement_hold.py::closing_recent_ticks
@@ -1386,8 +1386,8 @@ mechanisms:
         frontier_living_world and 33 on quest_dense_frontier
         (agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/runtime_probe/output_whole_classes_*_1000ticks.jsonl).
         Its production call sites, re-read at 3533fde71 (2026-10-26), are two, both through the
-        singleton in `src/engine/behavior_consumers.py`: `src/engine/appraisal.py::perceives`
-        (line 50; the shared perceived-hostile test the tactical pass and the movement rule use) and
+        singleton in `src/engine/behavior_consumers.py`: `src/engine/body_verdicts.py::perceives`
+        (the shared perceived-hostile test the tactical pass and the movement rule use) and
         `src/engine/tactical.py::_target_still_perceived` (line 90; a held pursuit target the
         entity can no longer perceive is let go). The 2026-09-23 counts above were taken at
         898c6f35a, when the only caller was the hostile-target loop, and predate #291, #333 and the

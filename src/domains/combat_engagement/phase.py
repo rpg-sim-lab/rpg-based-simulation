@@ -19,21 +19,13 @@ from src.core.strategic import RiskLevel
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate
 from src.domains.combat_engagement.memory_store import (
     compute_salience,
+    opponent_subject_key,
     store_opponent_model,
 )
 from src.domains.combat_engagement.resolver import PostureIntentResolver
 from src.domains.combat_engagement.schema import OpponentModel
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.systems.strategic_systems.belief import BeliefEntry
-
-
-def opponent_subject_key(target_id: int) -> str:
-    """
-    The per-individual OpponentModel key for a target entity (docs/mechanics/
-    04_strategic_cognition.md Sec 13.6: "keyed per individual, not per kind, for now").
-    """
-    return f"entity.{target_id}"
-
 
 # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN: the stable belief key this phase writes.
 # MUST stay equal to HelpNeedEvaluator.evaluate()'s own lookup key

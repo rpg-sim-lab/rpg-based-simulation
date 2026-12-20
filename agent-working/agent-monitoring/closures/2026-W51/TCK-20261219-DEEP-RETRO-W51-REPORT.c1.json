@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ca6a3f47053dbbf44cd8e7393ca1538e8f573b53",
+  "close_ts": "2026-12-19T07:13:23Z",
+  "closure_id": "TCK-20261219-DEEP-RETRO-W51-REPORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261219-DEEP-RETRO-W51-REPORT",
+    "claude-TCK-20261219-DEEP-RETRO-W51-REPORT-1797664401734"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0dd968d4-1801-4cdc-958a-ae67bee20aa1": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "0dd968d4-1801-4cdc-958a-ae67bee20aa1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-DEEP-RETRO-W51-REPORT",
+  "tier": "hotfix",
+  "writer": "hand"
+}
