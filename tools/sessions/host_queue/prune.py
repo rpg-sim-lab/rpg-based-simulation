@@ -24,12 +24,14 @@ ENDED_COL = 13
 
 @dataclass(frozen=True)
 class Candidate:
+    """Candidate."""
     job_id: str
     bytes: int
 
 
 @dataclass(frozen=True)
 class Skip:
+    """Skip."""
     job_id: str
     reason: str
 
@@ -38,8 +40,9 @@ def _size(path: Path) -> int:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file())
 
 
-def plan(root: Path, cfg: Config, ticket_closed: Callable[[str], bool], pr_cited: Callable[[str], bool],
+def plan(root: Path, cfg: Config, ticket_closed: Callable[[str], bool], pr_cited: Callable[[str], bool],  # noqa: C901 - one flat list of prune conditions, each named in the report
          now: datetime | None = None) -> tuple[list[Candidate], list[Skip]]:
+    """Plan."""
     when = now or datetime.now(timezone.utc)
     table = ext.ext_table(root)
     picked, skipped = [], []
@@ -80,6 +83,7 @@ def _parse(ts: str) -> datetime | None:
 
 
 def apply(root: Path, cfg: Config, candidates: list[Candidate], now: datetime | None = None) -> list[Candidate]:
+    """Apply."""
     if cfg.prune_requires_owner and not cfg.prune_owner_ref:
         raise PermissionError("prune --apply refused: the prune policy has no recorded owner approval (registries/host_queue.yaml prune.owner_approval_ref)")
     stamp = (now or datetime.now(timezone.utc)).strftime(_FMT)

@@ -15,7 +15,7 @@ from pathlib import Path
 from tools.sessions.host_queue import classify, ext, ledger
 from tools.sessions.host_queue.config import Config
 from tools.sessions.host_queue.identity import Approver, Refusal, role_for_instance
-from tools.sessions.roster import Roster
+from tools.sessions.roster import Role, Roster
 
 RPG_PLANNER = "rpg-planner"
 SEAT_COL, KIT_COL, SHA_COL, STATUS_COL = 1, 2, 3, 6  # zero-based
@@ -23,6 +23,7 @@ SEAT_COL, KIT_COL, SHA_COL, STATUS_COL = 1, 2, 3, 6  # zero-based
 
 @dataclass(frozen=True)
 class Approval:
+    """Approval."""
     job_id: str
     job_class: str
     path: str
@@ -34,6 +35,7 @@ def _now() -> str:
 
 
 def sha256_file(path: Path) -> str:
+    """Sha256 file."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -64,8 +66,10 @@ def measure_active(root: Path, cfg: Config, repo_root: Path, roster: Roster, ski
     return None
 
 
-def approve(root: Path, job_id: str, approver: Approver, roster: Roster, cfg: Config, repo_root: Path,
+def approve(  # noqa: PLR0913 - the public seam names every input the v5 approve command takes
+        root: Path, job_id: str, approver: Approver, roster: Roster, cfg: Config, repo_root: Path,
             ticket: str = "-", standing_id: str = "-", wait: float = ledger.LOCK_WAIT_SECONDS) -> Approval:
+    """Approve."""
     with ledger.locked(root, wait):
         row = ledger.get(root, job_id)
         if row is None or len(row) != ledger.COLUMNS:
@@ -92,7 +96,8 @@ def approve(root: Path, job_id: str, approver: Approver, roster: Roster, cfg: Co
     return Approval(job_id, job_class, path, approver)
 
 
-def _planner_path_checks(root: Path, job_id: str, approver: Approver, asker, analysis: classify.Analysis,
+def _planner_path_checks(  # noqa: PLR0913 - one check per input; a bundle type would hide which input a rule reads
+        root: Path, job_id: str, approver: Approver, asker: Role | None, analysis: classify.Analysis,
                          cfg: Config, repo_root: Path, roster: Roster) -> None:
     if approver.function != "planner":
         raise Refusal("approver", f"{approver.role} is not a planner; only a planner or rpg-planner approves")

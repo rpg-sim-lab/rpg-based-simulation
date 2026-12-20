@@ -16,14 +16,17 @@ from tools.sessions.resolve import instance_ids
 from tools.sessions.roster import Role, Roster
 
 
-class Refusal(Exception):
-    def __init__(self, rule: str, message: str):
+class Refusal(Exception):  # noqa: N818 - the name is the shared vocabulary of the v5 shell tools and the tests
+    """Refusal."""
+    def __init__(self, rule: str, message: str) -> None:
+        """Init."""
         super().__init__(f"{rule}: {message}")
         self.rule = rule
 
 
 @dataclass(frozen=True)
 class Approver:
+    """Approver."""
     role: str
     instance: str
     function: str
@@ -31,14 +34,17 @@ class Approver:
 
 
 def role_for_instance(roster: Roster, instance: str) -> Role | None:
+    """Role for instance."""
     return next((r for r in roster.roles if instance in instance_ids(r.role, r.max_sessions)), None)
 
 
 def lifetime_of(role: Role) -> str:
+    """Lifetime of."""
     return str(getattr(role, "lifetime", "long_lived") or "long_lived")
 
 
 def resolve_approver(env: Mapping[str, str], roster: Roster, state_root: Path) -> Approver:
+    """Resolve approver."""
     session_id = env.get("CLAUDE_CODE_SESSION_ID", "")
     if not session_id:
         raise Refusal("approver", "CLAUDE_CODE_SESSION_ID is not set; no binding to read (SEAT is never used)")

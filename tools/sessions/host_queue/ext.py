@@ -30,6 +30,7 @@ def _clean(value: str) -> str:
 
 @dataclass(frozen=True)
 class Table:
+    """Table."""
     path: Path
     columns: tuple[str, ...]
 
@@ -61,6 +62,7 @@ class Table:
             return []
 
     def get(self, key: str) -> dict[str, str] | None:
+        """Get."""
         return next((r for r in self.rows() if r[self.columns[0]] == key), None)
 
     def upsert(self, row: dict[str, str]) -> None:
@@ -72,6 +74,7 @@ class Table:
         self._write(current)
 
     def delete(self, key: str) -> None:
+        """Delete."""
         current = self._parse()
         self._write([r for r in current if r[self.columns[0]] != key])
 
@@ -81,8 +84,10 @@ class Table:
 
 
 def ext_table(root: Path) -> Table:
+    """Ext table."""
     return Table(root / EXT_FILE, EXT_COLUMNS)
 
 
 def standing_table(root: Path) -> Table:
+    """Standing table."""
     return Table(root / STANDING_FILE, STANDING_COLUMNS)

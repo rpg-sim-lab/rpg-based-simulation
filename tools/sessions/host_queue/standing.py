@@ -42,12 +42,14 @@ def pytest_paths(analysis: classify.Analysis) -> list[str] | None:
 
 
 def inside(path: str, roots: list[str]) -> bool:
+    """Inside."""
     norm = path.rstrip("/")
     return any(norm == r.rstrip("/") or norm.startswith(r.rstrip("/") + "/") for r in roots)
 
 
-def grant(root: Path, approver: Approver, wrapper: Path, roots: list[str], run_id: str, phase: str, hours: float,
+def grant(root: Path, approver: Approver, wrapper: Path, roots: list[str], run_id: str, phase: str, hours: float,  # noqa: PLR0913 - the grant seam names every field of the standing record
           cfg: Config, repo_root: Path, now: datetime | None = None, wait: float = ledger.LOCK_WAIT_SECONDS) -> str:
+    """Grant."""
     if approver.function != "planner" or approver.role == approve.RPG_PLANNER:
         raise Refusal("approver", "a standing approval is granted by the asking domain's planner (rpg-planner approves rpg kits one by one)")
     analysis = classify.analyze(wrapper.read_text(encoding="utf-8"), cfg, repo_root)
@@ -71,6 +73,7 @@ def grant(root: Path, approver: Approver, wrapper: Path, roots: list[str], run_i
 
 
 def revoke(root: Path, standing_id: str, now: datetime | None = None, wait: float = ledger.LOCK_WAIT_SECONDS) -> bool:
+    """Revoke."""
     stamp = (now or datetime.now(timezone.utc)).strftime(_FMT)
     with ledger.locked(root, wait):
         table = ext.standing_table(root)
@@ -81,7 +84,7 @@ def revoke(root: Path, standing_id: str, now: datetime | None = None, wait: floa
     return True
 
 
-def claim(root: Path, job_id: str, roster: Roster, cfg: Config, repo_root: Path, now: datetime | None = None,
+def claim(root: Path, job_id: str, roster: Roster, cfg: Config, repo_root: Path, now: datetime | None = None,  # noqa: PLR0913 - claim takes the roster, config and clock as explicit seams
           wait: float = ledger.LOCK_WAIT_SECONDS) -> approve.Approval:
     """Approve an asked job under a live standing approval, or refuse (it then goes through normal approval)."""
     when = now or datetime.now(timezone.utc)

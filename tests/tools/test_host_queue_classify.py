@@ -13,29 +13,35 @@ STEP = "rpg_host_gate || exit 9\ntimeout {t} systemd-run --user --scope -p Memor
 
 
 def kit(*steps: str) -> str:
+    """Kit."""
     return ". /x/busy_gate.sh\n" + "".join(steps)
 
 
 def step(cmd: str, t: str = "600", m: str = "2G") -> str:
+    """Step."""
     return STEP.format(t=t, m=m, cmd=cmd)
 
 
 def run(text: str, root: Path = REPO) -> classify.Analysis:
+    """Run."""
     return classify.analyze(text, CFG, root)
 
 
 def test_kit_3_shape_is_planner_path_even_with_probe_named_test_files() -> None:
+    """Kit 3 shape is planner path even with probe named test files."""
     a = run(kit(step("python3 -B -m pytest tests/architecture/state_digest_probe.py tests/mechanic_scenarios -q")))
     assert a.rpg_reasons == [] and a.refusals == [] and a.planner_ok
 
 
 @pytest.mark.parametrize("cmd", ["python3 tools/cell_probe.py --x", "python3 tools/hold_spy.py", "rpg_measure --run", "python3 -m rpg_measure.go"])
 def test_rpg_probe_spy_and_measure_steps_are_rpg_only(cmd: str) -> None:
+    """Rpg probe spy and measure steps are rpg only."""
     a = run(kit(step(cmd)))
     assert a.rpg_only and not a.planner_ok
 
 
 def test_the_required_gate_word_does_not_mark_a_kit_as_measure() -> None:
+    """The required gate word does not mark a kit as measure."""
     assert run(GOOD_KIT).rpg_reasons == []
 
 
@@ -47,43 +53,51 @@ def _behaviour(tmp: Path, config: str | None, flag: str | None = None) -> classi
 
 
 def test_behaviour_kit_with_static_and_tests_stages_is_planner_path(tmp_path: Path) -> None:
+    """Behaviour kit with static and tests stages is planner path."""
     assert _behaviour(tmp_path, "stages: [static, tests]\n").rpg_only is False
 
 
 @pytest.mark.parametrize("config, flag", [("stages: [static, cells]\n", None), (None, "--config missing.yaml"), ("stages: [tests]\n", "--config $CFG"),
                                           ("not: a stages list\n", None), (None, "")])
 def test_behaviour_kit_cells_missing_variable_or_unreadable_config_goes_to_rpg(tmp_path: Path, config: str | None, flag: str | None) -> None:
+    """Behaviour kit cells missing variable or unreadable config goes to rpg."""
     assert _behaviour(tmp_path, config, flag).rpg_only is True
 
 
 @pytest.mark.parametrize("cmd", ["uv run pytest tests/tools", "python -m pytest tests/tools", ".venv/bin/pytest tests/tools", "bash run_tests.sh"])
 def test_every_python_form_and_bash_script_is_a_heavy_step_needing_scope_and_gate(cmd: str) -> None:
+    """Every python form and bash script is a heavy step needing scope and gate."""
     a = run(kit(f"timeout 600 {cmd}\n"))
     assert any("MemoryMax" in r for r in a.refusals) and any("gate" in r for r in a.refusals)
 
 
 def test_allowlisted_commands_need_no_scope() -> None:
+    """Allowlisted commands need no scope."""
     a = run(kit("echo hi\ncp a b\nmkdir -p x\nsha256sum f\ngit rev-parse HEAD\n"))
     assert a.refusals == []
 
 
 @pytest.mark.parametrize("m, ok", [("2G", True), ("2048M", True), ("2147483648", True), ("1G", True), ("3G", False), ("infinity", False)])
 def test_memory_max_forms(m: str, ok: bool) -> None:
+    """Memory max forms."""
     a = run(kit(step("pytest tests/tools", m=m)))
     assert (a.refusals == []) is ok
 
 
 @pytest.mark.parametrize("t, ok", [("3600", True), ("60m", True), ("1h", True), ("61m", False), ("2h", False)])
 def test_timeout_forms(t: str, ok: bool) -> None:
+    """Timeout forms."""
     assert (run(kit(step("pytest tests/tools", t=t))).refusals == []) is ok
 
 
 def test_timeout_with_kill_after_is_parsed() -> None:
+    """Timeout with kill after is parsed."""
     text = kit("rpg_host_gate || exit 9\ntimeout -k 10 600 systemd-run --user --scope -p MemoryMax=2G -- pytest tests/tools\n")
     assert run(text).refusals == []
 
 
 def test_sum_rule_and_a_step_without_timeout() -> None:
+    """Sum rule and a step without timeout."""
     assert run(kit(step("pytest a", t="30m"), step("pytest b", t="31m"))).refusals
     assert run(kit(step("pytest a", t="30m"), step("pytest b", t="29m"))).refusals == []
     no_timeout = kit("rpg_host_gate || exit 9\nsystemd-run --user --scope -p MemoryMax=2G -- pytest tests/tools\n")
@@ -91,6 +105,7 @@ def test_sum_rule_and_a_step_without_timeout() -> None:
 
 
 def test_top_level_timeout_wrapping_the_whole_job() -> None:
+    """Top level timeout wrapping the whole job."""
     text = 'exec timeout 3000 bash "$0"\n' + kit("rpg_host_gate || exit 9\nsystemd-run --user --scope -p MemoryMax=2G -- pytest tests/tools\n")
     a = run(text)
     assert a.top_level_cap_s == 3000 and a.refusals == []
@@ -101,13 +116,16 @@ def test_top_level_timeout_wrapping_the_whole_job() -> None:
                                   "rpg_host_gate\ntimeout 60 systemd-run --scope -p MemoryMax=$M -- pytest x\n",
                                   "source ./limits.sh\n", "x=$(date)\n", "$CMD tests\n"])
 def test_variables_sourced_files_and_substitution_are_refused(text: str) -> None:
+    """Variables sourced files and substitution are refused."""
     assert run(kit(text)).refusals
 
 
 def test_a_step_in_a_loop_needs_the_top_level_cap() -> None:
+    """A step in a loop needs the top level cap."""
     text = kit("for d in a b; do\nrpg_host_gate || exit 9\ntimeout 600 systemd-run --scope -p MemoryMax=2G -- pytest $d\ndone\n")
     assert any("loop" in r for r in run(text).refusals)
 
 
 def test_rpg_light_counts_as_scoped_and_gated() -> None:
+    """Rpg light counts as scoped and gated."""
     assert run(kit("PY=python3 rpg_light.sh /tree tests/tools\n")).refusals == []

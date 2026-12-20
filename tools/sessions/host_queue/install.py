@@ -5,6 +5,7 @@ Not run against the live root in this ticket: the switch happens at an empty que
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 from pathlib import Path
@@ -17,10 +18,12 @@ REQUIRED = ("busy_gate.sh", "busy_gate_with_light_jobs.sh", "host_approve.sh", "
 
 
 class InstallError(RuntimeError):
+    """InstallError."""
     pass
 
 
 def read_table(directory: Path = V5_DIR) -> dict[str, str]:
+    """Read table."""
     table = {}
     for line in (directory / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
         sha, _, name = line.partition("  ")
@@ -30,12 +33,12 @@ def read_table(directory: Path = V5_DIR) -> dict[str, str]:
 
 
 def actual_sha(path: Path) -> str:
-    import hashlib
-
+    """Actual sha."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def verify_vendored(directory: Path = V5_DIR) -> None:
+    """Verify vendored."""
     table = read_table(directory)
     if set(table) != set(REQUIRED):
         raise InstallError(f"SHA256SUMS lists {sorted(table)}, expected {sorted(REQUIRED)}")
@@ -55,6 +58,7 @@ def verify_live(live_lib: Path, directory: Path = V5_DIR) -> list[str]:
 
 
 def install(root: Path, force: bool = False, directory: Path = V5_DIR) -> list[str]:
+    """Install."""
     verify_vendored(directory)
     root.mkdir(parents=True, exist_ok=True)
     copied = []

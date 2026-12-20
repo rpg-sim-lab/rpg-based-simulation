@@ -34,7 +34,8 @@ def _ticket_closed(ticket: str) -> bool:
     return (REPO_ROOT / "agent-working/tickets/done" / f"{ticket}.md").is_file()
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 - one flat subcommand dispatch; each branch is one v5 command
+    """Main."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", default="")
     sub = ap.add_subparsers(dest="cmd", required=True)

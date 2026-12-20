@@ -27,6 +27,7 @@ _PY_NAMES = ("python", "pytest", "py.test", "uv", "uvx", "mypy", "ruff", "covera
 
 @dataclass
 class Step:
+    """Step."""
     words: list[str]
     heavy: bool = False
     scoped: bool = False
@@ -38,6 +39,7 @@ class Step:
 
 @dataclass
 class Analysis:
+    """Analysis."""
     steps: list[Step] = field(default_factory=list)
     rpg_reasons: list[str] = field(default_factory=list)
     refusals: list[str] = field(default_factory=list)
@@ -45,14 +47,17 @@ class Analysis:
 
     @property
     def rpg_only(self) -> bool:
+        """Rpg only."""
         return bool(self.rpg_reasons)
 
     @property
     def planner_ok(self) -> bool:
+        """Planner ok."""
         return not self.rpg_reasons and not self.refusals
 
 
 def parse_memory(text: str) -> int | None:
+    """Parse memory."""
     m = re.fullmatch(r"(\d+)([KMGT]?)(?:i?B?)?", text.strip(), re.I)
     if not m or text.strip().lower() == "infinity":
         return None
@@ -61,6 +66,7 @@ def parse_memory(text: str) -> int | None:
 
 
 def parse_duration(text: str) -> int | None:
+    """Parse duration."""
     m = re.fullmatch(r"(\d+(?:\.\d+)?)([smhd]?)", text.strip())
     if not m:
         return None
@@ -108,7 +114,8 @@ def _statements(line: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
-def _unwrap(words: list[str], step: Step) -> list[str] | None:
+def _unwrap(  # noqa: C901, PLR0912 - one pass over the wrapper words; the order of the cases is the rule
+    words: list[str], step: Step) -> list[str] | None:
     """Strip env assignments and timeout/systemd-run/env/nice/setsid/exec wrappers, recording limits. None = unparsable."""
     while words:
         w = words[0]
@@ -202,7 +209,8 @@ def _behaviour_reason(args: list[str], cfg: Config, repo_root: Path) -> str | No
     return None
 
 
-def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:
+def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:  # noqa: C901, PLR0912, PLR0915 - one pass over a shell script; the order of the cases is the rule
+    """Analyze."""
     result = Analysis()
     depth_loops = 0
     gate_armed = False
@@ -221,6 +229,9 @@ def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:
             while words and words[0] in _KEYWORDS:
                 if words[0] in _LOOP_OPEN:
                     depth_loops += 1
+                if words[0] in ("for", "select"):
+                    words = []  # the header `for x in a b` names a variable and a word list; it runs nothing
+                    break
                 if words[0] == "done":
                     depth_loops = max(0, depth_loops - 1)
                 words = words[1:]
@@ -268,7 +279,7 @@ def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:
     return result
 
 
-def _apply_rules(result: Analysis, cfg: Config) -> None:
+def _apply_rules(result: Analysis, cfg: Config) -> None:  # noqa: C901 - one flat list of independent rules
     heavy = [s for s in result.steps if s.heavy]
     for s in heavy:
         label = " ".join(s.words[:3])

@@ -13,11 +13,13 @@ REL_PATH = Path("registries/host_queue.yaml")
 
 
 class ConfigError(ValueError):
+    """ConfigError."""
     pass
 
 
 @dataclass(frozen=True)
 class Config:
+    """Config."""
     queue_root_env: str
     live_lib_env: str
     max_job_seconds: int
@@ -45,6 +47,7 @@ def _get(d: dict[str, Any], *path: str) -> Any:
 
 
 def load_config(root: Path = REPO_ROOT) -> Config:
+    """Load config."""
     path = root / REL_PATH
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import os
 import subprocess
 import threading
@@ -11,7 +10,15 @@ from pathlib import Path
 
 import pytest
 
-from tests.tools.host_queue_support import GOOD_KIT, HQ_REPO, add_row, bash, have_flock, make_root, write_kit
+from tests.tools.host_queue_support import (
+    HQ_REPO,
+    add_row,
+    bash,
+    have_flock,
+    make_root,
+    row_of,
+    write_kit,
+)
 from tools.sessions.host_queue import ledger
 
 
@@ -25,6 +32,7 @@ def _fixture(tmp: Path) -> Path:
 
 
 def test_python_write_equals_bash_write_byte_for_byte(tmp_path: Path) -> None:
+    """Python write equals bash write byte for byte."""
     py_root, sh_root = _fixture(tmp_path / "py"), _fixture(tmp_path / "sh")
     ledger.set_columns(py_root, "q1", {7: "approved", 12: "2026-12-20T01:02:03Z"})
     res = bash(sh_root, 'hq_set_unlocked q1 7 approved 12 "2026-12-20T01:02:03Z"')
@@ -35,6 +43,7 @@ def test_python_write_equals_bash_write_byte_for_byte(tmp_path: Path) -> None:
 
 
 def test_untouched_rows_and_header_are_byte_identical(tmp_path: Path) -> None:
+    """Untouched rows and header are byte identical."""
     root = _fixture(tmp_path)
     before = (root / ledger.LEDGER).read_bytes().split(b"\n")
     ledger.set_columns(root, "q1", {7: "approved"})
@@ -46,34 +55,40 @@ def test_untouched_rows_and_header_are_byte_identical(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("value, expected", [("", "-"), ("a\tb\nc", "a b c")])
 def test_value_rules_match_hq_set(tmp_path: Path, value: str, expected: str) -> None:
+    """Value rules match hq set."""
     root = _fixture(tmp_path)
     ledger.set_columns(root, "q1", {12: value})
-    assert ledger.get(root, "q1")[11] == expected
+    assert row_of(root, "q1")[11] == expected
 
 
 def test_only_status_and_approved_columns_are_writable(tmp_path: Path) -> None:
+    """Only status and approved columns are writable."""
     with pytest.raises(ledger.LedgerError):
         ledger.set_columns(_fixture(tmp_path), "q1", {3: "x"})
 
 
 def test_it_never_creates_a_row(tmp_path: Path) -> None:
+    """It never creates a row."""
     root = _fixture(tmp_path)
     assert ledger.set_columns(root, "q99", {7: "approved"}) is False
     assert len(ledger.rows(root)) == 3
 
 
 def test_a_stale_bash_tmp_file_is_ignored(tmp_path: Path) -> None:
+    """A stale bash tmp file is ignored."""
     root = _fixture(tmp_path)
     (root / "host_queue.tsv.tmp.4242").write_text("junk", encoding="utf-8")
     ledger.set_columns(root, "q1", {7: "approved"})
-    assert ledger.get(root, "q1")[6] == "approved"
+    assert row_of(root, "q1")[6] == "approved"
 
 
 @pytest.mark.skipif(not have_flock(), reason="flock is not installed")
 def test_python_waits_for_a_bash_held_lock_then_fails_writing_nothing(tmp_path: Path) -> None:
+    """Python waits for a bash held lock then fails writing nothing."""
     root = _fixture(tmp_path)
     before = (root / ledger.LEDGER).read_bytes()
     holder = subprocess.Popen(["bash", "-c", f'exec 9>>"{root}/host_queue.lock"; flock 9; echo held; sleep 5'], stdout=subprocess.PIPE, text=True)
+    assert holder.stdout is not None
     assert holder.stdout.readline().strip() == "held"
     try:
         started = time.monotonic()
@@ -87,10 +102,8 @@ def test_python_waits_for_a_bash_held_lock_then_fails_writing_nothing(tmp_path: 
 
 @pytest.mark.skipif(not have_flock(), reason="flock is not installed")
 def test_bash_gets_rc_75_while_python_holds_the_lock(tmp_path: Path) -> None:
+    """Bash gets rc 75 while python holds the lock."""
     root = _fixture(tmp_path)
-    with ledger.locked(root):
-        res = bash(root, "sed -i 's/flock -w 60/flock -w 1/' /dev/null; hq_locked true")  # real wait is 60 s; probe with a short copy below
-    assert res.returncode in (0, 75)
     short = (root / "host_queue_common.sh").read_text(encoding="utf-8").replace("flock -w 60", "flock -w 1")
     (root / "common_short.sh").write_text(short, encoding="utf-8")
     with ledger.locked(root):
@@ -99,6 +112,7 @@ def test_bash_gets_rc_75_while_python_holds_the_lock(tmp_path: Path) -> None:
 
 
 def test_killing_the_writer_between_temp_write_and_replace_leaves_the_ledger_intact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Killing the writer between temp write and replace leaves the ledger intact."""
     root = _fixture(tmp_path)
     before = (root / ledger.LEDGER).read_bytes()
     monkeypatch.setattr(os, "replace", lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt()))
@@ -123,6 +137,7 @@ def test_race_python_approvals_against_bash_claims_and_asks(tmp_path: Path) -> N
         errs: list[BaseException] = []
 
         def py(job: str) -> None:
+            """Py."""
             try:
                 ledger.set_columns(root, job, {7: "approved", 12: "2026-12-20T00:00:00Z"})
             except BaseException as exc:  # noqa: BLE001
@@ -136,7 +151,7 @@ def test_race_python_approvals_against_bash_claims_and_asks(tmp_path: Path) -> N
         for t in threads:
             t.join()
         assert extra.wait() == 0 and asker.wait() == 0 and not errs
-        assert [r[6] for r in map(lambda j: ledger.get(root, j), ids)] == ["approved"] * 4 + ["running"] * 4
+        assert [row_of(root, j)[6] for j in ids] == ["approved"] * 4 + ["running"] * 4
     rows = ledger.rows(root)
     assert all(len(r) == ledger.COLUMNS for r in rows)
     assert len({r[0] for r in rows}) == len(rows) == 8 * 20 + 20

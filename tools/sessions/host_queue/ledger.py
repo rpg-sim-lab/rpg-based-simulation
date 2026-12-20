@@ -25,15 +25,17 @@ LOCK_WAIT_SECONDS = 60.0  # hq_locked: flock -w 60
 
 
 class LedgerError(RuntimeError):
+    """LedgerError."""
     pass
 
 
-class LockTimeout(LedgerError):
+class LockTimeout(LedgerError):  # noqa: N818 - named for the rc 75 lock-timeout state of the v5 shell tools
     """The queue lock was not obtained in time; nothing was written (v5 returns 75)."""
 
 
 @contextmanager
 def locked(root: Path, wait: float = LOCK_WAIT_SECONDS) -> Iterator[None]:
+    """Locked."""
     fd = os.open(root / LOCK, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o664)  # bash opens it with >>
     try:
         deadline = time.monotonic() + wait
@@ -56,6 +58,7 @@ def _clean(value: str) -> str:
 
 
 def read_bytes(root: Path) -> bytes:
+    """Read bytes."""
     try:
         return (root / LEDGER).read_bytes()
     except FileNotFoundError:
@@ -72,10 +75,12 @@ def rows(root: Path) -> list[list[str]]:
 
 
 def get(root: Path, job_id: str) -> list[str] | None:
+    """Get."""
     return next((r for r in rows(root) if r[0] == job_id), None)
 
 
 def atomic_write(path: Path, data: bytes) -> None:
+    """Atomic write."""
     tmp = path.with_name(f"{path.name}.pytmp.{os.getpid()}")  # not the bash name, so a stale bash tmp never collides
     with open(tmp, "wb") as fh:
         fh.write(data)
@@ -108,5 +113,6 @@ def set_columns_unlocked(root: Path, job_id: str, updates: dict[int, str]) -> bo
 
 
 def set_columns(root: Path, job_id: str, updates: dict[int, str], wait: float = LOCK_WAIT_SECONDS) -> bool:
+    """Set columns."""
     with locked(root, wait):
         return set_columns_unlocked(root, job_id, updates)
