@@ -18,7 +18,7 @@ tests:                 # the tests stage; a change here is a reviewed data edit,
   red_rerun_cap: 40          # red ids classified against base; more than this is a STOP with the rest listed
   generic_stems: [schema, schemas, models, model, types, config, constants, utils, helpers, base, common, registry, loader]   # a bare stem like these matches half the tests; the dotted module path still names the module
   roots: []                  # empty = every selected target; one or more directory roots = one queue job per root
-  always: [tests/mechanic_scenarios, tests/architecture]
+  always: [tests/mechanic_scenarios, tests/architecture, tests/unit/observability]   # event consumers break on engine and behaviour changes (testing-planner ruling 2026-12-20, AC3)
   integration: tests/integration
   kernel_reached: [engine, domains, observability]   # a change here also selects the integration tree (route_scope's kernel-reached rule)
   heavy_alone: [tests/architecture/test_unwired_subject_check.py]   # run apart from its directory, as q94 did
