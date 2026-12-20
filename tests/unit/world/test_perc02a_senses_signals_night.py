@@ -448,8 +448,9 @@ def test_a_yield_displaces_the_occupant_and_stamps_last_moved_tick():
     from src.engine.movement import MovementSystem
     state, walker, other = _step_world(tick=7)
     occupant = replace(other, identity=replace(other.identity, role=EntityRole.MONSTER), navigation=replace(other.navigation, position=(5.0, 6.0)))
+    walker = replace(walker, combat=replace(walker.combat, hp=2))      # under 30% hp: the low-hp priority term, the only one left after R3a
     state = replace(state, entities={1: walker, 2: occupant})
-    update = MovementSystem._yield_update(walker, (5.0, 6.0), state, 7)      # the hero outranks the monster standing on its target tile
+    update = MovementSystem._yield_update(walker, (5.0, 6.0), state, 7)      # the badly hurt walker outranks the unhurt body standing on its target tile
     assert update is not None and update.entity_id == 2 and update.new_position != (5.0, 6.0)
     assert update.navigation.last_moved_tick_set == 7      # a yield is a move by the movement apply path: the displaced body made noise (rpg-designer 2026-11-18)
 
