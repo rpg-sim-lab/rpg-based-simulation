@@ -32,3 +32,6 @@ tags: [testing]
 - Report: each spy's summarise lines appear; the `.out` ends with the stage summary line; a missing summary is a failed step (runner rule).
 - Probe host (fake kernel): hash spy records every N ticks; one json written; a blind spy lands in `blind`; non-PINNED kernel refused.
 - Import guard: `*_summary.py` modules import without `src` (asserted by importing them in a subprocess with `src` shadowed).
+- Spy rules: a spy that raises is counted, `errors > 0` is a STOP, the first N texts are in the cell json; a hook that stores a live object is caught by a json round-trip check (the cell json must serialise with plain types); a process-pool kernel makes the blind STOP text say "target may run in worker processes"; the executor class and pool kind are in the cell json.
+- Twin divergence: a twin whose per-tick hashes differ names the first differing tick.
+- Hook context: `on_end(ctx)` reaches `ctx.run_dir`; one ctx shape goes to `on_tick`, `on_call` and `on_end`.
