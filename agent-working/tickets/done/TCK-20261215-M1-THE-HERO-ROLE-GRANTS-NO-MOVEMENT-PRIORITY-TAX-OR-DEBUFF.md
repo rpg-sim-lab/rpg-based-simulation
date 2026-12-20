@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF
-phase: open
+phase: done
 date: 2026-12-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 R3a, the HERO privilege removals: the HERO role grants no movement priority, tax or conquered debuff, so the four HERO-legacy occupations are safe destinations
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -74,9 +74,9 @@ Stage R3a of item 6 stage R3 (child of TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACT
 src/engine/legality.py, src/engine/occupancy_snapshot.py, src/world/regional_sovereignty.py, data/content/social/roles.yaml, tests/integration/world/test_regional_sovereignty.py
 
 ## Assumptions / Open Questions
-- Order (ruling A): code may start after the held-pursuit P1 merges; this merges only after the ONE re-anchor, since it edits movement files and moves grades. Open: which ticket is "the held-pursuit P1" (u24 to name).
-- The low-hp +100 term stays (not a name branch). u24 to confirm.
-- Measurement tier is stated at dispatch (parent ticket's floor applies).
+- Order (ruling A): the merge gate TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS is in `done/`.
+- The low-hp +100 term stays: resolved by the owner's rule that only a body under 30% hp displaces a healthier one (#1093 7891135926).
+- The id tie-break in Q9(a) was never in the code (`_yield_update` needs strictly higher priority). The owner chose to keep that (#1093 7891135926).
 
 ## Durable state, lifecycle and clocks
 No new durable state. Removes one dead write to a `faction_<id>_gold` key that nothing reads.
@@ -100,7 +100,14 @@ Revert the PR: the priority terms and the dead service come back unchanged; the 
 - `faction_<id>_gold` (former `:72`) deleted with the file; the other `faction_*_gold` keys in `src/perf` are separate, live content.
 
 ## Test Summary
+- Red because of R3a and changed: `test_swaps_and_yields_pay_step_time.py` (`_yield_state` mover), `test_perc02a_senses_signals_night.py` (walker hp), `test_movement_spatial_regression.py::test_yielding_recovery` (mover hp), and two lifecycle extractor characterization tests (`kernel_runs.jsonl` re-recorded, 40 of 400 rows, all `lifecycle_full_coverage_world`). The first three moved the displacing body below 30% hp with assertions unchanged.
+- New: `test_at_equal_hp_no_body_displaces_another` (three role pairs); one test per HERO-legacy occupation.
+- Last focused run (movement, engine, occupancy snapshot, perc02a, pipeline, static, architecture, parity ledger tools): 3249 passed, 1 failed, 3 skipped. The failure, `test_kernel_run_output_stays_out_of_data_runs`, comes from a parallel worker's run folder and passes alone (4 passed).
+- Earlier full pre-push set on 4af181300 (observability, SimQ, tools, area, slow sets, code-health, typecheck, lint-imports, docs-registry): green apart from the reds above. Two monitoring ratchet tests raise MemoryError under a 3G cap and pass at 6G. Two `test_phase9_mining` tests hit DuckDB out of memory at 3G and pass alone.
+- SimQ two-arm run, 137 cells per arm: CONTROL on base c06874b56, R3A on 75ec9efbd. Three rows re-pinned: swamp_border_world seed42 200t ECONOMY 0.2094 to 0.1466, unit_selfmodel_pilot seed123 200t NARRATIVE 0.3608 to 0.2083, unit_selfmodel_pilot seed456 200t AGENCY 0.1506 to 0.42. All stay grade B.
 
 ## Files Changed
+`src/engine/legality.py`, `src/engine/occupancy_snapshot.py`, `src/engine/movement.py` (comment only), `src/world/regional_sovereignty.py` (deleted), `registries/mechanisms.yaml` and its generated views, `tests/architecture/` (allowlist and one test), the tests named above, `tests/simulation_quality/fixtures/grade_anchors.json`, `docs/parity_ledger/` (STRAT-243, COMB-374), `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md`, `docs/combat/combat_movement_overhaul_spec.md`, `docs/world/regional_sovereignty_runtime_contract.md`.
 
 ## Completion Summary
+The HERO and MONSTER movement priority terms and the uncalled sovereignty service are removed, and the four HERO-legacy occupations carry no privilege. At equal priority a blocked body displaces nobody (#1093 7891135926). No Mechanics Bible line stated the removed priority. The SimQ moves held without a re-pin are listed in the stored investigation.

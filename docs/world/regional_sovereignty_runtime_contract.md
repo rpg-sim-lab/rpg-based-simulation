@@ -8,7 +8,7 @@ last_verified: 2026-06-13
 
 # Regional Sovereignty Runtime Contract
 
-**Source:** `src/world/regions.py`, `src/engine/world_dynamics.py`, `src/world/influence.py`, `src/engine/town_resolution.py`, `src/engine/place_tax.py`; `src/world/regional_sovereignty.py` is an unwired orphan (see below)
+**Source:** `src/world/regions.py`, `src/engine/world_dynamics.py`, `src/world/influence.py`, `src/engine/town_resolution.py`, `src/engine/place_tax.py`; the unwired `src/world/regional_sovereignty.py` was deleted by R3a (see below)
 **Related docs:** [docs/mechanics/regional_sovereignty.md](../mechanics/regional_sovereignty.md) (topology/build-time), [threat_and_consequences_contract.md](threat_and_consequences_contract.md) (influence thresholds), [docs/simulation/domains/adventure_contract.md](../simulation/domains/adventure_contract.md) (routing decisions)
 
 ---
