@@ -104,6 +104,8 @@ Filed by rpg-planner on 2026-12-20; status OPEN and not yet dispatched. The tick
 - A GitHub runner fits 81 k0 cells inside the job limit: about 2.5k CPU-s on ubuntu, which is about 21 min on 2 workers. AC1 records the real wall time. If it is over 90 min, split the keys into two matrix jobs.
 - The k0 seeds and profiles come from each anchor's own record. If an anchor key cannot be resolved via `--name` (seen before as RUN_FAILED probe keys), report it as a run failure for that key, never a skip.
 
+- First-night input (2026-12-21): ubuntu's #634 7889428208 lists 29 rows outside the band that are not on the 143 list, plus 18 listed rows back in band, on plain main c06874b56. None is bisected. The first nightly report must reproduce or refute each row, and the merge-range listing names the cause. No re-anchor of these rows before then.
+
 ## Durable state, lifecycle and clocks
 None in the simulation. The nightly rows are a CI artifact kept for GitHub's default retention. The previous night is found through the artifact API, which is the only cross-night state.
 

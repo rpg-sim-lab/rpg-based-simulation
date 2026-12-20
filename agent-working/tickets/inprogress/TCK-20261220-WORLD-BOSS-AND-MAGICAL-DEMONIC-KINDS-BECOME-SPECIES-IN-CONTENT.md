@@ -50,6 +50,7 @@ Filed by rpg-planner on 2026-12-20 from the fresh-eyes review of #1183 (finding 
 
 ## Related Tickets
 - TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK (PR #1183, review comment 7889279321)
+- TCK-20261117-A-WORLD-BOSS-BODY-DECLARES-A-SPECIES (todos, OPEN): OVERLAP on the world_boss half (found 2026-12-21). One pickup does both: whoever takes either ticket delivers world_boss and magical_demonic_entity as content species and closes the other as merged into it.
 
 ## Related Docs
 - docs/guidelines/intentional_divergences.md 2.210 item (3); docs/mechanics/04_strategic_cognition.md
