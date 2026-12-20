@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "7d3521e066f6ad6bdc2d6e1d876fa34d3ea99662",
+  "close_ts": "2026-12-18T12:46:58Z",
+  "closure_id": "TCK-20261218-STALE-HYBRID-RETRIEVAL-CITES-AND-P6-SECOND-CONSUMER-LINE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-STALE-HYBRID-RETRIEVAL-CITES-AND-P6-SECOND-CONSUMER-LINE",
+    "claude-TCK-20261218-STALE-HYBRID-RETRIEVAL-CITES-AND-P6-SECOND-CONSUMER-LINE-1797598016997"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a99f78b7-29e0-4c78-822e-e87e7319b0c0": "rpg-planner"
+  },
+  "session_ids": [
+    "a99f78b7-29e0-4c78-822e-e87e7319b0c0"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-STALE-HYBRID-RETRIEVAL-CITES-AND-P6-SECOND-CONSUMER-LINE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -6997,17 +6997,17 @@
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: 'tools/hybrid_retrieval.py:59-76 (`def reciprocal_rank_fusion()` --
+  v2_evidence: 'tools/hybrid_retrieval.py:67-84 (`def reciprocal_rank_fusion()` --
     literal `score = sum(1/(k+rank))` per channel, union over all doc_ids, deliberately
     distinct in name and signature from `tools/eval_search.py::_reciprocal_rank()`,
-    an MRR@10 building block over a single ranked list), :104-120 (`def resolve_metadata()`
+    an MRR@10 building block over a single ranked list), :112-128 (`def resolve_metadata()`
     -- query-time join against `docs/REGISTRY.yaml`, resolving to the `UNRATED` ("unrated")
     sentinel for any `knowledge_docs` row with no registry entry, never a fabricated
-    `P2`/`historical`-looking default), :127-150 (`def filter_candidates()` -- excludes
+    `P2`/`historical`-looking default), :190-213 (`def filter_candidates()` -- excludes
     non-matching doc_ids from each channel''s ranked list before it ever reaches `reciprocal_rank_fusion()`,
-    not a post-hoc down-rank), :164-183 (`class HybridResult` -- the designed, stable
-    return shape), :193-210 (`def _dense_candidates()` -- the sole ANN-query seam,
-    parameterized on `dense_candidate_k`), :224-317 (`def hybrid_fuse_and_filter()`
+    not a post-hoc down-rank), :227-246 (`class HybridResult` -- the designed, stable
+    return shape), :256-273 (`def _dense_candidates()` -- the sole ANN-query seam,
+    parameterized on `dense_candidate_k`), :287-402 (`def hybrid_fuse_and_filter()`
     -- the orchestration: independent bounded dense + lexical retrieval, union, pre-fusion
     filter, RRF fusion, deterministic tie-break by doc_id on equal score). tools/knowledge_search.py''s
     `cmd_query()` hybrid branch and tools/search_mcp.py''s `_run_search()` both route
