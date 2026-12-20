@@ -62,8 +62,9 @@ def test_the_compile_preflight_refuses_an_unprofiled_species_before_any_campaign
     break_profile("slime")
     orch = CampaignOrchestrator(_make_manifest(n_episodes=2))
     orch.state.persistent_entities[42] = _carry("slime")
-    with pytest.raises(SenseProfileError, match="slime"):
+    with pytest.raises(SenseProfileError, match="slime") as exc:
         orch._build_initial_state(11, _real_episode_spec())
+    assert "campaign episode body" not in str(exc.value)  # the site check names slime too; this is the preflight
 
 
 def test_a_campaign_episode_body_of_a_species_in_content_with_no_usable_profile_fails_at_build_naming_the_site(
