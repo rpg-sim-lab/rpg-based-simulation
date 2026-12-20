@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK
-phase: open
+phase: inprogress
 date: 2026-11-18
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Bodies spawned mid-run by EntityGenerator (heroes, monsters, offspring, demonic entities) skip PERC-02a's senses check; lairs, bosses and calamities run in M1 cells
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -54,7 +54,7 @@ Split from TCK-20261118-CAMPAIGN-RUNNER-AND-RESTORED-BODIES-SKIP-THE-BUILD-TIME-
 - Changing which species spawn, or spawn rates.
 
 ## Acceptance Criteria
-- Each spawn_* path refuses an unprofiled species at build with SenseProfileError, naming the site. A profiled species spawns exactly as before.
+- Each spawn_* path refuses, at build, a species in content with no usable sense profile (SenseProfileError naming the site). A kind not in content keeps baseline senses and a DEBUG line (divergence 2.210 item 3). A profiled species spawns exactly as before. (Amended by rpg-planner ruling B, 2026-12-20.)
 - The content-load check refuses spawner content naming an unprofiled species, before any tick, and accepts all committed content.
 - On every committed M1 gate world, a short run logs no sense-gate ERROR. This is the existing HARD bar; it is measured under an S9 record if it needs a kernel run.
 - No existing test expectation changes. If one must change, that is an owner ask.
@@ -94,6 +94,9 @@ No new durable state. The check reads the catalog's species sense_profile at con
     - Both `*_offspring` spawn methods are gone.
     - No spawn path calls a senses check today, so scope 1 and 3 still stand for the remaining paths.
   - Re-check if any of those flags turns ON in a gate world.
+
+- 2026-12-20, M1 HARD by owner order #1093 7884048859 item (2); the 12-17 'not M1 HARD' note above is superseded.
+- 2026-12-20, rpg-planner ruling B (checked build, `species_builder`), GO with conditions: a real compile-path test for the load refusal; a mutant check on the source scan; kit EQUAL in both cells. The bear/harpy/golem labels: rpg-planner sent 'leave the rows' to rpg-designer; ruling pending, to be recorded here before the PR. Plan: staging artifacts.
 
 ## Test Summary
 
