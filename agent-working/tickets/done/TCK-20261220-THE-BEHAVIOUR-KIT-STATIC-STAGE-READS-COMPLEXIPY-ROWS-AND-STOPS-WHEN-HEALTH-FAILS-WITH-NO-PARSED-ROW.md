@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-READS-COMPLEXIPY-ROWS-AND-STOPS-WHEN-HEALTH-FAILS-WITH-NO-PARSED-ROW
-phase: open
+phase: done
 date: 2026-12-20
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The behaviour kit's static stage reads complexipy rows and stops when health fails with no parsed row
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -76,6 +76,10 @@ Accept both row shapes; key without line and value; STOP when the summary's bloc
 Revert the PR; the kit goes back to dropping complexipy rows. Lane B keeps its separate health file meanwhile.
 
 ## Implementation Notes
+`_HEALTH_ENTRY` takes the line number as optional. `Health` gains `expected_blocking` (the summary's new + worse - report-only) and `parsed_blocking`; `_compare` appends a STOP per side when parsed < expected, and the stage status is STOP when any stop exists. Fixtures: q134's real head and base health outputs (byte copies).
 ## Test Summary
+tests/tools/test_behaviour_kit_parts.py: lineless complexipy row is a blocking entry keyed by path, symbol and tag; both row shapes; the stage reports the finding; a shortfall is a STOP. CI by dispatch on the branch (run 50604494981): all jobs green; no local pytest, no host run.
 ## Files Changed
+tools/test_architecture/behaviour_kit/static_stage.py; tests/tools/test_behaviour_kit_parts.py; tests/tools/fixtures/behaviour_kit/q134_health/; fixtures README; this ticket.
 ## Completion Summary
+AC1-AC3 met. Known limit: the shortfall check counts rows against the summary of each side, so a summary line without counts skips the check (the summary regex is required to pass the step anyway).
