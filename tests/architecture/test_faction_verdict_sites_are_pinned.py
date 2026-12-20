@@ -67,14 +67,14 @@ def test_a_site_in_a_package_outside_name_switch_scan_is_not_scanned(tmp_path):
     for pkg in ("engine", "api"):
         d = tmp_path / "src" / pkg
         d.mkdir(parents=True)
-        (d / "m.py").write_text("def f(a, b):\n    return relation(a, b)\n", encoding="utf-8")
+        (d / "m.py").write_text("from x import relation\n\ndef f(a, b):\n    return relation(a, b)\n", encoding="utf-8")
     assert {k[0] for k in scan.scan_tree(tmp_path)} == {"src/engine/m.py"}
 
 
 # --------------------------------------------------------------------------------------------- the scan
 @pytest.mark.parametrize("callee", scan.CALLEES)
 def test_a_direct_call_is_a_row(callee):
-    assert _rows(f"def f(a, b):\n    return {callee}(a, b)\n") == {("src/engine/x.py", "f", callee, "call"): 1}
+    assert _rows(f"from src.engine.hostility import {callee}\n\ndef f(a, b):\n    return {callee}(a, b)\n") == {("src/engine/x.py", "f", callee, "call"): 1}
 
 
 def test_an_aliased_import_counts_under_the_original_name():
@@ -87,8 +87,9 @@ def test_an_attribute_call_counts_by_the_attribute_name():
 
 
 @pytest.mark.parametrize("source", [
-    "def f(xs):\n    return list(filter(perceived_hostile, xs))\n",
-    "def f(xs):\n    return sorted(xs, key=relation)\n",
+    "from x import perceived_hostile\n\ndef f(xs):\n    return list(filter(perceived_hostile, xs))\n",
+    "from x import relation\n\ndef f(xs):\n    return sorted(xs, key=relation)\n",
+    "from x import relation as rel\n\ndef f(xs):\n    return filter(rel, xs)\n",
     "def f(svc):\n    check = svc.are_entities_hostile\n    return check\n",
     "def f(xs):\n    return [x for x in map(mod.attack_allowed, xs)]\n",
 ])
@@ -97,6 +98,21 @@ def test_a_callee_passed_as_a_function_is_a_ref_row(source):
     assert len(rows) == 1
     ((_, symbol, callee, kind), count), = rows.items()
     assert (symbol, kind, count) == ("f", "ref", 1) and callee in scan.CALLEES
+
+
+def test_a_bare_name_bound_by_the_modules_own_def_counts():
+    src = "def relation(a, b):\n    return None\n\ndef f(a, b):\n    return relation(a, b), filter(relation, [a])\n"
+    assert _rows(src) == {("src/engine/x.py", "f", "relation", "call"): 1, ("src/engine/x.py", "f", "relation", "ref"): 1}
+
+
+@pytest.mark.parametrize("source", [
+    "def f(xs):\n    relation = xs[0]\n    return use(relation)\n",                          # a local variable
+    "def f(relation):\n    return use(relation)\n",                                           # a parameter
+    "def f(xs):\n    return [use(relation) for relation in xs]\n",                            # a comprehension target
+    "def f(xs):\n    for relation in xs:\n        use(relation)\n",                           # a loop variable
+])
+def test_a_local_named_like_a_callee_is_not_a_reference(source):
+    assert _rows(source) == {}
 
 
 def test_a_call_is_not_also_counted_as_a_ref():
@@ -110,23 +126,23 @@ def test_a_compare_of_two_faction_id_reads_is_a_same_faction_compare_row(op):
 
 
 def test_a_nested_function_is_reported_through_its_outer_scopes():
-    src = "class C:\n    def m(self, a):\n        def inner(b):\n            return relation(a, b)\n        return inner\n"
+    src = "from x import relation\n\nclass C:\n    def m(self, a):\n        def inner(b):\n            return relation(a, b)\n        return inner\n"
     assert set(_rows(src)) == {("src/engine/x.py", "C.m.inner", "relation", "call")}
 
 
 def test_a_module_level_call_has_the_module_symbol():
-    assert set(_rows("X = relation(1, 2)\n")) == {("src/engine/x.py", "<module>", "relation", "call")}
+    assert set(_rows("from x import relation\nX = relation(1, 2)\n")) == {("src/engine/x.py", "<module>", "relation", "call")}
 
 
 def test_two_calls_in_one_function_are_one_row_of_count_two():
-    assert _rows("def f(a, b):\n    relation(a, b)\n    return relation(b, a)\n") == {("src/engine/x.py", "f", "relation", "call"): 2}
+    assert _rows("from x import relation\n\ndef f(a, b):\n    relation(a, b)\n    return relation(b, a)\n") == {("src/engine/x.py", "f", "relation", "call"): 2}
 
 
 @pytest.mark.parametrize("source", [
     "def f(a):\n    return get_faction_id_str(a)\n",                                       # an id read that is not compared
     "def f(a):\n    return get_faction_id_str(a) == 'wolves'\n",                           # compared with a constant, not a second read
     "def relation(a, b):\n    return None\n",                                             # a definition is not a call
-    "def f(a, b):\n    return relationship(a, b) + faction_hostile_count(a)\n",            # a name that only contains a callee name
+    "from x import relationship\n\ndef f(a, b):\n    return relationship(a, b) + faction_hostile_count(a)\n",            # a name that only contains a callee name
     "from x import relation\n",                                                            # an import is not a read
 ])
 def test_negative_shapes_make_no_row(source):
@@ -137,7 +153,7 @@ def test_negative_shapes_make_no_row(source):
 def test_a_new_call_in_a_gating_module_fails_as_a_new_faction_verdict_decision(tmp_path):
     d = tmp_path / "src" / "engine"
     d.mkdir(parents=True)
-    (d / "fresh.py").write_text("def pick(a, b):\n    return are_entities_hostile(a, b)\n", encoding="utf-8")
+    (d / "fresh.py").write_text("from x import are_entities_hostile\n\ndef pick(a, b):\n    return are_entities_hostile(a, b)\n", encoding="utf-8")
     problems = scan.check(scan.scan_tree(tmp_path), _pinned(), _excluded())
     assert any("new faction-verdict decision src/engine/fresh.py/pick/are_entities_hostile/call" in p for p in problems)
 

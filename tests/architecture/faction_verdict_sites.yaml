@@ -6,7 +6,8 @@
 # A row is (file, symbol, callee, kind) with a count. kind: call, ref (the callee read without a call) or compare (a same-faction id compare). pair: false marks a site that
 # is not a body pair (a building's controller against a subject).
 # Limits: dynamic dispatch and getattr are not seen; a callee rebound by assignment is not seen; packages outside name_switch_scan.SCAN are not scanned (as the name-switch probe).
-# Attribute calls and name reads are matched by name alone, so a generic name (relation, attack_allowed) on an unrelated object over-reports. Such a row goes in `excluded` with a
+# A bare name counts only where the module imports the callee (aliases included) or defines it at module level; a local variable or parameter of that name does not.
+# An attribute (call or read) is matched by its name alone, so a generic name (relation, attack_allowed) on an unrelated object over-reports. Such a row goes in `excluded` with a
 # reason; the matcher is never narrowed. An `excluded` entry that matches no site fails as stale.
 rows:
 - file: src/ai/goals/opening_steps.py
@@ -248,33 +249,3 @@ excluded:
   callee: is_hostile_compat
   kind: call
   reason: 'the R2 root: FactionSemanticsService reaches the verdict here, so it is the verdict itself and not a decision site; its callers are pinned instead'
-- file: src/domains/campaigns/grief_urgency.py
-  symbol: NemesisRelationImporter._build_nemesis_blocker
-  callee: relation
-  kind: ref
-  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
-- file: src/domains/campaigns/grief_urgency.py
-  symbol: NemesisRelationImporter.apply
-  callee: relation
-  kind: ref
-  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
-- file: src/domains/campaigns/grief_urgency.py
-  symbol: NemesisRelationImporter.build_strategic_update
-  callee: relation
-  kind: ref
-  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
-- file: src/domains/campaigns/orchestrator.py
-  symbol: CampaignOrchestrator._advance_nemesis_relations
-  callee: relation
-  kind: ref
-  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
-- file: src/domains/campaigns/orchestrator.py
-  symbol: CampaignOrchestrator._build_initial_state
-  callee: relation
-  kind: ref
-  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function
-- file: src/domains/campaigns/orchestrator.py
-  symbol: CampaignOrchestrator._emit_nemesis_event
-  callee: relation
-  kind: ref
-  reason: a local variable or parameter named relation (a NemesisRelation record), not the faction relation function

@@ -8,8 +8,8 @@ A row is (file, symbol, callee, kind) with a count. ``callee`` is one of ``CALLE
 or ``compare`` (a ``==``, ``!=``, ``is`` or ``is not`` whose two sides are both calls to a faction-id reader). ``symbol`` is the enclosing function, dotted through
 nested scopes the way ``name_switch_scan`` reports them (``Class.method.inner``), or ``<module>``.
 
-Packages: the gating ones of ``name_switch_scan.SCAN``, not a copy. An aliased import (``from x import faction_hostile as fh``) counts under the original name.
-An attribute is counted by its name alone, so a generic name (``relation``, ``attack_allowed``) on an unrelated object over-reports; the pinned list rules such a row
+Packages: the gating ones of ``name_switch_scan.SCAN``, not a copy. A bare name counts only where the module binds it to the callee: an import of it (an alias counts under the original name, ``from x import faction_hostile as fh``) or its own
+module-level ``def``. A local variable, a parameter or a comprehension target of that name does not. An attribute is counted by its name alone, so a generic name (``relation``, ``attack_allowed``) on an unrelated object over-reports; the pinned list rules such a row
 out with a reason. It never narrows the matcher.
 
 What it does not see, on purpose: dynamic dispatch, ``getattr(obj, "relation")``, a callee rebound to another name by assignment, and any package outside
@@ -49,14 +49,21 @@ def _tail(node: ast.AST) -> Optional[str]:
     return None
 
 
-def _import_aliases(tree: ast.AST, names: FrozenSet[str]) -> Dict[str, str]:
-    """Local alias -> original name, for the ``from x import name as alias`` forms of a name in ``names``."""
-    return {a.asname: a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) for a in n.names if a.asname and a.name in names}
+def _bound_names(tree: ast.AST, names: FrozenSet[str]) -> Dict[str, str]:
+    """Local name -> original callee name, for every bare name that is the callee: an import of it (``from x import name [as alias]``, at any depth)
+    or its own module-level ``def``. A local variable, a parameter or a comprehension target of the same name is not bound this way."""
+    bound: Dict[str, str] = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            bound.update({a.asname or a.name: a.name for a in n.names if a.name in names})
+    if isinstance(tree, ast.Module):
+        bound.update({n.name: n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name in names})
+    return bound
 
 
 class _Visitor(ast.NodeVisitor):
-    def __init__(self, rel: str, aliases: Dict[str, str]):
-        self.rel, self.aliases = rel, aliases
+    def __init__(self, rel: str, bound: Dict[str, str]):
+        self.rel, self.bound = rel, bound
         self.scope: List[str] = []
         self.rows: Counter[Row] = Counter()
 
@@ -77,9 +84,9 @@ class _Visitor(ast.NodeVisitor):
         self._scoped(node, node.name)
 
     def _callee(self, node: ast.AST) -> Optional[str]:
-        name = _tail(node)
         if isinstance(node, ast.Name):
-            name = self.aliases.get(node.id, node.id)
+            return self.bound.get(node.id)  # a bare name counts only when it is bound to the callee
+        name = _tail(node)
         return name if name in CALLEES else None
 
     def _add(self, callee: str, kind: str) -> None:
@@ -121,7 +128,7 @@ class _Visitor(ast.NodeVisitor):
 
 def scan_source(source: str, rel: str) -> List[Tuple[Row, int]]:
     tree = ast.parse(source)
-    visitor = _Visitor(rel, _import_aliases(tree, frozenset(CALLEES)))
+    visitor = _Visitor(rel, _bound_names(tree, frozenset(CALLEES)))
     visitor.visit(tree)
     return sorted(visitor.rows.items())
 
