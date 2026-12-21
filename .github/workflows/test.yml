@@ -1114,36 +1114,6 @@ jobs:
       - name: mypy
         run: python3 -m codebase.gates.mypy_gate --summary-out "$GITHUB_STEP_SUMMARY" --annotate
 
-  # ── SimQ grade-anchor drift (informational) ──────────────────────────────
-  simq-grade-drift:
-    name: "SimQ grade-anchor drift (informational)"
-    runs-on: ubuntu-latest
-    # TCK-20260903-WORLD-COMPILE-REPORT-BASELINE-STALENESS: test_grade_regression.py's own
-    # anchor-comparison tests only ever run against data/calibration/ (gitignored,
-    # developer-machine-local) and pytest.skip() silently whenever it's absent -- which is
-    # every PR-gating "Simulation quality" job run today, since no CI job populates it. That
-    # silence is exactly how 61/81 grade_anchors.json entries drifted from real current `main`
-    # behavior with zero visible CI signal. This job runs `make simq-full-audit-full`, which
-    # re-runs the engine for real (populating data/calibration/) and diffs against the
-    # committed anchors (tools/evaluate_simq.py, exit 1 on REGRESS) -- same push-to-main-only
-    # cadence as the "Slow regression" job below, since it re-runs the engine and shouldn't
-    # gate fast PR iteration. Deliberately informational (continue-on-error), NOT blocking:
-    # 61/81 anchors are already known-drifted (a separate, deliberately-deferred decision on
-    # whether/how to regenerate them -- see the ticket), so a hard-blocking gate would fail
-    # every push to main immediately over already-known, already-accepted drift. This job's
-    # job is to make new drift visible for human review, not to silently re-accept it as
-    # passing (which is the exact failure mode it exists to replace) or to force premature
-    # acceptance of the historical backlog.
-    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
-      - run: uv sync --locked --no-install-project --no-group lint
-      - name: SimQ full audit (engine re-run + anchor diff + regression tests + coverage scan)
-        run: make simq-full-audit-full || true
-        continue-on-error: true
-
   # ── Code health ratchet (blocking) ─────────────────────────────────────────
   # TCK-20261003-CODE-HEALTH-RESEED-AND-ADVISORY-CI-JOB added this job; TCK-20261003-CODE-HEALTH-GATES-FLIP-BLOCKING
   # made it blocking (roadmap decisions 8.5, 8.10, 8.18). It runs `python3 -m codebase.health check` (ruff, complexipy,
@@ -1272,7 +1242,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [unit-core-world, unit-gameplay, unit-infra, integration, tools-a-e, tools-f-z, api-cli-engine,
             agent-orchestration, simulation-quality, arch-docs, frontend, docker-build, changed-files, resync-gate,
-            perf-cert-arena, scenario-lane, migration-lanes, typecheck, simq-grade-drift, code-health,
+            perf-cert-arena, scenario-lane, migration-lanes, typecheck, code-health,
             code-health-sarif]
     if: always()
     timeout-minutes: 10

@@ -12,7 +12,7 @@ tags: [calibration, corpus]
 
 # test plan for the SimQ nightly
 
-New file `tests/tools/rpg_measure/test_simq_nightly.py` (pure, fixture rows and a tmp git repo; no engine run, no src import beyond the comparator). One test per ticket case.
+New file `tests/tools/test_simq_nightly.py, tests/tools/test_simq_nightly_issue.py, tests/static/test_ci_simq_nightly_workflow_shape.py` (pure, fixture rows and a tmp git repo; no engine run, no src import beyond the comparator). One test per ticket case.
 
 | AC | test |
 |---|---|
