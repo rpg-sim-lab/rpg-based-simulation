@@ -16,7 +16,7 @@ APPLYING = ("src.engine.apply", "src.engine.apply_plan", "src.engine.executor", 
 # ``rows``/``row``/``out`` are the record's own output. ``footer`` is a fresh dict literal built in CauseRecord.close from counts and counters
 # (cause_record.py) and handed to the writer's close(); it holds no entity, state or registry object. Anything else a function is given stays read-only.
 READ_ONLY_EXEMPT = {"self", "cls", "rows", "row", "out", "footer"}
-MUTATING_CALLS = {"pop", "popitem", "clear", "update", "setdefault", "append", "extend", "insert", "remove", "add", "discard", "__setattr__", "__setitem__", "__delitem__"}
+MUTATING_CALLS = {"pop", "popitem", "clear", "update", "setdefault", "append", "extend", "insert", "remove", "add", "discard", "sort", "reverse", "__setattr__", "__setitem__", "__delitem__"}
 
 
 def _module_of(path: Path, root: Path) -> str:
@@ -230,3 +230,9 @@ def test_control_the_footer_exemption_does_not_exempt_state_in_the_same_function
     source = "def close(self, footer, state):\n    footer.update(a=1)\n    state.x.update(b=2)\n"
     found = _writes_into_parameters(source)
     assert len(found) == 1 and "state" in found[0], found
+
+
+def test_control_sort_and_reverse_on_a_parameter_are_caught():
+    assert _writes_into_parameters("def f(self, bodies):\n    bodies.sort()\n")
+    assert _writes_into_parameters("def f(self, bodies):\n    bodies.reverse()\n")
+    assert _writes_into_parameters("def f(self, rows):\n    rows.sort()\n    rows.reverse()\n") == []  # the record's own output stays writable
