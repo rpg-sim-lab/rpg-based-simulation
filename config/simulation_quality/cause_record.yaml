@@ -1,3 +1,3 @@
 # The cause record (docs/observability/cause_record.md). Read only when a run names a record directory (OBS_CAUSE_RECORD_DIR).
 hunger_sample_every: 50   # ticks between the hunger samples of every living body
-food_reach_tiles: 20      # Manhattan tiles within which a known food place counts as in reach (the scavenge radius)
+food_reach_tiles: 20      # Manhattan tiles within which a known food place counts as in reach (a copy of SCAVENGE_RADIUS in src/ai/goals/opening_steps.py; tests/unit/observability/test_cause_record.py pins them equal)

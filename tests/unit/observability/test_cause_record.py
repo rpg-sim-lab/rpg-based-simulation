@@ -356,3 +356,10 @@ def test_a_close_that_fails_to_write_never_raises_and_leaves_a_file_the_reader_r
     with pytest.raises(reader.IncompleteRecord, match="no footer|no header"):
         reader.load(run.record.file.path)
     real_close({"type": "footer", "tick": 11, "counts": {}})  # stops the drain worker the failed close left running
+
+
+def test_the_food_reach_setting_is_the_scavenge_radius():
+    """The config value is a copy of the scavenge radius; if either moves alone the record's "in reach" stops meaning the scavenge reach."""
+    from src.ai.goals.opening_steps import SCAVENGE_RADIUS
+
+    assert load_cause_settings().food_reach_tiles == SCAVENGE_RADIUS

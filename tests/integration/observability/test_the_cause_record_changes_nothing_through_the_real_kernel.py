@@ -19,6 +19,7 @@ from tools.test_architecture.rpg_gate_run import build_kernel
 pytestmark = pytest.mark.integration
 
 WORLD, SEED, TICKS = "frontier_living_world", 42, 40
+STAGED_HUNGER = 94.0  # just under the starving line (95): the body crosses it within the run
 
 
 @pytest.fixture(autouse=True)
@@ -27,7 +28,7 @@ def _mode_is_restored():
     ObservabilityConfig.set_override_mode(None)
 
 
-def _run(run_id: str, record_dir: Path | None, monkeypatch, ticks: int = TICKS) -> List[str]:
+def _run(run_id: str, record_dir: Path | None, monkeypatch, ticks: int = TICKS, stage_hunger: float | None = None) -> List[str]:
     if record_dir is None:
         monkeypatch.delenv("OBS_CAUSE_RECORD_DIR", raising=False)
     else:
@@ -35,6 +36,8 @@ def _run(run_id: str, record_dir: Path | None, monkeypatch, ticks: int = TICKS) 
     kernel = build_kernel(WORLD, SEED, run_id)
     hashes: List[str] = []
     try:
+        if stage_hunger is not None:  # the same staging in both arms: a hungry body beside a corpse its taboo refuses
+            _stage_a_hungry_human_at_a_person_corpse(kernel, hunger=stage_hunger)
         for _ in range(ticks):
             kernel.tick_once()
             hashes.append(CanonicalStateHasher.get_hash(kernel.state))
@@ -44,8 +47,9 @@ def _run(run_id: str, record_dir: Path | None, monkeypatch, ticks: int = TICKS) 
     return hashes
 
 
-def _record_threads() -> List[str]:
-    return sorted(t.name for t in threading.enumerate() if "cause" in t.name.lower())
+def _live_threads() -> set:
+    """Threads by identity: the drain worker is named for the observability queue, not for the record, so a name filter would never see it."""
+    return {t for t in threading.enumerate() if t.is_alive()}
 
 
 def _rows(path: Path) -> List[dict]:
@@ -55,9 +59,9 @@ def _rows(path: Path) -> List[dict]:
 @pytest.mark.parametrize("mode", [ObservabilityMode.OFF, ObservabilityMode.LIGHT])
 def test_the_state_hash_of_every_tick_is_the_same_with_the_record_on_and_off(tmp_path, monkeypatch, mode):
     ObservabilityConfig.set_override_mode(mode)
-    off = _run(f"cause_twin_off_{mode.name}", None, monkeypatch)
+    off = _run(f"cause_twin_off_{mode.name}", None, monkeypatch, stage_hunger=STAGED_HUNGER)
     assert list(tmp_path.iterdir()) == []
-    on = _run(f"cause_twin_on_{mode.name}", tmp_path, monkeypatch)
+    on = _run(f"cause_twin_on_{mode.name}", tmp_path, monkeypatch, stage_hunger=STAGED_HUNGER)
     assert on == off
     (record,) = sorted(tmp_path.glob("cause_record_*.jsonl"))
     rows = _rows(record)
@@ -65,15 +69,30 @@ def test_the_state_hash_of_every_tick_is_the_same_with_the_record_on_and_off(tmp
     footer = rows[-1]
     assert footer["counts"] and footer["dropped"] == 0 and footer["errors"] == 0 and footer["write_failures"] == 0
     assert sum(footer["counts"].values()) == len(rows) - 1  # every row but the footer, the header included
+    kinds = {r["type"] for r in rows}
+    # An equal hash is worth something only if the record had something to say: the staged body crosses the starving line and is refused the corpse.
+    assert {"food_known", "food_true", "refusal"} <= kinds, sorted(kinds)
 
 
 def test_the_record_leaves_no_thread_and_a_run_without_it_starts_none(tmp_path, monkeypatch):
     ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
-    before = _record_threads()
+    before = _live_threads()
     _run("cause_thread_off", None, monkeypatch, ticks=3)
-    assert _record_threads() == before
+    assert _live_threads() - before == set()
     _run("cause_thread_on", tmp_path, monkeypatch, ticks=3)
-    assert _record_threads() == before
+    assert _live_threads() - before == set()
+
+
+def test_control_a_leaked_thread_is_caught_by_identity():
+    before = _live_threads()
+    stop = threading.Event()
+    leaked = threading.Thread(target=stop.wait, name="observability-drain-worker", daemon=True)
+    leaked.start()
+    try:
+        assert _live_threads() - before == {leaked}
+    finally:
+        stop.set()
+        leaked.join()
 
 
 def test_two_kernels_in_one_process_write_two_complete_files(tmp_path, monkeypatch):
@@ -87,7 +106,7 @@ def test_two_kernels_in_one_process_write_two_complete_files(tmp_path, monkeypat
         assert rows[0]["type"] == "header" and rows[-1]["type"] == "footer"
 
 
-def _stage_a_hungry_human_at_a_person_corpse(kernel, held_eat: bool = False) -> int:
+def _stage_a_hungry_human_at_a_person_corpse(kernel, held_eat: bool = False, hunger: float = 97.0) -> int:
     """The first living human gets a hunger objective that names a corpse of a human on its own tile: the real pipeline then fails the EAT on the taboo.
     Like a real scavenge step the objective carries the corpse's tile as its target position; without one the arrival step finds nothing to arrive at (the first staging's fault)."""
     from dataclasses import replace
@@ -105,7 +124,7 @@ def _stage_a_hungry_human_at_a_person_corpse(kernel, held_eat: bool = False) -> 
     dead = replace(dead, combat=replace(dead.combat, alive=False, hp=0), lifecycle=replace(dead.lifecycle, death_record=DeathRecord(cause=DeathCause.COMBAT, tick=state.tick)))
     project = ProjectState(id="p", kind="hunger", active_objective_id="o", objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=str(corpse.id), target_position=corpse.position, status=ObjectiveStatus.ACTIVE)])
     eater = replace(eater, strategic=replace(eater.strategic, projects={"p": project}, current_project_id="p", current_objective_id="o"),
-                    biological=replace(eater.biological, hunger=97.0))
+                    biological=replace(eater.biological, hunger=hunger))
     if held_eat:  # the task the two real builders write (arrival at a hunger corpse; eating in place): an EAT that names the corpse
         eater = replace(eater, task=replace(eater.task, payload={"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse.id}))
     object.__setattr__(state, "entities", {**state.entities, eater_id: eater, dead_id: dead})

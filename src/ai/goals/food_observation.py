@@ -138,7 +138,7 @@ def corpse_food_taken(entity: EntityState, corpse: Any, state: AuthoritativeStat
 
 
 def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:
-    """``(corpse, meat units left)`` for the corpse at the tile the body is headed for, when the taboo leaves meat on it; else None.
+    """``(corpse, items left)`` for the corpse at the tile the body is headed for, when the taboo leaves meat on it; else None. The count is every item the take leaves, not only meat.
     Built on the public lookups in the router's order (tests/unit/ai/test_food_observation.py holds it to ``InteractionPhase._target_at``)."""
     upd = update.entity_updates.get(entity.id)
     target = entity.navigation.target

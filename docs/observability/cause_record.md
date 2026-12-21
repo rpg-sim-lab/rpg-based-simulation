@@ -58,7 +58,7 @@ JSON lines with sorted keys, in tick order, then row type, then entity id. Only 
 - `emitted`: the typed reason from the tick's rejection events: an EAT, or a target that names a corpse.
 - `derived`: the observer's own verdict, in two cases. A failed EAT (SOURCE_DEPLETED) is split into `food_taboo`, `out_of_reach` or `nothing_edible`; the emitted code is kept in `emitted_reason`. A loot of a corpse the body's taboos refuse is read from the corpse at the targeted tile (C2: only bodies the router asks about, and the observer does not copy the router's target rule; a test holds the two equal).
 - **One failed EAT is one row** (C1): the derived verdict replaces the emitted row, never both. The corpse comes from the held EAT task first, else from the active hunger objective.
-- A `loot` refusal is a standing state, so it gives at most two rows per body and corpse: when first asked, and when first asked on arrival. It carries `distance` and `arrived`.
+- A `loot` refusal is a standing state, so it gives at most two rows per body and corpse: when first asked, and when first asked on arrival. It carries `distance`, `arrived` and `units`, the number of items left on the corpse after the take (every item, not only meat).
 - `unexplained` (counted in the footer) when none of the three reasons fits. `taboo`, the taboo's name, is optional and may be absent; the reader works without it.
 
 ### What the body knew (perception honesty)
