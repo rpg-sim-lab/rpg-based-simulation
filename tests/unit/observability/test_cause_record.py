@@ -342,3 +342,17 @@ def test_a_loot_row_credits_only_what_the_rule_gives_this_body_not_what_left_the
     taken_by_another = _corpse(items=[])  # a second taker emptied it in the same tick
     out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [body, dead], [taken_by_another]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
     assert out.of("loot")[0]["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 3}]
+
+
+def test_a_close_that_fails_to_write_never_raises_and_leaves_a_file_the_reader_refuses(tmp_path, monkeypatch):
+    run = _Run(tmp_path).tick(_state(10, [_body(1)]), _state(11, [_body(1)]))
+    real_close = run.record.file.close
+
+    def refuse(footer: Dict[str, Any]) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(run.record.file, "close", refuse)
+    run.record.close()  # logged, not raised: shutdown goes on
+    with pytest.raises(reader.IncompleteRecord, match="no footer|no header"):
+        reader.load(run.record.file.path)
+    real_close({"type": "footer", "tick": 11, "counts": {}})  # stops the drain worker the failed close left running
