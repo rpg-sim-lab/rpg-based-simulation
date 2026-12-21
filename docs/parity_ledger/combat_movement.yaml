@@ -5278,5 +5278,5 @@
     (OccupancySnapshot.from_state), src/engine/movement.py (MovementSystem._yield_update).
   proof_type: regression
   test_path: tests/unit/engine/test_swaps_and_yields_pay_step_time.py::test_at_equal_hp_no_body_displaces_another
-  divergence_note: null
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.279.
   support_boundary: null

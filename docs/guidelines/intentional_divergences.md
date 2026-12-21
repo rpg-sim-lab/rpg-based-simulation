@@ -4177,3 +4177,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Dragonkin and spirit**: a body's list is its species list plus its culture list, so a dragonkin in `dragon_cult` does not eat people (intended literal reading).
 - **Rationale**: **Intentional Gameplay Change** (owner #1093 7859255892).
 - **Verification**: `tests/unit/engine/test_food_taboos_read_by_the_diet_check.py`, `tests/unit/engine/test_loot_respects_the_food_taboos.py`.
+
+### 2.279 The Entity Role Adds No Movement Priority (ch02 section 8; COMB-374; TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF)
+- **Legacy Behavior**: `get_entity_priority` and `OccupancySnapshot.from_state` added 100 for the HERO role and 50 for the MONSTER role to the low-hp term, so a hero displaced a monster that stood in its way and a monster displaced a plain body.
+- **New Behavior**: priority is 100 for a body under 30% hp and 0 for every other body; the role adds none. A yield displaces the occupant only when the mover's priority is strictly higher, so at equal priority a blocked body sidesteps, waits or reroutes and nobody is pushed aside.
+- **Rationale**: **Intentional Gameplay Change** (owner #1093 7891135926, which replaces the tie-break part of Q9(a), #715 6937049127; the HERO and MONSTER removal stands from Q9(a)). A role name grants no power (ID-02), and kinds are equal (#715 7074277591).
+- **Verification**: `tests/unit/engine/test_swaps_and_yields_pay_step_time.py::test_at_equal_hp_no_body_displaces_another`, `tests/unit/engine/test_hero_legacy_occupations_hold_no_privilege.py`.
