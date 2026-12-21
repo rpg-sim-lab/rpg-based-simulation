@@ -835,8 +835,8 @@
   priority: P0
   legacy_evidence: null
   v2_evidence: '`src/engine/interaction.py` (`InteractionSystem.enforce` builds the
-    CORPSE transfer intent from every stack on the corpse; the corpse is removed on
-    completion)'
+    CORPSE transfer intent from the stacks `corpse_take` allows, every stack unless the
+    looter''s taboo refuses raw meat; the corpse is removed when no stack is left on it)'
   proof_type: null
   test_path: tests/unit/resource/test_loot_live_path.py::test_corpse_loot_completion_transfers_all_item_stacks
   divergence_note: null

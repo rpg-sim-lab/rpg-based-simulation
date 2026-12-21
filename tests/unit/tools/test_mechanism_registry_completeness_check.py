@@ -347,8 +347,9 @@ def test_wider_scope_numbers_pinned():
     # +src/engine/power_judgement.py: unbound, the new seam with no caller yet; PR2 adds the callers and binds judge_power under `combat_engagement`;
     # +src/engine/region_trauma.py: unbound, a leaf module of constants and functions;
     # +src/content/power_settings.py: unbound, a data loader; its classes are config shapes, not mechanisms.
-    # 431 -> 432 on 2026-12-21 (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM, PR2 step 1, rpg-planner ruling 2026-12-21): +src/engine/judgement_context.py (the JudgementContext protocol the judge and its callers take); unbound, a protocol with no mechanism of its own.
-    assert wider["scope_files"] == 432
+    # 431 -> 430 on 2026-12-20 (R3a, TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF, rpg-planner approves, from the check's own output): -src/world/regional_sovereignty.py, deleted. It was bound, so unbound_files (283), candidates (67) and wired (19) are unchanged.
+    # 430 -> 431 on 2026-12-21 (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM, PR2 step 1, rpg-planner ruling 2026-12-21; merged with main c04e5e299): +src/engine/judgement_context.py (the JudgementContext protocol the judge and its callers take); unbound, a protocol with no mechanism of its own.
+    assert wider["scope_files"] == 431
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).

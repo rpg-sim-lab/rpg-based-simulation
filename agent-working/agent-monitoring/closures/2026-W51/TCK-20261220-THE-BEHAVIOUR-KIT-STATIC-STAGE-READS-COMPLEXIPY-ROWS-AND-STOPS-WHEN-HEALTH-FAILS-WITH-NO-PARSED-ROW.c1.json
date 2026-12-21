@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1565367733f36eb783ef25127199ebc137735d8f",
+  "close_ts": "2026-12-20T09:08:25Z",
+  "closure_id": "TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-READS-COMPLEXIPY-ROWS-AND-STOPS-WHEN-HEALTH-FAILS-WITH-NO-PARSED-ROW#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-READS-COMPLEXIPY-ROWS-AND-STOPS-WHEN-HEALTH-FAILS-WITH-NO-PARSED-ROW",
+    "claude-TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-READS-COMPLEXIPY-ROWS-AND-STOPS-WHEN-HEALTH-FAILS-WITH-NO-PARSED-ROW-1797757703694"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4aed37dd-5303-4f29-b716-8e28ed80a07e": "testing-implementer"
+  },
+  "session_ids": [
+    "4aed37dd-5303-4f29-b716-8e28ed80a07e"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-READS-COMPLEXIPY-ROWS-AND-STOPS-WHEN-HEALTH-FAILS-WITH-NO-PARSED-ROW",
+  "tier": "hotfix",
+  "writer": "hand"
+}

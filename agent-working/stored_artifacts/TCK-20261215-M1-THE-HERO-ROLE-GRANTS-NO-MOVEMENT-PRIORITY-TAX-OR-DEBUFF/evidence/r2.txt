@@ -1,0 +1,27 @@
+===== unit_selfmodel_pilot_seed456_200t AGENCY
+CONTROL cell.json: {'events': 13, 'grade': 'B', 'min_events': 3, 'norm': 0.15060240963855423, 'raw': 25.0, 'status': 'ok'} records 13 delta_sum 25.0
+R3A cell.json: {'events': 9, 'grade': 'B', 'min_events': 3, 'norm': 0.42, 'raw': 21.0, 'status': 'ok'} records 9 delta_sum 21.0
+  tag action_taken: count C=5 R=3 | delta C=5.0000 R=3.0000
+  tag entropy_reward: count C=3 R=3 | delta C=15.0000 R=15.0000
+  tag navigation_active: count C=5 R=3 | delta C=5.0000 R=3.0000
+  tag route_novelty: count C=3 R=3 | delta C=15.0000 R=15.0000
+  event_type action_executed: count C=5 R=3 | delta C=5.0000 R=3.0000
+  event_type route_family_first_use: count C=3 R=3 | delta C=15.0000 R=15.0000
+  event_type route_selected: count C=5 R=3 | delta C=5.0000 R=3.0000
+  CONTROL records: [(5, 'route_selected', 16, 1.0, ['navigation_active']), (5, 'action_executed', 16, 1.0, ['action_taken']), (5, 'route_family_first_use', 16, 5.0, ['route_novelty', 'entropy_reward']), (6, 'route_selected', 15, 1.0, ['navigation_active']), (6, 'action_executed', 15, 1.0, ['action_taken']), (6, 'route_family_first_use', 15, 5.0, ['route_novelty', 'entropy_reward']), (7, 'route_selected', 14, 1.0, ['navigation_active']), (7, 'action_executed', 14, 1.0, ['action_taken']), (7, 'route_family_first_use', 14, 5.0, ['route_novelty', 'entropy_reward']), (145, 'route_selected', 16, 1.0, ['navigation_active']), (145, 'action_executed', 16, 1.0, ['action_taken']), (166, 'route_selected', 15, 1.0, ['navigation_active']), (166, 'action_executed', 15, 1.0, ['action_taken'])]
+  R3A records: [(5, 'route_selected', 16, 1.0, ['navigation_active']), (5, 'action_executed', 16, 1.0, ['action_taken']), (5, 'route_family_first_use', 16, 5.0, ['route_novelty', 'entropy_reward']), (6, 'route_selected', 15, 1.0, ['navigation_active']), (6, 'action_executed', 15, 1.0, ['action_taken']), (6, 'route_family_first_use', 15, 5.0, ['route_novelty', 'entropy_reward']), (7, 'route_selected', 14, 1.0, ['navigation_active']), (7, 'action_executed', 14, 1.0, ['action_taken']), (7, 'route_family_first_use', 14, 5.0, ['route_novelty', 'entropy_reward'])]
+===== unit_selfmodel_pilot_seed123_200t NARRATIVE
+CONTROL cell.json: {'events': 7, 'grade': 'B', 'min_events': 3, 'norm': 0.36082474226804123, 'raw': 35.0, 'status': 'ok'} records 7 delta_sum 35.0
+R3A cell.json: {'events': 8, 'grade': 'B', 'min_events': 3, 'norm': 0.20833333333333334, 'raw': 40.0, 'status': 'ok'} records 8 delta_sum 40.0
+  tag quest_active: count C=7 R=8 | delta C=35.0000 R=40.0000
+  event_type quest_started: count C=7 R=8 | delta C=35.0000 R=40.0000
+  CONTROL records: [(13, 'quest_started', 12, 5.0, ['quest_active']), (17, 'quest_started', 5, 5.0, ['quest_active']), (17, 'quest_started', 9, 5.0, ['quest_active']), (30, 'quest_started', 12, 5.0, ['quest_active']), (33, 'quest_started', 9, 5.0, ['quest_active']), (33, 'quest_started', 10, 5.0, ['quest_active']), (97, 'quest_started', 5, 5.0, ['quest_active'])]
+  R3A records: [(13, 'quest_started', 12, 5.0, ['quest_active']), (17, 'quest_started', 5, 5.0, ['quest_active']), (17, 'quest_started', 9, 5.0, ['quest_active']), (30, 'quest_started', 12, 5.0, ['quest_active']), (33, 'quest_started', 9, 5.0, ['quest_active']), (33, 'quest_started', 10, 5.0, ['quest_active']), (97, 'quest_started', 5, 5.0, ['quest_active']), (192, 'quest_started', 10, 5.0, ['quest_active'])]
+===== swamp_border_world_seed42_200t ECONOMY
+CONTROL cell.json: {'events': 6, 'grade': 'B', 'min_events': 3, 'norm': 0.2094240837696335, 'raw': 40.0, 'status': 'ok'} records 6 delta_sum 40.0
+R3A cell.json: {'events': 5, 'grade': 'B', 'min_events': 3, 'norm': 0.14659685863874344, 'raw': 28.0, 'status': 'ok'} records 5 delta_sum 28.0
+  tag harvest_active: count C=5 R=4 | delta C=60.0000 R=48.0000
+  tag zero_harvest: count C=1 R=1 | delta C=-20.0000 R=-20.0000
+  event_type resource_harvested: count C=6 R=5 | delta C=40.0000 R=28.0000
+  CONTROL records: [(114, 'resource_harvested', 33, -20.0, ['zero_harvest']), (122, 'resource_harvested', 33, 12.0, ['harvest_active']), (156, 'resource_harvested', 1, 12.0, ['harvest_active']), (166, 'resource_harvested', 11, 12.0, ['harvest_active']), (182, 'resource_harvested', 11, 12.0, ['harvest_active']), (191, 'resource_harvested', 33, 12.0, ['harvest_active'])]
+  R3A records: [(114, 'resource_harvested', 33, -20.0, ['zero_harvest']), (122, 'resource_harvested', 33, 12.0, ['harvest_active']), (156, 'resource_harvested', 1, 12.0, ['harvest_active']), (166, 'resource_harvested', 11, 12.0, ['harvest_active']), (191, 'resource_harvested', 33, 12.0, ['harvest_active'])]

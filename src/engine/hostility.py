@@ -41,7 +41,7 @@ def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
     if not (can_eat(entity, other) or can_eat(other, entity)):
-        return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction for a people culture): nothing to appraise, and the perception gate is not run a second time
+        return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
     return appraise(entity, other, state=state)
 
 

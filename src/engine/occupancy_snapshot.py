@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Dict, Tuple, Optional
-from src.core.enums import EntityRole
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -29,14 +28,8 @@ class OccupancySnapshot:
                 pos = (int(entity.navigation.position[0]), int(entity.navigation.position[1]))
                 occ[pos] = e_id
 
-                base = 0
-                if entity.identity.role == EntityRole.HERO:
-                    base = 100
-                elif entity.identity.role == EntityRole.MONSTER:
-                    base = 50
-
                 hp_ratio = (entity.combat.hp / entity.combat.max_hp) if entity.combat.max_hp > 0 else 1.0
-                prio[e_id] = base + (100 if hp_ratio < 0.3 else 0)
+                prio[e_id] = 100 if hp_ratio < 0.3 else 0
 
         return cls(
             tick=state.tick,

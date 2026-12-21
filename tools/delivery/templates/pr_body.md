@@ -28,6 +28,9 @@
 ## Tickets
 {{tickets_table}}
 
+## Filed tickets
+{{filed_tickets?}}
+
 ## Review notes
 {{hand_filled}}
 

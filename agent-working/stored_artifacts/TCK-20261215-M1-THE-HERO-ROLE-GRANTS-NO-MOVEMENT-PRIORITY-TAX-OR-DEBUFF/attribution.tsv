@@ -1,0 +1,892 @@
+key	pillar	anchor	control_k0	r3a_k0	control_in	r3a_in	at_line	control_k18_med	control_k18_n	control_k18_grades	r3a_k18_med	r3a_k18_n	r3a_k18_grades	move
+crowded_frontier_seed123_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed123_200t	COMBAT	B 0.4611	B 0.3920 ev45	B 0.3920 ev45	1	1	0	None			None			
+crowded_frontier_seed123_200t	FACTION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+crowded_frontier_seed123_200t	ECONOMY	B 0.3395	B 0.2254 ev8	B 0.2254 ev8	0	0	0	None			None			
+crowded_frontier_seed123_200t	PROGRESSION	S 2.6704	S 2.1960 ev29	S 2.1960 ev29	1	1	0	None			None			
+crowded_frontier_seed123_200t	SOCIAL	S 54.6013	S 63.0600 ev3377	S 63.0600 ev3377	1	1	0	None			None			
+crowded_frontier_seed123_200t	INFORMATION	S 4.8997	S 3.2800 ev26	S 3.2800 ev26	0	0	0	None			None			
+crowded_frontier_seed123_200t	WORLD	B 0.3100	B 0.2900 ev11	B 0.2900 ev11	1	1	0	None			None			
+crowded_frontier_seed123_200t	NARRATIVE	S 2.6702	S 2.2965 ev78	S 2.2965 ev78	1	1	0	None			None			
+crowded_frontier_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed42_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed42_200t	COMBAT	B 0.4124	B 0.3179 ev36	B 0.3209 ev35	0	0	0	None			None			
+crowded_frontier_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed42_200t	ECONOMY	A 0.7216	A 0.5304 ev12	A 0.5304 ev12	0	0	0	None			None			
+crowded_frontier_seed42_200t	PROGRESSION	S 3.0359	S 2.0201 ev25	S 2.0201 ev25	0	0	0	None			None			
+crowded_frontier_seed42_200t	SOCIAL	S 52.2881	S 55.8150 ev3002	S 53.4850 ev2877	1	1	0	None			None			
+crowded_frontier_seed42_200t	INFORMATION	S 3.2199	S 2.6834 ev24	S 2.8342 ev25	1	1	0	None			None			
+crowded_frontier_seed42_200t	WORLD	B 0.3300	B 0.2300 ev8	B 0.2300 ev8	0	0	0	None			None			
+crowded_frontier_seed42_200t	NARRATIVE	S 3.0038	S 2.8535 ev97	S 2.7929 ev95	1	1	0	None			None			
+crowded_frontier_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed456_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+crowded_frontier_seed456_200t	AGENCY	B 0.1000	B 0.1400 ev3	B 0.1400 ev3	1	1	0	None			None			
+crowded_frontier_seed456_200t	COMBAT	B 0.4511	B 0.4623 ev57	B 0.4623 ev57	1	1	0	None			None			
+crowded_frontier_seed456_200t	FACTION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+crowded_frontier_seed456_200t	ECONOMY	B 0.1839	B 0.3692 ev18	B 0.3692 ev18	0	0	0	None			None			
+crowded_frontier_seed456_200t	PROGRESSION	S 3.1780	S 2.0955 ev38	S 2.0955 ev38	0	0	0	None			None			
+crowded_frontier_seed456_200t	SOCIAL	S 52.0288	S 33.2800 ev1806	S 33.2800 ev1806	0	0	0	None			None			
+crowded_frontier_seed456_200t	INFORMATION	S 3.9450	S 4.0402 ev33	S 4.0402 ev33	1	1	0	None			None			
+crowded_frontier_seed456_200t	WORLD	B 0.3300	B 0.4100 ev17	B 0.4100 ev17	0	0	0	None			None			
+crowded_frontier_seed456_200t	NARRATIVE	S 3.1263	S 3.0302 ev103	S 3.0302 ev103	1	1	0	None			None			
+crowded_frontier_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	PROGRESSION	C -0.4142	C -0.4142 ev13	C -0.4142 ev13	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	SOCIAL	A 1.8523	A 1.8523 ev448	A 1.8523 ev448	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	WORLD	B 0.0600	B 0.0600 ev10	B 0.0600 ev10	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_1000t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	PROGRESSION	C -0.2560	C -0.2560 ev13	C -0.2560 ev13	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	SOCIAL	S 3.3280	S 3.3280 ev1530	S 3.3280 ev1530	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	WORLD	B 0.0650	B 0.0650 ev25	B 0.0650 ev25	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	NARRATIVE	B 0.0163	B 0.0163 ev5	B 0.0163 ev5	1	1	0	None			None			
+dungeon_crawl_seed123_2000t	SURVIVAL	C -0.0242	C -0.0242 ev8	C -0.0242 ev8	1	1	0	None			None			
+dungeon_crawl_seed123_500t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_500t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_500t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_500t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_500t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_500t	PROGRESSION	C -0.4142	C -0.4142 ev13	C -0.4142 ev13	1	1	0	None			None			
+dungeon_crawl_seed123_500t	SOCIAL	S 7.0800	S 7.0800 ev227	S 7.0800 ev227	1	1	0	None			None			
+dungeon_crawl_seed123_500t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_500t	WORLD	B 0.0600	B 0.0600 ev4	B 0.0600 ev4	1	1	0	None			None			
+dungeon_crawl_seed123_500t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed123_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	PROGRESSION	C -0.3852	C -0.3844 ev12	C -0.3844 ev12	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	SOCIAL	A 1.1246	A 1.1246 ev279	A 1.1246 ev279	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	WORLD	B 0.0740	B 0.0740 ev17	B 0.0740 ev17	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_1000t	SURVIVAL	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	PROGRESSION	C -0.2360	C -0.2360 ev12	C -0.2360 ev12	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	SOCIAL	S 3.2289	S 3.2241 ev1499	S 3.2241 ev1499	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	WORLD	B 0.0735	B 0.0730 ev33	B 0.0730 ev33	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	NARRATIVE	B 0.0199	B 0.0199 ev6	B 0.0199 ev6	1	1	0	None			None			
+dungeon_crawl_seed42_2000t	SURVIVAL	C -0.0351	C -0.0351 ev9	C -0.0351 ev9	1	1	0	None			None			
+dungeon_crawl_seed42_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+dungeon_crawl_seed42_200t	SOCIAL	A 1.0127	A 1.0127 ev40	A 1.0127 ev40	1	1	0	None			None			
+dungeon_crawl_seed42_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_200t	WORLD	B 0.1300	B 0.1300 ev9	B 0.1300 ev9	1	1	0	None			None			
+dungeon_crawl_seed42_200t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_200t	SURVIVAL	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+dungeon_crawl_seed42_500t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_500t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_500t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_500t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_500t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_500t	PROGRESSION	C -0.3852	C -0.3844 ev12	C -0.3844 ev12	1	1	0	None			None			
+dungeon_crawl_seed42_500t	SOCIAL	A 1.0127	A 1.0127 ev40	A 1.0127 ev40	1	1	0	None			None			
+dungeon_crawl_seed42_500t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_500t	WORLD	B 0.0950	B 0.0950 ev11	B 0.0950 ev11	1	1	0	None			None			
+dungeon_crawl_seed42_500t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed42_500t	SURVIVAL	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	PROGRESSION	C -0.3495	C -0.3495 ev11	C -0.3495 ev11	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	SOCIAL	A 1.3095	A 1.3095 ev323	A 1.3095 ev323	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	WORLD	B 0.0880	B 0.0880 ev24	B 0.0880 ev24	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_1000t	SURVIVAL	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	PROGRESSION	C -0.2160	C -0.2160 ev11	C -0.2160 ev11	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	SOCIAL	S 3.4696	S 3.4696 ev1637	S 3.4696 ev1637	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	WORLD	B 0.0803	B 0.0800 ev40	B 0.0800 ev40	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	NARRATIVE	B 0.0196	B 0.0196 ev6	B 0.0196 ev6	1	1	0	None			None			
+dungeon_crawl_seed456_2000t	SURVIVAL	C -0.0403	C -0.0403 ev11	C -0.0403 ev11	1	1	0	None			None			
+dungeon_crawl_seed456_500t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_500t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_500t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_500t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_500t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_500t	PROGRESSION	C -0.3495	C -0.3495 ev11	C -0.3495 ev11	1	1	0	None			None			
+dungeon_crawl_seed456_500t	SOCIAL	A 0.9908	A 0.9908 ev54	A 0.9908 ev54	1	1	0	None			None			
+dungeon_crawl_seed456_500t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_500t	WORLD	B 0.1300	B 0.1300 ev18	B 0.1300 ev18	1	1	0	None			None			
+dungeon_crawl_seed456_500t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+dungeon_crawl_seed456_500t	SURVIVAL	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_extended_seed123_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_extended_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_extended_seed123_200t	COMBAT	B 0.2641	B 0.2828 ev32	B 0.2828 ev32	1	1	0	None			None			
+frontier_extended_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_extended_seed123_200t	ECONOMY	B 0.2528	B 0.2020 ev10	B 0.2020 ev10	0	0	0	None			None			
+frontier_extended_seed123_200t	PROGRESSION	A 1.5404	A 1.4673 ev21	A 1.4673 ev21	1	1	0	None			None			
+frontier_extended_seed123_200t	SOCIAL	S 61.4312	S 70.3850 ev3753	S 70.3850 ev3753	1	1	0	None			None			
+frontier_extended_seed123_200t	INFORMATION	S 2.6091	S 2.8827 ev35	S 2.8827 ev35	1	1	0	None			None			
+frontier_extended_seed123_200t	WORLD	A 0.5375	A 0.5700 ev25	A 0.5700 ev25	1	1	0	None			None			
+frontier_extended_seed123_200t	NARRATIVE	A 1.9666	S 2.2100 ev76	S 2.2100 ev76	1	1	0	None			None			
+frontier_extended_seed123_200t	SURVIVAL	C -0.3306	C -0.3019 ev4	C -0.3019 ev4	1	1	0	None			None			
+frontier_extended_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_extended_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_extended_seed42_200t	COMBAT	B 0.2816	B 0.3147 ev36	B 0.3147 ev36	1	1	0	None			None			
+frontier_extended_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_extended_seed42_200t	ECONOMY	B 0.2932	A 0.6633 ev19	A 0.6633 ev19	0	0	0	None			None			
+frontier_extended_seed42_200t	PROGRESSION	A 1.6250	A 1.7273 ev24	A 1.7273 ev24	1	1	0	None			None			
+frontier_extended_seed42_200t	SOCIAL	S 77.5244	S 76.3700 ev4141	S 76.3700 ev4141	1	1	0	None			None			
+frontier_extended_seed42_200t	INFORMATION	A 1.2563	A 1.2462 ev16	A 1.2462 ev16	1	1	0	None			None			
+frontier_extended_seed42_200t	WORLD	B 0.4900	B 0.4700 ev17	B 0.4700 ev17	1	1	0	None			None			
+frontier_extended_seed42_200t	NARRATIVE	S 2.9344	S 2.9286 ev97	S 2.9286 ev97	1	1	0	None			None			
+frontier_extended_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_extended_seed456_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_extended_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_extended_seed456_200t	COMBAT	B 0.3350	B 0.3246 ev40	B 0.3246 ev40	1	1	0	None			None			
+frontier_extended_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_extended_seed456_200t	ECONOMY	B 0.2234	B 0.4693 ev21	B 0.4693 ev21	0	0	0	None			None			
+frontier_extended_seed456_200t	PROGRESSION	A 1.5505	A 1.8953 ev28	A 1.8953 ev28	0	0	0	None			None			
+frontier_extended_seed456_200t	SOCIAL	S 67.7931	S 62.9850 ev3386	S 62.9850 ev3386	1	1	0	None			None			
+frontier_extended_seed456_200t	INFORMATION	A 1.7020	S 2.1055 ev26	S 2.1055 ev26	0	0	0	None			None			
+frontier_extended_seed456_200t	WORLD	A 0.6400	A 0.7000 ev35	A 0.7000 ev35	1	1	0	None			None			
+frontier_extended_seed456_200t	NARRATIVE	S 2.6399	S 2.6632 ev87	S 2.6632 ev87	1	1	0	None			None			
+frontier_extended_seed456_200t	SURVIVAL	C -0.3333	C -0.2235 ev5	C -0.2235 ev5	0	0	0	None			None			
+frontier_living_world_seed123_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_living_world_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_living_world_seed123_200t	COMBAT	B 0.3374	B 0.3421 ev36	B 0.3421 ev36	1	1	0	None			None			
+frontier_living_world_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_living_world_seed123_200t	ECONOMY	B 0.2797	B 0.2222 ev15	B 0.2222 ev15	0	0	0	None			None			
+frontier_living_world_seed123_200t	PROGRESSION	A 0.9600	A 1.8095 ev21	A 1.8095 ev21	0	0	0	None			None			
+frontier_living_world_seed123_200t	SOCIAL	S 54.1388	S 78.7350 ev4191	S 78.9850 ev4207	0	0	0	None			None			
+frontier_living_world_seed123_200t	INFORMATION	S 2.1827	S 2.9036 ev28	S 2.6528 ev26	0	0	0	None			None			
+frontier_living_world_seed123_200t	WORLD	B 0.4900	A 0.5900 ev34	A 0.5900 ev34	0	0	0	None			None			
+frontier_living_world_seed123_200t	NARRATIVE	S 2.3911	S 2.4103 ev80	S 2.3590 ev78	1	1	0	None			None			
+frontier_living_world_seed123_200t	SURVIVAL	C -0.3380	C -0.3043 ev7	C -0.3043 ev7	1	1	0	None			None			
+frontier_living_world_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_living_world_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_living_world_seed42_200t	COMBAT	B 0.3125	B 0.2663 ev33	B 0.2663 ev33	1	1	0	None			None			
+frontier_living_world_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_living_world_seed42_200t	ECONOMY	B 0.2998	B 0.1667 ev12	B 0.1667 ev12	0	0	0	None			None			
+frontier_living_world_seed42_200t	PROGRESSION	A 1.8148	A 1.5930 ev25	A 1.5930 ev25	1	1	0	None			None			
+frontier_living_world_seed42_200t	SOCIAL	S 69.1575	S 70.6150 ev3785	S 70.8850 ev3802	1	1	0	None			None			
+frontier_living_world_seed42_200t	INFORMATION	S 2.4925	A 1.6751 ev22	A 1.6751 ev22	0	0	0	None			None			
+frontier_living_world_seed42_200t	WORLD	A 0.5050	B 0.4700 ev21	B 0.4700 ev21	1	1	0	None			None			
+frontier_living_world_seed42_200t	NARRATIVE	S 2.9463	S 2.5477 ev86	S 2.5477 ev86	1	1	0	None			None			
+frontier_living_world_seed42_200t	SURVIVAL	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+frontier_living_world_seed456_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_living_world_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_living_world_seed456_200t	COMBAT	B 0.3750	B 0.2261 ev29	B 0.2261 ev29	0	0	0	None			None			
+frontier_living_world_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_living_world_seed456_200t	ECONOMY	B 0.3111	B 0.1758 ev14	B 0.1758 ev14	0	0	0	None			None			
+frontier_living_world_seed456_200t	PROGRESSION	S 2.5721	A 1.7487 ev21	A 1.7487 ev21	0	0	0	None			None			
+frontier_living_world_seed456_200t	SOCIAL	S 65.8381	S 62.4350 ev3373	S 62.4350 ev3373	1	1	0	None			None			
+frontier_living_world_seed456_200t	INFORMATION	S 2.6000	S 2.5400 ev30	S 2.5400 ev30	1	1	0	None			None			
+frontier_living_world_seed456_200t	WORLD	B 0.4450	B 0.4300 ev17	B 0.4300 ev17	1	1	0	None			None			
+frontier_living_world_seed456_200t	NARRATIVE	S 2.4059	A 1.8050 ev62	A 1.8050 ev62	0	0	0	None			None			
+frontier_living_world_seed456_200t	SURVIVAL	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+frontier_marches_seed123_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_marches_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_marches_seed123_200t	COMBAT	B 0.4362	A 0.5381 ev50	A 0.5381 ev50	0	0	0	None			None			
+frontier_marches_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_marches_seed123_200t	ECONOMY	B 0.4902	B 0.2543 ev11	B 0.2543 ev11	0	0	0	None			None			
+frontier_marches_seed123_200t	PROGRESSION	S 3.1446	S 2.5859 ev31	S 2.5859 ev31	1	1	0	None			None			
+frontier_marches_seed123_200t	SOCIAL	S 70.9613	S 91.2400 ev4882	S 91.2400 ev4882	0	0	0	None			None			
+frontier_marches_seed123_200t	INFORMATION	S 2.9671	A 1.7062 ev19	A 1.7062 ev19	0	0	0	None			None			
+frontier_marches_seed123_200t	WORLD	A 0.6925	A 0.5500 ev28	A 0.5500 ev28	0	0	0	None			None			
+frontier_marches_seed123_200t	NARRATIVE	S 2.9717	S 3.3889 ev113	S 3.3889 ev113	1	1	0	None			None			
+frontier_marches_seed123_200t	SURVIVAL	C -0.3679	C -0.2740 ev5	C -0.2740 ev5	0	0	0	None			None			
+frontier_marches_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_marches_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_marches_seed42_200t	COMBAT	A 0.5095	B 0.3923 ev44	B 0.3923 ev44	0	0	0	None			None			
+frontier_marches_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_marches_seed42_200t	ECONOMY	A 0.5282	B 0.2667 ev19	B 0.2667 ev19	0	0	0	None			None			
+frontier_marches_seed42_200t	PROGRESSION	S 2.7396	S 2.4835 ev30	S 2.4835 ev30	1	1	0	None			None			
+frontier_marches_seed42_200t	SOCIAL	S 98.3550	S 78.3700 ev4199	S 78.9450 ev4236	0	1	0	None			None			
+frontier_marches_seed42_200t	INFORMATION	A 1.9271	S 2.8643 ev30	S 3.3166 ev33	0	0	0	None			None			score
+frontier_marches_seed42_200t	WORLD	A 0.5363	A 0.6200 ev32	A 0.6200 ev32	1	1	0	None			None			
+frontier_marches_seed42_200t	NARRATIVE	S 3.3727	S 3.1616 ev107	S 3.1616 ev107	1	1	0	None			None			
+frontier_marches_seed42_200t	SURVIVAL	C -0.1491	C -0.2381 ev5	C -0.2381 ev5	0	0	0	None			None			
+frontier_marches_seed456_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+frontier_marches_seed456_200t	AGENCY	B 0.1000	no-data ev0	no-data ev0	0	0	0	None			None			
+frontier_marches_seed456_200t	COMBAT	B 0.3081	B 0.3081 ev33	B 0.2814 ev34	1	1	0	None			None			
+frontier_marches_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+frontier_marches_seed456_200t	ECONOMY	B 0.2000	B 0.2030 ev10	B 0.2273 ev10	1	1	0	None			None			
+frontier_marches_seed456_200t	PROGRESSION	S 2.4343	A 1.3850 ev19	S 2.0100 ev27	0	1	0	None			None			grade,score
+frontier_marches_seed456_200t	SOCIAL	S 82.0556	S 64.9350 ev3458	S 66.2450 ev3530	0	1	0	None			None			
+frontier_marches_seed456_200t	INFORMATION	S 3.1429	A 1.0816 ev16	A 0.6392 ev11	0	0	0	None			None			
+frontier_marches_seed456_200t	WORLD	B 0.4400	B 0.4900 ev23	A 0.5300 ev25	1	0	0	None			None			grade
+frontier_marches_seed456_200t	NARRATIVE	S 2.3838	A 1.8040 ev61	A 1.9800 ev67	0	1	0	None			None			
+frontier_marches_seed456_200t	SURVIVAL	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	COMBAT	B 0.3722	B 0.3400 ev39	B 0.3400 ev39	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	FACTION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	ECONOMY	B 0.2892	B 0.2878 ev10	B 0.2878 ev10	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	PROGRESSION	A 1.9697	A 1.8834 ev22	A 1.8834 ev22	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	SOCIAL	S 54.0894	S 54.1750 ev2882	S 54.1750 ev2882	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	INFORMATION	S 5.4486	S 4.7900 ev45	S 4.7900 ev45	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	WORLD	B 0.3837	B 0.3200 ev12	B 0.3200 ev12	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	NARRATIVE	S 2.3534	S 2.2764 ev77	S 2.2764 ev77	1	1	0	None			None			
+generated_frontier_3_42_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+generated_frontier_3_42_seed42_1000t	COGNITION	no-data	B 0.0011 ev3	B 0.0011 ev3	0	0	1	None			None			
+generated_frontier_3_42_seed42_1000t	AGENCY	B 0.0280	B 0.0280 ev3	B 0.0280 ev3	1	1	0	None			None			
+generated_frontier_3_42_seed42_1000t	COMBAT	B 0.1827	B 0.2467 ev61	B 0.2467 ev61	0	0	0	None			None			
+generated_frontier_3_42_seed42_1000t	FACTION	C -0.0497	no-data ev2	no-data ev2	0	0	0	None			None			
+generated_frontier_3_42_seed42_1000t	ECONOMY	A 0.5183	A 0.5827 ev88	A 0.5827 ev88	1	1	0	None			None			
+generated_frontier_3_42_seed42_1000t	PROGRESSION	A 1.1153	B 0.4575 ev73	B 0.4575 ev73	0	0	0	None			None			
+generated_frontier_3_42_seed42_1000t	SOCIAL	S 31.4960	S 26.9400 ev7166	S 26.5200 ev7056	1	1	0	None			None			
+generated_frontier_3_42_seed42_1000t	INFORMATION	A 1.8066	S 2.2381 ev87	S 2.2381 ev87	0	0	0	None			None			
+generated_frontier_3_42_seed42_1000t	WORLD	B 0.3260	B 0.2760 ev54	B 0.2760 ev54	1	1	0	None			None			
+generated_frontier_3_42_seed42_1000t	NARRATIVE	A 1.1717	A 0.8997 ev151	A 0.8997 ev151	0	0	0	None			None			
+generated_frontier_3_42_seed42_1000t	SURVIVAL	C -0.0062	B 0.0022 ev20	B 0.0022 ev20	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	AGENCY	B 0.1400	B 0.1400 ev3	B 0.1400 ev3	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	COMBAT	B 0.4352	B 0.3636 ev45	B 0.3636 ev45	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	ECONOMY	A 0.7047	B 0.4086 ev19	B 0.4086 ev19	0	0	0	None			None			
+generated_frontier_3_42_seed42_200t	PROGRESSION	S 2.8181	S 2.0428 ev31	S 2.0428 ev31	0	0	0	None			None			
+generated_frontier_3_42_seed42_200t	SOCIAL	S 53.1525	S 59.6750 ev3251	S 59.6750 ev3251	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	INFORMATION	S 2.8241	S 2.8844 ev26	S 2.8844 ev26	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	WORLD	B 0.4450	B 0.3800 ev18	B 0.3800 ev18	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	NARRATIVE	S 3.1237	S 2.7411 ev91	S 2.7411 ev91	1	1	0	None			None			
+generated_frontier_3_42_seed42_200t	SURVIVAL	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+generated_frontier_3_42_seed456_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+generated_frontier_3_42_seed456_200t	AGENCY	B 0.0778	no-data ev0	no-data ev0	0	0	0	None			None			
+generated_frontier_3_42_seed456_200t	COMBAT	B 0.3795	A 0.5150 ev60	A 0.5150 ev60	0	0	0	None			None			
+generated_frontier_3_42_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+generated_frontier_3_42_seed456_200t	ECONOMY	B 0.1739	B 0.3810 ev18	B 0.3810 ev18	0	0	0	None			None			
+generated_frontier_3_42_seed456_200t	PROGRESSION	S 3.3179	S 2.1850 ev33	S 2.1850 ev33	0	0	0	None			None			
+generated_frontier_3_42_seed456_200t	SOCIAL	S 53.4337	S 49.5800 ev2661	S 49.5800 ev2661	1	1	0	None			None			
+generated_frontier_3_42_seed456_200t	INFORMATION	S 2.3300	S 2.6667 ev26	S 2.6667 ev26	1	1	0	None			None			
+generated_frontier_3_42_seed456_200t	WORLD	B 0.3200	B 0.3800 ev15	B 0.3800 ev15	1	1	0	None			None			
+generated_frontier_3_42_seed456_200t	NARRATIVE	S 3.4100	S 3.1100 ev105	S 3.1100 ev105	1	1	0	None			None			
+generated_frontier_3_42_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+hero_guild_routing_seed123_500t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+hero_guild_routing_seed123_500t	AGENCY	no-data	B 0.0268 ev5	B 0.0268 ev5	0	0	0	None			None			
+hero_guild_routing_seed123_500t	COMBAT	B 0.1144	B 0.1227 ev18	B 0.1227 ev18	1	1	0	None			None			
+hero_guild_routing_seed123_500t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+hero_guild_routing_seed123_500t	ECONOMY	B 0.0952	B 0.0833 ev10	B 0.0833 ev10	1	1	0	None			None			
+hero_guild_routing_seed123_500t	PROGRESSION	C -0.2601	C -0.2770 ev43	C -0.2770 ev43	1	1	0	None			None			
+hero_guild_routing_seed123_500t	SOCIAL	S 31.2320	S 17.6860 ev2276	S 18.1100 ev2345	0	0	0	None			None			
+hero_guild_routing_seed123_500t	INFORMATION	S 5.2201	S 5.3715 ev88	S 5.3014 ev87	1	1	0	None			None			
+hero_guild_routing_seed123_500t	WORLD	B 0.1800	B 0.1800 ev13	B 0.1800 ev13	1	1	0	None			None			
+hero_guild_routing_seed123_500t	NARRATIVE	A 0.5990	A 0.6863 ev44	A 0.6863 ev44	1	1	0	None			None			
+hero_guild_routing_seed123_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+hero_guild_routing_seed42_1000t	COGNITION	C -0.0063	C -0.0161 ev3	C -0.0161 ev3	1	1	1	None			None			
+hero_guild_routing_seed42_1000t	AGENCY	B 0.0730	B 0.0251 ev13	B 0.0273 ev13	1	1	0	None			None			
+hero_guild_routing_seed42_1000t	COMBAT	B 0.1280	B 0.1153 ev22	B 0.1153 ev22	1	1	0	None			None			
+hero_guild_routing_seed42_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+hero_guild_routing_seed42_1000t	ECONOMY	B 0.4435	A 0.5198 ev71	B 0.4995 ev67	1	1	0	None			None			grade
+hero_guild_routing_seed42_1000t	PROGRESSION	C -0.0501	C -0.1980 ev46	C -0.1980 ev46	0	0	0	None			None			
+hero_guild_routing_seed42_1000t	SOCIAL	S 5.9283	S 9.9132 ev819	S 9.9132 ev819	0	0	0	None			None			
+hero_guild_routing_seed42_1000t	INFORMATION	S 2.3730	A 1.9304 ev71	A 1.8406 ev67	1	0	0	None			None			
+hero_guild_routing_seed42_1000t	WORLD	B 0.1710	B 0.1660 ev29	B 0.1660 ev29	1	1	0	None			None			
+hero_guild_routing_seed42_1000t	NARRATIVE	B 0.3755	B 0.3364 ev57	B 0.3313 ev56	1	1	0	None			None			
+hero_guild_routing_seed42_1000t	SURVIVAL	B 0.0173	B 0.0216 ev20	B 0.0181 ev18	1	1	0	None			None			
+hero_guild_routing_seed42_500t	COGNITION	no-data	C -0.0161 ev3	C -0.0161 ev3	0	0	0	-0.015267175572519083	5	CCC-CC--	-0.015267175572519083	5	CCC-CC--	
+hero_guild_routing_seed42_500t	AGENCY	B 0.0730	B 0.0646 ev11	B 0.0646 ev11	1	1	0	0.06648936170212766	8	BBBBBBBB	0.06648936170212766	8	BBBBBBBB	
+hero_guild_routing_seed42_500t	COMBAT	B 0.1301	B 0.1153 ev22	B 0.1153 ev22	1	1	0	0.12690355329949238	8	BBBBBBBB	0.12690355329949238	8	BBBBBBBB	
+hero_guild_routing_seed42_500t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+hero_guild_routing_seed42_500t	ECONOMY	B 0.2678	B 0.3243 ev23	B 0.3243 ev23	0	0	0	0.30962343096234307	8	BBBBBBBB	0.30962343096234307	8	BBBBBBBB	
+hero_guild_routing_seed42_500t	PROGRESSION	C -0.0501	C -0.2274 ev45	C -0.2274 ev45	0	0	0	-0.22736842105263158	8	CCCCCCCC	-0.22736842105263158	8	CCCCCCCC	
+hero_guild_routing_seed42_500t	SOCIAL	S 12.3606	S 9.9132 ev819	S 9.9132 ev819	1	1	0	9.913183279742766	8	SSSSSSSS	9.913183279742766	8	SSSSSSSS	
+hero_guild_routing_seed42_500t	INFORMATION	S 3.5665	S 3.5534 ev54	S 3.5534 ev54	1	1	0	3.4524886877828056	8	SSSSSSSS	3.4524886877828056	8	SSSSSSSS	
+hero_guild_routing_seed42_500t	WORLD	B 0.2000	B 0.1900 ev14	B 0.1900 ev14	1	1	0	0.19	8	BBBBBBBB	0.19	8	BBBBBBBB	
+hero_guild_routing_seed42_500t	NARRATIVE	A 0.7260	A 0.6658 ev45	A 0.6658 ev45	1	1	0	0.6513317191283293	8	AAAAAAAA	0.6513317191283293	8	AAAAAAAA	
+hero_guild_routing_seed42_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+hero_guild_routing_seed456_500t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+hero_guild_routing_seed456_500t	AGENCY	B 0.0415	B 0.0560 ev3	B 0.0560 ev3	1	1	0	None			None			
+hero_guild_routing_seed456_500t	COMBAT	B 0.2016	B 0.1996 ev55	B 0.2469 ev62	1	1	0	None			None			
+hero_guild_routing_seed456_500t	FACTION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+hero_guild_routing_seed456_500t	ECONOMY	B 0.1106	B 0.0741 ev9	B 0.0741 ev9	1	1	0	None			None			
+hero_guild_routing_seed456_500t	PROGRESSION	B 0.2077	B 0.2402 ev58	B 0.2445 ev62	1	1	0	None			None			
+hero_guild_routing_seed456_500t	SOCIAL	S 45.7240	S 30.8480 ev4066	S 34.8640 ev4612	0	0	0	None			None			
+hero_guild_routing_seed456_500t	INFORMATION	S 4.1423	S 4.5767 ev77	S 4.1469 ev78	1	1	0	None			None			
+hero_guild_routing_seed456_500t	WORLD	B 0.2157	B 0.2092 ev20	B 0.1992 ev19	1	1	0	None			None			
+hero_guild_routing_seed456_500t	NARRATIVE	A 0.9438	A 0.9635 ev84	A 0.9937 ev81	1	1	0	None			None			
+hero_guild_routing_seed456_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed123_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+highland_traverse_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed123_200t	ECONOMY	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+highland_traverse_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+highland_traverse_seed123_200t	SOCIAL	S 8.9300	S 8.9300 ev455	S 8.9300 ev455	1	1	0	None			None			
+highland_traverse_seed123_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+highland_traverse_seed123_200t	WORLD	B 0.2400	B 0.2400 ev14	B 0.2400 ev14	1	1	0	None			None			
+highland_traverse_seed123_200t	NARRATIVE	B 0.1827	B 0.1827 ev6	B 0.1827 ev6	1	1	0	None			None			
+highland_traverse_seed123_200t	SURVIVAL	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+highland_traverse_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+highland_traverse_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed42_200t	ECONOMY	B 0.1132	B 0.1132 ev3	B 0.1132 ev3	1	1	0	None			None			
+highland_traverse_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+highland_traverse_seed42_200t	SOCIAL	S 7.1250	S 7.1250 ev372	S 7.1250 ev372	1	1	0	None			None			
+highland_traverse_seed42_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+highland_traverse_seed42_200t	WORLD	B 0.2900	B 0.2900 ev19	B 0.2900 ev19	1	1	0	None			None			
+highland_traverse_seed42_200t	NARRATIVE	B 0.1911	B 0.1911 ev5	B 0.1911 ev5	1	1	0	None			None			
+highland_traverse_seed42_200t	SURVIVAL	C -0.2264	C -0.2264 ev3	C -0.2264 ev3	1	1	0	None			None			
+highland_traverse_seed456_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+highland_traverse_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+highland_traverse_seed456_200t	ECONOMY	B 0.1043	B 0.1043 ev3	B 0.1043 ev3	1	1	0	None			None			
+highland_traverse_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+highland_traverse_seed456_200t	SOCIAL	S 9.8700	S 9.8700 ev515	S 9.8700 ev515	1	1	0	None			None			
+highland_traverse_seed456_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+highland_traverse_seed456_200t	WORLD	B 0.2900	B 0.2900 ev19	B 0.2900 ev19	1	1	0	None			None			
+highland_traverse_seed456_200t	NARRATIVE	B 0.1852	B 0.1852 ev5	B 0.1852 ev5	1	1	0	None			None			
+highland_traverse_seed456_200t	SURVIVAL	C -0.2087	C -0.2087 ev3	C -0.2087 ev3	1	1	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	COGNITION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	AGENCY	B 0.2692	B 0.1269 ev13	B 0.1269 ev13	0	0	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	COMBAT	B 0.0718	B 0.0682 ev7	B 0.0682 ev7	1	1	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	ECONOMY	B 0.0410	A 0.6000 ev12	A 0.6000 ev12	0	0	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	PROGRESSION	B 0.2653	B 0.2373 ev6	B 0.2373 ev6	1	1	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	SOCIAL	S 23.3650	S 30.5050 ev1628	S 30.5650 ev1632	0	0	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	INFORMATION	A 2.0000	S 2.0603 ev24	A 1.9095 ev23	1	1	0	None			None			grade
+lifecycle_full_coverage_world_seed42_200t	WORLD	B 0.3100	B 0.2900 ev10	B 0.2900 ev10	1	1	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	NARRATIVE	A 0.5076	A 0.7000 ev25	A 0.6500 ev23	0	0	0	None			None			
+lifecycle_full_coverage_world_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	SOCIAL	A 1.9400	A 1.9400 ev97	A 1.9400 ev97	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+quest_dense_frontier_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed123_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed123_200t	COMBAT	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+resource_dense_basin_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed123_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+resource_dense_basin_seed123_200t	SOCIAL	S 18.2350	S 17.6800 ev928	S 17.6800 ev928	1	1	0	None			None			
+resource_dense_basin_seed123_200t	INFORMATION	S 2.1735	S 2.3719 ev24	S 2.3719 ev24	1	1	0	None			None			
+resource_dense_basin_seed123_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+resource_dense_basin_seed123_200t	NARRATIVE	B 0.3231	B 0.2893 ev11	B 0.2893 ev11	1	1	0	None			None			
+resource_dense_basin_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed42_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed42_200t	ECONOMY	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+resource_dense_basin_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+resource_dense_basin_seed42_200t	SOCIAL	S 3.2250	S 2.2000 ev129	S 2.2000 ev129	0	0	0	None			None			
+resource_dense_basin_seed42_200t	INFORMATION	S 3.0452	S 3.1256 ev29	S 3.1256 ev29	1	1	0	None			None			
+resource_dense_basin_seed42_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+resource_dense_basin_seed42_200t	NARRATIVE	B 0.2273	B 0.2273 ev8	B 0.2273 ev8	1	1	0	None			None			
+resource_dense_basin_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed456_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed456_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+resource_dense_basin_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+resource_dense_basin_seed456_200t	SOCIAL	S 3.9200	S 3.9200 ev196	S 3.9200 ev196	1	1	0	None			None			
+resource_dense_basin_seed456_200t	INFORMATION	S 3.3807	S 3.4721 ev29	S 3.4721 ev29	1	1	0	None			None			
+resource_dense_basin_seed456_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+resource_dense_basin_seed456_200t	NARRATIVE	A 0.7273	A 0.7273 ev8	A 0.7273 ev8	1	1	0	None			None			
+resource_dense_basin_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed137_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+sandbox_world_seed137_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed137_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed137_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed137_200t	ECONOMY	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+sandbox_world_seed137_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+sandbox_world_seed137_200t	SOCIAL	S 16.4600	S 29.9750 ev1605	S 30.2150 ev1621	0	0	0	None			None			
+sandbox_world_seed137_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+sandbox_world_seed137_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+sandbox_world_seed137_200t	NARRATIVE	A 0.6579	B 0.4359 ev17	B 0.3846 ev15	0	0	0	None			None			
+sandbox_world_seed137_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed42_1000t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+sandbox_world_seed42_1000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed42_1000t	COMBAT	C -0.0069	C -0.0090 ev4	C -0.0121 ev3	1	1	1	None			None			
+sandbox_world_seed42_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed42_1000t	ECONOMY	A 0.9887	A 0.8484 ev86	A 0.7736 ev77	1	0	0	None			None			
+sandbox_world_seed42_1000t	PROGRESSION	D -0.6596	C -0.1916 ev31	C -0.1450 ev30	0	0	0	None			None			
+sandbox_world_seed42_1000t	SOCIAL	S 11.8370	S 30.6690 ev8158	S 34.0800 ev9053	0	0	0	None			None			score
+sandbox_world_seed42_1000t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+sandbox_world_seed42_1000t	WORLD	B 0.0935	B 0.1100 ev23	B 0.1160 ev26	1	1	0	None			None			
+sandbox_world_seed42_1000t	NARRATIVE	B 0.1365	B 0.1303 ev24	B 0.1234 ev22	1	1	0	None			None			
+sandbox_world_seed42_1000t	SURVIVAL	B 0.0279	B 0.0173 ev26	B 0.0173 ev26	1	1	0	None			None			
+sandbox_world_seed42_2000t	COGNITION	no-data	no-data ev2	B 0.0009 ev3	1	0	0	None	0	--------	None	0	--------	status
+sandbox_world_seed42_2000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+sandbox_world_seed42_2000t	COMBAT	B 0.0097	B 0.0060 ev15	B 0.0167 ev30	1	1	0	0.019408650437768845	8	BBBBBBBB	0.015643801017914107	8	BBBBBBBB	
+sandbox_world_seed42_2000t	FACTION	C -0.0206	C -0.0199 ev3	C -0.0280 ev3	1	1	1	-0.024860146288295623	8	CCCCCCCC	-0.017435320584926885	7	CCCCCC-C	
+sandbox_world_seed42_2000t	ECONOMY	A 0.6076	A 0.7332 ev147	A 0.5325 ev109	0	1	0	0.5365813731976943	8	AAAABBAA	0.590958364896131	8	AAABAAAA	score
+sandbox_world_seed42_2000t	PROGRESSION	B 0.2240	B 0.1948 ev57	B 0.2028 ev67	1	1	0	0.2739478396369551	8	ABBBBBBB	0.3128245614035088	8	ABBBBBBB	
+sandbox_world_seed42_2000t	SOCIAL	S 14.5050	S 35.4870 ev18755	S 36.6055 ev19348	0	0	0	32.41825	8	SSSSSSSS	35.596000000000004	8	SSSSSSSS	median
+sandbox_world_seed42_2000t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None	0	--------	None	0	--------	
+sandbox_world_seed42_2000t	WORLD	B 0.0953	B 0.1000 ev38	B 0.1030 ev41	1	1	0	0.0965	8	BBBBBBBB	0.098	8	BBBBBBBB	
+sandbox_world_seed42_2000t	NARRATIVE	B 0.1590	B 0.1310 ev45	B 0.1661 ev57	1	1	0	0.16271647585752183	8	BBBBBBBB	0.1602403605408112	8	BBBBBBBB	
+sandbox_world_seed42_2000t	SURVIVAL	B 0.0287	B 0.0303 ev72	B 0.0245 ev58	1	1	0	0.024927484787018256	8	BBBBBBBB	0.028257253626813406	8	BBBBBBBB	
+sandbox_world_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+sandbox_world_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed42_200t	ECONOMY	B 0.2800	B 0.3249 ev8	B 0.3249 ev8	1	1	0	None			None			
+sandbox_world_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+sandbox_world_seed42_200t	SOCIAL	S 6.8750	S 32.1500 ev1734	S 31.6450 ev1705	0	0	0	None			None			
+sandbox_world_seed42_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+sandbox_world_seed42_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+sandbox_world_seed42_200t	NARRATIVE	A 0.6701	B 0.2941 ev10	B 0.4301 ev8	0	0	0	None			None			score
+sandbox_world_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed999_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+sandbox_world_seed999_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed999_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed999_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+sandbox_world_seed999_200t	ECONOMY	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+sandbox_world_seed999_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+sandbox_world_seed999_200t	SOCIAL	S 7.3455	S 18.4300 ev998	S 19.0400 ev1031	0	0	0	None			None			
+sandbox_world_seed999_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+sandbox_world_seed999_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+sandbox_world_seed999_200t	NARRATIVE	B 0.3261	B 0.2597 ev8	B 0.3226 ev6	0	1	0	None			None			
+sandbox_world_seed999_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed123_500t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed123_500t	AGENCY	no-data	B 0.0268 ev5	B 0.0268 ev5	0	0	0	None			None			
+simq_routing_test_seed123_500t	COMBAT	B 0.1184	B 0.1211 ev18	B 0.1348 ev20	1	1	0	None			None			
+simq_routing_test_seed123_500t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed123_500t	ECONOMY	B 0.1339	B 0.1311 ev16	B 0.1311 ev16	1	1	0	None			None			
+simq_routing_test_seed123_500t	PROGRESSION	C -0.1295	C -0.2545 ev42	C -0.2432 ev42	0	0	0	None			None			
+simq_routing_test_seed123_500t	SOCIAL	S 15.2680	S 17.8100 ev2284	S 14.9560 ev1924	1	1	0	None			None			
+simq_routing_test_seed123_500t	INFORMATION	S 5.1509	S 5.8500 ev106	S 5.5848 ev97	1	1	0	None			None			
+simq_routing_test_seed123_500t	WORLD	B 0.2600	B 0.1500 ev11	B 0.1500 ev11	0	0	0	None			None			
+simq_routing_test_seed123_500t	NARRATIVE	A 0.8048	A 0.6944 ev45	A 0.7485 ev44	1	1	0	None			None			
+simq_routing_test_seed123_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed42_1000t	COGNITION	no-data	C -0.0178 ev3	C -0.0068 ev3	0	0	0	None			None			
+simq_routing_test_seed42_1000t	AGENCY	B 0.0700	B 0.0732 ev17	B 0.0331 ev17	1	1	0	None			None			
+simq_routing_test_seed42_1000t	COMBAT	B 0.1269	B 0.1280 ev21	B 0.1320 ev21	1	1	0	None			None			
+simq_routing_test_seed42_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed42_1000t	ECONOMY	B 0.4404	B 0.4302 ev53	B 0.4153 ev54	1	1	0	None			None			
+simq_routing_test_seed42_1000t	PROGRESSION	C -0.1459	C -0.2227 ev40	C -0.1505 ev43	0	1	0	None			None			score
+simq_routing_test_seed42_1000t	SOCIAL	S 24.5310	S 6.6909 ev1656	S 9.9780 ev2615	0	0	0	None			None			
+simq_routing_test_seed42_1000t	INFORMATION	S 2.7358	S 2.0346 ev70	S 2.2290 ev79	0	1	0	None			None			
+simq_routing_test_seed42_1000t	WORLD	B 0.1370	B 0.1320 ev23	B 0.1360 ev24	1	1	0	None			None			
+simq_routing_test_seed42_1000t	NARRATIVE	B 0.3933	B 0.2918 ev49	B 0.2992 ev50	0	0	0	None			None			
+simq_routing_test_seed42_1000t	SURVIVAL	B 0.0119	B 0.0119 ev11	B 0.0173 ev16	1	1	0	None			None			
+simq_routing_test_seed42_500t	COGNITION	no-data	C -0.0178 ev3	no-data ev2	0	1	0	None			None			status
+simq_routing_test_seed42_500t	AGENCY	B 0.0700	B 0.0732 ev17	B 0.0971 ev15	1	1	0	None			None			
+simq_routing_test_seed42_500t	COMBAT	B 0.1269	B 0.1739 ev21	B 0.1793 ev21	1	0	0	None			None			
+simq_routing_test_seed42_500t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed42_500t	ECONOMY	B 0.3636	B 0.3002 ev21	B 0.4622 ev28	1	0	0	None			None			score
+simq_routing_test_seed42_500t	PROGRESSION	C -0.1493	C -0.2227 ev40	C -0.1505 ev43	0	1	0	None			None			score
+simq_routing_test_seed42_500t	SOCIAL	S 24.2780	S 10.6340 ev1392	S 14.3496 ev1839	0	0	0	None			None			
+simq_routing_test_seed42_500t	INFORMATION	S 4.0832	S 3.6442 ev67	S 3.5813 ev67	1	1	0	None			None			
+simq_routing_test_seed42_500t	WORLD	B 0.1600	B 0.1500 ev11	B 0.1600 ev12	1	1	0	None			None			
+simq_routing_test_seed42_500t	NARRATIVE	A 0.6990	A 0.5294 ev46	A 0.5702 ev45	0	1	0	None			None			
+simq_routing_test_seed42_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed456_500t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_routing_test_seed456_500t	AGENCY	B 0.0304	B 0.0560 ev3	B 0.0560 ev3	1	1	0	None			None			
+simq_routing_test_seed456_500t	COMBAT	B 0.1791	B 0.1738 ev49	B 0.1738 ev49	1	1	0	None			None			
+simq_routing_test_seed456_500t	FACTION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+simq_routing_test_seed456_500t	ECONOMY	B 0.1283	B 0.0653 ev8	B 0.0653 ev8	0	0	0	None			None			
+simq_routing_test_seed456_500t	PROGRESSION	B 0.0340	B 0.2699 ev56	B 0.2699 ev56	0	0	0	None			None			
+simq_routing_test_seed456_500t	SOCIAL	S 47.6197	S 33.9680 ev4489	S 33.9680 ev4489	0	0	0	None			None			
+simq_routing_test_seed456_500t	INFORMATION	S 3.1893	S 4.6925 ev82	S 4.6925 ev82	0	0	0	None			None			
+simq_routing_test_seed456_500t	WORLD	B 0.1523	B 0.1636 ev16	B 0.1636 ev16	1	1	0	None			None			
+simq_routing_test_seed456_500t	NARRATIVE	A 0.9544	A 0.8793 ev75	A 0.8793 ev75	1	1	0	None			None			
+simq_routing_test_seed456_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_scale_stress_seed42_seed42_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_scale_stress_seed42_seed42_200t	AGENCY	B 0.1045	B 0.0805 ev3	B 0.0805 ev3	1	1	0	None			None			
+simq_scale_stress_seed42_seed42_200t	COMBAT	B 0.4079	B 0.3710 ev41	B 0.3710 ev41	1	1	0	None			None			
+simq_scale_stress_seed42_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+simq_scale_stress_seed42_seed42_200t	ECONOMY	A 0.7273	B 0.4264 ev21	B 0.4264 ev21	0	0	0	None			None			
+simq_scale_stress_seed42_seed42_200t	PROGRESSION	S 2.4402	A 1.8021 ev25	A 1.8021 ev25	0	0	0	None			None			
+simq_scale_stress_seed42_seed42_200t	SOCIAL	S 67.5069	S 70.0650 ev3747	S 70.0650 ev3747	1	1	0	None			None			
+simq_scale_stress_seed42_seed42_200t	INFORMATION	A 1.1250	S 2.2211 ev23	S 2.2211 ev23	0	0	0	None			None			
+simq_scale_stress_seed42_seed42_200t	WORLD	A 0.9500	A 0.6700 ev31	A 0.6700 ev31	0	0	0	None			None			
+simq_scale_stress_seed42_seed42_200t	NARRATIVE	S 3.0063	S 2.6131 ev88	S 2.6131 ev88	1	1	0	None			None			
+simq_scale_stress_seed42_seed42_200t	SURVIVAL	C -0.4040	C -0.2065 ev4	C -0.2065 ev4	0	0	0	None			None			
+swamp_border_world_seed123_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+swamp_border_world_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed123_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+swamp_border_world_seed123_200t	SOCIAL	S 32.3800	S 44.7750 ev2385	S 46.8200 ev2480	0	0	0	None			None			
+swamp_border_world_seed123_200t	INFORMATION	A 1.7990	S 2.4422 ev21	S 2.5750 ev23	0	0	0	None			None			
+swamp_border_world_seed123_200t	WORLD	B 0.1500	B 0.1500 ev5	B 0.1500 ev5	1	1	0	None			None			
+swamp_border_world_seed123_200t	NARRATIVE	B 0.2857	B 0.2577 ev10	B 0.3297 ev12	1	1	0	None			None			score
+swamp_border_world_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed42_200t	COGNITION	no-data	no-data ev2	B 0.0051 ev3	1	0	0	None	0	--------	0.00510204081632653	8	BBBBBBBB	status
+swamp_border_world_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+swamp_border_world_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+swamp_border_world_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+swamp_border_world_seed42_200t	ECONOMY	B 0.2094	B 0.2094 ev6	B 0.1466 ev5	1	0	0	0.2094240837696335	8	BBBBBBBB	0.14659685863874344	8	BBBBBBBB	score,median
+swamp_border_world_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None	0	--------	None	0	--------	
+swamp_border_world_seed42_200t	SOCIAL	S 39.0450	S 49.8750 ev2618	S 50.2250 ev2638	0	0	0	49.875	8	SSSSSSSS	50.225	8	SSSSSSSS	
+swamp_border_world_seed42_200t	INFORMATION	S 4.1809	S 3.7789 ev34	S 3.7789 ev34	1	1	0	3.778894472361809	8	SSSSSSSS	3.778894472361809	8	SSSSSSSS	
+swamp_border_world_seed42_200t	WORLD	B 0.1500	B 0.1500 ev5	B 0.1500 ev5	1	1	0	0.15	8	BBBBBBBB	0.15	8	BBBBBBBB	
+swamp_border_world_seed42_200t	NARRATIVE	B 0.3533	B 0.3736 ev13	B 0.3736 ev13	1	1	0	0.3735632183908046	8	BBBBBBBB	0.3735632183908046	8	BBBBBBBB	
+swamp_border_world_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+swamp_border_world_seed456_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+swamp_border_world_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed456_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+swamp_border_world_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+swamp_border_world_seed456_200t	SOCIAL	S 13.1550	S 26.6950 ev1471	S 26.6800 ev1470	0	0	0	None			None			
+swamp_border_world_seed456_200t	INFORMATION	S 2.5158	A 1.5533 ev15	A 1.7056 ev16	0	0	0	None			None			
+swamp_border_world_seed456_200t	WORLD	B 0.1500	B 0.1500 ev5	B 0.1500 ev5	1	1	0	None			None			
+swamp_border_world_seed456_200t	NARRATIVE	B 0.3514	B 0.2000 ev8	B 0.2000 ev8	0	0	0	None			None			
+swamp_border_world_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed123_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed123_200t	ECONOMY	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+unit_faction_tension_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_faction_tension_seed123_200t	SOCIAL	S 24.4050	S 25.4700 ev1344	S 25.3600 ev1341	1	1	0	None			None			
+unit_faction_tension_seed123_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed123_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+unit_faction_tension_seed123_200t	NARRATIVE	B 0.2652	B 0.2500 ev10	B 0.2073 ev8	1	0	0	None			None			
+unit_faction_tension_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_1000t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_1000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_1000t	COMBAT	C -0.0069	C -0.0090 ev4	C -0.0121 ev3	1	1	1	None			None			
+unit_faction_tension_seed42_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_1000t	ECONOMY	A 0.9887	A 0.8484 ev86	A 0.7736 ev77	1	0	0	None			None			
+unit_faction_tension_seed42_1000t	PROGRESSION	D -0.6596	C -0.1916 ev31	C -0.1450 ev30	0	0	0	None			None			
+unit_faction_tension_seed42_1000t	SOCIAL	S 11.8370	S 30.6690 ev8158	S 34.0800 ev9053	0	0	0	None			None			score
+unit_faction_tension_seed42_1000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_1000t	WORLD	B 0.0935	B 0.1100 ev23	B 0.1160 ev26	1	1	0	None			None			
+unit_faction_tension_seed42_1000t	NARRATIVE	B 0.1365	B 0.1303 ev24	B 0.1234 ev22	1	1	0	None			None			
+unit_faction_tension_seed42_1000t	SURVIVAL	B 0.0279	B 0.0173 ev26	B 0.0173 ev26	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	COGNITION	no-data	no-data ev0	no-data ev1	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	COMBAT	B 0.0097	B 0.0060 ev15	B 0.0167 ev30	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	FACTION	C -0.0206	C -0.0199 ev3	C -0.0280 ev3	1	1	1	None			None			
+unit_faction_tension_seed42_2000t	ECONOMY	A 0.6076	A 0.7332 ev147	A 0.5325 ev109	0	1	0	None			None			score
+unit_faction_tension_seed42_2000t	PROGRESSION	B 0.2240	B 0.1948 ev57	B 0.2028 ev67	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	SOCIAL	S 14.5050	S 35.4870 ev18755	S 36.6055 ev19348	0	0	0	None			None			
+unit_faction_tension_seed42_2000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	WORLD	B 0.0953	B 0.1000 ev38	B 0.1030 ev41	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	NARRATIVE	B 0.1590	B 0.1310 ev45	B 0.1661 ev57	1	1	0	None			None			
+unit_faction_tension_seed42_2000t	SURVIVAL	B 0.0287	B 0.0303 ev72	B 0.0245 ev58	1	1	0	None			None			
+unit_faction_tension_seed42_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_200t	ECONOMY	B 0.2800	B 0.3249 ev8	B 0.3249 ev8	1	1	0	None			None			
+unit_faction_tension_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_faction_tension_seed42_200t	SOCIAL	S 6.8750	S 32.1500 ev1734	S 31.6450 ev1705	0	0	0	None			None			
+unit_faction_tension_seed42_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed42_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+unit_faction_tension_seed42_200t	NARRATIVE	A 0.6701	B 0.2941 ev10	B 0.4301 ev8	0	0	0	None			None			score
+unit_faction_tension_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed456_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed456_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_faction_tension_seed456_200t	SOCIAL	S 6.2078	S 16.9950 ev921	S 16.9950 ev921	0	0	0	None			None			
+unit_faction_tension_seed456_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_faction_tension_seed456_200t	WORLD	B 0.0900	B 0.0900 ev3	B 0.0900 ev3	1	1	0	None			None			
+unit_faction_tension_seed456_200t	NARRATIVE	A 0.7273	B 0.4396 ev8	B 0.4396 ev8	0	0	0	None			None			
+unit_faction_tension_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed123_200t	COGNITION	B 0.1800	B 0.1800 ev6	B 0.1800 ev6	1	1	0	None			None			
+unit_information_density_seed123_200t	AGENCY	B 0.1400	B 0.1400 ev3	B 0.1400 ev3	1	1	0	None			None			
+unit_information_density_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed123_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_density_seed123_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed123_200t	INFORMATION	A 0.6000	A 0.6000 ev3	A 0.6000 ev3	1	1	0	None			None			
+unit_information_density_seed123_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_density_seed123_200t	NARRATIVE	A 0.7463	A 0.7463 ev10	A 0.7547 ev8	1	1	0	None			None			
+unit_information_density_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed42_200t	COGNITION	B 0.1800	B 0.1800 ev6	B 0.1800 ev6	1	1	0	None			None			
+unit_information_density_seed42_200t	AGENCY	B 0.1400	B 0.1400 ev3	B 0.1400 ev3	1	1	0	None			None			
+unit_information_density_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed42_200t	ECONOMY	B 0.2637	B 0.2637 ev4	B 0.2637 ev4	1	1	0	None			None			
+unit_information_density_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_density_seed42_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed42_200t	INFORMATION	A 0.6000	A 0.6000 ev3	A 0.6000 ev3	1	1	0	None			None			
+unit_information_density_seed42_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_density_seed42_200t	NARRATIVE	B 0.3704	B 0.3704 ev8	B 0.3704 ev8	1	1	0	None			None			
+unit_information_density_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed456_200t	COGNITION	B 0.1800	B 0.1800 ev6	B 0.1800 ev6	1	1	0	None			None			
+unit_information_density_seed456_200t	AGENCY	B 0.2800	B 0.2800 ev6	B 0.2800 ev6	1	1	0	None			None			
+unit_information_density_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed456_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_density_seed456_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_density_seed456_200t	INFORMATION	A 0.6000	A 0.6000 ev3	A 0.6000 ev3	1	1	0	None			None			
+unit_information_density_seed456_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_density_seed456_200t	NARRATIVE	A 0.6364	A 0.6364 ev7	A 0.6364 ev7	1	1	0	None			None			
+unit_information_density_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed123_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+unit_information_source_seed123_200t	AGENCY	B 0.1400	B 0.1400 ev3	B 0.1400 ev3	1	1	0	None			None			
+unit_information_source_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed123_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed123_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed123_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed123_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed123_200t	NARRATIVE	A 0.7463	A 0.7463 ev10	A 0.7547 ev8	1	1	0	None			None			
+unit_information_source_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+unit_information_source_seed42_200t	AGENCY	B 0.1400	B 0.1400 ev3	B 0.1400 ev3	1	1	0	None			None			
+unit_information_source_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed42_200t	ECONOMY	B 0.2637	B 0.2637 ev4	B 0.2637 ev4	1	1	0	None			None			
+unit_information_source_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed42_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed42_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed42_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed42_200t	NARRATIVE	B 0.3704	B 0.3704 ev8	B 0.3704 ev8	1	1	0	None			None			
+unit_information_source_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed456_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+unit_information_source_seed456_200t	AGENCY	B 0.2800	B 0.2800 ev6	B 0.2800 ev6	1	1	0	None			None			
+unit_information_source_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed456_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed456_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_information_source_seed456_200t	INFORMATION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed456_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_information_source_seed456_200t	NARRATIVE	A 0.6364	A 0.6364 ev7	A 0.6364 ev7	1	1	0	None			None			
+unit_information_source_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	COGNITION	S 16.0000	S 16.0000 ev3200	S 16.0000 ev3200	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	AGENCY	B 0.1969	B 0.1969 ev13	B 0.1969 ev13	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	ECONOMY	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed123_200t	NARRATIVE	B 0.3608	B 0.3608 ev7	B 0.2083 ev8	1	0	0	None			None			score
+unit_selfmodel_pilot_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	COGNITION	S 16.0000	S 16.0000 ev16000	S 16.0000 ev16000	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	AGENCY	B 0.0699	B 0.0699 ev15	B 0.0699 ev15	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	ECONOMY	B 0.4026	B 0.4026 ev51	B 0.4026 ev51	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	PROGRESSION	D -0.5563	D -0.5563 ev17	D -0.5563 ev17	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	WORLD	B 0.0300	B 0.0300 ev5	B 0.0300 ev5	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	NARRATIVE	B 0.1124	B 0.1124 ev21	B 0.1124 ev21	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_1000t	SURVIVAL	B 0.0108	B 0.0108 ev10	B 0.0108 ev10	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	COGNITION	S 16.0000	S 16.0000 ev3200	S 16.0000 ev3200	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	AGENCY	B 0.1230	B 0.1230 ev11	B 0.1230 ev11	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	ECONOMY	B 0.3934	B 0.3934 ev6	B 0.3934 ev6	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	NARRATIVE	B 0.4945	B 0.4945 ev9	B 0.4945 ev9	1	1	0	None			None			
+unit_selfmodel_pilot_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	COGNITION	S 16.0000	S 16.0000 ev3200	S 16.0000 ev3200	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	AGENCY	B 0.1506	B 0.1506 ev13	B 0.4200 ev9	1	0	0	None			None			score
+unit_selfmodel_pilot_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	ECONOMY	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	SOCIAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	WORLD	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	NARRATIVE	A 0.5128	A 0.5128 ev8	A 0.5128 ev8	1	1	0	None			None			
+unit_selfmodel_pilot_seed456_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_seed123_1000t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	1	None	0	--------	None	0	--------	
+urban_political_seed123_1000t	AGENCY	B 0.0101	B 0.0092 ev5	B 0.0105 ev5	1	1	0	0.010477299185098952	8	BBBBBBBB	0.010477299185098952	8	BBBBBBBB	
+urban_political_seed123_1000t	COMBAT	B 0.2763	B 0.1425 ev38	B 0.1271 ev44	0	0	0	0.17689066819178345	8	BBBBBBBB	0.17689066819178345	8	BBBBBBBB	
+urban_political_seed123_1000t	FACTION	C -0.0057	no-data ev2	no-data ev2	0	0	1	-0.001388888888888889	3	C-CC----	-0.001366120218579235	3	C-CC----	
+urban_political_seed123_1000t	ECONOMY	B 0.1164	B 0.1420 ev34	B 0.1285 ev32	1	1	0	0.1250081300813008	8	BBBBBBBB	0.1296485586957748	8	BBBBBBBB	
+urban_political_seed123_1000t	PROGRESSION	A 0.6856	A 0.5079 ev63	A 0.6595 ev70	0	1	0	0.8254950495049505	8	BAAAABAB	0.7502018058948752	8	BAAAABAB	score
+urban_political_seed123_1000t	SOCIAL	S 48.0762	S 34.8430 ev9164	S 43.7890 ev11603	0	1	0	33.1405	8	SSSSSSSS	33.260999999999996	8	SSSSSSSS	
+urban_political_seed123_1000t	INFORMATION	S 2.4275	S 3.0693 ev116	S 2.3014 ev84	0	1	0	2.8142857142857145	8	SSSSSSSS	2.549354096780938	8	SSSASSSS	score
+urban_political_seed123_1000t	WORLD	B 0.1455	B 0.1440 ev26	B 0.1440 ev26	1	1	0	0.152	8	BBBBBBBB	0.15	8	BBBBBBBB	
+urban_political_seed123_1000t	NARRATIVE	A 0.9930	A 1.2658 ev123	A 1.0501 ev124	0	1	0	1.2017209722642639	8	AAAAAAAA	0.9330162388569085	8	AAAAAAAA	score,median
+urban_political_seed123_1000t	SURVIVAL	B 0.0100	B 0.0104 ev10	B 0.0100 ev10	1	1	0	0.00857449088960343	8	BBBBBBBB	0.00857449088960343	7	BB-BBBBB	
+urban_political_seed123_500t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None	0	--------	None	0	--------	
+urban_political_seed123_500t	AGENCY	B 0.0560	B 0.0560 ev3	B 0.0560 ev3	1	1	0	0.056	8	BBBBBBBB	0.056	8	BBBBBBBB	
+urban_political_seed123_500t	COMBAT	B 0.1803	B 0.1425 ev38	B 0.1374 ev39	1	1	0	0.17856366331741064	8	BBBBBBBB	0.17856366331741064	8	BBBBBBBB	
+urban_political_seed123_500t	FACTION	C -0.0163	no-data ev2	no-data ev2	0	0	1	-0.01764705882352941	1	C-------	-0.01764705882352941	1	C-------	
+urban_political_seed123_500t	ECONOMY	B 0.1379	B 0.1205 ev15	B 0.1574 ev12	1	1	0	0.1716838931955211	8	BBBBBBBB	0.16898641712074547	8	BBBBBBBB	
+urban_political_seed123_500t	PROGRESSION	A 0.5775	A 0.8145 ev60	A 0.5795 ev55	0	1	0	0.6673469387755102	8	BAAAAAAA	0.6673469387755102	8	BAAAAAAA	score
+urban_political_seed123_500t	SOCIAL	S 48.0762	S 51.3360 ev6782	S 53.2980 ev7098	1	1	0	43.047	8	SSSSSSSS	43.769000000000005	8	SSSSSSSS	
+urban_political_seed123_500t	INFORMATION	S 4.0146	S 4.8133 ev94	S 4.0109 ev69	1	1	0	4.310416666666667	8	SSSSSSSS	3.863802833122193	8	SSSSSSSS	
+urban_political_seed123_500t	WORLD	B 0.1825	B 0.1538 ev14	B 0.1700 ev13	1	1	0	0.17	8	BBBBBBBB	0.165	8	BBBBBBBB	
+urban_political_seed123_500t	NARRATIVE	A 1.8343	A 1.5400 ev122	A 1.3838 ev116	1	0	0	1.5626470588235295	8	AAAAAAAA	1.533235294117647	8	AAAAAAAA	
+urban_political_seed123_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+urban_political_seed42_1000t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	1	0.0012658227848101266	1	--B-----	0.0012658227848101266	1	--B-----	
+urban_political_seed42_1000t	AGENCY	B 0.0560	B 0.0360 ev5	B 0.0360 ev5	1	1	0	0.03432047477744807	8	BBBBBBBB	0.03432047477744807	8	BBBBBBBB	
+urban_political_seed42_1000t	COMBAT	B 0.2437	B 0.1606 ev98	B 0.1606 ev98	0	0	0	0.1963238610735228	8	BBBBBBBB	0.2026690387384974	8	BBBBBBBB	
+urban_political_seed42_1000t	FACTION	C -0.0457	C -0.0444 ev6	C -0.0444 ev6	1	1	1	-0.05173450111626309	8	CCCCCCCC	-0.05343518138837194	8	CCCCCCCC	
+urban_political_seed42_1000t	ECONOMY	B 0.4299	B 0.3374 ev57	B 0.3374 ev57	0	0	0	0.33182275931520644	8	BBBBBBBB	0.33182275931520644	8	BBBBBBBB	
+urban_political_seed42_1000t	PROGRESSION	A 0.7948	A 0.8447 ev99	A 0.8447 ev99	1	1	0	0.9813878039371693	8	AAAAAAAA	0.9797008547008547	8	AAAAAAAA	
+urban_political_seed42_1000t	SOCIAL	S 26.4012	S 28.4299 ev7555	S 28.4299 ev7555	1	1	0	26.8735	8	SSSSSSSS	27.841023523523525	8	SSSSSSSS	
+urban_political_seed42_1000t	INFORMATION	S 2.0560	S 3.2476 ev73	S 3.2476 ev73	0	0	0	2.287166849215042	8	SSSSSSSS	2.3342130987292276	8	SSSSSSSS	
+urban_political_seed42_1000t	WORLD	B 0.1560	B 0.1960 ev39	B 0.1960 ev39	1	1	0	0.18	8	BBBBBBBB	0.18	8	BBBBBBBB	
+urban_political_seed42_1000t	NARRATIVE	A 0.9598	A 1.2955 ev217	A 1.2955 ev217	0	0	0	1.2589563611232648	8	AAAAAAAA	1.2909987669543774	8	AAAAAAAA	
+urban_political_seed42_1000t	SURVIVAL	B 0.0125	no-data ev2	no-data ev2	0	0	0	0.006756756756756757	7	BBBBB-BB	0.006514657980456026	7	BBBBB-BB	
+urban_political_seed42_2000t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+urban_political_seed42_2000t	AGENCY	B 0.0280	B 0.0180 ev5	B 0.0180 ev5	1	1	0	None			None			
+urban_political_seed42_2000t	COMBAT	B 0.1930	B 0.1508 ev145	B 0.1508 ev145	1	1	0	None			None			
+urban_political_seed42_2000t	FACTION	C -0.0384	C -0.0097 ev10	C -0.0097 ev10	1	1	1	None			None			
+urban_political_seed42_2000t	ECONOMY	B 0.3050	B 0.2214 ev78	B 0.2214 ev78	0	0	0	None			None			
+urban_political_seed42_2000t	PROGRESSION	A 0.7948	A 0.7924 ev133	A 0.7924 ev133	1	1	0	None			None			
+urban_political_seed42_2000t	SOCIAL	S 21.3247	S 22.1747 ev9998	S 22.1747 ev9998	1	1	0	None			None			
+urban_political_seed42_2000t	INFORMATION	S 2.0400	A 1.5497 ev75	A 1.5497 ev75	0	0	0	None			None			
+urban_political_seed42_2000t	WORLD	B 0.1380	B 0.1720 ev66	B 0.1720 ev66	1	1	0	None			None			
+urban_political_seed42_2000t	NARRATIVE	A 0.6034	A 1.0147 ev292	A 1.0147 ev292	0	0	0	None			None			
+urban_political_seed42_2000t	SURVIVAL	B 0.0129	B 0.0045 ev9	B 0.0045 ev9	1	1	0	None			None			
+urban_political_seed42_200t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+urban_political_seed42_200t	AGENCY	B 0.0787	B 0.0508 ev5	B 0.0508 ev5	1	1	0	None			None			
+urban_political_seed42_200t	COMBAT	B 0.2825	B 0.2366 ev26	B 0.2366 ev26	1	1	0	None			None			
+urban_political_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_seed42_200t	ECONOMY	B 0.1829	B 0.0244 ev7	B 0.0244 ev7	0	0	0	None			None			
+urban_political_seed42_200t	PROGRESSION	A 1.3750	A 1.7350 ev22	A 1.7350 ev22	0	0	0	None			None			
+urban_political_seed42_200t	SOCIAL	S 38.4550	S 30.7900 ev1646	S 30.7900 ev1646	1	1	0	None			None			
+urban_political_seed42_200t	INFORMATION	S 2.8693	S 3.4975 ev28	S 3.4975 ev28	0	0	0	None			None			
+urban_political_seed42_200t	WORLD	B 0.2000	B 0.2000 ev8	B 0.2000 ev8	1	1	0	None			None			
+urban_political_seed42_200t	NARRATIVE	A 1.8945	S 2.2472 ev68	S 2.2472 ev68	1	1	0	None			None			
+urban_political_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_seed42_500t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None	0	--------	None	0	--------	
+urban_political_seed42_500t	AGENCY	B 0.0787	B 0.0508 ev5	B 0.0508 ev5	1	1	0	0.041744203591007396	8	BBBBBBBB	0.041744203591007396	8	BBBBBBBB	
+urban_political_seed42_500t	COMBAT	B 0.2437	B 0.1874 ev54	B 0.1874 ev54	0	0	0	0.22879094021317145	8	BBBBBBBB	0.22879094021317145	8	BBBBBBBB	
+urban_political_seed42_500t	FACTION	C -0.0708	no-data ev1	no-data ev1	0	0	1	-0.06908353808353809	4	CCC--C--	-0.07417695634256144	4	CCC--C--	
+urban_political_seed42_500t	ECONOMY	B 0.4848	B 0.3644 ev29	B 0.3644 ev29	0	0	0	0.3613952042015065	8	BBBBBBBB	0.3620689655172414	8	BBBBBBBB	
+urban_political_seed42_500t	PROGRESSION	A 1.1688	A 0.9206 ev67	A 0.9206 ev67	0	0	0	0.8298503497741964	8	SAAAAAAB	0.8298503497741964	8	SAAAAAAB	
+urban_political_seed42_500t	SOCIAL	S 49.3603	S 36.4360 ev4867	S 36.4360 ev4867	0	0	0	30.69815831663327	8	SSSSSSSS	31.171	8	SSSSSSSS	
+urban_political_seed42_500t	INFORMATION	S 3.2172	S 4.6683 ev70	S 4.6683 ev70	0	0	0	4.4534606205250595	8	SSSSSSSS	4.4534606205250595	8	SSSSSSSS	
+urban_political_seed42_500t	WORLD	B 0.2098	B 0.1927 ev17	B 0.1927 ev17	1	1	0	0.20712765957446808	8	BBBBBBBB	0.20234552449821536	8	BBBBBBBB	
+urban_political_seed42_500t	NARRATIVE	A 1.6986	A 1.5092 ev126	A 1.5092 ev126	1	1	0	1.68937875751503	8	SAAAAAAA	1.68937875751503	8	SAAAAAAA	
+urban_political_seed42_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None	0	--------	None	0	--------	
+urban_political_seed456_1000t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+urban_political_seed456_1000t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_seed456_1000t	COMBAT	B 0.0717	B 0.1281 ev52	B 0.1195 ev50	0	1	0	None			None			
+urban_political_seed456_1000t	FACTION	C -0.0579	C -0.0455 ev4	C -0.0413 ev4	1	1	0	None			None			
+urban_political_seed456_1000t	ECONOMY	B 0.0838	B 0.1056 ev32	B 0.1224 ev36	1	1	0	None			None			
+urban_political_seed456_1000t	PROGRESSION	B 0.2903	B 0.4965 ev71	A 0.5700 ev71	0	0	0	None			None			grade,score
+urban_political_seed456_1000t	SOCIAL	S 35.8655	S 19.9450 ev5210	S 23.1707 ev6008	0	0	0	None			None			
+urban_political_seed456_1000t	INFORMATION	S 2.3475	A 1.8959 ev70	S 2.0688 ev75	1	1	0	None			None			grade
+urban_political_seed456_1000t	WORLD	B 0.1400	B 0.1520 ev28	B 0.1440 ev26	1	1	0	None			None			
+urban_political_seed456_1000t	NARRATIVE	A 0.6227	A 0.7726 ev107	A 0.6776 ev98	0	1	0	None			None			
+urban_political_seed456_1000t	SURVIVAL	B 0.0086	B 0.0081 ev8	B 0.0125 ev11	1	1	0	None			None			
+urban_political_seed456_500t	COGNITION	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
+urban_political_seed456_500t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_seed456_500t	COMBAT	B 0.1726	B 0.1393 ev33	B 0.1414 ev37	1	1	0	None			None			
+urban_political_seed456_500t	FACTION	C -0.0832	C -0.0788 ev3	C -0.0851 ev3	1	1	0	None			None			
+urban_political_seed456_500t	ECONOMY	B 0.0676	B 0.0767 ev8	B 0.0758 ev8	1	1	0	None			None			
+urban_political_seed456_500t	PROGRESSION	B 0.3146	B 0.2740 ev43	A 0.5899 ev50	1	0	0	None			None			grade,score
+urban_political_seed456_500t	SOCIAL	S 44.4297	S 18.8940 ev2446	S 27.7060 ev3610	0	0	0	None			None			
+urban_political_seed456_500t	INFORMATION	S 3.9833	S 3.0409 ev54	S 3.2918 ev58	0	1	0	None			None			
+urban_political_seed456_500t	WORLD	B 0.1500	B 0.1535 ev12	B 0.1517 ev12	1	1	0	None			None			
+urban_political_seed456_500t	NARRATIVE	A 1.0978	A 0.7960 ev68	A 0.8629 ev73	0	0	0	None			None			
+urban_political_seed456_500t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	COGNITION	S 28.1500	S 28.4400 ev5687	S 28.4400 ev5687	1	1	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	AGENCY	B 0.1180	B 0.2456 ev6	B 0.2456 ev6	0	0	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	COMBAT	B 0.2825	B 0.2366 ev26	B 0.2366 ev26	1	1	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	ECONOMY	B 0.0686	B 0.1436 ev9	B 0.1436 ev9	0	0	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	PROGRESSION	A 1.3750	A 1.7350 ev22	A 1.7350 ev22	0	0	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	SOCIAL	S 38.8400	S 30.7750 ev1636	S 30.7750 ev1636	0	0	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	INFORMATION	S 2.3763	S 2.6482 ev22	S 2.6482 ev22	1	1	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	WORLD	B 0.2000	B 0.2000 ev8	B 0.2000 ev8	1	1	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	NARRATIVE	A 1.8945	S 2.1910 ev66	S 2.1910 ev66	1	1	0	None			None			
+urban_political_selfmodel_execution_probe_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	COGNITION	S 28.1500	S 28.4400 ev5687	S 28.4400 ev5687	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	AGENCY	B 0.1180	B 0.2456 ev6	B 0.2456 ev6	0	0	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	COMBAT	B 0.2825	B 0.2366 ev26	B 0.2366 ev26	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	ECONOMY	B 0.0686	B 0.1436 ev9	B 0.1436 ev9	0	0	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	PROGRESSION	A 1.3750	A 1.7350 ev22	A 1.7350 ev22	0	0	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	SOCIAL	S 29.4225	S 30.7750 ev1636	S 30.7750 ev1636	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	INFORMATION	S 12.2050	S 12.5350 ev220	S 12.5350 ev220	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	WORLD	B 0.2000	B 0.2000 ev8	B 0.2000 ev8	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	NARRATIVE	A 1.8945	S 2.1910 ev66	S 2.1910 ev66	1	1	0	None			None			
+urban_political_selfmodel_probe_seed42_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed123_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed123_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed123_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed123_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed123_200t	ECONOMY	no-data	B 0.4974 ev8	B 0.4974 ev8	0	0	0	None			None			
+wilderness_survival_seed123_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+wilderness_survival_seed123_200t	SOCIAL	A 1.1200	A 1.1200 ev14	A 1.1200 ev14	1	1	0	None			None			
+wilderness_survival_seed123_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed123_200t	WORLD	B 0.1200	B 0.1200 ev4	B 0.1200 ev4	1	1	0	None			None			
+wilderness_survival_seed123_200t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed123_200t	SURVIVAL	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed42_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed42_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed42_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed42_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed42_200t	ECONOMY	B 0.4186	A 0.6279 ev9	A 0.6279 ev9	0	0	0	None			None			
+wilderness_survival_seed42_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+wilderness_survival_seed42_200t	SOCIAL	A 0.7467	A 0.7467 ev28	A 0.7467 ev28	1	1	0	None			None			
+wilderness_survival_seed42_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed42_200t	WORLD	B 0.1900	B 0.1900 ev11	B 0.1900 ev11	1	1	0	None			None			
+wilderness_survival_seed42_200t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed42_200t	SURVIVAL	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+wilderness_survival_seed456_200t	COGNITION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed456_200t	AGENCY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed456_200t	COMBAT	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed456_200t	FACTION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed456_200t	ECONOMY	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed456_200t	PROGRESSION	no-data	no-data ev1	no-data ev1	1	1	0	None			None			
+wilderness_survival_seed456_200t	SOCIAL	A 1.7077	A 1.7077 ev90	A 1.7077 ev90	1	1	0	None			None			
+wilderness_survival_seed456_200t	INFORMATION	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed456_200t	WORLD	B 0.2600	B 0.2600 ev18	B 0.2600 ev18	1	1	0	None			None			
+wilderness_survival_seed456_200t	NARRATIVE	no-data	no-data ev0	no-data ev0	1	1	0	None			None			
+wilderness_survival_seed456_200t	SURVIVAL	no-data	no-data ev2	no-data ev2	1	1	0	None			None			
