@@ -16,7 +16,7 @@ from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpo
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.skills import SKILL_REGISTRY, SkillDefinition
 from src.engine.rpg_depth import WoundService
-from src.cognition.common_knowledge import combat_capability_against
+from src.engine.power_judgement import judge_power
 from src.engine.tactical_destinations import retreat_destination, wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
 from src.engine.tactical_threat import CAUTIOUS_SAFETY_PRESSURE, attacked_me_recently, hostile_acts_on, need_yields, perceived_threats, present_threats, safety_retreat_warranted
@@ -393,12 +393,12 @@ class TacticalDecisionSystem:
         if hunt_prey:
             hostiles = hunt_prey    # non-prey, non-acting hostiles are not engaged by a hunter under a pressing hunger
         group = state.groups.get(entity.identity.group_id) if entity.identity.group_id is not None else None
-        def target_score(h: EntityState) -> Tuple[int, int, float, int, float, float, float, int]:
+        def target_score(h: EntityState) -> Tuple[int, int, float, int, int, float, float, int]:
             dist = abs(h.navigation.position[0] - entity.navigation.position[0]) + abs(h.navigation.position[1] - entity.navigation.position[1])
 
-            # Logic ID: COMB-316 -- subjective capability estimate against the hostile's species, from the entity's own
-            # common-knowledge facts (KNOW-04); ad hoc and read-only, nothing is written back to entity.self_model.
-            capability_confidence = combat_capability_against(entity, h)
+            # Logic ID: COMB-316 -- the one power judgement: how many bands this entity stands above the hostile (a higher edge is engaged first).
+            judgement = judge_power(entity, h, state)
+            band_edge = judgement.own_band - judgement.perceived_band
 
             # Domain 7 Hardening: Trust-based focus fire bias
             group_bias = 1.0
@@ -433,7 +433,7 @@ class TacticalDecisionSystem:
             not_adjacent = 0 if LegalityServiceV2.is_adjacent(entity.navigation.position, h.navigation.position) else 1
             # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window outranks the group's shared target (D-13)
             not_attacking_me = 0 if attacked_me_recently(h, entity, state.tick) else 1
-            return (not_adjacent, not_attacking_me, group_bias, is_current_target, -capability_confidence, h.combat.hp, dist * pressure_dist_mod, h.id)
+            return (not_adjacent, not_attacking_me, group_bias, is_current_target, -band_edge, h.combat.hp / max(1, h.combat.max_hp), dist * pressure_dist_mod, h.id)
 
         logger.debug(f"DEBUG: entity {entity.id} evaluating targets. Group target: {group.shared_target_id if group else None}")
         for h in hostiles:
@@ -884,22 +884,3 @@ class TacticalDecisionSystem:
         if target_pos is None and getattr(obj, "target_position", None) is not None:
             target_pos = obj.target_position
         return target_pos, node_id, building_id
-
-    @staticmethod
-    def select_best_target(
-        attacker: EntityState,
-        candidates: List[EntityState]
-    ) -> Optional[EntityState]:
-        """
-        Public helper for deterministic target selection.
-        Matches legacy 'TacticalEvaluator.SelectTarget'.
-        """
-        if not candidates:
-            return None
-            
-        def target_score(h: EntityState) -> Tuple[int, float, int]:
-            dist = abs(h.navigation.position[0] - attacker.navigation.position[0]) + abs(h.navigation.position[1] - attacker.navigation.position[1])
-            return (h.combat.hp, dist, h.id)
-            
-        sorted_candidates = sorted(candidates, key=target_score)
-        return sorted_candidates[0]

@@ -1,17 +1,14 @@
 """Tests for capability-driven target-selection scoring in
 TacticalDecisionSystem.target_score() (TCK-20260831-CAPABILITY-DRIVEN-TARGETING).
 
-target_score() (src/engine/tactical.py) now calls
-CapabilityEstimateService.estimate(entity, context=CapabilityContext.for_combat(enemy_ids=[h.kind]))
-per candidate hostile and folds the resulting combat.enemy_type.<kind> estimate
-into the sort tuple as -capability_confidence, placed ahead of h.combat.hp and
-distance but behind group focus-fire bias and target-selection hysteresis --
-so a hostile the acting entity subjectively believes it can beat is prioritized
-even over a weaker/closer hostile.
+target_score() (src/engine/tactical.py) judges each candidate hostile once with the one power
+judgement (judge_power) and folds the band edge (own band minus perceived band) into the sort
+tuple as -band_edge, placed ahead of the visible hp fraction and distance but behind group
+focus-fire bias and target-selection hysteresis -- so a hostile the acting entity can beat by
+more bands is prioritized even over a weaker/closer hostile.
 
-This is an ad-hoc, scorer-local, read-only call -- it does not go through
-SelfModelUpdatePhase, and entity.self_model.capabilities.estimates remains
-empty in production either way (see docs/cognition/capability_and_knowledge_contract.md).
+The judgement is a read-only call -- it does not go through SelfModelUpdatePhase, and
+entity.self_model.capabilities.estimates remains empty in production either way.
 
 target_score() is a private closure inside evaluate_entity_intent() with no
 external readers besides the sort call itself, so every test below asserts on

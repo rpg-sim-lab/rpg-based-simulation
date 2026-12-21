@@ -8,7 +8,7 @@ Frozen, immutable dataclasses.
 from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, Optional, Tuple, Mapping
+from typing import Any, Dict, Optional, Tuple
 
 
 class PowerBasis(str, Enum):
@@ -82,7 +82,6 @@ class SelfCombatEstimate:
     """
     actor_id: int
     confidence: float
-    condition_modifiers: Mapping[str, float] = field(default_factory=dict)
     constraints: Tuple[str, ...] = field(default_factory=tuple)
 
 

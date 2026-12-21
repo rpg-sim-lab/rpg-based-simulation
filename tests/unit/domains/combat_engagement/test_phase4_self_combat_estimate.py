@@ -40,8 +40,6 @@ def test_low_hp_reduces_self_combat_estimate():
 
     assert "near_death" in est_hurt.constraints
     assert "near_death" not in est_full.constraints
-    assert est_hurt.condition_modifiers["critical_health"] < 0
-    assert "critical_health" not in est_full.condition_modifiers
 
 
 def test_low_stamina_reduces_self_combat_estimate():
@@ -53,7 +51,6 @@ def test_low_stamina_reduces_self_combat_estimate():
 
     assert "no_stamina" in est_tired.constraints
     assert "no_stamina" not in est_fresh.constraints
-    assert est_tired.condition_modifiers["exhausted"] < 0
 
 
 def test_better_weapon_increases_self_combat_estimate():
@@ -63,8 +60,6 @@ def test_better_weapon_increases_self_combat_estimate():
     est_unarmed = SelfCombatEstimateService.estimate(entity_unarmed)
     est_armed = SelfCombatEstimateService.estimate(entity_armed)
 
-    assert est_armed.condition_modifiers["armed"] > 0
-    assert est_unarmed.condition_modifiers["bare_handed"] < 0
     assert "unarmed" in est_unarmed.constraints
     assert "unarmed" not in est_armed.constraints
 
@@ -78,7 +73,6 @@ def test_damaged_weapon_reduces_self_combat_estimate():
 
     assert "dull_weapon" in est_damaged.constraints
     assert "dull_weapon" not in est_sharp.constraints
-    assert est_damaged.condition_modifiers["damaged_weapon"] < 0
 
 
 @pytest.mark.parametrize("hp", [100, 15])

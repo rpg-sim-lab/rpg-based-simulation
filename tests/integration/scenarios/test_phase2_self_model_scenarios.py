@@ -141,10 +141,10 @@ def test_scenario_2_4_condition_driven_estimates_and_needs():
         .build()
     )
 
-    context = CapabilityContext.for_combat(["rat"])
+    context = CapabilityContext(travel_regions=("old_mine",))
     bundle_healthy = SelfModelUpdatePhase.run(entity_healthy, capability_context=context, tick=1)
 
-    est_healthy = bundle_healthy.capabilities.estimates["combat.enemy_type.rat"].estimate
+    est_healthy = bundle_healthy.capabilities.estimates["travel.region.old_mine"].estimate
     assert "healing" not in bundle_healthy.needs.active_needs
 
     # 2. Entity wounded to 20% HP
@@ -156,7 +156,7 @@ def test_scenario_2_4_condition_driven_estimates_and_needs():
 
     bundle_wounded = SelfModelUpdatePhase.run(entity_wounded, capability_context=context, tick=2)
 
-    est_wounded = bundle_wounded.capabilities.estimates["combat.enemy_type.rat"].estimate
+    est_wounded = bundle_wounded.capabilities.estimates["travel.region.old_mine"].estimate
     
     # 3. Estimate drops and healing need appears
     assert est_wounded < est_healthy
