@@ -193,6 +193,12 @@ def _building_till(context: Any, building_id: str) -> InventoryComponent:
     return InventoryComponent(gold=int(profile.starting_gold), items=items)
 
 
+def _seed_guild_hall(guilds: Dict[str, GuildState], hall_kind: str, building_id: int) -> None:
+    """Item 8 stage 8b: one guild per hall kind, keyed by the catalog id; its hall ids are every building of that kind."""
+    held = guilds.get(hall_kind) or GuildState(guild_id=hall_kind, name=hall_kind.replace("_", " ").title())
+    guilds[hall_kind] = GuildState(guild_id=held.guild_id, name=held.name, building_ids=tuple(sorted((*held.building_ids, building_id))), founded_tick=0)
+
+
 def _resource_profile(res_spec: Any, context: Any) -> tuple:
     """(required_ticks, yields_item, placement) of a resource recipe: the assembly context's profile, else the ResourceRegistry.
 
@@ -694,9 +700,8 @@ class WorldCompiler:
                     beds=beds,
                 )
                 blocked_tiles.add((x, y))
-                if hosts_guild:  # item 8 stage 8b: one guild per hall kind, keyed by the catalog id; its hall ids are every building of that kind
-                    guild = guilds.get(bld_spec.type) or GuildState(guild_id=bld_spec.type, name=bld_spec.type.replace("_", " ").title())
-                    guilds[bld_spec.type] = GuildState(guild_id=guild.guild_id, name=guild.name, building_ids=tuple(sorted((*guild.building_ids, next_building_id))), founded_tick=0)
+                if hosts_guild:
+                    _seed_guild_hall(guilds, bld_spec.type, next_building_id)
                 next_building_id += 1
 
         # 6. Compile entities (populations)

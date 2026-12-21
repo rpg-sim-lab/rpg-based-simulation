@@ -33,10 +33,11 @@ from src.core.state import (
     RegionState, ResourceNodeState, BuildingState, CampState, GroupRecord,
     GroundItemState, ChestState, LocalScarState, IntentResult, AttributeComponent,
     IdentityComponent, AptitudeComponent, EquipmentComponent, SocialComponent, ReadOnlyDict,
-    FactionState, ClanState, FactionSentiment, GuildEndedBy, GuildMembership, GuildState
+    FactionState, FactionSentiment
 )
 from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
+from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.biological_needs import hunger_after_accrual, need_rates
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
@@ -112,39 +113,6 @@ class ApplyPath:
     The authoritative state application pipeline.
     Optimized v5: Unified Fused Apply with sub-100ms targets.
     """
-
-    @staticmethod
-    def _apply_guild_updates(prior_state: Any, update: Any) -> dict:
-        """The guild records after this tick's GuildUpdates (item 8 stage 8b/JOIN). Same-tick order: joins, then leaves, then deaths; each in sorted entity id order.
-
-        A join is refused when the body dies this tick (it is in any update's death list) or already holds an open record in that guild (G3). A leave or a death closes
-        the person's open record in that guild; with none open it does nothing. Records are closed, never deleted, so a later join is a new record.
-        """
-        guilds = dict(getattr(prior_state, "guilds", {}))
-        staged = [gu for gu in update.guild_updates if not gu.is_noop()]
-        if not staged:
-            return guilds
-        dying = {eid for gu in staged for eid in gu.death_entity_ids}
-        for gu in sorted(staged, key=lambda g: g.guild_id):
-            guild = guilds.get(gu.guild_id)
-            if guild is None:
-                guild = GuildState(guild_id=gu.guild_id)
-            records = list(guild.memberships)
-            open_of = lambda eid: next((i for i, m in enumerate(records) if m.entity_id == eid and m.is_open), None)  # noqa: E731
-            for eid in sorted(set(gu.join_entity_ids)):
-                if eid in dying or open_of(eid) is not None:
-                    continue
-                records.append(GuildMembership(entity_id=eid, joined_tick=gu.tick))
-            for eid in sorted(set(gu.leave_entity_ids)):
-                idx = open_of(eid)
-                if idx is not None:
-                    records[idx] = replace(records[idx], left_tick=gu.tick, ended_by=GuildEndedBy.LEFT)
-            for eid in sorted(set(gu.death_entity_ids)):
-                idx = open_of(eid)
-                if idx is not None:
-                    records[idx] = replace(records[idx], left_tick=gu.tick, ended_by=GuildEndedBy.DEATH)
-            guilds[gu.guild_id] = replace(guild, memberships=tuple(records))
-        return guilds
 
     @staticmethod
     def _compute_entity_changes(
@@ -515,27 +483,9 @@ class ApplyPath:
                 pairwise_tension=new_pairwise_tension,
             )
 
-        # Item 8 stage 8b/JOIN (ORG-05): the only writer of AuthoritativeState.guilds.
-        new_guilds = ApplyPath._apply_guild_updates(prior_state, update)
-
-        # Idea 40/M4: Apply clan updates to durable clans dict
-        new_clans = dict(getattr(prior_state, "clans", {}))
-        for cu in update.clan_updates:
-            if cu.is_noop():
-                continue
-            existing = new_clans.get(cu.clan_id)
-            if existing is None:
-                existing = ClanState(clan_id=cu.clan_id)
-            new_members = (set(existing.member_entity_ids) | set(cu.member_entity_ids_add)) - set(cu.member_entity_ids_remove)
-            new_leader = cu.leader_entity_id_set if cu.leader_entity_id_set is not None else existing.leader_entity_id
-            new_dissolved = cu.dissolved_tick_set if cu.dissolved_tick_set is not None else existing.dissolved_tick
-            new_reputation = max(0.0, min(2.0, existing.clan_reputation + cu.clan_reputation_delta))
-            new_clans[cu.clan_id] = replace(existing,
-                member_entity_ids=tuple(sorted(new_members)),
-                leader_entity_id=new_leader,
-                dissolved_tick=new_dissolved,
-                clan_reputation=new_reputation,
-            )
+        # Idea 40/M4 clans and item 8 stage 8b/JOIN (ORG-05) guilds: ApplyPath is the only writer of both records.
+        new_clans = apply_clan_updates(getattr(prior_state, "clans", {}), update.clan_updates)
+        new_guilds = apply_guild_updates(getattr(prior_state, "guilds", {}), update.guild_updates)
 
         # Wire information_providers into the tick-boundary apply path (previously omitted --
         # every StateUpdate.information_providers_update write, including LeadContradictionSystem's

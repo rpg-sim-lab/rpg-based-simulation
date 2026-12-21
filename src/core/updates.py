@@ -615,9 +615,7 @@ class StateUpdate:
             new_clan_updates.extend(
                 cu for cu in other.clan_updates if not cu.is_noop()
             )
-            new_guild_updates.extend(
-                gu for gu in other.guild_updates if not gu.is_noop()
-            )
+            new_guild_updates.extend(other.guild_updates)
             for iid, upd in other.item_instance_updates.items():
                 new_item_instance_updates[iid] = upd
 

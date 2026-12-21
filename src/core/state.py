@@ -6,7 +6,7 @@ from __future__ import annotations
 from enum import Enum, IntEnum, auto
 from dataclasses import dataclass, field, replace, InitVar, asdict
 from types import MappingProxyType
-from typing import Dict, Any, Set, Optional, List, Mapping, Tuple, ClassVar, TYPE_CHECKING
+from typing import Dict, Any, Set, Optional, List, Tuple, ClassVar, TYPE_CHECKING
 if TYPE_CHECKING:
     from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
     from src.domains.culture.model import CultureState
@@ -17,6 +17,8 @@ from src.core.approach_memory import ApproachMemory, canonical_task
 from src.core.navigation_component import NavigationComponent as NavigationComponent
 from src.core.group_record import GroupBindingError, GroupRecord  # noqa: F401  (re-exported: pickles name src.core.state.GroupRecord)
 from src.core.death_cause import DeathRecord
+from src.core.canonical_strata import social_canonical_dict, strategic_canonical_dict  # noqa: F401  (re-exported: callers import them from state)
+from src.core.guild_state import GuildEndedBy, GuildMembership, GuildState, guild_memberships_of  # noqa: F401  (re-exported: state.py is where callers import them from)
 from src.core.enums import Faction, EntityRole, DiplomaticState, PassiveDeathCause
 from src.core.governance import RuntimeMode
 from src.core.models.inventory import ItemKind, EquipSlot, ItemStack, InventoryComponent, ItemInstance, AcquiredMethod
@@ -825,155 +827,12 @@ class ClanState:
         )
 
 
-class GuildEndedBy(str, Enum):
-    """How a guild membership record ended (item 8 stage 8b). DISSOLVED is reserved: nothing dissolves a guild yet."""
-    LEFT = "LEFT"
-    DEATH = "DEATH"
-    DISSOLVED = "DISSOLVED"
-
-
-@dataclass(frozen=True, slots=True)
-class GuildMembership:
-    """One person's stay in one guild: opened by a join at the hall, closed by a leave or by death (never deleted, so a later join is a new record)."""
-    entity_id: int
-    joined_tick: int
-    left_tick: Optional[int] = None
-    ended_by: Optional[GuildEndedBy] = None
-
-    @property
-    def is_open(self) -> bool:
-        return self.left_tick is None
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
-            "entity_id": self.entity_id,
-            "joined_tick": self.joined_tick,
-            "left_tick": self.left_tick,
-            "ended_by": None if self.ended_by is None else self.ended_by.value,
-        }
-
-    @classmethod
-    def from_dict(cls, d: dict) -> "GuildMembership":
-        ended = d.get("ended_by")
-        return cls(
-            entity_id=int(d["entity_id"]),
-            joined_tick=int(d["joined_tick"]),
-            left_tick=d.get("left_tick"),
-            ended_by=None if ended is None else GuildEndedBy(ended),
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class GuildState:
-    """Authoritative durable state for a guild: its hall and every membership record it ever held (item 8 stage 8b; ORG-05).
-
-    Written only by ApplyPath from a typed GuildUpdate. Membership gives nothing (owner ruling Q3): no field here is read for a privilege.
-    """
-    guild_id: str
-    name: str = ""
-    building_ids: Tuple[int, ...] = ()
-    memberships: Tuple[GuildMembership, ...] = ()
-    founded_tick: int = 0
-    _canonical_cache: Any = field(default=None, init=False, repr=False, compare=False)
-
-    def to_canonical_dict(self) -> Dict[str, Any]:
-        if self._canonical_cache is not None:
-            return self._canonical_cache
-        res: Dict[str, Any] = {
-            "guild_id": self.guild_id,
-            "name": self.name,
-            "building_ids": sorted(self.building_ids),
-            "memberships": [m.to_canonical_dict() for m in sorted(self.memberships, key=lambda m: (m.entity_id, m.joined_tick))],
-            "founded_tick": self.founded_tick,
-        }
-        object.__setattr__(self, "_canonical_cache", res)
-        return res
-
-    @classmethod
-    def from_dict(cls, d: dict) -> "GuildState":
-        return cls(
-            guild_id=d["guild_id"],
-            name=d.get("name", ""),
-            building_ids=tuple(d.get("building_ids", [])),
-            memberships=tuple(GuildMembership.from_dict(m) for m in d.get("memberships", [])),
-            founded_tick=int(d.get("founded_tick", 0)),
-        )
-
-    def open_member_ids(self) -> Tuple[int, ...]:
-        return tuple(sorted(m.entity_id for m in self.memberships if m.is_open))
-
-
-def guild_memberships_of(guilds: Mapping[str, GuildState], entity_id: int, *, open_only: bool = True) -> Tuple[Tuple[str, GuildMembership], ...]:
-    """Every membership of one person, sorted by guild id then joined tick (ruling (c), #634 7738824590): all of them, never the first match."""
-    found = [(gid, m) for gid, g in guilds.items() for m in g.memberships if m.entity_id == entity_id and (m.is_open or not open_only)]
-    return tuple(sorted(found, key=lambda gm: (gm[0], gm[1].joined_tick)))
-
-
 @dataclass(frozen=True, slots=True)
 class EquipmentComponent:
     """Currently equipped items per slot."""
     slots: Dict[EquipSlot, str | None] = field(default_factory=dict)
     durability: Dict[EquipSlot, float] = field(default_factory=dict)
 
-
-
-def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
-    """The canonical dict of an entity's strategic stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
-    return {
-        "current_project_id": strategic.current_project_id,
-        "current_objective_id": strategic.current_objective_id,
-        "home_region_id": strategic.home_region_id,
-        "primary_overload_source": strategic.primary_overload_source,
-        "last_overload_tick": strategic.last_overload_tick,
-        # "profile" is intentionally excluded: CognitionProfile is derived from
-        # entity attributes (WIS/INT/level/archetype), which are already covered
-        # above -- a divergence there cannot be independent of already-detected state.
-        "projects": {k: {
-            "kind": v.kind,
-             "status": str(v.status),
-            "active_objective_id": v.active_objective_id,
-            "objectives": v.canonical_objectives(),
-            **v.canonical_extra(),
-        } for k, v in sorted(strategic.projects.items())},
-        "directives": {k: asdict(v) for k, v in sorted(strategic.directives.items())},
-        "blockers": {k: v.canonical_dict() for k, v in sorted(strategic.blockers.items())},
-        "leads": {k: v.canonical_dict() for k, v in sorted(strategic.leads.items())},
-        "concerns": {k: asdict(v) for k, v in sorted(strategic.concerns.items())},
-        "candidate_zones": {k: asdict(v) for k, v in sorted(strategic.candidate_zones.items())},
-        "hypotheses": {k: asdict(v) for k, v in sorted(strategic.hypotheses.items())},
-        "source_trust": {str(k): asdict(v) for k, v in sorted(strategic.source_trust.items())},
-        "contracts": {k: {**asdict(v), "kind": str(v.kind), "status": str(v.status)}
-                      for k, v in sorted(strategic.contracts.items())},
-        "turning_points": [{**asdict(tp), "kind": str(tp.kind)} for tp in strategic.turning_points],
-        "committed_intentions": [asdict(ci) for ci in strategic.committed_intentions],
-        "boredom": dict(sorted(strategic.boredom.items())),
-        "beliefs": {k: asdict(v) for k, v in sorted(strategic.beliefs.items())},
-        "marriages": {k: asdict(v) for k, v in sorted(strategic.marriages.items())}
-    }
-
-
-def social_canonical_dict(social: "SocialComponent") -> Dict[str, Any]:
-    """The canonical dict of an entity's social stratum (moved verbatim out of `EntityState.to_canonical_dict`, TCK-20261124-THE-PER-TICK-REPLAY-DIGEST-WALKS-THE-WHOLE-STATE-EVERY-TICK; the same value, so the digest is unchanged)."""
-    return {
-        "trust_history": {str(k): v for k, v in sorted(social.trust_history.items())},
-        "familiarity_history": {str(k): v for k, v in sorted(social.familiarity_history.items())},
-        "debt_history": {str(k): v for k, v in sorted(social.debt_history.items())},
-        "fear_history": {str(k): v for k, v in sorted(social.fear_history.items())},
-        "grudge_history": {str(k): v for k, v in sorted(social.grudge_history.items())},
-        "combat_loss_counts": {str(k): v for k, v in sorted(social.combat_loss_counts.items())},
-        "salience_history": {str(k): v for k, v in sorted(social.salience_history.items())},
-        "bonds": {str(k): asdict(v) for k, v in sorted(social.bonds.items())},
-        "nemesis_ids": sorted(social.nemesis_ids),
-        "place_attachment": dict(sorted(social.place_attachment.items())),
-        "regional_reputation": dict(sorted(social.regional_reputation.items())),
-        "betrayal_count": social.betrayal_count,
-        "betrayal_records": [asdict(b) for b in social.betrayal_records],
-        "public_reputation": social.public_reputation,
-        "heroism_score": social.heroism_score,
-        "notoriety_score": social.notoriety_score,
-        "last_offer_tick": social.last_offer_tick,
-        "rejection_count": {str(k): v for k, v in sorted(social.rejection_count.items())},
-    }
 
 
 @dataclass(frozen=True, slots=True)
