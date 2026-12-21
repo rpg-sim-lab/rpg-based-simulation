@@ -22,7 +22,7 @@ from src.engine.tactical import _held_target_in_view
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
-from tests.helpers.judgement import clock
+from tests.helpers.judgement import clock, with_kind_band
 
 NIGHT_WORLD_TIME = 0
 assert is_night(NIGHT_WORLD_TIME) and not is_night(DAY_WORLD_TIME)
@@ -45,9 +45,9 @@ def _pair(world, world_time, dx=2.0):
     wolf, human = _first(world, "wolf"), _first(world, "human")
     props = dict(wolf.identity.properties or {})
     props["species_id"] = "dragonkin"
-    predator = replace(wolf, kind="dragonkin", identity=replace(wolf.identity, properties=props),
+    predator = with_kind_band(replace(wolf, kind="dragonkin", identity=replace(wolf.identity, properties=props),
                        biological=replace(wolf.biological, hunger=HUNT_HUNGER + 40.0), combat=replace(wolf.combat, readiness=100.0),
-                       navigation=replace(wolf.navigation, position=(20.0, 20.0), last_moved_tick=None, lodged_in=None))
+                       navigation=replace(wolf.navigation, position=(20.0, 20.0), last_moved_tick=None, lodged_in=None)))
     prey = replace(human, navigation=replace(human.navigation, position=(20.0 + dx, 20.0), last_moved_tick=None, lodged_in=None), combat=replace(human.combat, alive=True))
     state = replace(world, entities={**world.entities, predator.id: predator, prey.id: prey}, world_time=world_time, tick=world.tick + 1)
     return state, state.entities[predator.id], state.entities[prey.id]

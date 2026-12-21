@@ -100,7 +100,7 @@ def _prey_scene(monkeypatch, hunger=80.0, hp=8, prey_dx=1.0):
     world = compile_world("frontier_living_world", 42)
     base, herd = _species(world, "human"), _species(world, "small_plant_eater")
     person = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=hunger, sleep_debt=0.0),
-                     combat=replace(base.combat, hp=hp, max_hp=85))
+                     combat=replace(base.combat, hp=hp, max_hp=85, atk=100))  # strong enough to stay above the herd's believed band even worn (hp 8/85 counts one band lower)
     prey = _at(herd, 30.0 + prey_dx, 30.0)
     assert relation(person, prey, state=clock(False, None)) is Relation.PREDATION, "the fixture must make the herd the person's prey"
     person = _with_project(person, "hunger", ObjectiveKind.REACH_LOCATION, prey)

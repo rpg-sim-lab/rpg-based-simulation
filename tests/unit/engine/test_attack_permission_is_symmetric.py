@@ -11,7 +11,7 @@ from src.core.enums import EntityRole, Faction
 from src.engine import behavior_consumers
 from src.engine.hostility import ATTACK_RELATIONS, Relation, attack_allowed, is_wild_creature, relation
 from src.engine.legality import LegalityServiceV2
-from tests.helpers.judgement import DAY_WORLD_TIME, clock
+from tests.helpers.judgement import DAY_WORLD_TIME, clock, with_kind_band
 
 FACTION_OF = {"wolf": "wild_beast_pack", "orc": "orc_clan", "troll": "orc_clan", "small_plant_eater": "wild_fauna"}
 SEEDS = (11, 42, 97)
@@ -30,7 +30,7 @@ def _content():
 
 
 def _body(eid, kind, pos, hunger=0.0):
-    return (V2EntityBuilder(eid).kind(kind).location(*pos)
+    return with_kind_band(V2EntityBuilder(eid).kind(kind).location(*pos)
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, properties={"species_id": kind, "faction_id": FACTION_OF[kind]})
             .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True).lifecycle(active=True).biological(hunger=hunger).build())
 

@@ -47,7 +47,7 @@ class DomainView:
         if packet_grid is not None:
             return cast(SpatialGrid, packet_grid)
 
-        grid = SpatialGrid(state.entities)
+        grid = SpatialGrid(cast("dict[int, EntityState]", state.entities))
         object.__setattr__(state, "_spatial_grid_cache", grid)
         return grid
 

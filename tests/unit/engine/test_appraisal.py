@@ -20,7 +20,7 @@ from src.engine.legality import LegalityServiceV2
 from src.content.common_knowledge_seed import seeded_knowledge
 from src.core.self_model import SelfModelBundle
 from src.core.species import species_of
-from tests.helpers.judgement import clock
+from tests.helpers.judgement import clock, with_kind_band
 
 HUNGRY, SATED = 99.0, 0.0
 
@@ -66,7 +66,7 @@ def _entity(eid, species, pos, *, hunger=SATED, faction=None, payload=None, last
                .replace_self_model(SelfModelBundle(knowledge=seeded_knowledge(catalog))))
     if last_position is not None:
         builder = builder.navigation(last_position=last_position)
-    entity = builder.build()
+    entity = with_kind_band(builder.build())
     if last_position is not None:  # the closing step is dated the tick before the one these tests read at (CLOSING_READ_TICK): closing is an act only while recent
         entity = replace(entity, navigation=replace(entity.navigation, last_moved_tick=CLOSING_READ_TICK - 1))
     return replace(entity, task=TaskComponent(work_kind="ENTITY_ACT", payload=payload or {}))
