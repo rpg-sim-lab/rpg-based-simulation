@@ -294,6 +294,17 @@ class CatalogValidator:
                         filename="social/roles.yaml"
                     ))
 
+            if role.guild_affinity:
+                hall = self.repo.get_building(role.guild_affinity)
+                if hall is None or not hall.hosts_guild:
+                    issues.append(ValidationIssue(
+                        severity="ERROR",
+                        rule_id="CAT-REL-020",
+                        message=f"Role '{role_id}' declares guild_affinity '{role.guild_affinity}', which is not a building that hosts a guild",
+                        target_id=role_id,
+                        filename="social/roles.yaml"
+                    ))
+
     def _validate_building_relations(self, issues: List[ValidationIssue]) -> None:
         """Verify referenced service profiles inside buildings exist."""
         for bld_id, bld in self.repo.buildings.items():

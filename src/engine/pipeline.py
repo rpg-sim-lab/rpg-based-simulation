@@ -373,6 +373,10 @@ class AuthoritativeApplyPipeline:
         from src.engine.pipeline_phases.guild_visit import GuildVisitPhase
         update = run_phase("guild_visit", update, lambda u: GuildVisitPhase.resolve(state, u), "ENABLE_GUILD_QUEST_GENERATION")
 
+        # Item 8 JOIN (ORG-05): joining, leaving and closing at death for guild membership. Unflagged: it is not the quest visit above.
+        from src.engine.pipeline_phases.guild_join import GuildJoinPhase
+        update = run_phase("guild_join", update, lambda u: GuildJoinPhase.resolve(state, u))
+
         update = run_phase("shop", update, lambda u: ShopSystem.enforce(state, u))
 
         # E42C: Paid information transactions — inject intents before resolver runs.

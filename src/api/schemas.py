@@ -61,3 +61,21 @@ class PlaceReadModel(TypedDict):
     owner: Optional[str]
     tiles: PlaceTiles
 
+
+
+class GuildMembershipView(TypedDict):
+    """One membership record of a guild (item 8 stage 8b). Ids, ticks and ended_by are strings; ended_by and left_tick are None while the record is open."""
+    entity_id: str
+    joined_tick: str
+    left_tick: Optional[str]
+    ended_by: Optional[str]
+
+
+class GuildView(TypedDict):
+    """One guild: its hall ids and every membership record it ever held, sorted."""
+    guild_id: str
+    name: str
+    building_ids: List[str]
+    founded_tick: str
+    open_member_ids: List[str]
+    memberships: List[GuildMembershipView]
