@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES
-phase: open
+phase: done
 date: 2026-12-20
 tags: [observability]
 ---
@@ -15,7 +15,7 @@ tags: [observability]
 A run records why each body died, ate or starved, so kits stop writing one probe per question
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,10 +27,10 @@ feature
 P1
 
 ## Route
-R2
+R3
 
 ## Estimate
-files 8; src 151-400; layers 1
+files 36; src 401-800; layers 1
 
 ## Request Summary
 lead-planner-u24 finding from the token analysis (owner #1093 7884003786: speed the process up). Today one RPG behaviour question costs 3-5 kit versions, because each kit writes its own probe to recover causes the run already knew. The people taboo alone needed 17 probe scripts and 15 kits (~4.3k lines). Examples from q128/q129 (2026-12-20): goblin eid 30's last meals and refusals, human eid 6's missing town meals and "food in reach" (not recorded, so it needed a run), and the killer of each fearing-side death. rpg-planner agrees and files it in-domain. Owner exception to the no-pickups rule (7609112756): YES, #1093 7884048859 (12-20). Lane B order: people-taboo PR, M1 HARD mid-run-spawned senses, this ticket, then testing's kit #2 (spy plugins; the library ticket TCK-20261220-THE-CELLS-STAGE-RUNS-SPY-PLUGINS-... has a reader spy for this ticket's reader).
@@ -114,10 +114,10 @@ The ubuntu host is being wound down (owner decision #1093 7898379701). Branch `a
 **Failing tests** (one): `tests/integration/observability/test_the_cause_record_changes_nothing_through_the_real_kernel.py::test_a_real_failed_eat_names_the_corpse_and_the_taboo`. It stages a hunger objective on a person's corpse at a living human's tile in `frontier_living_world` s42 and runs 6 ticks; no eat refusal reached the record. The staging is not understood (the objective may be replaced before the arrival step, or the corpse not found by the resolver); the code under test is not shown wrong. Fix the staging or drop the test and cover the path with the unit test `test_a_failed_eat_is_one_derived_row_with_the_reason_the_action_had`. All other tests above passed when last run (test_cause_record 30, test_food_observation 9, governor 3, architecture 4, integration twin/thread/two-kernel 4, allowlist 3, the three pre-push guards 44).
 
 **H1-H3 plan** (test_plan.md rows 62-64; none has been run; simulation runs outside pytest wait for the lead's go via the planner)
-- Script: `agent-working/staging_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py WORLD SEED TICKS RECORD_DIR [off|on|both]` (mode OFF, pinned governor, sequential executor, audit mode; state hash every 100 ticks; wall time per arm). It is the 300-tick smoke script generalised; the 300-tick smoke (crowded_frontier s42) had equal hashes and footer counts of 0 for dropped, errors, unknown_deaths, unknown_killers and unsourced_meals.
-- H1: `python3 agent-working/staging_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py crowded_frontier 42 1000 /tmp/h1_cf` and the same for `frontier_living_world 456`. Pass: `hashes_equal True`, and at least one starving crossing (`line` rows) per world, else extend the run. Expected time: an estimate of 2 to 3 minutes per arm per world; memory a few hundred MB (estimate, not measured).
+- Script: `agent-working/stored_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py WORLD SEED TICKS RECORD_DIR [off|on|both]` (mode OFF, pinned governor, sequential executor, audit mode; state hash every 100 ticks; wall time per arm). It is the 300-tick smoke script generalised; the 300-tick smoke (crowded_frontier s42) had equal hashes and footer counts of 0 for dropped, errors, unknown_deaths, unknown_killers and unsourced_meals.
+- H1: `python3 agent-working/stored_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py crowded_frontier 42 1000 /tmp/h1_cf` and the same for `frontier_living_world 456`. Pass: `hashes_equal True`, and at least one starving crossing (`line` rows) per world, else extend the run. Expected time: an estimate of 2 to 3 minutes per arm per world; memory a few hundred MB (estimate, not measured).
 - H2: the three gate worlds, interleaved record-off and record-on arms on an idle host, repeated; compare the median `ratio` printed by `both` (pass at or under 1.03). The base is pinned to aaf658515: do not merge main into the branch before H1-H3.
-- H3: `python3 agent-working/staging_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py <gate world> <seed> 7200 /tmp/h3 on`, then read the footer: `unknown_deaths`, `unknown_killers`, `unsourced_meals` all 0 and `dropped`, `errors` 0. A nonzero number is reported with the rows behind it; the counter is not relaxed. Time is an estimate of 20 to 30 minutes.
+- H3: `python3 agent-working/stored_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py <gate world> <seed> 7200 /tmp/h3 on`, then read the footer: `unknown_deaths`, `unknown_killers`, `unsourced_meals` all 0 and `dropped`, `errors` 0. A nonzero number is reported with the rows behind it; the counter is not relaxed. Time is an estimate of 20 to 30 minutes.
 - #1185 changes `src/engine/legality.py`, `movement.py` and `occupancy_snapshot.py`; recheck the branch (and the observer's reads of them) after it merges.
 - H4 is the rpg-planner's q128 kit on the PR head on u24 (the reader's answers equal the kit's console).
 
@@ -144,5 +144,18 @@ Written during the work (not at close). Host runs, all at head a52261b08 unless 
 - mechanisms.yaml (rpg-planner's ruling): `src/engine/known_places.py::remembered_places_of` added to the known_places entry's implemented_by, one "Observer reader, 2026-12-21" sentence appended to its verified note, and the five docs/brainstorm/mechanism_* views regenerated with their make targets (mechanism-registry-validate: OK, 113 mechanisms). Changed-code advisory (report-only) output: "0 drift finding(s), 1 implemented_by replacement(s)": known_places, the entry's implemented_by list now also names remembered_places_of (an addition to the existing list, nothing removed).
 
 ## Files Changed
+- New src: `src/observability/cause_record.py`, `src/observability/tick_facts.py`, `src/ai/goals/food_observation.py`, `tools/rpg_measure/cause_record_reader.py`.
+- Changed src: `src/engine/known_places.py` (`remembered_places_of`), `src/engine/kernel.py`, `src/observability/{config,event_recorder,events,run_ledger}.py` (hooks and the off-by-default switch).
+- Config and docs: `config/simulation_quality/cause_record.yaml`, `docs/observability/cause_record.md`, `docs/guides/observability.md`, `docs/parity_ledger/infrastructure.yaml` (INFRA-443 verified), `docs/performance/wall_clock_inventory.{json,md}` (tool-regenerated), `registries/mechanisms.yaml` and `docs/brainstorm/mechanism_verification_view.md`, `tools/rpg_measure/README.md`.
+- Tests: `tests/unit/observability/test_cause_record.py`, `tests/unit/ai/test_food_observation.py`, `tests/unit/engine/test_remembered_places_of.py`, `tests/tools/test_cause_record_reader.py`, `tests/integration/observability/test_the_cause_record_changes_nothing_through_the_real_kernel.py`, `tests/architecture/test_cause_record_is_an_observer.py`; pins and allowlists adjusted: `tests/unit/tools/test_mechanism_registry_completeness_check.py` (430 -> 431 files, 283 -> 284 unbound, ruling (b)), `tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py`, `tests/unit/observability/test_governor_transition_event.py`.
+- Rides along: the done SimQ nightly ticket (#1187 demo run ids).
+- Stored artifacts: `agent-working/stored_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/` (plan, investigation, test_plan, host_run.py).
 
 ## Completion Summary
+Delivered as PR #1192: an observer, off unless `OBS_CAUSE_RECORD_DIR` is set, that writes `cause_record_<run_id>.jsonl` with each death (cause, killer), meal (what was eaten), refused eat or loot (reason), hunger samples, starving-line crossings with `food_known` against `food_true`, and a header and footer of counts. State hash equal with the record on and off.
+
+Evidence (host, executed): H1 q186/q187 hashes equal on two worlds; H3 q188 7200 ticks, footer all-zero drops/errors/unknowns; H2 q200 vs main d78934927 overall median 1.0103 (bar 1.03); head-vs-base q199 (23 red-at-both on main, pre-existing; head-only red fixed); H4 q210 PASS (bad=0; 1192#7912135893). q184/q185/q189 used a wrong base (my merge commit 3d3ca9135) and are history only. Reviews: fresh-eyes 1192#7908456865 (no blocking; all fixed), testing-planner 1192#7908391018 (NEEDS_CHANGES, fixed) then OK 1192#7911266624. CI green at 6414dd9f4 (28 pass). Host kits q211 and q214 are queued evidence for the final fixes and do not block.
+
+Known limits: observer only, mode OFF only; a meal's food is the take rule on the prior state, not a measured transfer; duckdb OOM seen only when accumulated under a 5G cap (the cause of that cap behaviour is not measured); the 23 red-at-both tests are the kit archive having no `.git` and four perf timeouts, not this change. Follow-up option: an import-linter `forbidden` contract as a second home for the C4 rule.
+
+The host_run.py paths above point at stored_artifacts because the staging folder was moved at close; the runs used the same file from the staging path.
