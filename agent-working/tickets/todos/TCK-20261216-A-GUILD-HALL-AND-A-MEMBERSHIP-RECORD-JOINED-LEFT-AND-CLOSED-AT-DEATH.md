@@ -15,7 +15,7 @@ tags: []
 A guild hall and a membership record, joined, left and closed at death (item 8 stages 8b + JOIN/C1)
 
 ## Status
-OPEN
+OPEN (parked WIP, 2026-12-21: host wind-down; code steps 1-4 committed, rest not started; see Implementation Notes)
 
 ## Tier
 standard
@@ -98,6 +98,14 @@ A clan-shaped typed record, a hall in module content, and an unflagged join/leav
 Revert the PR. Old checkpoints carry no guilds field, and the field rule fills it with `{}`, so the revert is load-safe.
 
 ## Implementation Notes
+
+**Parked 2026-12-21 for the ubuntu host wind-down (owner decision #1093 7898379701). Merged main: 70eaba6e2 (head 636a5cdb4 on this branch).**
+
+Done (committed, 8b steps 1-4): `GuildState` and `GuildMembership` records, the `GuildUpdate` plumbing through `src/core/updates.py`, `update_models/world.py`, `apply.py`, `executor.py`, `worker_protocol.py`, checkpoint field rules (the pin keeps main's two area rows and this branch's `guilds` row), world-assembly context/models/resolver fields, a compiler hook, and the guild hall content.
+
+Not done: moving guild seeding out of `WorldCompiler.compile` into a module-level helper (planner brief: raise no code-health ceiling; compile 503 lines, class 596, complexity 143; run `make code-health` after the merge and after the extraction and report the three numbers); JOIN/C1; the presenter; docs and the parity ledger; the tests (including the resolver-fallback no-change test); naming every world whose digest changes and why; the next free divergence number (2.279 is taken by R3a; check main at merge time); the `@slow` run of every touched domain (at least tests/mechanic_scenarios); closing the ticket; the PR.
+
+The acceptance-criteria measurement has NOT run: no decision-76 floor measurement and no re-pin of the 9 module worlds' SimQ cells. Planner's order for it: finish code first; CONTROL = the main commit this branch last merged (merge main first if R3a #1185 has landed); two arms of 3 worlds x 5 seeds x 5000 ticks plus every world holding an affected known entry; pin only the 8B-minus-CONTROL moves; completeness check from out/cells/*/cell.json (137-style count); tell the planner the world list, seeds, root dirs and wall time before launching. Kit: branch `evidence/r3a-simq-repin-kit` (0ac83f2f3) with the scripts `r3a-two-arms-2.sh`, `r3a-check.py`, `r3a-attribution.py` as templates.
 
 ## Test Summary
 
