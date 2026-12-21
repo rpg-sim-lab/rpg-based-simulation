@@ -1,0 +1,219 @@
+src/content/repository.py:1:1: undocumented-public-module: Missing docstring in public module
+src/content/repository.py:2:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/content/repository.py:9:72: unused-import: [*] `typing.Union` imported but unused
+src/content/repository.py:21:7: error-suffix-on-exception-name: Exception name `ContentHotPathViolation` should be named with an Error suffix
+src/content/repository.py:33:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/content/repository.py:91:7: undocumented-public-class: Missing docstring in public class
+src/content/repository.py:102:7: undocumented-public-class: Missing docstring in public class
+src/content/repository.py:302:9: missing-return-type-special-method: Missing return type annotation for special method `__init__`
+src/content/repository.py:402:9: complex-structure: `load_all` is too complex (33 > 10)
+src/content/repository.py:402:9: too-many-branches: Too many branches (37 > 12)
+src/content/repository.py:402:9: too-many-statements: Too many statements (112 > 50)
+src/content/repository.py:447:20: blind-except: Do not catch blind exception: `Exception`
+src/content/repository.py:495:28: blind-except: Do not catch blind exception: `Exception`
+src/content/repository.py:576:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:579:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:582:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:585:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:588:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:591:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:594:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:597:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:600:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:603:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:606:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:609:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:612:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:615:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:618:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:621:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:624:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:627:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:630:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:633:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:636:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:639:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:642:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:645:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:648:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:651:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:654:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:657:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:713:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:716:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:746:9: undocumented-public-method: Missing docstring in public method
+src/content/repository.py:750:9: undocumented-public-method: Missing docstring in public method
+src/systems/world_systems/generator.py:1:1: undocumented-public-module: Missing docstring in public module
+src/systems/world_systems/generator.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/systems/world_systems/generator.py:8:38: unused-import: [*] `src.core.state.IdentityComponent` imported but unused
+src/systems/world_systems/generator.py:9:5: unused-import: [*] `src.core.state.AttributeComponent` imported but unused
+src/systems/world_systems/generator.py:9:25: unused-import: [*] `src.core.state.CombatComponent` imported but unused
+src/systems/world_systems/generator.py:9:42: unused-import: [*] `src.core.state.BiologicalComponent` imported but unused
+src/systems/world_systems/generator.py:10:5: unused-import: [*] `src.core.state.LifecycleComponent` imported but unused
+src/systems/world_systems/generator.py:10:25: unused-import: [*] `src.core.state.StrategicComponent` imported but unused
+src/systems/world_systems/generator.py:10:45: unused-import: [*] `src.core.state.NavigationComponent` imported but unused
+src/systems/world_systems/generator.py:11:5: unused-import: [*] `src.core.state.InteractionComponent` imported but unused
+src/systems/world_systems/generator.py:11:27: unused-import: [*] `src.core.state.SocialComponent` imported but unused
+src/systems/world_systems/generator.py:11:44: unused-import: [*] `src.core.state.TaskComponent` imported but unused
+src/systems/world_systems/generator.py:12:5: unused-import: [*] `src.core.state.EquipmentComponent` imported but unused
+src/systems/world_systems/generator.py:12:25: unused-import: [*] `src.core.state.AptitudeComponent` imported but unused
+src/systems/world_systems/generator.py:12:44: unused-import: [*] `src.core.state.ItemStack` imported but unused
+src/systems/world_systems/generator.py:12:55: unused-import: [*] `src.core.state.InventoryComponent` imported but unused
+src/systems/world_systems/generator.py:15:49: unused-import: [*] `src.core.enums.ActionType` imported but unused
+src/systems/world_systems/generator.py:21:32: redefined-while-unused: [*] Redefinition of unused `AuthoritativeState` from line 8: `AuthoritativeState` redefined here
+src/systems/world_systems/generator.py:80:9: missing-return-type-special-method: Missing return type annotation for special method `__init__`
+src/systems/world_systems/generator.py:127:9: undocumented-public-method: Missing docstring in public method
+src/systems/world_systems/generator.py:135:9: import-outside-top-level: `import` should be at the top-level of a file
+src/systems/world_systems/generator.py:147:9: import-outside-top-level: `import` should be at the top-level of a file
+src/systems/world_systems/generator.py:161:9: import-outside-top-level: `import` should be at the top-level of a file
+src/systems/world_systems/generator.py:173:9: import-outside-top-level: `import` should be at the top-level of a file
+src/systems/world_systems/generator.py:192:9: import-outside-top-level: `import` should be at the top-level of a file
+src/systems/world_systems/generator.py:203:9: import-outside-top-level: `import` should be at the top-level of a file
+src/systems/world_systems/generator.py:220:9: import-outside-top-level: `import` should be at the top-level of a file
+src/systems/world_systems/generator.py:232:9: import-outside-top-level: `import` should be at the top-level of a file
+src/worldbuilding/compiler.py:1:1: undocumented-public-module: Missing docstring in public module
+src/worldbuilding/compiler.py:2:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/worldbuilding/compiler.py:53:9: import-outside-top-level: `import` should be at the top-level of a file
+src/worldbuilding/compiler.py:78:9: import-outside-top-level: `import` should be at the top-level of a file
+src/worldbuilding/compiler.py:96:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/worldbuilding/compiler.py:215:5: too-many-arguments: Too many arguments in function definition (7 > 5)
+src/worldbuilding/compiler.py:476:9: complex-structure: `compile` is too complex (46 > 10)
+src/worldbuilding/compiler.py:476:9: too-many-branches: Too many branches (46 > 12)
+src/worldbuilding/compiler.py:476:9: too-many-statements: Too many statements (168 > 50)
+src/worldbuilding/compiler.py:928:9: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:7:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/core/test_occupation_field.py:25:5: missing-return-type-private-function: Missing return type annotation for private function `_labelled`
+tests/unit/core/test_occupation_field.py:25:15: missing-type-function-argument: Missing type annotation for function argument `label`
+tests/unit/core/test_occupation_field.py:31:5: missing-return-type-public-function: Missing return type annotation for public function `test_occupation_is_the_last_field_of_the_identity_and_defaults_to_none`
+tests/unit/core/test_occupation_field.py:31:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:37:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_canonical_dict_omits_occupation_while_none_and_carries_it_once_set`
+tests/unit/core/test_occupation_field.py:37:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:45:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_builder_writes_it_and_a_later_identity_call_keeps_it`
+tests/unit/core/test_occupation_field.py:45:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:50:5: missing-return-type-public-function: Missing return type annotation for public function `test_a_body_built_without_a_label_has_none`
+tests/unit/core/test_occupation_field.py:50:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:54:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_readonly_view_keeps_occupation`
+tests/unit/core/test_occupation_field.py:54:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:61:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_occupation_field_has_a_rule_naming_its_record`
+tests/unit/core/test_occupation_field.py:61:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:66:5: missing-return-type-public-function: Missing return type annotation for public function `test_an_identity_from_a_checkpoint_that_predates_the_field_restores_to_none_and_keeps_every_other_field`
+tests/unit/core/test_occupation_field.py:66:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:81:5: missing-return-type-public-function: Missing return type annotation for public function `test_species_of_reads_kind`
+tests/unit/core/test_occupation_field.py:87:5: missing-return-type-public-function: Missing return type annotation for public function `test_species_of_on_the_archetype_path_returns_the_species`
+tests/unit/core/test_occupation_field.py:87:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:95:15: missing-type-kwargs: Missing type annotation for `**kw`
+tests/unit/core/test_occupation_field.py:104:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_archetype_factory_writes_the_species_and_the_role_label`
+tests/unit/core/test_occupation_field.py:104:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:109:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_archetype_factory_falls_back_to_the_profession_when_there_is_no_role`
+tests/unit/core/test_occupation_field.py:109:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:114:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_entity_spawner_writes_the_species_and_the_role_id`
+tests/unit/core/test_occupation_field.py:114:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:115:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:116:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:123:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_generator_hero_writes_the_species_of_the_hero_archetype_and_the_hero_label`
+tests/unit/core/test_occupation_field.py:123:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:128:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_generator_monster_writes_the_species_and_the_label_it_is_given`
+tests/unit/core/test_occupation_field.py:128:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:135:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_generator_magical_entity_has_no_label`
+tests/unit/core/test_occupation_field.py:135:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:140:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_generator_goblin_keeps_the_label_it_wrote_before`
+tests/unit/core/test_occupation_field.py:140:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:145:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_world_compiler_writes_the_declared_species_and_the_role_label_on_one_tiny_world`
+tests/unit/core/test_occupation_field.py:145:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:146:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:148:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:149:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:159:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_world_compiler_without_a_context_is_the_legacy_path_kind_is_the_role_label`
+tests/unit/core/test_occupation_field.py:162:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:164:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:165:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:172:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_campaign_runner_writes_the_hero_species_and_label`
+tests/unit/core/test_occupation_field.py:172:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:173:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:174:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:181:5: missing-return-type-public-function: Missing return type annotation for public function `test_writer_campaign_survivor_rebuild_keeps_the_kind_and_occupation_it_carried`
+tests/unit/core/test_occupation_field.py:181:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:182:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:182:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/core/test_occupation_field.py:183:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:184:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:194:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6d_a_profile_with_no_species_is_refused`
+tests/unit/core/test_occupation_field.py:194:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:195:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:196:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:197:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:204:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6d_an_empty_carried_kind_is_refused`
+tests/unit/core/test_occupation_field.py:204:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:205:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:205:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/core/test_occupation_field.py:206:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:207:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:208:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:216:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6d_a_scenario_spec_with_no_species_is_refused`
+tests/unit/core/test_occupation_field.py:216:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:216:57: missing-type-function-argument: Missing type annotation for function argument `tmp_path`
+tests/unit/core/test_occupation_field.py:217:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:218:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:226:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6d_a_hero_archetype_with_no_species_is_refused`
+tests/unit/core/test_occupation_field.py:226:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:226:58: missing-type-function-argument: Missing type annotation for function argument `monkeypatch`
+tests/unit/core/test_occupation_field.py:227:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:228:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:232:13: missing-return-type-static-method: Missing return type annotation for staticmethod `get_entity_archetype`
+tests/unit/core/test_occupation_field.py:232:34: missing-type-function-argument: Missing type annotation for function argument `_id`
+tests/unit/core/test_occupation_field.py:240:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6d_an_archetype_that_does_not_resolve_is_refused`
+tests/unit/core/test_occupation_field.py:240:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:241:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:242:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:243:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:252:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6c_every_src_builder_chain_names_its_kind`
+tests/unit/core/test_occupation_field.py:271:5: missing-return-type-public-function: Missing return type annotation for public function `test_every_production_kind_writer_is_one_of_the_tested_sites`
+tests/unit/core/test_occupation_field.py:293:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6_every_gate_world_body_has_a_declared_species_at_t0`
+tests/unit/core/test_occupation_field.py:297:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:297:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/core/test_occupation_field.py:299:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:300:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:301:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:302:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:304:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:322:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_entity_copies_in_the_archetype_factory_keep_occupation`
+tests/unit/core/test_occupation_field.py:322:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:324:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:330:5: missing-return-type-public-function: Missing return type annotation for public function `test_k6c_every_src_spawn_call_passes_a_species_id_not_a_label`
+tests/unit/core/test_occupation_field.py:333:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:334:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/core/test_occupation_field.py:360:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_presenter_shows_kind_and_occupation`
+tests/unit/core/test_occupation_field.py:360:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:360:50: missing-type-function-argument: Missing type annotation for function argument `shape`
+tests/unit/core/test_occupation_field.py:366:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_presenter_shows_null_for_a_body_with_no_label`
+tests/unit/core/test_occupation_field.py:366:5: undocumented-public-function: Missing docstring in public function
+tests/unit/core/test_occupation_field.py:366:60: missing-type-function-argument: Missing type annotation for function argument `shape`
+tests/unit/core/test_occupation_field.py:383:5: missing-return-type-public-function: Missing return type annotation for public function `test_k3_no_production_code_reads_occupation_attribute_outside_the_carry_presentation_and_moved_label_reader_sites`
+tests/unit/core/test_occupation_field.py:383:5: undocumented-public-function: Missing docstring in public function
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:3:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:36:5: missing-return-type-private-function: Missing return type annotation for private function `_carry`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:36:12: missing-type-function-argument: Missing type annotation for function argument `kind`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:41:5: missing-return-type-public-function: Missing return type annotation for public function `break_profile`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:43:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:43:5: unsorted-imports: [*] Import block is un-sorted or un-formatted
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:44:5: import-outside-top-level: `import` should be at the top-level of a file
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:46:9: missing-return-type-private-function: Missing return type annotation for private function `_break`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:46:16: missing-type-function-argument: Missing type annotation for function argument `species_id`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:58:5: missing-return-type-public-function: Missing return type annotation for public function `test_a_campaign_episode_body_of_a_species_in_content_with_no_usable_profile_fails_at_build_naming_the_site`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:58:5: undocumented-public-function: Missing docstring in public function
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:58:112: missing-type-function-argument: Missing type annotation for function argument `break_profile`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:66:5: missing-return-type-public-function: Missing return type annotation for public function `test_a_campaign_episode_body_of_a_profiled_kind_builds_as_before`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:66:5: undocumented-public-function: Missing docstring in public function
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:72:5: missing-return-type-public-function: Missing return type annotation for public function `test_an_unknown_kind_perceives_with_the_baseline_and_builds`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:79:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_scenario_runner_refuses_a_hero_species_in_content_with_no_usable_profile`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:79:5: undocumented-public-function: Missing docstring in public function
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:79:87: missing-type-function-argument: Missing type annotation for function argument `break_profile`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:85:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_scenario_runner_builds_a_human_hero_as_before`
+tests/unit/domains/campaigns/test_campaign_bodies_senses.py:85:5: undocumented-public-function: Missing docstring in public function
+tests/unit/world/test_v2entitybuilder_sites_check_senses.py:27:5: missing-return-type-private-function: Missing return type annotation for private function `_sites`
+tests/unit/world/test_v2entitybuilder_sites_check_senses.py:39:5: missing-return-type-public-function: Missing return type annotation for public function `test_every_builder_site_calls_the_check_or_is_allowlisted`
+tests/unit/world/test_v2entitybuilder_sites_check_senses.py:39:5: undocumented-public-function: Missing docstring in public function
+tests/unit/world/test_v2entitybuilder_sites_check_senses.py:47:5: missing-return-type-public-function: Missing return type annotation for public function `test_the_lists_hold_no_stale_entry`
+tests/unit/world/test_v2entitybuilder_sites_check_senses.py:47:5: undocumented-public-function: Missing docstring in public function
+Found 217 errors.
+[*] 28 fixable with `--fix` (43 unsafe fixes available with `--fix --unsafe-fixes`).

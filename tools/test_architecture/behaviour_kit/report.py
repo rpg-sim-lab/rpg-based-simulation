@@ -34,6 +34,14 @@ def _listed(items: List[str]) -> List[str]:
     return shown or ["- none"]
 
 
+def _slow_block(stages: List[Dict[str, Any]]) -> List[str]:
+    stage = next((s for s in stages if s["name"] == "tests"), None)
+    if stage is None or stage["status"] == NOT_AUTOMATED:
+        return ["- @slow tests that ran: none (the tests stage did not run)"]
+    ids = stage.get("slow_tests", [])
+    return [f"- @slow tests that ran: {len(ids)}", *[f"  - `{i}`" for i in ids[:MAX_LISTED]], *([f"  - ... and {len(ids) - MAX_LISTED} more (slow_tests.txt, report.json)"] if len(ids) > MAX_LISTED else [])]
+
+
 def render_md(data: Dict[str, Any]) -> str:
     h = data["header"]
     lines = [
@@ -47,7 +55,7 @@ def render_md(data: Dict[str, Any]) -> str:
         f"- tool versions: {', '.join(f'{k} {v}' for k, v in sorted(h.get('tool_versions', {}).items()))}",
         f"- exit code: {data['exit_code']}",
         "",
-        "## Helper shas",
+        "## Helper shas (read from the kitted head, not from the running kit)",
         *[f"- `{p}`: {s}" for p, s in sorted(h.get("helper_shas", {}).items())],
         "",
     ]
@@ -58,6 +66,10 @@ def render_md(data: Dict[str, Any]) -> str:
         for c in s["commands"]:
             lines.append(f"- `{c['out']}`: {'pass' if c['passed'] else 'NOT A PASS: ' + c['reason']} (rc {c['rc']})")
         lines += [f"- note: {n}" for n in s["notes"]]
+        if s.get("selection"):
+            lines += ["", f"Selected targets ({len(s['selection'])}), each with the reasons that picked it:", *[f"- {x}" for x in s["selection"]]]
+        if s.get("slow_tests"):
+            lines += ["", f"@slow tests that ran ({len(s['slow_tests'])}):", *_listed(s["slow_tests"])]
         lines.append("")
     lines += ["## FINDINGS", *_listed(data["findings"]), "", "## STOP", *_listed(data["stops"]), "", "## Hand steps", *_listed(data["hand_steps"]), ""]
     rr = data["rerun"]
@@ -72,7 +84,7 @@ def render_md(data: Dict[str, Any]) -> str:
         *[f"- {s['name']}: {s['status']}" for s in data["stages"]],
         f"- findings: {len(data['findings'])}, stops: {len(data['stops'])}",
         *[f"- hand step: {x}" for x in data["hand_steps"]],
-        "- @slow tests that ran: none (the tests stage is not automated yet)",
+        *_slow_block(data["stages"]),
         "",
     ]
     return "\n".join(lines)

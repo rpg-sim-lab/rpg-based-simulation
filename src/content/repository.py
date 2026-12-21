@@ -293,6 +293,14 @@ def _check_newborn_archetype(repo: "CatalogRepository", species_id: str, species
     species_sense_profile(repo, species_id)  # PERC-02: a species that bears newborns resolves a usable sense profile at load (SenseProfileError), before tick 0 in every process
 
 
+def check_sense_profiles(repo: "CatalogRepository") -> None:
+    """Every species in content resolves a usable sense profile (``SenseProfileError`` naming it), so a mid-run spawn never meets a broken species first (PERC-02).
+
+    A build gate, not part of ``load_all``: a catalog with a broken species must still load for ``CatalogValidator`` to report it."""
+    for species_id in repo.species:
+        species_sense_profile(repo, species_id)
+
+
 class CatalogRepository(ProfileLookups):
     """
     Thread-safe repository loader that coordinates static catalog schema configuration loading
