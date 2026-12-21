@@ -418,3 +418,109 @@ def test_compare_at_must_precede_the_window_end(seats: Path, tmp_path: Path) -> 
     """A cut at or after --until is a usage error."""
     with pytest.raises(SystemExit):
         tr.main(["--root", str(seats), "--until", _ts(4), "--compare-at", _ts(5)])
+
+
+# ---- TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS, steps 2b/2d: tokens by class, modelled cost, cost-weighted peer share
+
+def _split_assistant(day: int, message_id: str, fresh: int, cache_read: int, five: Optional[int], hour: Optional[int],
+                     out: int, cache_write: Optional[int] = None) -> Dict[str, Any]:
+    """An assistant line with the 5m/1h cache-write split; `five=None` leaves the split out (only the total)."""
+    usage: Dict[str, Any] = {"input_tokens": fresh, "cache_read_input_tokens": cache_read, "output_tokens": out,
+                             "cache_creation_input_tokens": cache_write if five is None else five + (hour or 0)}
+    if five is not None:
+        usage["cache_creation"] = {"ephemeral_5m_input_tokens": five, "ephemeral_1h_input_tokens": hour or 0}
+    return {"type": "assistant", "timestamp": _ts(day), "gitBranch": "main", "requestId": message_id,
+            "message": {"id": message_id, "usage": usage, "content": [{"type": "text", "text": SENTINEL}]}}
+
+
+@pytest.fixture
+def split_root(tmp_path: Path) -> Path:
+    """Implementer: a peer turn with m1 (twice, one id) and m2 (no split), a human turn with m3.
+    rpg-planner: a peer turn with m4, a human turn with m5."""
+    m1 = _split_assistant(3, "m1", fresh=10, cache_read=1000, five=100, hour=50, out=20)
+    _write(tmp_path, "i.jsonl", [
+        {"type": "agent-name", "agentName": IMPLEMENTER},
+        _user(3, "peer"), m1, dict(m1),
+        _split_assistant(3, "m2", fresh=1, cache_read=10, five=None, hour=None, out=1, cache_write=200),
+        _user(4, "human"), _split_assistant(4, "m3", fresh=5, cache_read=500, five=40, hour=0, out=10),
+    ])
+    _write(tmp_path, "p.jsonl", [
+        {"type": "agent-name", "agentName": "rpg-planner"},
+        _user(3, "peer"), _split_assistant(3, "m4", fresh=2, cache_read=100, five=0, hour=60, out=4),
+        _user(4, "human"), _split_assistant(4, "m5", fresh=3, cache_read=200, five=30, hour=0, out=8),
+    ])
+    return tmp_path
+
+
+def _split(root: Path) -> Dict[str, Any]:
+    scan = tr.scan_transcripts(root, tr.Matcher([]), _epoch(9))
+    return tr.seat_cost_data(scan, _epoch(9), None, 8.0, tr.roster_seat_names())
+
+
+def test_class_columns_count_each_message_once_and_leave_the_unsplit_alone(split_root: Path) -> None:
+    """AC4: two lines of one message id count once; a message without the split is counted under no split, never estimated."""
+    row = _split(split_root)["windows"]["window"]["split"]["seats"]["agent-working-implementer"]
+    assert row["messages"] == 3
+    assert (row["fresh_input"], row["cache_read"], row["output"]) == (16, 1510, 31)
+    assert (row["cache_write_5m"], row["cache_write_1h"]) == (140, 50)
+    assert row["no_split"] == 1 and row["no_split_share"] == 1 / 3
+    assert row["cache_write_unsplit"] == 200  # shown on its own, in neither the 5m nor the 1h column
+
+
+def test_modelled_cost_uses_the_weights_and_skips_the_unsplit_write(split_root: Path) -> None:
+    """AC5: 1 / 1.25 / 2 / 0.1 / 5 over the split classes; the no-split message adds its fresh, read and output only."""
+    split = _split(split_root)["windows"]["window"]["split"]
+    assert split["seats"]["agent-working-implementer"]["modelled_cost"] == pytest.approx(435 + 7 + 155)
+    assert split["seats"]["rpg-planner"]["modelled_cost"] == pytest.approx(152 + 100.5)
+    assert split["all"]["modelled_cost"] == pytest.approx(435 + 7 + 155 + 152 + 100.5)
+
+
+def test_weights_come_from_the_one_data_table(split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC5: the weights are read from the data file; change a weight there and the cost follows, with no code edit."""
+    assert tr.load_cost_weights() == {"fresh_input": 1.0, "cache_write_5m": 1.25, "cache_write_1h": 2.0,
+                                      "cache_read": 0.1, "output": 5.0}
+    table = tmp_path / "weights.json"
+    table.write_text(json.dumps({"weights": {"fresh_input": 1, "cache_write_5m": 1, "cache_write_1h": 1,
+                                             "cache_read": 1, "output": 1}}))
+    monkeypatch.setattr(tr, "COST_WEIGHTS_FILE", table)
+    split = _split(split_root)["windows"]["window"]["split"]
+    assert split["seats"]["rpg-planner"]["modelled_cost"] == (2 + 100 + 60 + 4) + (3 + 200 + 30 + 8)
+    table.write_text(json.dumps({"weights": {"fresh_input": 1}}))
+    with pytest.raises(ValueError):
+        tr.load_cost_weights()
+
+
+def test_every_output_labels_the_cost_modelled(split_root: Path) -> None:
+    """AC5: the printed tables call the cost modelled and say there is no billing source."""
+    text = "\n".join(tr.cost_split_sections(_split(split_root)))
+    assert "cost (modelled)" in text and "modelled figure: there is no billing source" in text
+    assert "cost-weighted share (modelled)" in text
+
+
+def test_peer_share_by_kind_is_weighted_by_modelled_cost(split_root: Path) -> None:
+    """AC8: one peer and one user turn of different class mixes; the cost-weighted share differs from the turn share."""
+    peer = _split(split_root)["windows"]["window"]["split"]["peer"]
+    impl = peer["implementer"]
+    assert (impl["turns"], impl["peer_turns"], impl["turn_share"]) == (2, 1, 0.5)
+    assert impl["cost_share"] == pytest.approx((435 + 7) / (435 + 7 + 155))
+    assert impl["no_split"] == 1
+    for kind in ("coordination", "RPG seats"):
+        row = peer[kind]
+        assert (row["turns"], row["peer_turns"], row["turn_share"]) == (2, 1, 0.5)
+        assert row["cost_share"] == pytest.approx(152 / (152 + 100.5))
+
+
+def test_split_data_reaches_the_json_and_the_printed_report(
+    split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(tr, "fetch_pull_requests", lambda: pytest.fail("gh must not run"))
+    pr_data = tmp_path / "prs.json"
+    pr_data.write_text("[]")
+    out = tmp_path / "costs.jsonl"
+    assert tr.main(["--root", str(split_root), "--until", _ts(9), "--days", "8", "--pr-data", str(pr_data), "--json", str(out)]) == 0
+    data = json.loads(out.read_text())
+    assert data["weights"]["output"] == 5.0
+    assert data["windows"]["window"]["split"]["all"]["messages"] == 5
+    printed = capsys.readouterr().out
+    assert "\n".join(tr.cost_split_sections(data)) in printed
+    assert SENTINEL not in printed
