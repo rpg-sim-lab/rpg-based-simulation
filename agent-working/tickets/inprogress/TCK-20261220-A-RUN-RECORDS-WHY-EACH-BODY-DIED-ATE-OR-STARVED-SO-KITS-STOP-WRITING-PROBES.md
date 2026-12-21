@@ -95,6 +95,36 @@ Revert the commits; no state or data migration.
 
 ## Implementation Notes
 
+### Handover to u24 (2026-12-21)
+
+The ubuntu host is being wound down (owner decision #1093 7898379701). Branch `aw-run-cause-record` carries the work; the head sha is in the planner's hand-back message and `git log` (the last code commit is be069cfb9, the one after it adds this section).
+
+**Done**
+- Plan steps 1-6 (plan.md section 6): `src/observability/tick_facts.py`, `src/ai/goals/food_observation.py`, `config/simulation_quality/cause_record.yaml` and `cause_record_dir()`, `src/observability/cause_record.py`, `governor_transition_event` plus the `EventRecorder` and kernel wiring (kernel.py 1357 to 1344 lines, no ceiling raise), `tools/rpg_measure/cause_record_reader.py`. First code commit 71df6a8a4.
+- Planner review fixes a-c at 8a811d9fb (accepted by the planner): (a) an unrecorded death stays in `unknown_deaths` after its body is removed; (b) `loot_refusal` reports the corpse at the targeted tile; (c) the loot row takes its food from `corpse_take(body, prior, corpse)` (`corpse_food_taken`) instead of a before/after difference. Point f: the four failing tests were fixture faults (goblins and humans both refuse people's bodies); the dead body is now a wolf.
+- be069cfb9: allowlist entries (`tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py`, six OBSERVER entries), `tests/unit/ai/test_food_observation.py` (router agreement on five fixtures, person pin over every species, no-mutation), `tests/unit/observability/test_governor_transition_event.py`, `tests/architecture/test_cause_record_is_an_observer.py` (C4 included; a new file under the testing-planner's route, plan-listed, to be confirmed), `tests/integration/observability/test_the_cause_record_changes_nothing_through_the_real_kernel.py` (twin OFF and LIGHT, thread, two kernels).
+
+**Left (in this order)**
+1. The failing test below.
+2. `tests/tools` reader tests (each command on a small hand-made file, with and without `taboo`; refused records; `need-harm` hand count).
+3. Scoped runs: test_run_ledger, test_person_attack_kit, kernel and observability tests, test_phase18/19 import boundaries, `lint-imports`, `python3 -m codebase.health check` on the changed files (plain ruff is a ratchet and reports hundreds of old findings), mypy on changed files.
+4. Docs: `docs/observability/cause_record.md` (culture = faction id; person = `is_person`, D43; `food_true` is TRUE and no scorer reads it; the zero-budget point of D1; a REMOVED row is not a death and the reader's `deaths` lists those rows apart; the corpse_take limit below), pointers in `docs/guides/observability.md` and `tools/rpg_measure/README.md`, a parity entry in `docs/parity_ledger/infrastructure.yaml`, one note line in TCK-20261029 (stays open), then `make knowledge-index-update`.
+5. Hand-back message to the planner: sha, results, departures (death cause "REMOVED" and footer counter `removed_alive`; the allowlist entries; header echoes `meal_min_drop`; the architecture test file).
+
+**Failing tests** (one): `tests/integration/observability/test_the_cause_record_changes_nothing_through_the_real_kernel.py::test_a_real_failed_eat_names_the_corpse_and_the_taboo`. It stages a hunger objective on a person's corpse at a living human's tile in `frontier_living_world` s42 and runs 6 ticks; no eat refusal reached the record. The staging is not understood (the objective may be replaced before the arrival step, or the corpse not found by the resolver); the code under test is not shown wrong. Fix the staging or drop the test and cover the path with the unit test `test_a_failed_eat_is_one_derived_row_with_the_reason_the_action_had`. All other tests above passed when last run (test_cause_record 30, test_food_observation 9, governor 3, architecture 4, integration twin/thread/two-kernel 4, allowlist 3, the three pre-push guards 44).
+
+**H1-H3 plan** (test_plan.md rows 62-64; none has been run; simulation runs outside pytest wait for the lead's go via the planner)
+- Script: `agent-working/staging_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py WORLD SEED TICKS RECORD_DIR [off|on|both]` (mode OFF, pinned governor, sequential executor, audit mode; state hash every 100 ticks; wall time per arm). It is the 300-tick smoke script generalised; the 300-tick smoke (crowded_frontier s42) had equal hashes and footer counts of 0 for dropped, errors, unknown_deaths, unknown_killers and unsourced_meals.
+- H1: `python3 agent-working/staging_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py crowded_frontier 42 1000 /tmp/h1_cf` and the same for `frontier_living_world 456`. Pass: `hashes_equal True`, and at least one starving crossing (`line` rows) per world, else extend the run. Expected time: an estimate of 2 to 3 minutes per arm per world; memory a few hundred MB (estimate, not measured).
+- H2: the three gate worlds, interleaved record-off and record-on arms on an idle host, repeated; compare the median `ratio` printed by `both` (pass at or under 1.03). The base is pinned to aaf658515: do not merge main into the branch before H1-H3.
+- H3: `python3 agent-working/staging_artifacts/TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES/host_run.py <gate world> <seed> 7200 /tmp/h3 on`, then read the footer: `unknown_deaths`, `unknown_killers`, `unsourced_meals` all 0 and `dropped`, `errors` 0. A nonzero number is reported with the rows behind it; the counter is not relaxed. Time is an estimate of 20 to 30 minutes.
+- #1185 changes `src/engine/legality.py`, `movement.py` and `occupancy_snapshot.py`; recheck the branch (and the observer's reads of them) after it merges.
+- H4 is the rpg-planner's q128 kit on the PR head on u24 (the reader's answers equal the kit's console).
+
+**Doc-page limit for corpse_take** (to put on the doc page, planner's wording): the loot row's food is the take rule on the prior state, not a measured transfer; an inventory-full rejection is excluded by the accepted flag, but a partial fit is not seen.
+
+**Reviewers and approval**: rpg-planner and a fresh-eyes review. Approval: #634 7887781326. The STOP list (#634 7886971092, 7887024436) was not touched.
+
 ## Test Summary
 
 ## Files Changed
