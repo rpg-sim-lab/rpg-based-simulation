@@ -20,7 +20,8 @@ REASSESSMENT_COOLDOWN_TICKS = 3
 
 def reassess_on_cooldown(previous_decision: CombatEngagementDecisionResult, current_tick: int) -> bool:
     """True while a posture was reassessed too recently to reassess again (the caller skips `reassess`)."""
-    return current_tick - previous_decision.trace.get("last_reassessed_tick", 0) < REASSESSMENT_COOLDOWN_TICKS
+    reassessed_at: int = previous_decision.trace.get("last_reassessed_tick", 0)
+    return current_tick - reassessed_at < REASSESSMENT_COOLDOWN_TICKS
 
 
 def stamped_with_tick(decision: CombatEngagementDecisionResult, current_tick: int) -> CombatEngagementDecisionResult:
