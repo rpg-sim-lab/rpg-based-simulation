@@ -349,7 +349,7 @@ def fetch_baseline(out: Path, exclude_run_id: str, gh=_gh) -> str:
         if picked is None:
             return "no baseline: no earlier scheduled run has an unexpired rows artifact"
         out.write_text((out.parent / f"baseline-{picked['databaseId']}" / "rows.json").read_text(encoding="utf-8"), encoding="utf-8")
-        return f"baseline: scheduled run {picked['databaseId']} ({picked['conclusion']}), head {picked['headSha']}"
+        return f"baseline: scheduled run {picked['databaseId']} ({picked.get('conclusion')}), head {picked.get('headSha')}"
     except (subprocess.SubprocessError, OSError, ValueError, KeyError) as exc:
         return f"no baseline: lookup failed ({type(exc).__name__}: {str(exc)[:120]})"
 
