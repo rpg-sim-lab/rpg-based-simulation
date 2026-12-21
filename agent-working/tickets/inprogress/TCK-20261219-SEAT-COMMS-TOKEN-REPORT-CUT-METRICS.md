@@ -75,8 +75,10 @@ Revert the commit; the baseline file stays as a record.
 
 ## Implementation Notes
 Step (1) done 2026-12-19: baseline frozen in agent-working/agent-monitoring/reports/seat-comms-baseline-2026-12-19.md from host job q122 (rc 0, kit /mnt/data2/tmp-u24/awr/kits/c4_baseline_kit.sh sha256 e3ea17fc5808bb46...); raw outputs in /mnt/data2/tmp-u24/awr/c4. Steps (2)-(5) are held until the C1 spike gives a -p fixture.
+Steps 2b-2d done 2026-12-21 (owner #1093 7900370266): token_report.py reports tokens by class (fresh, cache write 5m and 1h, cache read, output) per seat, a modelled cost from tools/agent-monitoring/token_cost_weights.json, and the peer-triggered share by seat kind by turns and by modelled cost; a message without the 5m/1h split is counted (no-split count and share), never estimated. 2c: the same windows re-run into agent-working/agent-monitoring/reports/seat-comms-baseline-2026-12-21-split.md (the 12-19 file is untouched; raw totals match). AC7 and steps 3-5 wait for C1.
 
 ## Test Summary
+Host job q191 (head 7180f38c4, rc 0): tests/tools/test_token_report.py 36 passed (7 new: classes and dedupe, modelled cost, weights table, label, peer share by kind, JSON and printed report); the baseline windows re-ran with raw totals equal to the 12-19 report and no-split 0 of 29,957 messages. ruff clean on both files.
 
 ## Files Changed
 
