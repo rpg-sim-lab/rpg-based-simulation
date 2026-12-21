@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE
-phase: open
+phase: done
 date: 2026-12-20
 tags: [calibration, corpus]
 ---
@@ -15,7 +15,7 @@ tags: [calibration, corpus]
 SimQ runs every anchor nightly on main and names the merges behind a move
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -119,9 +119,15 @@ Use one nightly job, built on the existing calibrate_simq recipe. A comparator o
 Revert the PR. The old informational job comes back as it was. Nothing writes pins or simulation state.
 
 ## Implementation Notes
+Comparator `tools/rpg_measure/simq_nightly.py` (plan/run/compare/report/baseline/post/confirm), reusing `simq_pillar_compare.compare_pillar` for the pins. Workflow `.github/workflows/simq-nightly.yml` (plan, 4 shards, aggregate, confirm). Baseline rule per testing-planner B1 and rpg-planner's per-key addition. The rolling issue reuses a new generic `rpg_gate_issue.run_tracker`. Moves back inside the pins are listed as improved and do not turn the job red (to confirm with rpg-planner); a NEW drift inside the pins turns the night red once but is not tracked on the issue.
 
 ## Test Summary
+Host queue q163 at d4a21532d (kit eda8af75): part A (rpg_light, 9 files under tests/tools and tests/static) 315 passed; part B (tests/unit/tools rpg_gate_workflow_support, slow_regression_report) 103 passed. q161 had 3 reds, all in my new tests' fixtures (fixed). codebase.health check: OK. Doc step and mechanism changed-code check: nothing to update (the two stale lines belong to testing-planner).
+
+**Verified after merge: pending.** AC1 (81 keys, 891 rows, wall time), AC4 (red demo with inject_fixture, then clean), AC5 (confirm_keys) and AC9 (two same-sha runs byte-identical for the 200t keys) run as dispatches on main; run ids to be added.
 
 ## Files Changed
+tools/rpg_measure/simq_nightly.py, .github/workflows/simq-nightly.yml, .github/workflows/test.yml, tools/test_architecture/rpg_gate_issue.py, registries/session_roles.yaml (+6 role cards), docs/simulation_quality/audit_workflow.md, tools/rpg_measure/README.md, tests/tools/test_simq_nightly.py, tests/tools/test_simq_nightly_issue.py, tests/static/test_ci_simq_nightly_workflow_shape.py, tests/static/test_ci_step_summary_reporting.py, tests/tools/test_post_close_check.py.
 
 ## Completion Summary
+The nightly replaces the informational job. Revert path: delete the workflow file (and restore the job). Demo dispatches pending post-merge; owner confirms the workflow at merge.
