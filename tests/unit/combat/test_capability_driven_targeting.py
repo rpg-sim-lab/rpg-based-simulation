@@ -24,6 +24,7 @@ from src.core.state import AuthoritativeState
 from src.cognition.common_knowledge import danger_fact_key
 from src.core.self_model import KnowledgeFact
 from src.engine.tactical import TacticalDecisionSystem
+from src.engine.power_judgement import judge_power
 from src.core.calendar import is_night
 from tests.helpers.clock import DAY_WORLD_TIME
 
@@ -159,34 +160,32 @@ def test_target_score_unaffected_when_all_hostiles_share_the_same_kind():
     assert update.task.payload_set["target_id"] == weak_close.id
 
 
-# ── Test 3: capability estimate is derived from the acting entity's own stats ──
+# ── Test 3: the choice does not depend on the attacker's own stats (plan R5) ──
 
-def test_target_score_capability_estimate_derived_from_acting_entitys_own_stats():
+def test_target_choice_does_not_depend_on_the_attackers_own_band():
+    # Plan R5: the order is own_band - perceived_band, and the own band is the same for every hostile one actor ranks,
+    # so it cancels: two attackers in different own bands, facing the same goblin and dragon, choose the same target
+    # (the band-weaker goblin). Was a dragon/goblin flip on the attacker's own stats before R5 (q203).
     goblin = _goblin(moving=True)
     dragon = _dragon()
 
-    zero_stat_attacker = _attacker(atk=0, def_stat=0)
-    state_zero = AuthoritativeState(
-        tick=1, seed=42, world_time=DAY_WORLD_TIME, entities={1: zero_stat_attacker, 10: goblin, 20: dragon}
+    weak_attacker = _attacker(atk=0, def_stat=0)
+    strong_attacker = _attacker(atk=100, def_stat=50)
+    state_weak = AuthoritativeState(
+        tick=1, seed=42, world_time=DAY_WORLD_TIME, entities={1: weak_attacker, 10: goblin, 20: dragon}
     )
-    update_zero = TacticalDecisionSystem.evaluate_entity_intent(state_zero, zero_stat_attacker)
-
-    # A zero-stat attacker's raw capability estimate is 0.0 against every enemy
-    # kind (atk + def*0.5 == 0 numerator) -- the capability term ties between
-    # goblin and dragon, so HP/distance decide as before, selecting the dragon
-    # (lower HP, closer).
-    assert update_zero.task.payload_set["target_id"] == dragon.id
-
-    capable_attacker = _attacker(atk=10, def_stat=5)
-    state_capable = AuthoritativeState(
-        tick=1, seed=42, world_time=DAY_WORLD_TIME, entities={1: capable_attacker, 10: goblin, 20: dragon}
+    state_strong = AuthoritativeState(
+        tick=1, seed=42, world_time=DAY_WORLD_TIME, entities={1: strong_attacker, 10: goblin, 20: dragon}
     )
-    update_capable = TacticalDecisionSystem.evaluate_entity_intent(state_capable, capable_attacker)
 
-    # Only the attacker's own atk/def_stat changed -- the hostiles are byte-
-    # identical in both scenarios. The choice flipping to the goblin proves the
-    # capability estimate is read from the acting entity, not from the hostile.
-    assert update_capable.task.payload_set["target_id"] == goblin.id
+    # The two attackers really sit in different own bands, so the equal choice below is the cancellation, not a shared band.
+    assert judge_power(weak_attacker, goblin, state_weak).own_band != judge_power(strong_attacker, goblin, state_strong).own_band
+
+    update_weak = TacticalDecisionSystem.evaluate_entity_intent(state_weak, weak_attacker)
+    update_strong = TacticalDecisionSystem.evaluate_entity_intent(state_strong, strong_attacker)
+
+    assert update_weak.task.payload_set["target_id"] == goblin.id
+    assert update_strong.task.payload_set["target_id"] == goblin.id
 
 
 # ── Test 4: no write-back to entity.self_model (AC3 / durable-state rule) ─────
