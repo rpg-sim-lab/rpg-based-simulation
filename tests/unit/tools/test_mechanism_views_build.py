@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tools.mechanism_registry import registry
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 _REGISTRY = REPO_ROOT / "registries" / "mechanisms.yaml"
@@ -45,14 +44,24 @@ def test_view_builds_into_tmp_path_and_leaves_the_committed_copy_alone(script: s
     assert (committed.read_bytes() if committed.exists() else None) == before
 
 
+def _validate_cli(path: Path) -> subprocess.CompletedProcess:
+    # The CLI, not registry.validate() in-process: this directory's conftest patches the system-registry loader to {}.
+    return subprocess.run(
+        [sys.executable, "tools/mechanism_registry/registry.py", str(path)],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=60,
+    )
+
+
 def test_real_registry_validates() -> None:
-    data = yaml.safe_load(_REGISTRY.read_text(encoding="utf-8"))
-    assert registry.validate(data) == []
+    result = _validate_cli(_REGISTRY)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_broken_registry_fails_validation() -> None:
-    """Positive control: a depends_on edge to a mechanism that does not exist is reported."""
+def test_broken_registry_fails_validation(tmp_path: Path) -> None:
+    """Positive control: a depends_on edge to a mechanism that does not exist makes the validator fail."""
     data = yaml.safe_load(_REGISTRY.read_text(encoding="utf-8"))
     data["mechanisms"][0]["depends_on"] = list(data["mechanisms"][0].get("depends_on") or []) + ["no_such_mechanism_xyz"]
-    errors = registry.validate(data)
-    assert any("no_such_mechanism_xyz" in e for e in errors)
+    broken = tmp_path / "mechanisms.yaml"
+    broken.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    result = _validate_cli(broken)
+    assert result.returncode == 1 and "no_such_mechanism_xyz" in result.stdout
