@@ -55,6 +55,9 @@ c. **Runner timeout and MemoryMax.** Each job has a declared cap (minutes and me
 d. **Fold in TCK-20261219-SEAT-COMMS-HOST-QUEUE-GATE-V5-LIGHT.** The v6 runner sources `busy_gate_with_light_jobs.sh` in place of busy_gate.sh v4. That ticket closes in this PR too, on its own AC1, a dry run of one measure kit with one light job beside it.
 
 f. **Stale asks.** Found live on 2026-12-21. `approve` refuses every plain job with measure-active while any measure row is asked, approved or running. 26 RPG rows sat in `asked` from 12-14 and were never withdrawn, so no planner-path job could run (q223). In v6, an `asked` row older than a set age (in host_queue.yaml, value set with rpg-planner) no longer counts as measure-active. It is marked `expired` in the ledger, with a log line, and its seat can re-ask. Approved and running rows always count.
+g. **No host path in code.** Two items, both from the go-live (12-22).
+   - v5 `host_queue_common.sh` hardcodes `HQ_REPO=/mnt/data/Working/rpg-based-simulation`, while `registries/host_queue.yaml` says no host path lives there. In v6, read the repo path from an env var (e.g. `HOST_QUEUE_REPO`), set by install or by the runner's environment. Refuse with a clear message when it is unset; never fall back to a hardcoded path. The ubuntu lead found this on 12-22, relayed by lead-planner-u24.
+   - The vendored `rpg_light.sh` is mode 100644, so a kit that calls it directly fails with rc 126 (q223). Ship v6 scripts with the exec bit set in git, and check it in the SHA-table test.
 e. **Install.** Install at an empty queue with the runner idle, at a moment agreed with rpg-planner, as for C3. Keep a `.pre-c3b` copy of the live files for revert, run `verify` against the live lib, and record the cut time in UTC in the epic.
 
 Tests: a fake runner on a scratch root, in tests/tools, covering:
@@ -81,6 +84,7 @@ Run them through the queue or `rpg_light.sh`.
 - [ ] AC4: v6 sources busy_gate_with_light_jobs.sh. The GATE-V5-LIGHT AC1 dry run (one measure kit with one light job beside it) is in the Test Summary.
 - [ ] AC5: v5 ledger rows still read, and the v6 SHA table is verified.
 - [ ] AC5b: A test shows that a stale `asked` measure row past the set age expires and no longer blocks a plain job. Approved and running rows still block.
+- [ ] AC5c: No v6 file names a host path. The repo path comes from an env var, and the runner refuses when it is unset, with a test. Every v6 script is executable in git, and a test checks it.
 - [ ] AC6: The install is done at an empty queue, with the `.pre-c3b` copy, a live verify and the cut time recorded.
 - [ ] AC7: An rpg-planner BLOCKING review comment is cited before the PR, and an architecture-reviewer pass on plan.md is done before code (a shared mechanism).
 
