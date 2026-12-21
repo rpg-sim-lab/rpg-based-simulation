@@ -612,7 +612,7 @@ class MovementSystem:
             last_moved_tick_set=current_tick if success and effective_target != entity.navigation.position else None,  # PERC-02: a move = any position change by the movement apply path: this step, a position swap, a yield displacement (not lodge entry/exit)
             failure_reason=None if success else reason_code,
             failure_reason_clear=bool(success),  # a successful step ends the last failure
-            # VERIFIED v2: movement_priority_tiebreak
+            # VERIFIED v2: movement_priority_tiebreak (a claim goes to the first body routed, lowest id; a tie displaces nobody, #1093 7891135926)
             wait_count_delta=wait_delta,
             # VERIFIED v2: stalemate_breaker
             oscillation_count_delta=osc_delta,
