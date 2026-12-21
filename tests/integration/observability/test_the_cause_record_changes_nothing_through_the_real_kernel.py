@@ -87,7 +87,7 @@ def test_two_kernels_in_one_process_write_two_complete_files(tmp_path, monkeypat
         assert rows[0]["type"] == "header" and rows[-1]["type"] == "footer"
 
 
-def _stage_a_hungry_human_at_a_person_corpse(kernel) -> int:
+def _stage_a_hungry_human_at_a_person_corpse(kernel, held_eat: bool = False) -> int:
     """The first living human gets a hunger objective that names a corpse of a human on its own tile: the real pipeline then fails the EAT on the taboo.
     Like a real scavenge step the objective carries the corpse's tile as its target position; without one the arrival step finds nothing to arrive at (the first staging's fault)."""
     from dataclasses import replace
@@ -106,6 +106,8 @@ def _stage_a_hungry_human_at_a_person_corpse(kernel) -> int:
     project = ProjectState(id="p", kind="hunger", active_objective_id="o", objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=str(corpse.id), target_position=corpse.position, status=ObjectiveStatus.ACTIVE)])
     eater = replace(eater, strategic=replace(eater.strategic, projects={"p": project}, current_project_id="p", current_objective_id="o"),
                     biological=replace(eater.biological, hunger=97.0))
+    if held_eat:  # the task the two real builders write (arrival at a hunger corpse; eating in place): an EAT that names the corpse
+        eater = replace(eater, task=replace(eater.task, payload={"action": "EAT", "reason": "EAT_AT_CORPSE", "corpse_id": corpse.id}))
     object.__setattr__(state, "entities", {**state.entities, eater_id: eater, dead_id: dead})
     object.__setattr__(state, "corpses", {**(state.corpses or {}), corpse.id: corpse})
     return eater_id
@@ -127,3 +129,23 @@ def test_a_real_refused_corpse_names_the_corpse_and_the_taboo(tmp_path, monkeypa
     # The arrival step takes a corpse as a loot, so the real refusal is a loot row; the EAT-task path (an emitted SOURCE_DEPLETED made derived) is the unit test's.
     assert refusals, "no refusal reached the record"
     assert refusals[0]["target"] == "CORPSE:1000990" and refusals[0]["reason"] == "food_taboo" and refusals[0]["basis"] == "derived" and refusals[0]["verb"] == "loot"
+
+
+def test_a_real_held_eat_task_on_a_person_corpse_is_one_derived_eat_refusal(tmp_path, monkeypatch):
+    """The EAT-task path through the real kernel: the router's SOURCE_DEPLETED becomes one derived row naming the taboo (not two, not the emitted reason)."""
+    ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
+    monkeypatch.setenv("OBS_CAUSE_RECORD_DIR", str(tmp_path))
+    kernel = build_kernel(WORLD, SEED, "cause_real_held_eat")
+    try:
+        eater_id = _stage_a_hungry_human_at_a_person_corpse(kernel, held_eat=True)
+        for _ in range(2):
+            kernel.tick_once()
+    finally:
+        kernel.shutdown()
+        shutil.rmtree(Path("data") / "runs" / "cause_real_held_eat", ignore_errors=True)
+    (record,) = tmp_path.glob("cause_record_*.jsonl")
+    rows = _rows(record)
+    eats = [r for r in rows if r["type"] == "refusal" and r["eid"] == eater_id and r["verb"] == "eat"]
+    assert len(eats) == 1, [r for r in rows if r["type"] == "refusal"]
+    assert eats[0]["target"] == "CORPSE:1000990" and eats[0]["reason"] == "food_taboo" and eats[0]["basis"] == "derived"
+    assert rows[-1]["unexplained_refusals"] == 0 and rows[-1]["unresolved_eat_targets"] == 0
