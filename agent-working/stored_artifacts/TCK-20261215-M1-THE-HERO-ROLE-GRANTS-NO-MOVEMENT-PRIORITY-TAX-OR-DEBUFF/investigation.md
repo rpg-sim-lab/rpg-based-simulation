@@ -33,7 +33,7 @@ The first arm check stopped at 135 != 137 because it counted `rows_w*.jsonl`, wh
 - The three pinned keys do not vary with the RNG offset; their repeats are one observation, not nine confirmations.
 
 ## Behaviour-tier evidence (review R1, #1093 7836193209)
-Read from the two sealed arms, CONTROL and R3A, 137 cells each. Scripts and full outputs: `evidence/` (`analyze_r1.py`, `r1.txt`). Every cell is 200 to 2000 ticks, so every row falls in day 0 (ticks_per_day 2400).
+Read from the two sealed arms, CONTROL and R3A, 137 cells each. Outputs: `evidence/` (`r1.txt`, `r2.txt`). Scripts (`analyze_r1.py`, `analyze_r2.py`, `extract.py`): branch `evidence/r3a-behaviour-kit` at 45cb2ba1b13f2deb7c7b3432c1efdb958910527b, under `tools/rpg_measure/r3a_behaviour_kit/` with a `SHA256SUMS` (never merged, per owner rule #715 7207747219). Every cell is 200 to 2000 ticks, so every row falls in day 0 (ticks_per_day 2400).
 
 **Hunger (substitute).** The four per-day hunger rows of the #715 rule come from a kernel-run probe (`hunger_spy`); the sealed cells hold events and state deltas only, so that table and its weakened body-days column cannot be rebuilt. The event-stream substitute, same day index and starving line, summed over 137 cells, CONTROL to R3A: starvation deaths 0 to 0; other deaths 837 to 833; starving-line crossings 7 to 3; weakened-line crossings 27 to 13; ledger starving-ticks 1131 to 424; meals 831 to 842; living at start 4004 to 4004. The crossings move only in `sandbox_world_seed42_2000t` offsets 3 to 6.
 
