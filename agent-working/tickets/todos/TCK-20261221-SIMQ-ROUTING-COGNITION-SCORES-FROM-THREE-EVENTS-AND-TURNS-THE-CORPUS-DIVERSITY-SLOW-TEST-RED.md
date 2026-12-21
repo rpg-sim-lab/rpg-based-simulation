@@ -39,6 +39,7 @@ Filed by rpg-planner on 2026-12-21 from ubuntu's drift report (#634 7889428208);
 1. Find which merge first gives this cell 3 COGNITION events. Check the pre-#1174 main first, then the merge range up to 156536773.
 2. Decide whether a pillar sitting exactly at min_events is a real score or noise. Make one rule for every pillar, not a case fix for this cell (#1045 7505730069). Write the ruling in docs/simulation_quality/.
 3. Apply the ruling. Either re-anchor through tools/test_architecture/simq_reanchor.py after a planner ruling, or fix the scorer's data-sufficiency rule. The corpus test goes green on main.
+4. The failing ids are tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_{500t,1000t}_cognition_grade_stability. Under #715 7090968271 they are corpus guards retired at the combined re-anchor (lint pin RETIRED_AT_THE_COMBINED_REANCHOR; known-red owner exemption #1093 7897963334, PR #1186). Removing the retired guards is a valid outcome if Scope 2 rules them noise. Also remove both known-red entries and the exemption pin in tests/unit/tools/test_slow_regression_report.py in the same PR.
 
 ## Out of Scope
 - The other 29 off-list drift rows in the same report. They go to the first nightly run of TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE.
