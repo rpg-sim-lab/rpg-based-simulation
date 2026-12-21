@@ -15,7 +15,7 @@ import yaml
 
 from tools.mechanism_registry import registry
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 _REGISTRY = REPO_ROOT / "registries" / "mechanisms.yaml"
 _VIEWS_DIR = REPO_ROOT / "docs" / "brainstorm"
 
