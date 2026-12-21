@@ -328,7 +328,7 @@ def test_a_body_that_died_with_no_record_stays_an_unknown_death_after_it_is_remo
 
 def test_a_corpse_refused_whole_is_the_refusal_even_when_another_corpse_there_is_taken(tmp_path):
     mapped_dead, other_dead = _dead(_body(7)), _dead(_body(8, "wolf", "wolf_pack"))
-    mapped = _corpse(dead_eid=7)
+    mapped = _corpse(dead_eid=7)  # the corpse map keeps the last corpse inserted per tile, so ``mapped`` is listed last below
     other = CorpseState(id=CORPSE_ID + 1, original_entity_id=8, position=TILE, items=[ItemStack(RAW_MEAT_ITEM, 2)], decay_tick=500)
     state = _state(10, [_looter(), mapped_dead, other_dead], [other, mapped])
     out = _Run(tmp_path).tick(state, _state(11, [_looter(), mapped_dead, other_dead], [other, mapped])).close()
