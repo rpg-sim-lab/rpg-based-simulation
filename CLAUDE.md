@@ -312,7 +312,7 @@ Each entry has: `id`, `text`, `status` (`verified` / `divergent` / `missing` / `
 - `docs/combat/` — Combat rulebooks (`combat_movement_overhaul_spec.md`, `observability_rulebook.md`, `rollout_hardening_rulebook.md`)
 - `docs/strategy/` — Bounded cognition contracts and test matrices
 - `docs/guidelines/design_patterns.md` — Coding and design conventions
-- `docs/compliance/checklist.md` + `gap_analysis.md` — Compliance tracking
+- `docs/compliance/gap_analysis.md` — Compliance tracking; `docs/compliance/checklist.md` is historical, the live ledger is `docs/parity_ledger/`
 - `docs/testing/test_taxonomy.md` — Test classification rules
 
 ---

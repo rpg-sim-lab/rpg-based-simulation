@@ -13,7 +13,7 @@ last_verified: 2026-06-13
 - `docs/testing/regression_policy.md` — which groups are hard gates
 - `docs/testing/how_to_add_requirement_tests.md` — how to add a new requirement test
 - `docs/parity_ledger/` — P0 law parity evidence (one YAML file per subsystem)
-- `docs/compliance/checklist.md` — atomic RPG-core law inventory
+- `docs/compliance/checklist.md` — historical atomic RPG-core law inventory (the live record is the parity ledger)
 
 ---
 

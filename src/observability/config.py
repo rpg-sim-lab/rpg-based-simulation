@@ -291,6 +291,15 @@ class ObservabilityConfig:
         return cls.get_flag("OBS_REFLEX_TRACE")
 
     @classmethod
+    def cause_record_dir(cls) -> Optional[str]:
+        """OBS_CAUSE_RECORD_DIR (or the SIM_ / RPG_ prefix): where the cause record writes. Unset: the record is off, whatever the mode."""
+        for key in ("OBS_CAUSE_RECORD_DIR", "SIM_OBS_CAUSE_RECORD_DIR", "RPG_OBS_CAUSE_RECORD_DIR"):
+            value = os.environ.get(key)
+            if value and value.strip():
+                return value.strip()
+        return None
+
+    @classmethod
     def get_mode(cls) -> ObservabilityMode:
         """Resolves the current active observability mode with precedence."""
         with cls._lock:
