@@ -108,6 +108,18 @@ Install the vendored v5 at an empty queue, set the prune approval ref, and land 
 Copy the `.pre-c3` live files back at an empty queue. Then revert this PR's doc, card and registry commit.
 
 ## Implementation Notes
+- **Install:** none needed. The 9 live files in /mnt/data2/rpg-measure/lib already matched the vendored v5 byte for byte (sha256 per file), so `install` was not run and the runner (pid 1190370) was not touched. The live files were copied to /mnt/data2/rpg-measure/lib/.pre-c3 first. `verify` with HOST_QUEUE_LIVE_LIB set reports the table is the live set. Moment agreed with rpg-planner (GO for the install, runner idle, approvals paused until "smoke OK"). Cut: v5 already live, verified 2026-12-21T17:41Z, no swap.
+- **Smoke:** q220 (host_noop_kit) went ask, approve, wait and ended rc 0 at 2026-12-21T18:51:14Z.
+- **Prune:** `registries/host_queue.yaml` prune.owner_approval_ref = "7921008571". `prune` without --apply: 0 would be pruned, 187 skipped and kept, all "no ext row: measure or pre-port, kept". `--apply` was not run.
+- **Cards:** owner item 4's "card lines" landed as pointers because of the 456-token card budget. Planner card line: "Host jobs: `delivery_process.md`, Short path." To make room, the parenthetical "(your worktree's, or a doc/ticket branch from the main checkout)" moved word for word to planner.md's Reference section. Implementer card line: "Run tests only via `host_ask.sh`." (the implementer card had no host-slot sentence to replace). "One PR per batch; fold follow-ups in." moved word for word to implementer.md's Reference section, with the Short path citation. Largest cards after the change: planner 446 (rpg-planner-ubuntu), implementer 452 (rpg-implementer-ubuntu). The who-approves-what text is in `delivery_process.md`, Short path (approve <qNN>, measure/sim/probe/cells/rpg lane to rpg-planner, never pytest outside the queue, waiting_host).
+- **Test fix:** test_prune_apply_refuses_without_owner_approval... read the shipped config; it now sets prune_owner_ref="" itself.
+- **Finding for C3b:** v5's rpg_light.sh is mode 100644 (git and live), so a kit that calls it directly gets rc 126 (q223).
+- **Host runs:** q219 and q222 withdrawn; q223 stopped rc 126 (rpg_light.sh not executable; its tests/docs half passed, 11); q224 stopped rc 1 (33 failed: 32 card budget with the drafted lines, 1 prune test; fixed above). The final test run is q225.
+
+## Known gaps
+- rpg-implementer and rpg-designer cards sit within 2-4 tokens of the 456 budget; the next card addition needs a freeing pass.
+- Owner-accepted (7921008571 item 3): no cancel of a running job; no priority or aging; no runner-level timeout or MemoryMax (static check only); a runaway job holds the line.
+
 
 ## Test Summary
 
