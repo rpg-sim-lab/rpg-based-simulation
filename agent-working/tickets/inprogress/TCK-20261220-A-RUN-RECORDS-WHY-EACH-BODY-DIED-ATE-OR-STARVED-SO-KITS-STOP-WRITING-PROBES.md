@@ -140,6 +140,9 @@ Written during the work (not at close). Host runs, all at head a52261b08 unless 
 - CORRECTION (written while the work ran): the base 3d3ca9135 used by q184, q185 and H2 q189 is my own merge commit "Merge origin/main into rpg-cause-record", which already holds an earlier cause_record.py and food_observation.py; it is not on main. The real merge-base is d78934927 (#1187). q184, q185 and q189 are kept as history, not evidence. H2 evidence is the re-run q200 (h2_kit_v1, base d78934927); the cap-artefact claim rests on q199 (bvh_kit_v1, base d78934927). H1 and H3 are unaffected (record off vs on within one head). Rule from here: every BASE_WANT is checked with `git merge-base --is-ancestor <base> origin/main`.
 - INFRA-443 set to verified on these runs (re-check after q199/q200). H4 (q128 kit ed199e24) runs at the PR head, rpg-planner.
 
+- Push: rpg-planner decision (#1045 7580614369). origin/main d7e2567c0 merged into the branch; the PR head is the merge.
+- mechanisms.yaml (rpg-planner's ruling): `src/engine/known_places.py::remembered_places_of` added to the known_places entry's implemented_by, one "Observer reader, 2026-12-21" sentence appended to its verified note, and the five docs/brainstorm/mechanism_* views regenerated with their make targets (mechanism-registry-validate: OK, 113 mechanisms). Changed-code advisory (report-only) output: "0 drift finding(s), 1 implemented_by replacement(s)": known_places, the entry's implemented_by list now also names remembered_places_of (an addition to the existing list, nothing removed).
+
 ## Files Changed
 
 ## Completion Summary
