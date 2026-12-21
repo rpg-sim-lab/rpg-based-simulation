@@ -79,10 +79,13 @@ Measured bytes of `_handover_text` output per real roster note (before -> after)
 Tools-only measure script: /mnt/data2/tmp-u24/awr/measure_ss.py (not committed).
 
 ## Test Summary
+Host run q180 (head da4cbcd60, rpg_light, 26 tests/tools files that read .claude/settings.json or the session-start hook output): 826 passed, 1 skipped, rc 0, 10m27s. The earlier CI reds on #1188 (12 tests) were settings.json pins that indexed hook entries by position after the Agent-matcher entry was removed (8 -> 7); they now find entries by matcher and command content (owner #1093 7884061139).
+
+Earlier runs:
 Host run q157 (head 569bb6da9, folded B0+B2, 9 tools test files, rpg_light): 233 passed, 2 failed. The two reds were pins in tests/tools/test_session_resolve_and_hook.py on the old handover-note format; updated on purpose (fdd72997c). q158 (head fdd72997c, that file): 81 passed, rc 0. Ruff on the hook file 33 -> 32 findings (none added); mypy on the hook file: no new error (the 3 listed are old). Planner ruling 12-20: the Seat rules block stays inline (authority and needs-the-user lines); Lessons and History become a path pointer; new tests assert the seat-rules block is in the output and survives a cut NOW section. Bytes per role (note chars -> output chars): rpg-designer 8010 -> 2825 (0.35), rpg-planner 8120 -> 2824 (0.35), testing-planner 7716 -> 2722 (0.35), agent-working-planner-u24 7652 -> 2732 (0.36), lead-planner-u24 7553 -> 2723 (0.36), architecture-planner-u24 5170 -> 2731 (0.53), agent-working-implementer-u24 7244 -> 3832 (0.53). AC1 (8 KB note at most half) holds; the implementer note is slightly over half because its Seat rules are long, so the number is reported, nothing dropped.
 
 ## Review fix 12-21
-Bytes on the live handover dir after the fix: only notes with a `## NOW` heading shrink (agent-working-implementer-u24 6019 -> 3465, rpg-implementer-2 3649 -> 1677); notes without it print whole (+~45 chars header). The savings figures above (-54%) were for the first build and no longer hold for no-NOW notes. Staging artifacts added (written at close). Host rerun of the two test files: pending.
+Bytes on the live handover dir after the fix: only notes with a `## NOW` heading shrink (agent-working-implementer-u24 6019 -> 3465, rpg-implementer-2 3649 -> 1677); notes without it print whole (+~45 chars header). The savings figures above (-54%) were for the first build and no longer hold for no-NOW notes. Staging artifacts added (written at close). Host rerun: see Test Summary (q180).
 
 ## Files Changed
 tools/sessions/session_start_hook.py
