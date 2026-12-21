@@ -191,7 +191,6 @@ ALLOWLIST = {
     ('src/town/town_navigation.py', 'TownNavigation.get_nearest_service', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/town/town_navigation.py', 'TownNavigation.is_in_town', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/world/ecology.py', 'ResourceEcologyService.process_ecology', 'resource_nodes'): 'WORLD_SIM',
-    ('src/world/regional_sovereignty.py', 'RegionalSovereigntyService.process_taxation', 'buildings'): 'WORLD_SIM',
     ('src/worldassembly/context.py', 'CompileContext.register_building', 'buildings'): 'WORLD_BUILD',
     ('src/worldassembly/context.py', 'CompileContext.to_dict', 'buildings'): 'WORLD_BUILD',
     ('src/worldassembly/resolver.py', 'WorldAssemblyResolver.resolve_module_contribution', 'buildings'): 'WORLD_BUILD',

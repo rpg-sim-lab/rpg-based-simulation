@@ -5265,3 +5265,18 @@
   test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.278.
   support_boundary: "Per culture: a person in a culture that does not declare any_people may eat people; the faction is a stand-in for a culture list; intruder-labelled pairs lose WARY avoidance. Loot is per corpse, not per item origin; meat that already changed hands is not traced."
+- id: COMB-374
+  text: 'TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF:
+    movement priority does not read the entity role. A body under 30% hp has priority
+    100, every other body 0. A blocked body displaces an occupant only with strictly
+    higher priority, so at equal priority it never pushes the occupant aside; it sidesteps,
+    waits or reroutes (owner, #1093 7891135926, replacing the tie-break part of Q9(a),
+    #715 6937049127).'
+  status: verified
+  priority: P1
+  v2_evidence: src/engine/legality.py (LegalityServiceV2.get_entity_priority), src/engine/occupancy_snapshot.py
+    (OccupancySnapshot.from_state), src/engine/movement.py (MovementSystem._yield_update).
+  proof_type: regression
+  test_path: tests/unit/engine/test_swaps_and_yields_pay_step_time.py::test_at_equal_hp_no_body_displaces_another
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.279.
+  support_boundary: null
