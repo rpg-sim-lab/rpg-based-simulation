@@ -346,7 +346,7 @@ mechanisms:
     systems: [combat]
     depends_on: [personality]
     state: done
-    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate]
+    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate, src/engine/power_judgement.py::judge_power]
     verified:
       instrument: scenario
       verdict: observed

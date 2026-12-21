@@ -347,7 +347,8 @@ def test_wider_scope_numbers_pinned():
     # +src/engine/power_judgement.py: unbound, the new seam with no caller yet; PR2 adds the callers and binds judge_power under `combat_engagement`;
     # +src/engine/region_trauma.py: unbound, a leaf module of constants and functions;
     # +src/content/power_settings.py: unbound, a data loader; its classes are config shapes, not mechanisms.
-    assert wider["scope_files"] == 431
+    # 431 -> 432 on 2026-12-21 (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM, PR2 step 1, rpg-planner ruling 2026-12-21): +src/engine/judgement_context.py (the JudgementContext protocol the judge and its callers take); unbound, a protocol with no mechanism of its own.
+    assert wider["scope_files"] == 432
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -437,6 +438,7 @@ def test_wider_scope_numbers_pinned():
     # 278 -> 280 on 2026-12-15 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, rpg-planner ruling, confirmed by the q53 kit run): src/core/approach_memory.py (a typed model) and src/content/pursuit_settings.py (a settings loader) are unbound, like wayround_settings; src/engine/tactical_approach.py is cited by tactical_decision
     # 280 -> 283 on 2026-12-19 (same ticket, rpg-planner ruling): +src/engine/region_trauma.py (leaf constant module),
     # +src/content/power_settings.py (data loader), +src/engine/power_judgement.py (no caller until PR2, which binds it).
+    # 283 -> 283 on 2026-12-21 (same ticket, rpg-planner ruling; confirm from the check's own output): src/engine/power_judgement.py is now bound under `combat_engagement` (judge_power; -1) and src/engine/judgement_context.py is unbound (+1).
     assert wider["unbound_files"] == 283
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
