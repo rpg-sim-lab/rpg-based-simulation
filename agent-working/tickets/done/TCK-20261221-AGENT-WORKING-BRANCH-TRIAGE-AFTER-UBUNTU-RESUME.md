@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261221-AGENT-WORKING-BRANCH-TRIAGE-AFTER-UBUNTU-RESUME
-phase: open
+phase: done
 date: 2026-12-21
 tags: [governance]
 ---
@@ -15,7 +15,7 @@ tags: [governance]
 Record of the agent-working branch triage after the ubuntu seats resumed: 11 branches deleted, 2 kept, 1 pending
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -112,4 +112,4 @@ No code. Frontmatter validated; done_checker_static run at close.
 agent-working/tickets/done/TCK-20261221-AGENT-WORKING-BRANCH-TRIAGE-AFTER-UBUNTU-RESUME.md
 
 ## Completion Summary
-Pending close.
+The triage is recorded: 11 branches deleted by the owner on 2026-12-21 (local copies removed after a sha check), 2 kept with open tickets, 3 already gone, aw-run-cause-record pending u24. AC1 and AC2 met by the table and the Deletion note.
