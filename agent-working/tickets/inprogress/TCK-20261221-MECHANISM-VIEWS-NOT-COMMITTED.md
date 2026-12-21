@@ -82,11 +82,9 @@ Untrack the views, build them on demand and in CI, test the generators instead o
 Re-track the 5 files from the parent commit and restore the equality tests.
 
 ## Implementation Notes
-Stage A (this PR, closes nothing): the parallel run. New workflow .github/workflows/mechanism-views.yml builds the 5 views with `--output` and uploads them as artifact `mechanism-views-<sha>` (report-only; test.yml untouched, planner ruling 12-21: test CI belongs to testing-planner). Committed copies and their equality checks stay. Priority-view test no longer runs the real `make` (it rewrote the tracked file): `make -n` plus the generator into tmp_path, with a tamper check. New tests/unit/tools/test_mechanism_views_build.py: every view builds into tmp_path and leaves the committed copy alone; real registry validates; broken registry fails (positive control, AC3).
-Stage B (closes the ticket) after the window of one week or 3 mechanism PRs: `git rm --cached` + .gitignore, equality tests -> structural tests, test.yml:722 and route_scope.py:64, doc lines, rules_in_force row text to lead-planner-u24.
+Stage A is TCK-20261221-MECHANISM-VIEWS-BUILT-IN-CI (its own PR, closes that ticket). The parallel-run window starts at that PR's merge and lasts one week or the next 3 mechanism PRs, whichever comes first. Stage B (this ticket's PR): `git rm --cached` + .gitignore, equality tests -> structural tests, test.yml:722 and route_scope.py:64, doc lines, rules_in_force row text to lead-planner-u24. Each step follows the 7-step contract; record each here.
 
 ## Test Summary
-Stage A host runs (scratch-archive kit r15a_kit2.sh, the 6 tests/unit/tools mechanism files): q182 on f5bd1a53e 164 passed, 1 failed (my new test_real_registry_validates: the directory conftest patches the system-registry loader to {}; fixed by validating through the registry CLI); q183 on 32d9b91eb 165 passed, rc 0, 9s.
 
 ## Files Changed
 

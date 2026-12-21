@@ -3,7 +3,7 @@ status: active
 layer: ai
 authority: P2
 audience: agent
-ticket_id: TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED
+ticket_id: TCK-20261221-MECHANISM-VIEWS-BUILT-IN-CI
 artifact_type: plan
 tags: [process-improvement]
 ---
