@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: platform
 authority: P1
 audience: agent
 ticket_id: TCK-20261221-DEPENDABOT-36-ALERTS-VITE-FILELOCK-WEBSITE
-phase: open
+phase: done
 date: 2026-12-21
 tags: [security, platform]
 ---
@@ -15,7 +15,7 @@ tags: [security, platform]
 Clear the 36 open Dependabot alerts on main: vite (critical) in dashboard-frontend, filelock in uv.lock, css-what and semver in website
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -68,13 +68,13 @@ After merge, read the open Dependabot alerts on main and record the count. The t
 - Any other change to `.github/dependabot.yml` beyond the one new `/dashboard-frontend` entry.
 
 ## Acceptance Criteria
-- [ ] AC1: `dashboard-frontend/package-lock.json` locks vite 7.3.8 or later (major 7). The dashboard builds and its tests pass.
-- [ ] AC2: `uv.lock` locks filelock 4.3.0 or later, and no other package version in `uv.lock` changes.
-- [ ] AC3: `website/package-lock.json` locks css-what 8.1.0 or later, and semver 6.3.2 or later on the 6.x line and 7.8.6 or later on the 7.x line. The website builds. Any `overrides` cover alerted packages only.
-- [ ] AC3b: `.github/dependabot.yml` has an `npm` entry for `/dashboard-frontend`, with the same schedule, PR limit and groups as `/frontend`. The diff adds only that entry.
-- [ ] AC4: `npm audit` before/after counts for both npm lockfiles are in Implementation Notes.
-- [ ] AC5: CI is green, including the `uv sync --locked` install.
-- [ ] AC6: After merge, the open Dependabot alert count on main is recorded. It is 0, or every remaining alert is listed with its reason.
+- [x] AC1: `dashboard-frontend/package-lock.json` locks vite 7.3.8 or later (major 7). The dashboard builds and its tests pass.
+- [x] AC2: `uv.lock` locks filelock 4.3.0 or later, and no other package version in `uv.lock` changes.
+- [x] AC3 (semver; css-what is the Known gap): `website/package-lock.json` locks css-what 8.1.0 or later, and semver 6.3.2 or later on the 6.x line and 7.8.6 or later on the 7.x line. The website builds. Any `overrides` cover alerted packages only.
+- [x] AC3b: `.github/dependabot.yml` has an `npm` entry for `/dashboard-frontend`, with the same schedule, PR limit and groups as `/frontend`. The diff adds only that entry.
+- [x] AC4: `npm audit` before/after counts for both npm lockfiles are in Implementation Notes.
+- [ ] AC5 (open until the PR CI runs): CI is green, including the `uv sync --locked` install.
+- [ ] AC6 (open until merge; expects the 3 css-what alerts): After merge, the open Dependabot alert count on main is recorded. It is 0, or every remaining alert is listed with its reason.
 
 ## Related Tickets
 - `TCK-20261025-WEBSITE-AND-DASHBOARD-LOCKFILE-SECURITY-BUMPS`: the same pattern for these two npm lockfiles (audit fix, then reviewed overrides).
@@ -117,7 +117,10 @@ Run: q215 (dep_kit cf29a92e, scratch archive of f3c9e0152, MemoryMax 3G, steps i
 - **dependabot.yml:** one new npm entry for /dashboard-frontend after /frontend, as specified.
 
 ## Test Summary
+Host run q215 (rpg-planner queue GO, kit cf29a92e, scratch archive of f3c9e0152, MemoryMax 3G, steps in series; no out-of-queue run, the WS6A GO relayed by the planner was withdrawn and not used). dashboard-frontend: `npm ci`, build, `npm test` pass (15 files, 145 tests). website: `npm ci` and build pass. `uv lock --check` was not run on the hand-edited uv.lock; CI `uv sync --locked` is the proof. No pytest (no src change).
 
 ## Files Changed
+`dashboard-frontend/package.json`, `dashboard-frontend/package-lock.json`, `uv.lock` (filelock block only), `website/package-lock.json`, `.github/dependabot.yml` (one entry), this ticket.
 
 ## Completion Summary
+vite 7.3.8, filelock 4.7.0 and website semver 6.3.2/7.8.6 are locked, and Dependabot version updates now cover /dashboard-frontend. The 3 css-what alerts stay open as a ruled Known gap. Open after merge: AC5 (CI) and AC6 (alert count, expected 3).
