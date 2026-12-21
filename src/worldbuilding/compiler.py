@@ -12,6 +12,7 @@ from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
+from src.content.repository import check_sense_profiles
 from src.core.state import (
     AuthoritativeState,
     GuildState,
@@ -326,6 +327,16 @@ def _seed_population_cohorts(declared_population: int) -> Dict[str, "PopulationC
     }
 
 
+def _declared_population_by_region(spec: WorldSpec) -> Dict[str, int]:
+    """Declared population per region: ``PopulationSpec.count`` summed by ``spawn_region`` (several populations may share one region, so this sums, never overwrites).
+
+    Compile needs it before it builds the frozen, slotted ``RegionState`` (src/core/state.py), which cannot be changed afterwards."""
+    declared: Dict[str, int] = {}
+    for pop_spec in spec.entities:
+        declared[pop_spec.spawn_region] = declared.get(pop_spec.spawn_region, 0) + pop_spec.count
+    return declared
+
+
 def _assert_region_references_resolve(spec: WorldSpec) -> None:
     """
     Fails compilation when a population, resource node, or building names a region the spec
@@ -495,6 +506,7 @@ class WorldCompiler:
         start_time = time.perf_counter()
 
         _assert_region_references_resolve(spec)
+        check_sense_profiles(warmed_catalog())
 
         # 0. Initialize deterministic RNG and load class table
         rng = DeterministicRNG(seed)
@@ -506,17 +518,7 @@ class WorldCompiler:
             for y in range(spec.topology.height):
                 terrain[(x, y)] = DEFAULT_TERRAIN_ID
 
-        # 1a. Aggregate declared population per region from spec.entities (PopulationSpec.count),
-        # summed by spawn_region. Must run before step 2 constructs RegionState, since RegionState
-        # is @dataclass(frozen=True, slots=True) (src/core/state.py) and cannot be field-mutated
-        # after construction. Multiple PopulationSpec entries may share one spawn_region
-        # (WorldSpec.validate_unique_identifiers only enforces uniqueness of PopulationSpec.id,
-        # not spawn_region), so this must sum, not overwrite.
-        region_declared_population: Dict[str, int] = {}
-        for pop_spec in spec.entities:
-            region_declared_population[pop_spec.spawn_region] = (
-                region_declared_population.get(pop_spec.spawn_region, 0) + pop_spec.count
-            )
+        region_declared_population = _declared_population_by_region(spec)
 
         # 2. Compile regions & terrain painting
         regions: Dict[str, RegionState] = {}

@@ -39,6 +39,15 @@ trades against over-context (reading more than the task needs); it is not a less
 genuinely unsure whether a range captured everything relevant, read more — the preference order
 above is a default, not a rule that overrides correctness.
 
+## What `search_docs` ranks and reports
+
+A document counts once per search channel, so a done ticket, its investigation and its working-log row no longer add
+their ranks up. A `status: historical` document under `docs/`, or a status-less one under `docs/brainstorm/`, keeps
+half its score unless the query names it (ticket id, path, or every word of its file name); done tickets, investigations and
+working-log rows are down-weighted the same way (owner #1093 7835279251). Each result carries
+`authority`, `status` and `kind`. From a worktree the answer also carries `not_indexed`: the branch's own content is
+not in the index.
+
 ## What this does not change
 
 - CLAUDE.md's Context Scan and its ordering (`search_docs` → `graphify query` → registry, before

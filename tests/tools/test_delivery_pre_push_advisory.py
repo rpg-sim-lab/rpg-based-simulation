@@ -304,69 +304,23 @@ def test_settings_json_hooks_wiring_count_bumped():
 
 
 # ---------------------------------------------------------------------------
-# Check E (TCK-20261024-PRE-PUSH-WARNS-ON-A-STALE-DOCS-REGISTRY) — advisory stale-registry line
+# Check E (the stale-registry advisory) is retired: docs/REGISTRY.yaml is an ignored local copy
+# (TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2), so a docs push must not run the generator or say anything about it.
 # ---------------------------------------------------------------------------
 
-def _registry_runner(changed, check_rc=2, check_raises=False):
+def test_a_docs_push_runs_no_registry_check_and_names_no_registry():
     calls = []
 
     def run(cmd, timeout=30):
         calls.append(cmd)
-        if "generate_registry.py" in " ".join(map(str, cmd)):
-            if check_raises:
-                raise OSError("boom")
-            return hook.CommandResult(check_rc, "", "")
-        return ok("\n".join(changed))
+        if cmd[:2] == ["git", "diff"]:
+            return ok("docs/guides/new_guide.md\ndocs/REGISTRY.yaml\n")
+        return hook.CommandResult(2, "", "")  # the exit code the retired check read as "stale"
 
-    run.calls = calls
-    return run
-
-
-def test_check_e_fires_on_a_stale_registry_with_a_docs_change():
-    runner = _registry_runner(["docs/guides/new_guide.md", "tests/x.py"])
-    findings = hook.check_registry_fresh(runner)
-    assert len(findings) == 1 and "make docs-registry" in findings[0] and "git add docs/REGISTRY.yaml" in findings[0]
-
-
-def test_check_e_fires_for_a_ticket_change():
-    findings = hook.check_registry_fresh(_registry_runner([f"{TICKETS.as_posix()}/inprogress/TCK-20260101-X.md"]))
-    assert len(findings) == 1
-
-
-def test_check_e_is_silent_and_skips_the_check_when_no_registry_source_changed():
-    runner = _registry_runner(["tools/x.py", "docs/data.json", "README.md"])
-    assert hook.check_registry_fresh(runner) == []
-    assert not any("generate_registry.py" in " ".join(map(str, c)) for c in runner.calls)
-
-
-def test_check_e_is_silent_when_the_registry_is_current():
-    assert hook.check_registry_fresh(_registry_runner(["docs/guides/a.md"], check_rc=0)) == []
-
-
-@pytest.mark.parametrize("rc", [1, 3])
-def test_check_e_is_silent_when_the_check_command_errors_or_times_out(rc):
-    # default_run_command reports a timeout as returncode 1
-    assert hook.check_registry_fresh(_registry_runner(["docs/guides/a.md"], check_rc=rc)) == []
-
-
-def test_check_e_is_silent_when_the_command_raises_or_the_diff_fails():
-    assert hook.check_registry_fresh(_registry_runner(["docs/guides/a.md"], check_raises=True)) == []
-    failing = FakeRunner([(lambda c: True, hook.CommandResult(128, "", "no origin/main"))])
-    assert hook.check_registry_fresh(failing) == []
-
-
-# TCK-20261111-REGISTRY-REGEN-MISSES-A-MERGE-FINISHED-BY-COMMIT: a branch whose only registry-relevant change is
-# docs/REGISTRY.yaml itself (a bad merge of main's entries) must still reach the check.
-
-def test_check_e_fires_when_the_only_changed_path_is_the_registry_file():
-    runner = _registry_runner(["docs/REGISTRY.yaml"])
-    findings = hook.check_registry_fresh(runner)
-    assert len(findings) == 1 and "docs/REGISTRY.yaml" in findings[0] and "make docs-registry" in findings[0]
-    assert any("generate_registry.py" in " ".join(map(str, c)) for c in runner.calls)
-
-
-def test_check_e_is_silent_for_a_registry_only_diff_when_the_registry_is_current():
-    assert hook.check_registry_fresh(_registry_runner(["docs/REGISTRY.yaml"], check_rc=0)) == []
+    findings = hook.run_all_checks(run)
+    assert not any("generate_registry" in " ".join(map(str, c)) for c in calls)
+    assert not any("make docs-registry" in f or "git add docs/REGISTRY.yaml" in f for f in findings)
+    assert not hasattr(hook, "check_registry_fresh")
 
 
 # TCK-20261112-REGISTRY-REGEN-SKIPPED-BY-A-STALE-HOOK-OR-AN-UNTRACKED-DOC — check F: the installed post-commit hook is stale

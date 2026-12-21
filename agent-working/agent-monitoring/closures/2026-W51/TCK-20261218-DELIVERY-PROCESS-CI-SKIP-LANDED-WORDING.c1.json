@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "02b2c93e72f998647be764605cfe7bf4cde0f2ce",
+  "close_ts": "2026-12-19T04:59:08Z",
+  "closure_id": "TCK-20261218-DELIVERY-PROCESS-CI-SKIP-LANDED-WORDING#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-DELIVERY-PROCESS-CI-SKIP-LANDED-WORDING",
+    "claude-TCK-20261218-DELIVERY-PROCESS-CI-SKIP-LANDED-WORDING-1797656346776"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "3b6cf5df-5ac9-465b-813b-9ea0d9c29532": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "3b6cf5df-5ac9-465b-813b-9ea0d9c29532"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-DELIVERY-PROCESS-CI-SKIP-LANDED-WORDING",
+  "tier": "hotfix",
+  "writer": "hand"
+}

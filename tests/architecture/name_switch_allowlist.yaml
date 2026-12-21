@@ -270,8 +270,20 @@ rows:
 - file: src/domains/adventure/scoring.py
   symbol: AdventureRouteScorer.score
   name: EntityRole.HERO
-  count: 2
-  reason: hero role gets the quest-opportunity weighting
+  count: 3
+  reason: hero role gets the quest-opportunity weighting; plus the COMMISSION_QUEST boost read through the alias _ER (R3-11), stage R3 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/adventure/scoring.py
+  symbol: AdventureRouteScorer.score
+  name: EntityRole.GUARD
+  count: 1
+  reason: patrol boost read through the alias _ER (U-03), dead code to delete, stage R3 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/adventure/scoring.py
+  symbol: AdventureRouteScorer.score
+  name: EntityRole.SHOPKEEPER
+  count: 1
+  reason: trade-route boost read through the alias _ER (U-04), dead code to delete, stage R3 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/cooperation/evaluators.py
   symbol: PartnerFitEvaluator.evaluate
@@ -291,6 +303,12 @@ rows:
   count: 1
   reason: partner fit scored by tactical role name (VANGUARD, SUPPORT, STRIKER)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/cooperation/evaluators.py
+  symbol: PartnerFitEvaluator.evaluate
+  name: EntityRole.SHOPKEEPER
+  count: 1
+  reason: hireling cost picked by the int role 1 (U-02), category 1 removal, stage R3 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/cooperation/providers.py
   symbol: PartnerCandidateProvider.get_candidates
   name: '''SUPPORT'''
@@ -302,6 +320,12 @@ rows:
   name: '''VANGUARD'''
   count: 1
   reason: candidates bucketed by tactical role name
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/domains/cooperation/providers.py
+  symbol: PartnerCandidateProvider.get_candidates
+  name: EntityRole.SHOPKEEPER
+  count: 2
+  reason: the int role 1 overrides hostility (U-01, first in R3) and prices a hireling (U-02), category 1 removals, stage R3 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/economy/vacancy.py
   symbol: <module>[_PRODUCTION_RELEVANT_ROLES]
@@ -595,7 +619,7 @@ rows:
   symbol: FlowFieldService.get_flow_direction
   name: '''world_boss'''
   count: 1
-  reason: a WORLD_BOSS target finds entities whose kind is 'world_boss'
+  reason: a WORLD_BOSS target finds entities whose kind is 'world_boss' (U-14, allowlisted past item 6 stage R2, world_boss has no species entry, so a boss species field has nowhere to live; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/systems/world_systems/routine.py
   symbol: RoutineService.get_role_utility_boost
@@ -625,13 +649,13 @@ rows:
   symbol: BossService.check_for_boss_spawn._is_active_living_boss
   name: '''world_boss'''
   count: 1
-  reason: boss spawn control, finds a living boss by the kind name world_boss
+  reason: boss spawn control, finds a living boss by the kind name world_boss (U-14, allowlisted past item 6 stage R2, world_boss has no species entry, so a boss species field has nowhere to live; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/boss.py
   symbol: BossService.check_for_lair_spawn._is_active_living_lair_occupant
   name: '''dragonkin'''
   count: 1
-  reason: lair spawn control, finds a living lair occupant by the kind name dragonkin
+  reason: lair spawn control, finds a living lair occupant by the kind name dragonkin (U-15, allowlisted past item 6 stage R2, needs a declared lair field, which is home-range territory; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/calamity.py
   symbol: CalamityService.apply_calamity_consequences
@@ -644,6 +668,18 @@ rows:
   name: EntityRole.MONSTER
   count: 1
   reason: territory processing picks out entities by the role MONSTER
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/world/creature_territory.py
+  symbol: CreatureTerritoryService[TERRITORY_MATURITY_RATES]
+  name: '''goblin_warrior'''
+  count: 1
+  reason: territory maturity rate keyed on the occupation label (U-12), becomes a species value in data, stage R2 (ruled; item 6 ticket, 46210696f)
+  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+- file: src/world/creature_territory.py
+  symbol: CreatureTerritoryService[TERRITORY_MATURITY_RATES]
+  name: '''orc_warrior'''
+  count: 1
+  reason: territory maturity rate keyed on the occupation label (U-12), becomes a species value in data, stage R2 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/environment.py
   symbol: EnvironmentService.get_aura_multipliers
@@ -715,5 +751,42 @@ rows:
   symbol: ThreatService.process_threat_evolution
   name: '''world_boss'''
   count: 1
-  reason: threat evolution picks out entities by the kind name world_boss
+  reason: threat evolution picks out entities by the kind name world_boss (U-14, allowlisted past item 6 stage R2, world_boss has no species entry, so a boss species field has nowhere to live; behind the OFF boss flag)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
+# Context branches, narrow exceptions and world ids (TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES). Baseline; ruled by rpg-planner (PR #1160 comment 7801800580). No new row may join on a debt ruling.
+- file: src/ai/goals/scorers.py
+  symbol: _hunger_without_open_way
+  name: 'context:night'
+  count: 1
+  reason: "M1 baseline: a data factor applied on a night step; becomes a shared day/night score factor in the cognition milestone (#1093 7651559173, 7651336050); baseline added by the probe ticket, retired by the ticket below"
+  ticket: TCK-20261217-NIGHT-SEARCH-UTILITY-FACTOR-BECOMES-A-SHARED-DAY-NIGHT-SCORE-FACTOR
+- file: src/engine/known_places.py
+  symbol: search_probe
+  name: 'context:is_night'
+  count: 1
+  reason: "physical limit: sight at night; the probe asks whether the kind's own senses still perceive its diet in the dark; the reduced-reach night search at search_night_hunger_line is owner-allowed (#1093 7607115406), using the body's own night senses"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+- file: src/engine/route_search.py
+  symbol: route_next_step
+  name: 'context:terrain'
+  count: 1
+  reason: "existence check that a terrain map is there; no terrain kind is branched on"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+- file: src/engine/rpg_depth.py
+  symbol: TerrainCostService.get_tile_cost
+  name: 'context:terrain'
+  count: 1
+  reason: "existence check that a terrain map is there; no terrain kind is branched on"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES
+- file: src/world/environment.py
+  symbol: EnvironmentService.get_weather_multipliers
+  name: 'context:weather'
+  count: 4
+  reason: "baseline debt: weather-to-multiplier numbers belong in data as one table (P3/P7); not to be copied; moves to data after M1; baseline added by the probe ticket, retired by the ticket below"
+  ticket: TCK-20261217-WEATHER-MULTIPLIERS-MOVE-TO-ONE-DATA-TABLE
+- file: src/world/perception/gate.py
+  symbol: PerceptionGate.can_perceive
+  name: 'context:night'
+  count: 1
+  reason: "physical limit: sight at night, lifted only by the per-kind night_vision trait"
+  ticket: TCK-20261217-THE-NAME-SWITCH-PROBE-SEES-CONTEXT-BRANCHES-NARROW-EXCEPTIONS-AND-WORLD-ID-COMPARES

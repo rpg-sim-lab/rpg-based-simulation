@@ -54,17 +54,17 @@ for h in hits[:15]: print(h)
 ```
 Collect: node names, file paths, module names surfaced by the graph.
 
-─── Step 2: Docs and prior tickets via REGISTRY.yaml ──────────────────────────
+─── Step 2: Docs and prior tickets via the registry ──────────────────────────
 
-Query REGISTRY.yaml for entries in the concern's `registryLayers`, unioned with entries whose `tags` match candidate Subsystem/Topic tags derived from the concern's own text:
+Query the doc registry (loaded through `tools/registry_cache.py`; `docs/REGISTRY.yaml` is an untracked local copy that may not exist) for entries in the concern's `registryLayers`, unioned with entries whose `tags` match candidate Subsystem/Topic tags derived from the concern's own text:
 ```
 python3 -c "
-import sys, yaml
+import sys
 sys.path.insert(0, 'tools')
+from registry_cache import registry_entries
 from registry_query import candidate_tags_from_text, filter_registry
 
-with open('docs/REGISTRY.yaml') as f:
-    entries = yaml.safe_load(f)
+entries = registry_entries()
 layers = <the concern's registryLayers, as a JSON list>
 candidate_tags = candidate_tags_from_text(<title>, <description>, <domain_area>)
 matches = filter_registry(entries, layers=layers, candidate_tags=candidate_tags)

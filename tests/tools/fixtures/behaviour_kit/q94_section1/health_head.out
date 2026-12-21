@@ -1,0 +1,65 @@
+NEW violations (no baseline row) (6):
+  src/core/food_taboos.py:11 [ruff F401] value=1
+  src/core/food_taboos.py:8 [ruff I001] value=1
+  src/engine/appraisal.py:7 [ruff I001] value=1
+  src/engine/known_places.py:19 [ruff I001] value=1
+  src/observability/event_shapers.py:1646 dup:src/observability/extraction/contracts.py [jscpd duplicate-block] value=15 (report-only)
+  src/observability/event_shapers.py:1248 dup:src/observability/extraction/world.py [jscpd duplicate-block] value=11 (report-only)
+WORSE than baseline (2):
+  src/observability/anomaly/worker.py:75 dup:src/observability/anomaly/worker.py [jscpd duplicate-block] 18 > ceiling 16 (report-only)
+  src/observability/mining/controller.py:2 dup:src/observability/sweeper.py [jscpd duplicate-block] 32 > ceiling 16 (report-only)
+improved (not a failure; run `tighten` to lower the ceiling) (147):
+  src/ai/goals/scorers.py:340 [ruff E722] 1 < ceiling 2
+  src/ai/goals/scorers.py:1 [ruff I001] 1 < ceiling 3
+  src/ai/goals/scorers.py:124 [ruff PLC0415] 8 < ceiling 10
+  src/content/repository.py:573 [ruff D102] 32 < ceiling 40
+  src/core/governance.py:3 [ruff F401] 1 < ceiling 2
+  src/core/state.py:54 [ruff D102] 34 < ceiling 36
+  src/core/updates.py:201 [ruff C901] 3 < ceiling 4
+  src/core/updates.py:201 [ruff PLR0912] 3 < ceiling 4
+  src/domains/campaigns/orchestrator.py:179 [ruff PLC0415] 18 < ceiling 24
+  src/engine/combat.py:102 [ruff PLC0415] 15 < ceiling 18
+  src/engine/combat_rewards.py:11 [ruff D101] 1 < ceiling 2
+  src/engine/economy.py:10 [ruff F401] 2 < ceiling 3
+  src/engine/economy.py:167 [ruff PLC0415] 3 < ceiling 4
+  src/engine/executor.py:76 [ruff F821] 3 < ceiling 4
+  src/engine/executor.py:128 [ruff PLC0415] 11 < ceiling 13
+  src/engine/kernel.py:103 [ruff BLE001] 10 < ceiling 11
+  src/engine/kernel.py:4 [ruff I001] 15 < ceiling 16
+  src/engine/kernel.py:98 [ruff PLC0415] 74 < ceiling 78
+  src/engine/legality.py:382 [ruff C901] 2 < ceiling 3
+  src/engine/movement.py:14 [ruff F401] 2 < ceiling 3
+  src/engine/pipeline_phases/capacity_enforcement.py:3 [ruff F401] 2 < ceiling 3
+  src/engine/pipeline_phases/movement.py:142 [ruff ANN001] 3 < ceiling 4
+  src/engine/tactical.py:4 [ruff I001] 4 < ceiling 7
+  src/engine/tactical.py:232 [ruff PLC0415] 8 < ceiling 13
+  src/engine/tactical.py:347 [ruff PLR1702] 1 < ceiling 4
+  ... and 122 more
+gone (not a failure; run `tighten` or `delete` to remove the row) (62):
+  src/ai/goals/scorers.py  [ruff BLE001]
+  src/ai/goals/scorers.py HarvestScorer.score [ast_grep e3-silent-except]
+  src/ai/goals/scorers.py ResolveBlockerScorer.score [complexipy cognitive-complexity]
+  src/ai/score_modifiers.py ScoreModifierSystem.apply_modifiers [complexipy cognitive-complexity]
+  src/api/presenters/state_presenter.py StatePresenter.present_entity [complexipy cognitive-complexity]
+  src/content/resolver.py  [ruff C901]
+  src/content/resolver.py EntityArchetypeResolver._resolve_from_definition [complexipy cognitive-complexity]
+  src/content_semantics/faction.py  [ruff C901]
+  src/content_semantics/faction.py FactionSemanticsService.is_hostile_compat [complexipy cognitive-complexity]
+  src/core/movement_modes.py  [ruff I001]
+  src/core/state.py EntityState.to_canonical_dict [complexipy cognitive-complexity]
+  src/core/state.py EntityState.to_canonical_dict [line_count function-length]
+  src/core/worker_protocol.py  [ruff F821]
+  src/domains/belief_institution/deriver.py BeliefInstitutionDeriver._select_origin_events [complexipy cognitive-complexity]
+  src/domains/campaigns/orchestrator.py  [line_count module-length]
+  src/domains/campaigns/runner.py  [ruff C901]
+  src/domains/campaigns/runner.py  [ruff PLR0915]
+  src/domains/campaigns/runner.py SimulationAnalysisRunner.run [complexipy cognitive-complexity]
+  src/domains/campaigns/state.py  [ruff F401]
+  src/domains/combat_engagement/phase.py  [ruff C901]
+  src/domains/combat_engagement/phase.py  [ruff I001]
+  src/domains/cooperation/providers.py  [ruff C901]
+  src/domains/cooperation/providers.py  [ruff F401]
+  src/domains/information/normalizer.py  [ruff F401]
+  src/domains/information/normalizer.py InformationResponseNormalizer.normalize [line_count function-length]
+  ... and 37 more
+FAIL: 6 new, 2 worse, 147 improved, 62 gone, 3333 unchanged (4 report-only)

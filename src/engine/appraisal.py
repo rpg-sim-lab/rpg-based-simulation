@@ -2,11 +2,10 @@
 
 A kind declares properties (diet, edibility, size, power, wits) and nothing else. Whether one entity can eat, can overcome or is
 threatened by another is derived here, from those properties, the observer's own KNOW-04 prior and what is perceived. No function reads a
-role, a trait list or a predator/prey label, and none mutates state. Constants live in one table with their fiction reason.
+role or a predator/prey label (the one declared trait read is ``person``, in ``kind_facts``), and none mutates state. Constants live in one table with their fiction reason.
 """
 from __future__ import annotations
 
-import logging
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
@@ -14,15 +13,25 @@ from src.cognition.common_knowledge import believed_danger_rank
 from src.content.schema import PROPERTY_BANDS
 from src.core.items import food_class
 from src.core.species import species_of
-from src.engine.behavior_consumers import (
-    get_entity_signals,
-    get_kind_properties,
-    get_perception_gate,
+from src.engine.behavior_consumers import get_kind_properties
+
+# The pair verdicts live in the leaf module ``body_verdicts``; they are imported back so existing imports from here keep working.
+from src.engine.body_verdicts import (  # noqa: F401
+    PERSON_TRAIT,
+    body_taboos,
+    can_eat,
+    culture_taboos_of,
+    facts,
+    kind_facts,
+    perceives,
+    refuses_body,
+    refuses_body_kind,
+    source_identity,
+    species_pair,
+    species_taboos_of,
 )
 from src.engine.tactical_threat import coming_for
-from src.engine.tile_distance import chebyshev_tile_distance, manhattan_tile_distance
-
-logger = logging.getLogger(__name__)
+from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -43,34 +52,6 @@ class Relation(str, Enum):
     THREATENING = "THREATENING"  # it can eat me, is within THREAT_RANGE and is coming for me
     WARY = "WARY"  # it can eat me and I believe I cannot overcome it (what it IS; hunger is never read)
     NONE = "NONE"
-
-
-def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int], include_dead: bool = False) -> bool:
-    """True when ``entity`` perceives the living ``other`` through the perception gate. ``night`` (the caller's ``is_night(state.world_time)``) lowers vision two levels
-    for a kind whose senses do not declare night vision (PERC-02). A gate error is NOT perception: it is logged at ERROR and the other is not perceived.
-    ``include_dead`` (default False) skips only the alive requirement, for the sites that read a body lying in reach (grief, danger salience): the gate is the same."""
-    if not include_dead and not other.combat.alive:
-        return False
-    if entity.navigation.lodged_in is not None or other.navigation.lodged_in is not None:
-        return False  # F3 (divergence 2.155): a lodger sees no one outside and is seen by no one outside
-    dist = manhattan_tile_distance(entity.navigation.position, other.navigation.position)
-    reach = chebyshev_tile_distance(entity.navigation.position, other.navigation.position)
-    try:
-        return bool(get_perception_gate().can_perceive(entity, get_entity_signals(other, tick), {"distance": float(dist), "reach": float(reach), "night": night}).perceived)
-    except Exception:  # noqa: BLE001 - a gate error is not perception (PERC-02); it must be seen in the log, never swallowed
-        logger.error("perception gate error: entity %s toward %s", entity.id, other.id, exc_info=True)
-        return False
-
-
-def can_eat(eater: "EntityState", other: "EntityState") -> bool:
-    """True when the living ``other``'s body feeds a food class the eater's body can eat (both read from content)."""
-    if not other.combat.alive:
-        return False
-    _, eater_body = get_kind_properties(species_of(eater))
-    _, other_body = get_kind_properties(species_of(other))
-    if eater_body is None or other_body is None:
-        return False
-    return bool(set(eater_body.diet or ()) & set(other_body.edible_as or ()))
 
 
 def can_eat_item(eater: "EntityState", item_id: str) -> bool:

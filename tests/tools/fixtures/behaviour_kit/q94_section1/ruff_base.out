@@ -1,0 +1,8 @@
+src/content/schema.py:3:1: undocumented-public-method: Missing docstring in public method
+src/content/schema.py:6:1: undocumented-public-method: Missing docstring in public method
+src/content/schema.py:9:1: undocumented-public-method: Missing docstring in public method
+src/content/schema.py:12:1: undocumented-public-module: Missing docstring in public module
+src/content/schema.py:15:1: unsorted-imports: [*] Import block is un-sorted or un-formatted
+src/content/schema.py:18:1: unused-import: [*] `typing.Tuple` imported but unused
+Found 6 errors.
+[*] 3 fixable with the `--fix` option.

@@ -23,9 +23,9 @@ Also check `docs/mechanics/content_usage_matrix.md` for content resolution rules
 
 ## Registry Lookup
 
-Before auditing, use `docs/REGISTRY.yaml` to identify the P0 doc entries for the relevant layer. Filter: `type: doc`, `layer: <target_layer>`, `authority: P0`. These are the canonical law sources to audit against. Do not scan `docs/mechanics/` by directory listing — read the registry first, then read only the matched files.
+Before auditing, use the doc registry (`registry_cache.registry_entries()`) to identify the P0 doc entries for the relevant layer. Filter: `type: doc`, `layer: <target_layer>`, `authority: P0`. These are the canonical law sources to audit against. Do not scan `docs/mechanics/` by directory listing — read the registry first, then read only the matched files.
 
-If `docs/REGISTRY.yaml` does not exist, fall back to the chapter table below.
+`docs/REGISTRY.yaml` is a generated, untracked local copy and may not be on disk: load the entries with `tools/registry_cache.py`'s `registry_entries()` (or `python3 tools/registry_query.py`), which builds them on demand, rather than opening the file. If the loader is unavailable, fall back to the chapter table below.
 
 ## What to Do
 

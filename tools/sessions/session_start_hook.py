@@ -31,13 +31,12 @@ for _p in (str(_REPO_ROOT), str(_REPO_ROOT / "tools" / "agent-monitoring")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 from tools.graphify_link import link_shared_graph  # noqa: E402
-from tools.handover_home import handover_base  # noqa: E402
+from tools.handover_home import HANDOVER_CAP_CHARS, handover_base  # noqa: E402
 
 if TYPE_CHECKING:
     from tools.sessions.roster import Role
 
 SOURCES = ("startup", "resume", "clear", "compact")
-HANDOVER_CAP_CHARS = 8000
 REREAD_SOURCES = ("startup", "clear", "compact")  # TCK-20261213-SEAT-NOTES: reread the note and the rules page
 ISSUE_SOURCES = ("startup", "resume", "clear")   # not `compact`: nothing new arrived and the list is already in context
 FRESHNESS_SOURCES = ISSUE_SOURCES  # TCK-20261015-SESSION-CODE-FRESHNESS-AT-SESSION-START: startup, resume and clear (not `compact`: same worktree, same code)
@@ -163,6 +162,25 @@ def _reread_lines(source: str, role: "Role", root: Path, instance_id: str | None
     return [line] if line else []
 
 
+def _context_lines(source: str, cwd: str, worktree: str) -> list[str]:
+    """How old the shared graph is, and a warning when the session started through a symlinked path (its auto memory
+    is then keyed apart from the real path's). Never raises."""
+    lines: list[str] = []
+    try:
+        if os.path.abspath(cwd) != os.path.realpath(cwd):
+            lines.append(f"session-roles: this session's directory {cwd} is a symlinked path; start from "
+                         f"{os.path.realpath(cwd)} so auto memory is not split.")
+        if source in FRESHNESS_SOURCES:
+            from tools.sessions.graph_rebuild import build_line
+
+            line = build_line(Path(worktree))
+            if line:
+                lines.append(f"session-roles: {line}")
+    except Exception:  # noqa: BLE001 - neither line is worth the card
+        pass
+    return lines
+
+
 def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path = Path("/proc")) -> str:
     """Resolve, bind and compose the injected context. Returns "" when nothing should be injected."""
     from tools.sessions import manifest_diff as md
@@ -274,11 +292,12 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
         line = sf.session_code_line(worktree)
         if line:
             notes.append(line)
-        for line in (sf.monitoring_hook_line(worktree), sf.unstaged_tool_rows_line(worktree)):
+        for line in (sf.monitoring_hook_line(worktree), sf.unstaged_tool_rows_line(worktree), *sf.unstaged_rows_other_trees(worktree)):
             if line:
                 notes.append(line)
     if link_shared_graph(worktree) == "linked":
         notes.append("session-roles: linked graphify-out to the main checkout's graph (read-only here; refresh it from the main checkout).")
+    notes.extend(_context_lines(source, cwd, worktree))
     parts.extend(notes)
     parts.append(_handover_text(role, root, instance_id))
     parts.extend(_reread_lines(source, role, root, instance_id))

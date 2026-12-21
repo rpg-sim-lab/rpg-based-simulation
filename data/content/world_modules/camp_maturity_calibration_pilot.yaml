@@ -32,7 +32,7 @@ requires: ["frontier_village_core"]
 biomes: ["monster_calibration_zone"]
 ecologies: ["monster_calibration_ecology"]
 regions:
-  # Decision 57: berries at the edge of the goblin camp (160, 160), a box of +-4 inside its leash range. First, so the module's resource
+  # Decision 57: berries at the edge of the goblin camp (160, 160), a box of +-4 inside the camp food radius. First, so the module's resource
   # lands here (the resolver puts a module's resources in its first region); the contained region owns its tiles.
   - id: "calibration_camp_edge"
     type: "wilderness"

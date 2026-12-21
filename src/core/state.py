@@ -937,7 +937,7 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
         } for k, v in sorted(strategic.projects.items())},
         "directives": {k: asdict(v) for k, v in sorted(strategic.directives.items())},
         "blockers": {k: v.canonical_dict() for k, v in sorted(strategic.blockers.items())},
-        "leads": {k: asdict(v) for k, v in sorted(strategic.leads.items())},
+        "leads": {k: v.canonical_dict() for k, v in sorted(strategic.leads.items())},
         "concerns": {k: asdict(v) for k, v in sorted(strategic.concerns.items())},
         "candidate_zones": {k: asdict(v) for k, v in sorted(strategic.candidate_zones.items())},
         "hypotheses": {k: asdict(v) for k, v in sorted(strategic.hypotheses.items())},

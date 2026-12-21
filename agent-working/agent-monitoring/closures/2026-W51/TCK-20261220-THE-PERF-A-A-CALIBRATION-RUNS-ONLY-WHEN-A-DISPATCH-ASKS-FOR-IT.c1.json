@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d6ef493e8f862775bcf738ad6d1b7689f1927304",
+  "close_ts": "2026-12-20T10:14:17Z",
+  "closure_id": "TCK-20261220-THE-PERF-A-A-CALIBRATION-RUNS-ONLY-WHEN-A-DISPATCH-ASKS-FOR-IT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-THE-PERF-A-A-CALIBRATION-RUNS-ONLY-WHEN-A-DISPATCH-ASKS-FOR-IT",
+    "claude-TCK-20261220-THE-PERF-A-A-CALIBRATION-RUNS-ONLY-WHEN-A-DISPATCH-ASKS-FOR-IT-1797761655905"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4aed37dd-5303-4f29-b716-8e28ed80a07e": "testing-implementer"
+  },
+  "session_ids": [
+    "4aed37dd-5303-4f29-b716-8e28ed80a07e"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-THE-PERF-A-A-CALIBRATION-RUNS-ONLY-WHEN-A-DISPATCH-ASKS-FOR-IT",
+  "tier": "hotfix",
+  "writer": "hand"
+}

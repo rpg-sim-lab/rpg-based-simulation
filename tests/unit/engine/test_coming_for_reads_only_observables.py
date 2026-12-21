@@ -19,15 +19,15 @@ FORBIDDEN = {"task", "movement_mode"}
 
 # (file, function) -> the names that MAY have `.task` / `.movement_mode` read (the subject's own intent), everything else is another body's.
 OBSERVABLE_ONLY = {
-    ("src/engine/tactical_threat.py", "coming_for"): set(),
-    ("src/engine/tactical_threat.py", "closed_the_distance"): set(),
+    ("src/engine/observed_acts.py", "coming_for"): set(),
+    ("src/engine/observed_acts.py", "closed_the_distance"): set(),
     ("src/engine/tactical_threat.py", "hostile_acts_on"): set(),
     ("src/engine/tactical_threat.py", "_hit_acts_on"): set(),
-    ("src/engine/tactical_threat.py", "attacked_me_recently"): set(),
+    ("src/engine/observed_acts.py", "attacked_me_recently"): set(),
     ("src/engine/tactical_threat.py", "present_threat_terms"): set(),
     ("src/engine/tactical_threat.py", "need_yields"): set(),
     ("src/engine/appraisal.py", "appraise"): set(),
-    ("src/engine/hostility.py", "is_engaged"): {"entity"},  # the subject's own task is its own intent
+    ("src/engine/body_verdicts.py", "is_engaged"): {"entity"},  # the subject's own task is its own intent
     ("src/engine/hostility.py", "recently_fought"): set(),
 }
 

@@ -8,14 +8,27 @@ KnowledgeFact, LeadState, UnknownFact, or contradictions.
 """
 
 from __future__ import annotations
-from typing import Optional, List, Dict, Any
+from dataclasses import replace
+from typing import Optional, List, Dict, Any, TYPE_CHECKING
 
 from src.core.self_model import KnowledgeFact, UnknownFact
 from src.core.strategic import LeadState, LeadCertainty
+from src.domains.information.lead_location import without_coordinates
 from src.domains.information.schema import (
     InformationQuery,
     NormalizedInformationResponse,
 )
+
+if TYPE_CHECKING:
+    from src.core.state import AuthoritativeState
+
+
+def _coarse(response: NormalizedInformationResponse, state: Optional["AuthoritativeState"]) -> NormalizedInformationResponse:
+    return replace(response, leads=tuple(without_coordinates(lead, state) for lead in response.leads))
+
+
+# answer kind -> (lead id prefix, the certainty the lead is heard with)
+_LEAD_ANSWERS = {"PARTIAL_LEAD": ("lead", LeadCertainty.APPROXIMATE), "RUMOR": ("rumor", LeadCertainty.VAGUE)}
 
 
 class InformationResponseNormalizer:
@@ -25,6 +38,22 @@ class InformationResponseNormalizer:
 
     @staticmethod
     def normalize(
+        query: InformationQuery,
+        source_id: str | int,
+        raw_response: Dict[str, Any],
+        cost_paid: int = 0,
+        current_tick: int = 0,
+    ) -> NormalizedInformationResponse:
+        """The normalized response; a partial or rumoured lead holds no coordinate (M1 S3). With no state no region can be named."""
+        return _coarse(InformationResponseNormalizer._read(query, source_id, raw_response, cost_paid, current_tick), None)
+
+    @staticmethod
+    def normalize_for_state(state: "AuthoritativeState", query: InformationQuery, source_id: str | int, raw_response: Dict[str, Any], cost_paid: int = 0) -> NormalizedInformationResponse:
+        """``normalize`` at the state's tick, with a dropped coordinate kept as the region that held it."""
+        return _coarse(InformationResponseNormalizer._read(query, source_id, raw_response, cost_paid, state.tick), state)
+
+    @staticmethod
+    def _read(
         query: InformationQuery,
         source_id: str | int,
         raw_response: Dict[str, Any],
@@ -56,30 +85,16 @@ class InformationResponseNormalizer:
                 )
             )
 
-        elif answer_kind == "PARTIAL_LEAD":
-            lead_id = f"lead_{query.subject}_{current_tick}"
+        elif answer_kind in _LEAD_ANSWERS:
+            prefix, lead_certainty = _LEAD_ANSWERS[answer_kind]
             leads.append(
                 LeadState(
-                    id=lead_id,
+                    id=f"{prefix}_{query.subject}_{current_tick}",
                     kind="location",
                     subject=query.subject,
                     detail=details.get("clue_location", ""),
                     discovered_tick=current_tick,
-                    certainty=LeadCertainty.APPROXIMATE,
-                    source_entity_id=source_id if isinstance(source_id, int) else None,
-                )
-            )
-
-        elif answer_kind == "RUMOR":
-            lead_id = f"rumor_{query.subject}_{current_tick}"
-            leads.append(
-                LeadState(
-                    id=lead_id,
-                    kind="location",
-                    subject=query.subject,
-                    detail=details.get("clue_location", ""),
-                    discovered_tick=current_tick,
-                    certainty=LeadCertainty.VAGUE,
+                    certainty=lead_certainty,
                     source_entity_id=source_id if isinstance(source_id, int) else None,
                 )
             )

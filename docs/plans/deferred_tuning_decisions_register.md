@@ -455,6 +455,17 @@ make then, against real data.
 
 ---
 
+### D-14 · Power judgement numbers and the kind property words (M1 item 2)
+**Deferred from:** `TCK-20261217-M1-POWER-BANDS-IN-DATA-AND-THE-JUDGE-POWER-SEAM`
+
+`data/content/strategy/power_settings.yaml` (read by `src/engine/power_judgement.py`) holds the three `true_power` cut points (16, 32, 64), the band step (1.5), the confidence per basis (observed 0.7, fought 0.9, kind belief 0.4), the hp fraction under which a body counts one band lower (0.5), and the company radius (4 tiles) and minimum (2 bodies). `data/content/living/species.yaml` holds each kind's `danger` (only where it differs from `power`), `speed`, `temperament` and `group_habit`, from the designer's table of 2026-12-17.
+
+**What is genuinely undecided:** all of it (BALANCE). The cuts are placeholders until the designer has read the level-1 `true_power` list of compiled bodies; the band step and the confidences have no reader yet. A kind's declared `danger` (the truth) is not the same thing as the common-knowledge belief about that kind, which may be wrong; the two are not to be merged.
+
+**Accepted outcome:** ships with these values, with no caller of the judgement.
+
+---
+
 ## Related
 
 - `docs/audits/D04_balance_tuning.md` — existing balance audit; this register feeds it.

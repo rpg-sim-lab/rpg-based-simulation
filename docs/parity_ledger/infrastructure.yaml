@@ -4309,8 +4309,9 @@
   legacy_evidence: null
   v2_evidence: 'tools/gate_checks/done_checker_static.py::check_registry_entry_regenerated
     + .claude/workflows/implement-ticket.js (run_finalize_selfcheck 4th tuple element); the read-only
-    check also fails with reason class ticket_not_staged, naming the git add -> make docs-registry
-    -> git add docs/REGISTRY.yaml order, when the done/ ticket is neither tracked nor staged
+    check generates the registry to a temp path (never reads or writes docs/REGISTRY.yaml, an
+    untracked local copy since TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2); the CLI path fails
+    with reason class ticket_not_staged, naming git add, when the done/ ticket is neither tracked nor staged
     (tests/tools/test_done_checker_static.py::test_registry_reason_ticket_not_staged_names_the_working_order)
 
     '
@@ -4334,7 +4335,7 @@
     even if that Finalize hook is bypassed, skipped, or fails silently.
 
     '
-  status: verified
+  status: unsupported
   priority: P2
   legacy_evidence: null
   v2_evidence: 'tools/generate_registry.py::generate_registry (check kwarg) + main()
@@ -4343,8 +4344,8 @@
 
     '
   proof_type: null
-  test_path: tests/tools/test_generate_registry.py::TestRealDocsTree::test_check_flag_detects_no_drift_against_real_registry
-  divergence_note: null
+  test_path: null
+  divergence_note: 'Retired: the CI no-drift test was dropped under owner #1093 7844644345 item (c), since docs/REGISTRY.yaml is no longer tracked (TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2). The --check flag remains as local tooling, with no CI proof.'
   support_boundary: 'Doc tooling only -- no simulation behavior involved (mirrors
     INFRA-183''s support_boundary). Does not touch, extend, or duplicate INFRA-183
     (output shape) or INFRA-263 (Finalize-time write-and-verify invocation timing);
@@ -6996,17 +6997,17 @@
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: 'tools/hybrid_retrieval.py:59-76 (`def reciprocal_rank_fusion()` --
+  v2_evidence: 'tools/hybrid_retrieval.py:67-84 (`def reciprocal_rank_fusion()` --
     literal `score = sum(1/(k+rank))` per channel, union over all doc_ids, deliberately
     distinct in name and signature from `tools/eval_search.py::_reciprocal_rank()`,
-    an MRR@10 building block over a single ranked list), :104-120 (`def resolve_metadata()`
+    an MRR@10 building block over a single ranked list), :112-128 (`def resolve_metadata()`
     -- query-time join against `docs/REGISTRY.yaml`, resolving to the `UNRATED` ("unrated")
     sentinel for any `knowledge_docs` row with no registry entry, never a fabricated
-    `P2`/`historical`-looking default), :127-150 (`def filter_candidates()` -- excludes
+    `P2`/`historical`-looking default), :190-213 (`def filter_candidates()` -- excludes
     non-matching doc_ids from each channel''s ranked list before it ever reaches `reciprocal_rank_fusion()`,
-    not a post-hoc down-rank), :164-183 (`class HybridResult` -- the designed, stable
-    return shape), :193-210 (`def _dense_candidates()` -- the sole ANN-query seam,
-    parameterized on `dense_candidate_k`), :224-317 (`def hybrid_fuse_and_filter()`
+    not a post-hoc down-rank), :227-246 (`class HybridResult` -- the designed, stable
+    return shape), :256-273 (`def _dense_candidates()` -- the sole ANN-query seam,
+    parameterized on `dense_candidate_k`), :287-402 (`def hybrid_fuse_and_filter()`
     -- the orchestration: independent bounded dense + lexical retrieval, union, pre-fusion
     filter, RRF fusion, deterministic tie-break by doc_id on equal score). tools/knowledge_search.py''s
     `cmd_query()` hybrid branch and tools/search_mcp.py''s `_run_search()` both route
@@ -12642,14 +12643,13 @@
     -- this entry covers a fourth, distinct trigger point (git merge time), reducing
     the manual conflict-resolution toil measured at 9+ occurrences per PR that motivated
     this ticket. Does not touch, extend, or duplicate INFRA-183/263/264.'
-  status: verified
+  status: unsupported
   priority: P2
   legacy_evidence: null
-  v2_evidence: tools/hooks/registry_post_merge_regen.sh + .gitattributes (docs/REGISTRY.yaml
-    merge=registry-regen) + Makefile (setup-merge-drivers, docs-registry-check targets)
+  v2_evidence: null
   proof_type: null
-  test_path: tests/integrity/test_registry_merge_driver.py::test_merge_with_driver_and_hook_installed_regenerates_correct_union
-  divergence_note: null
+  test_path: null
+  divergence_note: 'Retired by TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2: docs/REGISTRY.yaml is no longer tracked, so the merge driver and post-merge hook were removed with their test.'
   support_boundary: Doc/repo tooling only -- no simulation behavior involved (mirrors
     INFRA-183/263/264's support_boundary). Purely a git-merge-workflow mechanism for
     keeping the generated doc index in sync; not a simulation mechanics parity claim.

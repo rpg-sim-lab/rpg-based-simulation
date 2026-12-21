@@ -332,6 +332,19 @@ follow-up recommendation for whoever next revisits this area.
 
 A session leaves tool rows only if its worktree has the PostToolUse hook (`.claude/settings.json` names `tools/agent-monitoring/post_tool_hook.py` and the script exists; the hook command skips a missing script silently) and the rows are then committed. W41 measured 11 of 41 closing sessions with a tool row on `main` (27%); for the 19 sessions with a transcript, 8 had rows sitting in an unmerged worktree shard, 6 showed no hook event at all, and 5 showed hook events but left no row (`TCK-20261016-TOOLS-HOOK-LOADED-AND-LATE-ROWS-FLUSH`). SessionStart now prints a `monitoring:` line when the worktree lacks the hook, and another when tool rows in any week's shard are not in a commit. Both are report-only; there is no flush, because the rows are already written and a flush would be a second write path. Stage `agent-working/agent-monitoring/` in every commit.
 
+A lane that `cd`s into another worktree inside a Bash command writes its rows there, because the hook resolves the shell's cwd, which resets to the launch tree between calls (`TCK-20261219-MONITORING-TOOL-ROWS-STRANDED-OUTSIDE-LAUNCH-WORKTREE`; about 25.6k rows from two rpg lanes reached no commit). SessionStart now also reports, per other worktree whose path appears in the seat's newest 8 transcripts, the rows of any monitoring file kind sitting there outside a commit (`tools/sessions/settings_freshness.py`, `unstaged_rows_other_trees`). Limits: the line is a warning to look, not a count of fault, because only `*.tools.jsonl` rows carry a `session_id`, so a tree shared by two seats can name rows that are not this seat's; it prints nothing past a 2 s or 40-tree budget; the fix for new rows is launching a lane with its work tree as the session directory. The rows already stranded were folded into this worktree's shards by hand, byte for byte for whole-file tools shards and deduplicated for week-level files; the original files stay until their owner deletes them against the recorded sha256.
+
+## Retro "Gate Failure Breakdown" reads the gate ledger
+
+`generate_retro.py` builds this section from the `gate_verdicts` ledger first (`gate_ledger.blocking_breakdown`,
+`TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER`). Blocking FAIL verdicts are listed per gate, failing
+sub-check and reason class; a block that was fixed and re-run still counts, with an "of which still unresolved" figure.
+A row with `verdict: FAIL` and `blocking: false` (a report-only WARN, or a post-close precheck) is shown as a finding on
+its own line and never as a block. The runs that ended in a non-DONE status follow as a separate table under their own
+label. "No gate failures" prints only when the ledger has no FAIL row and no run ended in a gate failure. A window with
+no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
+so the per-part counts can add up to more than the blocking total.
+
 ## Closing a finished week
 
 Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonical `runs.jsonl`,
@@ -351,6 +364,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   that week.
 - `retro_nudge_hook.py` adds a report-only line when a finished week still holds shards. It never blocks
   and the close is never scheduled: one session closes one week, and the implementer commits it.
+- The same hook warns, on every call and outside its once-per-session gate, when a Write, Edit or shell command leaves
+  a seat handover note over the 8000 characters SessionStart shows.
 
 - **Retro tool rows are selected by their own `ts`** (`TCK-20261110-RETRO-READERS-SELECT-TOOL-ROWS-BY-TS`). Tool rows have carried
   `run_id=None` since W42 (adhoc-null attribution), so `generate_retro.py` picks a week's or `--days` window's tool rows with
@@ -385,6 +400,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   `--data-dir`) prints a short summary of `tools/gate_checks/doc_drift.py` at HEAD of the checkout it runs in, with the full SHA:
   counts per state and the first docs that need re-verifying. It is report-only: a failure becomes one "skipped" line, the exit status
   is unchanged, and it writes nothing. The meaning of the states is in `docs/guides/delivery_process.md` ("Docs as the review source").
+
+- After the fold, the close appends the week's closure integration rows (`closure_integration.jsonl`, L3: merge and CI facts read from `origin/main` and GitHub for closures whose PR has merged; `--no-integration` skips it, and it is off with `--data-dir`). A failure is one warning and leaves the fold and exit status unchanged. The closure record layers are described in `schema.md` ("Closure record layers").
 
 Code: `tools/agent-monitoring/week_close.py`, `week_close_nudge.py`.
 
