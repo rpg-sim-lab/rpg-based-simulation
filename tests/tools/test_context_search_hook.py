@@ -53,7 +53,7 @@ def test_ordinary_commands_and_non_src_docs_targets_give_no_reminder(command, tm
 ])
 def test_an_investigation_read_of_src_or_docs_before_search_docs_gives_the_reminder(command, tmp_path):
     message = hook.decide(_payload(command, _transcript(tmp_path, False)))
-    assert message and "search_docs" in message
+    assert message and "search_docs" in message and "graphify" in message
 
 
 def test_the_same_command_after_search_docs_gives_no_reminder(tmp_path):
