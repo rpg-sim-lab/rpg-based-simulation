@@ -15,7 +15,7 @@ tags: []
 A guild hall and a membership record, joined, left and closed at death (item 8 stages 8b + JOIN/C1)
 
 ## Status
-OPEN (parked WIP, 2026-12-21: host wind-down; code steps 1-4 committed, rest not started; see Implementation Notes)
+INPROGRESS (code, docs and tests complete on branch rpg-ubuntu-item8-stage-8b-guild-membership; the acceptance measurement is running)
 
 ## Tier
 standard
@@ -98,17 +98,17 @@ A clan-shaped typed record, a hall in module content, and an unflagged join/leav
 Revert the PR. Old checkpoints carry no guilds field, and the field rule fills it with `{}`, so the revert is load-safe.
 
 ## Implementation Notes
-
-**Parked 2026-12-21 for the ubuntu host wind-down (owner decision #1093 7898379701). Merged main: 70eaba6e2 (head 636a5cdb4 on this branch).**
-
-Done (committed, 8b steps 1-4): `GuildState` and `GuildMembership` records, the `GuildUpdate` plumbing through `src/core/updates.py`, `update_models/world.py`, `apply.py`, `executor.py`, `worker_protocol.py`, checkpoint field rules (the pin keeps main's two area rows and this branch's `guilds` row), world-assembly context/models/resolver fields, a compiler hook, and the guild hall content.
-
-Not done: moving guild seeding out of `WorldCompiler.compile` into a module-level helper (planner brief: raise no code-health ceiling; compile 503 lines, class 596, complexity 143; run `make code-health` after the merge and after the extraction and report the three numbers); JOIN/C1; the presenter; docs and the parity ledger; the tests (including the resolver-fallback no-change test); naming every world whose digest changes and why; the next free divergence number (2.279 is taken by R3a; check main at merge time); the `@slow` run of every touched domain (at least tests/mechanic_scenarios); closing the ticket; the PR.
-
-The acceptance-criteria measurement has NOT run: no decision-76 floor measurement and no re-pin of the 9 module worlds' SimQ cells. Planner's order for it: finish code first; CONTROL = the main commit this branch last merged (merge main first if R3a #1185 has landed); two arms of 3 worlds x 5 seeds x 5000 ticks plus every world holding an affected known entry; pin only the 8B-minus-CONTROL moves; completeness check from out/cells/*/cell.json (137-style count); tell the planner the world list, seeds, root dirs and wall time before launching. Kit: branch `evidence/r3a-simq-repin-kit` (0ac83f2f3) with the scripts `r3a-two-arms-2.sh`, `r3a-check.py`, `r3a-attribution.py` as templates.
+Branch rpg-ubuntu-item8-stage-8b-guild-membership, local; main 49e3302ab and the item 8 spec branch 04c5a6396 merged. Records: `GuildState`/`GuildMembership` (src/core/guild_state.py; the membership closes with `closed_by` = `GuildClosedBy` DEATH/LEFT, renamed from ended_by to keep the project-only ended_by guard exact, planner decision), apply in src/engine/guild_clan_apply.py, guild seeding in `_seed_guild_hall` (compiler.py). JOIN/C1: `RoleDefinition.guild_affinity` (CAT-REL-020), `GoalKind.GUILD_JOIN`, `GuildJoinScorer`, `GuildJoinPhase` (unflagged, after guild_visit), presenter + schemas (no route), divergence 2.280, parity SOC-282. Code health, no ceiling raised: compile 500 lines (ceiling 503; main 493), class 593 (596; 587), compile complexity 133 (143; 130).
 
 ## Test Summary
+- Non-slow, in 4 parts under a 3G no-swap cap: core+engine 2732 passed, ai/world/factions/guild/content/strategic/worldassembly/worldbuilding 3301, api+architecture+integration/worldassembly 711, observability 1392 + 5 failed. The 5: three duckdb/phase9 tests hit a duckdb OutOfMemory under the cap and pass alone on 8b and on main (36/36 on each); the other two are the extractor pins below, now re-pinned. A first full run died in a socketserver-thread segfault that did not reproduce (environment/memory).
+- @slow of the touched domains, all green: tests/mechanic_scenarios 3, tests/unit/engine 4, tests/integration/kernel 2; tests/unit/world and tests/integration/worldassembly have no slow tests.
+- Reds caused by 8b, fixed with a stated reason: occupation-reader allowlist (+2 files that ask guild_affinity_of), true-map allowlist (GuildJoinScorer S2B_II like GuildNeedScorer; GuildJoinPhase._hall_reached CHOSEN_TARGET; follow-up count 14->15, retired by TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES), access_audit pin equals the static reads, project ended_by guard (guild field renamed closed_by), guild_action dormancy (docstring no longer names the quest action).
+- Extractor characterization, lifecycle_full_coverage_world:42, calls 93, 104, 130, 136, 165, 186 re-pinned (dungeon_crawl unchanged), planner agreed. Cause: the guild hall (7th building, RNG draw) moves entity 6's brain wake. Call 104 (tick 105): update.entity_updates has 28 keys vs 27 at CONTROL 49e3302ab, keys differ by {6}, entity state identical; the rollback-path extractor then emits plateau (+biological under NORMAL) for entity 6. With the join patched out (guild_affinity_of -> None in scorer and phase) the update still appears, and 0 guild joins/projects occur in 188 ticks. Calls 93, 130, 136, 165, 186: same entity_updates keys, same entity state, same event set under both all_off configs, reordered only.
+- Acceptance-criteria measurement (decision-76 floor and the 9 module worlds' SimQ cells): see Completion Summary.
 
 ## Files Changed
+See the PR diff; main areas: src/core (guild_state, canonical_strata, state, update_models), src/engine (guild_clan_apply, pipeline_phases/guild_join, access_audit), src/ai/goals/guild_join_scorer.py, src/content/guild_affinity.py, src/worldassembly (compiler, building_profile), src/api (presenters/guilds, schemas), data/content (buildings, roles, hero_adventurers, activity_settings), tests, docs.
 
 ## Completion Summary
+Pending the acceptance measurement.
