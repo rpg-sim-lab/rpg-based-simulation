@@ -30,3 +30,9 @@ Env: PATH needs main checkout .venv/bin, PYTHONDONTWRITEBYTECODE=1, basetemp/TMP
 none
 
 After any auto-compaction or reset, reread this note and rules_in_force.md before the next step.
+
+## For u24 (host wind-down, 2026-12-21, owner decision #1093 7898379701)
+- R3a PR #1185, branch rpg-ubuntu-r3a-hero-privilege-removals, head d5d5ec70c: CI green except one check pending at this write; MERGEABLE; not merged. Last commit deletes the 3 one-off scripts; the investigation and the PR body cite the evidence branch. SimQ kit is not cited by the PR, but is pushed anyway.
+- Evidence branches (pushed, never merged): evidence/r3a-behaviour-kit 45cb2ba1b13f2deb7c7b3432c1efdb958910527b (tools/rpg_measure/r3a_behaviour_kit/ + SHA256SUMS); evidence/r3a-simq-repin-kit 0ac83f2f3362699e000f61edb5abbaea91ad6b76.
+- 8b branch rpg-ubuntu-item8-stage-8b-guild-membership, pushed at b206d513588fa2dd6716960a3f49c850af0bb9ef (WIP park; merged main 70eaba6e2). Steps 1-4 done; compiler extraction, JOIN/C1, presenter, docs, tests, measurement and re-pin NOT done; the AC measurement has not run. Ticket TCK-20261216-A-GUILD-HALL-... Implementation Notes lists all of it. Nothing else to start.
+- Older rpg-ubuntu-* branches: pushed by the planner, not me. Scratch trees on /data/vboxuser (r3a-*, park-8b worktree) are disposable.
