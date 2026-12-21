@@ -92,6 +92,7 @@ Make the card line a host-neutral pointer, and state one run rule per host in "S
 Revert the commit; the cards regenerate from the reverted sources.
 
 ## Implementation Notes
+The ubuntu lead's OK of the "On ubuntu" wording came via lead-planner-u24 on 2026-12-22, with two additions: `--basetemp` on /data, and the #715 7189519258 S11 / #1045 7412804725 S12 citations.
 Card line is "Test runs: Short path." (the longer form with `delivery_process.md` made cards 3-4 tokens larger than at 446bb6757; planner OK'd the short form). The Reference line names delivery_process.md. Short path edited in delivery_process.md with On u24 / On ubuntu rules.
 
 
