@@ -93,3 +93,12 @@ def test_a_fixed_move_posts_resolved():
     sn.post_issue(client, result("k/AGENCY/band"), "1", "o/r")
     sn.post_issue(client, result(), "2", "o/r")
     assert len(client.comments) == 1 and "RESOLVED" in client.comments[0]
+
+
+def test_a_new_drift_inside_the_pins_posts_once_then_resolves():
+    client = FakeClient()
+    sn.post_issue(client, result("k/AGENCY/band"), "1", "o/r")
+    sn.post_issue(client, result("k/AGENCY/band", "k/COMBAT/drift"), "2", "o/r")
+    assert len(client.comments) == 1 and "NEW" in client.comments[0] and "COMBAT/drift" in client.comments[0]
+    sn.post_issue(client, result("k/AGENCY/band"), "3", "o/r")  # next night the drift is neither new nor known
+    assert len(client.comments) == 2 and "RESOLVED" in client.comments[1]

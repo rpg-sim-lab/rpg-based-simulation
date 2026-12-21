@@ -48,7 +48,7 @@ def test_score_just_above_tolerance_is_a_move():
 def test_any_letter_change_against_last_night_is_new_even_inside_the_pins():
     res = run(doc([row("AGENCY", "A", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)  # B -> A is inside the +-1 band
     assert [(c["kind"]) for c in res["new"]] == ["drift"] and res["red"]
-    assert sn.tracked_state(res) == {}
+    assert list(sn.tracked_state(res)) == [f"{KEY}/AGENCY/drift"]  # a red night is never silent: the drift is tracked, so the issue posts it
 
 
 def test_status_flip_has_its_own_section():

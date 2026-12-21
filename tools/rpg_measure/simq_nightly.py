@@ -207,9 +207,11 @@ def _show(p: Pillar) -> str:
 
 
 def tracked_state(result: Mapping[str, Any]) -> Dict[str, str]:
-    """What the rolling issue follows: every pillar out of its pins (new, known, against the pins only, no baseline row) as ``key/pillar/code``."""
+    """What the rolling issue follows: every pillar out of its pins (new, known, against the pins only, no baseline row) and every NEW drift inside the pins, as ``key/pillar/kind``.
+
+    A drift is tracked so a red night is never silent; the next night it is neither new nor known, so it leaves the set and the issue says RESOLVED."""
     cells = result["new"] + result["known"] + result["pins_only"] + result["no_baseline_row"]
-    return {c["id"]: c["detail"] for c in cells if c["kind"] != "drift"}
+    return {c["id"]: c["detail"] for c in cells}
 
 
 # --- merge range ----------------------------------------------------------------------------------------------------------------------------------------
