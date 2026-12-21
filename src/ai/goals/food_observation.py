@@ -27,10 +27,10 @@ from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
     CLASS_NODE,
-    KnownPlace,
-    every_standing_place,
     UNKNOWN_BODY_KIND,
+    KnownPlace,
     carcass_kind,
+    every_standing_place,
     known_place_of,
     remembered_places_of,
     with_known_places,
@@ -107,7 +107,7 @@ def _objective_corpse(entity: EntityState, state: AuthoritativeState) -> Optiona
     """The corpse the body's active hunger objective names, else None."""
     strategic = entity.strategic
     project = strategic.projects.get(strategic.current_project_id or "")
-    if project is None or getattr(project, "kind", "") != "hunger":
+    if project is None or project.kind != "hunger":
         return None
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
     if objective is None or objective.target_entity_id is not None or objective.target is None:
