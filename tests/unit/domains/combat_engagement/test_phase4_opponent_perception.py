@@ -20,6 +20,7 @@ from src.engine.power_judgement import judge_power
 from src.domains.combat_engagement.perception import OpponentPerceptionService
 from src.domains.combat_engagement.schema import OpponentModel
 from src.domains.combat_engagement.power import true_power
+from tests.helpers.judgement import fixed_judgement
 
 
 def _entity(e_id, perception=5, hp=100, max_hp=100, atk=10, def_stat=2, weapon_slot=None):
@@ -58,9 +59,11 @@ def test_large_power_gap_produces_confident_estimate():
     """A far stronger target is judged confidently -- the far end of the gap curve."""
     actor = _entity(1, perception=5, atk=10, def_stat=2, max_hp=100)
     target = _entity(2, perception=5, atk=80, def_stat=40, max_hp=300)  # true_power ~130
-    state = _state([actor, target])
+    # A real band gap: the hand-built bodies carry no kind, so the judgement is built from the two true powers, several bands apart.
+    judgement = fixed_judgement(true_power(actor), true_power(target))
+    assert judgement.perceived_band - judgement.own_band >= 3
 
-    est = OpponentPerceptionService.estimate(actor, target, judge_power(actor, target, state), memory=None)
+    est = OpponentPerceptionService.estimate(actor, target, judgement, memory=None)
 
     assert est.uncertainty < 0.3
     assert est.confidence > 0.6
@@ -101,7 +104,7 @@ def test_known_enemy_memory_reduces_uncertainty():
     assert "entity.2" in est_with_memory.memory_used
 
 
-def test_visible_better_equipment_increases_estimate():
+def test_visible_equipment_is_a_signal_not_a_power_term():
     actor = _entity(1, perception=5)
     target_unarmed = _entity(2)
     target_armed = _entity(3, weapon_slot="iron_sword")
@@ -110,8 +113,10 @@ def test_visible_better_equipment_increases_estimate():
     est_unarmed = OpponentPerceptionService.estimate(actor, target_unarmed, judge_power(actor, target_unarmed, state))
     est_armed = OpponentPerceptionService.estimate(actor, target_armed, judge_power(actor, target_armed, state))
 
-    assert est_armed.estimated_power > est_unarmed.estimated_power
+    # R4: gear is a visible signal only; the number is the band's, so two bodies at one band read equal.
     assert "armed" in est_armed.visible_signals
+    assert "unarmed" in est_unarmed.visible_signals
+    assert est_armed.estimated_power == est_unarmed.estimated_power
 
 
 def test_low_perception_sharpens_slower_at_a_real_gap():
@@ -125,10 +130,12 @@ def test_low_perception_sharpens_slower_at_a_real_gap():
     actor_blind = _entity(1, perception=2, atk=10, def_stat=2, max_hp=100)
     actor_sharp = _entity(2, perception=99, atk=10, def_stat=2, max_hp=100)
     target = _entity(3, perception=5, atk=30, def_stat=10, max_hp=150)  # a real, nonzero gap
-    state = _state([actor_blind, actor_sharp, target])
 
-    est_blind = OpponentPerceptionService.estimate(actor_blind, target, judge_power(actor_blind, target, state))
-    est_sharp = OpponentPerceptionService.estimate(actor_sharp, target, judge_power(actor_sharp, target, state))
+    # A real band gap (hand-built bodies carry no kind, so the judgement is built from the true powers).
+    judgement = fixed_judgement(true_power(actor_blind), true_power(target))
+    assert judgement.perceived_band - judgement.own_band >= 1
+    est_blind = OpponentPerceptionService.estimate(actor_blind, target, judgement)
+    est_sharp = OpponentPerceptionService.estimate(actor_sharp, target, judgement)
 
     assert est_blind.uncertainty > est_sharp.uncertainty
     assert "poor_perception" in est_blind.unknown_factors

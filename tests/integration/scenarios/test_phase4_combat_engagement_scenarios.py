@@ -102,9 +102,10 @@ def test_scenario_4_4_loss_changes_future_decision():
     # Re-evaluate with memory
     res_with_memory = CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state), memory=memory)
 
-    # Perceived estimate should have lower uncertainty and much higher power
+    # Memory changes how sure the estimate is, never the power number: more confident, less uncertain, same power
     assert res_with_memory.opponent_estimate.uncertainty < res_initial.opponent_estimate.uncertainty
-    assert res_with_memory.opponent_estimate.estimated_power > res_initial.opponent_estimate.estimated_power
+    assert res_with_memory.opponent_estimate.confidence > res_initial.opponent_estimate.confidence
+    assert res_with_memory.opponent_estimate.estimated_power == res_initial.opponent_estimate.estimated_power
     assert res_with_memory.posture in (CombatPosture.AVOID, CombatPosture.WATCH, CombatPosture.RETREAT)
 
 

@@ -12,9 +12,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, CombatComponent, BiologicalComponent, PersonalityComponent
 from src.core.enums import Faction
 from src.core.updates import StateUpdate, EntityUpdate, CombatUpdate
-from src.domains.combat_engagement import perception
 from src.domains.combat_engagement.phase import CombatEngagementPhase, opponent_subject_key
-from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.power_judgement import judge_power
 
@@ -158,20 +156,8 @@ def test_witness_who_is_also_evaluating_its_own_hostile_gets_both_writes_merged(
     assert opponent_subject_key(own_hostile.id) in stats
 
 
-def _noise_spy(monkeypatch):
-    calls = []
-    original = perception.deterministic_observation_noise
-
-    def spy(seed, tick, observer_id, observed_id):
-        calls.append((observer_id, observed_id))
-        return original(seed, tick, observer_id, observed_id)
-
-    monkeypatch.setattr(perception, "deterministic_observation_noise", spy)
-    return calls
-
-
-def test_a_witness_impression_carries_observation_noise(monkeypatch):
-    calls = _noise_spy(monkeypatch)
+def test_a_witness_impression_is_repeatable():
+    """No observation noise: the same inputs twice give an equal estimate and uncertainty."""
     attacker = _entity(1, 0.0, 0.0, faction=Faction.MONSTER_HORDE)
     defender = _entity(2, 1.0, 1.0, faction=Faction.HERO_GUILD)
     witness = _entity(3, 2.0, 2.0, faction=Faction.NEUTRAL)
@@ -182,17 +168,10 @@ def test_a_witness_impression_carries_observation_noise(monkeypatch):
         )
     })
 
-    CombatEngagementPhase.apply(_state([attacker, defender, witness]), tick_update=tick_update, select_candidate=select_engagement_candidate, judge=judge_power)
+    def models():
+        update = CombatEngagementPhase.apply(_state([attacker, defender, witness]), tick_update=tick_update, select_candidate=select_engagement_candidate, judge=judge_power)
+        stats = update.entity_updates[witness.id].cognition_bundle_set.memory.combat.opponent_stats
+        return {k: (m.estimated_power, m.uncertainty) for k, m in stats.items()}
 
-    assert {(witness.id, attacker.id), (witness.id, defender.id)} <= set(calls)
-
-
-def test_a_fresh_look_during_a_decision_carries_no_noise(monkeypatch):
-    calls = _noise_spy(monkeypatch)
-    actor = _entity(1, 0.0, 0.0, faction=Faction.HERO_GUILD)
-    target = _entity(2, 1.0, 1.0, faction=Faction.MONSTER_HORDE)
-
-    CombatEngagementDecisionService.evaluate(actor, target, _state([actor, target]), judge_power(actor, target, _state([actor, target])))
-
-    assert calls == []
-
+    first, second = models(), models()
+    assert first and first == second
