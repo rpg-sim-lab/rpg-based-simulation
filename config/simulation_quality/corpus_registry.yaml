@@ -7,7 +7,7 @@ _worlds:
   crowded_frontier:
     archetype: civilian_settlement
     density:
-      building_density: 0.7143
+      building_density: 0.8571
       entity_density_per_area: 0.001872
       entity_density_per_region: 5.4286
       faction_density: 0.8571
@@ -18,7 +18,7 @@ _worlds:
     - crowded_frontier_seed42_200t
     - crowded_frontier_seed456_200t
     scale:
-      building_count: 5
+      building_count: 6
       distinct_populated_factions: 6
       entity_count: 38
       quest_count: 12
@@ -98,7 +98,7 @@ _worlds:
   frontier_marches:
     archetype: civilian_settlement
     density:
-      building_density: 0.5455
+      building_density: 0.6364
       entity_density_per_area: 0.002543
       entity_density_per_region: 6.1818
       faction_density: 0.9091
@@ -109,7 +109,7 @@ _worlds:
     - frontier_marches_seed42_200t
     - frontier_marches_seed456_200t
     scale:
-      building_count: 6
+      building_count: 7
       distinct_populated_factions: 10
       entity_count: 68
       quest_count: 19
@@ -141,7 +141,7 @@ _worlds:
   hero_guild_routing:
     archetype: civilian_settlement
     density:
-      building_density: 1.0
+      building_density: 1.2
       entity_density_per_area: 0.002033
       entity_density_per_region: 6.2
       faction_density: 1.0
@@ -153,7 +153,7 @@ _worlds:
     - hero_guild_routing_seed42_500t
     - hero_guild_routing_seed456_500t
     scale:
-      building_count: 5
+      building_count: 6
       distinct_populated_factions: 5
       entity_count: 31
       quest_count: 10
@@ -184,7 +184,7 @@ _worlds:
   lifecycle_full_coverage_world:
     archetype: civilian_settlement
     density:
-      building_density: 0.6667
+      building_density: 0.7778
       entity_density_per_area: 0.001932
       entity_density_per_region: 5.2222
       faction_density: 0.8889
@@ -193,7 +193,7 @@ _worlds:
     run_keys:
     - lifecycle_full_coverage_world_seed42_200t
     scale:
-      building_count: 6
+      building_count: 7
       distinct_populated_factions: 8
       entity_count: 47
       quest_count: 17
@@ -268,7 +268,7 @@ _worlds:
   simq_routing_test:
     archetype: civilian_settlement
     density:
-      building_density: 1.5
+      building_density: 1.75
       entity_density_per_area: 0.002246
       entity_density_per_region: 7.5
       faction_density: 1.25
@@ -280,7 +280,7 @@ _worlds:
     - simq_routing_test_seed42_500t
     - simq_routing_test_seed456_500t
     scale:
-      building_count: 6
+      building_count: 7
       distinct_populated_factions: 5
       entity_count: 30
       quest_count: 7
@@ -353,7 +353,7 @@ _worlds:
   unit_information_density:
     archetype: civilian_settlement
     density:
-      building_density: 5.0
+      building_density: 6.0
       entity_density_per_area: 0.0016
       entity_density_per_region: 16.0
       faction_density: 3.0
@@ -364,7 +364,7 @@ _worlds:
     - unit_information_density_seed42_200t
     - unit_information_density_seed456_200t
     scale:
-      building_count: 5
+      building_count: 6
       distinct_populated_factions: 3
       entity_count: 16
       quest_count: 3
@@ -374,7 +374,7 @@ _worlds:
   unit_information_source:
     archetype: civilian_settlement
     density:
-      building_density: 5.0
+      building_density: 6.0
       entity_density_per_area: 0.0016
       entity_density_per_region: 16.0
       faction_density: 3.0
@@ -385,7 +385,7 @@ _worlds:
     - unit_information_source_seed42_200t
     - unit_information_source_seed456_200t
     scale:
-      building_count: 5
+      building_count: 6
       distinct_populated_factions: 3
       entity_count: 16
       quest_count: 3
@@ -395,7 +395,7 @@ _worlds:
   unit_selfmodel_pilot:
     archetype: civilian_settlement
     density:
-      building_density: 5.0
+      building_density: 6.0
       entity_density_per_area: 0.0016
       entity_density_per_region: 16.0
       faction_density: 3.0
@@ -407,7 +407,7 @@ _worlds:
     - unit_selfmodel_pilot_seed42_200t
     - unit_selfmodel_pilot_seed456_200t
     scale:
-      building_count: 5
+      building_count: 6
       distinct_populated_factions: 3
       entity_count: 16
       quest_count: 3
@@ -417,7 +417,7 @@ _worlds:
   urban_political:
     archetype: civilian_settlement
     density:
-      building_density: 1.75
+      building_density: 2.0
       entity_density_per_area: 0.00297
       entity_density_per_region: 7.5
       faction_density: 1.0
@@ -435,7 +435,7 @@ _worlds:
     - urban_political_selfmodel_execution_probe_seed42_200t
     - urban_political_selfmodel_probe_seed42_200t
     scale:
-      building_count: 7
+      building_count: 8
       distinct_populated_factions: 4
       entity_count: 30
       quest_count: 9
@@ -467,7 +467,7 @@ crowded_frontier_seed123_200t:
   active_feature_flags: {}
   profile_name: crowded_frontier
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 6
     entity_count: 38
     quest_count: 12
@@ -481,7 +481,7 @@ crowded_frontier_seed42_200t:
   active_feature_flags: {}
   profile_name: crowded_frontier
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 6
     entity_count: 38
     quest_count: 12
@@ -495,7 +495,7 @@ crowded_frontier_seed456_200t:
   active_feature_flags: {}
   profile_name: crowded_frontier
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 6
     entity_count: 38
     quest_count: 12
@@ -743,7 +743,7 @@ frontier_marches_seed123_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: frontier_marches
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 10
     entity_count: 68
     quest_count: 19
@@ -758,7 +758,7 @@ frontier_marches_seed42_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: frontier_marches
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 10
     entity_count: 68
     quest_count: 19
@@ -773,7 +773,7 @@ frontier_marches_seed456_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: frontier_marches
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 10
     entity_count: 68
     quest_count: 19
@@ -848,7 +848,7 @@ hero_guild_routing_seed123_500t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: hero_guild_routing
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 5
     entity_count: 31
     quest_count: 10
@@ -863,7 +863,7 @@ hero_guild_routing_seed42_1000t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: hero_guild_routing
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 5
     entity_count: 31
     quest_count: 10
@@ -878,7 +878,7 @@ hero_guild_routing_seed42_500t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: hero_guild_routing
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 5
     entity_count: 31
     quest_count: 10
@@ -893,7 +893,7 @@ hero_guild_routing_seed456_500t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: hero_guild_routing
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 5
     entity_count: 31
     quest_count: 10
@@ -959,7 +959,7 @@ lifecycle_full_coverage_world_seed42_200t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: lifecycle_full_coverage_world
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 8
     entity_count: 47
     quest_count: 17
@@ -1133,7 +1133,7 @@ simq_routing_test_seed123_500t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: simq_routing_test
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 5
     entity_count: 30
     quest_count: 7
@@ -1148,7 +1148,7 @@ simq_routing_test_seed42_1000t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: simq_routing_test
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 5
     entity_count: 30
     quest_count: 7
@@ -1163,7 +1163,7 @@ simq_routing_test_seed42_500t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: simq_routing_test
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 5
     entity_count: 30
     quest_count: 7
@@ -1178,7 +1178,7 @@ simq_routing_test_seed456_500t:
     ENABLE_ADVENTURE_ROUTING: 'ON'
   profile_name: simq_routing_test
   scale:
-    building_count: 6
+    building_count: 7
     distinct_populated_factions: 5
     entity_count: 30
     quest_count: 7
@@ -1322,7 +1322,7 @@ unit_information_density_seed123_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: unit_information_density
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1337,7 +1337,7 @@ unit_information_density_seed42_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: unit_information_density
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1352,7 +1352,7 @@ unit_information_density_seed456_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: unit_information_density
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1367,7 +1367,7 @@ unit_information_source_seed123_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: unit_information_source
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1382,7 +1382,7 @@ unit_information_source_seed42_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: unit_information_source
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1397,7 +1397,7 @@ unit_information_source_seed456_200t:
     ENABLE_BELIEF_ASSIMILATION: 'ON'
   profile_name: unit_information_source
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1412,7 +1412,7 @@ unit_selfmodel_pilot_seed123_200t:
     ENABLE_SELF_MODEL_COGNITION: 'ON'
   profile_name: unit_selfmodel_pilot
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1427,7 +1427,7 @@ unit_selfmodel_pilot_seed42_1000t:
     ENABLE_SELF_MODEL_COGNITION: 'ON'
   profile_name: unit_selfmodel_pilot
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1442,7 +1442,7 @@ unit_selfmodel_pilot_seed42_200t:
     ENABLE_SELF_MODEL_COGNITION: 'ON'
   profile_name: unit_selfmodel_pilot
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1457,7 +1457,7 @@ unit_selfmodel_pilot_seed456_200t:
     ENABLE_SELF_MODEL_COGNITION: 'ON'
   profile_name: unit_selfmodel_pilot
   scale:
-    building_count: 5
+    building_count: 6
     distinct_populated_factions: 3
     entity_count: 16
     quest_count: 3
@@ -1473,7 +1473,7 @@ urban_political_seed123_1000t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1489,7 +1489,7 @@ urban_political_seed123_500t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1505,7 +1505,7 @@ urban_political_seed42_1000t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1521,7 +1521,7 @@ urban_political_seed42_2000t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1537,7 +1537,7 @@ urban_political_seed42_200t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1553,7 +1553,7 @@ urban_political_seed42_500t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1569,7 +1569,7 @@ urban_political_seed456_1000t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1585,7 +1585,7 @@ urban_political_seed456_500t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1603,7 +1603,7 @@ urban_political_selfmodel_execution_probe_seed42_200t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political_selfmodel_execution_probe
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
@@ -1619,7 +1619,7 @@ urban_political_selfmodel_probe_seed42_200t:
     ENABLE_SOCIAL_COOPERATION: 'ON'
   profile_name: urban_political_selfmodel_probe
   scale:
-    building_count: 7
+    building_count: 8
     distinct_populated_factions: 4
     entity_count: 30
     quest_count: 9
