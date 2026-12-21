@@ -422,13 +422,15 @@ def test_compare_at_must_precede_the_window_end(seats: Path, tmp_path: Path) -> 
 
 # ---- TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS, steps 2b/2d: tokens by class, modelled cost, cost-weighted peer share
 
-def _split_assistant(day: int, message_id: str, fresh: int, cache_read: int, five: Optional[int], hour: Optional[int],
-                     out: int, cache_write: Optional[int] = None) -> Dict[str, Any]:
-    """An assistant line with the 5m/1h cache-write split; `five=None` leaves the split out (only the total)."""
-    usage: Dict[str, Any] = {"input_tokens": fresh, "cache_read_input_tokens": cache_read, "output_tokens": out,
-                             "cache_creation_input_tokens": cache_write if five is None else five + (hour or 0)}
+def _split_assistant(day: int, message_id: str, **counts: int) -> Dict[str, Any]:
+    """An assistant line from token counts: fresh, cache_read, out, and the cache write as `five` + `hour` (the
+    5m/1h split) or, with neither, as a `cache_write` total without the split."""
+    five, hour = counts.get("five"), counts.get("hour", 0)
+    usage: Dict[str, Any] = {"input_tokens": counts["fresh"], "cache_read_input_tokens": counts["cache_read"],
+                             "output_tokens": counts["out"],
+                             "cache_creation_input_tokens": counts.get("cache_write", 0) if five is None else five + hour}
     if five is not None:
-        usage["cache_creation"] = {"ephemeral_5m_input_tokens": five, "ephemeral_1h_input_tokens": hour or 0}
+        usage["cache_creation"] = {"ephemeral_5m_input_tokens": five, "ephemeral_1h_input_tokens": hour}
     return {"type": "assistant", "timestamp": _ts(day), "gitBranch": "main", "requestId": message_id,
             "message": {"id": message_id, "usage": usage, "content": [{"type": "text", "text": SENTINEL}]}}
 
@@ -441,7 +443,7 @@ def split_root(tmp_path: Path) -> Path:
     _write(tmp_path, "i.jsonl", [
         {"type": "agent-name", "agentName": IMPLEMENTER},
         _user(3, "peer"), m1, dict(m1),
-        _split_assistant(3, "m2", fresh=1, cache_read=10, five=None, hour=None, out=1, cache_write=200),
+        _split_assistant(3, "m2", fresh=1, cache_read=10, out=1, cache_write=200),
         _user(4, "human"), _split_assistant(4, "m3", fresh=5, cache_read=500, five=40, hour=0, out=10),
     ])
     _write(tmp_path, "p.jsonl", [
@@ -513,6 +515,7 @@ def test_peer_share_by_kind_is_weighted_by_modelled_cost(split_root: Path) -> No
 def test_split_data_reaches_the_json_and_the_printed_report(
     split_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    """The split table is in `--json` and in the printed report, with the modelled label."""
     monkeypatch.setattr(tr, "fetch_pull_requests", lambda: pytest.fail("gh must not run"))
     pr_data = tmp_path / "prs.json"
     pr_data.write_text("[]")

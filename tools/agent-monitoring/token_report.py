@@ -687,32 +687,27 @@ def _kinds_of(role: str) -> List[str]:
     return kinds
 
 
-def cost_split(scan: Scan, since: float, until: float, seat_names: Dict[str, str],
-               weights: Dict[str, float], include_until: bool = True) -> Dict[str, Any]:
-    """Per seat, for one window: tokens by class (each assistant message once), the count and share of messages without
-    the 5m/1h split, and a modelled cost; and per seat kind the peer-triggered share of main-session turns, by count
-    and by modelled cost. Sessions outside the roster are in `seats` and `all` but in no kind."""
-    def inside(stamp: float) -> bool:
-        return since <= stamp and (stamp < until or (include_until and stamp == until))
+def _window(since: float, until: float, include_until: bool) -> Callable[[float], bool]:
+    """Whether a time is in [since, until), or [since, until] when `include_until`."""
+    return lambda stamp: since <= stamp and (stamp < until or (include_until and stamp == until))
 
-    seats: Dict[str, Dict[str, float]] = defaultdict(_split_bucket)
-    total = _split_bucket()
-    turns: Dict[int, List[Message]] = defaultdict(list)
-    for message in scan.messages.values():
-        if not any(message.usage):
-            continue  # a failed call is written with zero usage
-        if inside(message.timestamp):
-            _split_add(seats[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)], message)
-            _split_add(total, message)
-        if not message.turn.is_sub:
-            turns[id(message.turn)].append(message)
+
+def _last_message(messages: List[Message]) -> Message:
+    """The last message of a turn; a tie in time goes to the later line."""
+    last = messages[0]
+    for message in messages[1:]:
+        if message.timestamp >= last.timestamp:
+            last = message
+    return last
+
+
+def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[[float], bool],
+                  seat_names: Dict[str, str], weights: Dict[str, float]) -> Dict[str, Dict[str, Any]]:
+    """Per seat kind, the main-session turns, the peer-triggered ones, and their modelled cost and share."""
     kinds: Dict[str, Dict[str, float]] = {k: {"turns": 0, "peer_turns": 0, "cost": 0.0, "peer_cost": 0.0, "no_split": 0}
                                           for k in KINDS}
     for messages in turns.values():
-        last = messages[0]
-        for message in messages[1:]:
-            if message.timestamp >= last.timestamp:
-                last = message
+        last = _last_message(messages)
         role = seat_names.get(scan.seat(last.turn))
         if role is None or not inside(last.timestamp):
             continue
@@ -728,11 +723,31 @@ def cost_split(scan: Scan, since: float, until: float, seat_names: Dict[str, str
             if last.turn.trigger == "peer_message":
                 row["peer_turns"] += 1
                 row["peer_cost"] += cost
-    peer = {kind: {**row, "turn_share": row["peer_turns"] / row["turns"] if row["turns"] else None,
+    return {kind: {**row, "turn_share": row["peer_turns"] / row["turns"] if row["turns"] else None,
                    "cost_share": row["peer_cost"] / row["cost"] if row["cost"] else None}
             for kind, row in kinds.items()}
+
+
+def cost_split(scan: Scan, inside: Callable[[float], bool], seat_names: Dict[str, str],
+               weights: Dict[str, float]) -> Dict[str, Any]:
+    """Per seat, for one window (`inside` says whether a time is in it): tokens by class (each assistant message
+    once), the count and share of messages without the 5m/1h split, and a modelled cost; and per seat kind the
+    peer-triggered share of main-session turns, by count and by modelled cost. Sessions outside the roster are in
+    `seats` and `all` but in no kind."""
+    seats: Dict[str, Dict[str, float]] = defaultdict(_split_bucket)
+    total = _split_bucket()
+    turns: Dict[int, List[Message]] = defaultdict(list)
+    for message in scan.messages.values():
+        if not any(message.usage):
+            continue  # a failed call is written with zero usage
+        if inside(message.timestamp):
+            _split_add(seats[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)], message)
+            _split_add(total, message)
+        if not message.turn.is_sub:
+            turns[id(message.turn)].append(message)
     return {"seats": {name: _split_row(seats[name], weights) for name in sorted(seats)},
-            "all": _split_row(total, weights), "peer": peer}
+            "all": _split_row(total, weights),
+            "peer": _peer_by_kind(scan, turns, inside, seat_names, weights)}
 
 
 def seat_cost_data(scan: Scan, until: float, cut: Optional[float], days: float,
@@ -748,7 +763,7 @@ def seat_cost_data(scan: Scan, until: float, cut: Optional[float], days: float,
         spans = {"before": (since, cut, False), "after": (cut, until, True)}
     windows = {
         label: {**seat_costs(scan, lo, hi, seat_names, include_until=inc),
-                "split": cost_split(scan, lo, hi, seat_names, weights, include_until=inc)}
+                "split": cost_split(scan, _window(lo, hi, inc), seat_names, weights)}
         for label, (lo, hi, inc) in spans.items()
     }
     return {"since": since, "until": until, "cut": cut, "threshold": CONTEXT_THRESHOLD,
