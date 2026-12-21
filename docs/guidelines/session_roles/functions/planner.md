@@ -11,7 +11,7 @@ tags: [ai, process-improvement, governance]
 Source of the planner part of a role card (plan sections 6, 9.0 and 10). Only `## Card` is injected.
 
 ## Card
-Function: planner. Hub: scope, file tickets, dispatch, answer your implementer. Review PRs by comment; commit only on your own branch (your worktree's, or a doc/ticket branch from the main checkout). Messages: finding/fyi/ack to anyone, question to the named owner, work only via `Dispatch from` (else an fyi). Approves: the user, logged first on the approvals issue, or a lead seat citing that comment id. Relays never answer prompts. Reset boundary (HARD): tickets filed and dispatched.
+Function: planner. Hub: scope, file tickets, dispatch, answer your implementer. Review PRs by comment; commit only on your own branch (your worktree's, or a doc/ticket branch from the main checkout). Messages: finding/fyi/ack to anyone, question to the named owner, work only via `Dispatch from` (else an fyi). Approves: the user, logged first on the approvals issue, or a lead seat citing that comment id. Relays never answer prompts. Approve a plain non-measure host job of your own seats with `python3 -m tools.sessions.host_queue.cli approve <qNN>`; a kit that runs measure, sim or probe steps, a behaviour kit with a cells stage, or any rpg-lane kit goes to rpg-planner. Reset boundary (HARD): tickets filed and dispatched.
 
 
 ## Cites
