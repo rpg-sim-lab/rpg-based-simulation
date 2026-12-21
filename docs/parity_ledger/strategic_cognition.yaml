@@ -4950,16 +4950,17 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
   support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
 - id: STRAT-372
-  text: A witness's impression of a fight carries the observation noise into its opponent memory, while a fresh look at an
-    opponent during an engagement decision carries no noise (docs/mechanics/04_strategic_cognition.md Section 13.9).
+  text: A witness's impression of a fight is repeatable and carries no observation noise into its opponent memory, and a fresh look at an
+    opponent during an engagement decision carries none either; memory changes the confidence and the uncertainty of a judgement, never its
+    power (docs/mechanics/04_strategic_cognition.md Sections 13.2 and 13.9; divergence 2.280).
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate passes state), service.py (the normal evaluate path passes none), perception.py (noise only when state is given)'
+  v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate), perception.py (the estimate carries no noise term); decisions read the band through src/engine/power_judgement.py'
   proof_type: regression
-  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py
-  divergence_note: null
-  support_boundary: 'Covers only where the noise applies. The fear-avoidance branch also applies it and is not tested here. STRAT-273 (Section 13 as a whole) is not re-assessed.'
+  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py::test_a_witness_impression_is_repeatable
+  divergence_note: 'Divergence 2.280: the noise and the memory blend left the decision (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM). The noise function is kept, with no caller.'
+  support_boundary: 'Covers only that a witness impression is repeatable. STRAT-273 (Section 13 as a whole) is not re-assessed.'
 - id: STRAT-373
   text: A witness to a real fight (within perception radius of a participant, Section 13.7) learns from it better than passive
     observation and worse than personal combat (docs/mechanics/04_strategic_cognition.md Section 13.7).
