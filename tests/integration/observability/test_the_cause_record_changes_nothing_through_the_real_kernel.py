@@ -111,7 +111,7 @@ def _stage_a_hungry_human_at_a_person_corpse(kernel) -> int:
     return eater_id
 
 
-def test_a_real_failed_eat_names_the_corpse_and_the_taboo(tmp_path, monkeypatch):
+def test_a_real_refused_corpse_names_the_corpse_and_the_taboo(tmp_path, monkeypatch):
     ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
     monkeypatch.setenv("OBS_CAUSE_RECORD_DIR", str(tmp_path))
     kernel = build_kernel(WORLD, SEED, "cause_real_eat")
@@ -123,6 +123,7 @@ def test_a_real_failed_eat_names_the_corpse_and_the_taboo(tmp_path, monkeypatch)
         kernel.shutdown()
         shutil.rmtree(Path("data") / "runs" / "cause_real_eat", ignore_errors=True)
     (record,) = tmp_path.glob("cause_record_*.jsonl")
-    refusals = [r for r in _rows(record) if r["type"] == "refusal" and r["eid"] == eater_id and r["verb"] == "eat"]
-    assert refusals, "no eat refusal reached the record"
-    assert refusals[0]["target"] == "CORPSE:1000990" and refusals[0]["reason"] == "food_taboo" and refusals[0]["basis"] == "derived"
+    refusals = [r for r in _rows(record) if r["type"] == "refusal" and r["eid"] == eater_id]
+    # The arrival step takes a corpse as a loot, so the real refusal is a loot row; the EAT-task path (an emitted SOURCE_DEPLETED made derived) is the unit test's.
+    assert refusals, "no refusal reached the record"
+    assert refusals[0]["target"] == "CORPSE:1000990" and refusals[0]["reason"] == "food_taboo" and refusals[0]["basis"] == "derived" and refusals[0]["verb"] == "loot"

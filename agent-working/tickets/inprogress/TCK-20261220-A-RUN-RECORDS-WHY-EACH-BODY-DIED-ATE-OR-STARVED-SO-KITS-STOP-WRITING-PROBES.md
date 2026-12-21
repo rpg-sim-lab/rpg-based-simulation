@@ -121,6 +121,10 @@ The ubuntu host is being wound down (owner decision #1093 7898379701). Branch `a
 - #1185 changes `src/engine/legality.py`, `movement.py` and `occupancy_snapshot.py`; recheck the branch (and the observer's reads of them) after it merges.
 - H4 is the rpg-planner's q128 kit on the PR head on u24 (the reader's answers equal the kit's console).
 
+### u24 lane B notes (2026-12-21)
+- **Failing integration test, diagnosed (q171, q172):** the staged objective had no `target_position` and no ACTIVE status, so the arrival step found no tile to arrive at and never issued a task (eater task `ENTITY_ACT {}` on every tick, q171). A real scavenge step sets the position. With both set (ad706a3f7) the real pipeline reaches the corpse and a refusal row reaches the record (q172). It is a `loot` row, `basis: derived`, reason `food_taboo`, target `CORPSE:1000990`: the arrival step takes a corpse as a loot, not as an EAT task. The test was renamed `test_a_real_refused_corpse_names_the_corpse_and_the_taboo` and asserts that row. The EAT-task path (an emitted SOURCE_DEPLETED made derived) stays covered by the unit test `test_a_failed_eat_is_one_derived_row_with_the_reason_the_action_had`, not by a real-kernel run. The observer was not shown wrong.
+- **`refused_carcasses` is memory only:** it lists carcasses the body REMEMBERS (known places) whose kind its taboos forbid, so a corpse in sight but not yet in memory is absent from the `food_known` row (q172 tick 1: staged corpse, `refused_carcasses []`). This is the perception-honesty rule (AC4); the refusal itself is on the `refusal` row.
+
 **Doc-page limit for corpse_take** (to put on the doc page, planner's wording): the loot row's food is the take rule on the prior state, not a measured transfer; an inventory-full rejection is excluded by the accepted flag, but a partial fit is not seen.
 
 **Reviewers and approval**: rpg-planner and a fresh-eyes review. Approval: #634 7887781326. The STOP list (#634 7886971092, 7887024436) was not touched.
